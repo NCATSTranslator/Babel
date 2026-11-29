@@ -1,5 +1,4 @@
 import json
-import logging
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -86,9 +85,9 @@ def pull_uber_descriptions(jsonloutputfile):
 
 def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate):
     """
-    Extracts synonyms from the UberGraph, structures them by identifiers (CURIEs), and writes
-    them in JSON Lines format to the specified output file. The function filters synonyms
-    based on certain prefix constraints and organizes them by predicates.
+    Extracts synonyms from the UberGraph, groups them by CURIE prefix, and writes them in JSON
+    Lines format to the specified output file. The function filters synonyms based on certain
+    prefix constraints and organizes them by predicates.
 
     :param jsonloutputfile: File path to write the output in JSON Lines format.
     :type jsonloutputfile: str
@@ -96,52 +95,64 @@ def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate):
     :type prefix_synonyms_files_to_generate: list[str]
     :return: None
     """
-    # Load all the synonyms from UberGraph.
+    # Load all the synonyms from UberGraph, grouped by CURIE prefix -- not by CURIE, which would
+    # make every `prefix in ldict` check below false and silently produce empty per-prefix files.
     uber = UberGraph()
     synonyms = uber.get_all_synonyms()
-    ldict = defaultdict(dict)
-    for unit in synonyms:
-        curie = unit[0]
-        predicate = unit[1]
-        synonym = unit[2]
-        if predicate not in ldict[curie]:
-            ldict[curie][predicate] = []
-        ldict[curie][predicate].append(synonym)
+    ldict = defaultdict(list)
+    for curie, predicate, synonym in synonyms:
+        try:
+            prefix = Text.get_prefix(curie)
+        except ValueError:
+            continue
+        if prefix in ["http", "ro"] or prefix.startswith("t") or "#" in prefix:
+            continue
+        ldict[prefix].append((curie, predicate, synonym))
 
     # Write all the synonyms into a common synonym file.
     with open(jsonloutputfile, "w") as outf:
-        for curie in ldict.keys():
-            try:
-                prefix = Text.get_prefix(curie)
-            except ValueError:
-                continue
-
-            if prefix not in ["http", "ro"] and not prefix.startswith("t") and "#" not in prefix:
-                for predicate in ldict[curie].keys():
-                    for synonym in ldict[curie][predicate]:
-                        outf.write(json.dumps({"curie": curie, "predicate": predicate, "synonym": synonym}) + "\n")
+        for units in ldict.values():
+            for curie, predicate, synonym in units:
+                outf.write(json.dumps({"curie": curie, "predicate": predicate, "synonym": synonym}) + "\n")
 
     # Create directories and synonyms files for some synonyms.
     for prefix_synonyms_file in prefix_synonyms_files_to_generate:
         prefix_dir = Path(prefix_synonyms_file).parent
         prefix = prefix_dir.name
         os.makedirs(prefix_dir, exist_ok=True)
+        # Every prefix we generate a file for is a large OBO ontology that certainly has synonyms, so an
+        # empty result means the download or our filtering broke. Fail the rule rather than write an empty
+        # file, mirroring pull_uber_labels(). This is what makes the emptiness bug loud on the next build.
+        if prefix not in ldict:
+            raise ValueError(f"Prefix {prefix} not found in UberGraph synonyms download.")
         with open(prefix_synonyms_file, "w") as outf:
-            if prefix not in ldict:
-                logging.warning(f"Prefix {prefix} not found in UberGraph synonyms download.")
-                outf.write("")
-            for unit in ldict[prefix]:
-                outf.write(f"{unit[0]}\t{unit[1]}\n")
+            for curie, predicate, synonym in ldict[prefix]:
+                # 3 columns: CURIE, predicate, synonym -- see SynonymFactory.load_synonyms().
+                outf.write(f"{curie}\t{predicate}\t{synonym}\n")
 
 
-def pull_uber(expected_ontologies, icrdf_filename):
-    pull_uber_icRDF(icrdf_filename)
-    pull_uber_labels(expected_ontologies)
-    pull_uber_descriptions(expected_ontologies)
-    pull_uber_synonyms(expected_ontologies)
+def write_obo_ids(irisandtypes, outfile, order, exclude=()):
+    """Write every UberGraph subclass of each root in ``irisandtypes`` to ``outfile`` with its type.
 
+    A term under several roots takes the type that comes first in ``order``. Every subclass of a
+    CURIE in ``exclude`` (the CURIE itself included) is left out. The per-pipeline wrappers
+    (``anatomy.write_obo_ids`` and its siblings) must forward ``exclude``: they used to pass
+    ``exclude=[]`` here, so the NCIT anatomy exclusions in ``anatomy.write_ncit_ids`` never applied.
 
-def write_obo_ids(irisandtypes, outfile, order, exclude=[]):
+    Only descendants that share a prefix with one of the roots are written, since UberGraph's
+    subclass closure crosses into other ontologies (a CL term has UBERON superclasses, and so on).
+    This used to compare against the prefix of the *last* root only, with no ``:``, so a mixed-prefix
+    root list silently lost every other ontology's terms.
+    """
+    if not irisandtypes:
+        raise ValueError("write_obo_ids() needs at least one (root CURIE, type) pair.")
+    root_prefixes = set()
+    for iri, _ in irisandtypes:
+        root_prefix, sep, _local_id = iri.partition(":")
+        if not (root_prefix and sep):
+            raise ValueError(f"write_obo_ids() root {iri!r} is not a CURIE.")
+        root_prefixes.add(root_prefix)
+
     uber = UberGraph()
     iris_to_types = defaultdict(set)
     for iri, ntype in irisandtypes:
@@ -152,10 +163,9 @@ def write_obo_ids(irisandtypes, outfile, order, exclude=[]):
     for excluded_iri in exclude:
         excludes += uber.get_subclasses_of(excluded_iri)
     excluded_iris = set([k["descendent"] for k in excludes])
-    prefix = Text.get_prefix_or_none(iri)
     with open(outfile, "w") as idfile:
         for kd, typeset in iris_to_types.items():
-            if kd not in excluded_iris and kd.startswith(prefix):
+            if kd not in excluded_iris and kd.partition(":")[0] in root_prefixes:
                 list_typeset = list(typeset)
                 list_typeset.sort(key=lambda k: order.index(k))
                 idfile.write(f"{kd}\t{list_typeset[0]}\n")
