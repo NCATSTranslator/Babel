@@ -83,3 +83,31 @@ def test_pull_via_ftp_writes_complete_files_only(tmp_path, decompress):
             with pytest.raises(EOFError):
                 pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=decompress, outfilename="SRC/out")
         assert list((tmp_path / "SRC").iterdir()) == []
+
+
+@pytest.mark.unit
+def test_pull_via_ftp_decompresses_bytes_unchanged(tmp_path):
+    """Decompressed output should be byte-for-byte what the archive held, \\r\\n and non-UTF-8 bytes included."""
+    raw = b"tab\tseparated\r\nlatin-1 caf\xe9\r\n\x00tar padding\x00"
+    config = {"download_directory": str(tmp_path)}
+    with (
+        patch("src.babel_utils.get_config", return_value=config),
+        patch("src.babel_utils.FTP", _FakeFTP({"f": gzip.compress(raw)})),
+    ):
+        out = pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")
+    assert open(out, "rb").read() == raw
+
+
+@pytest.mark.unit
+def test_pull_via_ftp_leaves_nothing_when_decompression_fails(tmp_path):
+    """A download that completes but will not decompress (a truncated gzip stream) should raise and leave
+    neither the output, its .part file nor the compressed download behind."""
+    data = gzip.compress(b"line\n" * 1000)[:-20]
+    config = {"download_directory": str(tmp_path)}
+    with (
+        patch("src.babel_utils.get_config", return_value=config),
+        patch("src.babel_utils.FTP", _FakeFTP({"f": data})),
+    ):
+        with pytest.raises(EOFError):
+            pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")
+    assert list((tmp_path / "SRC").iterdir()) == []

@@ -1,4 +1,5 @@
-"""Atomic, hashed downloads, shared by pull_via_ftp() in src.babel_utils and the MeSH HTTPS downloader."""
+"""Atomic, hashed downloads, shared by pull_via_ftp() in src.babel_utils (including its decompressed output) and the
+MeSH HTTPS downloader."""
 
 import hashlib
 import os
