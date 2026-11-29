@@ -211,6 +211,13 @@ anatomy_outputs:   [AnatomicalEntity.txt, Cell.txt, CellularComponent.txt, Gross
 # as a `params:` value: that is how Snakemake sees an edit here and reruns the rule. Before adding a
 # prefix to any of them, check what it makes compete: docs/AddingNewSources.md, step 3.
 anatomy_unique_prefixes: [UBERON, GO]
+# Pipelines (intermediate directory names) that take NCIT terms the anatomy pipeline leaves out of
+# ids/NCIT (anatomy.NCIT_ANATOMY_EXCLUDED_BRANCHES) and give them a non-anatomy type, each in its own
+# <pipeline>/ids/NCIT. The anatomy compendium build skips every concord pair that names one of
+# their CURIEs. Without that, a re-homed term with a UMLS or MeSH partner would also reach an anatomy
+# clique, and two compendia must never share an identifier. Each re-homing pipeline adds itself
+# here. See docs/sources/NCIT/anatomy-exclusions/README.md.
+anatomy_ncit_rehoming_pipelines: []
 
 gene_labels:   [HGNC, NCBIGene, UMLS, OMIM]
 gene_ids:      [ENSEMBL, HGNC, NCBIGene, UMLS, OMIM, ZFIN, WormBase, FB, MGI, RGD, SGD]

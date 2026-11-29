@@ -98,6 +98,16 @@ PIPELINE_CONFIG: dict[str, dict] = {
         "compendium_prefixes": get_config()["anatomy_prefixes"],
         "clique_classifier": anatomy.classify_anatomy_clique,
         "biolink_types": _ANATOMY_BIOLINK_TYPES,
+        # The build skips concord pairs naming an NCIT term another pipeline has re-homed
+        # (config.yaml: anatomy_ncit_rehoming_pipelines). An intermediate directory from before a
+        # re-homing pipeline existed has no such file, and skips nothing for it.
+        "extra_kwargs": lambda root: {
+            "rehomed_ids": [
+                str(root / pipeline / "ids" / "NCIT")
+                for pipeline in get_config()["anatomy_ncit_rehoming_pipelines"]
+                if (root / pipeline / "ids" / "NCIT").exists()
+            ]
+        },
     },
     "disease": {
         "compute_fn": diseasephenotype.compute_cliques_for_impact_report,
@@ -141,9 +151,10 @@ def _compute_synthetic_diff(
     # intermediate directory from before the umls_mesh_ownership rule has no such file and skips nothing.
     mesh_ownership = intermediate_root / "umls" / "mesh_ownership.tsv"
     mesh_ownership = str(mesh_ownership) if mesh_ownership.exists() else None
-    after_dicts, after_types = compute_fn(concordances, identifiers, mesh_ownership=mesh_ownership)
+    extra = cfg.get("extra_kwargs", lambda root: {})(intermediate_root)
+    after_dicts, after_types = compute_fn(concordances, identifiers, mesh_ownership=mesh_ownership, **extra)
     before_dicts, _ = compute_fn(
-        concordances, identifiers, excluded_sources={source_name}, mesh_ownership=mesh_ownership
+        concordances, identifiers, excluded_sources={source_name}, mesh_ownership=mesh_ownership, **extra
     )
 
     diff = diff_cliques(before_dicts, after_dicts, source_curies, babel_pipeline=pipeline)
