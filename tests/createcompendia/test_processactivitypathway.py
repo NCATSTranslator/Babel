@@ -1,13 +1,19 @@
 """Unit tests for src/createcompendia/processactivitypathway.py."""
 
+from unittest.mock import patch
+
 import pytest
 
 from src.categories import BIOLOGICAL_PROCESS, DISEASE, MOLECULAR_ACTIVITY, PATHWAY
+from src.createcompendia import processactivitypathway
 from src.createcompendia.processactivitypathway import (
     _process_concord_pair_drop_reason,
     classify_process_clique,
     compute_cliques_for_impact_report,
 )
+from src.model import compendia
+from src.prefixes import UMLS
+from src.util import get_biolink_model_toolkit, get_config
 
 # CONCORD PAIR FILTER
 
@@ -110,3 +116,65 @@ def test_classify_process_clique_raises_on_untypable_input(clique, types, messag
     ValueError of a failed list.index()."""
     with pytest.raises(ValueError, match=message):
         classify_process_clique(clique, types)
+
+
+# EXTRA PREFIXES
+
+# A CUI that joins a GO term under GO:0007165 "signal transduction" is in a Pathway clique, and Biolink registers
+# UMLS for BiologicalProcess and MolecularActivity but not for Pathway, so write_compendium() dropped it: 379 CUIs in
+# 2026jul22 (#1285). config.yaml: process_extra_prefixes_by_biolink_class keeps them until Biolink registers the
+# prefix (#1286). The pair used below is copied from 2026jul22's intermediate/process: ids/GO row
+# "GO:0019722\tbiolink:Pathway", ids/UMLS row "UMLS:C0600431\tbiolink:BiologicalProcess" and concords/UMLS row
+# "UMLS:C0600431\teq\tGO:0019722".
+
+
+@pytest.mark.unit
+def test_process_extra_prefixes_allow_umls_for_pathway_only():
+    """config.yaml should allow UMLS for Pathway and nothing else: the other two process types already register
+    UMLS, and any other entry overrides Biolink without a reason on record."""
+    assert get_config()["process_extra_prefixes_by_biolink_class"] == {PATHWAY: [UMLS]}, (
+        "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
+    )
+
+
+@pytest.mark.unit
+def test_build_compendia_passes_extra_prefixes_per_biolink_class():
+    """build_compendia() should hand write_compendium() the Pathway exemption for Pathway.txt only."""
+    typed = {
+        PATHWAY: [["GO:0019722", "UMLS:C0600431"]],
+        BIOLOGICAL_PROCESS: [["GO:1"]],
+        MOLECULAR_ACTIVITY: [["GO:2"]],
+    }
+    with (
+        patch.object(processactivitypathway, "compute_cliques_for_impact_report", return_value=({}, {})),
+        patch.object(processactivitypathway, "create_typed_sets", return_value=typed),
+        patch.object(compendia, "InformationContentFactory"),
+        patch.object(compendia, "write_compendium") as mock_write,
+    ):
+        processactivitypathway.build_compendia([], {}, [], "icRDF.tsv")
+
+    by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
+    assert by_type == {PATHWAY: [UMLS], BIOLOGICAL_PROCESS: [], MOLECULAR_ACTIVITY: []}
+
+
+@pytest.mark.network
+def test_umls_not_in_biolink_pathway_id_prefixes():
+    """UMLS should not be in the Biolink Model's `pathway` id_prefixes for the pinned biolink_version, which is why
+    the Pathway exemption exists. When Biolink registers it (#1286) this fails: remove the biolink:Pathway entry
+    from config.yaml: process_extra_prefixes_by_biolink_class and update docs/sources/UMLS/GO.md."""
+    tk = get_biolink_model_toolkit(get_config()["biolink_version"])
+    assert UMLS not in tk.get_element(PATHWAY).id_prefixes
+
+
+@pytest.mark.network
+def test_pathway_clique_keeps_its_cui_only_with_the_extra_prefix(node_factory):
+    """A Pathway clique of a GO term and a CUI should keep both, GO leading, when UMLS is passed as an extra
+    prefix, and should lose the CUI without it."""
+    clique = ["UMLS:C0600431", "GO:0019722"]
+
+    node = node_factory.create_node(clique, PATHWAY, extra_prefixes=[UMLS])
+    assert [i["identifier"] for i in node["identifiers"]] == ["GO:0019722", "UMLS:C0600431"]
+    assert node["type"] == PATHWAY
+
+    node = node_factory.create_node(clique, PATHWAY)
+    assert [i["identifier"] for i in node["identifiers"]] == ["GO:0019722"]
