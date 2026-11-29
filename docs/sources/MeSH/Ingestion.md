@@ -4,8 +4,9 @@ This document describes how Babel ingests Medical Subject Headings (MeSH) data: 
 hierarchy is split across Babel's compendia, how Supplementary Concept Records are typed, and
 which parts of MeSH we deliberately do not incorporate.
 
-The MeSH data handler is `src/datahandlers/mesh.py`; the per-compendium routing lives in each
-compendium's `write_mesh_ids()` function (in `src/createcompendia/`).
+The MeSH data handler is the `src/datahandlers/mesh/` package. Which MeSH trees each compendium
+takes is declared once, in `src/datahandlers/mesh/tree_numbers.py`, and each compendium's
+`write_mesh_ids()` (in `src/createcompendia/`) just passes its section to `mesh.write_ids()`.
 
 ## Source data
 
@@ -175,33 +176,46 @@ grep -E "mesh/C038967>" babel_downloads/MESH/mesh.nt \
 MeSH is one of several vocabularies more than one pipeline claims; the patterns they share are in
 [`CrossPipelineVocabularies.md`](../CrossPipelineVocabularies.md).
 
-MeSH is partitioned by its top-level tree letter. Each consuming compendium declares its own
-`meshmap` (tree-prefix → Biolink type) and calls `mesh.write_ids()`, which expands each tree
-prefix to all descriptors under it. The current routing:
+MeSH is partitioned by tree number. `src/datahandlers/mesh/tree_numbers.py` has one section per
+pipeline listing the trees it owns, the Biolink type each gets and why; `pipeline_spec()` turns a
+section into the `meshmap` (tree → Biolink type) that `mesh.write_ids()` expands to every
+descriptor under each tree. The current routing:
 
 - **A01–A20 Anatomy** → anatomy (`ANATOMICAL_ENTITY`; `A11` Cells → `CELL`,
-  `A11.284` → `CELLULAR_COMPONENT`). See `anatomy.write_mesh_ids()`.
+  `A11.284` → `CELLULAR_COMPONENT`).
 - **B01–B05 Organisms** → taxon (`ORGANISM_TAXON`), plus every record with an NCBI Taxon registry
-  number (see above). See `taxon.write_mesh_ids()`.
+  number (see above).
 - **C Diseases** (C01, C04–C22, C24–C26) → disease (`DISEASE`); **C23** → `PHENOTYPIC_FEATURE`.
-  See `diseasephenotype.write_mesh_ids()`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases)
-  are intentionally absent pending verification of MONDO/HPO cross-references.
+  Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent pending
+  verification of MONDO/HPO cross-references. C13 is still claimed but holds nothing: no
+  descriptor in MeSH 2026 has a C13 tree number.
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
-  are split off to protein (`PROTEIN`). See `chemicals.write_mesh_ids()` and
-  `protein.write_mesh_ids()`.
+  are split off to protein (`PROTEIN`).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
 `EXCLUDE` sentinel.
 
-### Chemical and protein partition the same D-trees independently
+### A tree inside another pipeline's tree is ceded automatically
 
-`chemicals.write_mesh_ids()` and `protein.write_mesh_ids()` each declare their own view of the D
-subtrees (chemicals marks the protein subtrees `EXCLUDE`; protein claims them as `PROTEIN`). These
-two lists are maintained separately (there is a `TODO` in `chemicals.write_mesh_ids()` about
-unifying them). When changing a D-tree assignment in one, check the other so an identifier does
-not end up in both compendia or in neither.
+Chemicals owns the whole D01–D26 range, and protein owns six subtrees inside it. Only protein's
+section lists those subtrees. `tree_numbers.ceded_trees()` finds every tree one pipeline owns inside
+another's, and `pipeline_spec()` marks each one `EXCLUDE` for the outer pipeline and, for chemicals,
+also leaves out the SCRs mapped to it (`scr_exclude_trees`). Protein takes only the SCRs mapped to
+its own trees (`scr_include_trees`). So moving a D subtree between chemicals and protein is a
+one-line change to protein's section, and the two can't drift (#735).
+`validate_partition()` rejects the one thing this can't resolve, the same tree in two sections.
+
+To change the split:
+
+- Edit the pipeline's section in `tree_numbers.py`, with a comment saying why. A tree listed again
+  after a range overrides the range's type for that subtree but keeps its position: `write_ids()`
+  writes terms in the order the trees first reach them, and ids-file order matters to `glom()`.
+- Set `expect_terms=False` on a tree that is empty in MeSH today. Every other tree must hold at
+  least one term, which `tests/pipeline/test_mesh.py` checks over the real download, so a branch NLM
+  renames or empties fails the test rather than shrinking an `ids/MESH`.
+- Update the literal expectations in `tests/datahandlers/test_mesh_tree_numbers.py`.
 
 ### UMLS CUIs follow the descriptor's pipeline
 
@@ -272,14 +286,18 @@ removing a MeSH branch.
 
 Code:
 
-- `src/datahandlers/mesh.py` — handler: `pull_mesh()` / `fetch_mesh_nt()`, `normalize_mesh_nt()`,
-  `pull_mesh_xml()` / `fetch_mesh_xml_dir()`, `pull_mesh_registry()` / `write_mesh_registry()` /
-  `read_mesh_registry()`, `read_mesh_downloads()` / `mesh_registry_sources()`, `Mesh` class,
-  `write_ids()` (and `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`,
-  `get_mesh_id_from_iri()`, `_mesh_id()`.
+- `src/datahandlers/mesh/__init__.py` — handler: `pull_mesh()` / `fetch_mesh_nt()`,
+  `normalize_mesh_nt()`, `pull_mesh_xml()` / `fetch_mesh_xml_dir()`, `pull_mesh_registry()` /
+  `write_mesh_registry()` / `read_mesh_registry()`, `read_mesh_downloads()` /
+  `mesh_registry_sources()`, `Mesh` class, `write_ids()` / `write_pipeline_ids()` (and
+  `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`, `get_mesh_id_from_iri()`,
+  `_mesh_id()`.
 - `src/reports/umls_mesh_skew.py` — the UMLS/MeSH version skew report and the check that fails the
   build on it.
-- `src/createcompendia/{anatomy,taxon,diseasephenotype,chemicals,protein}.py` — `write_mesh_ids()`.
+- `src/datahandlers/mesh/tree_numbers.py` — the tree-number registry: `MESH_PARTITION`,
+  `pipeline_spec()`, `ceded_trees()`, `validate_partition()`.
+- `src/createcompendia/{anatomy,taxon,diseasephenotype,chemicals,protein}.py` — `write_mesh_ids()`,
+  one `mesh.write_pipeline_ids()` call each.
 
 Issues:
 
