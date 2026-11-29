@@ -244,6 +244,14 @@ and routes them by gating their mapped descriptors against a tree list:
 The two options are mutually exclusive. `get_scr_terms_mapped_to_trees()` does the
 descriptor → tree lookup.
 
+Tree mapping misses some proteins: an SCR MeSH names as a protein ("SPAG7 protein, human",
+"BmKITc protein, Mesobuthus martensii") is often mapped only to D23 Biological Factors or D20.888
+Venoms. So `named_protein_scrs` routes those by name: protein takes every `SCR_Chemical` whose
+name contains "protein, " (`mesh.MESH_PROTEIN_SCR_NAME`), and chemicals leaves them out, both
+derived from protein's `named_protein_scrs=True` in the registry. In MeSH 2026, 62,490 of the
+62,914 protein-named records were already protein's by tree, and the name rule moves the other
+424 from chemicals ([`protein-named-scrs/`](protein-named-scrs/README.md)).
+
 Because SCRs are typed by class and not by tree, **a "MeSH X is missing" bug is frequently an
 unconsumed SCR class rather than a typing error** — the record is dropped before any type is
 assigned.
@@ -256,7 +264,7 @@ almost all `SCR_Disease` records (measured in
 [#1249](https://github.com/NCATSTranslator/Babel/issues/1249)).
 
 - **`SCR_Chemical`** (~250,000) — consumed by chemical and protein (split via
-  `scr_include_trees` / `scr_exclude_trees` on the protein D subtrees).
+  `scr_include_trees` / `scr_exclude_trees` on the protein D subtrees, and by protein name).
 - **`SCR_Organism`** (~66,000) — consumed by taxon.
 - **`SCR_Disease`** (~6,500) — **not in `ids/MESH`.** Specific/rare diseases (OMIM-style),
   preferred-mapped to C-tree descriptors. Nearly all reach the disease compendium through UMLS and
