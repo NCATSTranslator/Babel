@@ -185,10 +185,11 @@ descriptor under each tree. The current routing:
   `A11.284` → `CELLULAR_COMPONENT`).
 - **B01–B05 Organisms** → taxon (`ORGANISM_TAXON`), plus every record with an NCBI Taxon registry
   number (see above).
-- **C Diseases** (C01, C04–C22, C24–C26) → disease (`DISEASE`); **C23** → `PHENOTYPIC_FEATURE`.
-  Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent pending
-  verification of MONDO/HPO cross-references. C13 is still claimed but holds nothing: no
-  descriptor in MeSH 2026 has a C13 tree number.
+- **C Diseases** (C01, C04–C12, C14–C22, C24–C26) → disease (`DISEASE`); **C23** →
+  `PHENOTYPIC_FEATURE`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally
+  absent pending verification of MONDO/HPO cross-references. C13 isn't claimed either: no descriptor
+  in MeSH 2026 has a C13 tree number, and its former descriptors (such as "Pregnancy Complications")
+  now sit in trees disease does claim.
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
   are split off to protein (`PROTEIN`).

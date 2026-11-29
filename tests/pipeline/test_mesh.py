@@ -60,7 +60,7 @@ def test_every_mesh_record_with_an_ncbitaxon_registry_number_is_taxon_only(mesh_
 def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_loaded):
     """Every tree src/datahandlers/mesh/tree_numbers.py marks expect_terms should hold at least one term in the
     real download. If NLM renames or empties a branch a pipeline depends on (say D12.776 Proteins), this fails
-    rather than that pipeline's ids/MESH silently shrinking. Codes that are empty today (D07, C13 and others) are
+    rather than that pipeline's ids/MESH silently shrinking. Codes that are empty today (D07, D24 and others) are
     marked expect_terms=False and not checked."""
     empty = sorted(
         {

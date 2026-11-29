@@ -135,11 +135,14 @@ _TAXON = PipelinePartition(
 # well-connected. Without those mappings the MeSH IDs would appear as isolated singletons in the
 # disease compendium.
 #
-# C13 is still claimed but holds no terms: no descriptor in MeSH 2026 has a C13 tree number.
+# C13 (formerly Female Urogenital Diseases and Pregnancy Complications) is not claimed: no descriptor
+# in MeSH 2026 has a C13 tree number. Its former descriptors, such as D011248 "Pregnancy Complications",
+# now sit in trees claimed here and stay in disease's ids/MESH. If NLM ever reuses C13, decide afresh.
 _DISEASE = PipelinePartition(
     trees=(
         TreeAssignment("C01", DISEASE, "Infections"),
-        *_tree_range("C", 4, 22, DISEASE, empty=("C13",), rationale="Diseases"),
+        *_tree_range("C", 4, 12, DISEASE, rationale="Diseases"),
+        *_tree_range("C", 14, 22, DISEASE, rationale="Diseases"),
         *_tree_range("C", 24, 26, DISEASE, rationale="Diseases"),
         TreeAssignment("C23", PHENOTYPIC_FEATURE, "Pathological Conditions, Signs and Symptoms"),
     ),

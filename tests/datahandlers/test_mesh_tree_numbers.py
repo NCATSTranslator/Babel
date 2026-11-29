@@ -81,7 +81,8 @@ def test_anatomy_taxon_and_disease_specs_match_the_old_hand_written_arguments():
     assert (taxon.scr_include_trees, taxon.scr_exclude_trees) == (None, None)
 
     disease = pipeline_spec("disease")
-    codes = ["C01", *_range("C", 4, 22), *_range("C", 24, 26)]
+    # C13 is no longer claimed: it is empty in MeSH 2026, and the old code's claim on it wrote nothing.
+    codes = ["C01", *_range("C", 4, 12), *_range("C", 14, 22), *_range("C", 24, 26)]
     assert list(disease.meshmap.items()) == [(c, DISEASE) for c in codes] + [("C23", PHENOTYPIC_FEATURE)]
     assert disease.order == [DISEASE, PHENOTYPIC_FEATURE]
     assert (disease.extra_vocab, disease.scr_include_trees, disease.scr_exclude_trees) == ({}, None, None)
@@ -137,7 +138,8 @@ def test_empty_range_codes_do_not_expect_terms():
     """The pipeline stability test asserts every expect_terms tree is populated, so codes NLM has left empty
     must be marked."""
     expect = {a.tree: a.expect_terms for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
-    assert not expect["D07"] and not expect["C13"]
+    assert not expect["D07"] and not expect["D24"]
+    assert "C13" not in expect
     assert expect["D12.776"] and expect["A11.284"] and expect["C23"]
 
 
