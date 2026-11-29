@@ -679,3 +679,14 @@ def test_completeness_bullets_name_each_pipeline_with_missing_identifiers(tmp_pa
 def test_completeness_bullets_are_silent_for_an_older_build(tmp_path):
     """A build from before the summary existed should get no bullets rather than an error."""
     assert drn.completeness_bullets(tmp_path) == []
+
+
+@pytest.mark.unit
+def test_draft_lists_missing_identifiers_under_known_issues():
+    """A draft made from a build with a completeness summary should carry its bullets in "Known issues and
+    caveats", before the next top-level section. 2026jul22's archived summary has the process pipeline's 379
+    UMLS identifiers (#1285)."""
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    text = drn.draft(entry, None, drn.REPO_ROOT / "releases" / "2026jul22", drn.REPO_ROOT)
+    known_issues = text.split("### Known issues and caveats", 1)[1].split("\n## ", 1)[0]
+    assert "- process: 379 UMLS identifiers are in its ids files but in none of its compendia" in known_issues
