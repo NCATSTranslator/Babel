@@ -84,6 +84,10 @@ def test_manifest_takes_optional_files_only_when_present(tmp_path):
     (build / "reports" / "umls_mesh_skew.json").write_text("{}")
     assert "reports/umls_mesh_skew.json" in abd.resolve_manifest(build)
 
+    assert "reports/completeness_summary.tsv" not in abd.resolve_manifest(build)
+    (build / "reports" / "completeness_summary.tsv").write_text("pipeline\tprefix\tmissing\texamples\n")
+    assert "reports/completeness_summary.tsv" in abd.resolve_manifest(build)
+
 
 @pytest.mark.unit
 def test_a_missing_required_file_names_every_one_that_is_missing(tmp_path):

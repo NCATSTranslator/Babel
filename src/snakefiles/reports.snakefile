@@ -1,3 +1,4 @@
+import src.assess_compendia as assessments
 from src.reports import report_tables
 from src.reports import prefix_comparison
 from src.reports.umls_mesh_skew import check_umls_mesh_skew, generate_umls_mesh_skew_report
@@ -232,6 +233,23 @@ rule check_umls_mesh_skew:
         check_umls_mesh_skew(input.report, params.max_missing_codes, output.checked)
 
 
+# One table of the identifiers that are in a pipeline's ids files but in none of its compendia, gathered from every
+# check_<pipeline>_completeness report. Report-only: see docs/IngestCoverage.md.
+rule summarize_completeness:
+    input:
+        reports=expand(
+            config["output_directory"] + "/reports/{pipeline}_completeness.txt",
+            pipeline=assessments.COMPLETENESS_REPORT_PIPELINES,
+        ),
+    output:
+        summary=config["output_directory"] + "/reports/completeness_summary.tsv",
+    localrule: True
+    run:
+        assessments.summarize_completeness(
+            dict(zip(assessments.COMPLETENESS_REPORT_PIPELINES, input.reports)), output.summary
+        )
+
+
 # Optional per-source impact report. Not part of all_reports.
 # Invoke with e.g.:
 #   snakemake babel_outputs/reports/source_impact/EMAPA.md
@@ -276,6 +294,7 @@ rule all_reports:
         config["output_directory"] + "/reports/tables/mapping_sources_table.csv",
         config["output_directory"] + "/reports/tables/prefix_comparison.md",
         config["output_directory"] + "/reports/umls_mesh_skew.checked",
+        config["output_directory"] + "/reports/completeness_summary.tsv",
     output:
         x=config["output_directory"] + "/reports/reports_done",
     shell:

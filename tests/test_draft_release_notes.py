@@ -654,3 +654,28 @@ def test_umls_mesh_skew_bullet_reports_the_build_count(tmp_path):
 def test_umls_mesh_skew_bullet_is_silent_for_an_older_build(tmp_path):
     """A build from before the report existed should get no bullet rather than a broken one."""
     assert drn.umls_mesh_skew_bullet(tmp_path) is None
+
+
+@pytest.mark.unit
+def test_completeness_bullets_name_each_pipeline_with_missing_identifiers(tmp_path):
+    """Each pipeline with identifiers that reached no compendium should get one bullet listing its counts by
+    prefix; a pipeline with nothing missing should get none. The rows are 2026jul22's."""
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "completeness_summary.tsv").write_text(
+        "pipeline\tprefix\tmissing\texamples\n"
+        "anatomy\t\t0\t\n"
+        "disease\tDOID\t22\tDOID:0050424 DOID:11086\n"
+        "disease\tOMIM\t16\tOMIM:126300 OMIM:131500\n"
+        "process\tUMLS\t379\tUMLS:C0597663 UMLS:C1325955\n"
+    )
+    bullets = drn.completeness_bullets(tmp_path)
+    assert len(bullets) == 2
+    assert bullets[0].startswith("- disease: 22 DOID, 16 OMIM identifiers are in its ids files but in none of")
+    assert bullets[1].startswith("- process: 379 UMLS identifiers")
+
+
+@pytest.mark.unit
+def test_completeness_bullets_are_silent_for_an_older_build(tmp_path):
+    """A build from before the summary existed should get no bullets rather than an error."""
+    assert drn.completeness_bullets(tmp_path) == []
