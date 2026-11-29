@@ -191,15 +191,15 @@ DEFAULT_BAD_XREFS = {
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [DISEASE, PHENOTYPIC_FEATURE]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
 def write_ncit_ids(outfile):
     disease_id = f"{NCIT}:C2991"
     phenotypic_feature_id = f"{NCIT}:C3367"
-    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile, exclude=[])
+    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile)
 
 
 def write_mondo_ids(outfile):
@@ -982,6 +982,10 @@ def create_typed_sets(eqsets, types):
     return typed_sets
 
 
+# Kept as a record of the old disease/phenotype pipeline, not as code to revive: it calls helpers
+# that no longer exist (build_exact_sets, read_meddra, filter_umls, combine_id_sets,
+# filter_secondaries, get_close_matches, and the dump_sets()/dump_dicts() removed in #1260), and
+# create_typed_sets() now takes different arguments. Today's pipeline is build_compendium() above.
 # def load_diseases_and_phenotypes(concords, idlists, badhpos, badhpoxrefs, icrdf_filename):
 #     metadata_yamls = []
 #     # print('disease/phenotype')
