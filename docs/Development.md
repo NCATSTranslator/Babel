@@ -136,8 +136,9 @@ that is slow by necessity.
    the pipeline-wide reports, which require _all_ compendia, synonym, and conflation files.
 
 4. **Review your own output.** Because reports are not available, you must inspect the output files
-   manually — checking JSONL structure, spot-checking a few cliques, and reviewing completeness
-   reports. There is no automated feedback at this stage.
+   manually — checking JSONL structure, spot-checking a few cliques, and reviewing the pipeline's
+   completeness report (`reports/<pipeline>_completeness.txt`, see
+   [`IngestCoverage.md`](IngestCoverage.md)). There is no automated feedback at this stage.
 
 5. **Merge.** The change goes in without confirmation that it behaves correctly in the context of
    the full pipeline.

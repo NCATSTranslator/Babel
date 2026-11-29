@@ -296,6 +296,28 @@ def umls_mesh_skew_bullet(build_dir: Path) -> str | None:
     )
 
 
+def completeness_bullets(build_dir: Path) -> list[str]:
+    """Bullets naming the identifiers that are in a pipeline's ids files but reached none of its compendia.
+
+    Read from ``reports/completeness_summary.tsv``, one bullet per pipeline with anything missing. Nothing in the
+    build fails on these, so the note is where they get looked at: each is either explained (a known issue) or a
+    bug to file before the release ships. Empty for a build older than the summary, or with nothing missing.
+    """
+    path = build_dir / "reports" / "completeness_summary.tsv"
+    if not path.exists():
+        return []
+    by_pipeline: dict[str, list[str]] = {}
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            if int(row["missing"]):
+                by_pipeline.setdefault(row["pipeline"], []).append(f"{int(row['missing']):,} {row['prefix']}")
+    return [
+        f"- {pipeline}: {', '.join(counts)} identifiers are in its ids files but in none of its compendia "
+        f"(`reports/completeness_summary.tsv`). _Name the issue that explains each, or file one._"
+        for pipeline, counts in sorted(by_pipeline.items())
+    ]
+
+
 def fetch_status(url: str) -> dict | None:
     """GET a NodeNorm or NameRes ``/status`` document, or None if it can't be reached.
 
@@ -738,7 +760,8 @@ def draft(
         lines += ["", f"### {heading}", "", "- _TODO_."]
 
     lines += ["", "### Known issues and caveats", ""]
-    lines += [f"- {note}" for note in workarounds] or ["- _TODO_."]
+    known_issues = [f"- {note}" for note in workarounds] + (completeness_bullets(build_dir) if build_dir else [])
+    lines += known_issues or ["- _TODO_."]
 
     # NodeNorm and NameRes get their own top-level sections, named for the store each one serves --
     # which is also how the `## Deployed database sizes` table below is laid out. The PR checklist is

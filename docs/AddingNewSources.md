@@ -34,7 +34,9 @@ file for its pipeline, calls `glom()` to build equivalence cliques, types each c
 `create_typed_sets`, and writes one compendium JSONL per Biolink output type.
 
 A source can span multiple pipelines (MESH contributes to anatomy, chemical, disease, and
-more), multiple Biolink types within one pipeline (UBERON's anatomy ids file declares both
+more; [`SharedPrefixes.md`](SharedPrefixes.md) lists them and how each is split, and has the
+checklist to follow before adding a prefix to a second pipeline), multiple Biolink types within one
+pipeline (UBERON's anatomy ids file declares both
 `biolink:AnatomicalEntity` and `biolink:GrossAnatomicalStructure`), and multiple prefixes.
 
 ## Step-by-step: wiring a new source

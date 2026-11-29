@@ -228,7 +228,10 @@ a build unusable downstream fail it instead:
   TSV is there to read. Fix the source (the known mechanisms are in
   [`docs/sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)) or, for a duplicate an
   issue accepts for now, add the row with that issue. Member-level duplicates
-  (`duplicate_curies.tsv`) stay report-only.
+  (`duplicate_curies.tsv`) stay report-only
+  ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288)).
+  [`SharedPrefixes.md`](SharedPrefixes.md) lists the prefixes several pipelines write, which is
+  where these duplicates come from, and how each is split.
 - **A MeSH dump behind UMLS.** When `mesh_year` lags `umls_version`, UMLS's MSH codes point at
   MeSH records the dump doesn't have, so their CUIs reach the compendia without a MeSH label, type
   or tree position. `rule check_umls_mesh_skew` (`src/snakefiles/reports.snakefile`) reads
@@ -236,6 +239,10 @@ a build unusable downstream fail it instead:
   `umls_mesh_skew_max_missing_codes`. Unlike the check above, it runs early: `rule
   umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before building their
   compendia. See [`docs/sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md#source-data).
+
+One report that is not a control yet, and so has to be read: `reports/completeness_summary.tsv`
+counts the identifiers in each pipeline's ids files that reached none of its compendia. See
+[`IngestCoverage.md`](IngestCoverage.md).
 
 ## Output directories
 

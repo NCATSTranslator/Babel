@@ -16,8 +16,9 @@ translation layer between "path in a build" and "path in the archive" would buy 
 that property, so don't.
 
 What is deliberately *not* archived: ``benchmarks/`` and ``reports/slurm/`` (operational, only
-useful while sizing that run), ``logs/``, ``reports/umls/`` and the loose ``reports/<Type>.txt``
-(diagnostics rather than summaries), and ``reports/duckdb/*.tsv{,.gz}`` -- one of which is 200 MB,
+useful while sizing that run), ``logs/``, ``reports/umls/``, the loose ``reports/<Type>.txt`` and the
+per-pipeline ``reports/<pipeline>_completeness.txt`` (diagnostics rather than summaries; the
+completeness reports are archived as their summary, ``reports/completeness_summary.tsv``), and ``reports/duckdb/*.tsv{,.gz}`` -- one of which is 200 MB,
 which is why :data:`MAX_FILE_MB` exists. See ``releases/ARTIFACTS.md``.
 
 Deliberately imports nothing from ``src/``: this is release engineering, not pipeline code (the same
@@ -55,6 +56,10 @@ OPTIONAL_FILES = [
     # Added by #1144: 2026jul22 and earlier lack it, and 2026jul22 is still re-archivable. Every later build
     # has it, because rule umls_mesh_ownership waits for rule check_umls_mesh_skew, which reads it.
     "reports/umls_mesh_skew.json",
+    # The per-prefix counts of ids-file identifiers that reached no compendium (rule summarize_completeness).
+    # 2026jul22's copy was made afterwards from that build's own <pipeline>_completeness.txt reports, so a
+    # re-archive from its build directory won't find one there.
+    "reports/completeness_summary.tsv",
 ]
 
 # Per-compendium files, globbed rather than listed: the set follows config.yaml's compendium list,

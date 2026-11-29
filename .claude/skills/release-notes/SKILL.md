@@ -111,8 +111,11 @@ Where to check:
   `releases/<previous>/reports/content/compendia/`.
   Comparing per-prefix is what turns "Protein is down 38%" into "UniProtKB is down 103.8M and
   nothing else moved".
-- `<build-dir>/reports/<pipeline>_completeness.txt` — `Missing identifiers: 0` rules out a
-  dropped-identifier bug. **Not archived** — this one needs the real build directory.
+- `<build-dir>/reports/completeness_summary.tsv` — the identifiers in each pipeline's ids files
+  that reached no compendium, by prefix; a count of 0 rules out a dropped-identifier bug. Archived,
+  and the draft lists each non-zero pipeline under "Known issues and caveats": name the issue that
+  explains each one, or file it (`docs/IngestCoverage.md`). The full lists are in
+  `<build-dir>/reports/<pipeline>_completeness.txt`, which is **not archived**.
 - `<build-dir>/logs/error-report-*.md` — rule failures during the run. Also not archived.
 - `git log <previous-tag>..<tag> --grep="(#NNN)"` — whether a specific fix actually made the build.
   Check this rather than asserting a known issue is or isn't fixed.

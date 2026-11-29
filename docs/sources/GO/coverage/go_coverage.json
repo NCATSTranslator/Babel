@@ -1,0 +1,42 @@
+{
+  "prefix": "GO",
+  "identifiers with a label": 48340,
+  "in an ids file": 38263,
+  "in an ids file, by pipeline": {
+    "anatomy": 4075,
+    "process": 34188
+  },
+  "in more than one pipeline's ids file": 0,
+  "in an ids file but with no label": 0,
+  "labelled but in no ids file": 10077,
+  "labelled but in no ids file, by reason": {
+    "label starts with 'obsolete'": 10058,
+    "not labelled obsolete": 19
+  },
+  "examples: label starts with 'obsolete'": [
+    "GO:0000002 'obsolete mitochondrial genome maintenance'",
+    "GO:0006875 'obsolete intracellular metal ion homeostasis'",
+    "GO:0017155 'obsolete sodium:hydrogen antiporter regulator activity'",
+    "GO:0030173 'obsolete integral component of Golgi membrane'",
+    "GO:0035829 'obsolete renal rubidium ion absorption'",
+    "GO:0046264 'obsolete thiocyanate biosynthetic process'",
+    "GO:0052802 'obsolete nitroimidazole metabolic process'",
+    "GO:0090532 'obsolete L-ascorbic acid biosynthetic process via UDP-alpha-D-glucuronate'",
+    "GO:0110129 'obsolete SHREC2 complex'",
+    "GO:1903206 'obsolete negative regulation of hydrogen peroxide-induced cell death'"
+  ],
+  "examples: not labelled obsolete": [
+    "GO:0044646 'venom-mediated perturbation of complement activation'",
+    "GO:0140428 'venom-mediated perturbation of immune response'",
+    "GO:0140436 'mitochondrial signal sequence receptor activity'",
+    "GO:0140437 'venom-mediated disruption of chemical synaptic transmission'",
+    "GO:0140452 'venom-mediated perturbation of cholinergic synaptic transmission'",
+    "GO:0140465 'venom-mediated disruption of neuromuscular synaptic transmission'",
+    "GO:0140470 'symbiont-mediated suppression of host toll-like receptor signaling pathway via inhibition of TRAF activity'",
+    "GO:0140476 'symbiont-mediated suppression of host cytoplasmic pattern recognition receptor signaling pathway via inhibition of TRAF activity'",
+    "GO:7770077 'negative regulation of PKR/eIFalpha signaling'",
+    "GO:7770079 'positive regulation of cytogamy'"
+  ],
+  "examples: in an ids file but with no label": [],
+  "in the build's compendia (prefix_report.json curie_count)": 38263
+}
