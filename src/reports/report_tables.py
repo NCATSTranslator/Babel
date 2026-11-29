@@ -64,6 +64,16 @@ pipeline_descriptions = {
         "description": "Families of genes",
         "filenames": ["GeneFamily"],
     },
+    "GenomicFeature": {
+        "description": "Gene features and DNA sequences (NCIT terms the anatomy pipeline leaves out)",
+        "filenames": [
+            "CodingSequence",
+            "Exon",
+            "NucleicAcidSequenceMotif",
+            "RegulatoryRegion",
+            "TranscriptionFactorBindingSite",
+        ],
+    },
     "GeneProtein": {
         "description": "Conflation of genes with the proteins they code for.",
         "filenames": [],

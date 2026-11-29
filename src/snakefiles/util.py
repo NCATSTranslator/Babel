@@ -56,6 +56,7 @@ def get_all_compendia(config):
         + config["disease_outputs"]
         + config["gene_outputs"]
         + config["genefamily_outputs"]
+        + config["genomicfeature_outputs"]
         + config["process_outputs"]
         + config["protein_outputs"]
         + config["taxon_outputs"]
@@ -84,6 +85,7 @@ def get_all_synonyms(config):
         + config["taxon_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
+        + config["genomicfeature_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
         + config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
@@ -111,6 +113,7 @@ def get_all_synonyms_except_drugchemicalconflated(config):
         + config["taxon_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
+        + config["genomicfeature_outputs"]
         +
         # config['drugchemicalconflated_synonym_outputs'] +
         config["geneproteinconflated_synonym_outputs"]
@@ -137,6 +140,7 @@ def get_all_synonyms_with_drugchemicalconflated(config):
         config["taxon_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
+        + config["genomicfeature_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
         + config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
@@ -164,6 +168,7 @@ ID_PREFIX_LISTS = {
     "disease_ids": "disease",
     "gene_ids": "gene",
     "genefamily_ids": "genefamily",
+    "genomicfeature_ids": "genomicfeature",
     "process_ids": "process",
     "protein_ids": "protein",
     "taxon_ids": "taxon",

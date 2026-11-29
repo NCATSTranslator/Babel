@@ -211,6 +211,13 @@ anatomy_outputs:   [AnatomicalEntity.txt, Cell.txt, CellularComponent.txt, Gross
 # as a `params:` value: that is how Snakemake sees an edit here and reruns the rule. Before adding a
 # prefix to any of them, check what it makes compete: docs/AddingNewSources.md, step 3.
 anatomy_unique_prefixes: [UBERON, GO]
+# Pipelines (intermediate directory names) that take NCIT terms the anatomy pipeline leaves out of
+# ids/NCIT (anatomy.NCIT_ANATOMY_EXCLUDED_BRANCHES) and give them a non-anatomy type, each in its own
+# <pipeline>/ids/NCIT. The anatomy compendium build skips every concord pair that names one of
+# their CURIEs. Without that, a re-homed term with a UMLS or MeSH partner would also reach an anatomy
+# clique, and two compendia must never share an identifier. Each re-homing pipeline adds itself
+# here. See docs/sources/NCIT/anatomy-exclusions/README.md.
+anatomy_ncit_rehoming_pipelines: [genomicfeature]
 
 gene_labels:   [HGNC, NCBIGene, UMLS, OMIM]
 gene_ids:      [ENSEMBL, HGNC, NCBIGene, UMLS, OMIM, ZFIN, WormBase, FB, MGI, RGD, SGD]
@@ -528,6 +535,15 @@ cell_line_outputs: [CellLine.txt]
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_ids:     [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_outputs: [GeneFamily.txt]
+
+# The genomic feature pipeline (src/createcompendia/genomicfeature.py): NCIT gene features and DNA
+# sequences that the anatomy pipeline leaves out of its ids/NCIT and that fit a concrete Biolink
+# class, one compendium per class. The outputs must match genomicfeature.GENOMIC_FEATURE_TYPES (a
+# unit test checks). It is listed in anatomy_ncit_rehoming_pipelines above, so anatomy never keeps
+# one through a concord. It is ids-only, so it has no unique-prefix list.
+# docs/sources/NCIT/genomic-features/README.md.
+genomicfeature_ids:     [NCIT]
+genomicfeature_outputs: [CodingSequence.txt, Exon.txt, NucleicAcidSequenceMotif.txt, RegulatoryRegion.txt, TranscriptionFactorBindingSite.txt]
 
 umls_outputs: [umls.txt]
 

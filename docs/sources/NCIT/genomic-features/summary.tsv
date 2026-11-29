@@ -1,0 +1,9 @@
+new_type	shipped_type	shape	curies
+biolink:CodingSequence	biolink:AnatomicalEntity	was a singleton	1
+biolink:CodingSequence	biolink:CellularComponent	was a singleton	1
+biolink:Exon	biolink:CellularComponent	was a singleton	1
+biolink:NucleicAcidSequenceMotif	biolink:CellularComponent	was a singleton	2
+biolink:RegulatoryRegion	biolink:AnatomicalEntity	was a singleton	1
+biolink:RegulatoryRegion	biolink:CellularComponent	was a singleton	9
+biolink:TranscriptionFactorBindingSite	biolink:CellularComponent	was a singleton	5
+TOTAL		re-homed	20
