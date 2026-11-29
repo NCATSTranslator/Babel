@@ -56,12 +56,20 @@ split is disjoint by construction.
 Anatomy takes the subtrees under
 [`NCIT:C12219`](http://purl.obolibrary.org/obo/NCIT_C12219) "Anatomic Structure, System, or
 Substance", [`NCIT:C12508`](http://purl.obolibrary.org/obo/NCIT_C12508) "Cell" and
-[`NCIT:C34070`](http://purl.obolibrary.org/obo/NCIT_C34070) "Cell Part", minus the branches
-listed in `anatomy.write_ncit_ids()`'s `exclude` (genomic locations, chromosome bands, protein
-domains and so on). Disease takes [`NCIT:C2991`](http://purl.obolibrary.org/obo/NCIT_C2991)
-"Disease or Disorder" and [`NCIT:C3367`](http://purl.obolibrary.org/obo/NCIT_C3367) "Finding"
+[`NCIT:C34070`](http://purl.obolibrary.org/obo/NCIT_C34070) "Cell Part"
+(`anatomy.NCIT_ANATOMY_ROOTS`), minus the branches in `anatomy.NCIT_ANATOMY_EXCLUDED_BRANCHES`:
+genomic coordinates, chromosome structures, macromolecular structures and procedure sites. Disease
+takes [`NCIT:C2991`](http://purl.obolibrary.org/obo/NCIT_C2991) "Disease or Disorder" and
+[`NCIT:C3367`](http://purl.obolibrary.org/obo/NCIT_C3367) "Finding"
 (`diseasephenotype.write_ncit_ids()`). NCIt allows several parents, so these subtrees aren't
 disjoint by construction. The partitioning test is what shows they don't overlap.
+
+The exclusion only shapes anatomy's `ids/NCIT`, which is the third mechanism below in miniature. An
+excluded term that anatomy's UMLS concord pairs with a kept CUI still joins that CUI's clique. In
+2026jul22 that kept 1,144 of the 2,577 excluded terms, mostly chromosome bands that UMLS types
+"Cell Component" ([`NCIT/anatomy-exclusions/`](NCIT/anatomy-exclusions/README.md)). No other
+pipeline claims them, so they share no identifier. They are still in anatomy, though, so don't
+read the exclusion list as a list of what anatomy leaves out.
 
 Protein writes no `ids/NCIT` but concords NCIT twice (`NCIT_UMLS` and `NCIT_UniProtKB`), so an
 NCIT identifier can reach Protein through a concord alone. Nothing filters those pairs against
