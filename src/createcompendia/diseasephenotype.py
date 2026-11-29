@@ -199,7 +199,7 @@ def write_obo_ids(irisandtypes, outfile, exclude=()):
 def write_ncit_ids(outfile):
     disease_id = f"{NCIT}:C2991"
     phenotypic_feature_id = f"{NCIT}:C3367"
-    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile, exclude=[])
+    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile)
 
 
 def write_mondo_ids(outfile):
