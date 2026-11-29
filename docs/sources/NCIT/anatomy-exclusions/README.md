@@ -71,7 +71,7 @@ its outcome and, for the ones that stay, one clique partner.
   build. So far:
   - [`../genomic-features/`](../genomic-features/README.md): 20 gene features and DNA sequences
     become `RegulatoryRegion`, `TranscriptionFactorBindingSite`, `NucleicAcidSequenceMotif`,
-    `Exon` or `CodingSequence`.
+    `Exon` or `CodingSequence`, and 2,203 more genomic terms get the placeholder `GenomicEntity`.
 
 ## Regenerating
 

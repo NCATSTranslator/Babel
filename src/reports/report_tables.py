@@ -69,6 +69,7 @@ pipeline_descriptions = {
         "filenames": [
             "CodingSequence",
             "Exon",
+            "GenomicEntity",
             "NucleicAcidSequenceMotif",
             "RegulatoryRegion",
             "TranscriptionFactorBindingSite",

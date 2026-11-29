@@ -4,8 +4,9 @@ NCIT files gene features (exons, promoters, enhancers) and DNA sequences under "
 Structure, System, or Substance". The anatomy pipeline therefore leaves them out of its ids/NCIT
 (``anatomy.NCIT_ANATOMY_EXCLUDED_BRANCHES``, through NCIT:C13377 "Chromosome Structure" and
 NCIT:C14134 "Macromolecular Structure"). This pipeline gives the ones that fit a concrete Biolink
-class a home of their own. It is ids-only: every term is its own clique, written to one compendium
-per type.
+class a home of their own, and types the rest of those branches with the ``biolink:GenomicEntity``
+mixin as a placeholder. It is ids-only: every term is its own clique, written to one compendium per
+type.
 
 None of these Biolink classes registers a prefix, so ``write_compendium()`` would drop every NCIT
 CURIE without ``extra_prefixes=[NCIT]``. Anatomy's compendium build skips concord pairs naming
@@ -19,6 +20,7 @@ from src.babel_utils import glom, read_identifier_file, write_compendium
 from src.categories import (
     CODING_SEQUENCE,
     EXON,
+    GENOMIC_ENTITY,
     NUCLEIC_ACID_SEQUENCE_MOTIF,
     REGULATORY_REGION,
     TRANSCRIPTION_FACTOR_BINDING_SITE,
@@ -54,7 +56,13 @@ NCIT_GENOMIC_FEATURE_ROOTS = {
     f"{NCIT}:C13292": CODING_SEQUENCE,  # "Open Reading Frame"
     # An internal ribosome entry site regulates translation, not transcription, so it is not a
     # RegulatoryRegion, and no other Biolink class fits it.
-    f"{NCIT}:C13716": None,  # "Internal Ribosome Entry Site"
+    f"{NCIT}:C13716": GENOMIC_ENTITY,  # "Internal Ribosome Entry Site"
+    # PLACEHOLDER: everything else in these three branches has no concrete Biolink class, so it is
+    # typed with the GenomicEntity mixin until someone decides where it belongs. These are the
+    # least specific roots, so every root above still wins inside them.
+    f"{NCIT}:C64389": GENOMIC_ENTITY,  # "Genomic Feature Physical Location": genomic coordinates
+    f"{NCIT}:C13377": GENOMIC_ENTITY,  # "Chromosome Structure": bands, arms, loci, other gene features
+    f"{NCIT}:C13299": GENOMIC_ENTITY,  # "DNA Sequence": repeats, restriction sites and the like
 }
 
 # Every type this pipeline writes, in config.yaml: genomicfeature_outputs order (one file each).

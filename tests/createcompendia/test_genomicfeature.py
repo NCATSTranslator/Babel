@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.categories import EXON, GENE, REGULATORY_REGION, TRANSCRIPTION_FACTOR_BINDING_SITE
+from src.categories import EXON, GENE, GENOMIC_ENTITY, REGULATORY_REGION, TRANSCRIPTION_FACTOR_BINDING_SITE
 from src.createcompendia import genomicfeature
 from src.util import get_config
 
@@ -20,8 +20,8 @@ class _FakeSubclassUberGraph:
 @pytest.mark.unit
 def test_most_specific_root_decides_the_type():
     """NCIT:C13662 "Androgen Response Element" is under both NCIT:C13734 "Regulatory Element" and NCIT:C13372
-    "Response Element"; the more specific root should win, so it is a TranscriptionFactorBindingSite. NCIT:C13716
-    "Internal Ribosome Entry Site" is mapped to None, so it is left out although "Regulatory Element" covers it.
+    "Response Element"; the more specific root should win, so it is a TranscriptionFactorBindingSite. Likewise
+    NCIT:C13716 "Internal Ribosome Entry Site" takes its own root's placeholder GenomicEntity, not RegulatoryRegion.
     A non-NCIT descendant is never written."""
     closures = {
         "NCIT:C13734": ["NCIT:C13734", "NCIT:C13296", "NCIT:C13372", "NCIT:C13662", "NCIT:C13716", "SO:0000165"],
@@ -36,6 +36,7 @@ def test_most_specific_root_decides_the_type():
         "NCIT:C13296": REGULATORY_REGION,
         "NCIT:C13372": TRANSCRIPTION_FACTOR_BINDING_SITE,
         "NCIT:C13662": TRANSCRIPTION_FACTOR_BINDING_SITE,
+        "NCIT:C13716": GENOMIC_ENTITY,
     }
 
 

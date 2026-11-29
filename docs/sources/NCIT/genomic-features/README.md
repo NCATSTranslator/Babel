@@ -1,10 +1,11 @@
-# NCIT genomic features with a concrete Biolink class
+# NCIT genomic features
 
 NCIT files gene features (exons, promoters, enhancers) and DNA sequences under "Anatomic Structure,
 System, or Substance", so Babel used to ship them as `AnatomicalEntity` or `CellularComponent`. The
 anatomy pipeline now leaves them out ([`../anatomy-exclusions/`](../anatomy-exclusions/README.md)).
 The `genomicfeature` pipeline (`src/createcompendia/genomicfeature.py`) gives the ones that fit a
-concrete Biolink class a compendium per class.
+concrete Biolink class a compendium per class. **The rest go in `GenomicEntity.txt` as a
+placeholder** until someone decides where they belong (see below).
 
 ## What the pipeline takes
 
@@ -22,20 +23,26 @@ roots takes the type of the most specific one, so the response elements, which a
 | [`NCIT:C13231`](http://purl.obolibrary.org/obo/NCIT_C13231) "Exon" | `Exon` |
 | [`NCIT:C48691`](http://purl.obolibrary.org/obo/NCIT_C48691) "Coding Region" | `CodingSequence` |
 | [`NCIT:C13292`](http://purl.obolibrary.org/obo/NCIT_C13292) "Open Reading Frame" | `CodingSequence` |
-| [`NCIT:C13716`](http://purl.obolibrary.org/obo/NCIT_C13716) "Internal Ribosome Entry Site" | none: left out |
+| [`NCIT:C13716`](http://purl.obolibrary.org/obo/NCIT_C13716) "Internal Ribosome Entry Site" | `GenomicEntity` (placeholder) |
+| [`NCIT:C64389`](http://purl.obolibrary.org/obo/NCIT_C64389) "Genomic Feature Physical Location" | `GenomicEntity` (placeholder) |
+| [`NCIT:C13377`](http://purl.obolibrary.org/obo/NCIT_C13377) "Chromosome Structure" | `GenomicEntity` (placeholder) |
+| [`NCIT:C13299`](http://purl.obolibrary.org/obo/NCIT_C13299) "DNA Sequence" | `GenomicEntity` (placeholder) |
 
-The code comments beside each root give the reasoning. The internal ribosome entry site is left
-out because it regulates translation, not transcription, so Biolink's `RegulatoryRegion`
-definition doesn't fit it.
+The code comments beside each root give the reasoning. The internal ribosome entry site doesn't
+count as a `RegulatoryRegion` because it regulates translation, not transcription.
 
 None of these classes registers a prefix in the Biolink Model, so the pipeline passes
 `extra_prefixes=[NCIT]` to `write_compendium()`.
 
 ## What moves
 
-[`rehomed.tsv`](rehomed.tsv) and [`summary.tsv`](summary.tsv) are measured against 2026jul22. All
-20 terms were single-identifier cliques: 18 typed `CellularComponent` and 2 typed
-`AnatomicalEntity`. No anatomy clique loses a partner. The full list:
+[`rehomed.tsv`](rehomed.tsv) and [`summary.tsv`](summary.tsv) are measured against 2026jul22: 2,223
+terms in all.
+
+### Concrete classes (20)
+
+All 20 were single-identifier cliques (18 `CellularComponent`, 2 `AnatomicalEntity`), so no
+anatomy clique loses a partner:
 
 | Biolink class | Terms |
 | --- | --- |
@@ -45,19 +52,47 @@ None of these classes registers a prefix in the Biolink Model, so the pipeline p
 | `Exon` (1) | "Exon" |
 | `CodingSequence` (2) | "Coding Region", "Open Reading Frame" |
 
-## What it leaves out
+### Placeholder: `GenomicEntity` (2,203)
 
-The other excluded genomic terms have no concrete Biolink class. They stay out of every compendium:
+These have no concrete Biolink class. `biolink:GenomicEntity` covers them all, but it is a mixin,
+and bmt doesn't treat it as a valid category. They are typed with it here so they keep
+normalizing while their real home is decided:
 
-- 1,026 genomic coordinates under
-  [`NCIT:C64389`](http://purl.obolibrary.org/obo/NCIT_C64389) "Genomic Feature Physical Location"
-- 1,052 chromosome bands and 55 chromosome arms
-- 13 loci, such as "Quantitative Trait Locus"
-- the rest of the gene features (introns, untranslated regions, CpG islands)
-- most DNA sequences (repeats, restriction sites, the internal ribosome entry site)
+- **1,152 were single-identifier cliques** (1,062 `AnatomicalEntity`, 90 `CellularComponent`):
+  1,026 genomic coordinates, plus introns, untranslated regions, CpG islands, repeats, loci and a
+  few chromosome bands and arms.
+- **1,051 shared a `CellularComponent` clique** with a UMLS CUI (and, in a few, MeSH, SNOMED CT or
+  FMA identifiers). Almost all are chromosome bands, whose CUIs UMLS gives the semantic type T026
+  "Cell Component". Each NCIT term leaves its clique, and its partners stay in anatomy as
+  `CellularComponent`. This splits two identifiers for the same band into different compendia.
 
-`biolink:GenomicEntity` covers all of them, but it is a mixin, and bmt does not treat it as a
-valid category.
+Samples:
+
+| CURIE | Label | Shipped as | Partner left in anatomy |
+| --- | --- | --- | --- |
+| [`NCIT:C41631`](http://purl.obolibrary.org/obo/NCIT_C41631) | "7: 86987215-86777599" | `AnatomicalEntity` | |
+| [`NCIT:C13590`](http://purl.obolibrary.org/obo/NCIT_C13590) | "20q13.1" | `CellularComponent` | `UMLS:C1521062` |
+| [`NCIT:C13380`](http://purl.obolibrary.org/obo/NCIT_C13380) | "5q" | `CellularComponent` | |
+| [`NCIT:C13295`](http://purl.obolibrary.org/obo/NCIT_C13295) | "Telomere" | `CellularComponent` | `MESH:D016615`, `UMLS:C0085187` |
+| [`NCIT:C113414`](http://purl.obolibrary.org/obo/NCIT_C113414) | "Quantitative Trait Locus" | `CellularComponent` | |
+| [`NCIT:C13249`](http://purl.obolibrary.org/obo/NCIT_C13249) | "Intron" | `CellularComponent` | |
+| [`NCIT:C13373`](http://purl.obolibrary.org/obo/NCIT_C13373) | "3' Untranslated Region" | `CellularComponent` | |
+| [`NCIT:C54668`](http://purl.obolibrary.org/obo/NCIT_C54668) | "CpG Island" | `CellularComponent` | |
+| [`NCIT:C129404`](http://purl.obolibrary.org/obo/NCIT_C129404) | "Alu Element" | `AnatomicalEntity` | |
+| [`NCIT:C54666`](http://purl.obolibrary.org/obo/NCIT_C54666) | "Restriction Site" | `AnatomicalEntity` | |
+| [`NCIT:C13716`](http://purl.obolibrary.org/obo/NCIT_C13716) | "Internal Ribosome Entry Site" | `CellularComponent` | |
+
+### Still to decide
+
+The placeholder is not meant to ship. Before it does, someone needs to settle:
+
+- **Where each group belongs.** Genomic coordinates could perhaps be dropped outright. Chromosome
+  bands and arms might stay `CellularComponent`, as GO treats chromosome parts. Introns and
+  untranslated regions might wait for Biolink classes.
+- **The split cliques.** For the 1,051 concord-backed terms, either move their UMLS and MeSH
+  partners along with them (UMLS ownership, see `docs/sources/UMLS/CuiFollowsMesh.md`), or leave
+  these terms in anatomy and re-home only the singletons. "Telomere", for example, is arguably a
+  cellular component and probably shouldn't move at all.
 
 ## Regenerating
 

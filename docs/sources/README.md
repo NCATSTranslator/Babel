@@ -91,7 +91,7 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   replay that measures this over a finished build. Also
   ([NCIT/genomic-features/README.md](./NCIT/genomic-features/README.md)) the `genomicfeature`
   pipeline, which re-homes 20 NCIT gene features and DNA sequences under concrete Biolink classes
-  (`RegulatoryRegion`, `Exon` and others), and what it still leaves without a home.
+  (`RegulatoryRegion`, `Exon` and others), and 2,203 more under a placeholder `GenomicEntity`.
 - **UMLS** ([UMLS/Leftover.md](./UMLS/Leftover.md)) — the "leftover UMLS" compendium: how
   unclaimed UMLS concepts are swept up and typed, the manual STY→Biolink override tables and the
   drift test that keeps them honest, and the coverage report under `reports/umls/`.
