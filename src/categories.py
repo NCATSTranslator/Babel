@@ -46,6 +46,14 @@ PUBLICATION = "biolink:Publication"
 JOURNAL_ARTICLE = "biolink:JournalArticle"
 SMALL_MOLECULE = "biolink:SmallMolecule"
 
+# Genomic feature classes, used by the genomicfeature pipeline. None registers a prefix in the
+# Biolink Model, so that pipeline passes extra_prefixes=[NCIT] to write_compendium().
+CODING_SEQUENCE = "biolink:CodingSequence"
+EXON = "biolink:Exon"
+NUCLEIC_ACID_SEQUENCE_MOTIF = "biolink:NucleicAcidSequenceMotif"
+REGULATORY_REGION = "biolink:RegulatoryRegion"
+TRANSCRIPTION_FACTOR_BINDING_SITE = "biolink:TranscriptionFactorBindingSite"
+
 # Added by Gaurav on April 16, 2024 based on ChemicalEntity children from
 # https://biolink.github.io/biolink-model/categories.html
 NUCLEIC_ACID_ENTITY = "biolink:NucleicAcidEntity"
