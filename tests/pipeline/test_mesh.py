@@ -71,3 +71,16 @@ def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_loaded):
         }
     )
     assert not empty, f"MeSH trees the registry expects to hold terms are empty: {empty}"
+
+
+@pytest.mark.pipeline
+def test_scrs_named_as_proteins_go_to_protein_not_chemicals(mesh_pipeline_outputs, mesh_loaded, mesh_registry):
+    """Every SCR_Chemical MeSH names as a protein ("<gene> protein, <organism>") should be in protein's
+    ids/MESH and not chemicals', whatever descriptor it is mapped to: 424 of them in MeSH 2026 are mapped only
+    to non-protein trees such as D23 Biological Factors. Records with an NCBI Taxon registry number are taxon's
+    instead (#1240)."""
+    named = mesh_loaded.get_scr_terms_named_as_proteins(["SCR_Chemical"]) - read_mesh_ids_with_ncbitaxon(mesh_registry)
+    chemicals = get_curies_from_ids_file(mesh_pipeline_outputs["chemicals"])
+    protein = get_curies_from_ids_file(mesh_pipeline_outputs["protein"])
+    assert not named & chemicals, f"Protein-named SCRs in chemicals: {sorted(named & chemicals)[:10]}"
+    assert named <= protein, f"Protein-named SCRs missing from protein: {sorted(named - protein)[:10]}"

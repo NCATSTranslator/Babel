@@ -83,6 +83,10 @@ class PipelinePartition:
     order: tuple
     extra_vocab: tuple = ()  # (SCR class, biolink type) pairs
     scr_gating: str = SCR_ALL
+    # True if this pipeline takes the SCRs MeSH names as proteins ("<gene> protein, <organism>"),
+    # whatever descriptor they are mapped to. Every other pipeline with the same SCR class in its
+    # extra_vocab then leaves them out (pipeline_spec()).
+    named_protein_scrs: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,6 +99,7 @@ class MeshIdsSpec:
     extra_vocab: dict
     scr_include_trees: list | None
     scr_exclude_trees: list | None
+    named_protein_scrs: str | None = None  # "include", "exclude" or None: see mesh.write_ids()
 
 
 def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
@@ -180,8 +185,9 @@ _DISEASE = PipelinePartition(
 # The six protein subtrees are excluded automatically, because protein owns them (below). SCR_Chemical
 # records mapped to a descriptor in one of them are left to protein in the same way.
 #
-# An edge case this doesn't handle: SCR_Chemical records that are proteins but are mapped to a
-# non-protein descriptor (e.g. scorpion venom toxins under D23 Biological Factors) stay chemicals.
+# SCR_Chemical records that MeSH names as proteins ("<gene> protein, <organism>") go to protein too,
+# whatever they are mapped to (see protein's section). Protein SCRs named otherwise and mapped only to
+# a non-protein descriptor, such as "Ts7 toxin, Tityus serrulatus" under D20/D23, still stay here.
 _CHEMICALS = PipelinePartition(
     trees=(
         *_tree_range(
@@ -213,7 +219,11 @@ _CHEMICALS = PipelinePartition(
 # D05 and D08 are narrowed to these subtrees, so that their non-protein subtrees (Micelles, Polymers,
 # Smart Materials; Coenzymes) and the SCRs mapped to them stay with chemicals.
 #
-# Only SCR_Chemical records mapped to a descriptor in one of these trees are taken.
+# Only SCR_Chemical records mapped to a descriptor in one of these trees are taken, plus every
+# SCR_Chemical that MeSH names as a protein ("SPAG7 protein, human", "BmKITc protein, Mesobuthus
+# martensii"). Many of those are mapped only to D23 Biological Factors or D20.888 Venoms, so the tree
+# mapping alone sent them to chemicals. Chemicals leaves them out in turn.
+# docs/sources/MeSH/protein-named-scrs/ measures what that moves.
 _PROTEIN = PipelinePartition(
     trees=(
         TreeAssignment("D12.776", PROTEIN, "Proteins"),
@@ -226,6 +236,7 @@ _PROTEIN = PipelinePartition(
     order=(PROTEIN,),
     extra_vocab=(("SCR_Chemical", PROTEIN),),
     scr_gating=SCR_INCLUDE_OWNED,
+    named_protein_scrs=True,
 )
 
 MESH_PARTITION = {
@@ -294,6 +305,16 @@ def pipeline_spec(pipeline, partition=None):
         scr_include_trees = scr_exclude_trees = None
     else:
         raise ValueError(f"Unknown SCR gating {section.scr_gating!r} for {pipeline}")
+    if section.named_protein_scrs:
+        named_protein_scrs = "include"
+    elif any(
+        other.named_protein_scrs and {c for c, _ in other.extra_vocab} & {c for c, _ in section.extra_vocab}
+        for name, other in partition.items()
+        if name != pipeline
+    ):
+        named_protein_scrs = "exclude"
+    else:
+        named_protein_scrs = None
     return MeshIdsSpec(
         pipeline=pipeline,
         meshmap=meshmap,
@@ -301,4 +322,5 @@ def pipeline_spec(pipeline, partition=None):
         extra_vocab=dict(section.extra_vocab),
         scr_include_trees=scr_include_trees,
         scr_exclude_trees=scr_exclude_trees,
+        named_protein_scrs=named_protein_scrs,
     )

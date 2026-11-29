@@ -1,6 +1,7 @@
 import gzip
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 import warnings
@@ -385,6 +386,26 @@ class Mesh:
             terms.add(f"{MESH}:{get_mesh_id_from_iri(row['term'])}")
         return terms
 
+    def get_scr_terms_named_as_proteins(self, scr_classes):
+        """Return the SCRs of the given classes whose name follows MeSH's convention for a gene product.
+
+        NLM names a protein SCR after its gene and organism: "SPAG7 protein, human", "Or83c protein,
+        Drosophila", "BmKITc protein, Mesobuthus martensii". Many of them are mapped only to
+        descriptors outside the protein trees, such as D23 Biological Factors or D20.888 Venoms, so
+        the tree mapping alone sends them to chemicals. The name says what they are (see
+        MESH_PROTEIN_SCR_NAME and docs/sources/MeSH/protein-named-scrs/).
+        """
+        terms = set()
+        for scr_class in scr_classes:
+            s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
+                    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+                    SELECT ?term ?label WHERE {{ ?term a meshv:{scr_class} ; rdfs:label ?label }}
+            """
+            for row in self.m.query(s):
+                if MESH_PROTEIN_SCR_NAME.search(row["label"].value):
+                    terms.add(f"{MESH}:{get_mesh_id_from_iri(row['term'])}")
+        return terms
+
     def get_terms_with_type(self, termtype):
         s = f"""  PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
                 PREFIX rdfns: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -604,6 +625,13 @@ def read_mesh_registry(registry_file) -> list[tuple[str, str]]:
 # Taxon registry number, whatever its record class or tree; see read_mesh_ids_with_ncbitaxon().
 MESH_NCBITAXON_OWNER = "taxon"
 
+# MeSH's naming convention for a protein SCR: "<gene> protein, <organism>". The organism part varies
+# too much to match ("S cerevisiae", "Herpesvirus 4, Human", "influenza A (A-PR-8-34-derived
+# recombinant protein)"), so "protein, " anywhere in the name counts. Over the SCR_Chemical records
+# MeSH 2026 sends to chemicals that is 424 names, and requiring no further comma would miss only one
+# ("antigenic protein, guerin epithelioma, neoplasm"). docs/sources/MeSH/protein-named-scrs/.
+MESH_PROTEIN_SCR_NAME = re.compile(r"\bprotein, ")
+
 
 def read_mesh_ids_with_ncbitaxon(registry_file) -> set[str]:
     """Return the MeSH IDs that write_mesh_registry() gave an NCBI Taxon registry number ("txid...").
@@ -682,6 +710,7 @@ def write_ids(
     *,
     pipeline,
     mesh_registry,
+    named_protein_scrs=None,
 ):
     """Write the mesh identifiers from a particular set of hierarchies to an output directory.
     This might be a mixed list of types (for instance anatomy and cell).  Also, the same term
@@ -692,6 +721,10 @@ def write_ids(
     scr_include_trees: optional list of tree numbers. If set, only SCR terms (from extra_vocab)
     that are mapped to descriptors under these trees will be kept; all other SCR terms will be
     removed. Cannot be used together with scr_exclude_trees.
+    named_protein_scrs: None, "include" or "exclude". The extra_vocab SCRs whose name follows MeSH's
+    protein naming convention (Mesh.get_scr_terms_named_as_proteins()) are kept whatever their tree
+    mapping ("include", which needs scr_include_trees) or marked EXCLUDE ("exclude", which can't be
+    used with scr_include_trees).
     pipeline: the calling pipeline's entry in config.yaml's umls_mesh_owning_pipelines.
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
@@ -700,6 +733,12 @@ def write_ids(
     another pipeline's trees moves it to taxon rather than putting it in two compendia."""
     if scr_exclude_trees is not None and scr_include_trees is not None:
         raise ValueError("scr_exclude_trees and scr_include_trees cannot both be set")
+    if named_protein_scrs not in (None, "include", "exclude"):
+        raise ValueError(f"named_protein_scrs must be None, 'include' or 'exclude', not {named_protein_scrs!r}")
+    if named_protein_scrs == "include" and not scr_include_trees:
+        raise ValueError("named_protein_scrs='include' needs scr_include_trees")
+    if named_protein_scrs == "exclude" and scr_include_trees:
+        raise ValueError("named_protein_scrs='exclude' can't be used with scr_include_trees")
     m = Mesh()
     terms2type = defaultdict(set)
     for treenum, category in meshmap.items():
@@ -711,6 +750,8 @@ def write_ids(
         # This is the inverse of scr_exclude_trees: instead of adding all SCR terms and then
         # marking some as EXCLUDE, we only add SCR terms that match the included trees.
         included_scr_terms = m.get_scr_terms_mapped_to_trees(scr_include_trees)
+        if named_protein_scrs == "include":
+            included_scr_terms |= m.get_scr_terms_named_as_proteins(extra_vocab)
         for k, v in extra_vocab.items():
             mesh_terms = m.get_terms_with_type(k)
             for mt in mesh_terms:
@@ -724,6 +765,9 @@ def write_ids(
         if scr_exclude_trees:
             excluded_scr_terms = m.get_scr_terms_mapped_to_trees(scr_exclude_trees)
             for mt in excluded_scr_terms:
+                terms2type[mt].add("EXCLUDE")
+        if named_protein_scrs == "exclude":
+            for mt in m.get_scr_terms_named_as_proteins(extra_vocab):
                 terms2type[mt].add("EXCLUDE")
     with_ncbitaxon = read_mesh_ids_with_ncbitaxon(mesh_registry)
     if pipeline == MESH_NCBITAXON_OWNER:
@@ -761,6 +805,7 @@ def write_pipeline_ids(pipeline, outfile, mesh_registry):
         scr_include_trees=spec.scr_include_trees,
         pipeline=spec.pipeline,
         mesh_registry=mesh_registry,
+        named_protein_scrs=spec.named_protein_scrs,
     )
 
 

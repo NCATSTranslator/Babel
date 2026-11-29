@@ -72,7 +72,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens".
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
-  chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
+  chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip. Also
+  ([MeSH/protein-named-scrs/README.md](./MeSH/protein-named-scrs/README.md)) the 424 SCRs that
+  MeSH names as proteins but maps only to non-protein trees, which protein now takes by name.
 - **MONDO** ([MONDO/README.md](./MONDO/README.md)) — which of MONDO's mappings the disease pipeline
   reads: `skos:exactMatch`/`closeMatch` only, plus the one deliberate `oboInOwl:hasDbXref`
   exception (`MONDO_GARD`) and why it is scoped to a single prefix. Includes an evidence table of

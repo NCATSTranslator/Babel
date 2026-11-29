@@ -23,6 +23,7 @@ import pytest
 
 from src.categories import CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
 from src.datahandlers.mesh import (
+    MESH_PROTEIN_SCR_NAME,
     MESH_XML_FILES,
     Mesh,
     MeshFileMissing,
@@ -303,6 +304,89 @@ def test_write_ids_writes_ncbitaxon_records_in_sorted_order(mock_cls, tmp_path):
     write_ids({"B04": ORGANISM_TAXON}, outfile, order=[ORGANISM_TAXON], pipeline="taxon", mesh_registry=registry)
     written = [line.split("\t")[0] for line in outfile.read_text().splitlines()]
     assert written == ["MESH:D000003", *sorted(records)]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("label", "is_protein"),
+    [
+        # Copied verbatim from MeSH 2026's labels (babel_downloads/MESH/labels), with each record's ID.
+        ("SPAG7 protein, human", True),  # MESH:C000593329
+        ("KAGAP protein, Buthus martensii Karsch", True),  # MESH:C551460
+        ("BZLF1 protein, Herpesvirus 4, Human", True),  # MESH:C063676
+        ("ATP7A protein, human (2-79)", True),  # MESH:C000610396
+        ("antigenic protein, guerin epithelioma, neoplasm", True),  # MESH:C058842
+        ("Ts7 toxin, Tityus serrulatus", False),  # MESH:C000592709: a peptide toxin, but not named as a protein
+        ("apratoxin S4", False),  # MESH:C000589313
+        ("ribosomal protein P1B, S cerevisiae", False),  # MESH:C000591056: a protein named another way
+    ],
+)
+def test_protein_scr_name_pattern(label, is_protein):
+    """MeSH names a gene-product SCR "<gene> protein, <organism>". The pattern must catch organisms that
+    themselves contain commas, and nothing that merely mentions a protein without that form."""
+    assert bool(MESH_PROTEIN_SCR_NAME.search(label)) is is_protein
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_named_protein_scrs_include_and_exclude(mock_cls, tmp_path):
+    """A protein-named SCR mapped only to a non-protein tree (as "BmKITc protein, Mesobuthus martensii" is,
+    under D20/D23) should go to the pipeline that includes named proteins and be excluded from the one that
+    excludes them, without disturbing the tree-based SCR rules."""
+    mock = _make_mock_mesh(
+        tree_map={"D02": ["MESH:D000002"], "D12.776": ["MESH:D000003"]},
+        scr_chemical_terms=["MESH:C000001", "MESH:C000002", "MESH:C550926"],
+        scr_mapped_to_trees={("D12.776",): {"MESH:C000001"}},
+    )
+    mock.get_scr_terms_named_as_proteins.return_value = {"MESH:C550926"}
+    mock_cls.return_value = mock
+
+    protein_out = tmp_path / "protein"
+    write_ids(
+        {"D12.776": PROTEIN},
+        protein_out,
+        order=[PROTEIN],
+        extra_vocab={"SCR_Chemical": PROTEIN},
+        scr_include_trees=["D12.776"],
+        pipeline="protein",
+        mesh_registry=_registry_file(tmp_path),
+        named_protein_scrs="include",
+    )
+    assert {line.split("\t")[0] for line in protein_out.read_text().splitlines()} == {
+        "MESH:D000003",
+        "MESH:C000001",
+        "MESH:C550926",
+    }
+
+    chemicals_out = tmp_path / "chemicals"
+    write_ids(
+        {"D02": CHEMICAL_ENTITY},
+        chemicals_out,
+        order=["EXCLUDE", CHEMICAL_ENTITY],
+        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
+        scr_exclude_trees=["D12.776"],
+        pipeline="chemicals",
+        mesh_registry=_registry_file(tmp_path),
+        named_protein_scrs="exclude",
+    )
+    assert {line.split("\t")[0] for line in chemicals_out.read_text().splitlines()} == {
+        "MESH:D000002",
+        "MESH:C000002",
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"named_protein_scrs": "maybe"}, "named_protein_scrs must be"),
+        ({"named_protein_scrs": "include"}, "needs scr_include_trees"),
+        ({"named_protein_scrs": "exclude", "scr_include_trees": ["D12.776"]}, "can't be used with"),
+    ],
+)
+def test_write_ids_rejects_inconsistent_named_protein_scrs(tmp_path, kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        write_ids({}, tmp_path / "out", pipeline="protein", mesh_registry=_registry_file(tmp_path), **kwargs)
 
 
 # ---------------------------------------------------------------------------
