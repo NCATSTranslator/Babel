@@ -171,8 +171,11 @@ clique's type-vote was, and expect the culprit to be a single bad pair rather th
 **Did anything in an `ids` file reach no compendium at all?** `write_compendium()` drops identifiers
 whose prefix is not registered for the clique's Biolink type, silently. That is invisible to
 `babel-clique-diff` — a CURIE that appears on neither side is not a difference — and invisible to
-the source-impact report's clique counts, so the only way to see it is to ask directly. This check
-is worth running for any new source, whatever the pipeline:
+the source-impact report's clique counts, so the only way to see it is to ask directly. A full
+build asks for you: `reports/<pipeline>_completeness.txt` lists every such identifier, and
+`reports/completeness_summary.tsv` counts them per pipeline and prefix
+([`docs/IngestCoverage.md`](../IngestCoverage.md)). Nothing fails on a non-zero count, so read it.
+Without a full build, this check is worth running for any new source, whatever the pipeline:
 
 ```bash
 uv run python -c "

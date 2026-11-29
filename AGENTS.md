@@ -187,6 +187,21 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   (`logger.debug("dropped %s", curie)`), and for anything expensive to build, guard with
   `logger.isEnabledFor(logging.DEBUG)` or delete it. Worth grepping for when a per-record loop is
   slower than it looks.
+- **A prefix several pipelines write** — UMLS, MESH, GO, NCIT, OMIM and ENSEMBL are each in more
+  than one `*_ids` list, split by a rule each pipeline writes for itself, and a concord can carry an
+  identifier one pipeline claims into another's cliques.
+  [`docs/SharedPrefixes.md`](docs/SharedPrefixes.md) says how each is split and has the checklist to
+  work through before changing one. Two steps of it are easy to skip: check *every* pipeline's
+  concords for the prefix, not only the one you changed, and check that the Biolink class of every
+  clique the identifier can join registers its prefix. A CUI joined to a GO term typed
+  `biolink:Pathway` was mapped correctly and then dropped on output, 379 times in 2026jul22 (#1285).
+  A prefix added to a second `*_ids` list needs a row in that page's table and an entry in
+  `VOCABULARY_REGISTRY`; `tests/test_shared_prefixes.py` fails until it has both.
+- **Identifiers that reach no compendium** — `reports/completeness_summary.tsv` counts the
+  identifiers in each pipeline's ids files that are in none of its compendia, per prefix. Nothing
+  fails on it (#1289), so read it after a build; [`docs/IngestCoverage.md`](docs/IngestCoverage.md)
+  covers the three places an identifier or a mapping is lost and how to count what a source leaves
+  out.
 - **Leftover UMLS** — `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and
   writes every unclaimed valid MRCONSO concept as a single-identifier clique into
   `compendia/umls.txt` so its label survives downstream. Manual Biolink-type override tables and
@@ -427,7 +442,8 @@ whether two CURIEs already share a clique (the released-build analogue of the Du
 
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
-every other compendium too.
+every other compendium too (`docs/SharedPrefixes.md` has the checklist, `docs/IngestCoverage.md`
+the reports that show a dropped identifier).
 
 ## Documentation
 

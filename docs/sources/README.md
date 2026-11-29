@@ -62,6 +62,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [clique diff](./GARD/clique-diff.md) is the worked example of an ingest that *joins* existing
   cliques instead of duplicating them — 16,214 identifiers for +258 cliques — and of a bug neither
   the impact report nor a main-vs-branch diff can see.
+- **GO** ([GO/coverage/README.md](./GO/coverage/README.md)) — how many GO terms a build ingests
+  (all current ones; the rest are obsolete), with a script that counts "labels minus ids" for any
+  ontology read from UberGraph. The worked example in
+  [`docs/IngestCoverage.md`](../IngestCoverage.md).
 - **GTOPDB** ([GTOPDB/README.md](./GTOPDB/README.md)) — why GtoPdb ligand structures are read from
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison

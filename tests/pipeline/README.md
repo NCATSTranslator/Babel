@@ -48,10 +48,12 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
 - **`test_vocabulary_partitioning.py`** (`pipeline`) — Generic mutual-exclusivity
   tests parametrized over all registered vocabularies. For each vocabulary, verifies that
   (1) every compendium's `write_X_ids()` produces non-empty output and (2) no identifier
-  appears in more than one compendium. Currently covers five vocabularies: MESH (5
-  compendia), UMLS (7 compendia), OMIM (2 compendia), NCIT (2 compendia via UberGraph),
-  GO (2 compendia via UberGraph). Adding a new vocabulary requires only adding its fixtures
-  to `conftest.py` and one entry in `VOCABULARY_REGISTRY` — this file never changes.
+  appears in more than one compendium. It covers every vocabulary in `VOCABULARY_REGISTRY`
+  (`conftest.py`): the ones several pipelines write (MESH, UMLS, OMIM, NCIT, GO), for which the
+  second check is the point, and some that one pipeline writes. Adding a new vocabulary requires
+  only adding its fixtures to `conftest.py` and one entry in `VOCABULARY_REGISTRY` — this file
+  never changes. `tests/test_shared_prefixes.py`, a unit test, fails when a prefix several
+  pipelines write is missing from the registry (see `docs/SharedPrefixes.md`).
 
 - **`test_mesh.py`** (`pipeline`) — MeSH-specific targeted tests
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)). Downloads

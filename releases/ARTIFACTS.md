@@ -105,6 +105,18 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
 
+### `reports/completeness_summary.tsv`
+
+The identifiers in each pipeline's ids files that reached none of its compendia, one row per
+pipeline and prefix with a count and a few examples; a pipeline with nothing missing has one row
+with a count of 0. Written by `rule summarize_completeness` → `src/assess_compendia.py` from the
+per-pipeline `reports/<pipeline>_completeness.txt`, which stay in the build directory.
+`draft_release_notes.py` lists each non-zero pipeline under "Known issues and caveats". Nothing in
+the build fails on these counts yet
+([#1289](https://github.com/NCATSTranslator/Babel/issues/1289)), so the release note is where each
+one gets explained. 2026jul22's copy was generated after the fact, from that build's own
+completeness reports. See [`docs/IngestCoverage.md`](../docs/IngestCoverage.md).
+
 ## These files are build output, not repository content
 
 Everything under `releases/<build>/reports/` and `releases/<build>/metadata/` is copied
@@ -145,7 +157,7 @@ Everything else in a build directory, on purpose:
 - `logs/` — the control-node logs.
 - `reports/umls/` and the loose `reports/<Type>.txt` / `*_completeness.txt` — build diagnostics
   rather than summaries. `<Type>.txt` is a cluster-size histogram; `*_completeness.txt` should read
-  `Missing identifiers: 0`.
+  `Missing identifiers: 0`, and its counts are archived as `reports/completeness_summary.tsv`.
 
 If you need any of these while writing a note, you need the real build directory.
 [`docs/Downloads.md`](../docs/Downloads.md) describes the full set.

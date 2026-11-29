@@ -213,8 +213,9 @@ and how to add new checks or vocabularies.
 
 - **`pipeline/test_vocabulary_partitioning.py`** (`pipeline`) — Parametrized mutual-exclusivity
   checks for all registered vocabularies: every `write_X_ids()` must produce non-empty output
-  and no identifier may appear in more than one compendium. Currently covers MESH, UMLS, OMIM,
-  NCIT, and GO.
+  and no identifier may appear in more than one compendium. It covers every vocabulary in
+  `VOCABULARY_REGISTRY` (`tests/pipeline/conftest.py`); `tests/test_shared_prefixes.py` checks that
+  every prefix more than one pipeline writes is among them (`docs/SharedPrefixes.md`).
 
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
