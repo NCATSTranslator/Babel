@@ -13,6 +13,7 @@ import pyoxigraph
 
 from src.babel_utils import get_user_agent, make_local_name
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, ORGANISM_TAXON
+from src.datahandlers.mesh import tree_numbers
 from src.prefixes import MESH
 from src.util import ensure_parent_dir, get_logger
 from src.utils.download import atomic_hashed_write
@@ -741,6 +742,26 @@ def write_ids(
             if list_typeset[0] == "EXCLUDE":
                 continue
             idfile.write(f"{term}\t{list_typeset[0]}\n")
+
+
+def write_pipeline_ids(pipeline, outfile, mesh_registry):
+    """Write ``pipeline``'s ids/MESH from its section of the tree-number registry (tree_numbers.py).
+
+    Every MeSH-owning pipeline's write_mesh_ids() calls this, so which trees each pipeline takes is
+    declared once, in src/datahandlers/mesh/tree_numbers.py, and a tree one pipeline owns inside
+    another's is excluded from the other automatically.
+    """
+    spec = tree_numbers.pipeline_spec(pipeline)
+    write_ids(
+        spec.meshmap,
+        outfile,
+        order=spec.order,
+        extra_vocab=spec.extra_vocab,
+        scr_exclude_trees=spec.scr_exclude_trees,
+        scr_include_trees=spec.scr_include_trees,
+        pipeline=spec.pipeline,
+        mesh_registry=mesh_registry,
+    )
 
 
 #    ifname = make_local_name('mesh.nt', subpath='MESH')

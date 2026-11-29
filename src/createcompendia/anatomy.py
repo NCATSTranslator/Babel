@@ -208,13 +208,11 @@ def write_go_ids(outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the anatomy ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
     get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
     """
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile, pipeline="anatomy", mesh_registry=mesh_registry)
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):

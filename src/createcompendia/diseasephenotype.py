@@ -272,44 +272,12 @@ def write_omim_ids(infile, outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the disease ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
-    get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
+    """Write the disease ids/MESH. Which trees disease takes (and why C02 and C03 aren't among them) is declared
+    in its section of src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
     """
-    # NOTE: C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent
-    # below.  Before adding them, verify that MESH terms in those trees have adequate
-    # cross-references to MONDO (our primary disease source) and/or HPO (our primary
-    # phenotype source) so that the resulting cliques are well-connected.  Without those
-    # mappings the MESH IDs would appear as isolated singletons in the disease compendium.
-    dcodes = [
-        "C01",
-        "C04",
-        "C05",
-        "C06",
-        "C07",
-        "C08",
-        "C09",
-        "C10",
-        "C11",
-        "C12",
-        "C13",
-        "C14",
-        "C15",
-        "C16",
-        "C17",
-        "C18",
-        "C19",
-        "C20",
-        "C21",
-        "C22",
-        "C24",
-        "C25",
-        "C26",
-    ]
-    meshmap = {i: DISEASE for i in dcodes}
-    meshmap["C23"] = PHENOTYPIC_FEATURE
-    mesh.write_ids(
-        meshmap, outfile, order=[DISEASE, PHENOTYPIC_FEATURE], pipeline="disease", mesh_registry=mesh_registry
-    )
+    mesh.write_pipeline_ids("disease", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):

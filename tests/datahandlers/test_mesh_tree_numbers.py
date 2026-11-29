@@ -1,0 +1,141 @@
+"""Unit tests for src/datahandlers/mesh/tree_numbers.py, the MeSH tree-number registry (#735)."""
+
+import pytest
+
+from src.categories import (
+    ANATOMICAL_ENTITY,
+    CELL,
+    CELLULAR_COMPONENT,
+    CHEMICAL_ENTITY,
+    COMPLEX_MOLECULAR_MIXTURE,
+    DISEASE,
+    ORGANISM_TAXON,
+    PHENOTYPIC_FEATURE,
+    POLYPEPTIDE,
+    PROTEIN,
+)
+from src.datahandlers.mesh import tree_numbers
+from src.datahandlers.mesh.tree_numbers import (
+    EXCLUDE,
+    PipelinePartition,
+    TreeAssignment,
+    ceded_trees,
+    pipeline_spec,
+    validate_partition,
+)
+from src.util import get_config
+
+PROTEIN_TREES = ["D12.776", "D05.500", "D05.875", "D08.811", "D08.622", "D08.244"]
+
+
+def _range(letter, first, last):
+    return [f"{letter}{i:02d}" for i in range(first, last + 1)]
+
+
+# These are the arguments each write_mesh_ids() passed to mesh.write_ids() before the registry, written out
+# literally. The registry must reproduce them, including meshmap's key order: write_ids() writes terms in the
+# order the trees first reach them, and ids-file order is load-bearing for glom().
+
+
+@pytest.mark.unit
+def test_chemicals_spec_matches_the_old_hand_written_arguments():
+    spec = pipeline_spec("chemicals")
+    expected = {tree: CHEMICAL_ENTITY for tree in _range("D", 1, 26)}
+    expected["D20"] = COMPLEX_MOLECULAR_MIXTURE
+    expected["D12.125"] = POLYPEPTIDE
+    expected["D12.644"] = POLYPEPTIDE
+    expected.update({tree: EXCLUDE for tree in PROTEIN_TREES})
+    assert spec.meshmap == expected
+    assert list(spec.meshmap)[:26] == _range("D", 1, 26)
+    assert spec.order == [EXCLUDE, POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY]
+    assert spec.extra_vocab == {"SCR_Chemical": CHEMICAL_ENTITY}
+    assert sorted(spec.scr_exclude_trees) == sorted(PROTEIN_TREES)
+    assert spec.scr_include_trees is None
+    assert spec.pipeline == "chemicals"
+
+
+@pytest.mark.unit
+def test_protein_spec_matches_the_old_hand_written_arguments():
+    spec = pipeline_spec("protein")
+    assert list(spec.meshmap.items()) == [(tree, PROTEIN) for tree in PROTEIN_TREES]
+    assert spec.order == [PROTEIN]
+    assert spec.extra_vocab == {"SCR_Chemical": PROTEIN}
+    assert spec.scr_include_trees == PROTEIN_TREES
+    assert spec.scr_exclude_trees is None
+
+
+@pytest.mark.unit
+def test_anatomy_taxon_and_disease_specs_match_the_old_hand_written_arguments():
+    anatomy = pipeline_spec("anatomy")
+    expected = {tree: ANATOMICAL_ENTITY for tree in _range("A", 1, 20)}
+    expected["A11"] = CELL
+    expected["A11.284"] = CELLULAR_COMPONENT
+    assert list(anatomy.meshmap.items()) == list(expected.items())
+    assert anatomy.order == [CELLULAR_COMPONENT, CELL, ANATOMICAL_ENTITY]
+    assert (anatomy.extra_vocab, anatomy.scr_include_trees, anatomy.scr_exclude_trees) == ({}, None, None)
+
+    taxon = pipeline_spec("taxon")
+    assert list(taxon.meshmap.items()) == [(tree, ORGANISM_TAXON) for tree in _range("B", 1, 5)]
+    assert taxon.order == [ORGANISM_TAXON]
+    assert taxon.extra_vocab == {"SCR_Organism": ORGANISM_TAXON}
+    assert (taxon.scr_include_trees, taxon.scr_exclude_trees) == (None, None)
+
+    disease = pipeline_spec("disease")
+    codes = ["C01", *_range("C", 4, 22), *_range("C", 24, 26)]
+    assert list(disease.meshmap.items()) == [(c, DISEASE) for c in codes] + [("C23", PHENOTYPIC_FEATURE)]
+    assert disease.order == [DISEASE, PHENOTYPIC_FEATURE]
+    assert (disease.extra_vocab, disease.scr_include_trees, disease.scr_exclude_trees) == ({}, None, None)
+
+
+@pytest.mark.unit
+def test_chemicals_excludes_exactly_what_protein_owns():
+    """The point of the registry: chemicals' EXCLUDE entries and SCR exclusions are derived from protein's
+    section, so the two can't drift."""
+    protein_owned = {a.tree for a in tree_numbers.MESH_PARTITION["protein"].trees}
+    spec = pipeline_spec("chemicals")
+    assert {tree for tree, t in spec.meshmap.items() if t == EXCLUDE} == protein_owned
+    assert set(spec.scr_exclude_trees) == protein_owned
+    for pipeline in ("anatomy", "disease", "protein", "taxon"):
+        assert ceded_trees(pipeline) == []
+
+
+@pytest.mark.unit
+def test_real_partition_is_valid_and_names_the_mesh_owning_pipelines():
+    validate_partition()
+    assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"])
+
+
+@pytest.mark.unit
+def test_a_tree_owned_by_two_pipelines_is_rejected():
+    partition = {
+        "a": PipelinePartition(trees=(TreeAssignment("D12.776", PROTEIN),), order=(PROTEIN,)),
+        "b": PipelinePartition(trees=(TreeAssignment("D12.776", CHEMICAL_ENTITY),), order=(CHEMICAL_ENTITY,)),
+    }
+    with pytest.raises(ValueError, match="D12.776"):
+        validate_partition(partition)
+    with pytest.raises(ValueError):
+        pipeline_spec("a", partition)
+
+
+@pytest.mark.unit
+def test_a_tree_inside_another_pipelines_tree_is_excluded_from_it_but_a_sibling_is_not():
+    """D12.776 lies inside D12, so the D12 owner excludes it. D120 merely shares a prefix with D12."""
+    partition = {
+        "outer": PipelinePartition(trees=(TreeAssignment("D12", CHEMICAL_ENTITY),), order=(CHEMICAL_ENTITY,)),
+        "inner": PipelinePartition(
+            trees=(TreeAssignment("D12.776", PROTEIN), TreeAssignment("D120", PROTEIN)), order=(PROTEIN,)
+        ),
+    }
+    spec = pipeline_spec("outer", partition)
+    assert spec.meshmap == {"D12": CHEMICAL_ENTITY, "D12.776": EXCLUDE}
+    assert spec.order == [EXCLUDE, CHEMICAL_ENTITY]
+    assert pipeline_spec("inner", partition).meshmap == {"D12.776": PROTEIN, "D120": PROTEIN}
+
+
+@pytest.mark.unit
+def test_empty_range_codes_do_not_expect_terms():
+    """The pipeline stability test asserts every expect_terms tree is populated, so codes NLM has left empty
+    must be marked."""
+    expect = {a.tree: a.expect_terms for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
+    assert not expect["D07"] and not expect["C13"]
+    assert expect["D12.776"] and expect["A11.284"] and expect["C23"]
