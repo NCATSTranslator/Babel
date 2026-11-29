@@ -46,18 +46,25 @@ def test_concord_pair_filter_requires_known_umls_pair():
 
 @pytest.mark.unit
 def test_compute_cliques_logs_dropped_pairs_and_skips_them(tmp_path, caplog):
-    """The UMLS gate and BAD_CONCORDS should drop their pairs, with one log line per file and reason."""
-    ids = tmp_path / "ids" / "GO"
-    ids.parent.mkdir()
-    ids.write_text(f"GO:0034227\t{BIOLOGICAL_PROCESS}\nGO:0045943\t{BIOLOGICAL_PROCESS}\nUMLS:C1158785\n")
+    """The UMLS gate and BAD_CONCORDS should drop their pairs, with one log line per file and reason.
+
+    The ids and UMLS concord rows are copied verbatim from 2026jul22's intermediate/process/ids/{GO,UMLS} and
+    concords/UMLS. The GO concord row cannot be: no current concord holds the BAD_CONCORDS pair (see the CONCORD PAIR
+    FILTER note), and only a pair that reaches the filter through a file shows that its drop is logged per file."""
+    ids = tmp_path / "ids"
+    ids.mkdir()
+    (ids / "GO").write_text("GO:0034227\tbiolink:BiologicalProcess\nGO:0045943\tbiolink:BiologicalProcess\n")
+    (ids / "UMLS").write_text("UMLS:C1158785\tbiolink:BiologicalProcess\n")
     concords = tmp_path / "concords"
     concords.mkdir()
-    (concords / "GO").write_text("GO:0034227\txref\tEC:2.8.1.4\n")  # reconstructed; see the CONCORD PAIR FILTER note
+    (concords / "GO").write_text("GO:0034227\txref\tEC:2.8.1.4\n")  # reconstructed; see the docstring
     (concords / "UMLS").write_text("UMLS:C1158785\teq\tGO:0045943\nUMLS:C2249862\teq\tGO:0045943\n")
 
     with caplog.at_level("INFO", logger="src.createcompendia.processactivitypathway"):
         dicts, _ = compute_cliques_for_impact_report(
-            [str(concords / "GO"), str(concords / "UMLS")], [str(ids)], mesh_ownership="ignored"
+            [str(concords / "GO"), str(concords / "UMLS")],
+            [str(ids / "GO"), str(ids / "UMLS")],
+            mesh_ownership="ignored",
         )
 
     assert dicts["UMLS:C1158785"] == {"UMLS:C1158785", "GO:0045943"}
