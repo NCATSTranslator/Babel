@@ -726,7 +726,10 @@ def write_ids(
                 terms2type[mt].add("EXCLUDE")
     with_ncbitaxon = read_mesh_ids_with_ncbitaxon(mesh_registry)
     if pipeline == MESH_NCBITAXON_OWNER:
-        for term in with_ncbitaxon:
+        # Sorted: with_ncbitaxon is a set, and a record not already selected by a tree is appended to the ids
+        # file in this order. Set order changes with the process's hash seed, and ids-file order is load-bearing
+        # for glom(), so iterating the set made taxon's ids/MESH differ from run to run.
+        for term in sorted(with_ncbitaxon):
             terms2type[term].add(ORGANISM_TAXON)
     else:
         for term in with_ncbitaxon:

@@ -291,6 +291,20 @@ def test_write_ids_adds_ncbitaxon_records_to_taxon(mock_cls, tmp_path):
     ]
 
 
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_writes_ncbitaxon_records_in_sorted_order(mock_cls, tmp_path):
+    """The registry-number records taxon gains come from a set. They should be appended in sorted order, so
+    taxon's ids/MESH is the same from run to run rather than following the process's hash seed."""
+    mock_cls.return_value = _make_mock_mesh(tree_map={"B04": ["MESH:D000003"]}, scr_chemical_terms=[])
+    outfile = tmp_path / "out.txt"
+    records = [f"MESH:C0006267{n:02d}" for n in (78, 12, 95, 3, 41, 60, 27, 89)]
+    registry = _registry_file(tmp_path, [f"{record}\ttxid12138" for record in records])
+    write_ids({"B04": ORGANISM_TAXON}, outfile, order=[ORGANISM_TAXON], pipeline="taxon", mesh_registry=registry)
+    written = [line.split("\t")[0] for line in outfile.read_text().splitlines()]
+    assert written == ["MESH:D000003", *sorted(records)]
+
+
 # ---------------------------------------------------------------------------
 # Group 3: get_scr_terms_mapped_to_trees() with inline pyoxigraph store
 # ---------------------------------------------------------------------------
