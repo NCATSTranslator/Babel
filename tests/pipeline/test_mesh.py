@@ -12,6 +12,7 @@ All pipeline tests are skipped by default unless PyTest is run with `--pipeline`
 import pytest
 
 from src.datahandlers.mesh import read_mesh_ids_with_ncbitaxon
+from src.datahandlers.mesh.tree_numbers import MESH_PARTITION
 from tests.pipeline.conftest import get_curies_from_ids_file
 
 
@@ -53,3 +54,20 @@ def test_every_mesh_record_with_an_ncbitaxon_registry_number_is_taxon_only(mesh_
         if pipeline != "taxon":
             claimed = with_ncbitaxon & get_curies_from_ids_file(ids_file)
             assert not claimed, f"{pipeline} claims {len(claimed)}: {sorted(claimed)[:10]}"
+
+
+@pytest.mark.pipeline
+def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_loaded):
+    """Every tree src/datahandlers/mesh/tree_numbers.py marks expect_terms should hold at least one term in the
+    real download. If NLM renames or empties a branch a pipeline depends on (say D12.776 Proteins), this fails
+    rather than that pipeline's ids/MESH silently shrinking. Codes that are empty today (D07, C13 and others) are
+    marked expect_terms=False and not checked."""
+    empty = sorted(
+        {
+            (pipeline, assignment.tree)
+            for pipeline, section in MESH_PARTITION.items()
+            for assignment in section.trees
+            if assignment.expect_terms and not mesh_loaded.get_terms_in_tree(assignment.tree)
+        }
+    )
+    assert not empty, f"MeSH trees the registry expects to hold terms are empty: {empty}"

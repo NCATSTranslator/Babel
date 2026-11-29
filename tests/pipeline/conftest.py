@@ -33,7 +33,7 @@ import pytest
 
 from src.babel_utils import make_local_name
 from src.createcompendia import anatomy, chemicals, diseasephenotype, protein, taxon
-from src.datahandlers.mesh import Mesh, pull_mesh, pull_mesh_labels, pull_mesh_xml, write_mesh_registry
+from src.datahandlers.mesh import Mesh, pull_mesh, pull_mesh_labels, pull_mesh_xml, tree_numbers, write_mesh_registry
 from src.prefixes import EMAPA, MP
 from src.ubergraph import build_sets
 
@@ -341,20 +341,26 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
 
 
 @pytest.fixture(scope="session")
-def excluded_mesh_tree_terms(mesh_nt):
-    """Return the set of descriptor CURIEs that must NOT appear in the chemicals output.
+def mesh_loaded(mesh_nt):
+    """One Mesh() over the real mesh.nt for the whole session (~2 GB in memory, ~15 s to load).
 
-    Used only by test_mesh.py.  Kept separate from mesh_pipeline_outputs so
-    that the Mesh() load (~2 GB) is only incurred when this fixture is actually
-    requested — running vocabulary-partitioning tests alone does not trigger it.
-
-    Only protein subtrees are excluded here; D05.374 (Micelles), D05.750 (Polymers),
-    and D05.937 (Smart Materials) are correctly included in chemicals as CHEMICAL_ENTITY.
+    Used only by test_mesh.py. Kept separate from mesh_pipeline_outputs so that the load is only incurred
+    when a test asks for it: running the vocabulary-partitioning tests alone does not trigger it.
     """
-    m = Mesh()
+    return Mesh(mesh_nt)
+
+
+@pytest.fixture(scope="session")
+def excluded_mesh_tree_terms(mesh_loaded):
+    """Return the set of descriptor CURIEs that must NOT appear in the chemicals output: every term in a tree
+    protein owns in src/datahandlers/mesh/tree_numbers.py.
+
+    D05.374 (Micelles), D05.750 (Polymers) and D05.937 (Smart Materials) aren't protein's, so they are
+    correctly included in chemicals as CHEMICAL_ENTITY.
+    """
     terms = set()
-    for tree in ["D12.776", "D05.500", "D05.875", "D08.811", "D08.622", "D08.244"]:
-        terms.update(m.get_terms_in_tree(tree))
+    for assignment in tree_numbers.MESH_PARTITION["protein"].trees:
+        terms.update(mesh_loaded.get_terms_in_tree(assignment.tree))
     return terms
 
 
