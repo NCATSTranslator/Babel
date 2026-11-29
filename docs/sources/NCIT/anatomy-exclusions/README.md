@@ -69,10 +69,14 @@ Both decisions below were reviewed and accepted when this exclusion first took e
   CURIEs above from Babel without fixing anything, since the UMLS or MeSH identifier would keep
   the clique and its type. Whether a chromosome band should be a `CellularComponent` is a
   question for those UMLS cliques, not for NCIT.
-- **The removed terms aren't re-homed.** Protein domains, sequences and gene features are not
-  anatomy, and no Biolink class that fits them registers the NCIT prefix: `ProteinDomain` and
-  `GenomicEntity` register no prefixes at all. Shipping them under an anatomy type was wrong, so
-  leaving them out is the better of the two options until such a class exists.
+- **Some removed terms are re-homed by other pipelines.** None of the excluded terms is anatomy,
+  and no Biolink class that fits them registers the NCIT prefix. A pipeline that gives some of them
+  a better type has to pass `extra_prefixes=[NCIT]` and add itself to config.yaml's
+  `anatomy_ncit_rehoming_pipelines`, so that anatomy also drops their concord pairs.
+  [`scripts/rehoming_report.py`](../scripts/rehoming_report.py) measures such a pipeline against a
+  build. So far:
+  - [`../protein-domains/`](../protein-domains/README.md): 150 terms under NCIT:C13379
+    "Protein Domain" become `biolink:ProteinDomain`.
 
 ## Regenerating
 

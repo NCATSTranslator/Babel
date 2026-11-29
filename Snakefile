@@ -14,6 +14,7 @@ include: "src/snakefiles/chemical.snakefile"
 include: "src/snakefiles/drugchemical.snakefile"
 include: "src/snakefiles/taxon.snakefile"
 include: "src/snakefiles/genefamily.snakefile"
+include: "src/snakefiles/proteindomain.snakefile"
 include: "src/snakefiles/leftover_umls.snakefile"
 include: "src/snakefiles/macromolecular_complex.snakefile"
 include: "src/snakefiles/publications.snakefile"
@@ -71,6 +72,7 @@ rule all_outputs:
         config["output_directory"] + "/reports/disease_done",
         config["output_directory"] + "/reports/gene_done",
         config["output_directory"] + "/reports/genefamily_done",
+        config["output_directory"] + "/reports/proteindomain_done",
         config["output_directory"] + "/reports/geneprotein_done",
         config["output_directory"] + "/reports/process_done",
         config["output_directory"] + "/reports/protein_done",

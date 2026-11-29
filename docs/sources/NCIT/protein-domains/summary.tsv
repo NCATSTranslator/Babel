@@ -1,0 +1,4 @@
+new_type	shipped_type	shape	curies
+biolink:ProteinDomain	biolink:AnatomicalEntity	was a singleton	147
+biolink:ProteinDomain	biolink:CellularComponent	shared a clique: partner stays in anatomy	3
+TOTAL		re-homed	150

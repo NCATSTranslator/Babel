@@ -145,6 +145,10 @@ rule anatomy_compendia:
         badxrefs=anatomy.ANATOMY_BAD_XREFS,
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        # NCIT terms another pipeline has re-homed: see anatomy_ncit_rehoming_pipelines in config.yaml.
+        rehomed_ids=expand(
+            "{dd}/{p}/ids/NCIT", dd=config["intermediate_directory"], p=config["anatomy_ncit_rehoming_pipelines"]
+        ),
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"])),
@@ -162,6 +166,7 @@ rule anatomy_compendia:
             input.icrdf_filename,
             badxrefs=input.badxrefs,
             mesh_ownership=input.mesh_ownership,
+            rehomed_ids=input.rehomed_ids,
         )
 
 

@@ -105,10 +105,11 @@ NCIT_ANATOMY_ROOTS = [
 
 # Branches under NCIT_ANATOMY_ROOTS that are not anatomy, so write_ncit_ids() leaves each one (with
 # every subclass) out of ids/NCIT. NCIT files them under "Anatomic Structure, System, or Substance",
-# so without this they ship as AnatomicalEntity or CellularComponent. No Biolink class that registers
-# the NCIT prefix fits them either (ProteinDomain and GenomicEntity register none), so leaving them
-# out is better than re-homing them. Two entries sit inside another one: C13432 is under C13377 and
-# C122638 is under C13717. They are listed anyway so they stay excluded if NCIT moves them.
+# so without this they ship as AnatomicalEntity or CellularComponent. A pipeline that gives some of
+# them a better type adds itself to config.yaml's anatomy_ncit_rehoming_pipelines, which makes
+# anatomy drop their concord pairs too. So far src/createcompendia/proteindomain.py takes the protein
+# domains. Two entries sit inside another one: C13432 is under C13377 and C122638 is under C13717.
+# They are listed anyway so they stay excluded if NCIT moves them.
 NCIT_ANATOMY_EXCLUDED_BRANCHES = {
     # Genomic coordinates, e.g. NCIT:C41631 "7: 86987215-86777599".
     f"{NCIT}:C64389": "Genomic Feature Physical Location",
@@ -442,8 +443,21 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
     return True
 
 
+def read_rehomed_ncit_curies(rehomed_ids):
+    """Return the CURIEs in the ids files of the pipelines that re-home excluded NCIT terms.
+
+    ``rehomed_ids`` is the anatomy_compendia rule's ``rehomed_ids`` input (config.yaml:
+    anatomy_ncit_rehoming_pipelines). The CURIE is the first column of each line, as in any ids file.
+    """
+    curies = set()
+    for path in rehomed_ids:
+        with open(path) as inf:
+            curies.update(line.split("\t", 1)[0].strip() for line in inf if line.strip())
+    return frozenset(curies)
+
+
 def compute_cliques_for_impact_report(
-    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None
+    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None, rehomed_ids=()
 ):
     """Load anatomy identifier and concord files and return the union-find clique state
     without writing compendia.
@@ -464,6 +478,9 @@ def compute_cliques_for_impact_report(
         empty string to disable the filter (used by tests).
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param rehomed_ids: ids files of pipelines that re-home excluded NCIT terms (config.yaml:
+        anatomy_ncit_rehoming_pipelines); concord pairs naming one of their CURIEs are skipped the same way,
+        so the term cannot also reach an anatomy clique through a UMLS or MeSH partner.
     :returns: (dicts, types) where dicts is the glom dict-of-sets and types maps CURIE
         to its declared biolink type
     """
@@ -476,20 +493,24 @@ def compute_cliques_for_impact_report(
         identifiers,
         unique_prefixes=unique_prefixes_from_config("anatomy_unique_prefixes"),
         concord_pair_filter=_make_anatomy_concord_pair_filter(
-            bad_pairs, umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy")
+            bad_pairs,
+            umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy") | read_rehomed_ncit_curies(rehomed_ids),
         ),
         overused_xref_remover=lambda pairs, infile: remove_overused_xrefs(pairs),
         excluded_sources=excluded_sources,
     )
 
 
-def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, badxrefs=None, mesh_ownership=None):
+def build_compendia(
+    concordances, metadata_yamls, identifiers, icrdf_filename, badxrefs=None, mesh_ownership=None, rehomed_ids=()
+):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :badxrefs: path to a bad-xrefs file; defaults to ``ANATOMY_BAD_XREFS``
-    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)"""
+    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :rehomed_ids: ids files of pipelines that re-home excluded NCIT terms (see compute_cliques_for_impact_report)"""
     dicts, types = compute_cliques_for_impact_report(
-        concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership
+        concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership, rehomed_ids=rehomed_ids
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)

@@ -190,3 +190,18 @@ def test_compendium_files_match_config_outputs(pipeline, config_key):
     that Snakemake builds for it. Adding a biolink type to config.yaml's ``<pipeline>_outputs``
     without adding the matching constant to the CLI (or vice versa) should fail here."""
     assert set(PIPELINE_CONFIG[pipeline]["compendium_files"]) == set(get_config()[config_key])
+
+
+@pytest.mark.unit
+def test_anatomy_passes_the_rehoming_pipelines_ids_files_that_exist(tmp_path):
+    """The build skips anatomy concord pairs naming an NCIT term a re-homing pipeline has taken
+    (config.yaml: anatomy_ncit_rehoming_pipelines), so the report's reglom must too. An intermediate
+    directory from before such a pipeline existed has no ids file for it, and skips nothing."""
+    extra_kwargs = PIPELINE_CONFIG["anatomy"]["extra_kwargs"]
+    pipelines = get_config()["anatomy_ncit_rehoming_pipelines"]
+    assert extra_kwargs(tmp_path) == {"rehomed_ids": []}
+
+    present = tmp_path / pipelines[0] / "ids" / "NCIT"
+    present.parent.mkdir(parents=True)
+    present.write_text("NCIT:C13746\tbiolink:ProteinDomain\n")
+    assert extra_kwargs(tmp_path) == {"rehomed_ids": [str(present)]}

@@ -1,0 +1,151 @@
+curie	label	new_type	shipped_type	left_in_anatomy	left_in_anatomy_type
+NCIT:C25863	ADAM Type Metalloprotease Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26111	ADD-Type Zinc-Finger	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C118902	ALK Kinase Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14094	ARID Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13741	AT Hook Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14074	ATPase Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14068	Acidic Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C47935	Active Site	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14100	Ankyrin Repeat	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13193	Antibody Binding Site	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14101	Armadillo Repeat	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13912	BH1 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13913	BH2 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13914	BH3 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13915	BH4 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13906	BIR Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14042	BRCT Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14095	BTB/POZ Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13911	Bcl-2 Homology Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13732	Bromodomain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26042	C2 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13294	C2H2 Zinc Finger	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14097	C3H1 Zinc Finger	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13929	Cadherin Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14114	Calcium-Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13967	Coiled-Coil Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14069	Cysteine-Rich Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13457	Cytoplasmic Domain	biolink:ProteinDomain	biolink:CellularComponent	UMLS:C1511625	biolink:CellularComponent
+NCIT:C14080	DAG/PE-Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14076	DH Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14085	DIX Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13425	DNA Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13438	Death Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13938	Disintegrin Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25958	Double-Stranded RNA Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13405	Drug Binding Site	biolink:ProteinDomain	biolink:CellularComponent	UMLS:C1512067	biolink:CellularComponent
+NCIT:C13956	EF-Hand Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13937	EGF-Like Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13719	ETS Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14117	EXO I Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14118	EXO II Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14119	EXO III Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14081	Estrogen Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13458	Extracellular Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C71457	Extramembrane Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14103	F-Box Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13945	FHA Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13246	Fab Fragment	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C97565	Forkhead Box	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26164	Frizzled Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14104	GSK-Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14082	GTP Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14072	GXGXXXG Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14063	Globular Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13636	HD-ZIP Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13422	HMG Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13744	HMG-Box	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13637	HT-Zip Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13313	Helix-Loop-Helix Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13341	Helix-Turn-Helix Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13421	Histone Fold	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13367	Homeo Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13428	Hormone Receptor DNA-Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14048	ITAM	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14049	ITIM	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13242	Immunoglobulin Constant Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13806	Immunoglobulin Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13247	Immunoglobulin Fc	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C123154	Immunoglobulin Heavy Chain Complementarity Determining Region 3	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13443	Immunoglobulin Heavy Chain Diversity Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C118496	Immunoglobulin Heavy Chain Joining Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C129421	Immunoglobulin Heavy Chain Variable Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13343	Immunoglobulin Hinge Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13342	Immunoglobulin Hypervariable Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13243	Immunoglobulin Joining Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13245	Immunoglobulin Variable Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25793	Immunoglobulin-Like C2-Type Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25794	Immunoglobulin-Like V-Type Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14047	Immunoreceptor Tyrosine-Based Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14084	KDEL Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14092	KH Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13290	Kringle Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13672	LIM Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13291	Leucine Zipper	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26197	Leucine-Rich Repeat	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13671	Ligand Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C49032	Low Complexity Region	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13406	MYC Box	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13453	Metal Binding Site	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25902	N Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14071	NAD-Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13745	Nucleosome Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C133734	PDZ Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14077	PH Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14098	PHD Finger	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14105	PKC Binding Site	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13423	POU Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26118	PTB Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14044	PWWP Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14110	PXXP Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13977	Phosphoserine Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25986	Polo-Box Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14106	Proline-Rich Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13459	Protease Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13426	Protein Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13379	Protein Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13288	RGD Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14107	RGS Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14078	RHO Effector Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13720	RNA Recognition Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13975	RSXpSXP Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13976	RXY/FXpSXP Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13746	Ring Finger Domain	biolink:ProteinDomain	biolink:CellularComponent	MESH:D054829 UMLS:C1521759	biolink:CellularComponent
+NCIT:C13960	SAM Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13663	SANT Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C188489	SARS-CoV-2 N-Terminal Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C188490	SARS-CoV-2 Spike Receptor Binding Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14093	SET Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13339	SH2 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14108	SH2-Binding Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13340	SH3 Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14109	SH3-Binding Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C25980	SOCS Box Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26109	SRCR-Interspersed Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26108	Scavenger Receptor Cysteine-Rich Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14073	Substrate Interaction Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26050	Sushi Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13439	TRAF Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13974	TRIM Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C189686	Tetratricopeptide Repeat	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14079	Transcriptional Activation Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13410	Transmembrane Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13965	Trefoil Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14075	Tyrosine Kinase Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14131	UBA Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13907	UBC Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13412	V3 Loop	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C26043	Von Willebrand Factor A Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13922	WAP Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14111	WD Repeat	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14043	Walker-A Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13424	Winged Helix	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14055	YDYVHL Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C133715	YEATS Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C14059	YXXP Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13429	Zinc Cluster	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13427	Zinc-Binding, DNA-Binding Motif	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13450	bHLH Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13635	bHLH-Zip Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
+NCIT:C13721	bZIP Domain	biolink:ProteinDomain	biolink:AnatomicalEntity		
