@@ -32,7 +32,7 @@ import subprocess
 import pytest
 
 from src.babel_utils import make_local_name
-from src.createcompendia import anatomy, chemicals, diseasephenotype, protein, taxon
+from src.createcompendia import anatomy, chemicals, diseasephenotype, genomicfeature, protein, taxon
 from src.datahandlers.mesh import Mesh, pull_mesh, pull_mesh_labels, pull_mesh_xml, write_mesh_registry
 from src.prefixes import EMAPA, MP
 from src.ubergraph import build_sets
@@ -577,7 +577,8 @@ def ubergraph_connection():
 
 @pytest.fixture(scope="session")
 def ncit_pipeline_outputs(ubergraph_connection, regenerate):
-    """Run write_ncit_ids for anatomy and disease/phenotype via UberGraph.
+    """Run write_ncit_ids for every pipeline that writes an ids/NCIT via UberGraph: anatomy,
+    disease/phenotype, and the pipelines that re-home NCIT terms anatomy excludes (genomicfeature).
 
     Output files are written to babel_outputs/intermediate/{type}/ids/NCIT and
     reused on subsequent runs unless --regenerate is passed.
@@ -588,8 +589,17 @@ def ncit_pipeline_outputs(ubergraph_connection, regenerate):
 
     _maybe_run(p("anatomy"), lambda: anatomy.write_ncit_ids(p("anatomy")), regenerate)
     _maybe_run(p("diseasephenotype"), lambda: diseasephenotype.write_ncit_ids(p("diseasephenotype")), regenerate)
+    _maybe_run(
+        p("genomicfeature"),
+        lambda: genomicfeature.write_ncit_ids(
+            # As rule genomicfeature_ncit_ids writes it: beside ids/, not in it.
+            p("genomicfeature"),
+            os.path.join(os.path.dirname(os.path.dirname(p("genomicfeature"))), "metadata-NCIT.yaml"),
+        ),
+        regenerate,
+    )
 
-    return {"anatomy": p("anatomy"), "diseasephenotype": p("diseasephenotype")}
+    return {"anatomy": p("anatomy"), "diseasephenotype": p("diseasephenotype"), "genomicfeature": p("genomicfeature")}
 
 
 # ---------------------------------------------------------------------------
