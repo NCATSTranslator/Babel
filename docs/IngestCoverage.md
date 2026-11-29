@@ -67,8 +67,8 @@ completeness report only looks at the pipeline's own compendia.
 A mapping can be lost while the identifiers survive:
 
 - **A pipeline's concord gate drops the pair**: a UMLS-GO pair naming an obsolete GO term, a pair
-  naming a CUI another pipeline owns, a pair in a bad-xref file. Process logs one count per concord
-  file and reason. Anatomy logs each drop at debug level only.
+  naming a CUI another pipeline owns, a pair in a bad-xref file. Process and anatomy log one count
+  per concord file and reason; the other pipelines don't count theirs.
 - **The overused-xref filter drops it**, because several subjects claim one target.
 - **`glom()` refuses the merge**, because it would put two identifiers of a unique prefix in one
   clique.
