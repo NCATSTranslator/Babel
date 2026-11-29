@@ -88,7 +88,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   NCIT branches the anatomy pipeline leaves out of `ids/NCIT` (genomic locations, chromosome
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
-  replay that measures this over a finished build.
+  replay that measures this over a finished build. Also
+  ([NCIT/protein-domains/README.md](./NCIT/protein-domains/README.md)) the `proteindomain`
+  pipeline, which re-homes 150 NCIT protein domains as `biolink:ProteinDomain`, with samples
+  and what each one leaves behind in anatomy.
 - **UMLS** ([UMLS/Leftover.md](./UMLS/Leftover.md)) — the "leftover UMLS" compendium: how
   unclaimed UMLS concepts are swept up and typed, the manual STY→Biolink override tables and the
   drift test that keeps them honest, and the coverage report under `reports/umls/`.
