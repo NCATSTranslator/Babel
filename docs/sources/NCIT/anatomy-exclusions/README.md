@@ -59,6 +59,12 @@ its outcome and, for the ones that stay, one clique partner.
 
 ## Decisions
 
+Both decisions below were reviewed and accepted when this exclusion first took effect (#1271).
+
+- **The 38 procedure sites are dropped.** They describe where a procedure or finding happens
+  ("Colostomy Site", "Injection Site", "Primary Tumor Site"), not a structure, and they were on the
+  original exclusion list. The ostomy sites are the strongest case for coming back as anatomical
+  locations. Whether any of them should is #1284.
 - **Concord pairs naming an excluded CURIE are kept.** Dropping them would remove the 1,144 NCIT
   CURIEs above from Babel without fixing anything, since the UMLS or MeSH identifier would keep
   the clique and its type. Whether a chromosome band should be a `CellularComponent` is a
