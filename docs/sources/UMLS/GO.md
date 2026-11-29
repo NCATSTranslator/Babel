@@ -49,11 +49,12 @@ A GO atom becomes a pair, and the pair a join, only if it gets past each of thes
    and `anatomy_unique_prefixes`, so `glom()` refuses such a merge.
 
 A CUI that joins a GO term takes the GO term's Biolink type, because both pipelines type a clique by
-its GO term before anything else. A CUI that joins no GO term keeps the type of its semantic type:
-in process it is a clique of its own; in anatomy it may still join other identifiers through MeSH,
-SNOMED CT, NCIT or FMA. A CUI outside both pipelines' `ids/UMLS` reaches no GO clique, whatever
-GO atoms it has: another pipeline claims it, or leftover UMLS writes it to `compendia/umls.txt`
-(`docs/sources/UMLS/Leftover.md`).
+its GO term before anything else. For `Pathway` that needs an exemption, since Biolink does not
+register `UMLS` for that class ([below](#cuis-in-pathway-cliques)). A CUI that joins no GO term
+keeps the type of its semantic type: in process it is a clique of its own; in anatomy it may still
+join other identifiers through MeSH, SNOMED CT, NCIT or FMA. A CUI outside both pipelines'
+`ids/UMLS` reaches no GO clique, whatever GO atoms it has: another pipeline claims it, or leftover
+UMLS writes it to `compendia/umls.txt` (`docs/sources/UMLS/Leftover.md`).
 
 ### As names: every CUI
 
@@ -88,6 +89,7 @@ writes UMLS labels and synonyms that go with the CUI into whatever clique it end
 - 35,846 of them end up in a clique with a GO term, in process or anatomy. If process took every GO
   atom, 26,407 would.
 - Process's UMLS-GO concord has 34,987 pairs (53,274 if it took every GO atom).
+- 540 of the CUIs that process joins are in a `Pathway` clique (379 if it took every GO atom).
 - The synonym rule drops 168 strings from CUIs that join a GO clique and 18 from CUIs that don't.
 
 ## Which GO atoms map a CUI to a GO term
@@ -148,6 +150,30 @@ would add mappings that join existing cliques, and the ones reviewed so far need
 Switching anatomy over is tracked in
 [#1137](https://github.com/NCATSTranslator/Babel/issues/1137), which lists every join it would make
 and the CUIs that carry more than one GO preferred term.
+
+### CUIs in Pathway cliques
+
+Process types a GO term under [`GO:0007165`](http://purl.obolibrary.org/obo/GO_0007165) "signal
+transduction" as `biolink:Pathway`, and a CUI that joins one takes that type. Biolink 4.4.3
+registers `UMLS` for `biolink:BiologicalProcess` and `biolink:MolecularActivity` but not for
+`biolink:Pathway`, and `write_compendium()` drops a prefix that the clique's class doesn't register.
+So `config.yaml: process_extra_prefixes_by_biolink_class` allows `UMLS` for `Pathway` only, and
+`build_compendia()` passes it to `Pathway.txt` alone.
+
+Before that entry these CUIs left the process compendia after the join had been made. In 2026jul22,
+379 CUIs were dropped from `Pathway.txt` and written by leftover UMLS to `compendia/umls.txt` as
+cliques of their own, apart from their GO terms: `UMLS:C0600431` "Calcium Signaling" was a
+`biolink:PhysiologicalProcess` clique, and
+[`GO:0019722`](http://purl.obolibrary.org/obo/GO_0019722) "calcium-mediated signaling" a `Pathway`
+clique with no other member. Those 379 were everything in that build's
+`reports/process_completeness.txt`. Taking only preferred terms raises the number of CUIs in
+`Pathway` cliques to 540, so without the entry 161 more would have left
+([#1285](https://github.com/NCATSTranslator/Babel/issues/1285)). The report gives both counts under
+"CUIs in a process clique with GO, by the clique's Biolink type".
+
+The entry is temporary. [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) asks the
+Biolink Model to register `UMLS` for `biolink:Pathway`, and a `network`-marked test in
+`tests/createcompendia/test_processactivitypathway.py` fails once it does.
 
 ## Which GO atoms become UMLS synonyms
 
