@@ -1,10 +1,25 @@
 {
   "CUIs with GO atoms": 59071,
   "all: process UMLS-GO concord pairs": 53274,
+  "all: CUIs in a process clique with GO, by the clique's Biolink type": {
+    "biolink:BiologicalProcess": 15862,
+    "biolink:MolecularActivity": 6981,
+    "biolink:Pathway": 379
+  },
   "all: CUIs with GO atoms that end up in a clique with GO": 26407,
   "preferred: process UMLS-GO concord pairs": 34987,
+  "preferred: CUIs in a process clique with GO, by the clique's Biolink type": {
+    "biolink:BiologicalProcess": 22264,
+    "biolink:MolecularActivity": 9857,
+    "biolink:Pathway": 540
+  },
   "preferred: CUIs with GO atoms that end up in a clique with GO": 35846,
   "fallback: process UMLS-GO concord pairs": 35159,
+  "fallback: CUIs in a process clique with GO, by the clique's Biolink type": {
+    "biolink:BiologicalProcess": 22318,
+    "biolink:MolecularActivity": 9858,
+    "biolink:Pathway": 541
+  },
   "fallback: CUIs with GO atoms that end up in a clique with GO": 35902,
   "fallback: pairs added to preferred": 172,
   "fallback: added pairs whose CUI ends up in a process clique with that GO term": 61,

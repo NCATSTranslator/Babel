@@ -91,14 +91,13 @@ def mesh_ownership_file(intermediate):
 
 
 def process_cliques(intermediate, umls_concord):
-    """Replay the process/activity clique build with the given UMLS concord file in place of the build's own. The
-    file must be named "UMLS" (the pipeline recognizes its UMLS concord by name)."""
+    """Replay the process/activity clique build with the given UMLS concord file in place of the build's own, and
+    return its (dicts, types). The file must be named "UMLS" (the pipeline recognizes its UMLS concord by name)."""
     concords, ids = pipeline_inputs(intermediate, "process", "process")
     concords = [umls_concord if os.path.basename(c) == "UMLS" else c for c in concords]
     if umls_concord not in concords:
         raise ValueError(f"config.yaml's process_concords has no UMLS concord to replace with {umls_concord}")
-    dicts, _ = processactivitypathway.compute_cliques_for_impact_report(concords, ids)
-    return dicts
+    return processactivitypathway.compute_cliques_for_impact_report(concords, ids)
 
 
 def go_by_cui(dicts):
@@ -111,6 +110,23 @@ def go_by_cui(dicts):
                 if c.startswith("UMLS:"):
                     result[c[len("UMLS:") :]] |= gos
     return result
+
+
+def cuis_in_go_cliques_by_type(dicts, types):
+    """Count the UMLS CUIs in process cliques that contain a GO term, by the Biolink type the build gives the clique
+    (classify_process_clique(), which takes the GO term's type).
+
+    The type decides whether the CUI survives write_compendium(): Biolink registers UMLS for BiologicalProcess and
+    MolecularActivity but not for Pathway, so a CUI in a Pathway clique is written only because
+    config.yaml: process_extra_prefixes_by_biolink_class allows it. Before that entry existed these CUIs were
+    dropped from the process compendia and written alone to compendia/umls.txt (see docs/sources/UMLS/GO.md)."""
+    counts = defaultdict(int)
+    for clique in {frozenset(c) for c in dicts.values()}:
+        if any(c.startswith("GO:") for c in clique):
+            cuis = sum(1 for c in clique if c.startswith("UMLS:"))
+            if cuis:
+                counts[processactivitypathway.classify_process_clique(clique, types)] += cuis
+    return dict(sorted(counts.items()))
 
 
 def main():
@@ -166,7 +182,11 @@ def main():
         for name, path in concords.items():
             with open(path) as f:
                 report[f"{name}: process UMLS-GO concord pairs"] = sum(1 for _ in f)
-            cui_go = go_by_cui(process_cliques(inter, path))
+            dicts, types = process_cliques(inter, path)
+            report[f"{name}: CUIs in a process clique with GO, by the clique's Biolink type"] = (
+                cuis_in_go_cliques_by_type(dicts, types)
+            )
+            cui_go = go_by_cui(dicts)
             if name == "fallback":
                 fallback_process_go = {cui: set(gos) for cui, gos in cui_go.items()}
             for cui, gos in anatomy_go.items():
