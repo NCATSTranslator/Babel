@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.categories import GENOMIC_ENTITY, REGULATORY_REGION, TRANSCRIPTION_FACTOR_BINDING_SITE
+from src.categories import EXON, GENE, GENOMIC_ENTITY, REGULATORY_REGION, TRANSCRIPTION_FACTOR_BINDING_SITE
 from src.createcompendia import genomicfeature
 from src.util import get_config
 
@@ -46,3 +46,36 @@ def test_config_outputs_match_the_types_written():
     config.yaml's genomicfeature_outputs, so the two lists must agree."""
     expected = [f"{t.split(':')[-1]}.txt" for t in genomicfeature.GENOMIC_FEATURE_TYPES]
     assert get_config()["genomicfeature_outputs"] == expected
+
+
+@pytest.mark.unit
+def test_build_compendia_writes_one_file_per_type_including_empty_ones(tmp_path, monkeypatch):
+    """Each ids-file row becomes its own clique in its type's compendium, and every type in
+    GENOMIC_FEATURE_TYPES gets a write_compendium() call even with no rows, since Snakemake expects
+    every configured output. NCIT stays only through extra_prefixes, as none of these classes
+    registers it."""
+    calls = {}
+
+    def fake_write_compendium(metadata_yamls, cliques, ofname, node_type, labels, extra_prefixes, icrdf_filename):
+        calls[ofname] = (node_type, cliques, extra_prefixes)
+
+    monkeypatch.setattr(genomicfeature, "write_compendium", fake_write_compendium)
+    ids = tmp_path / "NCIT"
+    ids.write_text(f"NCIT:C13231\t{EXON}\nNCIT:C13296\t{REGULATORY_REGION}\nNCIT:C13297\t{REGULATORY_REGION}\n")
+
+    genomicfeature.build_compendia([str(ids)], [], "icRDF.tsv")
+
+    assert list(calls) == get_config()["genomicfeature_outputs"]
+    assert calls["Exon.txt"] == (EXON, {frozenset({"NCIT:C13231"})}, ["NCIT"])
+    assert calls["RegulatoryRegion.txt"][1] == {frozenset({"NCIT:C13296"}), frozenset({"NCIT:C13297"})}
+    assert calls["TranscriptionFactorBindingSite.txt"][1] == set()
+
+
+@pytest.mark.unit
+def test_build_compendia_refuses_a_type_it_does_not_write(tmp_path, monkeypatch):
+    """An ids-file type with no configured output would otherwise be dropped without a word."""
+    monkeypatch.setattr(genomicfeature, "write_compendium", lambda *args, **kwargs: None)
+    ids = tmp_path / "NCIT"
+    ids.write_text(f"NCIT:C13231\t{GENE}\n")
+    with pytest.raises(ValueError, match="biolink:Gene"):
+        genomicfeature.build_compendia([str(ids)], [], "icRDF.tsv")

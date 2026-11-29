@@ -106,7 +106,9 @@ rewraps Markdown to fit.
   `<intermediate_directory>/<type>/ids/<prefix>`. `check_id_prefix_rules()` in
   `src/snakefiles/util.py` enforces this when Snakemake loads the workflow; it must stay the last
   statement of the top-level `Snakefile`, since it can only see rules defined before it runs. A new
-  semantic type's `*_ids` list needs an entry in `ID_PREFIX_LISTS` there.
+  semantic type's `*_ids` list needs an entry in `ID_PREFIX_LISTS` there. So a key ending in `_ids`
+  is taken to be such a list (`test_id_prefix_lists_match_config_yaml` fails otherwise): name a list
+  of anything else, such as paths or pipelines, differently (`anatomy_ncit_rehoming_pipelines`).
 
 ## Architecture
 
