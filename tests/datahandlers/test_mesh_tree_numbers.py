@@ -139,3 +139,32 @@ def test_empty_range_codes_do_not_expect_terms():
     expect = {a.tree: a.expect_terms for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
     assert not expect["D07"] and not expect["C13"]
     assert expect["D12.776"] and expect["A11.284"] and expect["C23"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon"])
+def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
+    """Every write_mesh_ids() goes through mesh.write_pipeline_ids(), so it must pass each part of the spec
+    to write_ids() under the right keyword, with the pipeline's own name and the caller's registry."""
+    from src.datahandlers import mesh
+
+    calls = []
+    monkeypatch.setattr(mesh, "write_ids", lambda meshmap, outfile, **kwargs: calls.append((meshmap, outfile, kwargs)))
+
+    mesh.write_pipeline_ids(pipeline, "out", "registry.tsv")
+
+    spec = pipeline_spec(pipeline)
+    assert calls == [
+        (
+            spec.meshmap,
+            "out",
+            {
+                "order": spec.order,
+                "extra_vocab": spec.extra_vocab,
+                "scr_exclude_trees": spec.scr_exclude_trees,
+                "scr_include_trees": spec.scr_include_trees,
+                "pipeline": pipeline,
+                "mesh_registry": "registry.tsv",
+            },
+        )
+    ]
