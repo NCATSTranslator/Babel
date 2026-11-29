@@ -1,0 +1,21 @@
+curie	label	new_type	shipped_type	left_in_anatomy	left_in_anatomy_type
+NCIT:C48691	Coding Region	biolink:CodingSequence	biolink:CellularComponent		
+NCIT:C13292	Open Reading Frame	biolink:CodingSequence	biolink:AnatomicalEntity		
+NCIT:C13231	Exon	biolink:Exon	biolink:CellularComponent		
+NCIT:C13639	Poly-A Addition Site	biolink:NucleicAcidSequenceMotif	biolink:CellularComponent		
+NCIT:C13293	TATA Box	biolink:NucleicAcidSequenceMotif	biolink:CellularComponent		
+NCIT:C172363	APC Promoter 1B	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13370	Cis-Acting Sequence	biolink:RegulatoryRegion	biolink:AnatomicalEntity		
+NCIT:C13461	Distal Enhancer Elements	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13463	Downstream Enhancer	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13296	Enhancer	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C124228	High Occupancy Target Region	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13297	Promoter	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13460	Proximal Enhancer Element	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13734	Regulatory Element	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13462	Upstream Enhancer	biolink:RegulatoryRegion	biolink:CellularComponent		
+NCIT:C13662	Androgen Response Element	biolink:TranscriptionFactorBindingSite	biolink:CellularComponent		
+NCIT:C13661	Cyclic AMP Response Element	biolink:TranscriptionFactorBindingSite	biolink:CellularComponent		
+NCIT:C13718	Hypoxia-Responsive Elements	biolink:TranscriptionFactorBindingSite	biolink:CellularComponent		
+NCIT:C13372	Response Element	biolink:TranscriptionFactorBindingSite	biolink:CellularComponent		
+NCIT:C13634	Retinoic Acid Response Element	biolink:TranscriptionFactorBindingSite	biolink:CellularComponent		

@@ -105,10 +105,12 @@ NCIT_ANATOMY_ROOTS = [
 
 # Branches under NCIT_ANATOMY_ROOTS that are not anatomy, so write_ncit_ids() leaves each one (with
 # every subclass) out of ids/NCIT. NCIT files them under "Anatomic Structure, System, or Substance",
-# so without this they ship as AnatomicalEntity or CellularComponent. No Biolink class that registers
-# the NCIT prefix fits them either (ProteinDomain and GenomicEntity register none), so leaving them
-# out is better than re-homing them. Two entries sit inside another one: C13432 is under C13377 and
-# C122638 is under C13717. They are listed anyway so they stay excluded if NCIT moves them.
+# so without this they ship as AnatomicalEntity or CellularComponent. A pipeline that gives some of
+# them a better type adds itself to config.yaml's anatomy_ncit_rehoming_pipelines, which makes
+# anatomy drop their concord pairs too. So far src/createcompendia/genomicfeature.py takes the gene
+# features and DNA sequences that fit a concrete Biolink class. Two entries sit inside another one:
+# C13432 is under C13377 and C122638 is under C13717. They are listed anyway so they stay excluded if
+# NCIT moves them.
 NCIT_ANATOMY_EXCLUDED_BRANCHES = {
     # Genomic coordinates, e.g. NCIT:C41631 "7: 86987215-86777599".
     f"{NCIT}:C64389": "Genomic Feature Physical Location",
