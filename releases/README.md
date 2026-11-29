@@ -25,6 +25,11 @@ was built as `2024jul13`); the note's own title still names the release.
 - [May 2024](2024mar24/README.md)
 - [December 2023](2023nov5/README.md)
 
+## Between releases
+
+[`Unreleased.md`](Unreleased.md) collects, as pull requests merge, the changes the next note has to
+mention and the checks to make on the next build. Start a new note from it.
+
 ## Preparing a release note
 
 [`releases.yaml`](releases.yaml) records which Babel build shipped with which NodeNorm and NameRes
