@@ -217,7 +217,7 @@ anatomy_unique_prefixes: [UBERON, GO]
 # their CURIEs. Without that, a re-homed term with a UMLS or MeSH partner would also reach an anatomy
 # clique, and two compendia must never share an identifier. Each re-homing pipeline adds itself
 # here. See docs/sources/NCIT/anatomy-exclusions/README.md.
-anatomy_ncit_rehoming_pipelines: []
+anatomy_ncit_rehoming_pipelines: [proteindomain]
 
 gene_labels:   [HGNC, NCBIGene, UMLS, OMIM]
 gene_ids:      [ENSEMBL, HGNC, NCBIGene, UMLS, OMIM, ZFIN, WormBase, FB, MGI, RGD, SGD]
@@ -535,6 +535,13 @@ cell_line_outputs: [CellLine.txt]
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_ids:     [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_outputs: [GeneFamily.txt]
+
+# The protein domain pipeline (src/createcompendia/proteindomain.py): NCIT protein domains, which the
+# anatomy pipeline leaves out of its ids/NCIT, typed biolink:ProteinDomain. It is listed in
+# anatomy_ncit_rehoming_pipelines above, so anatomy never keeps one through a concord. It is ids-only,
+# so it has no unique-prefix list. docs/sources/NCIT/protein-domains/README.md.
+proteindomain_ids:     [NCIT]
+proteindomain_outputs: [ProteinDomain.txt]
 
 umls_outputs: [umls.txt]
 

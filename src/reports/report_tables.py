@@ -64,6 +64,10 @@ pipeline_descriptions = {
         "description": "Families of genes",
         "filenames": ["GeneFamily"],
     },
+    "ProteinDomain": {
+        "description": "Protein domains (NCIT terms the anatomy pipeline leaves out)",
+        "filenames": ["ProteinDomain"],
+    },
     "GeneProtein": {
         "description": "Conflation of genes with the proteins they code for.",
         "filenames": [],
