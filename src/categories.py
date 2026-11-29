@@ -50,6 +50,9 @@ SMALL_MOLECULE = "biolink:SmallMolecule"
 # Biolink Model, so that pipeline passes extra_prefixes=[NCIT] to write_compendium().
 CODING_SEQUENCE = "biolink:CodingSequence"
 EXON = "biolink:Exon"
+# A mixin, not a class: bmt says it is not a valid category. Only the genomicfeature pipeline uses it,
+# as a placeholder type; see docs/sources/NCIT/genomic-features/README.md.
+GENOMIC_ENTITY = "biolink:GenomicEntity"
 NUCLEIC_ACID_SEQUENCE_MOTIF = "biolink:NucleicAcidSequenceMotif"
 REGULATORY_REGION = "biolink:RegulatoryRegion"
 TRANSCRIPTION_FACTOR_BINDING_SITE = "biolink:TranscriptionFactorBindingSite"

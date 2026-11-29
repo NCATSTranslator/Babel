@@ -108,7 +108,7 @@ NCIT_ANATOMY_ROOTS = [
 # so without this they ship as AnatomicalEntity or CellularComponent. A pipeline that gives some of
 # them a better type adds itself to config.yaml's anatomy_ncit_rehoming_pipelines, which makes
 # anatomy drop their concord pairs too. So far src/createcompendia/genomicfeature.py takes the gene
-# features and DNA sequences that fit a concrete Biolink class. Two entries sit inside another one:
+# features, DNA sequences, genomic coordinates and chromosome structures. Two entries sit inside another one:
 # C13432 is under C13377 and C122638 is under C13717. They are listed anyway so they stay excluded if
 # NCIT moves them.
 NCIT_ANATOMY_EXCLUDED_BRANCHES = {
