@@ -20,9 +20,9 @@ from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [PATHWAY, BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
 def write_go_ids(outfile):
@@ -87,8 +87,8 @@ def build_process_obo_relationships(outdir, metadata_yaml):
     )
 
 
-def build_process_rhea_relationships(outfile, metadata_yaml):
-    rhea.make_concord(outfile, metadata_yaml)
+def build_process_rhea_relationships(infile, outfile, metadata_yaml):
+    rhea.make_concord(infile, outfile, metadata_yaml)
 
 
 def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename):

@@ -14,9 +14,21 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   instead of hand-rolling TSV checks. When a handler adds a new output kind, add the matching helper
   to the root `conftest.py` rather than a private one in the test file.
 
+- **Finding the repository root or `tests/data/`** — use `get_repo_root()` from `src/util.py` (or
+  `REPO_ROOT`, which `tests/conftest.py` sets from it), not `Path(__file__).parents[n]` or
+  `.parent.parent`, whose depth breaks silently when a test file moves to another directory. A
+  fixture is `REPO_ROOT / "tests" / "data" / "<file>"`.
+
 - **Ruff lint in test code** — all Python must pass `uv run ruff check`. Two rules are easy to trip
   in tests: E741 (no single-letter ambiguous names like `l`/`O`/`I`) and F841 (no unread
   assignments).
+
+- **A `unit` test under `tests/pipeline/` never runs in CI** — `pytest_collection_modifyitems` in
+  `tests/conftest.py` skips any item with `"pipeline"` in its keywords, and pytest puts the package
+  name there, so everything in that directory needs `--pipeline` whatever its mark. A unit test
+  *about* the pipeline-test machinery belongs beside the code it guards instead: the checks that
+  `ec_pipeline_outputs` and `rhea_pipeline_outputs` still call the handlers' entry points correctly
+  are in `tests/datahandlers/test_ec.py` and `test_rhea.py`.
 
 - **Fixtures for a real-data bug must be copied verbatim** — when a test stands in for a specific
   record from a source file, paste that record's row exactly as it appears in the downloaded file
