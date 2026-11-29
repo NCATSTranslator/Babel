@@ -52,6 +52,7 @@ def test_chemicals_spec_matches_the_old_hand_written_arguments():
     assert sorted(spec.scr_exclude_trees) == sorted(PROTEIN_TREES)
     assert spec.scr_include_trees is None
     assert spec.pipeline == "chemicals"
+    assert spec.named_protein_scrs == "exclude"
 
 
 @pytest.mark.unit
@@ -62,6 +63,7 @@ def test_protein_spec_matches_the_old_hand_written_arguments():
     assert spec.extra_vocab == {"SCR_Chemical": PROTEIN}
     assert spec.scr_include_trees == PROTEIN_TREES
     assert spec.scr_exclude_trees is None
+    assert spec.named_protein_scrs == "include"
 
 
 @pytest.mark.unit
@@ -167,6 +169,15 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
                 "scr_include_trees": spec.scr_include_trees,
                 "pipeline": pipeline,
                 "mesh_registry": "registry.tsv",
+                "named_protein_scrs": spec.named_protein_scrs,
             },
         )
     ]
+
+
+@pytest.mark.unit
+def test_only_pipelines_sharing_protein_s_scr_class_leave_named_proteins_out():
+    """Protein takes the SCR_Chemical records MeSH names as proteins. Chemicals, the other pipeline with
+    SCR_Chemical in its extra_vocab, leaves them out; taxon (SCR_Organism), anatomy and disease are untouched."""
+    named = {pipeline: pipeline_spec(pipeline).named_protein_scrs for pipeline in tree_numbers.MESH_PARTITION}
+    assert named == {"anatomy": None, "chemicals": "exclude", "disease": None, "protein": "include", "taxon": None}
