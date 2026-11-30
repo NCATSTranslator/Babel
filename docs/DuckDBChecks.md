@@ -77,7 +77,8 @@ run_checks('data/<dir>/parquet', ':memory:', 'data/<dir>/out')"
 ```
 
 Published builds older than the current export schema have fewer columns: 2025dec11's `Node` has no
-`curie_prefix` (use `starts_with(curie, 'MONDO:')` there) and no identifier in it carries taxa, so a
+`curie_prefix` (use `starts_with(curie, 'MONDO:')` there) and its Disease and PhenotypicFeature
+identifiers carry no taxa, so a
 check can bind on one build and not another. The views need at least one file of each of the five
 tables under the root. If a download lacks one, such as a `Conflation.parquet`, write an empty table
 with that schema.
