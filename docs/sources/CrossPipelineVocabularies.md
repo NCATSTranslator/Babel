@@ -68,8 +68,9 @@ The exclusion only shapes anatomy's `ids/NCIT`, which is the third mechanism bel
 excluded term that anatomy's UMLS concord pairs with a kept CUI still joins that CUI's clique. In
 2026jul22 that kept 1,144 of the 2,577 excluded terms, mostly chromosome bands that UMLS types
 "Cell Component" ([`NCIT/anatomy-exclusions/`](NCIT/anatomy-exclusions/README.md)). No other
-pipeline claims them, so they share no identifier. They are still in anatomy, though, so don't
-read the exclusion list as a list of what anatomy leaves out.
+pipeline's ids file claims them, so the partitioning test passes; only a concord could also put
+one in a second compendium (Protein's, below). They are still in anatomy, though, so don't read
+the exclusion list as a list of what anatomy leaves out.
 
 Protein writes no `ids/NCIT` but concords NCIT twice (`NCIT_UMLS` and `NCIT_UniProtKB`), so an
 NCIT identifier can reach Protein through a concord alone. Nothing filters those pairs against
@@ -113,7 +114,7 @@ In rough order of preference:
    trees can put one concept in two pipelines. `rule umls_mesh_ownership` resolves that once, in
    `intermediate/umls/mesh_ownership.tsv`, which every MeSH-owning pipeline reads. A rule each
    pipeline applies on its own loses identifiers: a pipeline drops what another claims, but no
-   pipeline is sure to add it. That failed draft is recorded in
+   pipeline is sure to add it. That was the second of three failed drafts recorded in
    [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#the-rule). The same file gives taxon every
    MeSH record with an NCBI Taxon registry number, so a rule about one vocabulary can settle
    another's ownership too.
@@ -123,8 +124,10 @@ In rough order of preference:
    - `acceptable_identifiers` limits one concord's partners for a prefix to this pipeline's ids
      (disease's UMLS concord, above).
    - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that
-     names an identifier the ownership file gives to another pipeline, whichever concord it came
-     from.
+     names a UMLS CUI, or a MeSH record with an NCBI Taxon registry number, that the ownership
+     file gives to another pipeline, whichever concord it came from. Only the compendium builds
+     of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene and process
+     don't, so a new concord there that can name an owned CUI needs a filter of its own.
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.
@@ -164,9 +167,11 @@ Before giving a second pipeline an `ids/<PREFIX>` file, or giving a new pipeline
 
 - Decide what splits the identifiers, and write it in both writers' docstrings.
 - If both pipelines can claim the same identifier, decide who owns it before any compendium is
-  built: either split on a property the source states, or extend the ownership file. Don't make
-  one pipeline defer to another by reading its ids file. That is the per-pipeline rule that
-  `umls_mesh_ownership` replaced.
+  built: either split on a property the source states, or extend the ownership file. Don't let a
+  pipeline decide ownership on its own by reading the others' ids files. That is the second
+  failed draft in [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#the-rule), which
+  `umls_mesh_ownership` replaced. The central rule can read any pipeline's ids file: it reads
+  gene's and process's `ids/UMLS` so that their CUIs get no owner.
 - Check every concord that can bring the prefix into the new pipeline, not only the one built from
   its ids file.
 - Add the vocabulary to `VOCABULARY_REGISTRY`, and update the table above.
