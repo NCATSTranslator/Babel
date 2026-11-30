@@ -267,12 +267,12 @@ def test_every_release_note_is_listed_in_the_manifest():
     # is not a README is keyed by its own stem instead. Top-level `*.md` is deliberately out of
     # scope: README.md and ARTIFACTS.md are not notes, and the transitional redirect stubs left
     # behind by https://github.com/NCATSTranslator/Babel/issues/1021 are not either.
-    # `releases/unreleased/` is not a build either: its files are what pull requests left for the
-    # *next* note (see read_unreleased()).
+    # `releases/unreleased/` is not a build either: its files are what pull requests leave for the
+    # *next* note, one file each.
     on_disk = {
         p.parent.name if p.stem == "README" else p.stem
         for p in releases_dir.glob("*/*.md")
-        if p.parent.name != drn.UNRELEASED_DIR
+        if p.parent.name != "unreleased"
     }
     # Keyed by build, because that is what the directory is named; entries with no build (v1.11) are
     # keyed by id, which is the name their note file carries.
