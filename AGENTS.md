@@ -491,12 +491,12 @@ it.** A pull request is tested alone, and the pipeline only runs whole at a full
 about the output stays unverified for months. Before opening or updating a pull request that
 touches `src/` (outside `src/tools/`), `config.yaml`, `input_data/` or `Snakefile`, give it all
 three of: `Closes #N` for an issue whose `babel_tests` block states the effect; the same assertions
-in `tests/babel_tests/N.yaml`; and entries naming `#N` in `releases/Unreleased.md`. A change
-BabelTests can't express (a benchmark, a report count, a file format) needs the `Unreleased.md`
-entry alone. One that leaves the output as it was needs the `no-output-change` label: say in the
-description why the output is unchanged and ask for it, never add it yourself. Run
-`uv run babel-check-pr` before pushing; CI runs it on every pull request. `uv run babel-tests import
---issue N --pr M` writes the file from the issue. The issue closes at merge
-and is reopened, and its test file deleted, if a build doesn't deliver it.
-[`docs/PullRequests.md`](docs/PullRequests.md) has the file format and what happens after the
-merge.
+in `tests/babel_tests/N.yaml`; and `releases/unreleased/<pull request number>.md`, naming `#N`
+under "Changes consumers will notice" and "To check on the next build". A change BabelTests can't
+express (a benchmark, a report count, a file format) needs that file alone. One that leaves the
+output as it was needs the `no-output-change` label: say in the description why the output is
+unchanged and ask for it, never add it yourself. Run `uv run babel-check-pr` before pushing; CI
+runs it on every pull request. `uv run babel-tests import --issue N --pr M` writes the test file
+from the issue. The issue closes at merge and is reopened, and its test file deleted, if a build
+doesn't deliver it. [`docs/PullRequests.md`](docs/PullRequests.md) has both file formats and what
+happens after the merge.

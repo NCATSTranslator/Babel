@@ -52,6 +52,19 @@ service still reports the *previous* Babel version, the script emits an HTML war
 the `## Deployed database sizes` table; treat that as "not ready to draft this section yet" rather
 than editing the comment out.
 
+When the release being drafted is the newest in `releases.yaml`, the draft also starts from
+`releases/unreleased/`, the files pull requests left as they merged (`docs/PullRequests.md`):
+
+- **`## To check before this note is finished`**, at the top, lists what each asked to have checked
+  on this build. Work through it: tick each as you confirm it against the build, and treat one
+  that fails as a bug in the build, not a line to delete. The note is not finished while any is
+  unticked. Delete the section before publishing.
+- **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
+  pull request checklist below; most belong under "Improvements to Babel's output".
+
+In the commit that adds the note, `git rm releases/unreleased/*.md`, so that no entry is in both
+places. Nothing fails if you forget; the next draft would repeat this release's entries.
+
 The build's `reports/duckdb/babel_tests.tsv` lists every BabelTest the build was held to, with the
 issue and pull request each came from (`docs/PullRequests.md`). A pull request in this release's
 range that appears there has its effect on the output already stated as assertions the build

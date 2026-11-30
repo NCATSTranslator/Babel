@@ -1,7 +1,7 @@
 name: 'Check that a pull request records its effect on the output'
 # A pull request is tested alone; the pipeline only runs whole at a full build. So one that can
 # change the output has to leave something the next build can be checked against: a BabelTest file
-# in tests/babel_tests/, or an entry in releases/Unreleased.md. See docs/PullRequests.md.
+# in tests/babel_tests/, or a file of its own in releases/unreleased/. See docs/PullRequests.md.
 on:
   pull_request:
     # `edited` because the check reads the description for "Closes #N"; `labeled`/`unlabeled`
