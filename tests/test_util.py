@@ -12,6 +12,7 @@ from src.util import (
     safe_load_yaml_unique_keys,
     sql_list,
     sql_str,
+    validate_xref_prefix_map,
 )
 
 
@@ -216,3 +217,21 @@ def test_sql_str_and_sql_list_survive_an_embedded_quote():
     con = duckdb.connect()
     assert con.sql(f"SELECT {sql_str(value)}").fetchone()[0] == value
     assert con.sql(f"SELECT {sql_list([value, 'plain'])}").fetchone()[0] == [value, "plain"]
+
+
+@pytest.mark.unit
+class TestValidateXrefPrefixMap:
+    """validate_xref_prefix_map() checks both sides of a config.yaml xref rename map."""
+
+    def test_valid_map_is_returned_as_a_dict(self):
+        assert validate_xref_prefix_map({"SCTID": "SNOMEDCT"}, "x") == {"SCTID": "SNOMEDCT"}
+
+    def test_unregistered_target_raises(self):
+        with pytest.raises(ValueError, match="NOT_A_REAL_PREFIX"):
+            validate_xref_prefix_map({"SCTID": "NOT_A_REAL_PREFIX"}, "x")
+
+    @pytest.mark.parametrize("key", ["Sctid", "sctid", "SNOMEDCT_us"])
+    def test_key_that_is_not_upper_case_raises(self, key):
+        """norm() looks keys up by the upper-cased source prefix, so this rename could never fire."""
+        with pytest.raises(ValueError, match=key):
+            validate_xref_prefix_map({key: "SNOMEDCT"}, "anatomy_xref_prefixes[UBERON]")
