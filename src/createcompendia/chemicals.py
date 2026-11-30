@@ -1,7 +1,6 @@
 import gzip
 import hashlib
 import json
-import logging
 from collections import Counter, defaultdict
 
 import jsonlines
@@ -21,7 +20,6 @@ from src.babel_utils import (
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
-    COMPLEX_MOLECULAR_MIXTURE,
     DRUG,
     MOLECULAR_MIXTURE,
     POLYPEPTIDE,
@@ -358,93 +356,14 @@ def write_mesh_ids(outfile, mesh_registry):
     """Write the chemical ids/MESH from MeSH trees D01-D26 and the SCR_Chemical records, leaving out every record
     with an NCBI Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
 
-    Those are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID, e.g. MESH:C000626778
-    "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
+    Which D-trees chemicals takes, and which subtrees it leaves to protein, is declared in the chemicals and
+    protein sections of src/datahandlers/mesh/tree_numbers.py. Chemicals' exclusions are derived from what
+    protein owns, so the two can't drift (#735).
+
+    The registry-number records are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID,
+    e.g. MESH:C000626778 "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
     """
-    # MeSH D tree — chemical-related subtrees.
-    # Included as CHEMICAL_ENTITY (via the D01–D26 base range):
-    #   D01  Inorganic Chemicals
-    #   D02  Organic Chemicals
-    #   D03  Heterocyclic Compounds
-    #   D04  Polycyclic Compounds
-    #   D06  Hormones, Hormone Substitutes, and Hormone Antagonists
-    #   D07  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D08.211  Coenzymes (e.g. NAD, Coenzyme A, FAD) — non-protein small molecules
-    #   D09  Carbohydrates
-    #   D10  Lipids
-    #   D11  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D12  Amino Acids, Peptides, and Proteins (partially — see POLYPEPTIDE below)
-    #   D14–D19  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D21–D22  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D23  Biological Factors
-    #   D24  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D25  Biomedical and Dental Materials
-    #   D26  Pharmaceutical Preparations
-    #
-    # Included as POLYPEPTIDE:
-    #   D12.125  Amino Acids
-    #   D12.644  Peptides
-    #
-    # Included as CHEMICAL_ENTITY (via D01–D26 base range, no override needed):
-    #   D13  Nucleic Acids, Nucleotides, and Nucleosides — nucleotides such as NAD also
-    #        appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the correct type for both.
-    #
-    # Included as COMPLEX_MOLECULAR_MIXTURE:
-    #   D20  Complex Mixtures
-    #
-    # EXCLUDED — protein subtrees (handled by protein.write_mesh_ids instead):
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   D08.244  Cytochromes
-    #   D08.622  Enzyme Precursors
-    #   D08.811  Enzymes
-    #   D12.776  Proteins
-    #
-    # INCLUDED as CHEMICAL_ENTITY for now — TODO: assign a more specific Biolink type
-    # when the Biolink Model gains a suitable type for non-protein macromolecules:
-    #   D05.374  Micelles
-    #   D05.750  Polymers
-    #   D05.937  Smart Materials
-    #
-    # D27 (Chemical Actions and Uses) is implicitly excluded by the range D01–D26.
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated module)
-    # so both compendia are derived from the same source of truth. This would also make it
-    # easier to handle edge cases like SCR_Chemical terms mapped to non-protein descriptors
-    # that are nonetheless proteins (e.g. scorpion venom toxins under D23 Biological Factors).
-    meshmap = {f"D{str(i).zfill(2)}": CHEMICAL_ENTITY for i in range(1, 27)}
-    # D05 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D05.500"] = "EXCLUDE"
-    meshmap["D05.875"] = "EXCLUDE"
-    # D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials inherit CHEMICAL_ENTITY
-    # TODO: assign a more specific Biolink type for these non-protein macromolecules
-    # D08 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D08.811"] = "EXCLUDE"
-    meshmap["D08.622"] = "EXCLUDE"
-    meshmap["D08.244"] = "EXCLUDE"
-    # D08.211 Coenzymes inherits CHEMICAL_ENTITY from the D01–D26 base range above
-    meshmap["D12.776"] = "EXCLUDE"
-    meshmap["D12.125"] = POLYPEPTIDE
-    meshmap["D12.644"] = POLYPEPTIDE
-    # D13 (Nucleic Acids, Nucleotides, and Nucleosides) inherits CHEMICAL_ENTITY from the
-    # D01–D26 base range. No override needed — nucleotides like NAD (D009243) appear in
-    # both D08.211 (Coenzymes) and D13; both correctly map to CHEMICAL_ENTITY.
-    meshmap["D20"] = COMPLEX_MOLECULAR_MIXTURE
-    # Also add anything from SCR_Chemical, if it doesn't have a tree map.
-    # SCR terms don't have tree numbers, so we need to separately exclude SCRs
-    # mapped to descriptors under excluded trees (proteins, macromolecules, enzymes).
-    excluded_trees = [treenum for treenum, category in meshmap.items() if category == "EXCLUDE"]
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=["EXCLUDE", POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY],
-        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
-        scr_exclude_trees=excluded_trees,
-        pipeline="chemicals",
-        mesh_registry=mesh_registry,
-    )
+    mesh.write_pipeline_ids("chemicals", outfile, mesh_registry)
 
 
 # def write_obo_ids(irisandtypes,outfile,exclude=[]):
@@ -530,66 +449,79 @@ def write_chemical_ids_from_labels_and_smiles(labelfile, smifile, outfile):
             outf.write(f"{hmdbid}\t{ctype}\n")
 
 
+# The exact column list of GtoPdb's ligands.tsv, as parse_smifile() expects it. Any change upstream should stop
+# the build rather than silently shift which column is read as the ID or the SMILES, so the header is compared
+# against this list in full. Update it (and check the column names write_gtopdb_ids() passes) when GtoPdb changes
+# the file.
+GTOPDB_LIGANDS_COLUMNS = [
+    '"Ligand ID"',
+    '"Name"',
+    '"Species"',
+    '"Type"',
+    '"Approved"',
+    '"Withdrawn"',
+    '"Labelled"',
+    '"Radioactive"',
+    '"PubChem SID"',
+    '"PubChem CID"',
+    '"UniProt ID"',
+    '"Ensembl ID"',
+    '"ChEMBL ID"',
+    '"Ligand Subunit IDs"',
+    '"Ligand Subunit Name"',
+    '"Ligand Subunit UniProt IDs"',
+    '"Ligand Subunit Ensembl IDs"',
+    '"IUPAC name"',
+    '"INN"',
+    '"Synonyms"',
+    '"SMILES"',
+    '"InChIKey"',
+    '"InChI"',
+    '"GtoImmuPdb"',
+    '"GtoMPdb"',
+    '"Antibacterial"',
+]
+
+
 def parse_smifile(infile, outfile, smicol, idcol, pref, stripquotes=False):
-    idcol_index = None
-    smicol_index = None
+    """Write a `CURIE<TAB>Biolink type` row for every ligand in GtoPdb's ligands.tsv, typed from its SMILES.
+
+    `idcol` and `smicol` name the ID and SMILES columns exactly as the header spells them (quotes included); both
+    must be in GTOPDB_LIGANDS_COLUMNS. The version line is skipped, the header must match GTOPDB_LIGANDS_COLUMNS
+    exactly, and blank lines are skipped. With `stripquotes`, each field's surrounding double quotes are removed.
+    Raises ValueError for an unknown column name, a modified header, or a data row before the header.
+    """
+    for param, column in (("idcol", idcol), ("smicol", smicol)):
+        if column not in GTOPDB_LIGANDS_COLUMNS:
+            raise ValueError(f"parse_smifile() {param}={column!r} is not a column of GTOPDB_LIGANDS_COLUMNS")
+    # Both names are in the expected header, which a header row must match exactly, so these always succeed.
+    idcol_index = GTOPDB_LIGANDS_COLUMNS.index(idcol)
+    smicol_index = GTOPDB_LIGANDS_COLUMNS.index(smicol)
+    seen_header = False
     with open(infile) as inf, open(outfile, "w") as outf:
         for line in inf:
+            if not line.strip():
+                # A blank line (such as a trailing one) has no columns to read.
+                continue
             if line.startswith('"# GtoPdb Version'):
                 # Version line! Skip.
                 continue
             if line.startswith('"Ligand ID"'):
                 # Header line! Check, then skip.
                 header = line.strip().split("\t")
-                # print("header: ", header)
-                assert header == [
-                    '"Ligand ID"',
-                    '"Name"',
-                    '"Species"',
-                    '"Type"',
-                    '"Approved"',
-                    '"Withdrawn"',
-                    '"Labelled"',
-                    '"Radioactive"',
-                    '"PubChem SID"',
-                    '"PubChem CID"',
-                    '"UniProt ID"',
-                    '"Ensembl ID"',
-                    '"ChEMBL ID"',
-                    '"Ligand Subunit IDs"',
-                    '"Ligand Subunit Name"',
-                    '"Ligand Subunit UniProt IDs"',
-                    '"Ligand Subunit Ensembl IDs"',
-                    '"IUPAC name"',
-                    '"INN"',
-                    '"Synonyms"',
-                    '"SMILES"',
-                    '"InChIKey"',
-                    '"InChI"',
-                    '"GtoImmuPdb"',
-                    '"GtoMPdb"',
-                    '"Antibacterial"',
-                ], f"SMIFile {infile} has a modified header, please update."
-                try:
-                    idcol_index = header.index(idcol)
-                except ValueError:
-                    logging.error(f"Could not find ID column '{idcol}' in header {header} for {infile}")
-                    exit(1)
-                try:
-                    smicol_index = header.index(smicol)
-                except ValueError:
-                    logging.error(f"Could not find SMILES column '{smicol}' in header {header} for {infile}")
-                    exit(1)
+                if header != GTOPDB_LIGANDS_COLUMNS:
+                    # An explicit raise rather than an assert, which `python -O` would skip.
+                    raise ValueError(f"SMIFile {infile} has a modified header, please update: {header}")
+                seen_header = True
                 continue
-            x = line.split("\t")
+            if not seen_header:
+                # Also what a header that doesn't start with exactly '"Ligand ID"' (a BOM, leading whitespace, a
+                # renamed first column) looks like, since it is then read as data.
+                raise ValueError(f"SMIFile {infile} has a data row before its '\"Ligand ID\"' header: {line!r}")
+            # Drop the line ending first, or the last field keeps it and stripquotes leaves a stray quote on it.
+            x = line.rstrip("\r\n").split("\t")
             if stripquotes:
                 x = [xi[1:-1] for xi in x]
-            if idcol_index is None:
-                logging.error(f"Could not find ID column '{idcol}' in {infile}")
-                exit(1)
-            if smicol_index is None:
-                logging.error(f"Could not find SMILES column '{smicol}' in {infile}")
-                exit(1)
             smi = x[smicol_index]
             dcid = f"{pref}:{x[idcol_index]}"
             ctype = get_type_from_smiles(smi)
@@ -630,6 +562,14 @@ def write_unichem_concords(structfile, reffile, outdir):
                 x = line.rstrip().split("\t")
                 src_id = x[1]
                 compound_id = x[2]
+                if src_id not in unichem_data_sources:
+                    # rule filter_unichem re-runs when data_sources changes (its params), so this
+                    # means the filtered file came from somewhere else or an older checkout.
+                    raise RuntimeError(
+                        f"{reffile} has a row for UniChem source {src_id!r}, which is not in "
+                        f"unichem_data_sources (src/datahandlers/unichem.py): it was filtered for a different "
+                        f"list of sources. Delete it and re-run rule filter_unichem."
+                    )
                 expected_prefix = unichem_data_sources[src_id]
                 outf = concfiles[src_id]
                 assert x[3] == "1", (  # Only '1' (current) assignments should be in this file
@@ -701,6 +641,19 @@ UNICHEM_OVERUSED_XREF_PREFIXES = (UNII, KEGGCOMPOUND, DRUGCENTRAL)
 
 
 def combine_unichem(concordances, output):
+    """Glom the structure concords (identifier -> INCHIKEY) into the partial every chemical clique grows from.
+
+    :param concordances: the UNICHEM_* concords, plus the concords in config.yaml's
+        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (GtoPdb,
+        #1206). Each file must have a single prefix in its first column.
+    :param output: the JSONL partial, one list of CURIEs per line.
+
+    INCHIKEY is a unique prefix, so one clique holds one structure, and two identifiers given the same
+    key share a clique. remove_overused_xrefs() is applied only to UNICHEM_OVERUSED_XREF_PREFIXES; for
+    every other source a key shared by several identifiers merges them. GtoPdb relies on that: it gives
+    a radiolabelled ligand its unlabelled compound's key (GTOPDB:1247 and GTOPDB:1204, histamine), and
+    filtering shared keys would strip the structure from both.
+    """
     # The same key as build_untyped_compendia(), and both rules declare it as a param so an edit reruns
     # both: the UniChem grouping and the build can't disagree.
     unique_prefixes = unique_prefixes_from_config("chemical_unique_prefixes")
@@ -1379,12 +1332,12 @@ def create_typed_sets(eqsets, types, food_types):
         """Type a clique as the most preferred of its voted type and any food/extract evidence on it."""
         typed_sets[min({biolink_type} | food_evidence, key=order.index) if food_evidence else biolink_type].add(ids)
 
-    # logging.warning(f"create_typed_sets: eqsets={eqsets}, types=...")
+    # logger.warning(f"create_typed_sets: eqsets={eqsets}, types=...")
     for equivalent_ids in eqsets:
         # The evidence joins the vote below rather than overriding it. Recomputed per output clique in
         # the split branch, since a split sends the evidence CURIE to only one of the two halves.
         food_evidence = evidence_for(equivalent_ids)
-        # logging.warning(f"Processing equivalent_ids={equivalent_ids}.")
+        # logger.warning(f"Processing equivalent_ids={equivalent_ids}.")
         # prefixes = set([ Text.get_curie(x) for x in equivalent_ids])
         prefixes = get_prefixes(equivalent_ids)
         found = False
@@ -1396,7 +1349,7 @@ def create_typed_sets(eqsets, types, food_types):
                     if x in types:
                         pctypes.add(types[x])
                     else:
-                        # logging.warning(f"No type found for {x}, skipping.")
+                        # logger.warning(f"No type found for {x}, skipping.")
                         pass
 
                 if len(pctypes) == 1:
@@ -1422,11 +1375,16 @@ def create_typed_sets(eqsets, types, food_types):
                         else:
                             all_other_ids.add(eq_id)
 
-                    logging.info(
-                        "Found a clique that that contains PUBCHEM types "
-                        + "({'biolink:SmallMolecule', 'biolink:MolecularMixture'}). This clique will be split "
-                        + f"into a biolink:MolecularMixture ({molecular_mixture_ids}) and "
-                        + f"a biolink:SmallMolecule ({all_other_ids})"
+                    # Debug, not info: this fires thousands of times per build (see the count above).
+                    logger.debug(
+                        "Found a clique that contains PUBCHEM types %s and %s. This clique will be split into a "
+                        "%s (%s) and a %s (%s)",
+                        SMALL_MOLECULE,
+                        MOLECULAR_MIXTURE,
+                        MOLECULAR_MIXTURE,
+                        molecular_mixture_ids,
+                        SMALL_MOLECULE,
+                        all_other_ids,
                     )
                     # Each half votes on its own evidence: an extract CURIE that lands in the small
                     # molecule half must not retype the mixture half to ComplexMolecularMixture.
@@ -1434,7 +1392,7 @@ def create_typed_sets(eqsets, types, food_types):
                     assign(SMALL_MOLECULE, frozenset(all_other_ids), evidence_for(all_other_ids))
                     found = True
                 else:
-                    logging.warning(
+                    logger.warning(
                         f"An unexpected number of PUBCHEM types found for {equivalent_ids} ({len(pctypes)}): {pctypes}"
                     )
         if not found:

@@ -13,29 +13,16 @@ logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the taxon ids/MESH: MeSH trees B01-B05, the SCR_Organism records, and every record with an NCBI
-    Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
+    """Write the taxon ids/MESH: MeSH trees B01-B05, the SCR_Organism records (both declared in taxon's section
+    of src/datahandlers/mesh/tree_numbers.py), and every record with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV).
 
     NLM gives a handful of virus SCRs the record class SCR_Chemical but also an NCBI Taxon registry number,
     e.g. MESH:C000626778 "maize chlorotic mottle virus" (txid12138). The registry number is the more specific
     statement, so mesh.write_ids() adds them here and leaves them out of every other pipeline's ids/MESH; with
     their MeSH ID here, rule umls_mesh_ownership gives their UMLS CUIs to taxon as well (#1240).
     """
-    # Get the B tree,
-    # B01	Eukaryota
-    # B02	Archaea
-    # B03	Bacteria
-    # B04	Viruses
-    # B05	Organism Forms
-    meshmap = {f"B{str(i).zfill(2)}": ORGANISM_TAXON for i in range(1, 6)}
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=[ORGANISM_TAXON],
-        extra_vocab={"SCR_Organism": ORGANISM_TAXON},
-        pipeline="taxon",
-        mesh_registry=mesh_registry,
-    )
+    mesh.write_pipeline_ids("taxon", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):

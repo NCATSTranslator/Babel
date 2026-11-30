@@ -49,7 +49,9 @@ EMAPA = "EMAPA"
 
 If your prefix does not yet appear in the Biolink Model's `id_prefixes` for the target
 Biolink class, raise that with the Biolink team — the model determines preferred-identifier
-ordering inside `NodeFactory`.
+ordering inside `NodeFactory`. If *no* Biolink class registers it, first check whether the source
+names entities at all: the Sequence Ontology's terms are what Biolink uses to define its own
+classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
 ### 2. Add a data handler (if needed)
 
@@ -184,6 +186,11 @@ In `src/snakefiles/<pipeline>.snakefile`:
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
+- Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
+  or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
+  not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`
+  silently keeps the old output. `rule filter_unichem` (its source list) and the MeSH download
+  rules (`mesh_year`) are the examples.
 
 ### 5. Update `config.yaml`
 
@@ -233,8 +240,8 @@ Preferred labels are in `babel_downloads/<PREFIX>/labels` (tab-separated `CURIE\
 
 ### 8. Register the source for the impact report (optional, recommended)
 
-The synthetic comparison mode needs a per-pipeline compute hook. Anatomy is wired via
-`anatomy.compute_cliques_for_impact_report`. For other pipelines, split that pipeline's
+The synthetic comparison mode needs a per-pipeline compute hook. Anatomy, disease and process are
+wired via their `compute_cliques_for_impact_report`. For other pipelines, split that pipeline's
 `build_compendia()` into a "compute cliques in memory" helper and a "write compendia" wrapper, then
 register the helper in `PIPELINE_CONFIG` in `src/tools/source_impact_report/cli.py` (see
 [docs/tools/SourceImpactReport.md](tools/SourceImpactReport.md)).
@@ -693,9 +700,10 @@ these in the `dropped` column is expected; a large number suggests an extraction
 
 ## Known limitations
 
-- **Only anatomy has a synthetic-mode hook.** Other pipelines produce empty section 4 unless
-  you first extract a `compute_cliques_for_impact_report` helper from that pipeline's
-  `build_compendia` and register it in `PIPELINE_CONFIG` (see `anatomy.py` for the template).
+- **Only anatomy, disease and process have a synthetic-mode hook.** Other pipelines produce empty
+  section 4 unless you first extract a `compute_cliques_for_impact_report` helper from that
+  pipeline's `build_compendia` and register it in `PIPELINE_CONFIG` (see `anatomy.py` for the
+  template).
 - **Synthetic mode needs the full intermediate set.** If only your new source's files are on
   disk, every after-clique is classified as pure-new. Build or download the full pipeline's
   intermediates first.
