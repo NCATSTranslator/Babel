@@ -158,8 +158,6 @@ rule anatomy_compendia:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["anatomy_unique_prefixes"],
-        # Rerun trigger only: build_compendia() reads it through get_extra_prefixes().
-        extra_prefixes=config["anatomy_extra_prefixes_by_biolink_class"],
     run:
         anatomy.build_compendia(
             input.concords,

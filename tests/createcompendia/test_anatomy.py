@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
+from src.categories import GROSS_ANATOMICAL_STRUCTURE
 from src.createcompendia.anatomy import (
     ANATOMY_OBO_IGNORE_LIST,
     ANATOMY_OBO_SOURCES,
@@ -13,7 +13,6 @@ from src.createcompendia.anatomy import (
 )
 from src.prefixes import CL, EMAPA, FMA, GO, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.util import get_biolink_model_toolkit, get_config
-from src.utils.prefix_config import get_extra_prefixes
 
 # XREF PREFIX RENAMES AND IGNORE LISTS
 
@@ -45,37 +44,19 @@ def test_fma_xrefs_are_allowed_for_uberon_only():
     assert set(UBERON_OBO_IGNORE_LIST) == set(ANATOMY_OBO_IGNORE_LIST) - {FMA}
 
 
-# EXTRA PREFIXES
-
-ANATOMY_EXTRA_PREFIXES = "anatomy_extra_prefixes_by_biolink_class"
-
-
-@pytest.mark.unit
-def test_fma_is_shipped_as_an_extra_prefix_for_gross_anatomical_structure_only():
-    """FMA should be an extra prefix for GrossAnatomicalStructure and for no other anatomy class.
-
-    Biolink registers FMA for AnatomicalEntity but not GrossAnatomicalStructure, so without the extra
-    prefix an FMA CURIE in a clique that joins an UBERON gross anatomy term is dropped (#1134). The
-    allowlist overrides Biolink, so pin it: update this test alongside the config, not instead of it."""
-    assert get_config()[ANATOMY_EXTRA_PREFIXES] == {GROSS_ANATOMICAL_STRUCTURE: [FMA]}
-    assert get_extra_prefixes(ANATOMY_EXTRA_PREFIXES, GROSS_ANATOMICAL_STRUCTURE) == [FMA]
-    for biotype in (ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT):
-        assert get_extra_prefixes(ANATOMY_EXTRA_PREFIXES, biotype) == []
+# BIOLINK REGISTRATION
 
 
 @pytest.mark.network
-def test_fma_extra_prefix_is_still_needed():
-    """The FMA extra prefix should be removed once Biolink registers FMA for GrossAnatomicalStructure.
+def test_biolink_registers_fma_for_gross_anatomical_structure():
+    """Biolink should register FMA for GrossAnatomicalStructure, or write_compendium() drops every FMA CURIE there.
 
-    A stale entry keeps FMA from competing for the preferred identifier in its registered position, and
-    nothing else would notice. When this fails, remove the entry from config.yaml:
-    anatomy_extra_prefixes_by_biolink_class and close https://github.com/NCATSTranslator/Babel/issues/1134
-    (biolink/biolink-model#1827).
-
-    Only GrossAnatomicalStructure is checked: whether Biolink registers FMA for any other class is not
-    what this entry depends on, so a change there must not tell the maintainer to remove it."""
+    The UBERON/UMLS joins put ~5,000 FMA CURIEs into GrossAnatomicalStructure cliques, and nothing else would
+    notice them go. Biolink added FMA in v4.4.6 (biolink/biolink-model#1827); a biolink_version without it needs
+    FMA back as a per-class extra prefix (docs/sources/UBERON/umls-joins/README.md).
+    """
     toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
-    assert FMA not in toolkit.get_element(GROSS_ANATOMICAL_STRUCTURE).id_prefixes
+    assert FMA in toolkit.get_element(GROSS_ANATOMICAL_STRUCTURE).id_prefixes
 
 
 # UBERON SNOMED XREFS TO REVIEW

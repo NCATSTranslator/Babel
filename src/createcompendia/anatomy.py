@@ -19,7 +19,7 @@ from src.model.intermediates import read_concords
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
-from src.utils.prefix_config import get_extra_prefixes, validate_xref_prefix_map
+from src.utils.prefix_config import validate_xref_prefix_map
 
 logger = get_logger(__name__)
 
@@ -595,8 +595,12 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, b
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        # FMA for GrossAnatomicalStructure until biolink_version reaches 4.4.6 (#1134); see get_extra_prefixes().
-        extra_prefixes_for=lambda biotype: get_extra_prefixes("anatomy_extra_prefixes_by_biolink_class", biotype),
+        # No extra_prefixes_for: Biolink (4.4.6 and later) registers FMA for GrossAnatomicalStructure, which the
+        # UBERON/UMLS joins fill with FMA CURIEs. Six CURIEs those joins move into a class that does not register
+        # their prefix are dropped on purpose, two FMA in CellularComponent cliques and four SNOMEDCT in
+        # GrossAnatomicalStructure ones (which main already drops SNOMEDCT from): neither is a Biolink gap awaiting
+        # a release, so exempting them would be a permanent per-class override rather than a stopgap
+        # (docs/sources/UBERON/umls-joins/README.md, "Six CURIEs are dropped").
     )
 
 

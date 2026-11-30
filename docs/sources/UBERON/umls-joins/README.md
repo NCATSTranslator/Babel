@@ -30,17 +30,16 @@ The anatomy UMLS concord maps a concept's FMA atoms but not its UWDA atoms
 So a UMLS concept whose only FMA-numbered atom is from UWDA, or is obsolete, is not joined by
 UBERON's FMA xref.
 
-### FMA as an extra prefix for gross anatomy
+### FMA in gross anatomy needs Biolink 4.4.6
 
-Biolink registers FMA for `biolink:AnatomicalEntity` but not `biolink:GrossAnatomicalStructure`, so
-`write_compendium()` drops an FMA CURIE from any clique typed gross anatomy. Joining UBERON to UMLS
-moves thousands of UMLS+FMA cliques into UBERON gross anatomy cliques:
-`GrossAnatomicalStructure.txt` now holds 5,080 FMA CURIEs, 3,023 of which main ships today, and all
-of them would be dropped without `config.yaml: anatomy_extra_prefixes_by_biolink_class`, which ships
-FMA as a temporary extra prefix. Biolink Model v4.4.6 registers FMA for gross anatomy
-([biolink/biolink-model#1827](https://github.com/biolink/biolink-model/issues/1827)), so the entry
-is removed once `config.yaml: biolink_version` reaches it
-([#1134](https://github.com/NCATSTranslator/Babel/issues/1134)).
+`write_compendium()` drops a CURIE whose prefix Biolink does not register for the clique's class,
+and Biolink registered FMA for `biolink:AnatomicalEntity` but not `biolink:GrossAnatomicalStructure`
+until v4.4.6 ([biolink/biolink-model#1827](https://github.com/biolink/biolink-model/issues/1827)).
+Joining UBERON to UMLS moves thousands of UMLS+FMA cliques into UBERON gross anatomy cliques:
+`GrossAnatomicalStructure.txt` now holds 5,080 FMA CURIEs, 3,023 of which main ships today, and an
+earlier `config.yaml: biolink_version` would drop all of them
+([#1134](https://github.com/NCATSTranslator/Babel/issues/1134)). A network test in
+`tests/createcompendia/test_anatomy.py` fails if the configured version stops registering it.
 
 ### Wrong xrefs dropped
 
