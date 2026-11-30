@@ -464,6 +464,28 @@ def test_check_for_shared_synonyms_summary(disease_synonym_parquets, tmp_path):
 
 
 @pytest.mark.unit
+def test_check_for_shared_synonyms_top_n_ties_broken_by_string(disease_synonym_parquets, tmp_path):
+    """Should cut ties on clique_count at the top_n boundary by the string, not by its hash.
+
+    Both preferred_by_one strings are carried by two cliques. DuckDB's hash() orders "parkinsonism"
+    before "pallidal degeneration", so a hash tie-break keeps the wrong one here.
+    """
+    summary_json = tmp_path / "s.json"
+    duckdb_reports.check_for_shared_synonyms(
+        disease_synonym_parquets,
+        str(tmp_path / "db.duckdb"),
+        str(tmp_path / "shared.tsv.gz"),
+        str(summary_json),
+        "disease",
+        top_n=1,
+    )
+    largest = json.loads(summary_json.read_text())["largest"]
+
+    assert [e["synonym"] for e in largest["preferred_by_one"]] == ["pallidal degeneration"]
+    assert [e["synonym"] for e in largest["preferred_by_none"]] == ["parkinson's disease"]
+
+
+@pytest.mark.unit
 def test_check_for_shared_synonyms_duplicate_leader_across_files(tmp_path):
     """Should count a leader that heads a clique in two files of the group as two cliques.
 

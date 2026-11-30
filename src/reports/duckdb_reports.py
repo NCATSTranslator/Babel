@@ -127,8 +127,8 @@ def check_for_shared_synonyms(
         this many rows overshot the cgroup in the sibling identically-labelled report, so every row
         carries the per-string counts instead, and a consumer can group or sort it cheaply.
       * `summary_json` -- counts per category, counts per set of Biolink types sharing a string, and
-        the `top_n` most widely shared strings per category with up to `example_cliques` of their
-        cliques (preferred-name cliques first).
+        the `top_n` most widely shared strings per category (ties broken by the string) with up to
+        `example_cliques` of their cliques (preferred-name cliques first).
 
     Like check_for_identically_labeled_cliques(), strings and cliques are grouped by 64-bit hash, so
     the large aggregates hold fixed-size keys instead of long strings; a hash collision would merge
@@ -282,25 +282,31 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
     # is built. Building the full sorted list and slicing it afterwards (`list(... ORDER BY ...)[1:n]`)
     # holds every clique of every top string in an aggregate that cannot spill, the pattern that OOMed
     # check_for_identically_labeled_cliques() on a name shared by 92k cliques.
+    #
+    # Ties on clique_count at the top_n cut-off are broken by the string itself, not its hash, so the
+    # same build gives the same list under any DuckDB version (hash() values are not stable across
+    # releases). min(synonym) is a one-string-per-group aggregate like pass 2's any_value(), over
+    # fewer groups; the LIMIT after the sort is a top-N heap.
     largest = {}
     for category in SHARED_SYNONYM_CATEGORIES:
         rows = db.execute(
             """
             WITH top AS (
-                SELECT synonym_hash, clique_count FROM shared
+                SELECT synonym_hash, clique_count, min(synonym) AS synonym FROM shared_pairs
                 WHERE category = ?
-                ORDER BY clique_count DESC, synonym_hash
+                GROUP BY synonym_hash, clique_count
+                ORDER BY clique_count DESC, synonym, synonym_hash
                 LIMIT ?
             ),
             examples AS (
-                SELECT p.synonym_hash, p.synonym, t.clique_count, p.preferred_count, p.clique_leader,
+                SELECT p.synonym_hash, t.synonym, t.clique_count, p.preferred_count, p.clique_leader,
                     p.filename, p.is_preferred_name, p.preferred_name, p.biolink_type
                 FROM shared_pairs p JOIN top t USING (synonym_hash)
                 QUALIFY row_number() OVER (
                     PARTITION BY p.synonym_hash ORDER BY p.is_preferred_name DESC, p.clique_leader, p.filename
                 ) <= ?
             )
-            SELECT any_value(synonym), clique_count, any_value(preferred_count),
+            SELECT synonym, clique_count, any_value(preferred_count),
                 list({
                     'clique_leader': clique_leader,
                     'filename': filename,
@@ -309,8 +315,8 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
                     'biolink_type': biolink_type
                 } ORDER BY is_preferred_name DESC, clique_leader, filename)
             FROM examples
-            GROUP BY synonym_hash, clique_count
-            ORDER BY clique_count DESC, any_value(synonym)
+            GROUP BY synonym_hash, synonym, clique_count
+            ORDER BY clique_count DESC, synonym, synonym_hash
             """,
             [category, top_n, example_cliques],
         ).fetchall()
