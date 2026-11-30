@@ -1304,8 +1304,9 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
                         raise ValueError(
                             f"close partners of {pident} must be a collection, not the string {partners!r}"
                         )
+                    # idents, not newset: a LabeledID never equals a plain-string partner.
                     for cd in partners:
-                        if cd in newset:
+                        if cd in idents:
                             setok = False
         if not setok:
             continue
