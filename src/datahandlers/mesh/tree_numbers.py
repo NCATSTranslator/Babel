@@ -41,6 +41,10 @@ from src.categories import (
 # it beats every real type a term also has.
 EXCLUDE = "EXCLUDE"
 
+# The five pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
+# entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name) and the
+# pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys against config.yaml. Disease
+# and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the same name.
 ANATOMY = "anatomy"
 CHEMICALS = "chemicals"
 DISEASE_PIPELINE = "disease"
@@ -229,6 +233,8 @@ _PROTEIN = PipelinePartition(
     scr_gating=SCR_INCLUDE_OWNED,
 )
 
+# The registry itself: each MeSH-owning pipeline's section, keyed by its config.yaml pipeline name.
+# pipeline_spec() turns one section into mesh.write_ids() arguments; validate_partition() checks the whole.
 MESH_PARTITION = {
     ANATOMY: _ANATOMY,
     CHEMICALS: _CHEMICALS,

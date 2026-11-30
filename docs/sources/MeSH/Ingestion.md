@@ -6,7 +6,8 @@ which parts of MeSH we deliberately do not incorporate.
 
 The MeSH data handler is the `src/datahandlers/mesh/` package. Which MeSH trees each compendium
 takes is declared once, in `src/datahandlers/mesh/tree_numbers.py`, and each compendium's
-`write_mesh_ids()` (in `src/createcompendia/`) just passes its section to `mesh.write_ids()`.
+`write_mesh_ids()` (in `src/createcompendia/`) just calls `mesh.write_pipeline_ids()` with its
+pipeline name, which looks up that section's arguments and passes them to `mesh.write_ids()`.
 
 ## Source data
 

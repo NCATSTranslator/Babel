@@ -182,12 +182,13 @@ these (and `read_tsv`) instead of hand-rolling TSV checks; when a handler grows 
 a private one in the test file.
 
 - **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for the `src/datahandlers/mesh/` handler.
+  Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
+  `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
 
 - **`datahandlers/test_mesh_tree_numbers.py`** (`unit`) — The MeSH tree-number registry
   (`src/datahandlers/mesh/tree_numbers.py`): each pipeline's spec matches the old hand-written
-  arguments, and chemicals excludes exactly what protein owns.
-  Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
-  `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
+  arguments, chemicals excludes exactly what protein owns, and `validate_partition()` rejects the
+  layouts the automatic exclusion can't resolve.
 
 - **`datahandlers/test_complexportal.py`** (`unit`, one `network`) — Unit tests for
   `src/datahandlers/complexportal.py`. Covers HTML directory-listing parsing (only `.tsv`

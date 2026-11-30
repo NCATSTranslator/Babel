@@ -34,11 +34,18 @@ def _range(letter, first, last):
 
 # These are the arguments each write_mesh_ids() passed to mesh.write_ids() before the registry, written out
 # literally. The registry must reproduce them, including meshmap's key order: write_ids() writes terms in the
-# order the trees first reach them, and ids-file order is load-bearing for glom().
+# order the trees first reach them, and ids-file order is load-bearing for glom(). Two deliberate differences
+# are noted where they occur: disease no longer claims the empty C13, and chemicals' six EXCLUDE keys moved.
 
 
 @pytest.mark.unit
 def test_chemicals_spec_matches_the_old_hand_written_arguments():
+    """chemicals' spec should give the old types, ranks and SCR arguments, with meshmap keys in the order below.
+
+    That order differs from the old code's in one place: the six protein EXCLUDE keys used to come before
+    D12.125/D12.644 and now come after them. Neither can change ids-file order, because D01–D26 come first and
+    already reach every term under those subtrees; the later keys only add types to terms already placed.
+    """
     spec = pipeline_spec("chemicals")
     expected = {tree: CHEMICAL_ENTITY for tree in _range("D", 1, 26)}
     expected["D20"] = COMPLEX_MOLECULAR_MIXTURE
@@ -46,7 +53,7 @@ def test_chemicals_spec_matches_the_old_hand_written_arguments():
     expected["D12.644"] = POLYPEPTIDE
     expected.update({tree: EXCLUDE for tree in PROTEIN_TREES})
     assert spec.meshmap == expected
-    assert list(spec.meshmap)[:26] == _range("D", 1, 26)
+    assert list(spec.meshmap) == [*_range("D", 1, 26), "D12.125", "D12.644", *PROTEIN_TREES]
     assert spec.order == [EXCLUDE, POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY]
     assert spec.extra_vocab == {"SCR_Chemical": CHEMICAL_ENTITY}
     assert sorted(spec.scr_exclude_trees) == sorted(PROTEIN_TREES)
@@ -56,6 +63,8 @@ def test_chemicals_spec_matches_the_old_hand_written_arguments():
 
 @pytest.mark.unit
 def test_protein_spec_matches_the_old_hand_written_arguments():
+    """protein's spec should claim exactly its six D subtrees as PROTEIN, in the old order, and take only the
+    SCR_Chemical records mapped to a descriptor in one of them."""
     spec = pipeline_spec("protein")
     assert list(spec.meshmap.items()) == [(tree, PROTEIN) for tree in PROTEIN_TREES]
     assert spec.order == [PROTEIN]
@@ -66,6 +75,8 @@ def test_protein_spec_matches_the_old_hand_written_arguments():
 
 @pytest.mark.unit
 def test_anatomy_taxon_and_disease_specs_match_the_old_hand_written_arguments():
+    """anatomy's, taxon's and disease's specs should reproduce the old meshmap (keys in order), type ranking and
+    SCR arguments; none of the three cedes a tree, so none has an EXCLUDE rank."""
     anatomy = pipeline_spec("anatomy")
     expected = {tree: ANATOMICAL_ENTITY for tree in _range("A", 1, 20)}
     expected["A11"] = CELL
@@ -102,12 +113,17 @@ def test_chemicals_excludes_exactly_what_protein_owns():
 
 @pytest.mark.unit
 def test_real_partition_is_valid_and_names_the_mesh_owning_pipelines():
+    """The real registry should pass validate_partition(), and its pipelines should be exactly config.yaml's
+    umls_mesh_owning_pipelines, since rule umls_mesh_ownership reads each one's ids/MESH by that name."""
     validate_partition()
     assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"])
 
 
 @pytest.mark.unit
 def test_a_tree_owned_by_two_pipelines_is_rejected():
+    """Two pipelines claiming the same tree should raise ValueError naming the tree, from validate_partition()
+    and so from pipeline_spec(): ceded_trees() only excludes trees strictly inside another, so neither would
+    give it up and its terms would go into both compendia."""
     partition = {
         "a": PipelinePartition(trees=(TreeAssignment("D12.776", PROTEIN),), order=(PROTEIN,)),
         "b": PipelinePartition(trees=(TreeAssignment("D12.776", CHEMICAL_ENTITY),), order=(CHEMICAL_ENTITY,)),
