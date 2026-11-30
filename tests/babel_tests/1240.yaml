@@ -1,0 +1,62 @@
+# Virus SCRs with an NCBI Taxon registry number land in both the chemical and taxon compendia once #1144 merges
+issue: 1240
+pull_request: 1144
+babel_tests:
+  ResolvesWithType:
+  - - biolink:OrganismTaxon
+    - MESH:C000622876
+    - UMLS:C0319238
+    - NCBITaxon:35252
+  - - biolink:OrganismTaxon
+    - MESH:C000626688
+    - UMLS:C1082087
+    - NCBITaxon:37206
+  - - biolink:OrganismTaxon
+    - MESH:C000626689
+    - UMLS:C2654348
+    - NCBITaxon:561576
+  - - biolink:OrganismTaxon
+    - MESH:C000626778
+    - UMLS:C1000278
+    - NCBITaxon:12138
+  - - biolink:OrganismTaxon
+    - MESH:C000626779
+    - UMLS:C1037431
+    - NCBITaxon:85454
+  - - biolink:OrganismTaxon
+    - MESH:C000626781
+    - UMLS:C0318965
+    - NCBITaxon:307164
+  - - biolink:OrganismTaxon
+    - MESH:C000626782
+    - UMLS:C2646395
+    - NCBITaxon:545932
+  - - biolink:OrganismTaxon
+    - MESH:C000719044
+    - UMLS:C5565511
+    - NCBITaxon:157802
+  ResolvesWith:
+  - - MESH:C000622876
+    - UMLS:C0319238
+    - NCBITaxon:35252
+  - - MESH:C000626688
+    - UMLS:C1082087
+    - NCBITaxon:37206
+  - - MESH:C000626689
+    - UMLS:C2654348
+    - NCBITaxon:561576
+  - - MESH:C000626778
+    - UMLS:C1000278
+    - NCBITaxon:12138
+  - - MESH:C000626779
+    - UMLS:C1037431
+    - NCBITaxon:85454
+  - - MESH:C000626781
+    - UMLS:C0318965
+    - NCBITaxon:307164
+  - - MESH:C000626782
+    - UMLS:C2646395
+    - NCBITaxon:545932
+  - - MESH:C000719044
+    - UMLS:C5565511
+    - NCBITaxon:157802
