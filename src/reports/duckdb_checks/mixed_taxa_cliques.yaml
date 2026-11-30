@@ -1,0 +1,26 @@
+description: >
+  Cliques whose identifiers carry more than one taxon, counted per compendium and set of taxa, with
+  up to five example clique leaders each. A clique's taxa are the union of its identifiers' taxa
+  (each identifier's `t`), so merging identifiers from two taxa gives the clique both. Some
+  combinations are expected, such as a MONDO human disease (NCBITaxon:9606) merged with an MP
+  phenotype (NCBITaxon:40674 Mammalia), which is an ancestor of human. Others point to a bad merge:
+  two unrelated species in one disease, gene or protein clique. Report-only until a build shows
+  which combinations are normal; then give it a bound or split out the combinations that must
+  never appear.
+sql: |
+  WITH member_taxa AS (
+    SELECT e.filename, e.clique_leader, unnest(n.taxa) AS taxon
+    FROM Edge e
+    JOIN Node n ON n.curie = e.curie AND n.filename = e.filename
+    WHERE e.conflation = 'None' AND len(n.taxa) > 0
+  ), clique_taxa AS (
+    SELECT filename, clique_leader, list_sort(list(DISTINCT taxon)) AS taxa
+    FROM member_taxa
+    GROUP BY filename, clique_leader
+    HAVING count(DISTINCT taxon) > 1
+  )
+  SELECT filename, taxa, count(*) AS cliques, list_sort(list(clique_leader))[1:5] AS example_clique_leaders
+  FROM clique_taxa
+  GROUP BY filename, taxa
+  ORDER BY cliques DESC, filename, taxa
+expect: report

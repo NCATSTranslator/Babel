@@ -1,0 +1,178 @@
+"""Tests for src/reports/duckdb_checks.py, the declarative YAML checks over a build's DuckDB Parquet tables.
+
+The Parquet tree the checks run over is written by the real exporters (src/exporters/duckdb_exporters.py) from tiny
+fixture files, so every committed check is run against the exact schema a build produces: a check naming a column
+that doesn't exist fails here, not at the end of a build.
+"""
+
+import gzip
+import json
+
+import pytest
+
+from src.exporters.duckdb_exporters import (
+    export_compendia_to_parquet,
+    export_conflation_to_parquet,
+    export_synonyms_to_parquet,
+)
+from src.reports import duckdb_checks
+from tests.conftest import CONFLATION_FIXTURE_ROWS
+
+HUMAN, MAMMALIA, DOG = "NCBITaxon:9606", "NCBITaxon:40674", "NCBITaxon:9615"
+
+
+def _clique(*identifiers):
+    """A compendium record whose identifiers are (CURIE, taxa) pairs."""
+    return {
+        "type": "biolink:Disease",
+        "ic": None,
+        "identifiers": [{"i": curie, "l": curie, "d": [], "t": taxa} for curie, taxa in identifiers],
+        "preferred_name": identifiers[0][0],
+        "taxa": sorted({taxon for _, taxa in identifiers for taxon in taxa}),
+    }
+
+
+# Three Disease cliques: a MONDO human disease merged with an MP term (human + Mammalia), a human
+# disease merged with a dog disease (human + dog), and a single-taxon clique, which is not mixed.
+_DISEASE_COMPENDIUM = [
+    _clique(("MONDO:0000101", [HUMAN]), ("MP:0000101", [MAMMALIA])),
+    _clique(("MONDO:0000102", [HUMAN]), ("MONDO:0000103", [DOG])),
+    _clique(("MONDO:0000104", [HUMAN]), ("UMLS:C0000104", [])),
+]
+
+
+@pytest.fixture(scope="module")
+def parquet_root(tmp_path_factory):
+    """A duckdb/parquet/ tree with every table the checks can name, written by the build's own exporters."""
+    tmp = tmp_path_factory.mktemp("duckdb_checks")
+    root = tmp / "parquet"
+
+    compendium = tmp / "Disease.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in _DISEASE_COMPENDIUM))
+    export_compendia_to_parquet(
+        str(compendium),
+        str(root / "filename=Disease" / "Clique.parquet"),
+        str(root / "filename=Disease" / "Edge.parquet"),
+        str(tmp / "compendium.duckdb"),
+    )
+
+    synonyms = tmp / "Disease.txt.gz"
+    with gzip.open(synonyms, "wt") as outf:
+        outf.write(json.dumps({"curie": "MONDO:0000101", "preferred_name": "x", "types": ["Disease"], "names": ["x"]}))
+        outf.write("\n")
+    export_synonyms_to_parquet(
+        str(synonyms), str(tmp / "synonyms.duckdb"), str(root / "filename=Disease" / "Synonyms.parquet")
+    )
+
+    conflation = tmp / "GeneProtein.txt"
+    conflation.write_text("".join(json.dumps(row) + "\n" for row in CONFLATION_FIXTURE_ROWS))
+    export_conflation_to_parquet(
+        str(conflation),
+        "GeneProtein",
+        str(tmp / "conflation.duckdb"),
+        str(root / "filename=GeneProtein" / "Conflation.parquet"),
+    )
+    return str(root)
+
+
+@pytest.fixture(scope="module")
+def committed_results(parquet_root, tmp_path_factory):
+    """Every committed check, run over the fixture tree."""
+    outdir = tmp_path_factory.mktemp("duckdb_checks_out")
+    return duckdb_checks.run_checks(parquet_root, ":memory:", str(outdir)), outdir
+
+
+@pytest.mark.unit
+def test_every_committed_check_runs(committed_results):
+    """Each YAML file in src/reports/duckdb_checks/ loads, and its SQL runs against the schema a build writes."""
+    summary, outdir = committed_results
+    assert set(summary) == set(duckdb_checks.load_checks())
+    for name in summary:
+        assert (outdir / f"{name}.tsv").exists()
+    assert json.loads((outdir / "summary.json").read_text()).keys() == summary.keys()
+
+
+@pytest.mark.unit
+def test_mixed_taxa_cliques_finds_each_combination(committed_results):
+    """mixed_taxa_cliques lists each set of taxa once per compendium, and leaves single-taxon cliques out."""
+    result = committed_results[0]["mixed_taxa_cliques"]
+    assert result["passed"]
+    rows = {tuple(row["taxa"]): (row["cliques"], row["example_clique_leaders"]) for row in result["sample"]}
+    assert rows == {
+        (MAMMALIA, HUMAN): (1, ["MONDO:0000101"]),
+        (HUMAN, DOG): (1, ["MONDO:0000102"]),
+    }
+
+
+@pytest.mark.unit
+def test_mondo_ids_have_taxa_fails_below_its_bound(committed_results):
+    """Four MONDO identifiers with taxa is far below the check's minimum, so the build would fail on it."""
+    result = committed_results[0]["mondo_ids_have_taxa"]
+    assert result["row_count"] == 4
+    assert not result["passed"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "expect,row_count,passed",
+    [
+        ("report", 5, True),
+        ({"rows": 0}, 0, True),
+        ({"rows": 0}, 1, False),
+        ({"min_rows": 10}, 10, True),
+        ({"min_rows": 10}, 9, False),
+        ({"max_rows": 3}, 3, True),
+        ({"max_rows": 3}, 4, False),
+    ],
+)
+def test_evaluate(expect, row_count, passed):
+    assert duckdb_checks.evaluate(expect, row_count) is passed
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "text,error",
+    [
+        ("- not a mapping\n", "must be a YAML mapping"),
+        ("description: d\nsql: SELECT 1\nexpect: report\nsevertiy: high\n", "unknown keys"),
+        ("sql: SELECT 1\nexpect: report\n", "`description`"),
+        ("description: d\nsql: ''\nexpect: report\n", "`sql`"),
+        ("description: d\nsql: SELECT 1\n", "`expect`"),
+        ("description: d\nsql: SELECT 1\nexpect: warn\n", "`expect`"),
+        ("description: d\nsql: SELECT 1\nexpect: {rows: 0, max_rows: 1}\n", "`expect`"),
+        ("description: d\nsql: SELECT 1\nexpect: {minrows: 1}\n", "`expect`"),
+        ("description: d\nsql: SELECT 1\nexpect: {rows: -1}\n", "`expect`"),
+        ("description: d\nsql: SELECT 1\nexpect: {rows: '0'}\n", "`expect`"),
+    ],
+)
+def test_load_checks_rejects_malformed_files(tmp_path, text, error):
+    """A malformed check fails when loaded, naming its file, rather than after a build."""
+    (tmp_path / "bad.yaml").write_text(text)
+    with pytest.raises(ValueError, match=error) as excinfo:
+        duckdb_checks.load_checks(str(tmp_path))
+    assert "bad.yaml" in str(excinfo.value)
+
+
+@pytest.mark.unit
+def test_assert_checks_pass(tmp_path):
+    """A failed check raises with its name, count, expectation and issue; all passing writes the sentinel."""
+    summary = tmp_path / "summary.json"
+    checked = tmp_path / "checks.checked"
+    passing = {"description": "d", "issue": None, "expect": "report", "row_count": 2, "passed": True, "sample": []}
+    failing = {
+        "description": "No dog diseases in human cliques.",
+        "issue": "https://github.com/NCATSTranslator/Babel/issues/1",
+        "expect": {"rows": 0},
+        "row_count": 3,
+        "passed": False,
+        "sample": [],
+    }
+
+    summary.write_text(json.dumps({"ok": passing, "bad": failing}))
+    with pytest.raises(RuntimeError, match=r"bad: 3 rows, expected \{'rows': 0\} \(https://.*issues/1\)"):
+        duckdb_checks.assert_checks_pass(str(summary), str(checked))
+    assert not checked.exists()
+
+    summary.write_text(json.dumps({"ok": passing}))
+    duckdb_checks.assert_checks_pass(str(summary), str(checked))
+    assert checked.read_text() == "1 DuckDB checks passed.\n"
