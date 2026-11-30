@@ -39,7 +39,7 @@ from src.prefixes import (
     SNOMEDCT,
     UMLS,
 )
-from src.ubergraph import build_sets
+from src.ubergraph import UberGraph, build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
 
 logger = get_logger(__name__)
@@ -47,6 +47,16 @@ logger = get_logger(__name__)
 DISEASE_OBO_SOURCES = {
     MP: {"root": f"{MP}:0000001", "type": PHENOTYPIC_FEATURE},
 }
+
+# The MONDO terms Babel walks down from: "disease" and "disease susceptibility", which MONDO keeps
+# outside "disease". The ids file, the exactMatch concord and the taxa file all read this one tuple,
+# so a root added for one of them can't be missed by the others.
+MONDO_ROOTS = (f"{MONDO}:0000001", f"{MONDO}:0042489")
+
+# MONDO:0700096 "human disease" asserts in_taxon NCBITaxon:9606 itself. write_mondo_taxa() fails the
+# rule if this term doesn't come out as 9606, since that means UberGraph returned nothing usable.
+MONDO_HUMAN_DISEASE = f"{MONDO}:0700096"
+HUMAN_TAXON = "NCBITaxon:9606"
 
 # Renames whose target prefix depends on the CURIE's *local id*, not just its source prefix, keyed
 # by the Babel prefix `config.yaml: disease_xref_prefixes` names. YAML cannot say "OMIM, unless the
@@ -203,9 +213,7 @@ def write_ncit_ids(outfile):
 
 
 def write_mondo_ids(outfile):
-    disease_id = f"{MONDO}:0000001"
-    disease_sus_id = f"{MONDO}:0042489"
-    write_obo_ids([(disease_id, DISEASE), (disease_sus_id, DISEASE)], outfile)
+    write_obo_ids([(root, DISEASE) for root in MONDO_ROOTS], outfile)
 
 
 def write_efo_ids(owlfile, outfile):
@@ -259,6 +267,113 @@ def write_phenotype_taxa(idfile, taxon, outfile):
                 continue
             curie = stripped.split("\t", maxsplit=1)[0]
             outf.write(f"{curie}\t{taxon}\n")
+
+
+def most_specific_taxa(taxa, ancestors):
+    """Drop every taxon in ``taxa`` that is an ancestor of another taxon in ``taxa``.
+
+    UberGraph's in_taxon closure gives a horse disease every taxon from ``NCBITaxon:9796`` (horse)
+    up to ``NCBITaxon:1``; this keeps the horse. Two taxa neither of which contains the other are
+    both kept. In MONDO that only happens when a term inherits a second species through a wrong
+    ``is_a``, which pick_mondo_taxa() resolves before this runs.
+
+    :param taxa: a set of NCBITaxon CURIEs for one term
+    :param ancestors: {taxon CURIE -> set of its ancestor CURIEs}, from UberGraph.get_taxon_ancestors()
+    :return: the subset of ``taxa`` with no descendant in ``taxa``
+    """
+    implied = set()
+    for taxon in taxa:
+        if taxon not in ancestors:
+            raise ValueError(f"No ancestry loaded for {taxon}; cannot tell whether it is the most specific taxon.")
+        implied |= ancestors[taxon]
+    return set(taxa) - implied
+
+
+def fetch_mondo_taxa(uber):
+    """Fetch what pick_mondo_taxa() needs from UberGraph, under every root in MONDO_ROOTS.
+
+    :return: ``(inherited, asserted, ancestors)``: {CURIE -> taxa} from the redundant graph
+        (inherited from superclasses, taxon side closed), {CURIE -> taxa} the term states itself, and
+        {taxon -> ancestor taxa} for every taxon in either.
+    """
+    inherited = defaultdict(set)
+    asserted = defaultdict(set)
+    for root in MONDO_ROOTS:
+        for curie, taxa in uber.get_subclasses_and_taxa(root).items():
+            inherited[curie] |= taxa
+        for curie, taxa in uber.get_subclasses_and_taxa(root, asserted_only=True).items():
+            asserted[curie] |= taxa
+    every_taxon = {taxon for taxa in (*inherited.values(), *asserted.values()) for taxon in taxa}
+    return dict(inherited), dict(asserted), uber.get_taxon_ancestors(every_taxon)
+
+
+def pick_mondo_taxa(inherited, asserted, ancestors):
+    """Return {CURIE -> most specific taxa} for every MONDO term that has a taxon.
+
+    A term that states a taxon itself gets that taxon, and anything it inherits is ignored; a term
+    that states none gets the most specific of its inherited taxa. The override exists for MONDO
+    curation errors: MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" and MONDO:7770519
+    "Arnold-Chiari malformation, domestic cat" are both ``is_a`` MONDO:1012741 "Chiari-like
+    malformation, dog", so without it each would also be tagged dog. Against UberGraph on 2026-11-30
+    those two are the only terms it changes (docs/sources/MONDO/scripts/analyze_taxa.py).
+
+    :param inherited: {CURIE -> taxa} from UberGraph.get_subclasses_and_taxa()
+    :param asserted: {CURIE -> taxa} from UberGraph.get_subclasses_and_taxa(asserted_only=True)
+    :param ancestors: {taxon -> ancestor taxa} covering every taxon in both
+    """
+    return {
+        curie: most_specific_taxa(asserted.get(curie) or inherited[curie], ancestors)
+        for curie in inherited.keys() | asserted.keys()
+    }
+
+
+def write_mondo_taxa(idfile, outfile):
+    """Write ``babel_downloads/MONDO/taxa`` from MONDO's own ``RO:0002162`` "in taxon" assertions.
+
+    Unlike HP and MP, MONDO is not taxon-scoped as a whole, so no single taxon fits every term.
+    MONDO asserts one itself: everything under "human disease" (MONDO:0700096) is in_taxon
+    NCBITaxon:9606, and the species-specific terms under "non-human animal disease" (MONDO:0005583)
+    name their species ("syringomyelia, horse" is NCBITaxon:9796). Each term gets the taxa
+    pick_mondo_taxa() chooses: its own if it states any, else the most specific it inherits.
+
+    Terms MONDO gives no taxon get no row, and that is deliberate rather than a gap to fill: the
+    roots and cross-species grouping classes ("disease", "infectious disease") apply to any species;
+    the generic "<disorder>, non-human animal" terms name no species; and the "disease
+    susceptibility" branch (MONDO:0042489) sits outside "human disease" in MONDO's hierarchy.
+    Babel does not add a taxon MONDO does not state.
+
+    Only CURIEs in ``idfile`` (the built ``ids/MONDO``) are written, so the file covers exactly the
+    identifiers that reach the compendia.
+
+    Raises rather than writing a short file when UberGraph's answer is unusable: no asserted taxa at
+    all, or "human disease" not coming out as NCBITaxon:9606. An UberGraph page cut short already
+    raises in get_subclasses_and_taxa(). Raising lets the rule's ``retries`` try again; a short file
+    would build a compendium with MONDO's taxa silently missing.
+
+    :param idfile: path to the MONDO ids file (``CURIE\\tbiolink:Type`` rows)
+    :param outfile: path to the taxa file to write (``CURIE\\tNCBITaxon:NNNN`` rows)
+    """
+    with open(idfile) as inf:
+        mondo_ids = {line.split("\t", maxsplit=1)[0] for line in inf if line.strip()}
+
+    inherited, asserted, ancestors = fetch_mondo_taxa(UberGraph())
+    term_taxa = pick_mondo_taxa(inherited, asserted, ancestors)
+    if not asserted:
+        raise RuntimeError("UberGraph returned no in_taxon assertions on any MONDO term; refusing to write MONDO taxa.")
+    if term_taxa.get(MONDO_HUMAN_DISEASE) != {HUMAN_TAXON}:
+        raise RuntimeError(
+            f"{MONDO_HUMAN_DISEASE} 'human disease' got taxa {term_taxa.get(MONDO_HUMAN_DISEASE)}, not "
+            f"{{'{HUMAN_TAXON}'}}; UberGraph's answer looks incomplete, so MONDO taxa were not written."
+        )
+
+    taxed = sorted(mondo_ids & term_taxa.keys())
+    rows = 0
+    with open(outfile, "w") as outf:
+        for curie in taxed:
+            for taxon in sorted(term_taxa[curie]):
+                outf.write(f"{curie}\t{taxon}\n")
+                rows += 1
+    logger.info(f"Wrote {rows:,} MONDO taxa rows for {len(taxed):,} of {len(mondo_ids):,} MONDO ids")
 
 
 def write_omim_ids(infile, outfile):
@@ -351,14 +466,14 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
 
     mondo_prefixes = get_xref_prefix_map(MONDO)
     with open(f"{outdir}/{MONDO}", "w") as outfile:
-        build_sets("MONDO:0000001", {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
-        build_sets("MONDO:0042489", {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
+        for root in MONDO_ROOTS:
+            build_sets(root, {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO"],
         name="build_disease_obo_relationships()",
         sources=[{"type": "UberGraph", "name": "MONDO"}],
-        description=f"ubergraph.build_sets() (exact) of {MONDO}:0000001 and {MONDO}:0042489, including ORPHANET prefixes",
+        description=f"ubergraph.build_sets() (exact) of {' and '.join(MONDO_ROOTS)}, including ORPHANET prefixes",
         concord_filename=f"{outdir}/{MONDO}",
     )
 

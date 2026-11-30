@@ -153,6 +153,22 @@ rule disease_mp_taxa:
         diseasephenotype.write_phenotype_taxa(input.idfile, config["disease_phenotype_taxa"]["MP"], output.outfile)
 
 
+rule disease_mondo_taxa:
+    # MONDO's own in_taxon assertions, reduced to the most specific taxon per term: NCBITaxon:9606
+    # for human diseases, the species for species-specific animal diseases, nothing for
+    # cross-species grouping classes. A term's own taxon beats an inherited one. Restricted to the ids
+    # file so it covers exactly the ingested ids; raises on an empty or incomplete UberGraph answer.
+    input:
+        idfile=config["intermediate_directory"] + "/disease/ids/MONDO",
+    output:
+        outfile=config["download_directory"] + "/MONDO/taxa",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_mondo_taxa.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    run:
+        diseasephenotype.write_mondo_taxa(input.idfile, output.outfile)
+
+
 rule disease_omim_ids:
     input:
         infile=config["download_directory"] + "/OMIM/mim2gene.txt",
@@ -336,7 +352,11 @@ rule disease_compendia:
         idlists=expand("{dd}/disease/ids/{ap}", dd=config["intermediate_directory"], ap=config["disease_ids"]),
         # Per-prefix taxa files (read by TaxonFactory in write_compendium to set each
         # identifier's `t` field); declared here so they exist before the compendium is built.
-        taxa=expand("{dd}/{ap}/taxa", dd=config["download_directory"], ap=config["disease_phenotype_taxa"]),
+        taxa=expand(
+            "{dd}/{ap}/taxa",
+            dd=config["download_directory"],
+            ap=[*config["disease_phenotype_taxa"], *config["disease_asserted_taxa"]],
+        ),
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:

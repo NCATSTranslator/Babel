@@ -15,6 +15,9 @@ Sections:
   by both the real build and the source-impact report.
 - ``# --- write_phenotype_taxa ---`` checks the per-prefix taxa file (HP->human,
   MP->mammal) derived from a phenotype ids file.
+- ``# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---`` checks the reduction of
+  UberGraph's in_taxon closure to the most specific taxa, and (``--network``) the MONDO taxa file
+  built from MONDO's own in_taxon assertions.
 - ``# --- split_mutually_exclusive_cliques (HP/MP disjointness) ---`` checks that a
   glommed clique holding both HP and MP is split (MP peeled out, HP side kept).
 - ``# --- MP data-quality guards ---`` checks that MP gets the same same-prefix
@@ -28,6 +31,7 @@ Sections:
   unknown one raises, and that DOID's map covers every prefix DOID actually emits.
 """
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -40,7 +44,7 @@ from src.model.intermediates import MalformedConcordRowError
 from src.prefixes import DOID, GARD, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
-from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
+from tests.conftest import REPO_ROOT, assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
 
@@ -329,6 +333,108 @@ def test_write_phenotype_taxa_rejects_non_ncbitaxon(tmp_path):
     idfile.write_text(f"HP:0000118\t{PHENOTYPIC_FEATURE}\n")
     with pytest.raises(ValueError, match="NCBITaxon"):
         diseasephenotype.write_phenotype_taxa(str(idfile), "9606", str(tmp_path / "taxa"))
+
+
+# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---
+
+# UberGraph.get_taxon_ancestors() for human, dog, horse and zebu and every ancestor of them, copied
+# verbatim from a live query (provenance in the file's "_source").
+with open(REPO_ROOT / "tests" / "data" / "ncbitaxon_ancestors_sample.json") as _f:
+    _TAXON_ANCESTORS = {taxon: set(ancestors) for taxon, ancestors in json.load(_f)["ancestors"].items()}
+HUMAN, DOG, HORSE, ZEBU = "NCBITaxon:9606", "NCBITaxon:9615", "NCBITaxon:9796", "NCBITaxon:9915"
+
+
+def _closure(*taxa):
+    """The in_taxon closure UberGraph's redundant graph gives a term in ``taxa``: each taxon and all its ancestors."""
+    return set(taxa).union(*(_TAXON_ANCESTORS[taxon] for taxon in taxa))
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_drops_ancestors():
+    """UberGraph's in_taxon closure lists a horse disease under horse and every ancestor of horse;
+    only the horse should be kept."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE), _TAXON_ANCESTORS) == {HORSE}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_unrelated_taxa():
+    """A term in two taxa neither of which contains the other should keep both."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE, HUMAN), _TAXON_ANCESTORS) == {HORSE, HUMAN}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_without_ancestry():
+    """A taxon whose ancestry was never loaded can't be judged most specific; that must raise
+    rather than keep it and maybe write an ancestor alongside its descendant."""
+    with pytest.raises(ValueError, match="NCBITaxon:9685"):
+        diseasephenotype.most_specific_taxa({"NCBITaxon:9685", "NCBITaxon:1"}, _TAXON_ANCESTORS)
+
+
+@pytest.mark.unit
+def test_pick_mondo_taxa_own_taxon_beats_inherited():
+    """MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" states zebu itself but is_a a dog
+    disease, so it inherits dog too. Its own taxon must win; a term stating none keeps what it inherits."""
+    inherited = {"MONDO:7770508": _closure(DOG, ZEBU), "MONDO:1012741": _closure(DOG)}
+    asserted = {"MONDO:7770508": {ZEBU}, "MONDO:1012741": {DOG}}
+    assert diseasephenotype.pick_mondo_taxa(inherited, asserted, _TAXON_ANCESTORS) == {
+        "MONDO:7770508": {ZEBU},
+        "MONDO:1012741": {DOG},
+    }
+    assert diseasephenotype.pick_mondo_taxa({"MONDO:1011000": _closure(HORSE)}, {}, _TAXON_ANCESTORS) == {
+        "MONDO:1011000": {HORSE}
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "fetched",
+    [
+        pytest.param(({}, {}, {}), id="empty"),
+        pytest.param(({"MONDO:1011000": _closure(HORSE)}, {"MONDO:1011000": {HORSE}}, _TAXON_ANCESTORS), id="no-human"),
+    ],
+)
+def test_write_mondo_taxa_refuses_incomplete_answer(tmp_path, fetched):
+    """An empty UberGraph answer, or one where "human disease" isn't 9606, must raise (so the rule
+    retries) rather than write a short taxa file."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text(f"MONDO:1011000\t{DISEASE}\n")
+    outfile = tmp_path / "taxa"
+    with (
+        patch.object(diseasephenotype, "UberGraph"),
+        patch.object(diseasephenotype, "fetch_mondo_taxa", return_value=fetched),
+        pytest.raises(RuntimeError),
+    ):
+        diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    assert not outfile.exists()
+
+
+@pytest.mark.network
+def test_write_mondo_taxa_against_ubergraph(tmp_path):
+    """Against live UberGraph: a human disease should get NCBITaxon:9606 alone, a species-specific
+    animal disease its species alone, and the "non-human animal disease" and "disease" roots no row
+    (MONDO asserts no single taxon for them). A CURIE missing from the ids file gets no row even if
+    MONDO taxes it."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text(
+        "".join(
+            f"{curie}\t{DISEASE}\n"
+            for curie in (
+                "MONDO:0010830",  # neuronal ceroid lipofuscinosis 8
+                "MONDO:1011000",  # syringomyelia, horse
+                "MONDO:7770508",  # Arnold-Chiari malformation, zebu cattle (is_a a dog disease)
+                "MONDO:0005583",  # non-human animal disease
+                "MONDO:0000001",  # disease
+            )
+        )
+    )
+    outfile = tmp_path / "taxa"
+    diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    rows = assert_taxa_file_valid(str(outfile))
+    assert rows == [
+        ["MONDO:0010830", "NCBITaxon:9606"],
+        ["MONDO:1011000", "NCBITaxon:9796"],
+        ["MONDO:7770508", "NCBITaxon:9915"],
+    ]
 
 
 # --- split_mutually_exclusive_cliques (HP/MP disjointness) ---

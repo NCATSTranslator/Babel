@@ -135,3 +135,79 @@ on purpose — but two of them are worth revisiting rather than assuming:
 What to check on each MONDO release: whether any "not read" namespace has gained a Babel prefix,
 and whether GARD has gained exactMatch mappings — in which case `MONDO_GARD` becomes redundant and
 should be removed rather than left to duplicate them.
+
+## Taxa
+
+MONDO's identifiers carry taxa (the compendium's per-identifier `t` field) read from MONDO's own
+[`RO:0002162`](http://purl.obolibrary.org/obo/RO_0002162) "in taxon" assertions.
+`diseasephenotype.write_mondo_taxa()` (rule `disease_mondo_taxa`, listed in
+`config.yaml: disease_asserted_taxa`) writes them to `babel_downloads/MONDO/taxa`. Unlike HP and MP,
+which get one fixed taxon each (`disease_phenotype_taxa`), MONDO's taxa vary by term:
+
+- everything under [`MONDO:0700096`](http://purl.obolibrary.org/obo/MONDO_0700096) "human disease"
+  is [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens";
+- the species-specific terms under
+  [`MONDO:0005583`](http://purl.obolibrary.org/obo/MONDO_0005583) "non-human animal disease" get
+  their species ([`MONDO:1011000`](http://purl.obolibrary.org/obo/MONDO_1011000) "syringomyelia,
+  horse" is [`NCBITaxon:9796`](http://purl.obolibrary.org/obo/NCBITaxon_9796) "Equus caballus");
+- terms MONDO assigns no taxon get no row. These are the roots and cross-species grouping classes;
+  the generic "<disorder>, non-human animal" terms, which name no species; and the
+  [`MONDO:0042489`](http://purl.obolibrary.org/obo/MONDO_0042489) "disease susceptibility" branch,
+  which MONDO does not place under "human disease". Babel adds no taxon that MONDO doesn't state.
+
+Each term inherits the taxa of its superclasses: UberGraph's redundant graph gives a term every
+`in_taxon` of every superclass. It also closes the taxon side, so a horse disease comes back
+`in_taxon` every ancestor of horse up to [`NCBITaxon:1`](http://purl.obolibrary.org/obo/NCBITaxon_1)
+"root", plus BFO/CARO classes and `NCBITaxon_Union_*` groupings that are reasoner by-products, not
+taxa. `UberGraph.get_subclasses_and_taxa()` keeps numeric NCBITaxon objects only (about 820,000
+rows, fetched in pages), and `most_specific_taxa()` drops every taxon that is an ancestor of another
+taxon of the same term.
+
+A term that states a taxon itself gets that taxon and nothing it inherits (`pick_mondo_taxa()`).
+This corrects a MONDO curation error:
+[`MONDO:7770508`](http://purl.obolibrary.org/obo/MONDO_7770508) "Arnold-Chiari malformation, zebu
+cattle" and [`MONDO:7770519`](http://purl.obolibrary.org/obo/MONDO_7770519) "Arnold-Chiari
+malformation, domestic cat" are both `is_a`
+[`MONDO:1012741`](http://purl.obolibrary.org/obo/MONDO_1012741) "Chiari-like malformation, dog", so
+each would otherwise be tagged [`NCBITaxon:9615`](http://purl.obolibrary.org/obo/NCBITaxon_9615)
+"Canis lupus familiaris" as well as its own species
+([`NCBITaxon:9915`](http://purl.obolibrary.org/obo/NCBITaxon_9915) "Bos indicus" and
+[`NCBITaxon:9685`](http://purl.obolibrary.org/obo/NCBITaxon_9685) "Felis catus").
+Reported upstream as
+[monarch-initiative/mondo#10939](https://github.com/monarch-initiative/mondo/issues/10939);
+the override stays useful once that is fixed, since it catches the next error of the same kind.
+
+`write_mondo_taxa()` fails the rule, rather than writing a short file, if UberGraph returns no
+asserted taxa, if "human disease" doesn't come out as 9606, or if a page of the closure comes back
+shorter than UberGraph's own count.
+
+`docs/sources/MONDO/scripts/analyze_taxa.py` regenerates the counts below into
+[`taxa-counts.json`](taxa-counts.json) by running the same functions. Against UberGraph on
+2026-11-30, 26,007 of 32,050 MONDO ids got a taxon: 23,238 `NCBITaxon:9606` and 2,769 non-human
+(dog 782, cattle 329, cat 298, horse 194, pig 189, sheep 144, ...). No term under "non-human animal
+disease" gets 9606, no term is left with two taxa, and the override changes only the two Chiari
+terms. On each MONDO release, rerun it and read `own_taxon_overrides` and `ids_with_several_taxa`:
+a new cross-species `is_a` shows up in one of them.
+
+A clique's `taxa` are the union of its members' `t`, so a MONDO human disease glommed with an MP
+term carries both `NCBITaxon:9606` and
+[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia". In NameRes, a tagged
+clique becomes `taxon_specific: true` and matches an `only_taxa` filter, which untaxed disease
+cliques did not.
+
+## Non-human animal diseases
+
+`docs/sources/MONDO/scripts/analyze_non_human_diseases.py` regenerates these counts from
+`mondo.json` into [`non-human-diseases.json`](non-human-diseases.json); the figures here are from
+the 2026-11-03 release.
+
+The 8,318 terms under "non-human animal disease" are ingested like any other MONDO term: the ids
+walk from `MONDO:0000001` excludes nothing, and none of them also sits under "human disease". They
+are almost all single-identifier cliques. 8,146 have no `skos:exactMatch` at all; the other 172
+match MeSH, NCIT, EFO, SNOMED CT, DOID or ICD-11, mostly veterinary headings such as MeSH "Cattle
+Diseases", and no other MONDO term claims any of those targets, so they cannot merge a human clique.
+Their other mappings are `hasDbXref`s to VeNom (5,193) and OMIA (3,196). Neither namespace is a
+Biolink `Disease` prefix, so Babel could not emit them even if it read them (see the table above).
+47 of their names (46 terms) match a human MONDO term's label or synonym, case-insensitively, mostly
+abbreviations kept as exact synonyms ("ARDS", "CLN8"); NameRes ranked the human term first for the
+ones spot-checked.
