@@ -1,6 +1,5 @@
 from src.babel_utils import glom, read_identifier_file, write_compendium
 from src.categories import MACROMOLECULAR_COMPLEX
-from src.prefixes import COMPLEXPORTAL
 
 
 def build_compendia(identifiers, metadata_yamls, icrdf_filename):
@@ -22,6 +21,5 @@ def build_compendia(identifiers, metadata_yamls, icrdf_filename):
         f"{type}.txt",
         MACROMOLECULAR_COMPLEX,
         {},
-        extra_prefixes=[COMPLEXPORTAL],
         icrdf_filename=icrdf_filename,
     )
