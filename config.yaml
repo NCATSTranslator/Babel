@@ -434,7 +434,8 @@ process_unique_prefixes: [GO]
 # Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
 # class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class:
 # write_compendium() otherwise drops an unregistered prefix after glom() has already merged on it.
-# Every entry is temporary and names the issue that removes it.
+# Every entry is temporary and names the issue that removes it. Declared as a `params:` value of
+# rule process_compendia, so an edit here reruns it.
 process_extra_prefixes_by_biolink_class:
   biolink:Pathway:
     # Biolink registers UMLS for biolink:BiologicalProcess and biolink:MolecularActivity but not for
