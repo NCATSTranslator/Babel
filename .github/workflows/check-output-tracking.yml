@@ -1,0 +1,32 @@
+name: 'Check that a pull request records its effect on the output'
+# A pull request is tested alone; the pipeline only runs whole at a full build. So one that can
+# change the output has to leave something the next build can be checked against: a BabelTest file
+# in tests/babel_tests/, or an entry in releases/Unreleased.md. See docs/PullRequests.md.
+on:
+  pull_request:
+    # `edited` because the check reads the description for "Closes #N"; `labeled`/`unlabeled`
+    # because the `no-output-change` label is one of the ways to pass it.
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+# The job reads the repository and the event file, and calls no API.
+permissions:
+  contents: read
+
+jobs:
+  check-output-tracking:
+    name: Check the pull request records its effect on Babel's output
+    runs-on: ubuntu-latest
+    steps:
+      # The default checkout is the merge of the pull request into its base, so HEAD^1 is the base
+      # and `git diff HEAD^1 HEAD` is exactly what the pull request changes. Depth 2 fetches both.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v7
+      # --no-project: the check imports only the standard library and PyYAML, so it doesn't wait
+      # for the pipeline's dependencies to install. The description reaches the check through the
+      # event file and is only ever pattern-matched in Python; it is never put on a command line.
+      - run: >-
+          uv run --no-project --with pyyaml
+          python -m src.tools.output_tracking.cli --event-path "$GITHUB_EVENT_PATH" --base HEAD^1

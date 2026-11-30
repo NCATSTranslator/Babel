@@ -1,0 +1,263 @@
+"""Unit tests for babel-check-pr: the decision in check.py, then the CLI around it.
+
+check_pull_request() is pure, so most cases build a pull request and a list of changed files by
+hand over a tmp_path checkout. The CLI tests run it against a real (tiny) git repository and a
+GitHub Actions event file, which is how the workflow calls it.
+"""
+
+import ast
+import json
+import subprocess
+import sys
+
+import pytest
+
+from src.tools.output_tracking import check, cli
+from src.tools.output_tracking.check import (
+    NO_OUTPUT_CHANGE_LABEL,
+    ChangedFile,
+    PullRequest,
+    can_change_output,
+    check_pull_request,
+    closed_issues,
+    mentions,
+)
+
+pytestmark = pytest.mark.unit
+
+TEST_FILE = "tests/babel_tests/1285.yaml"
+TEST_FILE_TEXT = """\
+issue: 1285
+pull_request: 1131
+babel_tests:
+  ResolvesWith:
+    - [UMLS:C0600431, GO:0019722]
+"""
+UNRELEASED_TEXT = "## To check on the next build\n\n- [ ] #1131: the BabelTests on #1285 pass.\n"
+
+SOURCE_CHANGE = ChangedFile("M", "src/createcompendia/processactivitypathway.py")
+
+
+def _checkout(tmp_path, test_file=TEST_FILE_TEXT, unreleased=UNRELEASED_TEXT):
+    """Write the two files the check reads from the pull request's head into tmp_path."""
+    if test_file is not None:
+        (tmp_path / "tests" / "babel_tests").mkdir(parents=True, exist_ok=True)
+        (tmp_path / TEST_FILE).write_text(test_file)
+    if unreleased is not None:
+        (tmp_path / "releases").mkdir(exist_ok=True)
+        (tmp_path / "releases" / "Unreleased.md").write_text(unreleased)
+    return tmp_path
+
+
+def _pull_request(body="Closes #1285.", labels=(), author="gaurav", number=1131):
+    return PullRequest(number=number, body=body, labels=frozenset(labels), author=author)
+
+
+# WHAT THE CHECK MAY IMPORT
+
+
+def test_check_imports_only_what_the_ci_job_installs():
+    """Should import nothing beyond the standard library, PyYAML and each other.
+
+    The workflow runs the check with `uv run --no-project --with pyyaml`, so that it doesn't wait
+    for the pipeline's dependencies. This test environment has all of them, so an import of
+    `src.util` or `duckdb` would pass every other test here and fail on every pull request.
+    """
+    from src.model import babel_test_files
+
+    allowed = {"yaml", "src.model.babel_test_files", "src.tools.output_tracking.check"}
+    for module in (check, cli, babel_test_files):
+        tree = ast.parse(open(module.__file__, encoding="utf-8").read())
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                imported.add(node.module)
+        unexpected = {
+            name for name in imported if name not in allowed and name.split(".")[0] not in sys.stdlib_module_names
+        }
+        assert unexpected == set(), f"{module.__name__} imports {unexpected}"
+
+
+# WHICH PATHS CAN CHANGE THE OUTPUT
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("src/createcompendia/protein.py", True),
+        ("src/snakefiles/duckdb.snakefile", True),
+        ("config.yaml", True),
+        ("input_data/manual_concords/drugchemical.tsv", True),
+        ("Snakefile", True),
+        ("src/tools/clique_diff/cli.py", False),
+        ("docs/sources/UMLS/GO.md", False),
+        ("tests/createcompendia/test_protein.py", False),
+        ("releases/Unreleased.md", False),
+        ("config.yaml.example", False),
+        ("uv.lock", False),
+    ],
+)
+def test_can_change_output(path, expected):
+    """Should count pipeline code, config and input data, and nothing else, as able to change a build."""
+    assert can_change_output(path) is expected
+
+
+# READING THE DESCRIPTION
+
+
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ("Closes #1285.", {1285}),
+        ("fixes: #12 and Resolved NCATSTranslator/Babel#34", {12, 34}),
+        ("Fixes https://github.com/NCATSTranslator/Babel/issues/1109", {1109}),
+        ("See #1285, which this doesn't close.", set()),
+        ("Encloses #7", set()),
+        ("", set()),
+    ],
+)
+def test_closed_issues(body, expected):
+    """Should find only the issues named after one of GitHub's closing keywords."""
+    assert closed_issues(body) == expected
+
+
+def test_mentions_does_not_match_a_longer_number():
+    """Should not take `#12850` as a mention of #1285."""
+    assert mentions("the BabelTests on #1285 pass", 1285)
+    assert not mentions("see #12850", 1285)
+
+
+# PULL REQUESTS THAT PASS
+
+
+def test_pull_request_with_test_file_entry_and_closing_keyword_passes(tmp_path):
+    """Should pass a pull request that adds its test file, names the issue in Unreleased.md and closes it."""
+    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE), ChangedFile("M", "releases/Unreleased.md")]
+    assert check_pull_request(_pull_request(), changed, _checkout(tmp_path)) == []
+
+
+def test_pull_request_touching_nothing_that_builds_output_passes(tmp_path):
+    """Should pass a docs-and-tests pull request without a label, a test file or an entry."""
+    changed = [ChangedFile("M", "docs/Triage.md"), ChangedFile("A", "tests/test_x.py")]
+    assert check_pull_request(_pull_request(body=""), changed, tmp_path) == []
+
+
+def test_unreleased_entry_alone_is_enough(tmp_path):
+    """Should pass a change BabelTests can't express (a benchmark, a format) on its entry alone."""
+    changed = [SOURCE_CHANGE, ChangedFile("M", "releases/Unreleased.md")]
+    assert check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None)) == []
+
+
+def test_label_and_dependabot_are_exempt(tmp_path):
+    """Should pass a labelled pull request and a Dependabot one whatever they change."""
+    assert check_pull_request(_pull_request(labels=[NO_OUTPUT_CHANGE_LABEL]), [SOURCE_CHANGE], tmp_path) == []
+    assert check_pull_request(_pull_request(author="dependabot[bot]"), [SOURCE_CHANGE], tmp_path) == []
+
+
+def test_deleted_test_file_is_not_read(tmp_path):
+    """Should pass a pull request that removes a reopened issue's test file, without looking for it."""
+    changed = [SOURCE_CHANGE, ChangedFile("D", TEST_FILE)]
+    assert check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None)) == []
+
+
+def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
+    """Should not ask a pull request that adds a guard to an older file to close that file's issue."""
+    checkout = _checkout(tmp_path, test_file=TEST_FILE_TEXT.replace("1131", "[1131, 1300]"))
+    changed = [SOURCE_CHANGE, ChangedFile("M", TEST_FILE)]
+    assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, checkout) == []
+
+
+# PULL REQUESTS THAT FAIL
+
+
+def test_output_change_with_nothing_recorded_fails_with_all_three_ways_out(tmp_path):
+    """Should name the changed file and offer the test file, the entry and the label."""
+    (problem,) = check_pull_request(_pull_request(), [SOURCE_CHANGE], tmp_path)
+    assert SOURCE_CHANGE.path in problem
+    assert "tests/babel_tests/<issue>.yaml" in problem
+    assert "releases/Unreleased.md" in problem
+    assert NO_OUTPUT_CHANGE_LABEL in problem
+    assert "docs/PullRequests.md" in problem
+
+
+def test_each_missing_piece_of_a_new_test_file_is_named(tmp_path):
+    """Should report the wrong pull request number, the missing entry and the missing closing keyword together."""
+    checkout = _checkout(tmp_path, unreleased="## To check on the next build\n")
+    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
+    problems = check_pull_request(_pull_request(body="Related to #1285.", number=1400), changed, checkout)
+    assert len(problems) == 4
+    assert "doesn't include this pull request (#1400)" in problems[0]
+    assert "no entry naming #1285" in problems[1]
+    assert "Closes #1285" in problems[2]
+    assert problems[3] == "See docs/PullRequests.md."
+
+
+def test_malformed_test_file_fails_with_the_readers_message(tmp_path):
+    """Should surface load_babel_test_file()'s error, not a traceback, for a file that doesn't parse."""
+    checkout = _checkout(tmp_path, test_file="issue: 1285\n")
+    problems = check_pull_request(_pull_request(), [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)], checkout)
+    assert "`babel_tests` must be a mapping" in problems[0]
+
+
+# CLI
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A git repository with one commit, to which a test adds the pull request's commit."""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "src" / "pipeline.py").write_text("x = 1\n")
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "test@example.org")
+    _git(repo, "config", "user.name", "Test")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+def _event(tmp_path, body, labels=()):
+    path = tmp_path / "event.json"
+    pull_request = {"number": 1131, "body": body, "labels": [{"name": n} for n in labels], "user": {"login": "x"}}
+    path.write_text(json.dumps({"pull_request": pull_request}))
+    return path
+
+
+def _run(repo, event):
+    return cli.main(["--event-path", str(event), "--base", "HEAD^1", "--repo-root", str(repo)])
+
+
+def test_cli_fails_then_passes_as_the_pull_request_is_completed(repo, tmp_path, capsys):
+    """Should exit 1 for a bare source change, and 0 once the test file and entry are committed."""
+    (repo / "src" / "pipeline.py").write_text("x = 2\n")
+    _git(repo, "commit", "-q", "-am", "change the output")
+    assert _run(repo, _event(tmp_path, "Closes #1285.")) == 1
+    assert "src/pipeline.py" in capsys.readouterr().out
+
+    _checkout(repo)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "--amend", "-m", "change the output, and record it")
+    assert _run(repo, _event(tmp_path, "Closes #1285.")) == 0
+    assert "#1131 records its effect" in capsys.readouterr().out
+
+
+def test_cli_reads_a_null_body_and_labels_from_the_event(repo, tmp_path):
+    """Should treat the null body GitHub sends for an empty description as empty, and honour the label."""
+    (repo / "src" / "pipeline.py").write_text("x = 2\n")
+    _git(repo, "commit", "-q", "-am", "refactor")
+    assert _run(repo, _event(tmp_path, None)) == 1
+    assert _run(repo, _event(tmp_path, None, labels=[NO_OUTPUT_CHANGE_LABEL])) == 0
+
+
+def test_cli_rejects_an_event_that_is_not_a_pull_request(repo, tmp_path):
+    """Should raise, not pass, when handed a push event's file."""
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"ref": "refs/heads/main"}))
+    with pytest.raises(ValueError, match="not a pull_request event"):
+        _run(repo, event)
