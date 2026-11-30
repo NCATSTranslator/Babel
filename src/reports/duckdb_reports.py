@@ -140,86 +140,86 @@ def check_for_shared_synonyms(
     if not synonyms_parquet_files:
         raise ValueError(f"Shared-synonym audit group {audit_group!r} has no synonym files.")
 
-    db = setup_duckdb(duckdb_filename, duckdb_config)
-    synonyms = db.read_parquet(list(synonyms_parquet_files), hive_partitioning=True)  # noqa: F841 (used in SQL)
+    with connect_duckdb(duckdb_filename, duckdb_config) as db:
+        synonyms = db.read_parquet(list(synonyms_parquet_files), hive_partitioning=True)
 
-    # Every (string, clique) occurrence: one row per name, plus one per name row for the preferred
-    # name. The second branch repeats a clique's preferred name once per name it has; the GROUP BYs
-    # below collapse that.
-    occurrences_sql = """
-        SELECT label_lc AS synonym, clique_leader, filename, biolink_type, preferred_name,
-            COALESCE(label_lc = preferred_name_lc, FALSE) AS is_preferred_name
-        FROM synonyms WHERE label_lc NOT IN ('', '""')
-        UNION ALL
-        SELECT preferred_name_lc AS synonym, clique_leader, filename, biolink_type, preferred_name,
-            TRUE AS is_preferred_name
-        FROM synonyms WHERE preferred_name_lc NOT IN ('', '""')
-    """
+        # Every (string, clique) occurrence: one row per name, plus one per name row for the preferred
+        # name. The second branch repeats a clique's preferred name once per name it has; the GROUP BYs
+        # below collapse that.
+        occurrences_sql = """
+            SELECT label_lc AS synonym, clique_leader, filename, biolink_type, preferred_name,
+                COALESCE(label_lc = preferred_name_lc, FALSE) AS is_preferred_name
+            FROM synonyms WHERE label_lc NOT IN ('', '""')
+            UNION ALL
+            SELECT preferred_name_lc AS synonym, clique_leader, filename, biolink_type, preferred_name,
+                TRUE AS is_preferred_name
+            FROM synonyms WHERE preferred_name_lc NOT IN ('', '""')
+        """
 
-    # Pass 1: find the strings carried by more than one clique, on fixed-size hashes only. Both
-    # aggregates are spillable GROUP BYs; nothing here holds a string.
-    with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) pass 1 (hash aggregates)"):
-        db.execute(f"""
-            CREATE OR REPLACE TEMP TABLE shared AS
-            WITH string_clique AS (
-                SELECT hash(synonym) AS synonym_hash, hash(clique_leader) AS clique_hash,
-                    bool_or(is_preferred_name) AS is_preferred_name
-                FROM ({occurrences_sql})
-                GROUP BY synonym_hash, clique_hash
-            )
-            SELECT synonym_hash, clique_count, preferred_count,
-                CASE
-                    WHEN preferred_count = 0 THEN '{SHARED_SYNONYM_PREFERRED_BY_NONE}'
-                    WHEN preferred_count = 1 THEN '{SHARED_SYNONYM_PREFERRED_BY_ONE}'
-                    ELSE '{SHARED_SYNONYM_PREFERRED_BY_SEVERAL}'
-                END AS category
-            FROM (
-                SELECT synonym_hash,
-                    COUNT(*) AS clique_count,
-                    COUNT(*) FILTER (WHERE is_preferred_name) AS preferred_count
-                FROM string_clique
-                GROUP BY synonym_hash HAVING COUNT(*) > 1
-            )
-        """)
+        # Pass 1: find the strings carried by more than one clique, on fixed-size hashes only. Both
+        # aggregates are spillable GROUP BYs; nothing here holds a string.
+        with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) pass 1 (hash aggregates)"):
+            db.execute(f"""
+                CREATE OR REPLACE TEMP TABLE shared AS
+                WITH string_clique AS (
+                    SELECT hash(synonym) AS synonym_hash, hash(clique_leader) AS clique_hash,
+                        bool_or(is_preferred_name) AS is_preferred_name
+                    FROM ({occurrences_sql})
+                    GROUP BY synonym_hash, clique_hash
+                )
+                SELECT synonym_hash, clique_count, preferred_count,
+                    CASE
+                        WHEN preferred_count = 0 THEN '{SHARED_SYNONYM_PREFERRED_BY_NONE}'
+                        WHEN preferred_count = 1 THEN '{SHARED_SYNONYM_PREFERRED_BY_ONE}'
+                        ELSE '{SHARED_SYNONYM_PREFERRED_BY_SEVERAL}'
+                    END AS category
+                FROM (
+                    SELECT synonym_hash,
+                        COUNT(*) AS clique_count,
+                        COUNT(*) FILTER (WHERE is_preferred_name) AS preferred_count
+                    FROM string_clique
+                    GROUP BY synonym_hash HAVING COUNT(*) > 1
+                )
+            """)
 
-    # Pass 2: recover the strings and clique details for the shared hashes only. `shared` is the
-    # small build side of the join; the aggregate runs over matching occurrences alone.
-    with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) pass 2 (shared pairs)"):
-        db.execute(f"""
-            CREATE OR REPLACE TEMP TABLE shared_pairs AS
-            SELECT s.synonym_hash,
-                any_value(o.synonym) AS synonym,
-                s.category,
-                s.clique_count,
-                s.preferred_count,
-                o.clique_leader,
-                bool_or(o.is_preferred_name) AS is_preferred_name,
-                any_value(o.preferred_name) AS preferred_name,
-                any_value(o.biolink_type) AS biolink_type,
-                any_value(o.filename) AS filename
-            FROM ({occurrences_sql}) o
-            JOIN shared s ON hash(o.synonym) = s.synonym_hash
-            GROUP BY s.synonym_hash, s.category, s.clique_count, s.preferred_count, o.clique_leader
-        """)
+        # Pass 2: recover the strings and clique details for the shared hashes only. `shared` is the
+        # small build side of the join; the aggregate runs over matching occurrences alone.
+        with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) pass 2 (shared pairs)"):
+            db.execute(f"""
+                CREATE OR REPLACE TEMP TABLE shared_pairs AS
+                SELECT s.synonym_hash,
+                    any_value(o.synonym) AS synonym,
+                    s.category,
+                    s.clique_count,
+                    s.preferred_count,
+                    o.clique_leader,
+                    bool_or(o.is_preferred_name) AS is_preferred_name,
+                    any_value(o.preferred_name) AS preferred_name,
+                    any_value(o.biolink_type) AS biolink_type,
+                    any_value(o.filename) AS filename
+                FROM ({occurrences_sql}) o
+                JOIN shared s ON hash(o.synonym) = s.synonym_hash
+                GROUP BY s.synonym_hash, s.category, s.clique_count, s.preferred_count, o.clique_leader
+            """)
 
-    with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) write TSV"):
-        db.execute(f"""
-            COPY (
-                SELECT synonym, category, clique_count, preferred_count, clique_leader, is_preferred_name,
-                    preferred_name, biolink_type, filename
-                FROM shared_pairs
-            ) TO '{_sql_string(shared_synonyms_tsv_gz)}' (FORMAT CSV, DELIMITER '\t', HEADER, COMPRESSION GZIP)
-        """)
+        with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) write TSV"):
+            db.execute(f"""
+                COPY (
+                    SELECT synonym, category, clique_count, preferred_count, clique_leader, is_preferred_name,
+                        preferred_name, biolink_type, filename
+                    FROM shared_pairs
+                ) TO '{_sql_string(shared_synonyms_tsv_gz)}' (FORMAT CSV, DELIMITER '\t', HEADER, COMPRESSION GZIP)
+            """)
 
-    with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) summary"):
-        summary = _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, example_cliques)
-    with open(summary_json, "w") as f:
-        json.dump(summary, f, indent=2)
-        f.write("\n")
+        with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) summary"):
+            summary = _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, example_cliques)
+        with open(summary_json, "w") as f:
+            json.dump(summary, f, indent=2)
+            f.write("\n")
 
-    log_memory_snapshot(db, f"check_for_shared_synonyms({audit_group}) complete")
-    with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) teardown"):
-        db.close()
+        log_memory_snapshot(db, f"check_for_shared_synonyms({audit_group}) complete")
+        with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) teardown"):
+            synonyms.close()
 
 
 def _sql_string(value):
