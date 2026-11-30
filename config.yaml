@@ -229,6 +229,13 @@ anatomy_xref_prefixes:
 # them. Keyed by Biolink class, like disease_extra_prefixes_by_biolink_class (see its comment for why),
 # and every entry is temporary and links to the issue that removes it.
 # Declared as a `params:` value of rule anatomy_compendia, so an edit here reruns it.
+#
+# Deliberately not exempted, so dropped: six CURIEs the UBERON/UMLS joins move into a class that does not
+# register their prefix (docs/sources/UBERON/umls-joins/README.md, "Six CURIEs are dropped"). Two are FMA in
+# CellularComponent cliques (FMA:62977 "Myelin", FMA:67181 "Cilium"); four are SNOMEDCT in cliques that take
+# UBERON's GrossAnatomicalStructure type, which main already drops SNOMEDCT from, as it does from
+# AnatomicalEntity. Neither is a Biolink gap awaiting a release, which is what an entry here is for, so
+# exempting them would be a permanent per-class override rather than a stopgap.
 anatomy_extra_prefixes_by_biolink_class:
   biolink:GrossAnatomicalStructure:
     # biolink_version registers FMA for AnatomicalEntity but not GrossAnatomicalStructure, so an FMA CURIE in a
