@@ -96,7 +96,8 @@ nerve", the phalanges of pedal digit 5 → the phalanges of "lesser toe" (any of
 too and are worth reporting to UBERON.
 
 The 77 flagged xrefs that remain were judged correct or not clearly wrong, and are listed in
-[`snomed-xref-review.csv`](./snomed-xref-review.csv) (from `scripts/snomed_xref_review.py`).
+[`snomed-xref-review.csv`](./snomed-xref-review.csv), with the names and reasons
+`scripts/snomed_xref_review.py` lists.
 Five are open for a curator, because the two concepts are distinct in some anatomies and synonyms
 in others: [`UBERON:0001075`](http://purl.obolibrary.org/obo/UBERON_0001075) "bony vertebral
 centrum" (body vs. centrum of vertebra),
@@ -109,8 +110,32 @@ basilic vein" (also "median cubital vein"),
 
 `tests/pipeline/test_uberon_umls_joins.py` fails on any flagged xref that is in neither
 `anatomy_badxrefs.txt` nor the CSV, so one added by a new UBERON or UMLS release is reviewed
-rather than shipped unseen. To clear it, judge the new xrefs, drop the wrong ones, and regenerate
-the CSV.
+rather than shipped unseen. To clear it, run `scripts/snomed_xref_review.py`, which writes only the
+flagged xrefs the CSV lacks, with names, to `data/uberon-umls-joins/snomed-xrefs-to-review.csv`.
+Judge each one, add the wrong ones to `anatomy_badxrefs.txt`, and copy the kept rows into the CSV
+by hand. The script never writes the CSV itself: the CSV records a person's judgement, and
+regenerating it from the flags would approve every new one unread.
+
+### Why FMA xrefs are not checked
+
+The check covers only UBERON's SNOMED xrefs. Run on its FMA xrefs instead (`target_prefix=FMA`),
+it is mostly noise and misses most of the real errors.
+[`fma-xref-shapes.txt`](./fma-xref-shapes.txt), from `scripts/fma_xref_shapes.py`, has the figures
+for the branch build:
+
+- **It flags 914 FMA xrefs, 806 of them because the UMLS concept holds several FMA codes.** 394 of
+  the 717 lumped concepts pair an FMA collective term with its member ("Coronary artery" with "Set
+  of coronary arteries", "Vocal fold" with "Pair of vocal folds"). Most of the sampled rest are
+  synonyms, spelling variants, or a structure beside its group ("Appendicular lymph node" with
+  "Appendicular lymph node group"). A few are genuinely different ("Temporal region" with "Temporal
+  lobe"), but finding them means reading 900 rows.
+- **It flags only one of the three wrong FMA xrefs.** Of the three the clique diff found, it flags
+  "cervical rib", which reaches two UMLS concepts. It misses "osteoid" → "Bone matrix" and "epidural
+  space" → "Cranial epidural space": each is a single xref to a single concept, wrong only because
+  that concept is broader or narrower than the UBERON term.
+
+So FMA joins are reviewed with the clique diff, which found all three. Rerun it, and read the
+cliques that merge, whenever a new UBERON or UMLS release changes UBERON's FMA xrefs.
 
 ### UberGraph query filter
 
@@ -239,11 +264,12 @@ From the repository root, after `uv run snakemake anatomy`, with a baseline buil
 ```bash
 uv run python docs/sources/UBERON/umls-joins/scripts/sctid_structure_entire.py
 uv run python docs/sources/UBERON/umls-joins/scripts/snomed_xref_review.py
+uv run python docs/sources/UBERON/umls-joins/scripts/fma_xref_shapes.py > docs/sources/UBERON/umls-joins/fma-xref-shapes.txt
 uv run python docs/sources/UBERON/umls-joins/scripts/missed_umls_links.py --before <main compendia> --after babel_outputs/compendia
 uv run python docs/sources/UBERON/umls-joins/scripts/compare_builds.py --before <main compendia> --after babel_outputs/compendia --release-duckdb <release duckdb>
 uv run babel-clique-diff --before <main compendia> --after babel_outputs/compendia --files AnatomicalEntity.txt GrossAnatomicalStructure.txt Cell.txt CellularComponent.txt --out-json main-vs-branch.summary.json --out-csv main-vs-branch.csv
 ```
 
-Regenerate `snomed-xref-review.csv` only after judging any new rows it would add (see "Reviewing the
-SNOMED joins"). The per-row clique-diff CSVs (2–3 MB each) are not committed; regenerate them with
-the last command.
+`snomed_xref_review.py` does not regenerate `snomed-xref-review.csv`; it lists the flagged xrefs the
+CSV lacks for a person to judge (see "Reviewing the SNOMED joins"). The per-row clique-diff CSVs
+(2–3 MB each) are not committed; regenerate them with the last command.

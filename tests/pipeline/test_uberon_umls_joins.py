@@ -35,9 +35,12 @@ def test_every_flagged_uberon_snomed_xref_has_been_reviewed(anatomy_snomed_conco
     find_uberon_snomed_xrefs_to_review() flags the two shapes in which a SNOMED xref merges more than the UBERON
     term means. Each flagged xref must be dropped in input_data/anatomy_badxrefs.txt or listed as kept in
     snomed-xref-review.csv; a new UBERON or UMLS release that adds one fails here instead of shipping the merge
-    unseen. To fix a failure, judge each xref listed (docs/sources/UBERON/umls-joins/README.md says how), add
-    the wrong ones to anatomy_badxrefs.txt, then regenerate the CSV with
-    docs/sources/UBERON/umls-joins/scripts/snomed_xref_review.py.
+    unseen. To fix a failure, run docs/sources/UBERON/umls-joins/scripts/snomed_xref_review.py, which lists the
+    unreviewed xrefs with names; judge each one (docs/sources/UBERON/umls-joins/README.md says how), add the
+    wrong ones to anatomy_badxrefs.txt, and copy the kept rows into snomed-xref-review.csv by hand. The script
+    does not write the CSV, so that a row there always means a person kept it.
+
+    Only SNOMED xrefs are checked; see the README, "Why FMA xrefs are not checked".
     """
     bad_pairs = {frozenset(pair) for pair in read_badxrefs(ANATOMY_BAD_XREFS)}
     flagged = find_uberon_snomed_xrefs_to_review(*anatomy_snomed_concords, bad_pairs=bad_pairs)
