@@ -50,20 +50,21 @@ is removed once `config.yaml: biolink_version` reaches it
   [`UBERON:0012456`](http://purl.obolibrary.org/obo/UBERON_0012456) "Merkel nerve ending" →
   `MESH:D018862` "Merkel Cells" (already merged the nerve ending with
   [`CL:0000242`](http://purl.obolibrary.org/obo/CL_0000242) "Merkel cell" on main),
-  [`UBERON:0008883`](http://purl.obolibrary.org/obo/UBERON_0008883) "osteoid" → `FMA:66830`
-  "Bone matrix",
+  [`UBERON:0008883`](http://purl.obolibrary.org/obo/UBERON_0008883) "osteoid" →
+  [`FMA:66830`](http://purl.obolibrary.org/obo/FMA_66830) "Bone matrix",
   [`UBERON:0003691`](http://purl.obolibrary.org/obo/UBERON_0003691) "epidural space" →
-  `FMA:71228` "Cranial epidural space",
+  [`FMA:71228`](http://purl.obolibrary.org/obo/FMA_71228) "Cranial epidural space",
   [`UBERON:0002464`](http://purl.obolibrary.org/obo/UBERON_0002464) "nerve trunk" →
   `SNOMEDCT:281248001` "Structure of nervous system of trunk", and
   [`UBERON:0018143`](http://purl.obolibrary.org/obo/UBERON_0018143) "transverse process of cervical
-  vertebra" → `FMA:9913` "Cervical rib", which is
+  vertebra" → [`FMA:9913`](http://purl.obolibrary.org/obo/FMA_9913) "Cervical rib", which is
   [`UBERON:0018144`](http://purl.obolibrary.org/obo/UBERON_0018144) "cervical rib";
 - 21 found by reviewing the SNOMED joins (next section);
 - [`UBERON:0010168`](http://purl.obolibrary.org/obo/UBERON_0010168) "collection of eyelashes" →
   `MESH:D002923` "Cilia", the cell organelle (*cilia* is Latin for eyelashes). This predates the
   change: a main build from the same downloads already merges the eyelashes with MeSH "Cilia",
-  `NCIT:C32318` "Cilium" and `FMA:67181`, and the review below surfaced it.
+  `NCIT:C32318` "Cilium" and [`FMA:67181`](http://purl.obolibrary.org/obo/FMA_67181) "Cilium", and
+  the review below surfaced it.
 
 ### Reviewing the SNOMED joins
 
@@ -147,11 +148,13 @@ the other figures are from `scripts/compare_builds.py`.
   more move between anatomy and `Cell.txt`/`CellularComponent.txt`, mostly UMLS concepts that UMLS
   types as "Cell Component" (brain nuclei, nerve endings) joining their UBERON term.
 - **Six CURIEs are dropped**, all because a correct change moved them into a clique whose type
-  Biolink does not register their prefix for: `FMA:62977` joins
-  [`GO:0043209`](http://purl.obolibrary.org/obo/GO_0043209) "myelin sheath", `FMA:67181` "Cilium"
-  leaves the eyelash clique for the `CellularComponent.txt` clique of MeSH "Cilia" once the eyelash
-  xref is dropped, and four `SNOMEDCT:` CURIEs leave `Cell.txt`/`CellularComponent.txt` as their
-  UMLS concepts join UBERON structures.
+  Biolink does not register their prefix for:
+  [`FMA:62977`](http://purl.obolibrary.org/obo/FMA_62977) "Myelin" joins
+  [`GO:0043209`](http://purl.obolibrary.org/obo/GO_0043209) "myelin sheath",
+  [`FMA:67181`](http://purl.obolibrary.org/obo/FMA_67181) "Cilium" leaves the eyelash clique for the
+  `CellularComponent.txt` clique of MeSH "Cilia" once the eyelash xref is dropped, and four
+  `SNOMEDCT:` CURIEs leave `Cell.txt`/`CellularComponent.txt` as their UMLS concepts join UBERON
+  structures.
 - **13 UMLS CUIs move from one UBERON term to another**, often to a more specific one, e.g. "Medulla
   segment of fasciculus gracilis" to
   [`UBERON:0002653`](http://purl.obolibrary.org/obo/UBERON_0002653) "gracile fasciculus of medulla".
