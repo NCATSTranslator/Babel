@@ -117,6 +117,15 @@ Comparing the counts between releases shows whether wrong synonyms
 lists make these the biggest files in an archive. Builds before the audit (2026jul22 and earlier)
 don't have them.
 
+### `reports/duckdb/checks/summary.json`
+
+One entry per declarative check in `src/reports/duckdb_checks/`: its description, issue,
+expectation, row count, whether it passed, and its first 20 rows. Written by `run_duckdb_checks` →
+`src/reports/duckdb_checks.py:run_checks()`; [`docs/DuckDBChecks.md`](../docs/DuckDBChecks.md) has
+the format. A check with a pass/fail expectation fails the build when it misses it, so in an
+archived build every such check passed. The report-only ones, such as `mixed_taxa_cliques`, are the
+ones to compare between releases. Builds before the checks existed don't have it.
+
 ## These files are build output, not repository content
 
 Everything under `releases/<build>/reports/` and `releases/<build>/metadata/` is copied
@@ -153,6 +162,8 @@ Everything else in a build directory, on purpose:
   must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
   has no unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked`
   summary beside it says so.)
+- `reports/duckdb/checks/<check>.tsv` — each declarative check's full result; `summary.json`
+  beside it keeps the first 20 rows of each.
 - `benchmarks/` and `reports/slurm/` — per-run resource data. Useful while sizing a run with
   [`babel-slurm-resources`](../docs/tools/Resources.md), not afterwards.
 - `logs/` — the control-node logs.

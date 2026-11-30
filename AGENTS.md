@@ -198,6 +198,10 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   `docs/DataFormats.md`); its `Edge` table answers "which clique contains CURIE X" in one query
   (`SELECT DISTINCT clique_leader FROM Edge WHERE curie IN (...)`), far cheaper than re-running glom
   or scanning JSONL.
+- **Build audits as DuckDB checks** — a question about the finished output that one SQL query
+  answers ("no clique should …", "at least N identifiers should …") is a YAML file in
+  `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
+  fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
 - **Chemical compendium output types** — `config.yaml: chemical_outputs` is the single fan-out list
   for chemical compendium types; adding a subtype needs an entry there *and* a matching hardcoded
   `check_*` report rule in `chemical.snakefile` or `rule chemical`'s DAG breaks. Full note in

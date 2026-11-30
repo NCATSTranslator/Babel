@@ -1,0 +1,12 @@
+description: >
+  MONDO identifiers that carry a taxon in the compendia. rule disease_mondo_taxa writes about 26,000
+  rows to babel_downloads/MONDO/taxa (docs/sources/MONDO/README.md, "Taxa"), and write_mondo_taxa()
+  refuses to write a short file. This check catches what that one can't: a taxa file that was
+  written but never reached the compendium, for example because the path TaxonFactory reads changed.
+sql: |
+  SELECT filename, curie, taxa
+  FROM Node
+  WHERE curie_prefix = 'MONDO' AND len(taxa) > 0
+  ORDER BY curie
+expect:
+  min_rows: 20000

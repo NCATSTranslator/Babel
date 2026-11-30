@@ -1,3 +1,6 @@
+import glob
+
+import src.reports.duckdb_checks
 import src.reports.duckdb_reports
 from src.snakefiles.util import (
     duckdb_memory_limit_mb,
@@ -395,6 +398,56 @@ rule assert_no_unexpected_duplicate_clique_leaders:
         )
 
 
+# Declarative checks: every src/reports/duckdb_checks/*.yaml is an SQL query over the build's Parquet tables plus the
+# result it should have (src/reports/duckdb_checks.py, docs/DuckDBChecks.md). This rule runs them all and writes the
+# results; assert_duckdb_checks_pass below fails the build on any check that misses its expectation, so a failed
+# build still has every result to read.
+rule run_duckdb_checks:
+    input:
+        config["output_directory"] + "/duckdb/done",
+        config["output_directory"] + "/duckdb/compendia_done",
+        # Listed so that adding or editing a check reruns this rule.
+        checks=sorted(glob.glob("src/reports/duckdb_checks/*.yaml")),
+    output:
+        duckdb_filename=temp(config["output_directory"] + "/duckdb/duckdbs/checks.duckdb"),
+        summary_json=config["output_directory"] + "/reports/duckdb/checks/summary.json",
+    benchmark:
+        config["output_directory"] + "/benchmarks/run_duckdb_checks.tsv"
+    resources:
+        # mem estimate: the largest check today is mixed_taxa_cliques, an Edge-Node join over every identifier
+        # with taxa. Over the 2025dec11 Gene compendium alone (81M edges, 64M taxed nodes) it took 7.3 min and
+        # 11.5 GB peak RSS under the 16G memory_limit below, single-threaded (macOS, /usr/bin/time -l). Protein is
+        # about four times Gene; the join spills past memory_limit rather than growing, so the cost is time, not
+        # memory. memory_limit stays at 16G for the vm.max_map_count reason in check_for_shared_synonyms (issue
+        # #846), and mem only needs headroom above it. Replace with the benchmark after the first cluster run.
+        mem="64G",
+        runtime="6h",
+    params:
+        parquet_dir=config["output_directory"] + "/duckdb/parquet",
+        checks_dir=config["output_directory"] + "/reports/duckdb/checks",
+    run:
+        src.reports.duckdb_checks.run_checks(
+            params.parquet_dir,
+            output.duckdb_filename,
+            params.checks_dir,
+            duckdb_config={
+                "memory_limit": "16G",
+                "threads": 1,
+                "preserve_insertion_order": False,
+            },
+        )
+
+
+rule assert_duckdb_checks_pass:
+    input:
+        summary_json=config["output_directory"] + "/reports/duckdb/checks/summary.json",
+    output:
+        checked=config["output_directory"] + "/reports/duckdb/checks.checked",
+    localrule: True
+    run:
+        src.reports.duckdb_checks.assert_checks_pass(input.summary_json, output.checked)
+
+
 rule generate_prefix_report:
     input:
         config["output_directory"] + "/duckdb/done",
@@ -440,6 +493,7 @@ rule all_duckdb_reports:
         ),
         duplicate_curies=config["output_directory"] + "/reports/duckdb/duplicate_curies.tsv",
         duplicate_clique_leaders_checked=config["output_directory"] + "/reports/duckdb/duplicate_clique_leaders.checked",
+        duckdb_checks_checked=config["output_directory"] + "/reports/duckdb/checks.checked",
         prefix_report_json=config["output_directory"] + "/reports/duckdb/prefix_report.json",
     output:
         x=config["output_directory"] + "/reports/duckdb/done",

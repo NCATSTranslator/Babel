@@ -55,6 +55,10 @@ OPTIONAL_FILES = [
     # Added by #1144: 2026jul22 and earlier lack it, and 2026jul22 is still re-archivable. Every later build
     # has it, because rule umls_mesh_ownership waits for rule check_umls_mesh_skew, which reads it.
     "reports/umls_mesh_skew.json",
+    # The declarative DuckDB checks' summary (src/reports/duckdb_checks.py): every check's row count, verdict and
+    # first 20 rows, so it stays small however big a result is. Builds before the checks existed lack it. The
+    # per-check TSVs beside it are full results, like the other reports/duckdb TSVs, and are not archived.
+    "reports/duckdb/checks/summary.json",
 ]
 
 # Per-compendium files, globbed rather than listed: the set follows config.yaml's compendium list,
