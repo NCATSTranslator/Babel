@@ -13,6 +13,7 @@ pipeline. Each tool lives in `src/tools/<tool>/` and is installed as a console s
 | [Overused xrefs](OverusedXrefs.md) | `uv run babel-overused-xrefs --concord <file> --out <csv>` | "Which xref targets in this concord will fuse unrelated cliques?" |
 | [InChIKey audit](InchikeyAudit.md) | `uv run babel-inchikey-audit --build <dir> --out <dir>` | "Which records were attached to a chemical structure they are not, and by which xref?" |
 | [Check concords](CheckConcords.md) | `uv run babel-check-concords <dir, file or URL> …` | "Would any row of these concords fail the build's concord parser?" |
+| [BabelTests](BabelTests.md) | `uv run babel-tests run --build-dir <dir>` | "Does this build, or this NodeNorm, satisfy what merged pull requests said it would?" |
 | [Pull request check](../PullRequests.md#the-check) | `uv run babel-check-pr` | "Has this pull request recorded what it does to the output?" |
 | [SLURM errors](Errors.md) | `uv run babel-slurm-errors <version>` | "Which rules failed in this cluster run, and why?" |
 | [SLURM resources](Resources.md) | `uv run babel-slurm-resources <run-dir>` | "How much `mem`/`cpus` should each rule actually request?" |
