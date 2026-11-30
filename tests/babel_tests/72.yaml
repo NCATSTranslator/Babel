@@ -1,0 +1,6 @@
+# Extend ENSEMBL identifiers so they work without a version identifier
+issue: 72
+babel_tests:
+  ResolvesWith:
+  - - ENSEMBL:ENSP00000263368.3
+    - ENSEMBL:ENSP00000263368

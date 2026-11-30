@@ -1,0 +1,6 @@
+# why did the type of `CHEMBL.COMPOUND:CHEMBL339829` change from `SmallMolecule` to `ChemicalEntity`?
+issue: 566
+babel_tests:
+  ResolvesWithType:
+  - - biolink:SmallMolecule
+    - CHEMBL.COMPOUND:CHEMBL339829

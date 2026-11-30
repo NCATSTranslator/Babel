@@ -1,0 +1,6 @@
+# UNII:DU32DM9CHD not cliqued with PUBCHEM.COMPOUND:156124857
+issue: 384
+babel_tests:
+  ResolvesWith:
+  - - UNII:DU32DM9CHD
+    - PUBCHEM.COMPOUND:156124857
