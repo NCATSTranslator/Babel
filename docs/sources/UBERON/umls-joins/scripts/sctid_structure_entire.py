@@ -23,6 +23,7 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.model.intermediates import read_concords
 from src.prefixes import SNOMEDCT, UBERON
 
 REPO = Path(__file__).resolve().parents[5]
@@ -31,11 +32,9 @@ REPO = Path(__file__).resolve().parents[5]
 def read_uberon_snomed_xrefs(concord):
     """Return {UBERON CURIE: {SNOMED code}} from the anatomy UBERON concord."""
     xrefs = defaultdict(set)
-    with open(concord) as inf:
-        for line in inf:
-            subject, _, target = line.rstrip("\n").split("\t")
-            if subject.startswith(f"{UBERON}:") and target.startswith(f"{SNOMEDCT}:"):
-                xrefs[subject].add(target.split(":", 1)[1])
+    for subject, _, target in read_concords(concord):
+        if subject.startswith(f"{UBERON}:") and target.startswith(f"{SNOMEDCT}:"):
+            xrefs[subject].add(target.split(":", 1)[1])
     return xrefs
 
 

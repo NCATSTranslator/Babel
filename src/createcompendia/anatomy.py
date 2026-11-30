@@ -15,6 +15,7 @@ from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_AN
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
+from src.model.intermediates import read_concords
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_config, get_extra_prefixes, get_logger, get_repo_root, validate_xref_prefix_map
@@ -501,11 +502,9 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs):
     """
 
     def rows(path):
-        with open(path) as inf:
-            for line in inf:
-                subject, _, target = line.rstrip("\n").split("\t")
-                if frozenset((subject, target)) not in bad_pairs:
-                    yield subject, target
+        for subject, _, target in read_concords(path):
+            if frozenset((subject, target)) not in bad_pairs:
+                yield subject, target
 
     cui_snomeds, snomed_cuis = defaultdict(set), defaultdict(set)
     for cui, target in rows(umls_concord):

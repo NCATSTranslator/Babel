@@ -40,6 +40,7 @@ from pathlib import Path
 
 from src.createcompendia.anatomy import ANATOMY_UMLS_SOURCES
 from src.datahandlers.umls import check_mrconso_line
+from src.model.intermediates import read_concords
 from src.prefixes import FMA, SNOMEDCT, UBERON, UMLS
 
 REPO = Path(__file__).resolve().parents[5]
@@ -106,11 +107,9 @@ def read_uberon_names(labels, synonyms):
 def read_uberon_xrefs(concord):
     """Return {UBERON CURIE: {target CURIE}} for SNOMEDCT and FMA targets in the anatomy UBERON concord."""
     xrefs = defaultdict(set)
-    with open(concord) as inf:
-        for line in inf:
-            subject, _, target = line.rstrip("\n").split("\t")
-            if target.startswith((f"{SNOMEDCT}:", f"{FMA}:")):
-                xrefs[subject].add(target)
+    for subject, _, target in read_concords(concord):
+        if target.startswith((f"{SNOMEDCT}:", f"{FMA}:")):
+            xrefs[subject].add(target)
     return xrefs
 
 
