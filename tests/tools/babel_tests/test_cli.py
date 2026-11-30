@@ -136,6 +136,32 @@ def test_compare_prints_what_the_build_and_nodenorm_disagree_on(repo, fake_build
     assert "2 disagree" in printed
 
 
+def test_compare_with_github_issues_adds_issues_that_have_no_file(repo, fake_build, monkeypatch, capsys):
+    """Should add each issue's assertions once, skipping committed issues, placeholders and unparsable bodies."""
+
+    def assertions_on(issue):
+        if issue.number == 40:
+            raise ValueError("duplicate key")
+        return {
+            10: [SimpleNamespace(assertion="Resolves", param_sets=[["CHEBI:404"]])],  # has a file: not read twice
+            30: [SimpleNamespace(assertion="Resolves", param_sets=[["CHEBI:1"], ["CHEBI:2"]])],
+            50: [SimpleNamespace(assertion="Needed", param_sets=[[]])],
+        }[issue.number]
+
+    source = SimpleNamespace(
+        get_issues_with_tests=lambda repositories: [SimpleNamespace(number=n) for n in (10, 30, 40, 50)],
+        get_test_issues_from_issue=assertions_on,
+    )
+    monkeypatch.setattr(cli, "_github_issues", lambda: source)
+    monkeypatch.setattr(cli, "_nodenorm", lambda url: FakeNodeNorm(url))
+    args = ["--repo-root", str(repo), "compare", "--parquet-root", "x", "--nodenorm", "https://nn/", "--github-issues"]
+    assert cli.main(args) == 0
+    printed = capsys.readouterr().out
+    assert "skipped #40: duplicate key" in printed
+    # Issues 10 and 20 from their files (one params list each) and issue 30 from GitHub (two).
+    assert "4 params lists from 3 issues compared" in printed
+
+
 # IMPORT
 
 

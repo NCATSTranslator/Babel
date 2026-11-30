@@ -31,11 +31,12 @@ is done and writes `reports/duckdb/babel_tests.tsv`, one row per result:
 | `message` | babel-validation's explanation, or this module's for the last two statuses. |
 
 `rule assert_babel_tests_pass` then raises for any `failed` row, and for a report with no rows at
-all. It is a [build control](../Architecture.md#build-controls): it runs late, so everything else
-is complete, and withholds only `reports/duckdb/done`. What to do when it raises is in
+all. It is a [build control](../Architecture.md#build-controls): it runs late, so everything else is
+complete, and withholds only `reports/duckdb/done`. What to do when it raises is in
 [`PullRequests.md`](../PullRequests.md#after-the-merge). Over 2026jul22's exports the rule takes
-about six seconds and 1.2 GB; the cost is the scan of every `Edge.parquet`, so it follows the size
-of the build and not the number of files.
+about 75 seconds and 0.3 GB on the one thread it is given (six seconds and 1.2 GB on twelve); the
+cost is the scan of every `Edge.parquet`, so it follows the size of the build and not the number of
+files.
 
 ## How a build answers NodeNorm's questions
 

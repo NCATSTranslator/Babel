@@ -331,7 +331,8 @@ rule run_babel_tests:
     benchmark:
         config["output_directory"] + "/benchmarks/run_babel_tests.tsv"
     resources:
-        # mem estimate: 1.2 GB peak RSS over 2026jul22's exports (docs/tools/BabelTests.md). The cost is
+        # mem estimate: 0.3 GB peak RSS over 2026jul22's exports on one thread, 1.2 GB on twelve
+        # (docs/tools/BabelTests.md). The cost is
         # the scan of every Edge.parquet for the CURIEs the files name, so it grows with the build and
         # not with the number of files; 16G, the default, leaves room for both.
         mem="16G",
@@ -346,6 +347,8 @@ rule run_babel_tests:
             params.parquet_dir,
             output.babel_tests_tsv,
             expected_compendia=params.expected_compendia,
+            # Without these DuckDB sizes itself to the whole node, not to this job's one CPU and 16G.
+            duckdb_config={"memory_limit": "12G", "threads": 1},
         )
 
 
