@@ -499,7 +499,9 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs, 
     question for a person, not a drop. The answers are input_data/anatomy_badxrefs.txt (drop) and
     docs/sources/UBERON/umls-joins/snomed-xref-review.csv (reviewed and kept); a pipeline test fails on a
     flagged xref in neither. `bad_pairs` (frozensets, as in the anatomy concord filter) are removed first, so
-    a pair dropped there neither is flagged nor makes another one look lumped.
+    a pair dropped there neither is flagged nor makes another one look lumped. The build's other drop, pairs
+    naming a CUI another pipeline owns, needs no filter here: the UMLS concord is built from anatomy's
+    ids/UMLS, which apply_mesh_ownership() has already taken those CUIs out of.
 
     UBERON's FMA xrefs are deliberately not checked. `target_prefix=FMA` runs the same check on them, which
     docs/sources/UBERON/umls-joins/scripts/fma_xref_shapes.py does to show why: it flags ~900 FMA xrefs, most
