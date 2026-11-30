@@ -1,4 +1,4 @@
-"""Unit tests for src/datahandlers/mesh.py
+"""Unit tests for src/datahandlers/mesh/__init__.py
 
 Tests cover:
   - write_ids() parameter validation

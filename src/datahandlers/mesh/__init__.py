@@ -113,7 +113,7 @@ def _open_mesh_url(url, method="GET"):
         response.close()
         raise MeshFileMissing(
             f"NLM does not serve {url}: it redirects to {response.geturl()}. If that is the file rather than an "
-            "error page, NLM has moved its files and MESH_BASE_URL in src/datahandlers/mesh.py needs updating."
+            "error page, NLM has moved its files and MESH_BASE_URL in src/datahandlers/mesh/__init__.py needs updating."
         )
     return response
 

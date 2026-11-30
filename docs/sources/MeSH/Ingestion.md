@@ -83,7 +83,7 @@ create that file by hand to skip the download. To replace a dump that does have 
 
 The per-year dumps name records with the year in the IRI
 (`<http://id.nlm.nih.gov/mesh/2026/D002839>`), while the old top-level dump and everything in
-`src/datahandlers/mesh.py` use the unversioned form (`<http://id.nlm.nih.gov/mesh/D002839>`).
+`src/datahandlers/mesh/` use the unversioned form (`<http://id.nlm.nih.gov/mesh/D002839>`).
 `normalize_mesh_nt()` rewrites `<http://id.nlm.nih.gov/mesh/{mesh_year}/` to
 `<http://id.nlm.nih.gov/mesh/` during decompression (the `vocab#` namespace is unversioned and left
 alone). It raises if the dump has no IRIs with that prefix, which would mean the dump is for some
