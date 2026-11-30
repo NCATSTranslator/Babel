@@ -28,10 +28,13 @@ chemical, and [`CHEBI:33229`](http://purl.obolibrary.org/obo/CHEBI_33229) "vitam
 the vitamin E clique. In the 2026 dev NodeNorm, 214 of the 1,649 roles were in chemical cliques,
 and 6 of those shared a clique with a specific compound's identifiers
 ([#101](https://github.com/NCATSTranslator/Babel/issues/101),
-[#390](https://github.com/NCATSTranslator/Babel/issues/390)). Chemical role now owns its ChEBI and
-MeSH ids outright (`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair
-naming one, and `chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the
-UniChem partial lists one.
+[#390](https://github.com/NCATSTranslator/Babel/issues/390)). Chemical role also takes the UMLS CUIs
+whose MeSH atoms, entry terms included, are all on its MeSH descriptors and whose semantic types are
+a substance's and not a protein's (`chemical_role.write_umls_ids()`); chemicals leaves out every CUI
+whose MeSH atoms are all on them. Chemical role owns its ChEBI, MeSH and UMLS ids outright
+(`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair naming one, and
+`chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the UniChem partial
+lists one.
 
 Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are `extra_prefixes`: a ChEBI
 role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS id.

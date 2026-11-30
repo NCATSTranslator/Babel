@@ -23,11 +23,14 @@ rule umls_mesh_ownership:
         # MeSH records with an NCBI Taxon registry number are taxon's (#1240). Recording that here means every other
         # pipeline's compendium build skips a concord pair naming one, as it does for a CUI another pipeline owns.
         mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
-        # Chemical role owns these outright, so every other pipeline's compendium build skips a concord pair naming
-        # one: a cross-reference would otherwise put a ChEBI or MeSH role into a chemical clique.
+        # Chemical role owns these outright: every other MeSH-owning pipeline drops its UMLS CUIs, and every other
+        # pipeline's compendium build skips a concord pair naming any of them, which would otherwise put a role into
+        # a chemical clique. Chemical role's ids/MESH is not among mesh_ids above: its CUIs are chosen by
+        # chemical_role.write_umls_ids(), not by MeSH ownership.
         chemical_role_owned=[
             config["intermediate_directory"] + "/chemical_role/ids/MESH",
             config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
+            config["intermediate_directory"] + "/chemical_role/ids/UMLS",
         ],
         # Not read: a gate. Every MeSH-owning pipeline waits for this rule, so requiring the UMLS/MeSH skew check
         # here stops all six before they build compendia on a MeSH dump that is behind UMLS.

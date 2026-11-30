@@ -351,10 +351,6 @@ UNSELECTED_MRSTY = "C0000722|T170|A2.4|Intellectual Product|AT17737160||\n"
     "pipeline,write",
     [
         ("anatomy", lambda mrsty, out, own, badumls: anatomy.write_umls_ids(mrsty, out, mesh_ownership=own)),
-        (
-            "chemical_role",
-            lambda mrsty, out, own, badumls: chemical_role.write_umls_ids(mrsty, out, mesh_ownership=own),
-        ),
         ("chemicals", lambda mrsty, out, own, badumls: chemicals.write_umls_ids(mrsty, out, mesh_ownership=own)),
         (
             "disease",
@@ -760,14 +756,89 @@ def test_ownership_raises_when_another_ids_mesh_has_an_outright_id(rrf):
 
 
 @pytest.mark.unit
-def test_chemical_role_selects_only_the_cuis_it_owns(rrf):
-    """Chemical role selects no semantic type: its ids/UMLS is exactly the CUIs MeSH ownership gives it, typed
-    ChemicalRole, and nothing else in MRSTY."""
-    path = ownership(rrf, {"chemical_role": [("MESH:D015119", CHEMICAL_ROLE)], "chemicals": []})
-    out = rrf / "role_UMLS"
-    chemical_role.write_umls_ids(str(rrf / "MRSTY.RRF"), str(out), mesh_ownership=path)
-    assert read_ids(out) == {"UMLS:C0000608": CHEMICAL_ROLE}
-    # And chemicals, whose semantic types select C0000608 (T121 Pharmacologic Substance), drops it.
+def test_an_outright_cui_row_is_dropped_by_every_other_pipeline(rrf):
+    """A CUI in chemical role's ids/UMLS is owned outright, so chemicals drops it even though its semantic types
+    (T121 Pharmacologic Substance) select it, and a clique build elsewhere skips a pair naming it."""
+    path = ownership_with_outright(rrf, {"chemicals": []}, [("UMLS:C0000608", CHEMICAL_ROLE)])
     pharmacologic_substance = {"A1.4.1.1.1": CHEMICAL_ENTITY}
     assert "UMLS:C0000608" in run(rrf, pharmacologic_substance, None, None)
     assert "UMLS:C0000608" not in run(rrf, pharmacologic_substance, path, "chemicals")
+    assert "UMLS:C0000608" in umls.read_cuis_owned_elsewhere(path, "anatomy")
+
+
+# CUIS MESH PUTS ON CHEMICAL ROLE DESCRIPTORS
+
+
+def _mrconso_row(cui, lang, sab, code, suppress="N", tty="MH"):
+    """Build a synthetic 18-column MRCONSO.RRF row; only the columns these functions read are set."""
+    cols = [""] * 18
+    cols[0], cols[1], cols[11], cols[12], cols[13], cols[16] = cui, lang, sab, tty, code, suppress
+    return "|".join(cols) + "\n"
+
+
+@pytest.mark.unit
+def test_get_cuis_mapped_only_to_mesh(tmp_path):
+    """Only CUIs whose usable MSH atoms, entry terms included, are all in the given MeSH set should be returned."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        "".join(
+            [
+                # Every MSH atom is a role descriptor -> returned.
+                _mrconso_row("C9000001", "ENG", "MSH", "D000001"),
+                _mrconso_row("C9000001", "ENG", "RXNORM", "12345"),
+                # One MSH atom is outside the set -> not returned.
+                _mrconso_row("C9000002", "ENG", "MSH", "D000001"),
+                _mrconso_row("C9000002", "ENG", "MSH", "D000002"),
+                # An SCR atom outside the set -> not returned.
+                _mrconso_row("C9000003", "ENG", "MSH", "D000001"),
+                _mrconso_row("C9000003", "ENG", "MSH", "C000003", tty="NM"),
+                # No MSH atoms at all -> not returned.
+                _mrconso_row("C9000004", "ENG", "RXNORM", "67890"),
+                # The out-of-set atom is suppressed or non-English, so it is ignored -> returned.
+                _mrconso_row("C9000005", "ENG", "MSH", "D000001"),
+                _mrconso_row("C9000005", "ENG", "MSH", "D000002", suppress="O"),
+                _mrconso_row("C9000005", "FRE", "MSH", "D000002"),
+                # Entry-term atoms only, on a role descriptor -> returned.
+                _mrconso_row("C9000006", "ENG", "MSH", "D000001", tty="ET"),
+            ]
+        )
+    )
+    assert umls.get_cuis_mapped_only_to_mesh(str(mrconso), {"MESH:D000001"}) == {"C9000001", "C9000005", "C9000006"}
+
+
+@pytest.mark.unit
+def test_chemical_role_takes_substance_typed_non_protein_cuis_on_its_descriptors(tmp_path):
+    """Chemical role's UMLS ids should be the substance-typed, non-protein CUIs whose MSH atoms are all on its
+    MeSH ids; chemicals should leave out every CUI whose MSH atoms are all on them, whatever its semantic type."""
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000001\t{CHEMICAL_ROLE}\n")
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        _mrconso_row("C9000001", "ENG", "MSH", "D000001")  # role, Pharmacologic Substance -> kept
+        + _mrconso_row("C9000002", "ENG", "MSH", "D000001")  # also on a non-role descriptor -> not a role
+        + _mrconso_row("C9000002", "ENG", "MSH", "D000002")
+        + _mrconso_row("C9000003", "ENG", "MSH", "D000001")  # role, but a Physiologic Function -> not a role
+        + _mrconso_row("C9000004", "ENG", "MSH", "D000001")  # role, but also a protein -> not a role
+        + _mrconso_row("C9000005", "ENG", "MSH", "D000001", tty="ET")  # entry term only, Organic Chemical -> kept
+    )
+    # Synthetic MRSTY.RRF rows (CUI|TUI|STN|STY|ATUI|CVF|) using the real semantic type tree numbers.
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(
+        "C9000001|T121|A1.4.1.1.1|Pharmacologic Substance|AT1|256|\n"
+        "C9000002|T121|A1.4.1.1.1|Pharmacologic Substance|AT2|256|\n"
+        "C9000003|T039|B2.2.1.2|Physiologic Function|AT3|256|\n"
+        "C9000004|T121|A1.4.1.1.1|Pharmacologic Substance|AT4|256|\n"
+        "C9000004|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT5|256|\n"
+        "C9000005|T109|A1.4.1.2.1|Organic Chemical|AT6|256|\n"
+    )
+    outfile = tmp_path / "role_UMLS"
+    chemical_role.write_umls_ids(str(mrconso), str(mrsty), str(mesh_ids), str(outfile))
+    assert read_ids(outfile) == {"UMLS:C9000001": CHEMICAL_ROLE, "UMLS:C9000005": CHEMICAL_ROLE}
+
+    chem_out = tmp_path / "chem_UMLS"
+    chemicals.write_umls_ids(str(mrsty), str(chem_out), mrconso=str(mrconso), chemical_role_mesh_ids=str(mesh_ids))
+    # Chemicals' semantic types select only C9000005 (Organic Chemical), and its MeSH atoms are all on the role
+    # descriptor, so it is left out; without the role descriptors it is kept.
+    assert read_ids(chem_out) == {}
+    chemicals.write_umls_ids(str(mrsty), str(chem_out))
+    assert read_ids(chem_out) == {"UMLS:C9000005": CHEMICAL_ENTITY}

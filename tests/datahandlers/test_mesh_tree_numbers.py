@@ -118,7 +118,8 @@ def test_real_partition_is_valid_and_names_the_mesh_owning_pipelines():
     """The real registry should pass validate_partition(), and its pipelines should be exactly config.yaml's
     umls_mesh_owning_pipelines, since rule umls_mesh_ownership reads each one's ids/MESH by that name."""
     validate_partition()
-    assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"])
+    # Chemical role writes an ids/MESH but chooses its CUIs itself (chemical_role.write_umls_ids()).
+    assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"] + ["chemical_role"])
 
 
 @pytest.mark.unit

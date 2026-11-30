@@ -33,15 +33,18 @@ rule chemical_role_mesh_ids:
 
 
 rule chemical_role_umls_ids:
+    # Not chosen by MeSH ownership: rule umls_mesh_ownership reads this file and gives every CUI in it to chemical
+    # role outright, so the other MeSH-owning pipelines drop them.
     input:
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
-        mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        mesh_ids=config["intermediate_directory"] + "/chemical_role/ids/MESH",
     output:
         outfile=config["intermediate_directory"] + "/chemical_role/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_role_umls_ids.tsv"
     run:
-        chemical_role.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        chemical_role.write_umls_ids(input.mrconso, input.mrsty, input.mesh_ids, output.outfile)
 
 
 ### Concords

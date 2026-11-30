@@ -6,19 +6,21 @@ Each vocabulary draws its own line between the two, and this compendium takes th
   disjoint roots, so chemicals' ids/CHEBI never holds a role.
 - MeSH: descriptors in D27 (Chemical Actions and Uses) and in no tree another pipeline owns; chemical role's
   section of src/datahandlers/mesh/tree_numbers.py says why.
-- UMLS: the CUIs rule umls_mesh_ownership gives this pipeline because their MeSH descriptor is one of those
-  ("a CUI follows its MeSH descriptor", docs/sources/UMLS/CuiFollowsMesh.md). No semantic type is selected here:
-  semantic types don't separate chemicals from roles ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an
-  Indicator), and MeSH does.
+- UMLS: the CUIs whose MeSH atoms, entry terms included, all point at those descriptors, if UMLS types them as a
+  substance and not as a protein (write_umls_ids()). Semantic types alone don't separate chemicals from roles
+  ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator); MeSH does.
 
-The ChEBI and MeSH ids are owned outright (umls.ids_owned_outright()): every other pipeline's compendium build skips
-a concord pair naming one, so a role can't reach a chemical clique as a concord-only member, which is how roles
-such as ``CHEBI:35482`` "opioid analgesic" were typed ``ChemicalEntity`` before this compendium existed.
+All three are owned outright (umls.ids_owned_outright()): every other MeSH-owning pipeline drops these CUIs from its
+ids/UMLS, and its compendium build skips a concord pair naming any of these ids. So a role can't reach a chemical
+clique as a concord-only member, which is how roles such as ``CHEBI:35482`` "opioid analgesic" were typed
+``ChemicalEntity`` before this compendium existed.
 
 Wikidata's MeSH<->ChEBI cross-references join a MeSH role to its ChEBI role. Biolink's ChemicalRole lists only
 CHEBI as an id_prefix, so MESH and UMLS are extra prefixes: CHEBI leads a clique that has one, and a clique without
 a ChEBI role is kept, led by its MeSH or UMLS id.
 """
+
+from collections import defaultdict
 
 import src.datahandlers.mesh as mesh
 import src.datahandlers.umls as umls
@@ -33,7 +35,7 @@ from src.util import get_logger
 
 logger = get_logger(__name__)
 
-# This pipeline's name in config.yaml's umls_mesh_owning_pipelines and the MeSH tree registry.
+# This pipeline's name in the MeSH tree registry and the UMLS ownership file.
 PIPELINE = "chemical_role"
 
 # The root of ChEBI's role branch. It has no parents: ChEBI keeps roles apart from CHEBI:24431 "chemical entity".
@@ -66,9 +68,52 @@ def write_mesh_ids(outfile, mesh_registry):
     mesh.write_pipeline_ids(PIPELINE, outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership):
-    """Write the CUIs MeSH ownership gives this pipeline, typed ChemicalRole. No semantic type is selected."""
-    umls.write_umls_ids(mrsty, {}, outfile, mesh_ownership=mesh_ownership, pipeline=PIPELINE)
+# UMLS semantic type tree numbers (MRSTY's STN column). A CUI on a role descriptor is only a ChemicalRole if UMLS
+# calls it a substance (A1.4): the others are effects ("Serotonin Effect", Physiologic Function), findings or
+# products that MeSH files as entry terms under an agent class, and stay wherever their semantic types put them
+# (process, leftover UMLS). Protein's semantic types stay with protein: an "Amino Acid, Peptide, or Protein",
+# Receptor or Enzyme CUI on a role descriptor is a protein class, not a role.
+UMLS_SUBSTANCE_TREE = "A1.4"
+UMLS_PROTEIN_TREES = {
+    "A1.4.1.2.1.7",  # Amino Acid, Peptide, or Protein
+    "A1.4.1.1.3.6",  # Receptor
+    "A1.4.1.1.3.3",  # Enzyme
+}
+
+
+def get_role_mapped_cuis(mrconso, mesh_ids_file):
+    """The bare CUIs whose MeSH atoms all point at this pipeline's MeSH ids (umls.get_cuis_mapped_only_to_mesh()).
+
+    chemicals.write_umls_ids() leaves all of them out; write_umls_ids() here takes the substance-typed ones.
+    """
+    _, mesh_types = read_identifier_file(mesh_ids_file)
+    return umls.get_cuis_mapped_only_to_mesh(mrconso, set(mesh_types))
+
+
+def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
+    """Write the substance-typed, non-protein CUIs whose MeSH atoms all point at this pipeline's MeSH ids.
+
+    These are not chosen by MeSH ownership: rule umls_mesh_ownership reads this file and records every CUI in it as
+    owned outright by chemical role (umls.ids_owned_outright()), so every other MeSH-owning pipeline drops them.
+    """
+    mesh_role_cuis = get_role_mapped_cuis(mrconso, mesh_ids_file)
+    semantic_type_trees = defaultdict(set)
+    with open(mrsty) as inf:
+        for line in inf:
+            x = line.split("|")
+            if x[0] in mesh_role_cuis:
+                semantic_type_trees[x[0]].add(x[2])
+    role_cuis = {
+        cui
+        for cui in mesh_role_cuis
+        if any(t.startswith(UMLS_SUBSTANCE_TREE) for t in semantic_type_trees[cui])
+        and not semantic_type_trees[cui] & UMLS_PROTEIN_TREES
+    }
+    if not role_cuis:
+        raise RuntimeError(f"No UMLS CUI maps only to the chemical role MeSH ids in {mesh_ids_file}")
+    with open(outfile, "w") as idfile:
+        for cui in sorted(role_cuis):
+            idfile.write(f"{UMLS}:{cui}\t{CHEMICAL_ROLE}\n")
 
 
 def build_umls_relationships(mrconso, umls_ids_file, outfile, metadata_yaml):

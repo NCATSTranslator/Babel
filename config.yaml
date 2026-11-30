@@ -165,7 +165,10 @@ umls:
 # to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
 # pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
 # (tests/datahandlers/test_umls.py checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemical_role, chemicals, disease, protein, taxon]
+# Chemical role also writes an ids/MESH and an ids/UMLS but is not listed: its CUIs are the ones whose MeSH atoms
+# all point at its descriptors (chemical_role.write_umls_ids()), and rule umls_mesh_ownership records them, with its
+# ChEBI and MeSH ids, as owned outright by chemical role (umls.ids_owned_outright()).
+umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
 
 #
 # PROTEINS
@@ -554,9 +557,9 @@ cell_line_outputs: [CellLine.txt]
 
 # Chemical roles: what a chemical does rather than what it is (src/createcompendia/chemical_role.py).
 # ChEBI's role branch (CHEBI:50906), MeSH D27 descriptors in no other pipeline's tree (chemical role's
-# section of src/datahandlers/mesh/tree_numbers.py), and the UMLS CUIs that rule umls_mesh_ownership
-# gives this pipeline because their descriptor is one of those. The chemicals compendium skips
-# concord pairs naming any of these ids (umls.read_cuis_owned_elsewhere()).
+# section of src/datahandlers/mesh/tree_numbers.py), and the substance-typed UMLS CUIs whose MeSH
+# atoms all point at those descriptors. Every other pipeline's compendium skips concord pairs naming
+# any of these ids (umls.read_cuis_owned_elsewhere()).
 chemical_role_labels:   [CHEBI, MESH, UMLS]
 chemical_role_synonyms: [CHEBI, UMLS]
 chemical_role_ids:      [CHEBI, MESH, UMLS]

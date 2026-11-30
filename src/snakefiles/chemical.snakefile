@@ -9,12 +9,21 @@ rule chemical_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        # CUIs whose MeSH atoms are all on chemical role descriptors are left out (chemicals.write_umls_ids()).
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        chemical_role_mesh_ids=config["intermediate_directory"] + "/chemical_role/ids/MESH",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_umls_ids.tsv"
     run:
-        chemicals.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        chemicals.write_umls_ids(
+            input.mrsty,
+            output.outfile,
+            mesh_ownership=input.mesh_ownership,
+            mrconso=input.mrconso,
+            chemical_role_mesh_ids=input.chemical_role_mesh_ids,
+        )
 
 
 rule chemical_rxnorm_ids:

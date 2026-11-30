@@ -77,6 +77,31 @@ def read_cui_to_mesh_descriptors(mrconso, prefix=UMLS):
     return dict(cui_to_mesh)
 
 
+def get_cuis_mapped_only_to_mesh(mrconso, mesh_curies):
+    """Return the CUIs whose MeSH atoms all point at identifiers in ``mesh_curies``.
+
+    This is how MeSH decides which CUIs are chemical roles (chemical_role.write_umls_ids(),
+    chemicals.write_umls_ids()): a CUI with at least one MSH atom, every one of which is in ``mesh_curies``,
+    belongs wherever MeSH puts those identifiers. Every English, unsuppressed MSH atom counts, entry terms
+    included, unlike read_cui_to_mesh_descriptors(): UMLS often makes an entry term a CUI of its own
+    ("Acetylcholinesterase Inhibitors" under D002800 "Cholinesterase Inhibitors"), and its semantic types alone
+    can't tell that it is a role rather than a substance. A CUI with no MSH atoms is never returned.
+
+    :param mrconso: Path to MRCONSO.RRF.
+    :param mesh_curies: A set of MeSH CURIEs (e.g. ``{"MESH:D000928"}``).
+    :return: A set of bare CUIs (e.g. ``{"C0003289"}``).
+    """
+    cui_to_mesh = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.split("|")
+            if x[11] == "MSH":
+                cui_to_mesh[x[0]].add(f"{MESH}:{x[13]}")
+    return {cui for cui, mesh_ids in cui_to_mesh.items() if mesh_ids <= mesh_curies}
+
+
 def read_mesh_ids_types(mesh_ids_files):
     """Read one or more ``ids/MESH`` files (``CURIE<tab>biolink:Type``) into a dict of CURIE -> type.
 
@@ -217,7 +242,8 @@ def ids_owned_outright(owned_ids_files_by_pipeline, mesh_ids_files_by_pipeline):
     """Return ownership rows for every identifier in some pipelines' ids files, each owned by that pipeline.
 
     For a pipeline whose identifiers no other pipeline may have at all, not even as concord partners: chemical
-    role's ChEBI roles and MeSH D27 descriptors. Other vocabularies' cross-references name them -- Wikidata pairs
+    role's ChEBI roles, MeSH D27 descriptors and the UMLS CUIs on them (chemical_role.write_umls_ids()). A CUI row
+    also makes every other MeSH-owning pipeline drop that CUI from its ids/UMLS (apply_mesh_ownership()). Other vocabularies' cross-references name them -- Wikidata pairs
     ``MESH:D000928`` "Antidepressive Agents" with ``CHEBI:35469`` "antidepressant", PubChem gives ``CHEBI:33229``
     "vitamin (role)" an InChIKey -- and glom() would then put a role into a chemical clique as a concord-only
     member. As rows of the ownership file they reach read_cuis_owned_elsewhere(), so every other pipeline's

@@ -63,9 +63,18 @@ def test_cui_follows_its_mesh_descriptor(umls_pipeline_outputs):
 
 
 @pytest.mark.pipeline
-def test_role_cui_follows_its_d27_descriptor(umls_pipeline_outputs):
-    """UMLS:C0003289 "Antidepressive Agents" is typed Pharmacologic Substance, which chemicals selects, but its
-    descriptor MESH:D000928 is chemical role's alone (D27 only), so chemical role, not chemicals, should claim it."""
+def test_role_cuis_go_to_chemical_role_and_effects_stay_put(umls_pipeline_outputs):
+    """A substance-typed CUI whose MeSH atoms are all on chemical role descriptors is a chemical role, and leaves
+    chemicals; one typed as an effect stays where its semantic types put it:
+
+    - UMLS:C0003289 "Antidepressive Agents" (Pharmacologic Substance), main heading of D27-only MESH:D000928.
+    - UMLS:C0001046 "Acetylcholinesterase Inhibitors" (Pharmacologic Substance), only entry terms of D27-only
+      MESH:D002800 "Cholinesterase Inhibitors".
+    - UMLS:C1516011 "Antiemetic Effect" (Physiologic Function) stays in process.
+    """
     role_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemical_role"])
     chem_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemicals"])
-    assert "UMLS:C0003289" in role_ids and "UMLS:C0003289" not in chem_ids
+    process_ids = get_curies_from_ids_file(umls_pipeline_outputs["processactivitypathway"])
+    for cui in ("UMLS:C0003289", "UMLS:C0001046"):
+        assert cui in role_ids and cui not in chem_ids
+    assert "UMLS:C1516011" in process_ids and "UMLS:C1516011" not in role_ids

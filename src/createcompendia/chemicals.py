@@ -228,8 +228,14 @@ def get_type_from_smiles(smiles):
         return SMALL_MOLECULE
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, mesh_ownership=None, mrconso=None, chemical_role_mesh_ids=None):
     """Select the UMLS CUIs the chemical pipeline claims by semantic type.
+
+    Given ``mrconso`` and ``chemical_role_mesh_ids`` (chemical role's ids/MESH), a CUI whose MeSH atoms all point
+    at a chemical role descriptor is left out, whatever its semantic types: semantic types don't separate chemicals
+    from roles ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator), and MeSH does. Chemical role
+    takes the substance-typed ones (chemical_role.write_umls_ids()); the rest go wherever another pipeline's
+    semantic types put them, or to leftover UMLS. Pass both or neither.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
     (umls.apply_mesh_ownership): a CUI another pipeline owns is dropped here and a CUI this pipeline owns is added.
@@ -258,10 +264,17 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
     }
     umlsmap = {a: CHEMICAL_ENTITY for a in groups}
     umlsmap["A1.3.3"] = DRUG
+    if (mrconso is None) != (chemical_role_mesh_ids is None):
+        raise ValueError("mrconso and chemical_role_mesh_ids must be given together")
+    role_mapped_cuis = set()
+    if mrconso is not None:
+        _, role_mesh_types = read_identifier_file(chemical_role_mesh_ids)
+        role_mapped_cuis = umls.get_cuis_mapped_only_to_mesh(mrconso, set(role_mesh_types))
     umls.write_umls_ids(
         mrsty,
         umlsmap,
         outfile,
+        blocklist_umls_ids=role_mapped_cuis,
         blocklist_umls_semantic_type_tree=exclude_umls_sty_trees,
         mesh_ownership=mesh_ownership,
         pipeline="chemicals",

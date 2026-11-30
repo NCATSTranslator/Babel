@@ -25,8 +25,9 @@ Two ownership rules are deliberately *not* modelled here, because they don't key
 - A UMLS CUI follows its MeSH descriptor (``rule umls_mesh_ownership``), which reads the
   ``ids/MESH`` files this module shapes. See docs/sources/UMLS/CuiFollowsMesh.md.
 
-The pipeline names are ``config.yaml: umls_mesh_owning_pipelines``, the same names
-``mesh.write_ids()`` takes as ``pipeline=``. Docs: docs/sources/MeSH/Ingestion.md.
+The pipeline names are ``config.yaml: umls_mesh_owning_pipelines`` plus chemical role, whose UMLS CUIs are chosen
+by chemical_role.write_umls_ids() instead of by ownership; they are the names ``mesh.write_ids()`` takes as
+``pipeline=``. Docs: docs/sources/MeSH/Ingestion.md.
 """
 
 from dataclasses import dataclass
@@ -49,9 +50,10 @@ from src.categories import (
 # it beats every real type a term also has.
 EXCLUDE = "EXCLUDE"
 
-# The six pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
-# entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name) and the
-# pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys against config.yaml. Chemical
+# The six pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name but chemical role's must equal the
+# pipeline's entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name),
+# and every name must equal the pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys
+# against config.yaml. Chemical
 # role, disease and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the
 # same name.
 ANATOMY = "anatomy"
