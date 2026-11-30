@@ -1,6 +1,6 @@
-import ast
 import gzip
-import logging
+import hashlib
+import json
 from collections import Counter, defaultdict
 
 import jsonlines
@@ -12,14 +12,14 @@ from src.babel_utils import (
     get_prefixes,
     get_user_agent,
     glom,
+    read_badxrefs,
     read_identifier_file,
     remove_overused_xrefs,
-    write_compendium,
+    unique_prefixes_from_config,
 )
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
-    COMPLEX_MOLECULAR_MIXTURE,
     DRUG,
     MOLECULAR_MIXTURE,
     POLYPEPTIDE,
@@ -29,6 +29,7 @@ from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUC
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
 from src.metadata.provenance import write_combined_metadata, write_concord_metadata
+from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concord_pairs
 from src.prefixes import (
     CHEBI,
@@ -53,10 +54,56 @@ from src.util import (
     get_config,
     get_logger,
     get_memory_usage_summary,
+    get_repo_root,
     open_maybe_gzipped,
 )
 
 logger = get_logger(__name__)
+
+# Individually wrong chemical concord pairs, dropped (in either direction) before glom() in build_untyped_compendia().
+# Each attaches a record with no structure of its own -- a biologic, polymer, mixture or conjugate -- to the clique of
+# a structure it is not; glom()'s INCHIKEY guard cannot stop that because the record has no key. Found with
+# babel-inchikey-audit and reviewed by hand (docs/tools/InchikeyAudit.md); each entry states its reason. The
+# untyped_chemical_compendia rule declares the file as an input through this constant, so an edit re-runs the rule.
+CHEMICAL_BAD_XREFS = str(get_repo_root() / "input_data/chemical_badxrefs.txt")
+
+# First line of the copy of the bad xref pairs that build_untyped_compendia() writes to
+# intermediate/chemicals/partials/applied_badxrefs.txt. babel-inchikey-audit needs exactly the pairs a build applied:
+# given input_data/chemical_badxrefs.txt as it stands today, which may list pairs added after the build, it would
+# label edges that build applied as filtered and drop their components from the audit without an error. So
+# read_applied_badxrefs() refuses any file that does not start with this line.
+APPLIED_BADXREFS_HEADER = "# Bad xref pairs applied by chemicals.build_untyped_compendia()"
+
+
+def write_applied_badxrefs(path, pairs, source):
+    """Write the bad xref ``pairs`` a build applied to ``path``, headed by ``APPLIED_BADXREFS_HEADER`` and the
+    ``source`` file's path and SHA-256, in the format :func:`src.babel_utils.read_badxrefs` reads."""
+    ensure_parent_dir(path)
+    with open(source, "rb") as f:
+        sha256 = hashlib.sha256(f.read()).hexdigest()
+    with open(path, "w") as outf:
+        outf.write(f"{APPLIED_BADXREFS_HEADER}\n")
+        outf.write(f"# Copied from {source} (sha256 {sha256}). Pass this file to babel-inchikey-audit --badxrefs.\n")
+        for subj, obj in sorted(pairs):
+            outf.write(f"{subj} {obj}\n")
+
+
+def read_applied_badxrefs(path):
+    """Read a :func:`write_applied_badxrefs` file into ``(subject, object)`` pairs.
+
+    :raises ValueError: if ``path`` does not start with ``APPLIED_BADXREFS_HEADER`` -- above all when it is the repo's
+        ``input_data/chemical_badxrefs.txt`` rather than the copy a build wrote.
+    """
+    with open(path) as f:
+        first = f.readline().rstrip("\n")
+    if first != APPLIED_BADXREFS_HEADER:
+        raise ValueError(
+            f"{path} is not a list of applied bad xref pairs written by build_untyped_compendia() (its first line "
+            f"is {first!r}, not {APPLIED_BADXREFS_HEADER!r}). Pass the build's "
+            f"intermediate/chemicals/partials/applied_badxrefs.txt, not input_data/chemical_badxrefs.txt."
+        )
+    return read_badxrefs(path)
+
 
 # The ChEBI SDF data-item tags make_chebi_relations() asks read_sdf() for, normalized the way
 # normalize_sdf_tag() normalizes them: lowercased, spaces stripped, underscores kept.
@@ -125,6 +172,53 @@ CHEBI_DBX_ACCESSION_TYPE = "MANUAL_X_REF"
 # Whether SUBMITTED is in fact reviewed by some other route is issue #957; if it turns out to be
 # trustworthy, adding it here is the whole change.
 CHEBI_DBX_ACCEPTED_STATUSES = frozenset({"CHECKED", "OK"})
+
+
+def write_untyped_compendium(path, cliques):
+    """Write `cliques` to `path` as JSONL: one sorted array of CURIEs per line.
+
+    This is the handoff between the `untyped_chemical_compendia` and `chemical_compendia` rules --
+    the largest clique state in Babel, ~20 GB at production scale. It previously held
+    ``repr(set(...))`` read back with ``ast.literal_eval``: Python source used as a wire format
+    between two rules, which is both the slowest deserializer in the standard library and
+    unreadable by anything that is not Python. Measured over a 53 MB replicated anatomy clique state,
+    the ``repr(set)`` round trip took 11.80 s (1.30 s to write, 10.50 s to read) against JSONL's
+    5.00 s (2.07 s + 2.93 s): 2.4x. Scaled to babel-1.18's 256 million chemical identifiers, that is
+    ~985 s against ~418 s, about 9.5 minutes saved per build. The harness that measured this,
+    ``docs/rust-decision/boundary_cost.py``, comes from NCATSTranslator/Babel#988 and is carried
+    into NCATSTranslator/Babel#1091; neither has merged yet.
+
+    Members are sorted within each line, so a given clique always serialises to the same text and
+    two builds' files can be compared with `sort | diff` rather than being re-parsed. Line *order*
+    is still whatever the set iterates in and is not stable between runs; sorting ~100M lines to
+    fix that would cost more than the diffability is worth.
+    """
+    with open(path, "w") as outf:
+        for clique in cliques:
+            outf.write(json.dumps(sorted(clique)) + "\n")
+
+
+def read_untyped_compendium(path):
+    """Read the file written by :func:`write_untyped_compendium` into a set of frozensets.
+
+    :raises RuntimeError: if the file is in the pre-JSONL ``repr(set)`` format. Snakemake will not
+        rebuild a partial that is newer than its inputs, so a tree carried over from an older
+        checkout arrives here in the old format; saying so beats failing inside the JSON parser.
+    """
+    cliques = set()
+    with open(path) as inf:
+        for line_number, line in enumerate(inf, start=1):
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if stripped.startswith("{"):
+                raise RuntimeError(
+                    f"{path} line {line_number} is in the pre-JSONL `repr(set)` format written by "
+                    f"an older Babel. Delete it and Snakemake will rerun untyped_chemical_compendia, "
+                    f"which rewrites it along with that rule's other outputs: rm {path}"
+                )
+            cliques.add(frozenset(json.loads(stripped)))
+    return cliques
 
 
 def get_type_from_smiles(smiles):
@@ -258,89 +352,18 @@ def write_pubchem_ids(labelfile, smilesfile, outfile):
                 outf.write(f"{x}\t{CHEMICAL_ENTITY}\n")
 
 
-def write_mesh_ids(outfile):
-    # MeSH D tree — chemical-related subtrees.
-    # Included as CHEMICAL_ENTITY (via the D01–D26 base range):
-    #   D01  Inorganic Chemicals
-    #   D02  Organic Chemicals
-    #   D03  Heterocyclic Compounds
-    #   D04  Polycyclic Compounds
-    #   D06  Hormones, Hormone Substitutes, and Hormone Antagonists
-    #   D07  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D08.211  Coenzymes (e.g. NAD, Coenzyme A, FAD) — non-protein small molecules
-    #   D09  Carbohydrates
-    #   D10  Lipids
-    #   D11  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D12  Amino Acids, Peptides, and Proteins (partially — see POLYPEPTIDE below)
-    #   D14–D19  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D21–D22  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D23  Biological Factors
-    #   D24  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D25  Biomedical and Dental Materials
-    #   D26  Pharmaceutical Preparations
-    #
-    # Included as POLYPEPTIDE:
-    #   D12.125  Amino Acids
-    #   D12.644  Peptides
-    #
-    # Included as CHEMICAL_ENTITY (via D01–D26 base range, no override needed):
-    #   D13  Nucleic Acids, Nucleotides, and Nucleosides — nucleotides such as NAD also
-    #        appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the correct type for both.
-    #
-    # Included as COMPLEX_MOLECULAR_MIXTURE:
-    #   D20  Complex Mixtures
-    #
-    # EXCLUDED — protein subtrees (handled by protein.write_mesh_ids instead):
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   D08.244  Cytochromes
-    #   D08.622  Enzyme Precursors
-    #   D08.811  Enzymes
-    #   D12.776  Proteins
-    #
-    # INCLUDED as CHEMICAL_ENTITY for now — TODO: assign a more specific Biolink type
-    # when the Biolink Model gains a suitable type for non-protein macromolecules:
-    #   D05.374  Micelles
-    #   D05.750  Polymers
-    #   D05.937  Smart Materials
-    #
-    # D27 (Chemical Actions and Uses) is implicitly excluded by the range D01–D26.
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated module)
-    # so both compendia are derived from the same source of truth. This would also make it
-    # easier to handle edge cases like SCR_Chemical terms mapped to non-protein descriptors
-    # that are nonetheless proteins (e.g. scorpion venom toxins under D23 Biological Factors).
-    meshmap = {f"D{str(i).zfill(2)}": CHEMICAL_ENTITY for i in range(1, 27)}
-    # D05 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D05.500"] = "EXCLUDE"
-    meshmap["D05.875"] = "EXCLUDE"
-    # D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials inherit CHEMICAL_ENTITY
-    # TODO: assign a more specific Biolink type for these non-protein macromolecules
-    # D08 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D08.811"] = "EXCLUDE"
-    meshmap["D08.622"] = "EXCLUDE"
-    meshmap["D08.244"] = "EXCLUDE"
-    # D08.211 Coenzymes inherits CHEMICAL_ENTITY from the D01–D26 base range above
-    meshmap["D12.776"] = "EXCLUDE"
-    meshmap["D12.125"] = POLYPEPTIDE
-    meshmap["D12.644"] = POLYPEPTIDE
-    # D13 (Nucleic Acids, Nucleotides, and Nucleosides) inherits CHEMICAL_ENTITY from the
-    # D01–D26 base range. No override needed — nucleotides like NAD (D009243) appear in
-    # both D08.211 (Coenzymes) and D13; both correctly map to CHEMICAL_ENTITY.
-    meshmap["D20"] = COMPLEX_MOLECULAR_MIXTURE
-    # Also add anything from SCR_Chemical, if it doesn't have a tree map.
-    # SCR terms don't have tree numbers, so we need to separately exclude SCRs
-    # mapped to descriptors under excluded trees (proteins, macromolecules, enzymes).
-    excluded_trees = [treenum for treenum, category in meshmap.items() if category == "EXCLUDE"]
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=["EXCLUDE", POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY],
-        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
-        scr_exclude_trees=excluded_trees,
-    )
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the chemical ids/MESH from MeSH trees D01-D26 and the SCR_Chemical records, leaving out every record
+    with an NCBI Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
+
+    Which D-trees chemicals takes, and which subtrees it leaves to protein, is declared in the chemicals and
+    protein sections of src/datahandlers/mesh/tree_numbers.py. Chemicals' exclusions are derived from what
+    protein owns, so the two can't drift (#735).
+
+    The registry-number records are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID,
+    e.g. MESH:C000626778 "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
+    """
+    mesh.write_pipeline_ids("chemicals", outfile, mesh_registry)
 
 
 # def write_obo_ids(irisandtypes,outfile,exclude=[]):
@@ -426,66 +449,79 @@ def write_chemical_ids_from_labels_and_smiles(labelfile, smifile, outfile):
             outf.write(f"{hmdbid}\t{ctype}\n")
 
 
+# The exact column list of GtoPdb's ligands.tsv, as parse_smifile() expects it. Any change upstream should stop
+# the build rather than silently shift which column is read as the ID or the SMILES, so the header is compared
+# against this list in full. Update it (and check the column names write_gtopdb_ids() passes) when GtoPdb changes
+# the file.
+GTOPDB_LIGANDS_COLUMNS = [
+    '"Ligand ID"',
+    '"Name"',
+    '"Species"',
+    '"Type"',
+    '"Approved"',
+    '"Withdrawn"',
+    '"Labelled"',
+    '"Radioactive"',
+    '"PubChem SID"',
+    '"PubChem CID"',
+    '"UniProt ID"',
+    '"Ensembl ID"',
+    '"ChEMBL ID"',
+    '"Ligand Subunit IDs"',
+    '"Ligand Subunit Name"',
+    '"Ligand Subunit UniProt IDs"',
+    '"Ligand Subunit Ensembl IDs"',
+    '"IUPAC name"',
+    '"INN"',
+    '"Synonyms"',
+    '"SMILES"',
+    '"InChIKey"',
+    '"InChI"',
+    '"GtoImmuPdb"',
+    '"GtoMPdb"',
+    '"Antibacterial"',
+]
+
+
 def parse_smifile(infile, outfile, smicol, idcol, pref, stripquotes=False):
-    idcol_index = None
-    smicol_index = None
+    """Write a `CURIE<TAB>Biolink type` row for every ligand in GtoPdb's ligands.tsv, typed from its SMILES.
+
+    `idcol` and `smicol` name the ID and SMILES columns exactly as the header spells them (quotes included); both
+    must be in GTOPDB_LIGANDS_COLUMNS. The version line is skipped, the header must match GTOPDB_LIGANDS_COLUMNS
+    exactly, and blank lines are skipped. With `stripquotes`, each field's surrounding double quotes are removed.
+    Raises ValueError for an unknown column name, a modified header, or a data row before the header.
+    """
+    for param, column in (("idcol", idcol), ("smicol", smicol)):
+        if column not in GTOPDB_LIGANDS_COLUMNS:
+            raise ValueError(f"parse_smifile() {param}={column!r} is not a column of GTOPDB_LIGANDS_COLUMNS")
+    # Both names are in the expected header, which a header row must match exactly, so these always succeed.
+    idcol_index = GTOPDB_LIGANDS_COLUMNS.index(idcol)
+    smicol_index = GTOPDB_LIGANDS_COLUMNS.index(smicol)
+    seen_header = False
     with open(infile) as inf, open(outfile, "w") as outf:
         for line in inf:
+            if not line.strip():
+                # A blank line (such as a trailing one) has no columns to read.
+                continue
             if line.startswith('"# GtoPdb Version'):
                 # Version line! Skip.
                 continue
             if line.startswith('"Ligand ID"'):
                 # Header line! Check, then skip.
                 header = line.strip().split("\t")
-                # print("header: ", header)
-                assert header == [
-                    '"Ligand ID"',
-                    '"Name"',
-                    '"Species"',
-                    '"Type"',
-                    '"Approved"',
-                    '"Withdrawn"',
-                    '"Labelled"',
-                    '"Radioactive"',
-                    '"PubChem SID"',
-                    '"PubChem CID"',
-                    '"UniProt ID"',
-                    '"Ensembl ID"',
-                    '"ChEMBL ID"',
-                    '"Ligand Subunit IDs"',
-                    '"Ligand Subunit Name"',
-                    '"Ligand Subunit UniProt IDs"',
-                    '"Ligand Subunit Ensembl IDs"',
-                    '"IUPAC name"',
-                    '"INN"',
-                    '"Synonyms"',
-                    '"SMILES"',
-                    '"InChIKey"',
-                    '"InChI"',
-                    '"GtoImmuPdb"',
-                    '"GtoMPdb"',
-                    '"Antibacterial"',
-                ], f"SMIFile {infile} has a modified header, please update."
-                try:
-                    idcol_index = header.index(idcol)
-                except ValueError:
-                    logging.error(f"Could not find ID column '{idcol}' in header {header} for {infile}")
-                    exit(1)
-                try:
-                    smicol_index = header.index(smicol)
-                except ValueError:
-                    logging.error(f"Could not find SMILES column '{smicol}' in header {header} for {infile}")
-                    exit(1)
+                if header != GTOPDB_LIGANDS_COLUMNS:
+                    # An explicit raise rather than an assert, which `python -O` would skip.
+                    raise ValueError(f"SMIFile {infile} has a modified header, please update: {header}")
+                seen_header = True
                 continue
-            x = line.split("\t")
+            if not seen_header:
+                # Also what a header that doesn't start with exactly '"Ligand ID"' (a BOM, leading whitespace, a
+                # renamed first column) looks like, since it is then read as data.
+                raise ValueError(f"SMIFile {infile} has a data row before its '\"Ligand ID\"' header: {line!r}")
+            # Drop the line ending first, or the last field keeps it and stripquotes leaves a stray quote on it.
+            x = line.rstrip("\r\n").split("\t")
             if stripquotes:
                 x = [xi[1:-1] for xi in x]
-            if idcol_index is None:
-                logging.error(f"Could not find ID column '{idcol}' in {infile}")
-                exit(1)
-            if smicol_index is None:
-                logging.error(f"Could not find SMILES column '{smicol}' in {infile}")
-                exit(1)
             smi = x[smicol_index]
             dcid = f"{pref}:{x[idcol_index]}"
             ctype = get_type_from_smiles(smi)
@@ -526,6 +562,14 @@ def write_unichem_concords(structfile, reffile, outdir):
                 x = line.rstrip().split("\t")
                 src_id = x[1]
                 compound_id = x[2]
+                if src_id not in unichem_data_sources:
+                    # rule filter_unichem re-runs when data_sources changes (its params), so this
+                    # means the filtered file came from somewhere else or an older checkout.
+                    raise RuntimeError(
+                        f"{reffile} has a row for UniChem source {src_id!r}, which is not in "
+                        f"unichem_data_sources (src/datahandlers/unichem.py): it was filtered for a different "
+                        f"list of sources. Delete it and re-run rule filter_unichem."
+                    )
                 expected_prefix = unichem_data_sources[src_id]
                 outf = concfiles[src_id]
                 assert x[3] == "1", (  # Only '1' (current) assignments should be in this file
@@ -590,9 +634,29 @@ def read_inchikeys(struct_file):
     return inchikeys
 
 
-def combine_unichem(concordances, output):
-    PREFIXES_TO_REMOVE_OVERUSED_XREFS = [UNII, KEGGCOMPOUND, DRUGCENTRAL]
+# UniChem sources whose record->InChIKey concords combine_unichem() passes through remove_overused_xrefs(): a key
+# claimed by two or more records of one of these sources loses all of those links. Module-level so that
+# src/model/glom_edges.py can reproduce the build's filtering exactly rather than keeping its own copy.
+UNICHEM_OVERUSED_XREF_PREFIXES = (UNII, KEGGCOMPOUND, DRUGCENTRAL)
 
+
+def combine_unichem(concordances, output):
+    """Glom the structure concords (identifier -> INCHIKEY) into the partial every chemical clique grows from.
+
+    :param concordances: the UNICHEM_* concords, plus the concords in config.yaml's
+        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (GtoPdb,
+        #1206). Each file must have a single prefix in its first column.
+    :param output: the JSONL partial, one list of CURIEs per line.
+
+    INCHIKEY is a unique prefix, so one clique holds one structure, and two identifiers given the same
+    key share a clique. remove_overused_xrefs() is applied only to UNICHEM_OVERUSED_XREF_PREFIXES; for
+    every other source a key shared by several identifiers merges them. GtoPdb relies on that: it gives
+    a radiolabelled ligand its unlabelled compound's key (GTOPDB:1247 and GTOPDB:1204, histamine), and
+    filtering shared keys would strip the structure from both.
+    """
+    # The same key as build_untyped_compendia(), and both rules declare it as a param so an edit reruns
+    # both: the UniChem grouping and the build can't disagree.
+    unique_prefixes = unique_prefixes_from_config("chemical_unique_prefixes")
     dicts = {}
     for infile in concordances:
         print(infile)
@@ -628,9 +692,9 @@ def combine_unichem(concordances, output):
 
         # Only remove overused xrefs for specific prefixes
         # Reassigned rather than copied, so the unfiltered list can be freed before glom() runs.
-        if prefix_to_check in PREFIXES_TO_REMOVE_OVERUSED_XREFS:
+        if prefix_to_check in UNICHEM_OVERUSED_XREF_PREFIXES:
             pairs = remove_overused_xrefs(pairs)
-        glom(dicts, pairs, unique_prefixes=[INCHIKEY])
+        glom(dicts, pairs, unique_prefixes=unique_prefixes)
     chem_sets = set([frozenset(x) for x in dicts.values()])
     with jsonlines.open(output, mode="w") as writer:
         for chemset in chem_sets:
@@ -999,13 +1063,28 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
     )
 
 
-def get_mesh_relationships(mesh_id_file, cas_out, unii_out, cas_metadata, unii_metadata):
+def get_mesh_relationships(
+    mesh_id_file,
+    cas_out,
+    unii_out,
+    cas_metadata,
+    unii_metadata,
+    *,
+    mesh_registry,
+    mesh_rdf_source,
+    mesh_xml_sources,
+):
+    """Write MeSH-CAS and MeSH-UNII xrefs from the registry numbers of the chemical MeSH IDs in mesh_id_file.
+
+    mesh_registry is rule get_mesh_registry's TSV; the other mesh_* arguments are the download records that
+    mesh_registry_sources() reads for the metadata.
+    """
     meshes = set()
     with open(mesh_id_file) as inf:
         for line in inf:
             x = line.split("\t")
             meshes.add(x[0])
-    regis = mesh.pull_mesh_registry()
+    regis = mesh.read_mesh_registry(mesh_registry)
     with open(cas_out, "w") as casout, open(unii_out, "w") as uniiout:
         for meshid, reg in regis:
             if meshid not in meshes:
@@ -1021,15 +1100,11 @@ def get_mesh_relationships(mesh_id_file, cas_out, unii_out, cas_metadata, unii_m
                 # is a unii?
                 uniiout.write(f"{meshid}\txref\tUNII:{reg}\n")
 
+    sources = mesh.mesh_registry_sources(mesh_rdf_source, mesh_xml_sources)
     write_concord_metadata(
         cas_metadata,
         name="get_mesh_relationships()",
-        sources=[
-            {
-                "type": "MeSH Registry",
-                "name": "MeSH Registry",
-            }
-        ],
+        sources=sources,
         description=f"get_mesh_relationships() iterates through the MeSH registry, filters it to the MeSH IDs "
         f"in {mesh_id_file}, then writes out CAS mappings to {cas_out}",
         concord_filename=cas_out,
@@ -1038,12 +1113,7 @@ def get_mesh_relationships(mesh_id_file, cas_out, unii_out, cas_metadata, unii_m
     write_concord_metadata(
         unii_metadata,
         name="get_mesh_relationships()",
-        sources=[
-            {
-                "type": "MeSH Registry",
-                "name": "MeSH Registry",
-            }
-        ],
+        sources=sources,
         description=f"get_mesh_relationships() iterates through the MeSH registry, filters it to the MeSH IDs "
         f"in {mesh_id_file}, then writes out non-CAS mappings (i.e. UNII mappings) to {unii_out}",
         concord_filename=unii_out,
@@ -1092,53 +1162,72 @@ def build_untyped_compendia(
     metadata_yaml,
     input_metadata_yamls,
     mesh_ownership=None,
+    badxrefs=None,
+    applied_badxrefs=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another pipeline owns are
         skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
-        The UniChem partial carries no UMLS CUIs, so it needs no such filter."""
+        The UniChem partial carries no UMLS CUIs, so it needs no such filter.
+    :badxrefs: a read_badxrefs() file of concord pairs to skip, matched in either direction; defaults to
+        ``CHEMICAL_BAD_XREFS``. Like owned-elsewhere pairs, they are skipped before remove_overused_xrefs() counts
+        overuse, so src/model/glom_edges.py models them the same way.
+    :applied_badxrefs: where to write the pairs read from ``badxrefs`` (:func:`write_applied_badxrefs`), so that
+        babel-inchikey-audit can model this build with the pairs it applied rather than the repo's current file.
+        None writes nothing.
+
+    The metadata YAML counts the bad xref pairs loaded and lists those that matched no concord row. Such a pair is
+    usually harmless -- the source dropped the bad xref -- but if a source renamed an identifier, the xref is back
+    under the new one; the next babel-inchikey-audit run shows it as a component again."""
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "chemicals")
+    unique_prefixes = unique_prefixes_from_config("chemical_unique_prefixes")
+    if badxrefs is None:
+        badxrefs = CHEMICAL_BAD_XREFS
+    listed_pairs = read_badxrefs(badxrefs)
+    bad_pairs = {frozenset(pair) for pair in listed_pairs}
+    logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs)
+    if applied_badxrefs is not None:
+        write_applied_badxrefs(applied_badxrefs, listed_pairs, badxrefs)
+    bad_pairs_seen = set()
+
+    def skip_bad_pairs(pairs):
+        """Yield the pairs not in ``bad_pairs`` (either direction), recording each listed pair that is seen."""
+        for pair in pairs:
+            unordered = frozenset(pair)
+            if unordered in bad_pairs:
+                bad_pairs_seen.add(unordered)
+            else:
+                yield pair
+
     dicts = read_partial_unichem(unichem_partial)
     types = {}
     for ifile in identifiers:
         print(ifile)
         new_identifiers, new_types = read_identifier_file(ifile)
-        glom(dicts, new_identifiers, unique_prefixes=[INCHIKEY])
+        glom(dicts, new_identifiers, unique_prefixes=unique_prefixes)
         types.update(new_types)
     for infile in concordances:
         print(infile)
         print("loading", infile)
-        # 2-tuples, handed to glom() as they are: see read_concord_pairs() for why not sets or lists.
-        pairs = list(umls.skip_pairs_owned_elsewhere(read_concord_pairs(infile), owned_elsewhere))
-        p = False
-        # pairs can be empty: an empty concord, or one whose every row names a CUI owned elsewhere.
-        if pairs and DRUGCENTRAL in [n.split(":")[0] for n in pairs[0]]:
-            p = True
-            i = "DrugCentral:4970"
-        if p:
-            print("before filtering:")
-            for pair in pairs:
-                if i in pair:
-                    print(pair)
+        # 2-tuples, handed to glom() as they are: see read_concord_pairs() for why not sets or lists. Bad pairs are
+        # matched before the owned-elsewhere skip, so a listed pair is recorded as seen even when it also names a
+        # CUI another pipeline owns; otherwise it would be reported as matching no concord row while it still does.
+        pairs = list(umls.skip_pairs_owned_elsewhere(skip_bad_pairs(read_concord_pairs(infile)), owned_elsewhere))
         newpairs = remove_overused_xrefs(pairs)
-        del pairs  # Free the unfiltered list before glom() runs; the debug prints below use newpairs.
-        if p:
-            print("after filtering:")
-            for pair in newpairs:
-                if i in pair:
-                    print(pair)
-        glom(dicts, newpairs, unique_prefixes=[INCHIKEY])
-        if p:
-            print("after glomming:")
-            print(dicts[i])
+        del pairs  # Free the unfiltered list before glom() runs.
+        glom(dicts, newpairs, unique_prefixes=unique_prefixes)
+    # Not raised: a pair goes unmatched every time a source fixes the error upstream, and failing the build for that
+    # would make every upstream fix a build break. It is recorded in the metadata YAML (below), which is nested in
+    # every chemical compendium's metadata and so reaches the release's metadata/ for review.
+    unseen = sorted(map(sorted, bad_pairs - bad_pairs_seen))
+    if unseen:
+        logger.warning("%d bad xref pair(s) in %s matched no concord row: %s", len(unseen), badxrefs, unseen)
     with open(type_file, "w") as outf:
         for x, y in types.items():
             outf.write(f"{x}\t{y}\n")
     untyped_sets = set([frozenset(x) for x in dicts.values()])
-    with open(untyped_concord, "w") as outf:
-        for s in untyped_sets:
-            outf.write(f"{set(s)}\n")
+    write_untyped_compendium(untyped_concord, untyped_sets)
 
     # Build the metadata file by combining the input metadata_yamls.
     write_combined_metadata(
@@ -1147,7 +1236,10 @@ def build_untyped_compendia(
         name="chemicals.build_untyped_compendia()",
         description=f'Generate an untyped compendium from concordances {concordances}, identifiers {identifiers}, " +'
         f"unichem_partial {unichem_partial}, untyped_concord {untyped_concord}, and type file {type_file}.",
-        # sources=None, url='', counts=None,
+        counts={
+            "bad_xref_pairs": len(bad_pairs),
+            "bad_xref_pairs_unmatched": [" ".join(pair) for pair in unseen],
+        },
         combined_from_filenames=input_metadata_yamls,
     )
 
@@ -1189,11 +1281,7 @@ def build_compendia(
             f"chemical_type_order, so they cannot be ranked against a clique's voted type: {sorted(unrankable)}"
         )
 
-    untyped_sets = set()
-    with open(untyped_compendia_file) as inf:
-        for line in inf:
-            s = ast.literal_eval(line.strip())
-            untyped_sets.add(frozenset(s))
+    untyped_sets = read_untyped_compendium(untyped_compendia_file)
     logger.info(f"Loaded {len(untyped_sets)} untyped sets from {untyped_compendia_file}: {get_memory_usage_summary()}")
 
     typed_sets = create_typed_sets(untyped_sets, types, food_types)
@@ -1201,30 +1289,14 @@ def build_compendia(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
 
-    for biotype, sets in typed_sets.items():
-        baretype = biotype.split(":")[-1]
-        if biotype == DRUG:
-            write_compendium(
-                metadata_yamls,
-                sets,
-                f"{baretype}.txt",
-                biotype,
-                {},
-                extra_prefixes=[MESH, UNII],
-                icrdf_filename=icrdf_filename,
-                properties_jsonl_gz_files=properties_jsonl_gz_files,
-            )
-        else:
-            write_compendium(
-                metadata_yamls,
-                sets,
-                f"{baretype}.txt",
-                biotype,
-                {},
-                extra_prefixes=[RXCUI],
-                icrdf_filename=icrdf_filename,
-                properties_jsonl_gz_files=properties_jsonl_gz_files,
-            )
+    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load.
+    write_typed_compendia(
+        metadata_yamls,
+        typed_sets,
+        icrdf_filename,
+        extra_prefixes_for=lambda biotype: [MESH, UNII] if biotype == DRUG else [RXCUI],
+        properties_jsonl_gz_files=properties_jsonl_gz_files,
+    )
 
 
 def create_typed_sets(eqsets, types, food_types):
@@ -1260,12 +1332,12 @@ def create_typed_sets(eqsets, types, food_types):
         """Type a clique as the most preferred of its voted type and any food/extract evidence on it."""
         typed_sets[min({biolink_type} | food_evidence, key=order.index) if food_evidence else biolink_type].add(ids)
 
-    # logging.warning(f"create_typed_sets: eqsets={eqsets}, types=...")
+    # logger.warning(f"create_typed_sets: eqsets={eqsets}, types=...")
     for equivalent_ids in eqsets:
         # The evidence joins the vote below rather than overriding it. Recomputed per output clique in
         # the split branch, since a split sends the evidence CURIE to only one of the two halves.
         food_evidence = evidence_for(equivalent_ids)
-        # logging.warning(f"Processing equivalent_ids={equivalent_ids}.")
+        # logger.warning(f"Processing equivalent_ids={equivalent_ids}.")
         # prefixes = set([ Text.get_curie(x) for x in equivalent_ids])
         prefixes = get_prefixes(equivalent_ids)
         found = False
@@ -1277,7 +1349,7 @@ def create_typed_sets(eqsets, types, food_types):
                     if x in types:
                         pctypes.add(types[x])
                     else:
-                        # logging.warning(f"No type found for {x}, skipping.")
+                        # logger.warning(f"No type found for {x}, skipping.")
                         pass
 
                 if len(pctypes) == 1:
@@ -1303,11 +1375,16 @@ def create_typed_sets(eqsets, types, food_types):
                         else:
                             all_other_ids.add(eq_id)
 
-                    logging.info(
-                        "Found a clique that that contains PUBCHEM types "
-                        + "({'biolink:SmallMolecule', 'biolink:MolecularMixture'}). This clique will be split "
-                        + f"into a biolink:MolecularMixture ({molecular_mixture_ids}) and "
-                        + f"a biolink:SmallMolecule ({all_other_ids})"
+                    # Debug, not info: this fires thousands of times per build (see the count above).
+                    logger.debug(
+                        "Found a clique that contains PUBCHEM types %s and %s. This clique will be split into a "
+                        "%s (%s) and a %s (%s)",
+                        SMALL_MOLECULE,
+                        MOLECULAR_MIXTURE,
+                        MOLECULAR_MIXTURE,
+                        molecular_mixture_ids,
+                        SMALL_MOLECULE,
+                        all_other_ids,
                     )
                     # Each half votes on its own evidence: an extract CURIE that lands in the small
                     # molecule half must not retype the mixture half to ComplexMolecularMixture.
@@ -1315,7 +1392,7 @@ def create_typed_sets(eqsets, types, food_types):
                     assign(SMALL_MOLECULE, frozenset(all_other_ids), evidence_for(all_other_ids))
                     found = True
                 else:
-                    logging.warning(
+                    logger.warning(
                         f"An unexpected number of PUBCHEM types found for {equivalent_ids} ({len(pctypes)}): {pctypes}"
                     )
         if not found:

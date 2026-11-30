@@ -1,6 +1,9 @@
 # Shared code used by Snakemake files
 import gzip
+import os
 import shutil
+
+from snakemake.exceptions import WorkflowError
 
 import src.util
 
@@ -44,6 +47,45 @@ def gzip_files(input_filenames):
             shutil.copyfileobj(f_in, f_out)
         logger.info(f"Compressed {filename} to {output_filename} using the gzip module.")
     logger.info(f"Done compressing: {input_filenames}")
+
+
+def get_shared_synonym_audit_filenames(config, audit_group):
+    """
+    The synonym files audited together by the `audit_group` entry of `shared_synonym_audit_groups`.
+
+    Each group names config.yaml output lists (e.g. `chemical_outputs`) rather than files, so the
+    audit follows those lists as they change.
+
+    :param config: The Babel config to use.
+    :param audit_group: A key of `shared_synonym_audit_groups`.
+    :return: The synonym file names without extension (e.g. `Disease`), as used in the
+        `filename=<X>/` Parquet directories.
+    """
+    output_lists = config["shared_synonym_audit_groups"][audit_group]
+    return [os.path.splitext(filename)[0] for output_list in output_lists for filename in config[output_list]]
+
+
+def get_shared_synonym_audit_parquet_files(config, audit_group):
+    """
+    The Synonyms.parquet paths that rule check_for_shared_synonyms reads for `audit_group`.
+
+    A synonym file that export_all_synonyms_to_duckdb publishes is read from its published
+    `duckdb/parquet/filename=<X>/` directory. Any other -- the pre-conflation chemical files, which the
+    published tree replaces with DrugChemicalConflated -- is read from `duckdb/audit_parquet/`, which
+    rule export_audit_synonyms_to_duckdb writes as temp() files. Exporting those into `duckdb/parquet/`
+    instead would publish every chemical synonym twice, so a `**/Synonyms.parquet` glob over a release
+    would double-count them.
+
+    :param config: The Babel config to use.
+    :param audit_group: A key of `shared_synonym_audit_groups`.
+    :return: One Synonyms.parquet path per file in the group, in get_shared_synonym_audit_filenames() order.
+    """
+    published = {os.path.splitext(filename)[0] for filename in get_all_synonyms_with_drugchemicalconflated(config)}
+    duckdb_dir = config["output_directory"] + "/duckdb"
+    return [
+        f"{duckdb_dir}/{'parquet' if filename in published else 'audit_parquet'}/filename={filename}/Synonyms.parquet"
+        for filename in get_shared_synonym_audit_filenames(config, audit_group)
+    ]
 
 
 # List of all the compendia files that need to be converted.
@@ -150,3 +192,77 @@ def get_all_gzipped(file_list):
     :return: List of filenames with '.gz' appended.
     """
     return list(map(lambda x: x + ".gz", file_list))
+
+
+# Each config.yaml list of identifier prefixes, mapped to the directory (under intermediate_directory) that holds one
+# ids file per prefix. The compendium rules read `<intermediate_directory>/<dir>/ids/<prefix>` for every prefix in
+# the list, so each one needs a rule that writes it. The directory names differ from the config key in places
+# (chemical_ids → chemicals); see also compendium_directories in config.yaml.
+ID_PREFIX_LISTS = {
+    "anatomy_ids": "anatomy",
+    "chemical_ids": "chemicals",
+    "disease_ids": "disease",
+    "gene_ids": "gene",
+    "genefamily_ids": "genefamily",
+    "process_ids": "process",
+    "protein_ids": "protein",
+    "taxon_ids": "taxon",
+}
+
+
+def find_missing_id_prefixes(workflow, ids_dir, config_key, prefixes):
+    """Return the sorted prefixes in `prefixes` that no rule in `workflow` can produce as `ids_dir/<prefix>`.
+
+    Each path is checked the way Snakemake itself resolves a target: it is passed through the workflow's path
+    modifier (so a `--prefix`/`replace_prefix` or a default storage provider is applied, as it is to rule outputs)
+    and then matched against every rule's outputs with `Rule.is_producer()`, so a wildcard output such as
+    `ids/{prefix}` counts as covering every prefix it matches.
+
+    :param workflow: The Snakemake `workflow` object of a fully parsed Snakefile.
+    :param ids_dir: The ids directory, e.g. `config["intermediate_directory"] + "/gene/ids"`.
+    :param config_key: The config.yaml key the prefixes came from; only used in error messages.
+    :param prefixes: The list of prefixes from config.yaml.
+    :raises WorkflowError: If `prefixes` is a string rather than a list (e.g. from `--config gene_ids=HGNC`), which
+        would otherwise be checked one character at a time.
+    """
+    if not isinstance(prefixes, (list, tuple)):
+        message = f"config {config_key} must be a list of prefixes, not {type(prefixes).__name__} {prefixes!r}."
+        if isinstance(prefixes, str):
+            message += f" On the command line, write it as a YAML list: --config '{config_key}=[\"{prefixes}\"]'."
+        raise WorkflowError(message)
+
+    path_modifier = workflow.modifier.path_modifier
+    ids_dir = ids_dir.rstrip("/")
+    missing = set()
+    for prefix in prefixes:
+        target = path_modifier.modify(f"{ids_dir}/{prefix}", "output")
+        if not any(rule.is_producer(target) for rule in workflow.rules):
+            missing.add(prefix)
+    return sorted(missing)
+
+
+def check_id_prefix_rules(workflow, config):
+    """Raise WorkflowError if any prefix in a config.yaml `*_ids` list has no rule producing its ids file.
+
+    This catches drift between config.yaml and the snakefiles when Snakemake loads the workflow, instead of hours
+    into a run when a compendium rule finally asks for the missing file.
+
+    Call this from the top-level Snakefile *after every `include:`*. It can only see rules that have already been
+    defined, so calling it from an individual snakefile would report a false error for any ids rule that lives in a
+    snakefile included later.
+
+    :param workflow: The Snakemake `workflow` object.
+    :param config: The Snakemake `config` dictionary.
+    """
+    problems = []
+    for config_key, directory in ID_PREFIX_LISTS.items():
+        ids_dir = f"{config['intermediate_directory']}/{directory}/ids"
+        missing = find_missing_id_prefixes(workflow, ids_dir, config_key, config[config_key])
+        if missing:
+            problems.append(f"  {config_key}: no rule produces {ids_dir}/<prefix> for {', '.join(missing)}")
+    if problems:
+        raise WorkflowError(
+            "config.yaml lists identifier prefixes that no Snakemake rule produces an ids file for:\n"
+            + "\n".join(problems)
+            + "\nEither add a rule that writes each of these files or remove the prefix from config.yaml."
+        )

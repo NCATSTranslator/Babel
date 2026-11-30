@@ -1,10 +1,8 @@
 import gzip
 import os
 import re
-import shutil
 import sqlite3
 import subprocess
-import tempfile
 import time
 import traceback
 import urllib
@@ -24,10 +22,10 @@ from humanfriendly import format_timespan
 from src.LabeledID import LabeledID
 from src.metadata.provenance import write_combined_metadata
 from src.node import DescriptionFactory, InformationContentFactory, NodeFactory, SynonymFactory, TaxonFactory
-from src.prefixes import INCHIKEY
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
+from src.utils.download import atomic_hashed_write, retrieve_ftp_file
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -171,7 +169,9 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
-    Otherwise it will be written to the downloads directory."""
+    Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
+    file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
+    a later run to mistake for a finished download."""
     ftp = FTP(ftpsite)
     ftp.login()
     ftp.cwd(ftpdir)
@@ -193,50 +193,26 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     print(f"  writing data to {ofilename}")
     print(f"{ftpsite}/{ftpdir}/{ftpfile}")
     if not decompress_data:
-        with open(ofilename, "wb") as ofile:
-            ftp.retrbinary(f"RETR {ftpfile}", ofile.write)
-            ftp.quit()
+        retrieve_ftp_file(ftp, ftpfile, ofilename)
+        ftp.quit()
     else:
         # Stream the compressed file to a temp file rather than buffering it all in
         # memory with BytesIO+gzip.decompress — the old approach needed ~2× the
         # uncompressed size in RAM (e.g. ~35+ GB for ChEMBL's 17 GB TTL).
-        tmp_path = None  # set before try so finally can always check it
+        # The decompressed bytes are copied as they are (they used to go through text mode, which also turned \r\n
+        # into \n and failed on any byte that was not valid UTF-8); atomic_hashed_write() keeps the result under a
+        # .part name until it is complete. Its SHA-1 of the decompressed file is not needed here.
+        tmp_path = f"{ofilename}.download.gz"
         try:
-            with tempfile.NamedTemporaryFile(delete=False, dir=odir, suffix=".gz") as tmp:
-                tmp_path = tmp.name
-                ftp.retrbinary(f"RETR {ftpfile}", tmp.write)
-                ftp.quit()
-            with gzip.open(tmp_path, "rt") as gz_in, open(ofilename, "w") as ofile:
-                shutil.copyfileobj(gz_in, ofile)
+            retrieve_ftp_file(ftp, ftpfile, tmp_path)
+            ftp.quit()
+            with gzip.open(tmp_path, "rb") as gz_in, atomic_hashed_write(ofilename) as (write, _):
+                for chunk in iter(lambda: gz_in.read(1 << 20), b""):
+                    write(chunk)
         finally:
-            if tmp_path is not None and os.path.exists(tmp_path):
+            if os.path.exists(tmp_path):
                 os.unlink(tmp_path)
     return ofilename
-
-
-def dump_dict(outdict, outfname):
-    config = get_config()
-    oname = os.path.join(os.path.dirname(__file__), config["download_directory"], outfname)
-    with open(oname, "w") as outf:
-        for k, v in outdict.items():
-            outf.write(f"{k}\t{v}\n")
-
-
-def dump_dicts(dicts, fname):
-    config = get_config()
-    oname = os.path.join(os.path.dirname(__file__), config["download_directory"], fname)
-    with open(oname, "w") as outf:
-        for k in dicts:
-            outf.write(f"{k}\t{dicts[k]}\n")
-
-
-def dump_sets(sets, fname):
-    config = get_config()
-    oname = os.path.join(os.path.dirname(__file__), config["download_directory"], fname)
-    print("dumping: ", oname)
-    with open(oname, "w") as outf:
-        for s in sets:
-            outf.write(f"{s}\n")
 
 
 class ThrottledRequester:
@@ -698,6 +674,7 @@ def write_compendium(
     extra_prefixes=None,
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
+    ic_factory=None,
 ):
     """
     :param metadata_yaml: The YAML files containing the metadata for this compendium.
@@ -726,8 +703,22 @@ def write_compendium(
         properly specified as a prerequisite in a Snakemake file, so that write_compendium() is not run until after
         icRDF.tsv has been generated.
     :param properties_files: (OPTIONAL) A list of SQLite3 files containing properties to be added to the output.
+    :param ic_factory: (OPTIONAL) An ``InformationContentFactory`` already loaded from `icrdf_filename`, for a
+        caller that writes several compendia in one rule: loading icRDF.tsv (~3.9 million rows) is otherwise
+        repeated on every call. `icrdf_filename` is still required, and must name the file the factory was
+        loaded from, so the file is still declared as the rule's input. The factory is passed explicitly
+        rather than cached in ``src/node.py`` because a module-level cache keeps the several-hundred-MB
+        dict for the life of the process, which in a local Snakemake run is every rule that follows.
     :return:
     """
+    # Check the arguments before loading anything: the factories below fetch the Biolink Model over the network.
+    if not icrdf_filename:
+        raise RuntimeError("No icrdf_filename parameter provided to write_compendium() -- this is required!")
+    if ic_factory is not None and os.path.realpath(ic_factory.ic_file) != os.path.realpath(icrdf_filename):
+        raise ValueError(
+            f"write_compendium() was given an ic_factory loaded from {ic_factory.ic_file}, "
+            f"but icrdf_filename is {icrdf_filename}."
+        )
     if extra_prefixes is None:
         extra_prefixes = []
     if labels is None:
@@ -751,11 +742,9 @@ def write_compendium(
     # Load the per-type label length demotion config. Types not listed here are never demoted.
     demote_labels_longer_than = config.get("demote_labels_longer_than", {})
 
-    # Create an InformationContentFactory based on the specified icRDF.tsv file. Default to the one in the download
-    # directory.
-    if not icrdf_filename:
-        raise RuntimeError("No icrdf_filename parameter provided to write_compendium() -- this is required!")
-    ic_factory = InformationContentFactory(icrdf_filename)
+    # Create an InformationContentFactory from icRDF.tsv, unless the caller passed one in (checked above).
+    if ic_factory is None:
+        ic_factory = InformationContentFactory(icrdf_filename)
     logger.info(f"InformationContentFactory ready: {ic_factory} with {get_memory_usage_summary()}")
 
     description_factory = DescriptionFactory(make_local_name(""))
@@ -1108,9 +1097,10 @@ def validate_unique_prefixes(unique_prefixes) -> frozenset[str]:
 
     Each of these raises ValueError here instead. Returning a frozenset, rather than handing back
     what was passed, is what makes the iterator case safe, and lets glom() test membership directly.
-    An empty collection is valid: cell_line and genefamily deliberately restrict nothing. For a
-    value read from config.yaml, where an empty list is more likely a lost entry than a decision,
-    use unique_prefixes_from_config().
+    An empty collection is valid: cell_line, genefamily and macromolecular_complex load only ids
+    files, where nothing merges, and the geneprotein conflation restricts nothing by design, so they
+    pass ``()``. For a value read from config.yaml, where an empty list is more likely a lost entry
+    than a decision, use unique_prefixes_from_config().
     """
     if isinstance(unique_prefixes, str):
         raise ValueError(
@@ -1134,11 +1124,16 @@ def validate_unique_prefixes(unique_prefixes) -> frozenset[str]:
 def unique_prefixes_from_config(config_key: str) -> frozenset[str]:
     """Read a pipeline's unique prefixes from config.yaml, checking each is a prefix Babel knows.
 
-    On top of validate_unique_prefixes(), this rejects an empty list and any prefix that isn't one of
-    the constants in src/prefixes.py. In code, an empty list is a deliberate choice (cell_line,
-    genefamily); in config.yaml it is more likely an entry emptied by a bad merge, which would turn
-    off every restriction for the pipeline without a word. A misspelt prefix (``UBRON``) would do the
-    same for that one prefix. A pipeline that really should restrict nothing can pass ``[]`` in code.
+    Every pipeline whose glom() can merge anything keeps its restriction in config.yaml as
+    ``<pipeline>_unique_prefixes`` (#882), so that one file shows where merges are refused and why.
+    Call this where the glom() runs, not at import time, so a module can be imported without a
+    complete config.
+
+    On top of validate_unique_prefixes(), this rejects any prefix that isn't one of the constants in
+    src/prefixes.py, since a misspelt prefix (``UBRON``) restricts nothing without a word. It also
+    rejects an empty list, which is more likely an entry emptied by a bad merge than a decision, and
+    would turn off every restriction without a word. A pipeline that restricts nothing by design
+    (the geneprotein conflation) passes ``unique_prefixes=()`` in code and has no entry.
     """
     from src import prefixes as prefix_constants
 
@@ -1156,7 +1151,7 @@ def unique_prefixes_from_config(config_key: str) -> frozenset[str]:
     return unique_prefixes
 
 
-def glom(conc_set, newgroups, unique_prefixes=(INCHIKEY,), pref="HP", close=None):
+def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
     """We want to construct sets containing equivalent identifiers.
     conc_set is a dictionary where the values are these equivalent identifier sets and
     the keys are all of the elements in the set.   For each element in a set, there is a key
@@ -1165,7 +1160,15 @@ def glom(conc_set, newgroups, unique_prefixes=(INCHIKEY,), pref="HP", close=None
     with which we want to update conc_set.
     unique_prefixes is any non-string collection of prefix strings (list, tuple, set, frozenset, or
     even a one-shot iterator); anything else raises ValueError -- see validate_unique_prefixes().
-    close, if given, maps a prefix to {identifier: identifiers it must not share a clique with}.
+    It is a required keyword with no default: it used to default to (INCHIKEY,), which two
+    conflation builders inherited without anyone choosing it (#882). A pipeline's restriction
+    belongs in config.yaml as ``<pipeline>_unique_prefixes``, read with unique_prefixes_from_config();
+    pass ``()`` in code only where it cannot matter (a builder that loads ids files alone) or where
+    restricting nothing is the design (the geneprotein conflation).
+    close, if given, maps a prefix to a mapping of {identifier: identifiers it must not share a
+    clique with}. Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list
+    has no such partners, and glom() never modifies it. Each value must be a collection of
+    identifiers: a bare string raises ValueError, as it does for unique_prefixes.
 
     tests/test_glom.py pins this function's whole behavior, quirks included, and restates it as a
     short reference implementation (``reference_glom``) checked against this one over randomized
@@ -1292,10 +1295,16 @@ def glom(conc_set, newgroups, unique_prefixes=(INCHIKEY,), pref="HP", close=None
                     # list for every member of every merge.
                     if pident.partition(":")[0] != cpref:
                         continue
-                    # No break once setok is False: every member is looked up by index, so a
-                    # defaultdict close map gains the same entries whether or not the merge is
-                    # refused, and the contract tests in tests/test_glom.py pin that.
-                    for cd in closedict[pident]:
+                    # .get(), not closedict[pident]: indexing inserted an empty entry into a defaultdict
+                    # for every member looked up (mutating the caller's map) and raised KeyError on a
+                    # plain dict that didn't list the member. A member with no entry has no partners.
+                    partners = closedict.get(pident, ())
+                    # A bare string would be iterated character by character and never match a partner.
+                    if isinstance(partners, str):
+                        raise ValueError(
+                            f"close partners of {pident} must be a collection, not the string {partners!r}"
+                        )
+                    for cd in partners:
                         if cd in newset:
                             setok = False
         if not setok:
