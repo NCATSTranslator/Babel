@@ -12,7 +12,8 @@ from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
 from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
-from src.util import get_extra_prefixes, get_logger
+from src.util import get_logger
+from src.utils.prefix_config import get_extra_prefixes
 
 logger = get_logger(__name__)
 

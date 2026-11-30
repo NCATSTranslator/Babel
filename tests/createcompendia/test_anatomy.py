@@ -12,7 +12,8 @@ from src.createcompendia.anatomy import (
     get_anatomy_xref_prefix_map,
 )
 from src.prefixes import CL, EMAPA, FMA, GO, SNOMEDCT, UBERON, UMLS, WIKIDATA
-from src.util import get_biolink_model_toolkit, get_config, get_extra_prefixes
+from src.util import get_biolink_model_toolkit, get_config
+from src.utils.prefix_config import get_extra_prefixes
 
 # XREF PREFIX RENAMES AND IGNORE LISTS
 

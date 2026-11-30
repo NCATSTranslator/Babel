@@ -18,7 +18,8 @@ from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
-from src.util import Text, get_config, get_extra_prefixes, get_logger, get_repo_root, validate_xref_prefix_map
+from src.util import Text, get_config, get_logger, get_repo_root
+from src.utils.prefix_config import get_extra_prefixes, validate_xref_prefix_map
 
 logger = get_logger(__name__)
 
