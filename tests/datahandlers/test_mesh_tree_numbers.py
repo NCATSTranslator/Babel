@@ -150,6 +150,16 @@ def test_a_pipeline_owning_a_tree_inside_one_it_cedes_is_rejected():
     with pytest.raises(ValueError):
         pipeline_spec("protein", partition)
 
+
+@pytest.mark.unit
+def test_unclaimed_empty_trees_are_claimed_by_no_pipeline():
+    """Every tree in UNCLAIMED_EMPTY_TREES (C13 today) should be owned by no pipeline: the pipeline test only
+    checks that they are still empty, which means nothing for a tree a pipeline has since claimed."""
+    claimed = {a.tree for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
+    assert "C13" in tree_numbers.UNCLAIMED_EMPTY_TREES
+    assert not claimed & set(tree_numbers.UNCLAIMED_EMPTY_TREES)
+
+
 @pytest.mark.unit
 def test_empty_range_codes_do_not_expect_terms():
     """The pipeline stability test asserts every expect_terms tree is populated, so codes NLM has left empty

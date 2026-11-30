@@ -191,7 +191,9 @@ descriptor under each tree. The current routing:
   `PHENOTYPIC_FEATURE`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally
   absent pending verification of MONDO/HPO cross-references. C13 isn't claimed either: no descriptor
   in MeSH 2026 has a C13 tree number, and its former descriptors (such as "Pregnancy Complications")
-  now sit in trees disease does claim.
+  now sit in trees disease does claim. C13 is listed in `UNCLAIMED_EMPTY_TREES`, so the pipeline
+  test fails if NLM files descriptors under it again, rather than letting them drop out of every
+  compendium.
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
   are split off to protein (`PROTEIN`).
@@ -220,6 +222,9 @@ To change the split:
 - Set `expect_terms=False` on a tree that is empty in MeSH today. Every other tree must hold at
   least one term, which `tests/pipeline/test_mesh.py` checks over the real download, so a branch NLM
   renames or empties fails the test rather than shrinking an `ids/MESH`.
+- A tree you leave unclaimed because it is empty goes in `UNCLAIMED_EMPTY_TREES`, which the same
+  test checks is still empty. A tree left out for a reason that holds whatever it contains (C02,
+  C03, D27) doesn't.
 - Update the literal expectations in `tests/datahandlers/test_mesh_tree_numbers.py`.
 
 ### UMLS CUIs follow the descriptor's pipeline

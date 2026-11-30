@@ -12,7 +12,7 @@ All pipeline tests are skipped by default unless PyTest is run with `--pipeline`
 import pytest
 
 from src.datahandlers.mesh import read_mesh_ids_with_ncbitaxon
-from src.datahandlers.mesh.tree_numbers import MESH_PARTITION
+from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, UNCLAIMED_EMPTY_TREES
 from tests.pipeline.conftest import get_curies_from_ids_file
 
 
@@ -57,7 +57,7 @@ def test_every_mesh_record_with_an_ncbitaxon_registry_number_is_taxon_only(mesh_
 
 
 @pytest.mark.pipeline
-def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_loaded):
+def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_tree_terms):
     """Every tree src/datahandlers/mesh/tree_numbers.py marks expect_terms should hold at least one term in the
     real download. If NLM renames or empties a branch a pipeline depends on (say D12.776 Proteins), this fails
     rather than that pipeline's ids/MESH silently shrinking. Codes that are empty today (D07, D24 and others) are
@@ -67,7 +67,16 @@ def test_every_mesh_tree_the_registry_depends_on_is_populated(mesh_loaded):
             (pipeline, assignment.tree)
             for pipeline, section in MESH_PARTITION.items()
             for assignment in section.trees
-            if assignment.expect_terms and not mesh_loaded.get_terms_in_tree(assignment.tree)
+            if assignment.expect_terms and not mesh_tree_terms[assignment.tree]
         }
     )
     assert not empty, f"MeSH trees the registry expects to hold terms are empty: {empty}"
+
+
+@pytest.mark.pipeline
+def test_every_mesh_tree_left_unclaimed_for_being_empty_is_still_empty(mesh_tree_terms):
+    """Each tree in UNCLAIMED_EMPTY_TREES (C13 today) should still hold no terms. No pipeline claims these trees,
+    so a descriptor NLM files under one would otherwise drop out of every compendium unnoticed; this fails
+    instead, and the tree should be given to the pipeline that ought to own it."""
+    populated = {tree: len(mesh_tree_terms[tree]) for tree in UNCLAIMED_EMPTY_TREES if mesh_tree_terms[tree]}
+    assert not populated, f"MeSH trees no pipeline claims now hold terms (tree: count): {populated}"

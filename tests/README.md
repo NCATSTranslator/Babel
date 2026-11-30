@@ -224,7 +224,9 @@ and how to add new checks or vocabularies.
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
   D05 protein subtrees (D05.500, D05.875), D08 protein subtrees (D08.811, D08.622, D08.244),
   and D12.776 — but must include D08.211 Coenzymes. It also checks that every tree the MeSH
-  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is.
+  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is, and that
+  every tree it leaves unclaimed for being empty (`UNCLAIMED_EMPTY_TREES`, C13 today) still is
+  empty.
 
 - **`pipeline/test_umls.py`** (`pipeline`) — UMLS-specific targeted assertions:
   chemicals must not contain UMLS IDs claimed by the protein compendium.

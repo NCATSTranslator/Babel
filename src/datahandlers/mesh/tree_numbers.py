@@ -137,7 +137,8 @@ _TAXON = PipelinePartition(
 #
 # C13 (formerly Female Urogenital Diseases and Pregnancy Complications) is not claimed: no descriptor
 # in MeSH 2026 has a C13 tree number. Its former descriptors, such as D011248 "Pregnancy Complications",
-# now sit in trees claimed here and stay in disease's ids/MESH. If NLM ever reuses C13, decide afresh.
+# now sit in trees claimed here and stay in disease's ids/MESH. If NLM ever reuses C13, decide afresh:
+# UNCLAIMED_EMPTY_TREES (below) makes the pipeline test fail when it gains terms, so that can't go unnoticed.
 _DISEASE = PipelinePartition(
     trees=(
         TreeAssignment("C01", DISEASE, "Infections"),
@@ -235,6 +236,15 @@ MESH_PARTITION = {
     PROTEIN_PIPELINE: _PROTEIN,
     TAXON: _TAXON,
 }
+
+# Trees no pipeline claims because MeSH has no terms in them, as opposed to trees left out for a reason that
+# still holds when they have terms (C02 and C03, D27). The pipeline test in tests/pipeline/test_mesh.py asserts
+# each one is still empty, so a descriptor NLM files under one fails that test instead of silently dropping out
+# of every compendium. If it fails, decide which pipeline should own the tree and move it into that section.
+UNCLAIMED_EMPTY_TREES = (
+    # Formerly Female Urogenital Diseases and Pregnancy Complications; empty since MeSH 2026 (see DISEASE).
+    "C13",
+)
 
 
 def _is_within(tree, ancestor):

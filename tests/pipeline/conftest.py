@@ -341,17 +341,28 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
 
 
 @pytest.fixture(scope="session")
-def mesh_loaded(mesh_nt):
-    """One Mesh() over the real mesh.nt for the whole session (~2 GB in memory, ~15 s to load).
+def mesh_tree_terms(mesh_nt):
+    """The descriptor CURIEs in every MeSH tree src/datahandlers/mesh/tree_numbers.py names, as {tree: set}.
 
-    Used only by test_mesh.py. Kept separate from mesh_pipeline_outputs so that the load is only incurred
-    when a test asks for it: running the vocabulary-partitioning tests alone does not trigger it.
+    Covers every tree a pipeline claims plus UNCLAIMED_EMPTY_TREES. Used only by test_mesh.py, and kept
+    separate from mesh_pipeline_outputs so that the Mesh() load (~2 GB, ~15 s) is only incurred when a test
+    asks for it: running the vocabulary-partitioning tests alone does not trigger it.
+
+    The Mesh is deleted before this returns rather than kept for the session: a session-scoped store would
+    still hold its ~2 GB while each write_ids() in mesh_pipeline_outputs loads another, the doubling that
+    Mesh.__init__'s ResourceWarning is there to catch. The term sets are small by comparison.
     """
-    return Mesh(mesh_nt)
+    trees = {a.tree for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
+    trees.update(tree_numbers.UNCLAIMED_EMPTY_TREES)
+    mesh = Mesh(mesh_nt)
+    try:
+        return {tree: set(mesh.get_terms_in_tree(tree)) for tree in sorted(trees)}
+    finally:
+        del mesh
 
 
 @pytest.fixture(scope="session")
-def excluded_mesh_tree_terms(mesh_loaded):
+def excluded_mesh_tree_terms(mesh_tree_terms):
     """Return the set of descriptor CURIEs that must NOT appear in the chemicals output: every term in a tree
     protein owns in src/datahandlers/mesh/tree_numbers.py.
 
@@ -360,7 +371,7 @@ def excluded_mesh_tree_terms(mesh_loaded):
     """
     terms = set()
     for assignment in tree_numbers.MESH_PARTITION["protein"].trees:
-        terms.update(mesh_loaded.get_terms_in_tree(assignment.tree))
+        terms.update(mesh_tree_terms[assignment.tree])
     return terms
 
 
