@@ -1,0 +1,7 @@
+# Preferred name incorrect: HP:0001508 "Undergrowth" should be "Failure to thrive"
+issue: 711
+pull_request: 725
+babel_tests:
+  HasLabel:
+  - - HP:0001508
+    - Failure to thrive

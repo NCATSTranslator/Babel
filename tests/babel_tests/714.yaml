@@ -1,0 +1,7 @@
+# Preferred name incorrect: MONDO:0011479 "Irritable heart" should be "postural orthostatic tachycardia syndrome"
+issue: 714
+pull_request: 725
+babel_tests:
+  HasLabel:
+  - - MONDO:0011479
+    - postural orthostatic tachycardia syndrome
