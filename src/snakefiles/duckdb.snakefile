@@ -3,7 +3,7 @@ from src.snakefiles.util import (
     duckdb_memory_limit_mb,
     get_all_compendia,
     get_all_synonyms_with_drugchemicalconflated,
-    get_shared_synonym_audit_filenames,
+    get_shared_synonym_audit_parquet_files,
 )
 import src.exporters.duckdb_exporters as duckdb_exporters
 import os
@@ -236,19 +236,45 @@ rule check_for_identically_labeled_cliques:
         )
 
 
+# Export a synonym file that the published `duckdb/parquet/` tree leaves out, for the shared-synonym
+# audit alone: the pre-conflation chemical files, which export_all_synonyms_to_duckdb replaces with
+# DrugChemicalConflated. Both outputs are temp() and sit outside `duckdb/parquet/`, so they are never
+# published beside DrugChemicalConflated (where a `**/Synonyms.parquet` glob would count every chemical
+# synonym twice) and are deleted once check_for_shared_synonyms has read them. See
+# get_shared_synonym_audit_parquet_files().
+rule export_audit_synonyms_to_duckdb:
+    input:
+        synonyms_file=config["output_directory"] + "/synonyms/{filename}.txt.gz",
+    output:
+        duckdb_filename=temp(config["output_directory"] + "/duckdb/duckdbs/audit_filename={filename}/synonyms.duckdb"),
+        synonyms_parquet_filename=temp(
+            config["output_directory"] + "/duckdb/audit_parquet/filename={filename}/Synonyms.parquet"
+        ),
+    benchmark:
+        config["output_directory"] + "/benchmarks/export_audit_synonyms_to_duckdb_{filename}.tsv"
+    resources:
+        # Same export as export_synonyms_to_duckdb, over the pre-conflation chemical files. Together they
+        # hold the synonyms of DrugChemicalConflated, which that rule exports at 128G.
+        mem="128G",
+        runtime="1h",
+        cpus_per_task=4,
+    run:
+        duckdb_exporters.export_synonyms_to_parquet(
+            input.synonyms_file,
+            output.duckdb_filename,
+            output.synonyms_parquet_filename,
+            memory_limit_mb=duckdb_memory_limit_mb(resources.mem_mb),
+        )
+
+
 # Report every synonym carried by more than one clique within an audit group (config.yaml:
 # shared_synonym_audit_groups; issue #638). Report only -- see check_for_shared_synonyms().
 #
-# The inputs are exactly the group's Synonyms.parquet files. For the `chemical` group these are the
-# pre-conflation chemical synonym files, which export_all_synonyms_to_duckdb does not export (it uses
-# DrugChemicalConflated instead), so requesting them here is what runs export_synonyms_to_duckdb on them.
+# The inputs are exactly the group's Synonyms.parquet files: the published ones where they exist, and
+# export_audit_synonyms_to_duckdb's temp() ones for the pre-conflation chemical files.
 rule check_for_shared_synonyms:
     input:
-        synonyms_parquet=lambda wildcards: expand(
-            "{od}/duckdb/parquet/filename={fn}/Synonyms.parquet",
-            od=config["output_directory"],
-            fn=get_shared_synonym_audit_filenames(config, wildcards.audit_group),
-        ),
+        synonyms_parquet=lambda wildcards: get_shared_synonym_audit_parquet_files(config, wildcards.audit_group),
     output:
         duckdb_filename=temp(config["output_directory"] + "/duckdb/duckdbs/shared_synonyms_{audit_group}.duckdb"),
         shared_synonyms_tsv=config["output_directory"] + "/reports/duckdb/shared_synonyms/{audit_group}.tsv.gz",

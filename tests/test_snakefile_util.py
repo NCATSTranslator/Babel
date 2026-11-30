@@ -11,7 +11,12 @@ from snakemake.api import SnakemakeApi
 from snakemake.exceptions import WorkflowError
 from snakemake.settings.types import ConfigSettings, OutputSettings, ResourceSettings
 
-from src.snakefiles.util import ID_PREFIX_LISTS, duckdb_memory_limit_mb, get_shared_synonym_audit_filenames
+from src.snakefiles.util import (
+    ID_PREFIX_LISTS,
+    duckdb_memory_limit_mb,
+    get_shared_synonym_audit_filenames,
+    get_shared_synonym_audit_parquet_files,
+)
 from src.util import get_repo_root
 
 
@@ -50,6 +55,24 @@ def test_get_shared_synonym_audit_filenames():
         "PhenotypicFeature",
         "DrugChemicalConflated",
     ]
+
+
+@pytest.mark.unit
+def test_get_shared_synonym_audit_parquet_files():
+    """Should read published synonym files in place and keep pre-conflation chemicals out of duckdb/parquet/."""
+    from src.util import get_config
+
+    config = get_config()
+    od = config["output_directory"]
+    assert get_shared_synonym_audit_parquet_files(config, "drugchemicalconflated") == [
+        f"{od}/duckdb/parquet/filename=DrugChemicalConflated/Synonyms.parquet"
+    ]
+    assert f"{od}/duckdb/parquet/filename=Disease/Synonyms.parquet" in get_shared_synonym_audit_parquet_files(
+        config, "disease"
+    )
+    chemical = get_shared_synonym_audit_parquet_files(config, "chemical")
+    assert f"{od}/duckdb/audit_parquet/filename=Drug/Synonyms.parquet" in chemical
+    assert not [path for path in chemical if "/duckdb/parquet/" in path]
 
 
 @pytest.mark.unit

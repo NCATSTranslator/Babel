@@ -59,10 +59,33 @@ def get_shared_synonym_audit_filenames(config, audit_group):
     :param config: The Babel config to use.
     :param audit_group: A key of `shared_synonym_audit_groups`.
     :return: The synonym file names without extension (e.g. `Disease`), as used in the
-        `duckdb/parquet/filename=<X>/` directories.
+        `filename=<X>/` Parquet directories.
     """
     output_lists = config["shared_synonym_audit_groups"][audit_group]
     return [os.path.splitext(filename)[0] for output_list in output_lists for filename in config[output_list]]
+
+
+def get_shared_synonym_audit_parquet_files(config, audit_group):
+    """
+    The Synonyms.parquet paths that rule check_for_shared_synonyms reads for `audit_group`.
+
+    A synonym file that export_all_synonyms_to_duckdb publishes is read from its published
+    `duckdb/parquet/filename=<X>/` directory. Any other -- the pre-conflation chemical files, which the
+    published tree replaces with DrugChemicalConflated -- is read from `duckdb/audit_parquet/`, which
+    rule export_audit_synonyms_to_duckdb writes as temp() files. Exporting those into `duckdb/parquet/`
+    instead would publish every chemical synonym twice, so a `**/Synonyms.parquet` glob over a release
+    would double-count them.
+
+    :param config: The Babel config to use.
+    :param audit_group: A key of `shared_synonym_audit_groups`.
+    :return: One Synonyms.parquet path per file in the group, in get_shared_synonym_audit_filenames() order.
+    """
+    published = {os.path.splitext(filename)[0] for filename in get_all_synonyms_with_drugchemicalconflated(config)}
+    duckdb_dir = config["output_directory"] + "/duckdb"
+    return [
+        f"{duckdb_dir}/{'parquet' if filename in published else 'audit_parquet'}/filename={filename}/Synonyms.parquet"
+        for filename in get_shared_synonym_audit_filenames(config, audit_group)
+    ]
 
 
 # List of all the compendia files that need to be converted.

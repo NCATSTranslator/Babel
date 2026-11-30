@@ -330,10 +330,10 @@ UniProt synonyms per entry).
 | label_lc         | STRING | Lower-cased synonym                                |
 
 Synonym tables are exported for every synonym file NameRes loads, which for chemicals is
-`DrugChemicalConflated`. The eight pre-conflation chemical files (`Drug`, `SmallMolecule`,
-`ChemicalEntity`, …) are exported too, but only as inputs to the shared-synonym audit below, so a
-glob over `**/Synonyms.parquet` counts every chemical synonym twice. Pick the files you need
-instead.
+`DrugChemicalConflated`, so a glob over `**/Synonyms.parquet` counts each synonym once. The
+pre-conflation chemical files (`config.yaml: chemical_outputs`) are exported only for the
+shared-synonym audit below, as temporary files under `duckdb/audit_parquet/` that are deleted once
+the audit has read them.
 
 ### Conflation table (`filename={ConflationName}/Conflation.parquet`)
 
