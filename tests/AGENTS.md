@@ -62,7 +62,8 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   and is the case to invert if that gap is ever closed.
 
 - **`tests/babel_tests/` is not pytest** — each `<issue>.yaml` there holds the BabelTests a merged
-  pull request claims the next build will satisfy, and pytest only checks that the files are well
-  formed (`tests/model/test_babel_test_files.py`). An assertion about a CURIE's clique, type or
+  pull request claims the next build will satisfy. The build runs them (`rule run_babel_tests`);
+  pytest only checks that the files are well formed (`tests/model/test_babel_test_files.py`,
+  `tests/reports/test_babel_tests.py`). An assertion about a CURIE's clique, type or
   label in a *finished build* goes there, with its issue; see
   [`docs/PullRequests.md`](../docs/PullRequests.md) before adding or deleting one.

@@ -70,19 +70,19 @@ babel_tests:
 - **`Needed` is not allowed.** It is the placeholder for an open issue with no assertion yet, and
   every file here has to pass.
 
-`tests/model/test_babel_test_files.py` checks every file's structure in the unit tests.
-`src/model/babel_test_files.py` is the reader. Whether an assertion name exists and has the right
-number of parameters is defined by
+`uv run babel-tests check` checks every file: its structure, and, through
 [babel-validation](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md),
-so check a new block there before committing it:
+that each assertion exists and has the right number of parameters. The unit tests run the same
+checks. To write the file from the issue, and to see what a deployment says about it:
 
 ```shell
-# from a babel-validation checkout; GITHUB_TOKEN=$(gh auth token) if it isn't set
-uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#1109'
+GITHUB_TOKEN=$(gh auth token) uv run babel-tests import --issue 1109 --pr 1110
+uv run babel-tests run 1109 --nodenorm https://nodenormalization-sri.renci.org/
 ```
 
-An open issue whose fix hasn't been built is expected to fail there, which is the point: the
-assertions describe the output after the change, not before it.
+A fix that hasn't been built is expected to fail there, which is the point: the assertions describe
+the output after the change, not before it. [`docs/tools/BabelTests.md`](tools/BabelTests.md) has
+the rest of the command.
 
 ### Why the assertions are written twice
 
@@ -93,9 +93,8 @@ issue when a release doesn't deliver.
 The copy in the repository is tied to a commit. An issue's open or closed state follows `main`, so
 a build cut last month can't fairly be held to an issue closed yesterday. The files in the
 build's own checkout are exactly the assertions that code claims to satisfy, they are reviewed in
-the same diff as the change, and a build can read them without calling GitHub. Running them
-automatically at the end of a build is
-[#916](https://github.com/NCATSTranslator/Babel/issues/916).
+the same diff as the change, and a build can read them without calling GitHub.
+`rule run_babel_tests` runs them at the end of every build.
 
 ## The check
 
@@ -133,13 +132,21 @@ review is for, and what the next build finds out.
    [babel-validation dashboard](https://translatorsri.github.io/babel-validation/) shows a closed
    issue failing, which is how it reports a regression. The issue's "To check on the next build"
    item in `Unreleased.md` is what says this one is expected.
-2. **Build.** Once the build is on Exp, run the assertions for every issue named under "To check
-   on the next build" (the command above, with `--target exp`) and tick off the ones that pass.
-3. **A failure means the change didn't do what it said.** Reopen the issue with a comment naming
-   the build and the assertion that failed, and delete its file from `tests/babel_tests/` in the
-   same commit that records the failure: every file there is a claim that the code in that commit
-   satisfies it, and this one has just been shown not to. The pull request that fixes it adds the
-   file back.
-4. **Release.** The entries move from `Unreleased.md` into the release's note
+2. **Build.** `rule run_babel_tests` runs every file in `tests/babel_tests/` against the build's
+   own Parquet exports and writes `reports/duckdb/babel_tests.tsv`, one row per result.
+   `rule assert_babel_tests_pass` then fails the build if any assertion is false. It fails late:
+   every other output is complete and the report is there to read, and only
+   `reports/duckdb/done`, and so `rule all`, is withheld.
+3. **A failure means the change didn't do what it said**, or the build is wrong. Never edit an
+   assertion until it passes. If the build is wrong, fix it. Otherwise reopen the issue with a
+   comment naming the build and the assertion that failed, and delete its file from
+   `tests/babel_tests/` in a commit on the release branch: every file there is a claim that the
+   code in that commit satisfies it, and this one has just been shown not to. Re-running the rule
+   then passes, and the pull request that fixes the issue adds the file back.
+4. **Deploy.** Once the build is on Exp, babel-validation runs the copies on the issues against it.
+   Tick off the "To check on the next build" items in `Unreleased.md`; a closed issue that still
+   fails there, when the build's own check passed, is a difference between the build and what was
+   loaded, or one of the known differences in [`docs/tools/BabelTests.md`](tools/BabelTests.md).
+5. **Release.** The entries move from `Unreleased.md` into the release's note
    ([`releases/README.md`](../releases/README.md)). The BabelTest files stay, as regression tests
    for every later build.

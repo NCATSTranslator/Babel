@@ -52,6 +52,12 @@ service still reports the *previous* Babel version, the script emits an HTML war
 the `## Deployed database sizes` table; treat that as "not ready to draft this section yet" rather
 than editing the comment out.
 
+The build's `reports/duckdb/babel_tests.tsv` lists every BabelTest the build was held to, with the
+issue and pull request each came from (`docs/PullRequests.md`). A pull request in this release's
+range that appears there has its effect on the output already stated as assertions the build
+passed: start its `## Bugfixes` or "Improvements" line from them. A `warning` row (a CURIE in two
+compendia) or a `not_checkable` one is worth a look before the note says the issue is fixed.
+
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.

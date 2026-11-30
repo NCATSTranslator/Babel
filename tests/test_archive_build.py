@@ -84,6 +84,15 @@ def test_manifest_takes_optional_files_only_when_present(tmp_path):
     (build / "reports" / "umls_mesh_skew.json").write_text("{}")
     assert "reports/umls_mesh_skew.json" in abd.resolve_manifest(build)
 
+    # The BabelTests report is the one reports/duckdb/*.tsv that is archived: small, and a record of
+    # what the build was held to. Its 200 MB neighbours stay out.
+    assert "reports/duckdb/babel_tests.tsv" not in abd.resolve_manifest(build)
+    (build / "reports" / "duckdb" / "babel_tests.tsv").write_text("file\tissue\n")
+    (build / "reports" / "duckdb" / "duplicate_curies.tsv").write_text("curie\n")
+    paths = abd.resolve_manifest(build)
+    assert "reports/duckdb/babel_tests.tsv" in paths
+    assert "reports/duckdb/duplicate_curies.tsv" not in paths
+
 
 @pytest.mark.unit
 def test_a_missing_required_file_names_every_one_that_is_missing(tmp_path):

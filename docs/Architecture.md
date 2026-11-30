@@ -229,6 +229,15 @@ a build unusable downstream fail it instead:
   [`docs/sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)) or, for a duplicate an
   issue accepts for now, add the row with that issue. Member-level duplicates
   (`duplicate_curies.tsv`) stay report-only.
+- **A false BabelTest.** Each file in `tests/babel_tests/` is what a merged pull request said the
+  next build would contain ([`docs/PullRequests.md`](PullRequests.md)). `rule run_babel_tests`
+  (`src/snakefiles/duckdb.snakefile`) runs them against the build's Parquet exports and writes
+  `reports/duckdb/babel_tests.tsv`; `rule assert_babel_tests_pass` raises for any assertion that
+  failed, naming its issue and pull request. Like the check above it runs late and withholds only
+  `reports/duckdb/done`. The assertions are babel-validation's own handlers, answered from the
+  `Edge`, `Clique` and `Conflation` tables by `ParquetNodeNorm` in `src/reports/babel_tests.py`
+  ([`docs/tools/BabelTests.md`](tools/BabelTests.md)). Fix the build, or reopen the issue and
+  delete its file; never edit an assertion until it passes.
 - **A MeSH dump behind UMLS.** When `mesh_year` lags `umls_version`, UMLS's MSH codes point at
   MeSH records the dump doesn't have, so their CUIs reach the compendia without a MeSH label, type
   or tree position. `rule check_umls_mesh_skew` (`src/snakefiles/reports.snakefile`) reads

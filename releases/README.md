@@ -30,7 +30,8 @@ was built as `2024jul13`); the note's own title still names the release.
 [`Unreleased.md`](Unreleased.md) collects, as pull requests merge, the changes the next note has to
 mention and the checks to make on the next build. Start a new note from it.
 [`docs/PullRequests.md`](../docs/PullRequests.md) says which pull requests add an entry, and what
-to do with a "To check on the next build" item once the build is on Exp.
+to do with a "To check on the next build" item once the build is on Exp. The build itself checks
+the BabelTests among them: `reports/duckdb/babel_tests.tsv` has the results.
 
 ## Preparing a release note
 
