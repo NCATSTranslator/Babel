@@ -1,0 +1,32 @@
+UBERON FMA xrefs flagged: 914 on 846 UBERON terms
+  UMLS concept holds other FMA codes: 806
+  UBERON term reaches several UMLS concepts: 127
+
+Lumped UMLS concepts those xrefs reach: 717
+  holding an FMA collective term (Set/Pair/Group/... of X) beside its member: 394
+  others: 323; a seeded sample of 20:
+    UMLS:C0018283: FMA:326838 Epiphyseal plate | FMA:75427 Epiphysial plate
+    UMLS:C0039485: FMA:312872 Temporal region | FMA:61825 Temporal lobe
+    UMLS:C0222718: FMA:328036 Squamous part of fetal occipital bone | FMA:52860 Squamous part of occipital bone
+    UMLS:C0225216: FMA:57815 Fascia of neck | FMA:76866 Cervical fascia
+    UMLS:C0227192: FMA:14915 Cardiac sphincter | FMA:63048 Circular muscle layer of abdominal part of esophagus
+    UMLS:C0227472: FMA:59899 Main submandibular duct | FMA:86266 Submandibular duct
+    UMLS:C0228349: FMA:327261 Intralaminar nucleus of thalamus | FMA:62021 Intralaminar nuclear group of thalamus
+    UMLS:C0229503: FMA:304649 Modiolus of labial part of mouth | FMA:322110 Modiolus | FMA:46837 Facial modiolus
+    UMLS:C0229805: FMA:16620 Appendicular lymph node | FMA:71807 Appendicular lymph node group
+    UMLS:C0229837: FMA:16621 Pararectal lymph node | FMA:16669 Anorectal lymph node | FMA:71841 Pararectal lymph node group
+    UMLS:C0230197: FMA:14730 Extraperitoneal space | FMA:85050 Extraperitoneal compartment
+    UMLS:C0262306: FMA:72429 Pedunculopontine tegmental nucleus | FMA:77123 Peduncular nucleus of pons
+    UMLS:C0588054: FMA:61213 Lymph node of neck | FMA:78571 Lymph node group of neck
+    UMLS:C0682560: FMA:224806 Lamellar bone | FMA:66765 Tissue component of lamellar bone
+    UMLS:C0738679: FMA:20503 Pararenal fat | FMA:74280 Paranephric fat
+    UMLS:C0817744: FMA:25055 Trunk proper | FMA:326538 Front of trunk
+    UMLS:C0927249: FMA:290267 Mandibular molar tooth | FMA:55721 Mandibular secondary molar tooth
+    UMLS:C2327180: FMA:77604 Parasubiculum | FMA:81152 Brodmann area 49
+    UMLS:C2362787: FMA:71296 Musculature of upper limb | FMA:9621 Muscle of upper limb
+    UMLS:C4242542: FMA:295800 Reichert's cartilage | FMA:327589 Reichert's cartilage
+
+Wrong FMA xrefs in anatomy_badxrefs.txt, found by the clique diff: 3
+  UBERON:0008883 FMA:66830 Bone matrix: not flagged
+  UBERON:0003691 FMA:71228 Cranial epidural space: not flagged
+  UBERON:0018143 FMA:9913 Cervical rib: UBERON term reaches several UMLS concepts

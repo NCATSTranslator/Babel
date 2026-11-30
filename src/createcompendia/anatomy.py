@@ -482,7 +482,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
     return True
 
 
-def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs):
+def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs, *, target_prefix=SNOMEDCT):
     """Return {(UBERON CURIE, SNOMEDCT CURIE): {reason, ...}} for UBERON SNOMED xrefs whose join needs review.
 
     UBERON's SNOMED xrefs (renamed from SCTID by config.yaml: anatomy_xref_prefixes) join an UBERON term to
@@ -499,7 +499,14 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs):
     docs/sources/UBERON/umls-joins/snomed-xref-review.csv (reviewed and kept); a pipeline test fails on a
     flagged xref in neither. `bad_pairs` (frozensets, as in the anatomy concord filter) are removed first, so
     a pair dropped there neither is flagged nor makes another one look lumped.
+
+    UBERON's FMA xrefs are deliberately not checked. `target_prefix=FMA` runs the same check on them, which
+    docs/sources/UBERON/umls-joins/scripts/fma_xref_shapes.py does to show why: it flags ~900 FMA xrefs, most
+    because UMLS keeps an FMA "Set of X" or "Pair of X", or a synonym, in the same concept as X, and of the
+    three wrong FMA xrefs the clique diff found, it flags only one. Review FMA joins with the clique diff
+    instead (README, "Why FMA xrefs are not checked").
     """
+    source_name = {SNOMEDCT: "SNOMED"}.get(target_prefix, target_prefix)
 
     def rows(path):
         for subject, _, target in read_concords(path):
@@ -508,12 +515,12 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs):
 
     cui_snomeds, snomed_cuis = defaultdict(set), defaultdict(set)
     for cui, target in rows(umls_concord):
-        if target.startswith(f"{SNOMEDCT}:"):
+        if target.startswith(f"{target_prefix}:"):
             cui_snomeds[cui].add(target)
             snomed_cuis[target].add(cui)
     uberon_snomeds = defaultdict(set)
     for uberon, target in rows(uberon_concord):
-        if uberon.startswith(f"{UBERON}:") and target.startswith(f"{SNOMEDCT}:"):
+        if uberon.startswith(f"{UBERON}:") and target.startswith(f"{target_prefix}:"):
             uberon_snomeds[uberon].add(target)
 
     flagged = defaultdict(set)
@@ -521,7 +528,7 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs):
         reached = {cui for snomed in snomeds for cui in snomed_cuis[snomed]}
         for snomed in snomeds:
             if any(len(cui_snomeds[cui]) > 1 for cui in snomed_cuis[snomed]):
-                flagged[(uberon, snomed)].add("UMLS concept holds other SNOMED codes")
+                flagged[(uberon, snomed)].add(f"UMLS concept holds other {source_name} codes")
             if len(reached) > 1 and snomed_cuis[snomed]:
                 flagged[(uberon, snomed)].add("UBERON term reaches several UMLS concepts")
     return dict(flagged)
