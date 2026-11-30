@@ -122,10 +122,10 @@ def test_build_sets_asks_the_query_for_the_root_ontology_only(monkeypatch):
 
 
 def test_build_sets_filters_descendents_by_the_roots_prefix_as_written(monkeypatch):
-    """The descendent filter should keep the root prefix's case, because OBO PURLs are case-sensitive.
+    """The descendent filter should keep the root prefix's case, because SPARQL prefix declarations are case-sensitive.
 
-    Text.get_prefix_or_none() upper-cases, which would ask for http://purl.obolibrary.org/obo/NCBITAXON_
-    and match nothing; the post-filter is unaffected because it upper-cases both sides.
+    Text.get_prefix_or_none() upper-cases, which would ask the query for an undeclared NCBITAXON: rather than the
+    NCBITaxon: the root resolves through; the post-filter is unaffected because it upper-cases both sides.
     """
     stub = _StubUberGraph({})
     monkeypatch.setattr("src.ubergraph.UberGraph", lambda: stub)
