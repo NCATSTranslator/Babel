@@ -105,12 +105,19 @@ too. The hard parts are the typing decision and the 176 underscored labels.
 
 ```bash
 mkdir -p data/so-analysis
-curl -sL -o data/so-analysis/so.obo http://purl.obolibrary.org/obo/so.obo
+curl -sL -o data/so-analysis/so.obo \
+    https://raw.githubusercontent.com/The-Sequence-Ontology/SO-Ontologies/4340c143bac3578bba0c013d02e8c5f0e51ad14a/Ontology_Files/so.obo
 uv run python docs/sources/SO/scripts/bucket_so_terms.py \
     --so-obo data/so-analysis/so.obo \
     --buckets-out docs/sources/SO/so-term-buckets.csv \
     --mappings-out docs/sources/SO/biolink-so-mappings.csv
 ```
+
+The download is pinned to the SO-Ontologies commit that made release 2026-08-07, so the commands
+reproduce the committed tables and the counts above. SO's dated
+`http://purl.obolibrary.org/obo/so/releases/<date>/so.obo` PURLs redirect to its retired SVN
+repository and 404, so a commit is the only versioned URL. To check a newer release, swap in
+`http://purl.obolibrary.org/obo/so.obo` and update the counts on this page from the new CSV.
 
 The script reads Biolink's SO mappings from the version in `config.yaml`, so a Biolink release that
 fixes or adds a mapping changes both tables. The committed tables were generated with Biolink 4.4.3,

@@ -10,9 +10,12 @@ that a Biolink class maps to. Terms whose nearest mapped ancestor is only the SO
 The Biolink mappings are read from the Biolink Model version in ``config.yaml``, not hard-coded, so
 a Biolink release that adds or fixes an SO mapping changes the output.
 
-Usage::
+Usage (the download is pinned to the SO-Ontologies commit that made release 2026-08-07, the release
+``docs/sources/SO/README.md`` quotes; SO's dated ``/obo/so/releases/<date>/`` PURLs redirect to its
+retired SVN repository and 404, so a commit is the only stable versioned URL)::
 
-    curl -sL -o data/so-analysis/so.obo http://purl.obolibrary.org/obo/so.obo
+    curl -sL -o data/so-analysis/so.obo \
+        https://raw.githubusercontent.com/The-Sequence-Ontology/SO-Ontologies/4340c143bac3578bba0c013d02e8c5f0e51ad14a/Ontology_Files/so.obo
     uv run python docs/sources/SO/scripts/bucket_so_terms.py \
         --so-obo data/so-analysis/so.obo \
         --buckets-out docs/sources/SO/so-term-buckets.csv \
