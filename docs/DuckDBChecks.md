@@ -1,0 +1,90 @@
+# DuckDB checks
+
+A DuckDB check is an SQL query over a finished build's Parquet tables plus the result it should
+have. Each one is a YAML file in `src/reports/duckdb_checks/`. Rule `run_duckdb_checks` runs every
+file there after the DuckDB export, and rule `assert_duckdb_checks_pass` fails the build if any
+check misses its expectation. To add an audit, add a file: you don't need a new rule, report
+function or archive entry.
+
+Use one for any question about the built output that one query can answer: "no clique should …",
+"at least N identifiers should …", or "how many cliques …, by compendium?". Audits that need more
+than a row-count criterion still get their own rule. The duplicate-clique-leader gate is one: it
+compares its report row by row with an allowlist
+(`input_data/known_duplicate_clique_leaders.tsv`).
+
+## Writing a check
+
+```yaml
+description: >
+  What the query finds, and why it matters. Shown when the check fails, so say what to look at.
+issue: https://github.com/NCATSTranslator/Babel/issues/N   # optional
+sql: |
+  SELECT filename, curie, taxa
+  FROM Node
+  WHERE curie_prefix = 'MONDO' AND len(taxa) > 0
+expect:
+  min_rows: 20000
+```
+
+The check's name is the file name without `.yaml`. A query can read five views, one per table in
+[`DataFormats.md`](DataFormats.md#duckdb-and-parquet-exports): `Node`, `Clique`, `Edge`, `Synonyms`
+and `Conflation`. Each view covers every compendium's (or conflation's) file of that name and adds
+a `filename` column naming it (`Disease`, `GeneProtein`, …). `Node` has no `clique_leader`, so to
+get from a clique to its identifiers' labels or taxa, join `Edge` to `Node` on both `curie` and
+`filename`, keeping `Edge.conflation = 'None'`.
+
+`expect` takes one of four forms:
+
+| `expect` | Passes when the query returns |
+|---|---|
+| `report` | anything; the result is recorded but not judged |
+| `{rows: N}` | exactly N rows (`{rows: 0}` for "this must never happen") |
+| `{min_rows: N}` | at least N rows |
+| `{max_rows: N}` | at most N rows |
+
+Start an audit as `report` when you don't yet know its normal level, then give it a bound once a
+build shows what normal is. A bound that a release legitimately moves past should be changed in the
+same PR as the change that moves it, with the reason in `description`.
+
+Keep the result small when you can: aggregate (`GROUP BY` with a `count(*)` and a few examples)
+rather than returning every matching row. A `{min_rows: N}` check has to return rows to count them,
+so its TSV is as big as N.
+
+## What the build writes
+
+`run_duckdb_checks` writes `reports/duckdb/checks/<name>.tsv` (the full result) for each check, and
+`reports/duckdb/checks/summary.json`: per check, its description, issue, expectation, row count,
+whether it passed and its first 20 rows. `assert_duckdb_checks_pass` reads the summary and raises
+on every failed check at once; otherwise it writes `reports/duckdb/checks.checked`. These are two
+rules so that a failed build still has every check's results on disk to read. The summary is
+archived with each release (`releases/ARTIFACTS.md`). The per-check TSVs are not.
+
+A check whose SQL errors (a misspelt column, a table that doesn't exist) fails `run_duckdb_checks`
+itself. `tests/reports/test_duckdb_checks.py` runs every committed check against a small Parquet
+tree written by the build's own exporters, so such errors show up in CI rather than at the end of a
+build.
+
+## Trying a check before committing it
+
+Run it over the Parquet files a published build serves
+([`DataFormats.md`](DataFormats.md#querying-a-published-build-without-downloading-it)), or over a
+local download of a few compendia:
+
+```bash
+uv run python -c "
+from src.reports.duckdb_checks import run_checks
+run_checks('data/<dir>/parquet', ':memory:', 'data/<dir>/out')"
+```
+
+The views need at least one file of each of the five tables under the root. If a download lacks
+one, such as a `Conflation.parquet`, write an empty table with that schema.
+
+## Current checks
+
+- `mixed_taxa_cliques`, report-only: cliques whose identifiers carry more than one taxon, by
+  compendium and set of taxa. This became possible once MONDO identifiers got taxa (PR #1305). A
+  MONDO human disease merged with an MP term carries human and Mammalia, which is expected; two
+  unrelated species in one clique is not.
+- `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
+  which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
+  "Taxa").

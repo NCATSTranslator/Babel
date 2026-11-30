@@ -195,6 +195,11 @@ term carries both `NCBITaxon:9606` and
 clique becomes `taxon_specific: true` and matches an `only_taxa` filter, which untaxed disease
 cliques did not.
 
+Two DuckDB checks ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) watch this in every build.
+`mixed_taxa_cliques` counts cliques whose identifiers carry more than one taxon, by compendium
+and set of taxa, and `mondo_ids_have_taxa` fails the build if fewer than 20,000 MONDO
+identifiers carry a taxon.
+
 ## Non-human animal diseases
 
 `docs/sources/MONDO/scripts/analyze_non_human_diseases.py` regenerates these counts from

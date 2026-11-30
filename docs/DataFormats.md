@@ -418,6 +418,14 @@ Labels are intentionally not exported here: `ids/` files carry only `CURIE\tbiol
 label for any identifier that landed in a clique is already available in `Node.parquet` (join
 `Identifier.curie` to `Node.curie`).
 
+## DuckDB checks (`reports/duckdb/checks/`)
+
+One `<check>.tsv` per check in `src/reports/duckdb_checks/` (the query's full result, tab-separated
+with a header), and a `summary.json` holding each check's `description`, `issue`, `expect`,
+`row_count`, `passed` and the first 20 rows as `sample`. A check that misses its `expect` fails the
+build through `rule assert_duckdb_checks_pass`. [`DuckDBChecks.md`](DuckDBChecks.md) explains how to
+write one.
+
 ## Shared-synonym audit (`reports/duckdb/shared_synonyms/`)
 
 A name lookup returns every clique that carries the string it matches, so a synonym attached to the
