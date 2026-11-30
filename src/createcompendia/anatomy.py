@@ -5,13 +5,19 @@ import requests
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
-from src.babel_utils import get_prefixes, read_badxrefs, remove_overused_xrefs, write_compendium
+from src.babel_utils import (
+    get_prefixes,
+    read_badxrefs,
+    remove_overused_xrefs,
+    unique_prefixes_from_config,
+)
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
+from src.model.compendia import write_typed_compendia
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
-from src.util import Text, get_config, get_logger, get_repo_root
+from src.util import Text, get_logger, get_repo_root
 
 logger = get_logger(__name__)
 
@@ -20,7 +26,7 @@ logger = get_logger(__name__)
 # diseasephenotype's DEFAULT_BAD_XREFS this is a single file applied to every anatomy concord
 # rather than a per-concord mapping: a pair names both of its CURIEs, so there is nothing for a
 # per-concord key to disambiguate, and one file avoids the two-place-registration footgun described
-# in docs/sources/CLAUDE.md. See the file itself for why each pair is listed.
+# in docs/sources/AGENTS.md. See the file itself for why each pair is listed.
 #
 # Two consumers resolve this file: the real build, where the anatomy_compendia rule declares it as
 # an input (so an edit re-triggers the rule) and passes the path in, and the source-impact report,
@@ -85,34 +91,55 @@ def remove_overused_xrefs_dict(kv):
         kv[k] = list(set(v).difference(overused_xrefs))
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [CELLULAR_COMPONENT, CELL, GROSS_ANATOMICAL_STRUCTURE, ANATOMICAL_ENTITY]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
+
+
+# The NCIT anatomy roots write_ncit_ids() walks, and the type each one's subclasses get.
+NCIT_ANATOMY_ROOTS = [
+    (f"{NCIT}:C12219", ANATOMICAL_ENTITY),  # "Anatomic Structure, System, or Substance"
+    (f"{NCIT}:C12508", CELL),  # "Cell"
+    (f"{NCIT}:C34070", CELLULAR_COMPONENT),  # "Cell Part"
+]
+
+# Branches under NCIT_ANATOMY_ROOTS that are not anatomy, so write_ncit_ids() leaves each one (with
+# every subclass) out of ids/NCIT. NCIT files them under "Anatomic Structure, System, or Substance",
+# so without this they ship as AnatomicalEntity or CellularComponent. No Biolink class that registers
+# the NCIT prefix fits them either (ProteinDomain and GenomicEntity register none), so leaving them
+# out is better than re-homing them. Two entries sit inside another one: C13432 is under C13377 and
+# C122638 is under C13717. They are listed anyway so they stay excluded if NCIT moves them.
+NCIT_ANATOMY_EXCLUDED_BRANCHES = {
+    # Genomic coordinates, e.g. NCIT:C41631 "7: 86987215-86777599".
+    f"{NCIT}:C64389": "Genomic Feature Physical Location",
+    # Chromosome arms and bands, loci, and gene features such as exons, promoters and enhancers.
+    f"{NCIT}:C13377": "Chromosome Structure",
+    f"{NCIT}:C13432": "Chromosome Band",
+    # Protein domains and motifs, DNA and RNA sequences, glycans and chemical groups. Also
+    # NCIT:C13202 "Chromosome", i.e. the human chromosomes, but those keep their CellularComponent
+    # cliques through MeSH (see write_ncit_ids()).
+    f"{NCIT}:C14134": "Macromolecular Structure",
+    # Where a procedure or finding happens (injection site, biopsy site, primary tumor site), not a
+    # structure. The real anatomy in this branch has UMLS partners, so it keeps its cliques.
+    f"{NCIT}:C13717": "Anatomic Site",
+    f"{NCIT}:C122638": "Ostomy Site",
+}
 
 
 def write_ncit_ids(outfile):
-    # For NCIT, there are some branches of the subhiearrchy that we don't want, like this one for genomic locus
-    anatomy_id = f"{NCIT}:C12219"
-    cell_id = f"{NCIT}:C12508"
-    component_id = f"{NCIT}:C34070"
-    genomic_location_id = f"{NCIT}:C64389"
-    chromosome_band_id = f"{NCIT}:C13432"
-    macromolecular_structure_id = f"{NCIT}:C14134"  # protein domains
-    ostomy_site_id = f"{NCIT}:C122638"
-    chromosome_structure_id = f"{NCIT}:C13377"
-    anatomic_site_id = f"{NCIT}:C13717"  # the site of procedures like injections etc
-    write_obo_ids(
-        [(anatomy_id, ANATOMICAL_ENTITY), (cell_id, CELL), (component_id, CELLULAR_COMPONENT)],
-        outfile,
-        exclude=[
-            genomic_location_id,
-            chromosome_band_id,
-            macromolecular_structure_id,
-            ostomy_site_id,
-            chromosome_structure_id,
-            anatomic_site_id,
-        ],
-    )
+    """Write ids/NCIT: every subclass of NCIT_ANATOMY_ROOTS except NCIT_ANATOMY_EXCLUDED_BRANCHES.
+
+    The exclusion only shapes ids/NCIT. An excluded CURIE that a concord pairs with a kept
+    identifier still joins that identifier's clique, because glom() adds both sides of a pair and
+    NCIT is not in ``anatomy_unique_prefixes``. In 2026jul22 that kept 1,144 of the 2,577 excluded
+    CURIEs. Most are chromosome bands that UMLS itself gives the semantic type T026 "Cell
+    Component", e.g. NCIT:C13590 "20q13.1" with UMLS:C1521062. Dropping those concord pairs too was
+    considered and rejected: the UMLS or MeSH identifier would keep the clique and its type, so the
+    only effect would be to lose the NCIT identifier. The other 1,433 were single-identifier
+    cliques, and this exclusion removes them. The replay that measured this is in
+    docs/sources/NCIT/anatomy-exclusions/.
+    """
+    write_obo_ids(NCIT_ANATOMY_ROOTS, outfile, exclude=list(NCIT_ANATOMY_EXCLUDED_BRANCHES))
 
 
 def write_uberon_ids(outfile):
@@ -180,11 +207,12 @@ def write_go_ids(outfile):
     write_obo_ids(_obo_id_roots(GO), outfile)
 
 
-def write_mesh_ids(outfile):
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile)
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
+    get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
+    """
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
@@ -379,7 +407,7 @@ def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset()):
     """
 
     def _filter(parts, infile, dicts):
-        if parts[0] in owned_elsewhere or parts[2] in owned_elsewhere:
+        if umls.names_cui_owned_elsewhere(parts[0], parts[2], owned_elsewhere):
             return False
         if frozenset((parts[0], parts[2])) in bad_pairs:
             logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, ANATOMY_BAD_XREFS)
@@ -444,7 +472,7 @@ def compute_cliques_for_impact_report(
     return glom_from_files(
         concordances,
         identifiers,
-        unique_prefixes=get_config()["anatomy_unique_prefixes"],
+        unique_prefixes=unique_prefixes_from_config("anatomy_unique_prefixes"),
         concord_pair_filter=_make_anatomy_concord_pair_filter(
             bad_pairs, umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy")
         ),
@@ -462,9 +490,7 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, b
         concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
-    for biotype, sets in typed_sets.items():
-        baretype = biotype.split(":")[-1]
-        write_compendium(metadata_yamls, sets, f"{baretype}.txt", biotype, {}, icrdf_filename=icrdf_filename)
+    write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)
 
 
 def classify_anatomy_clique(equivalent_ids, types):

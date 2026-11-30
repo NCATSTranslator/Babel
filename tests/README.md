@@ -10,6 +10,7 @@ Tests are organized along two independent axes:
 | Directory | What lives there |
 |-----------|-----------------|
 | `tests/` (root) | Core utility tests: `glom`, `LabeledID`, `NodeFactory`, `ThrottledRequester`, FTP utilities, UberGraph, and gene-protein conflation |
+| `tests/utils/` | One test file per module in `src/utils/` (`test_download.py`, `test_duckdb_setup.py`, `test_memory.py`) |
 | `tests/datahandlers/` | One test file per module in `src/datahandlers/` |
 | `tests/datahandlers/pyoxigraph/` | Smoke tests for the pyoxigraph API surface itself (bulk_load formats, SPARQL row access). Future subdirectories will follow the same pattern for UberGraph, ENSEMBL, etc. |
 | `tests/pipeline/` | Full pipeline integration tests that call `write_*_ids()` functions and check the resulting intermediate files; source data is auto-downloaded or skipped per vocabulary (see [Pipeline Tests](pipeline/README.md)) |
@@ -135,10 +136,11 @@ pipeline tests run in a single worker while unit/slow/network tests still parall
 
 ### Core
 
-- **`test_glom.py`** (`unit`) — Tests the `glom` utility, which merges pairwise identifier
-  sets into equivalence cliques (union-find). Covers basic merging, iterative
-  multi-call usage, tuple vs. set inputs, and the expected `ValueError` when sets
-  contain more than two members.
+- **`test_glom.py`** (`unit`) — The contract for `glom()`, which merges pairwise equivalences
+  into cliques: basic merging, the shape of the dict it builds, input shapes, the
+  `unique_prefixes` and `close` refusals, forbidden prefixes, and the quirks a replacement must
+  reproduce. A short reference implementation is checked against `glom()` over randomized inputs,
+  and is the specification to test any replacement (such as a Rust port) against.
 
 - **`test_LabeledID.py`** (`unit`) — Tests that `LabeledID` objects (a CURIE paired with a
   human-readable label) compare correctly against bare strings and behave properly
@@ -179,9 +181,14 @@ these (and `read_tsv`) instead of hand-rolling TSV checks; when a handler grows 
 (as ComplexPortal did for taxa and descriptions), add the matching helper here rather than keeping
 a private one in the test file.
 
-- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for `src/datahandlers/mesh.py`.
+- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for the `src/datahandlers/mesh/` handler.
   Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
   `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
+
+- **`datahandlers/test_mesh_tree_numbers.py`** (`unit`) — The MeSH tree-number registry
+  (`src/datahandlers/mesh/tree_numbers.py`): each pipeline's spec matches the old hand-written
+  arguments, chemicals excludes exactly what protein owns, and `validate_partition()` rejects the
+  layouts the automatic exclusion can't resolve.
 
 - **`datahandlers/test_complexportal.py`** (`unit`, one `network`) — Unit tests for
   `src/datahandlers/complexportal.py`. Covers HTML directory-listing parsing (only `.tsv`
@@ -217,7 +224,10 @@ and how to add new checks or vocabularies.
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
   D05 protein subtrees (D05.500, D05.875), D08 protein subtrees (D08.811, D08.622, D08.244),
-  and D12.776 — but must include D08.211 Coenzymes.
+  and D12.776 — but must include D08.211 Coenzymes. It also checks that every tree the MeSH
+  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is, and that
+  every tree it leaves unclaimed for being empty (`UNCLAIMED_EMPTY_TREES`, C13 today) still is
+  empty.
 
 - **`pipeline/test_umls.py`** (`pipeline`) — UMLS-specific targeted assertions:
   chemicals must not contain UMLS IDs claimed by the protein compendium.

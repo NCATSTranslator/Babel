@@ -1,11 +1,10 @@
-import copy
 import gzip
-import json
 import logging
 import os
 import re
 import sys
 from collections import namedtuple
+from functools import cache
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from time import gmtime
@@ -62,6 +61,14 @@ def get_repo_root():
     path works there — but the CLI entry points (the source-impact report, the clique diff) can
     be invoked from anywhere, and a module-level constant built from a relative path would then
     silently point at nothing.
+
+    Prefer this to counting ``Path(__file__).parents[n]`` in each caller, where the count is wrong
+    as soon as the caller moves. It needs no marker-file search because it counts from this file,
+    whose place in the repo is fixed. Two kinds of script compute the root themselves instead: the
+    analysis scripts under ``docs/`` that put the repo on ``sys.path`` so they can import ``src``
+    (they need the root before this function is importable), and ``releases/scripts/``, which
+    deliberately imports nothing from ``src/`` because release tooling is kept independent of
+    pipeline code.
     """
     return Path(__file__).resolve().parents[1]
 
@@ -89,6 +96,22 @@ def open_maybe_gzipped(filename, mode="rt"):
     bytes as UTF-8 and fail somewhere far from the cause.
     """
     return gzip.open(filename, mode) if filename.endswith(".gz") else open(filename, mode)
+
+
+def sql_str(value) -> str:
+    """Render ``value`` as a single-quoted SQL string literal (DuckDB, SQLite), doubling any embedded quote.
+
+    For values a query has to inline because they cannot be bound as parameters -- file paths in ``read_parquet()``,
+    ``read_csv()`` and ``COPY ... TO``, or settings such as ``temp_directory``. Without the doubling, a build path
+    like ``/home/me/gaurav's-builds`` ends the literal early and the query fails to parse.
+    """
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def sql_list(values) -> str:
+    """Render values as a SQL list literal of :func:`sql_str` strings, e.g. ``['a','b']``, for ``read_parquet()``
+    over several files or ``list_contains()``."""
+    return "[" + ",".join(sql_str(v) for v in values) + "]"
 
 
 # loggers = {}
@@ -324,87 +347,6 @@ def curie_format_problem(curie):
     return None
 
 
-class Resource:
-    @staticmethod
-    def get_resource_path(resource_name):
-        """Given a string resolve it to a module relative file path unless it is already an absolute path."""
-        resource_path = resource_name
-        if not resource_path.startswith(os.sep):
-            resource_path = os.path.join(os.path.dirname(__file__), resource_path)
-        return resource_path
-
-    @staticmethod
-    def load_json(path):
-        result = None
-        with open(path) as stream:
-            result = json.loads(stream.read())
-        return result
-
-    @staticmethod
-    def load_yaml(path):
-        result = None
-        with open(path) as stream:
-            result = yaml.load(stream.read())
-        return result
-
-    def get_resource_obj(resource_name, format="json"):
-        result = None
-        path = Resource.get_resource_path(resource_name)
-        if os.path.exists(path):
-            m = {"json": Resource.load_json, "yaml": Resource.load_yaml}
-            if format in m:
-                result = m[format](path)
-        return result
-
-    @staticmethod
-    # Modified from:
-    # Copyright Ferry Boender, released under the MIT license.
-    def deepupdate(target, src, overwrite_keys=[]):
-        """Deep update target dict with src
-        For each k,v in src: if k doesn't exist in target, it is deep copied from
-        src to target. Otherwise, if v is a list, target[k] is extended with
-        src[k]. If v is a set, target[k] is updated with v, If v is a dict,
-        recursively deep-update it.
-
-        Updated to deal with yaml structure: if you have a list of yaml dicts,
-        want to merge them by "name"
-
-        If there are particular keys you want to overwrite instead of merge, send in overwrite_keys
-        """
-        if isinstance(src, dict):
-            for k, v in src.items():
-                if k in overwrite_keys:
-                    target[k] = copy.deepcopy(v)
-                elif isinstance(v, list):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    elif isinstance(v[0], dict):
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                    else:
-                        target[k].extend(v)
-                elif isinstance(v, dict):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    else:
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                elif isinstance(v, set):
-                    if k not in target:
-                        target[k] = v.copy()
-                    else:
-                        target[k].update(v.copy())
-                else:
-                    target[k] = copy.copy(v)
-        else:
-            # src is a list of dicts, target is a list of dicts, want to merge by name (yikes)
-            src_elements = {x["name"]: x for x in src}
-            target_elements = {x["name"]: x for x in target}
-            for name in src_elements:
-                if name in target_elements:
-                    Resource.deepupdate(target_elements[name], src_elements[name], overwrite_keys)
-                else:
-                    target.append(src_elements[name])
-
-
 class DataStructure:
     @staticmethod
     def to_named_tuple(type_name, d):
@@ -413,6 +355,34 @@ class DataStructure:
 
 # Cache the config.yaml so we don't need to load it every time get_config() is called.
 config_yaml = None
+
+
+class _UniqueKeySafeLoader(yaml.SafeLoader):
+    """A SafeLoader that refuses a mapping with a repeated key. PyYAML otherwise keeps the last value and drops
+    the others without a word, which in a hand-edited or badly merged input file loses an entry silently."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                repeated = key in seen
+            except TypeError:
+                continue  # Unhashable; SafeLoader's own construct_mapping raises a clearer error for it.
+            if repeated:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping", node.start_mark, f"found duplicate key {key!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def safe_load_yaml_unique_keys(stream):
+    """
+    ``yaml.safe_load()``, but raising ``yaml.constructor.ConstructorError`` on a mapping that repeats a key,
+    rather than keeping the last value. Use it for input files people edit or merge by hand.
+    """
+    return yaml.load(stream, Loader=_UniqueKeySafeLoader)
 
 
 def get_config():
@@ -425,7 +395,7 @@ def get_config():
     if config_yaml is not None:
         return config_yaml
 
-    cname = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
+    cname = get_repo_root() / "config.yaml"
     with open(cname) as yaml_file:
         config_yaml = yaml.safe_load(yaml_file)
     return config_yaml
@@ -446,9 +416,23 @@ def _biolink_ref(biolink_version: str) -> str:
     return f"v{biolink_version}"
 
 
+@cache
 def get_biolink_model_toolkit(biolink_version):
     """
     Return a BMT Toolkit object for the specified Biolink Model version.
+
+    Cached per version: constructing a Toolkit fetches ``biolink-model.yaml`` over the network and
+    parses it through linkml, and callers construct one far more often than the handful of distinct
+    versions in play would suggest. ``write_compendium`` builds a ``NodeFactory`` -- and therefore a
+    Toolkit -- on every call, and the chemical build calls it once per entry in
+    ``config.yaml: chemical_outputs``, so an uncached Toolkit meant eight fetches and eight full
+    model parses in a single rule. A build uses exactly one ``biolink_version``, so in practice this
+    cache holds one entry.
+
+    Every caller in the process gets the same Toolkit, so treat it as read-only: anything set on it is
+    seen by every later caller. BMT offers no read-only view to enforce that; nothing in Babel sets
+    state on it today. Unlike icRDF (see ``write_compendium``'s ``ic_factory``), keeping it for the
+    life of the process is cheap next to a network fetch per caller.
 
     The model YAML is fetched from GitHub on first use. Pass the version string from
     config.yaml (``biolink_version`` key, e.g. ``"4.3.6"`` or a Git commit SHA).
