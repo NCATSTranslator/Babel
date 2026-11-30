@@ -116,6 +116,8 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `export_compendia_to_duckdb` | `duckdb.snakefile` | 512G | 4h | Per-compendium DuckDB export; `cpus_per_task=4` (DuckDB auto-threads) |
 | `export_synonyms_to_duckdb` | `duckdb.snakefile` | 512G / 128G | 1h | Per-synonyms DuckDB export (512G for Protein/GeneProteinConflated); `cpus_per_task=4` |
 | `check_for_identically_labeled_cliques` | `duckdb.snakefile` | 512G | — | Two-pass: GROUP BY hash(LOWER(preferred_name)) + streaming-join pair output; memory_limit **16G**, 1 thread — capped low to bound the buffer-pool mapping count under vm.max_map_count (see Known Issues) |
+| `export_audit_synonyms_to_duckdb` | `duckdb.snakefile` | 128G | 1h | `export_synonyms_to_duckdb` for the pre-conflation chemical files the shared-synonym audit reads; temp() output under `duckdb/audit_parquet/`; `cpus_per_task=4` |
+| `check_for_shared_synonyms` | `duckdb.snakefile` | 64G | 1h | Measured locally on 2026jul22: `chemical` 2.8 min / 16.7 GB peak RSS, `drugchemicalconflated` 2.5 min / 16.1 GB. Two-pass: GROUP BY hashed (string, clique) pairs, then a join restricted to the shared hashes; memory_limit **16G**, 1 thread, for the same mmap-count reason as the rule above |
 | `check_for_duplicate_curies` | `duckdb.snakefile` | 1500G | — | GROUP BY curie over all edges; memory_limit 1000G, 1 thread |
 | `check_for_duplicate_clique_leaders` | `duckdb.snakefile` | 512G | — | Two-pass over the smaller Clique table; memory_limit 400G, 4 threads |
 | `generate_prefix_report` | `duckdb.snakefile` | 1500G | — | approx_count_distinct() over all edges, biolink_type read from the denormalized Edge column (no join); memory_limit 1000G, 1 thread. Replaced the former `generate_curie_report` + `generate_clique_leader_report`, scanning the Edge set once instead of twice |
@@ -128,7 +130,6 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `geneprotein_conflation` | `geneprotein.snakefile` | 64G | — | Gene/protein conflation (~48G peak) |
 | `generate_sapbert_training_data` | `exports.snakefile` | 64G | 3h | Slowest wildcard instance 1.9h; estimate for the pair deduplication set, recheck against the benchmarks |
 | `get_uniprotkb_labels` | `datacollect.snakefile` | 48G | — | UniProtKB label parse (~40G peak) |
-| `hmdb_labels_and_synonyms` | `datacollect.snakefile` | 48G | — | HMDB XML parse (~30G peak) |
 | `check_protein_completeness` | `protein.snakefile` | 24G | — | Loads full Protein compendium (~21G peak) |
 | `get_chemical_unichem_relationships` | `chemical.snakefile` | 32G | — | UniChem structure parse (22.4 GB peak, was 93% of 24G) |
 | `check_chemical_completeness` | `chemical.snakefile` | 24G | — | 14.7 GB peak, was 92% of the 16G default |
@@ -173,9 +174,16 @@ the 120-minute default has roughly 2x headroom and was left alone.
 The DuckDB rules (`export_*_to_duckdb` and the cross-compendium report rules in
 `duckdb.snakefile`) spill larger-than-memory intermediates to a temp directory. By default that
 is `tmp_directory` from `config.yaml` (`babel_downloads/tmp`, on the parallel filesystem).
-`setup_duckdb()` gives each job its own `duckdb-$SLURM_JOB_ID` subdirectory there, so concurrent
-jobs never share spill files — sharing one directory previously caused `stale file handle` and
-`could not read enough bytes` IO errors when several report jobs ran at once.
+`connect_duckdb()` gives each connection its own `duckdb-$SLURM_JOB_ID-<pid>-<random>`
+subdirectory there, so concurrent jobs never share spill files — sharing one directory previously
+caused `stale file handle` and `could not read enough bytes` IO errors when several report jobs ran
+at once. The subdirectory is deleted when the connection closes, including when a query raises;
+any file it can't delete (an NFS `.nfsXXXX` file DuckDB still holds open, say) is logged by path
+as a `Could not delete DuckDB spill path` warning. A job killed outright — SIGKILL at its time
+limit or a cgroup OOM-kill, or the SIGABRT of a DuckDB background-thread OOM — skips that clean-up
+and leaves its directory, spill files included; the job ID in its name says whether that job is
+still running, and once it isn't, the directory can be deleted. Its permissions follow the job's
+umask, so anyone the umask lets in can clear it, not only the user who ran the job.
 
 Hatteras has no large node-local disk suitable for spilling:
 
@@ -246,7 +254,7 @@ The **definitive** fix is for the cluster to raise `vm.max_map_count` (it is the
 65530; 262144+ is typical for data-heavy mmap workloads — tracking issue #846). The `memory_limit`
 cap keeps the rule running until then. `mem` stays at 512G (the cgroup was never the constraint).
 
-The memory snapshot is built to tell these shapes apart. `setup_duckdb()` logs a connect-time
+The memory snapshot is built to tell these shapes apart. `connect_duckdb()` logs a connect-time
 `DuckDB memory headroom: memory_limit=…, cgroup hard limit=…` line (the only memory record that
 survives a SIGABRT), and `log_duckdb_settings_on_error()` plus the end of each report log two lines:
 a `Memory snapshot (…)` line (process peak RSS, cgroup current/peak/hard-limit, DuckDB tracked, and
@@ -268,7 +276,7 @@ as:
 
 The cgroup figures come from the job's SLURM cgroup, resolved via `/proc/self/cgroup` (the bare
 `/sys/fs/cgroup` root would report the node total, not the `mem=` allocation); all fields read
-`unknown` off Linux/cgroups. See `src/exporters/duckdb_exporters.py`.
+`unknown` off Linux/cgroups. See `src/utils/duckdb_setup.py` and `src/utils/memory.py`.
 
 To override the spill location for a run — for example to point spills at a larger or less-contended
 filesystem — set `BABEL_DUCKDB_TEMP_DIR` in the job environment; an individual rule can also pass
@@ -286,7 +294,7 @@ may have at `vm.max_map_count` (the old default is 65530), and a new mmap-backed
 with `ENOMEM` once that ceiling is reached.
 
 How to confirm: look at the `Address-space snapshot (…)` line that `log_memory_snapshot()` writes
-(`src/exporters/duckdb_exporters.py`); it is surfaced automatically by `babel-slurm-errors`. If
+(`src/utils/memory.py`); it is surfaced automatically by `babel-slurm-errors`. If
 `mappings` is at or near `max_map_count` while `Committed_AS` is well under `CommitLimit` and
 `MemAvailable` is large, it is this issue. (Compare against the RAM shapes documented under
 "Temporary Scratch Space" above.)

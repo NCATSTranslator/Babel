@@ -4,7 +4,7 @@ import re
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
-from src.babel_utils import Text, glom, read_identifier_file, write_compendium
+from src.babel_utils import Text, glom, read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import PROTEIN
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import read_concord_pairs
@@ -58,53 +58,14 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
     )
 
 
-def write_mesh_ids(outfile):
-    # MeSH protein trees — these are terms excluded from the chemical compendium
-    # (see chemicals.write_mesh_ids) that belong in the protein compendium instead.
-    #
-    # D12.776  Proteins (entire subtree)
-    #
-    # D05      Macromolecular Substances — only protein-related subtrees:
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   (D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials go to the chemical
-    #    compendium as CHEMICAL_ENTITY — see https://github.com/NCATSTranslator/Babel/issues/731
-    #
-    # D08      Enzymes and Coenzymes — only protein-related subtrees:
-    #   D08.811  Enzymes
-    #   D08.622  Enzyme Precursors
-    #   D08.244  Cytochromes
-    #   (D08.211 Coenzymes goes to the chemical compendium — not proteins.)
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated
-    # mapping module) so both compendia are derived from the same source of truth.
-    # This would prevent the current situation where the included/excluded trees here
-    # and in chemicals.py must be kept in sync manually. See https://github.com/NCATSTranslator/Babel/issues/735
-    meshmap = {
-        "D12.776": PROTEIN,
-        "D05.500": PROTEIN,
-        "D05.875": PROTEIN,
-        "D08.811": PROTEIN,
-        "D08.622": PROTEIN,
-        "D08.244": PROTEIN,
-    }
-    # Also include SCR_Chemical terms mapped to protein descriptor trees.
-    # We use scr_include_trees to only keep SCR terms mapped to specific protein subtrees.
-    # D05 is narrowed to D05.500/D05.875 (Multiprotein Complexes, Protein Aggregates) so
-    # SCRs mapped to non-protein D05 subtrees (D05.374 Micelles, D05.750 Polymers, D05.937
-    # Smart Materials) fall through to the chemical compendium, consistent with how those
-    # descriptor terms are handled.
-    # D08 is narrowed to only the protein subtrees so SCRs mapped to D08.211 (Coenzymes)
-    # fall through to the chemical compendium, consistent with how descriptor terms are handled.
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=[PROTEIN],
-        extra_vocab={"SCR_Chemical": PROTEIN},
-        scr_include_trees=list(meshmap.keys()),
-    )
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the protein ids/MESH: the protein subtrees of the MeSH D tree and the SCR_Chemical records mapped to
+    them, as declared in protein's section of src/datahandlers/mesh/tree_numbers.py. Chemicals leaves exactly
+    these subtrees out, derived from the same declaration (#735). Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
+    """
+    mesh.write_pipeline_ids("protein", outfile, mesh_registry)
 
 
 def write_pr_ids(outfile):
@@ -315,21 +276,21 @@ def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_fil
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "protein")
     dicts = {}
     types = {}
-    uniques = [UNIPROTKB, PR]
+    unique_prefixes = unique_prefixes_from_config("protein_unique_prefixes")
     logger.info(
-        f"Started building protein compendia ({concordances}, {metadata_yamls}, {identifiers}, {icrdf_filename}) with uniques {uniques}"
+        f"Started building protein compendia ({concordances}, {metadata_yamls}, {identifiers}, {icrdf_filename}) with unique prefixes {unique_prefixes}"
     )
     for ifile in identifiers:
         logger.info(f"Loading identifier file {ifile}")
         new_identifiers, new_types = read_identifier_file(ifile)
-        glom(dicts, new_identifiers, unique_prefixes=uniques)
+        glom(dicts, new_identifiers, unique_prefixes=unique_prefixes)
         types.update(new_types)
         logger.info(f"Loaded identifier file {ifile}: {get_memory_usage_summary()}")
     logger.info(f"Finished loading identifiers, memory usage: {get_memory_usage_summary()}")
     for infile in concordances:
         logger.info(f"Loading concordance file {infile}")
         # Streamed straight into glom(), without holding the file's pairs: see read_concord_pairs().
-        glom(dicts, _protein_concord_pairs(infile, owned_elsewhere), unique_prefixes=uniques)
+        glom(dicts, _protein_concord_pairs(infile, owned_elsewhere), unique_prefixes=unique_prefixes)
         logger.info(f"Loaded concordance file {infile}: {get_memory_usage_summary()}")
     logger.info(f"Finished loading concordances, memory usage: {get_memory_usage_summary()}")
     logger.info("Building gene sets")
