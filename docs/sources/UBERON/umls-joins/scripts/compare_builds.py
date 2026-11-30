@@ -41,7 +41,12 @@ def read_build(directory):
 
 
 def uberon_of(ids):
-    return [i for i in ids if i.startswith(f"{UBERON}:")]
+    """Return a clique's UBERON CURIEs, sorted, so two builds listing them in different orders compare equal.
+
+    anatomy_unique_prefixes restricts UBERON to one per clique, so this is normally zero or one CURIE; sorting
+    keeps the move count right if that restriction is ever lifted.
+    """
+    return sorted(i for i in ids if i.startswith(f"{UBERON}:"))
 
 
 def umls_in_uberon_cliques(cliques):
