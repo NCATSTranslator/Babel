@@ -1,0 +1,219 @@
+"""Characterize the Vaccine Ontology (VO) and measure how much of it joins existing Babel cliques.
+
+This is the measurement behind the decision recorded in docs/sources/VO/README.md not to add VO as
+a Babel source. It:
+
+1. loads a VO OWL release into an in-memory pyoxigraph store;
+2. tabulates the non-deprecated VO classes by `oboInOwl:inSubset`, and by which external identifier
+   each carries (VO stores RxNorm, CVX, OMOP and VIOLIN ids as VO-specific annotation properties,
+   and UMLS / MeSH as `oboInOwl:hasDbXref`);
+3. normalizes every RxNorm, UMLS and MeSH id against Node Normalization (the last released build),
+   to see which VO classes would join an existing clique and which would not;
+4. checks whether VO is registered in the Biolink Model at all.
+
+Run from the repo root, giving it a downloaded VO release (http://purl.obolibrary.org/obo/vo.owl):
+
+    uv run python docs/sources/VO/scripts/characterize_vo.py data/vo-investigation/download/vo.owl
+
+Writes, into docs/sources/VO/:
+
+- vo-classes.tsv: one row per non-deprecated VO class: subsets and which external ids it carries.
+  match_singletons.py reads it.
+- vo-xref-normalization.tsv: one row per (VO class, RxNorm/UMLS/MeSH id), with the clique it
+  normalizes to (empty if it does not normalize).
+
+and prints the summary tables quoted in the README.
+
+NCBIGene annotations (`OGG_0000000006`) are deliberately not normalized: they sit almost entirely on
+cancer vaccines and name the vaccine's target gene, not an equivalent concept.
+"""
+
+import collections
+import csv
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+import pyoxigraph as ox
+
+from src.util import get_biolink_model_toolkit, get_biolink_prefix_map, get_config
+
+OUT_DIR = Path("docs/sources/VO")
+NODENORM_URL = "https://nodenormalization-sri.renci.org/get_normalized_nodes"
+NODENORM_BATCH = 500
+
+PREFIXES = """
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX oio: <http://www.geneontology.org/formats/oboInOwl#>
+PREFIX obo: <http://purl.obolibrary.org/obo/>
+"""
+
+# VO-specific annotation properties that carry external identifiers (labels from VO itself).
+RXNORM_ID = "obo:VO_0003198"  # "RxNorm ID"
+CVX_CODE = "obo:VO_0005438"  # "CVX code"
+OMOP_ID = "obo:VO_0010151"  # "OMOP concept ID" (RxNorm or OHDSI RxNorm Extension concepts)
+VIOLIN_ID = "obo:VO_0001818"  # "VIOLIN vaccine ID"
+
+LIVE_VO_CLASS = """
+?c a owl:Class .
+FILTER(STRSTARTS(STR(?c), "http://purl.obolibrary.org/obo/VO_"))
+FILTER NOT EXISTS { ?c owl:deprecated true }
+"""
+
+
+def query(store, sparql):
+    """Run a SELECT and return rows of plain strings (None for unbound)."""
+    return [[None if v is None else v.value for v in row] for row in store.query(PREFIXES + sparql)]
+
+
+def curie(iri):
+    return iri.rsplit("/", 1)[1].replace("_", ":", 1)
+
+
+def class_table(store):
+    """One row per live VO class: its subsets and which external ids it carries."""
+    rows = query(
+        store,
+        f"""
+        SELECT ?c (GROUP_CONCAT(DISTINCT REPLACE(STR(?ss), "^.*[#/]", ""); separator="|") AS ?subsets)
+          (EXISTS {{ ?c {RXNORM_ID} ?a }} AS ?rxnorm)
+          (EXISTS {{ ?c oio:hasDbXref ?x FILTER(REGEX(STR(?x), "^(CUI|UMLS_CUI|MeSH):")) }} AS ?umls_mesh)
+          (EXISTS {{ ?c {CVX_CODE} ?b }} AS ?cvx)
+          (EXISTS {{ ?c {OMOP_ID} ?o }} AS ?omop)
+          (EXISTS {{ ?c {VIOLIN_ID} ?v }} AS ?violin)
+        WHERE {{ {LIVE_VO_CLASS} OPTIONAL {{ ?c oio:inSubset ?ss }} }}
+        GROUP BY ?c
+        """,
+    )
+    return [[curie(r[0]), r[1] or ""] + r[2:] for r in sorted(rows)]
+
+
+def xref_table(store):
+    """(VO class, label, CURIE) for every RxNorm, UMLS and MeSH id VO asserts.
+
+    VO writes some xrefs with a space after the colon ("MeSH: D022541"), so local ids are stripped.
+    """
+    rows = query(
+        store,
+        f"""
+        SELECT DISTINCT ?c ?l ?id WHERE {{
+          {LIVE_VO_CLASS}
+          ?c rdfs:label ?l .
+          {{ ?c {RXNORM_ID} ?r BIND(CONCAT("RXCUI:", STR(?r)) AS ?id) }} UNION
+          {{ ?c oio:hasDbXref ?x FILTER(REGEX(STR(?x), "^(CUI|UMLS_CUI):"))
+             BIND(CONCAT("UMLS:", REPLACE(STRAFTER(STR(?x), ":"), " ", "")) AS ?id) }} UNION
+          {{ ?c oio:hasDbXref ?x FILTER(STRSTARTS(STR(?x), "MeSH:"))
+             BIND(CONCAT("MESH:", REPLACE(STRAFTER(STR(?x), ":"), " ", "")) AS ?id) }}
+        }}
+        """,
+    )
+    return sorted((curie(c), label, xid) for c, label, xid in rows)
+
+
+def fetch_normalized(curies):
+    """Normalize CURIEs against Node Normalization, without conflation. Returns {curie: result or None}."""
+    results = {}
+    for i in range(0, len(curies), NODENORM_BATCH):
+        body = json.dumps(
+            {"curies": curies[i : i + NODENORM_BATCH], "conflate": False, "drug_chemical_conflate": False}
+        ).encode()
+        request = urllib.request.Request(NODENORM_URL, body, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=300) as response:
+            results.update(json.load(response))
+    return results
+
+
+def print_counts(title, counter):
+    print(f"\n== {title}")
+    for key, n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])):
+        print(f"{n:7d}  {key}")
+
+
+def main(owl_path):
+    store = ox.Store()
+    store.bulk_load(path=owl_path, format=ox.RdfFormat.RDF_XML)
+    (version,) = query(store, "SELECT ?v WHERE { ?o a owl:Ontology ; owl:versionIRI ?v }")[0]
+    print(f"VO release: {version}")
+
+    classes = class_table(store)
+    with open(OUT_DIR / "vo-classes.tsv", "w", newline="") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(["vo", "subsets", "rxnorm", "umls_mesh", "cvx", "omop", "violin"])
+        w.writerows(classes)
+    print(f"\n{len(classes)} live VO classes")
+    print_counts("classes per subset", collections.Counter(s for c in classes for s in c[1].split("|") if s))
+
+    def best_id(row):
+        flags = dict(zip(["rxnorm", "umls_mesh", "cvx", "omop", "violin"], row[2:]))
+        for name in ["rxnorm", "umls_mesh", "cvx", "omop", "violin"]:
+            if flags[name] == "true":
+                return name
+        return "none"
+
+    vaccines = [c for c in classes if "vaccine" in c[1].split("|")]
+    print_counts("'vaccine' subset by best external id", collections.Counter(best_id(c) for c in vaccines))
+
+    xrefs = xref_table(store)
+    normalized = fetch_normalized(sorted({x for _, _, x in xrefs}))
+    with open(OUT_DIR / "vo-xref-normalization.tsv", "w", newline="") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(["vo", "vo_label", "xref", "clique_leader", "clique_label", "clique_type", "clique_size"])
+        for vo, label, xid in xrefs:
+            r = normalized.get(xid)
+            if r:
+                w.writerow(
+                    [
+                        vo,
+                        label,
+                        xid,
+                        r["id"]["identifier"],
+                        r["id"].get("label", ""),
+                        r["type"][0],
+                        len(r["equivalent_identifiers"]),
+                    ]
+                )
+            else:
+                w.writerow([vo, label, xid, "", "", "", 0])
+
+    print_counts(
+        "xrefs by prefix and NodeNorm type",
+        collections.Counter(
+            f"{x.split(':')[0]:6s} {normalized[x]['type'][0] if normalized.get(x) else 'UNRESOLVED'}"
+            for _, _, x in xrefs
+        ),
+    )
+    rx_per_vo = collections.Counter(vo for vo, _, x in xrefs if x.startswith("RXCUI:"))
+    vo_per_rx = collections.Counter(x for _, _, x in xrefs if x.startswith("RXCUI:"))
+    print(
+        f"\nRxNorm ids per VO class: {sorted(set(rx_per_vo.values()))}; "
+        f"VO classes per RxNorm id: {sorted(set(vo_per_rx.values()))}"
+    )
+
+    leaders = collections.defaultdict(set)
+    for vo, _, x in xrefs:
+        if normalized.get(x):
+            leaders[vo].add(normalized[x]["id"]["identifier"])
+    print(
+        f"VO classes joining an existing clique: {len(leaders)}; "
+        f"spanning more than one clique: {sum(len(v) > 1 for v in leaders.values())}"
+    )
+
+    biolink_version = get_config()["biolink_version"]
+    toolkit = get_biolink_model_toolkit(biolink_version)
+    registering = [
+        n
+        for n in toolkit.get_all_classes()
+        if (e := toolkit.get_element(n)) is not None and e.id_prefixes and "VO" in e.id_prefixes
+    ]
+    print(
+        f"\nBiolink {biolink_version}: VO expands to {get_biolink_prefix_map().expand('VO:0000001')}; "
+        f"classes listing VO in id_prefixes: {registering}"
+    )
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    main(sys.argv[1])
