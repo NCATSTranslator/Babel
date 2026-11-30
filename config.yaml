@@ -366,9 +366,10 @@ disease_xref_prefixes:
     # cannot express a rename that depends on the local id, so this value is resolved to a callable:
     # see LOCAL_ID_DEPENDENT_RENAMES in src/createcompendia/diseasephenotype.py.
     MIM:         OMIM
-    # DOID's spelling of Orphanet, 2,321 rows. MONDO and HP already write orphanet:, so before this
-    # entry none of DOID's Orphanet mappings could join theirs.
-    ORDO:        orphanet
+    # DOID's spelling of Orphanet, 2,321 rows ("ORDO:2822"). Biolink writes ORDO too, but with the IRI's
+    # Orphanet_ kept in the local id, so this resolves to orphanet.normalize_orphanet_curie() via
+    # LOCAL_ID_DEPENDENT_RENAMES (ORDO:Orphanet_2822), as MONDO's and HP's Orphanet: entries do.
+    ORDO:        ORDO
     # Not a prefix rename: the prefix stays GARD, but the local id loses the registry's zero
     # padding (GARD:0006038 -> GARD:6038; 28 of DOID's GARD xrefs are padded, the rest are not).
     # Resolved to gard.normalize_gard_curie via LOCAL_ID_DEPENDENT_RENAMES, like MIM above. Every
@@ -379,14 +380,14 @@ disease_xref_prefixes:
     SNOMEDCT_US: SNOMEDCT
     SNOMED_CT:   SNOMEDCT
     # MONDO writes Orphanet mixed case ("Orphanet:2822"); the key is matched upper-cased, so this
-    # one entry catches every casing and maps it to Babel's lower-case orphanet: prefix.
-    ORPHANET:    orphanet
+    # one entry catches every casing. It maps to Biolink's ORDO:Orphanet_2822 (see DOID's ORDO entry).
+    ORPHANET:    ORDO
     ICD-9:       ICD9
     ICD-10:      ICD10
     ICD-0:       ICD0
     ICD-O:       ICD0
   MONDO:
-    ORPHANET:    orphanet
+    ORPHANET:    ORDO
     # MONDO writes every GARD id zero-padded; unpadded via LOCAL_ID_DEPENDENT_RENAMES (see DOID's
     # GARD entry). Feeds the MONDO_GARD concord.
     GARD:        GARD

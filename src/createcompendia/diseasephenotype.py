@@ -17,6 +17,7 @@ from src.babel_utils import (
 )
 from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.gard import normalize_gard_curie
+from src.datahandlers.orphanet import normalize_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
 from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
@@ -57,9 +58,13 @@ DISEASE_OBO_SOURCES = {
 # (GARD:0006038) and Babel standardizes on the unpadded one (GARD:6038). Every source that emits GARD
 # xrefs must list `GARD: GARD` in its disease_xref_prefixes block to pick this up; a source that does
 # not would reintroduce the padded/unpadded split (see src/datahandlers/gard.py, "Local-id form").
+#
+# ORPHANET (ORDO) adds `Orphanet_` to the local id as well as renaming the prefix: Biolink writes
+# ORDO:Orphanet_558, where MONDO and HP write Orphanet:558 and DOID ORDO:558 (docs/sources/Orphanet/README.md).
 LOCAL_ID_DEPENDENT_RENAMES = {
     OMIM: lambda curie: Text.omim_curie(Text.un_curie(curie)),
     GARD: normalize_gard_curie,
+    ORPHANET: normalize_orphanet_curie,
 }
 
 

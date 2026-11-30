@@ -238,8 +238,10 @@ The renames each disease source needs now live in one reviewable block,
   `OMIM.PS:303350` — the `PS` belongs to the prefix, not to the local id — so this one rename
   depends on the local id and not just the source prefix. `Text.omim_curie()` holds that rule for
   both `norm()` and `Text.opt_to_curie()`.
-- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which Babel writes `orphanet:`. MONDO
-  and HP already emit `orphanet:`, so until now none of DOID's Orphanet mappings could join theirs.
+- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which until this rename could join
+  none of MONDO's and HP's Orphanet mappings. Babel now writes Orphanet as Biolink does,
+  `ORDO:Orphanet_2822`, and all three sources' spellings meet there
+  ([Orphanet/README.md](../Orphanet/README.md)).
 
 One is known and deliberately left for its own change: **`ICD10:` vs `ICD10CM:`**, where DOID, EFO
 and HP emit one spelling and MONDO the other — two namespaces for one vocabulary that never merge.

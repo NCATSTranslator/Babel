@@ -3,8 +3,9 @@ import logging
 import pyoxigraph
 
 from src.babel_utils import parse_rdf_literal, pull_via_urllib
+from src.datahandlers.orphanet import is_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
-from src.prefixes import EFO, ORPHANET
+from src.prefixes import EFO
 from src.util import LoggingUtil, Text, curie_format_problem
 
 logger = LoggingUtil.init_logging(__name__, level=logging.WARNING)
@@ -78,8 +79,8 @@ class EFOgraph:
     def _upper_prefixes(excluded_target_prefixes):
         """Upper-case a caller's prefix collection once, for comparison against upper-cased CURIE
         prefixes in _is_excluded_target(). Callers do this once per query rather than once per
-        result row, and it lets a caller pass a lower-case constant (e.g. prefixes.ORPHANET, which
-        is "orphanet") without it silently never matching."""
+        result row, and it lets a caller pass a lower-case constant (e.g. prefixes.UNIPROTKB, which
+        is "UniProtKB") without it silently never matching."""
         return {prefix.upper() for prefix in excluded_target_prefixes}
 
     @staticmethod
@@ -96,7 +97,7 @@ class EFOgraph:
         ponytail: prefix compared with a raw split, not Text.get_prefix(), which raises on a
         colonless string -- otherid can be colonless here (see callers).
         """
-        if otherid.upper().startswith(ORPHANET.upper()):
+        if is_orphanet_curie(otherid):
             return True
         return otherid.split(":", 1)[0].upper() in excluded_upper
 
