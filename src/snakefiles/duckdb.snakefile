@@ -284,12 +284,15 @@ rule check_for_shared_synonyms:
     wildcard_constraints:
         audit_group="|".join(config["shared_synonym_audit_groups"]),
     resources:
-        # Measured locally on 2026jul22's DrugChemicalConflated Synonyms.parquet (127M rows, 23 GB), the
-        # largest group: 2.5 minutes, 16.8 GB peak RSS -- i.e. DuckDB filled its 16G memory_limit and
-        # little else. The pre-conflation chemical group holds the same synonyms split across files, and
-        # disease is far smaller. memory_limit is capped at 16G below for the same reason as
-        # check_for_identically_labeled_cliques (the vm.max_map_count mmap-count limit, issue #846), so
-        # mem only needs headroom above it; runtime allows for slower cluster I/O. Re-check against the
+        # Measured locally (macOS, /usr/bin/time -l) on the two chemical groups; disease is far smaller:
+        #   drugchemicalconflated, 2026jul22 (23 GB of Parquet): 2.4 min, 13.6 GB peak RSS, 1.14M pairs.
+        #   chemical, 2025dec11 (21 GB; no Food file that build): 2.4 min, 16.3 GB peak RSS, 1.18M pairs.
+        # 2026jul22 kept no pre-conflation chemical synonyms, hence the older build. Splitting Drug from
+        # SmallMolecule adds only ~3% more (string, clique) pairs, and peak RSS sits at DuckDB's 16G
+        # memory_limit, so pass 2's string-valued GROUP BY is not overshooting it the way the untracked
+        # string heap did in check_for_identically_labeled_cliques. memory_limit is capped at 16G below
+        # for the same reason as that rule (the vm.max_map_count mmap-count limit, issue #846), so mem
+        # only needs headroom above it; runtime allows for slower cluster I/O. Re-check against the
         # benchmarks after the first cluster run.
         mem="64G",
         runtime="1h",
