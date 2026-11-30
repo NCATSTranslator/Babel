@@ -46,6 +46,9 @@ The [babel-validation] project can run automated checks against live NodeNorm an
 instances that are triggered by issues. You can embed tests directly in issue descriptions or
 comments using two syntaxes.
 
+The pull request that fixes an issue copies its assertions into `tests/babel_tests/`, so that the
+next build can be checked against them too: see [PullRequests.md](PullRequests.md).
+
 #### Wiki syntax (single assertion)
 
 ```text

@@ -13,6 +13,7 @@ pipeline. Each tool lives in `src/tools/<tool>/` and is installed as a console s
 | [Overused xrefs](OverusedXrefs.md) | `uv run babel-overused-xrefs --concord <file> --out <csv>` | "Which xref targets in this concord will fuse unrelated cliques?" |
 | [InChIKey audit](InchikeyAudit.md) | `uv run babel-inchikey-audit --build <dir> --out <dir>` | "Which records were attached to a chemical structure they are not, and by which xref?" |
 | [Check concords](CheckConcords.md) | `uv run babel-check-concords <dir, file or URL> …` | "Would any row of these concords fail the build's concord parser?" |
+| [Pull request check](../PullRequests.md#the-check) | `uv run babel-check-pr` | "Has this pull request recorded what it does to the output?" |
 | [SLURM errors](Errors.md) | `uv run babel-slurm-errors <version>` | "Which rules failed in this cluster run, and why?" |
 | [SLURM resources](Resources.md) | `uv run babel-slurm-resources <run-dir>` | "How much `mem`/`cpus` should each rule actually request?" |
 | [RDF load memory](Memory.md) | `uv run python src/tools/memory/estimate_rdf_load_memory.py FILE` | "How much RAM will bulk-loading this RDF dump need?" |
@@ -56,6 +57,11 @@ So a new tool is:
 SLURM `.err` files, and the memory estimator models `pyoxigraph`'s RSS. Neither reads Babel data,
 so neither has anything to hoist into `src/` and no pipeline rule will ever import them. Leave
 them alone.
+
+`output_tracking` (`babel-check-pr`) is a third: it reads a pull request, not Babel data. The one
+thing it shares with the pipeline, the reader for `tests/babel_tests/`, is in
+`src/model/babel_test_files.py`. It has a constraint of its own: the CI job runs it with
+`uv run --no-project`, so it and that reader import only the standard library and PyYAML.
 
 They may not stay exceptions forever. Once output reading/writing
 ([#759](https://github.com/NCATSTranslator/Babel/issues/759)) and intermediate reading/writing

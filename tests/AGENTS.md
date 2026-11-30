@@ -60,3 +60,9 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   that has *no* `Full_name` still leaks them —
   `shredded-value-without-full-name-keeps-middle-pieces` asserts that leak rather than ignoring it,
   and is the case to invert if that gap is ever closed.
+
+- **`tests/babel_tests/` is not pytest** — each `<issue>.yaml` there holds the BabelTests a merged
+  pull request claims the next build will satisfy, and pytest only checks that the files are well
+  formed (`tests/model/test_babel_test_files.py`). An assertion about a CURIE's clique, type or
+  label in a *finished build* goes there, with its issue; see
+  [`docs/PullRequests.md`](../docs/PullRequests.md) before adding or deleting one.

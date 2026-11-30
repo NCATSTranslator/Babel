@@ -41,6 +41,10 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   [New pipeline tests](pipeline/README.md#new-pipeline-tests) in the pipeline README.
 - **Pipeline behavior specific to one vocabulary** → add `tests/pipeline/test_X_pipeline.py`
   marked `pipeline`.
+- **What a pull request does to a CURIE's clique, type or label in the next build** → BabelTests
+  in `tests/babel_tests/<issue>.yaml`, which are not pytest tests: a build is checked against
+  them, and pytest only checks they are well formed. See
+  [Pull requests and Babel's output](../docs/PullRequests.md).
 - **A developer tool under `src/tools/`** → `unit` test in `tests/tools/<tool>/`, mirroring the
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
