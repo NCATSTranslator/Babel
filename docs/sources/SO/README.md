@@ -16,7 +16,10 @@ way that changes the reasoning below, update this page.
 The Biolink Model uses SO to *define* its classes, not as an identifier space for the things those
 classes describe. No Biolink class lists `SO` in its `id_prefixes`, so `write_compendium()` would
 drop every SO identifier as things stand. Instead, Biolink maps 16 of its classes and 5 of its
-predicates to SO terms ([`biolink-so-mappings.csv`](biolink-so-mappings.csv)). Some examples:
+predicates to SO terms ([`biolink-so-mappings.csv`](biolink-so-mappings.csv)). Two more predicates
+map to SO *relations* rather than terms (`biolink:coexists_with` to `SO:has_origin`,
+`biolink:similar_to` to `SO:similar_to`), which is why their rows in the CSV have no label. Some
+examples:
 
 - `biolink:Gene` is an exact match to [`SO:0000704`](http://purl.obolibrary.org/obo/SO_0000704)
   "gene".

@@ -24,11 +24,16 @@ retired SVN repository and 404, so a commit is the only stable versioned URL)::
 
 import argparse
 import csv
+import re
 from collections import defaultdict
 from functools import cache
 
 from src.util import get_biolink_model_toolkit, get_config
 
+# The Biolink mapping slots read for SO CURIEs. All five SKOS-style slots are included, not just
+# exact_mappings, because Biolink records some SO links as close or narrow matches
+# (SequenceVariant is a close match, Polypeptide a narrow one) and those still say which SO subtree
+# a Biolink class covers.
 MAPPING_KINDS = ("exact_mappings", "close_mappings", "narrow_mappings", "broad_mappings", "related_mappings")
 
 # SO's own branches, checked in this order for terms with no Biolink-mapped ancestor below the root.
@@ -38,6 +43,9 @@ MAPPING_KINDS = ("exact_mappings", "close_mappings", "narrow_mappings", "broad_m
 # Terms under none of these (the root, `region` itself, topologically_defined_region) are bucketed
 # as "sequence_feature".
 SO_BRANCHES = {
+    # A fallback only: Biolink maps SequenceVariant to sequence_variant, so while that mapping exists
+    # every term under it is bucketed by the mapping and this entry is never reached. Without it,
+    # those terms (a separate SO root, not under sequence_feature) would be mislabelled.
     "SO:0001060": "sequence_variant",
     "SO:0000400": "sequence_attribute",
     "SO:0001260": "sequence_collection",
@@ -48,6 +56,11 @@ SO_BRANCHES = {
     "SO:0001411": "biological_region",
 }
 SO_ROOT = "SO:0000110"  # sequence_feature, mapped to biolink:NucleicAcidEntity
+
+# An OBO synonym line: the quoted text (which may contain backslash-escaped characters, including
+# \") followed by its scope. Parsing the quoted string properly matters because the trailing
+# `{comment="..."}` modifiers on some SO synonyms contain escaped quotes of their own.
+SYNONYM_RE = re.compile(r'^synonym: "((?:[^"\\]|\\.)*)"\s+(\w+)')
 
 
 def parse_obo(path):
@@ -74,7 +87,7 @@ def parse_obo(path):
                 cur["is_a"].append(line[6:].split(" ")[0])
             elif line == "is_obsolete: true":
                 cur["obsolete"] = True
-            elif line.startswith("synonym: ") and " EXACT" in line and " " in line.split('"')[1]:
+            elif (m := SYNONYM_RE.match(line)) and m.group(2) == "EXACT" and " " in m.group(1):
                 cur["has_spaced_synonym"] = True
     return terms
 
