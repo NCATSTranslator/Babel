@@ -2,7 +2,7 @@
 
 A pull request is tested alone, and the pipeline only runs whole at a full build, so a pull request
 that can change the output has to leave something the next build can be checked against: a
-BabelTest file, or an entry in ``releases/Unreleased.md``. ``check.py`` decides whether it has;
+BabelTest file, or a file of its own under ``releases/unreleased/``. ``check.py`` decides whether it has;
 ``cli.py`` collects the changed files and the pull request's number, body and labels, from the
 GitHub Actions event or from ``gh``. The rule itself is in ``docs/PullRequests.md``.
 

@@ -27,10 +27,19 @@ was built as `2024jul13`); the note's own title still names the release.
 
 ## Between releases
 
-[`Unreleased.md`](Unreleased.md) collects, as pull requests merge, the changes the next note has to
-mention and the checks to make on the next build. Start a new note from it.
-[`docs/PullRequests.md`](../docs/PullRequests.md) says which pull requests add an entry, and what
-to do with a "To check on the next build" item once the build is on Exp.
+[`unreleased/`](unreleased/) collects, as pull requests merge, the changes the next note has to
+mention and the checks to make on the next build: one small file per pull request, named for its
+number. [`docs/PullRequests.md`](../docs/PullRequests.md) says which pull requests add one and what
+goes in it. To read them all in one place:
+
+```bash
+uv run python releases/scripts/draft_release_notes.py --unreleased
+```
+
+The draft of the next release starts from them: the checks become a checklist at the top of the
+draft, and the changes are listed under `## Bugfixes` to triage. **Delete the files in the commit
+that adds the note** (`git rm releases/unreleased/*.md`), so that no entry is in both places and the
+directory starts the next cycle empty.
 
 ## Preparing a release note
 

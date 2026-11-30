@@ -267,7 +267,13 @@ def test_every_release_note_is_listed_in_the_manifest():
     # is not a README is keyed by its own stem instead. Top-level `*.md` is deliberately out of
     # scope: README.md and ARTIFACTS.md are not notes, and the transitional redirect stubs left
     # behind by https://github.com/NCATSTranslator/Babel/issues/1021 are not either.
-    on_disk = {p.parent.name if p.stem == "README" else p.stem for p in releases_dir.glob("*/*.md")}
+    # `releases/unreleased/` is not a build either: its files are what pull requests left for the
+    # *next* note (see read_unreleased()).
+    on_disk = {
+        p.parent.name if p.stem == "README" else p.stem
+        for p in releases_dir.glob("*/*.md")
+        if p.parent.name != drn.UNRELEASED_DIR
+    }
     # Keyed by build, because that is what the directory is named; entries with no build (v1.11) are
     # keyed by id, which is the name their note file carries.
     in_manifest = {entry.get("build") or entry["id"] for entry in drn.load_manifest(releases_dir / "releases.yaml")}
@@ -654,3 +660,112 @@ def test_umls_mesh_skew_bullet_reports_the_build_count(tmp_path):
 def test_umls_mesh_skew_bullet_is_silent_for_an_older_build(tmp_path):
     """A build from before the report existed should get no bullet rather than a broken one."""
     assert drn.umls_mesh_skew_bullet(tmp_path) is None
+
+
+# UNRELEASED CHANGES (releases/unreleased/)
+
+_UNRELEASED = """\
+# Pull request 1110
+
+## Changes consumers will notice
+
+- Three malformed identifiers stop normalizing (#1109):
+  `UniProtKB:P0DP24|P0DP23|P0DP25` and two more.
+
+## To check on the next build
+
+- [ ] The BabelTests on #1109 pass.
+- [x] A check already confirmed.
+"""
+
+
+def _unreleased_file(tmp_path, text=_UNRELEASED, name="1110.md"):
+    directory = tmp_path / drn.UNRELEASED_DIR
+    directory.mkdir(exist_ok=True)
+    path = directory / name
+    path.write_text(text)
+    return path
+
+
+@pytest.mark.unit
+def test_unreleased_file_is_read_into_changes_and_checks(tmp_path):
+    """Should join an item's wrapped lines, and keep each check's box so a ticked one stays ticked."""
+    entry = drn.read_unreleased_file(_unreleased_file(tmp_path))
+    assert entry.number == 1110
+    assert entry.changes == (
+        "Three malformed identifiers stop normalizing (#1109): `UniProtKB:P0DP24|P0DP23|P0DP25` and two more.",
+    )
+    assert entry.checks == ("[ ] The BabelTests on #1109 pass.", "[x] A check already confirmed.")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "text, name, expected",
+    [
+        (_UNRELEASED, "go-mappings.md", "must be named for its pull request or issue number"),
+        (_UNRELEASED.replace("# Pull request 1110\n", ""), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("## To check on the next build", "## Checks"), "1110.md", "the only sections are"),
+        (_UNRELEASED.replace("- [ ] The BabelTests", "- The BabelTests"), "1110.md", "a check is a checkbox item"),
+        (_UNRELEASED + "\nA paragraph of explanation.\n", "1110.md", "expected a section heading or a list item"),
+        ("# Pull request 1110\n\n## Changes consumers will notice\n", "1110.md", "has no entries"),
+        (
+            "# Pull request 1110\n\n- An item before any section.\n",
+            "1110.md",
+            "expected a section heading or a list item",
+        ),
+    ],
+)
+def test_malformed_unreleased_file_is_rejected(tmp_path, text, name, expected):
+    """Should raise naming what doesn't fit, since anything the parser skipped would vanish from the note."""
+    with pytest.raises(ValueError, match=expected):
+        drn.read_unreleased_file(_unreleased_file(tmp_path, text, name))
+
+
+@pytest.mark.unit
+def test_unreleased_files_are_read_in_number_order_and_none_is_fine(tmp_path):
+    """Should sort 986 before 1110, and return nothing for a directory git no longer has."""
+    assert drn.read_unreleased(tmp_path) == []
+    _unreleased_file(tmp_path)
+    _unreleased_file(tmp_path, "# Pull request 986\n\n## To check on the next build\n\n- [ ] Memory.\n", "986.md")
+    assert [entry.number for entry in drn.read_unreleased(tmp_path)] == [986, 1110]
+
+
+@pytest.mark.unit
+def test_committed_unreleased_files_parse():
+    """Should read every releases/unreleased/*.md in the repository, however many there are just now."""
+    releases_dir = get_repo_root() / "releases"
+    entries = drn.read_unreleased(releases_dir)
+    assert len(entries) == len(list((releases_dir / drn.UNRELEASED_DIR).glob("*.md")))
+    others = [p.name for p in (releases_dir / drn.UNRELEASED_DIR).glob("*") if p.suffix != ".md"]
+    assert others == [], "releases/unreleased/ holds only <number>.md files, which is all the drafter reads"
+
+
+@pytest.mark.unit
+def test_draft_starts_from_the_unreleased_files(tmp_path):
+    """Should put the checks at the top as a checklist and the changes under Bugfixes, each naming its pull request."""
+    entry = {"id": "x", "title": "Babel X", "build": "x", "babel": "v9"}
+    unreleased = [drn.read_unreleased_file(_unreleased_file(tmp_path))]
+    text = drn.draft(entry, None, None, drn.REPO_ROOT, unreleased=unreleased)
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in text
+    assert "- [x] #1110: A check already confirmed." in text
+    assert "- #1110: Three malformed identifiers stop normalizing (#1109)" in text
+    assert (
+        text.index("## To check before this note is finished")
+        < text.index("## Bugfixes")
+        < text.index("- #1110: Three")
+    )
+    assert text.index("- #1110: Three") < text.index("## Babel changes")
+
+    without = drn.draft(entry, None, None, drn.REPO_ROOT)
+    assert "To check before this note is finished" not in without
+    assert "## Bugfixes" in without
+
+
+@pytest.mark.unit
+def test_unreleased_flag_prints_every_entry_without_a_release_id(capsys):
+    """Should print both sections for the committed files and exit 0, with no release argument."""
+    assert drn.main(["--unreleased"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.index("## Changes consumers will notice") < printed.index("## To check on the next build")
+    with pytest.raises(SystemExit):
+        drn.main([])

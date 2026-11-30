@@ -33,7 +33,8 @@ babel_tests:
   ResolvesWith:
     - [UMLS:C0600431, GO:0019722]
 """
-UNRELEASED_TEXT = "## To check on the next build\n\n- [ ] #1131: the BabelTests on #1285 pass.\n"
+UNRELEASED_FILE = "releases/unreleased/1131.md"
+UNRELEASED_TEXT = "# Pull request 1131\n\n## To check on the next build\n\n- [ ] The BabelTests on #1285 pass.\n"
 
 SOURCE_CHANGE = ChangedFile("M", "src/createcompendia/processactivitypathway.py")
 
@@ -44,8 +45,8 @@ def _checkout(tmp_path, test_file=TEST_FILE_TEXT, unreleased=UNRELEASED_TEXT):
         (tmp_path / "tests" / "babel_tests").mkdir(parents=True, exist_ok=True)
         (tmp_path / TEST_FILE).write_text(test_file)
     if unreleased is not None:
-        (tmp_path / "releases").mkdir(exist_ok=True)
-        (tmp_path / "releases" / "Unreleased.md").write_text(unreleased)
+        (tmp_path / "releases" / "unreleased").mkdir(parents=True, exist_ok=True)
+        (tmp_path / UNRELEASED_FILE).write_text(unreleased)
     return tmp_path
 
 
@@ -94,7 +95,7 @@ def test_check_imports_only_what_the_ci_job_installs():
         ("src/tools/clique_diff/cli.py", False),
         ("docs/sources/UMLS/GO.md", False),
         ("tests/createcompendia/test_protein.py", False),
-        ("releases/Unreleased.md", False),
+        ("releases/unreleased/1131.md", False),
         ("config.yaml.example", False),
         ("uv.lock", False),
     ],
@@ -133,8 +134,8 @@ def test_mentions_does_not_match_a_longer_number():
 
 
 def test_pull_request_with_test_file_entry_and_closing_keyword_passes(tmp_path):
-    """Should pass a pull request that adds its test file, names the issue in Unreleased.md and closes it."""
-    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE), ChangedFile("M", "releases/Unreleased.md")]
+    """Should pass a pull request that adds its test file, names the issue in its unreleased file and closes it."""
+    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE), ChangedFile("A", UNRELEASED_FILE)]
     assert check_pull_request(_pull_request(), changed, _checkout(tmp_path)) == []
 
 
@@ -144,10 +145,27 @@ def test_pull_request_touching_nothing_that_builds_output_passes(tmp_path):
     assert check_pull_request(_pull_request(body=""), changed, tmp_path) == []
 
 
-def test_unreleased_entry_alone_is_enough(tmp_path):
-    """Should pass a change BabelTests can't express (a benchmark, a format) on its entry alone."""
-    changed = [SOURCE_CHANGE, ChangedFile("M", "releases/Unreleased.md")]
+def test_unreleased_file_alone_is_enough(tmp_path):
+    """Should pass a change BabelTests can't express (a benchmark, a format) on its unreleased file alone."""
+    changed = [SOURCE_CHANGE, ChangedFile("A", UNRELEASED_FILE)]
     assert check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None)) == []
+
+
+def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_issue(tmp_path):
+    """Should reject a file named for another number, which would credit the change to it in the release note.
+
+    A file named for an issue is how a check no pull request owns is recorded, so it passes when
+    the description mentions that issue, and an existing file being edited or deleted is not judged.
+    """
+    wrong = "releases/unreleased/1113.md"
+    (problem, see) = check_pull_request(_pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path)
+    assert "is named for #1113" in problem and "Name it 1131.md" in problem
+
+    assert (
+        check_pull_request(_pull_request(body="Sets up #1113."), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path)
+        == []
+    )
+    assert check_pull_request(_pull_request(body=""), [SOURCE_CHANGE, ChangedFile("D", wrong)], tmp_path) == []
 
 
 def test_label_and_dependabot_are_exempt(tmp_path):
@@ -163,9 +181,10 @@ def test_deleted_test_file_is_not_read(tmp_path):
 
 
 def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
-    """Should not ask a pull request that adds a guard to an older file to close that file's issue."""
+    """Should ask a pull request that adds a guard to an older file for its own unreleased file, but not to close the issue."""
     checkout = _checkout(tmp_path, test_file=TEST_FILE_TEXT.replace("1131", "[1131, 1300]"))
-    changed = [SOURCE_CHANGE, ChangedFile("M", TEST_FILE)]
+    (checkout / "releases" / "unreleased" / "1300.md").write_text(UNRELEASED_TEXT.replace("1131", "1300"))
+    changed = [SOURCE_CHANGE, ChangedFile("M", TEST_FILE), ChangedFile("A", "releases/unreleased/1300.md")]
     assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, checkout) == []
 
 
@@ -177,25 +196,25 @@ def test_output_change_with_nothing_recorded_fails_with_all_three_ways_out(tmp_p
     (problem,) = check_pull_request(_pull_request(), [SOURCE_CHANGE], tmp_path)
     assert SOURCE_CHANGE.path in problem
     assert "tests/babel_tests/<issue>.yaml" in problem
-    assert "releases/Unreleased.md" in problem
+    assert "releases/unreleased/1131.md" in problem
     assert NO_OUTPUT_CHANGE_LABEL in problem
     assert "docs/PullRequests.md" in problem
 
 
 def test_each_missing_piece_of_a_new_test_file_is_named(tmp_path):
     """Should report the missing entry and the missing closing keyword together."""
-    checkout = _checkout(tmp_path, unreleased="## To check on the next build\n")
+    checkout = _checkout(tmp_path, unreleased="# Pull request 1131\n\n## To check on the next build\n")
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
     problems = check_pull_request(_pull_request(body="Related to #1285."), changed, checkout)
     assert len(problems) == 3
-    assert "no entry naming #1285" in problems[0]
+    assert "releases/unreleased/1131.md has no entry naming #1285" in problems[0]
     assert "Closes #1285" in problems[1]
     assert problems[2] == "See docs/PullRequests.md."
 
 
 def test_file_naming_another_pull_request_gets_one_message_that_offers_the_label(tmp_path):
     """Should say the number is wrong, or the file is a backfill, and ask nothing more about that file."""
-    checkout = _checkout(tmp_path, unreleased="## To check on the next build\n")
+    checkout = _checkout(tmp_path, unreleased=None)
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
     problems = check_pull_request(_pull_request(body="", number=1400), changed, checkout)
     assert len(problems) == 2

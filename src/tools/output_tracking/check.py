@@ -16,8 +16,10 @@ from src.model.babel_test_files import BABEL_TESTS_DIR, load_babel_test_file
 # Where the rule is written down; every failure message ends by pointing here.
 DOCS = "docs/PullRequests.md"
 
-# The file a pull request adds its release-note line and its next-build check to.
-UNRELEASED = "releases/Unreleased.md"
+# Where a pull request leaves its release-note line and its next-build check: one file of its own,
+# releases/unreleased/<pull request number>.md. Not one shared list, which GitHub can't merge when
+# two pull requests append to it (see UNRELEASED_DIR in releases/scripts/draft_release_notes.py).
+UNRELEASED_DIR = "releases/unreleased"
 
 # The label that says "this pull request does not change Babel's output". A label and not a line in
 # the description, because only someone with triage rights can set one: the exemption is a claim a
@@ -81,6 +83,12 @@ def is_babel_test_file(path: str) -> bool:
     return path.startswith(BABEL_TESTS_DIR + "/") and path.endswith(".yaml")
 
 
+def unreleased_number(path: str) -> int | None:
+    """The number a ``releases/unreleased/<number>.md`` path is named for, or None for any other path."""
+    match = re.fullmatch(re.escape(UNRELEASED_DIR) + r"/(\d+)\.md", path)
+    return int(match.group(1)) if match else None
+
+
 def closed_issues(body: str) -> set[int]:
     """The issue numbers ``body`` closes with one of GitHub's closing keywords."""
     return {int(number) for number in _CLOSES.findall(body or "")}
@@ -95,7 +103,7 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
     """Return what the pull request is missing, as messages; an empty list means it passes.
 
     ``repo_root`` is a checkout of the pull request's head, where the BabelTest files it adds and
-    ``releases/Unreleased.md`` are read from.
+    its file under ``releases/unreleased/`` are read from.
     """
     if pull_request.author in EXEMPT_AUTHORS or NO_OUTPUT_CHANGE_LABEL in pull_request.labels:
         return []
@@ -107,19 +115,31 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
     # A deleted test file belongs to an issue that was reopened; it has nothing left to check, but
     # it is still this pull request saying something about the output.
     test_files = [file for file in changed if is_babel_test_file(file.path)]
-    touches_unreleased = any(file.path == UNRELEASED for file in changed)
-    if not test_files and not touches_unreleased:
+    unreleased_files = [file for file in changed if unreleased_number(file.path) is not None]
+    own_unreleased = f"{UNRELEASED_DIR}/{pull_request.number}.md"
+    if not test_files and not unreleased_files:
         shown = ", ".join(output_paths[:5]) + (f" and {len(output_paths) - 5} more" if len(output_paths) > 5 else "")
         return [
             f"This pull request changes files that decide Babel's output ({shown}) but records no effect on it. "
-            f"Add {BABEL_TESTS_DIR}/<issue>.yaml for the issue it closes and an entry in {UNRELEASED}; "
-            f"or, if BabelTests can't express the change, the {UNRELEASED} entry alone; "
+            f"Add {BABEL_TESTS_DIR}/<issue>.yaml for the issue it closes and {own_unreleased}; "
+            f"or, if BabelTests can't express the change, {own_unreleased} alone; "
             f"or, if the output doesn't change, ask for the `{NO_OUTPUT_CHANGE_LABEL}` label. See {DOCS}."
         ]
 
     problems = []
-    unreleased_path = Path(repo_root) / UNRELEASED
-    unreleased = unreleased_path.read_text(encoding="utf-8") if unreleased_path.is_file() else ""
+    # A new file there is named for this pull request. One named for anything else is either a
+    # mistyped number, which would credit the change to another pull request in the release note,
+    # or a check that belongs to an issue, which the description then has to mention.
+    for file in unreleased_files:
+        number = unreleased_number(file.path)
+        if file.status.startswith("A") and number != pull_request.number and not mentions(pull_request.body, number):
+            problems.append(
+                f"{file.path} is named for #{number}, which is neither this pull request (#{pull_request.number}) "
+                f"nor an issue its description mentions. Name it {pull_request.number}.md."
+            )
+
+    own_path = Path(repo_root) / own_unreleased
+    own_text = own_path.read_text(encoding="utf-8") if own_path.is_file() else ""
     closes = closed_issues(pull_request.body)
     for file in test_files:
         if file.status.startswith("D"):
@@ -139,9 +159,9 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
                 f"ask for the `{NO_OUTPUT_CHANGE_LABEL}` label."
             )
             continue
-        if not mentions(unreleased, test_file.issue):
+        if not mentions(own_text, test_file.issue):
             problems.append(
-                f"{UNRELEASED} has no entry naming #{test_file.issue}. Add the change a consumer will notice, "
+                f"{own_unreleased} has no entry naming #{test_file.issue}. Add the change a consumer will notice, "
                 f'and a "To check on the next build" item saying the BabelTests on #{test_file.issue} pass.'
             )
         # Only a new file has to close its issue: a later pull request that adds a guard to an
