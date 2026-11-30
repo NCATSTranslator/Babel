@@ -469,3 +469,35 @@ def test_check_for_shared_synonyms_requires_files(tmp_path):
         duckdb_reports.check_for_shared_synonyms(
             [], str(tmp_path / "db"), str(tmp_path / "o"), str(tmp_path / "s"), "x"
         )
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_null_biolink_type(tmp_path):
+    """Should count a string shared with an untyped clique under the no-type key, not drop it.
+
+    The synonym exporter cannot write a NULL biolink_type (CONCAT turns NULL into 'biolink:'), so this
+    writes the Parquet file directly.
+    """
+    parquet_dir = tmp_path / "parquet" / "filename=Disease"
+    parquet_dir.mkdir(parents=True)
+    parquet = parquet_dir / "Synonyms.parquet"
+    duckdb.sql(f"""
+        COPY (
+            SELECT * FROM (VALUES
+                ('MONDO:1', 'Alpha', 'alpha', 'biolink:Disease', 'shared', 'shared'),
+                ('MONDO:2', 'Beta', 'beta', NULL, 'shared', 'shared'),
+                ('MONDO:3', 'Gamma', 'gamma', NULL, 'Other', 'other'),
+                ('MONDO:4', 'Delta', 'delta', NULL, 'other', 'other')
+            ) AS t(clique_leader, preferred_name, preferred_name_lc, biolink_type, label, label_lc)
+        ) TO '{parquet}' (FORMAT PARQUET)
+    """)
+    summary_json = tmp_path / "s.json"
+    duckdb_reports.check_for_shared_synonyms(
+        [str(parquet)], str(tmp_path / "db.duckdb"), str(tmp_path / "shared.tsv.gz"), str(summary_json), "disease"
+    )
+    summary = json.loads(summary_json.read_text())
+
+    no_type = duckdb_reports.SHARED_SYNONYM_NO_BIOLINK_TYPE
+    assert summary["by_biolink_types"]["preferred_by_none"] == {f"{no_type}||biolink:Disease": 1, no_type: 1}
+    for category, counts in summary["by_category"].items():
+        assert sum(summary["by_biolink_types"][category].values()) == counts["synonyms"]

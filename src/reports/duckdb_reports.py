@@ -88,6 +88,11 @@ SHARED_SYNONYM_CATEGORIES = [
     SHARED_SYNONYM_PREFERRED_BY_SEVERAL,
 ]
 
+# The by_biolink_types key used for a clique with no Biolink type. The synonym exporter writes
+# CONCAT('biolink:', types[0]), which is never NULL, but the summary should not silently lose a
+# string if a NULL ever does turn up.
+SHARED_SYNONYM_NO_BIOLINK_TYPE = "(no biolink_type)"
+
 
 def check_for_shared_synonyms(
     synonyms_parquet_files,
@@ -208,7 +213,7 @@ def check_for_shared_synonyms(
                     SELECT synonym, category, clique_count, preferred_count, clique_leader, is_preferred_name,
                         preferred_name, biolink_type, filename
                     FROM shared_pairs
-                ) TO '{_sql_string(shared_synonyms_tsv_gz)}' (FORMAT CSV, DELIMITER '\t', HEADER, COMPRESSION GZIP)
+                ) TO {util.sql_str(shared_synonyms_tsv_gz)} (FORMAT CSV, DELIMITER '\t', HEADER, COMPRESSION GZIP)
             """)
 
         with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) summary"):
@@ -220,11 +225,6 @@ def check_for_shared_synonyms(
         log_memory_snapshot(db, f"check_for_shared_synonyms({audit_group}) complete")
         with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) teardown"):
             synonyms.close()
-
-
-def _sql_string(value):
-    """Quote `value` for use inside a single-quoted SQL string literal."""
-    return str(value).replace("'", "''")
 
 
 def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, example_cliques):
@@ -244,9 +244,12 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
         }
 
     # Which Biolink types share each string, as a bitmask per string so the aggregate stays
-    # fixed-size; the handful of distinct masks are decoded here.
+    # fixed-size; the handful of distinct masks are decoded here. A missing type is counted as
+    # SHARED_SYNONYM_NO_BIOLINK_TYPE rather than dropped by the join, so each category's
+    # by_biolink_types counts always add up to its by_category synonym count.
+    type_sql = f"COALESCE(p.biolink_type, '{SHARED_SYNONYM_NO_BIOLINK_TYPE}')"
     biolink_types = [
-        row[0] for row in db.execute("SELECT DISTINCT biolink_type FROM shared_pairs ORDER BY 1").fetchall()
+        row[0] for row in db.execute(f"SELECT DISTINCT {type_sql} FROM shared_pairs p ORDER BY 1").fetchall()
     ]
     if len(biolink_types) > 63:
         raise ValueError(
@@ -257,16 +260,21 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
     for index, biolink_type in enumerate(biolink_types):
         db.execute("INSERT INTO biolink_type_bits VALUES (?, ?)", [biolink_type, 1 << index])
     by_biolink_types = {category: Counter() for category in SHARED_SYNONYM_CATEGORIES}
-    for category, mask, count in db.execute("""
+    for category, mask, count in db.execute(f"""
         SELECT category, mask, COUNT(*) FROM (
             SELECT p.synonym_hash, p.category, bit_or(b.bit) AS mask
-            FROM shared_pairs p JOIN biolink_type_bits b USING (biolink_type)
+            FROM shared_pairs p JOIN biolink_type_bits b ON {type_sql} = b.biolink_type
             GROUP BY p.synonym_hash, p.category
         ) GROUP BY category, mask
     """).fetchall():
         names = [biolink_type for index, biolink_type in enumerate(biolink_types) if mask & (1 << index)]
         by_biolink_types[category]["||".join(names)] += count
 
+    # The top strings are the most widely shared ones -- a generic chemical synonym can sit on ~100k
+    # cliques -- so each string's example cliques are picked by a window function *before* any list
+    # is built. Building the full sorted list and slicing it afterwards (`list(... ORDER BY ...)[1:n]`)
+    # holds every clique of every top string in an aggregate that cannot spill, the pattern that OOMed
+    # check_for_identically_labeled_cliques() on a name shared by 92k cliques.
     largest = {}
     for category in SHARED_SYNONYM_CATEGORIES:
         rows = db.execute(
@@ -276,17 +284,25 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
                 WHERE category = ?
                 ORDER BY clique_count DESC, synonym_hash
                 LIMIT ?
+            ),
+            examples AS (
+                SELECT p.synonym_hash, p.synonym, t.clique_count, p.preferred_count, p.clique_leader,
+                    p.is_preferred_name, p.preferred_name, p.biolink_type
+                FROM shared_pairs p JOIN top t USING (synonym_hash)
+                QUALIFY row_number() OVER (
+                    PARTITION BY p.synonym_hash ORDER BY p.is_preferred_name DESC, p.clique_leader
+                ) <= ?
             )
-            SELECT any_value(p.synonym), t.clique_count, any_value(p.preferred_count),
+            SELECT any_value(synonym), clique_count, any_value(preferred_count),
                 list({
-                    'clique_leader': p.clique_leader,
-                    'is_preferred_name': p.is_preferred_name,
-                    'preferred_name': p.preferred_name,
-                    'biolink_type': p.biolink_type
-                } ORDER BY p.is_preferred_name DESC, p.clique_leader)[1:?]
-            FROM shared_pairs p JOIN top t USING (synonym_hash)
-            GROUP BY p.synonym_hash, t.clique_count
-            ORDER BY t.clique_count DESC, any_value(p.synonym)
+                    'clique_leader': clique_leader,
+                    'is_preferred_name': is_preferred_name,
+                    'preferred_name': preferred_name,
+                    'biolink_type': biolink_type
+                } ORDER BY is_preferred_name DESC, clique_leader)
+            FROM examples
+            GROUP BY synonym_hash, clique_count
+            ORDER BY clique_count DESC, any_value(synonym)
             """,
             [category, top_n, example_cliques],
         ).fetchall()
