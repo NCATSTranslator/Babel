@@ -181,9 +181,14 @@ these (and `read_tsv`) instead of hand-rolling TSV checks; when a handler grows 
 (as ComplexPortal did for taxa and descriptions), add the matching helper here rather than keeping
 a private one in the test file.
 
-- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for `src/datahandlers/mesh.py`.
+- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for the `src/datahandlers/mesh/` handler.
   Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
   `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
+
+- **`datahandlers/test_mesh_tree_numbers.py`** (`unit`) — The MeSH tree-number registry
+  (`src/datahandlers/mesh/tree_numbers.py`): each pipeline's spec matches the old hand-written
+  arguments, chemicals excludes exactly what protein owns, and `validate_partition()` rejects the
+  layouts the automatic exclusion can't resolve.
 
 - **`datahandlers/test_complexportal.py`** (`unit`, one `network`) — Unit tests for
   `src/datahandlers/complexportal.py`. Covers HTML directory-listing parsing (only `.tsv`
@@ -219,7 +224,10 @@ and how to add new checks or vocabularies.
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
   D05 protein subtrees (D05.500, D05.875), D08 protein subtrees (D08.811, D08.622, D08.244),
-  and D12.776 — but must include D08.211 Coenzymes.
+  and D12.776 — but must include D08.211 Coenzymes. It also checks that every tree the MeSH
+  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is, and that
+  every tree it leaves unclaimed for being empty (`UNCLAIMED_EMPTY_TREES`, C13 today) still is
+  empty.
 
 - **`pipeline/test_umls.py`** (`pipeline`) — UMLS-specific targeted assertions:
   chemicals must not contain UMLS IDs claimed by the protein compendium.

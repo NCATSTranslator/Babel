@@ -104,12 +104,15 @@ gene. Its docstring explains why gene wins.
 
 In rough order of preference:
 
-1. **Split at the ids file, on something the source itself states**: a tree number, a root term,
-   a type column, an ID pattern. Then the split is a property of the source, and it can be
-   checked by reading the ids files alone. The writers for one vocabulary live in different
-   pipeline modules, so change them together. `chemicals.write_mesh_ids()` and
-   `protein.write_mesh_ids()` each declare their own view of the MeSH D-trees, and a change to
-   one needs a matching change to the other ([`MeSH/Ingestion.md`](MeSH/Ingestion.md)).
+1. **Split at the ids file, on something the source itself states**: a tree number, a root term, a
+   type column, an ID pattern. Then the split is a property of the source, and it can be checked by
+   reading the ids files alone. The writers for one vocabulary live in different pipeline modules,
+   so the split is safest declared once, for all of them. MeSH's is:
+   `src/datahandlers/mesh/tree_numbers.py` lists every pipeline's trees, and a tree one pipeline
+   owns inside another's (protein's subtrees of the chemicals D range) is excluded from the other
+   automatically
+   ([`MeSH/Ingestion.md`](MeSH/Ingestion.md#a-tree-inside-another-pipelines-tree-is-ceded-automatically)).
+   Other vocabularies' writers still declare their halves separately, so change them together.
 2. **When two signals disagree, decide once, for every pipeline.** UMLS semantic types and MeSH
    trees can put one concept in two pipelines. `rule umls_mesh_ownership` resolves that once, in
    `intermediate/umls/mesh_ownership.tsv`, which every MeSH-owning pipeline reads. A rule each
@@ -146,7 +149,10 @@ In rough order of preference:
   [#729](https://github.com/NCATSTranslator/Babel/issues/729) and
   [#730](https://github.com/NCATSTranslator/Babel/issues/730). Remove an entry once it's fixed. To
   check a new vocabulary, add its fixture to `conftest.py` and its prefix to `VOCABULARY_REGISTRY`.
-- **`tests/pipeline/test_mesh.py`** checks MeSH's taxon rule over a real download.
+- **`tests/pipeline/test_mesh.py`** checks MeSH's taxon rule over a real download, and that every
+  tree the MeSH registry depends on is still populated.
+- **`tests/datahandlers/test_mesh_tree_numbers.py`** checks the MeSH registry offline: no tree is
+  owned twice, and chemicals excludes exactly what protein owns.
 - **Duplicate clique leaders fail the build**, unless
   `input_data/known_duplicate_clique_leaders.tsv` lists the leader with the issue that accepts it.
 - **Duplicate members are reported only.** `reports/duckdb/duplicate_curies.tsv` lists every CURIE
@@ -165,7 +171,10 @@ Protein. Only a finished build's compendia and `duplicate_curies.tsv` show those
 
 Before giving a second pipeline an `ids/<PREFIX>` file, or giving a new pipeline UMLS or MeSH:
 
-- Decide what splits the identifiers, and write it in both writers' docstrings.
+- Decide what splits the identifiers, and write it in both writers' docstrings. For MeSH, give the
+  new pipeline a section in `src/datahandlers/mesh/tree_numbers.py` instead, add its name to
+  `config.yaml: umls_mesh_owning_pipelines`, and have its `write_mesh_ids()` call
+  `mesh.write_pipeline_ids()`.
 - If both pipelines can claim the same identifier, decide who owns it before any compendium is
   built: either split on a property the source states, or extend the ownership file. Don't let a
   pipeline decide ownership on its own by reading the others' ids files. That is the second
