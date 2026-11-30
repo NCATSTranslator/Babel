@@ -170,7 +170,8 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
   those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
   pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
-  therefore moves CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
+  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
+  CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
   also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags
   `umls_version` (`docs/sources/MeSH/Ingestion.md`, "Source data").
@@ -427,7 +428,9 @@ whether two CURIEs already share a clique (the released-build analogue of the Du
 
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
-every other compendium too.
+every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
+more than one pipeline; how each is split, and what to check when changing one, is in
+[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md).
 
 ## Documentation
 

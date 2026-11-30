@@ -1,7 +1,6 @@
 import gzip
 import os
 import re
-import shutil
 import sqlite3
 import subprocess
 import time
@@ -26,7 +25,7 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.ftp import retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, retrieve_ftp_file
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -170,7 +169,7 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
-    Otherwise it will be written to the downloads directory, through src.utils.ftp.retrieve_ftp_file(), so the
+    Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
     a later run to mistake for a finished download."""
     ftp = FTP(ftpsite)
@@ -200,18 +199,19 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
         # Stream the compressed file to a temp file rather than buffering it all in
         # memory with BytesIO+gzip.decompress — the old approach needed ~2× the
         # uncompressed size in RAM (e.g. ~35+ GB for ChEMBL's 17 GB TTL).
+        # The decompressed bytes are copied as they are (they used to go through text mode, which also turned \r\n
+        # into \n and failed on any byte that was not valid UTF-8); atomic_hashed_write() keeps the result under a
+        # .part name until it is complete. Its SHA-1 of the decompressed file is not needed here.
         tmp_path = f"{ofilename}.download.gz"
-        part_path = f"{ofilename}.part"
         try:
             retrieve_ftp_file(ftp, ftpfile, tmp_path)
             ftp.quit()
-            with gzip.open(tmp_path, "rt") as gz_in, open(part_path, "w") as ofile:
-                shutil.copyfileobj(gz_in, ofile)
-            os.replace(part_path, ofilename)
+            with gzip.open(tmp_path, "rb") as gz_in, atomic_hashed_write(ofilename) as (write, _):
+                for chunk in iter(lambda: gz_in.read(1 << 20), b""):
+                    write(chunk)
         finally:
-            for path in (tmp_path, part_path):
-                if os.path.exists(path):
-                    os.unlink(path)
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
     return ofilename
 
 

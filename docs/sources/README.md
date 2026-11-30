@@ -84,6 +84,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   term as `biolink:PhenotypicFeature`, tagging each with the taxon
   [`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia", exporting xref
   concords, and routing them into the disease compendia.
+- **NCIT** ([NCIT/anatomy-exclusions/README.md](./NCIT/anatomy-exclusions/README.md)) — the
+  NCIT branches the anatomy pipeline leaves out of `ids/NCIT` (genomic locations, chromosome
+  structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
+  to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
+  replay that measures this over a finished build.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
@@ -106,6 +111,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 
 - **Download patterns** ([DownloadPatterns.md](./DownloadPatterns.md)) — HTTP directory listing
   vs FTP for file discovery, and when to use each approach.
+- **Vocabularies that span pipelines**
+  ([CrossPipelineVocabularies.md](./CrossPipelineVocabularies.md)) — UMLS, MeSH, GO, NCIT, OMIM
+  and ENSEMBL, which several pipelines claim: how each is split so that every identifier lands in
+  one compendium, the mechanisms for keeping a shared vocabulary disjoint, and the checks that
+  catch a leak.
 
 See the data handlers in `src/datahandlers/` and the compendium builders in
 `src/createcompendia/` for the code behind each source.

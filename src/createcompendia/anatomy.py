@@ -91,34 +91,55 @@ def remove_overused_xrefs_dict(kv):
         kv[k] = list(set(v).difference(overused_xrefs))
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [CELLULAR_COMPONENT, CELL, GROSS_ANATOMICAL_STRUCTURE, ANATOMICAL_ENTITY]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
+
+
+# The NCIT anatomy roots write_ncit_ids() walks, and the type each one's subclasses get.
+NCIT_ANATOMY_ROOTS = [
+    (f"{NCIT}:C12219", ANATOMICAL_ENTITY),  # "Anatomic Structure, System, or Substance"
+    (f"{NCIT}:C12508", CELL),  # "Cell"
+    (f"{NCIT}:C34070", CELLULAR_COMPONENT),  # "Cell Part"
+]
+
+# Branches under NCIT_ANATOMY_ROOTS that are not anatomy, so write_ncit_ids() leaves each one (with
+# every subclass) out of ids/NCIT. NCIT files them under "Anatomic Structure, System, or Substance",
+# so without this they ship as AnatomicalEntity or CellularComponent. No Biolink class that registers
+# the NCIT prefix fits them either (ProteinDomain and GenomicEntity register none), so leaving them
+# out is better than re-homing them. Two entries sit inside another one: C13432 is under C13377 and
+# C122638 is under C13717. They are listed anyway so they stay excluded if NCIT moves them.
+NCIT_ANATOMY_EXCLUDED_BRANCHES = {
+    # Genomic coordinates, e.g. NCIT:C41631 "7: 86987215-86777599".
+    f"{NCIT}:C64389": "Genomic Feature Physical Location",
+    # Chromosome arms and bands, loci, and gene features such as exons, promoters and enhancers.
+    f"{NCIT}:C13377": "Chromosome Structure",
+    f"{NCIT}:C13432": "Chromosome Band",
+    # Protein domains and motifs, DNA and RNA sequences, glycans and chemical groups. Also
+    # NCIT:C13202 "Chromosome", i.e. the human chromosomes, but those keep their CellularComponent
+    # cliques through MeSH (see write_ncit_ids()).
+    f"{NCIT}:C14134": "Macromolecular Structure",
+    # Where a procedure or finding happens (injection site, biopsy site, primary tumor site), not a
+    # structure. The real anatomy in this branch has UMLS partners, so it keeps its cliques.
+    f"{NCIT}:C13717": "Anatomic Site",
+    f"{NCIT}:C122638": "Ostomy Site",
+}
 
 
 def write_ncit_ids(outfile):
-    # For NCIT, there are some branches of the subhiearrchy that we don't want, like this one for genomic locus
-    anatomy_id = f"{NCIT}:C12219"
-    cell_id = f"{NCIT}:C12508"
-    component_id = f"{NCIT}:C34070"
-    genomic_location_id = f"{NCIT}:C64389"
-    chromosome_band_id = f"{NCIT}:C13432"
-    macromolecular_structure_id = f"{NCIT}:C14134"  # protein domains
-    ostomy_site_id = f"{NCIT}:C122638"
-    chromosome_structure_id = f"{NCIT}:C13377"
-    anatomic_site_id = f"{NCIT}:C13717"  # the site of procedures like injections etc
-    write_obo_ids(
-        [(anatomy_id, ANATOMICAL_ENTITY), (cell_id, CELL), (component_id, CELLULAR_COMPONENT)],
-        outfile,
-        exclude=[
-            genomic_location_id,
-            chromosome_band_id,
-            macromolecular_structure_id,
-            ostomy_site_id,
-            chromosome_structure_id,
-            anatomic_site_id,
-        ],
-    )
+    """Write ids/NCIT: every subclass of NCIT_ANATOMY_ROOTS except NCIT_ANATOMY_EXCLUDED_BRANCHES.
+
+    The exclusion only shapes ids/NCIT. An excluded CURIE that a concord pairs with a kept
+    identifier still joins that identifier's clique, because glom() adds both sides of a pair and
+    NCIT is not in ``anatomy_unique_prefixes``. In 2026jul22 that kept 1,144 of the 2,577 excluded
+    CURIEs. Most are chromosome bands that UMLS itself gives the semantic type T026 "Cell
+    Component", e.g. NCIT:C13590 "20q13.1" with UMLS:C1521062. Dropping those concord pairs too was
+    considered and rejected: the UMLS or MeSH identifier would keep the clique and its type, so the
+    only effect would be to lose the NCIT identifier. The other 1,433 were single-identifier
+    cliques, and this exclusion removes them. The replay that measured this is in
+    docs/sources/NCIT/anatomy-exclusions/.
+    """
+    write_obo_ids(NCIT_ANATOMY_ROOTS, outfile, exclude=list(NCIT_ANATOMY_EXCLUDED_BRANCHES))
 
 
 def write_uberon_ids(outfile):
@@ -187,13 +208,11 @@ def write_go_ids(outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the anatomy ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
     get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
     """
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile, pipeline="anatomy", mesh_registry=mesh_registry)
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):

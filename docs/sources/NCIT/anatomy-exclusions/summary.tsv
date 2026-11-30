@@ -1,0 +1,13 @@
+branch	branch_label	outcome	type	curies
+NCIT:C13377	Chromosome Structure	kept_via_concord	biolink:CellularComponent	1051
+NCIT:C13377	Chromosome Structure	removed	biolink:CellularComponent	108
+NCIT:C13717	Anatomic Site	kept_via_concord	biolink:AnatomicalEntity	54
+NCIT:C13717	Anatomic Site	removed	biolink:AnatomicalEntity	38
+NCIT:C14134	Macromolecular Structure	kept_via_concord	biolink:CellularComponent	39
+NCIT:C14134	Macromolecular Structure	removed	biolink:AnatomicalEntity	261
+NCIT:C64389	Genomic Feature Physical Location	removed	biolink:AnatomicalEntity	1026
+TOTAL		excluded from ids/NCIT		2577
+TOTAL		removed		1433
+TOTAL		removed (were single-identifier cliques)		1433
+TOTAL		kept_via_concord		1144
+TOTAL		CURIEs that changed type		0
