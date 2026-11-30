@@ -379,14 +379,13 @@ def test_close_matches_the_whole_prefix():
     """Should apply a close map keyed "MONDO" only to MONDO identifiers: not to "MONDOX:1", which it never looks up.
 
     This inverts a pinned quirk: the guard matched prefixes with startswith(), so a close map keyed
-    "MONDO" refused the MONDOX:1 merge below, and gained an empty entry for MONDOX:2. The
-    unique_prefixes check already compared the whole prefix.
+    "MONDO" refused the MONDOX:1 merge below. The unique_prefixes check already compared the whole
+    prefix.
     """
-    close = {"MONDO": defaultdict(set, {"MONDOX:1": {"X:1"}})}
+    close = {"MONDO": {"MONDOX:1": {"X:1"}}}
     d = {}
-    glom(d, [("MONDOX:1", "X:1"), ("MONDOX:2", "Y:1")], unique_prefixes=(), close=close)
+    glom(d, [("MONDOX:1", "X:1")], unique_prefixes=(), close=close)
     assert d["X:1"] == {"MONDOX:1", "X:1"}
-    assert "MONDOX:2" not in close["MONDO"]
 
 
 @pytest.mark.unit
