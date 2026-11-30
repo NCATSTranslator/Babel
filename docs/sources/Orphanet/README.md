@@ -44,6 +44,16 @@ not also ship the old form, so whether NodeNorm still resolves `orphanet:<n>`, w
 clients send today, is decided downstream
 ([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
 
-A local build reuses `babel_downloads/Orphanet/labels` and `synonyms` from an earlier run, and those
-still carry `orphanet:` CURIEs. Delete them, or force `get_orphanet_labels_and_synonyms` to rerun,
-before building the disease pipeline on such a checkout.
+## Download directory: `ORDO/`
+
+The Orphanet download, labels and synonyms live in `babel_downloads/ORDO/`, and its ids file is
+`intermediate/disease/ids/ORDO`. `NodeFactory` reads a CURIE's labels from
+`<download_directory>/<prefix>/labels` using the prefix exactly as written, so the directory must be
+spelled as the prefix. Under the name `Orphanet/` it held the labels for the prefix `orphanet`: a
+macOS build, whose filesystem ignores case, found them, while the cluster's Linux builds shipped
+every Orphanet identifier unlabelled (2026jul22's `orphanet:558` has no label in NodeNorm).
+`test_labels_directories_are_spelled_as_prefixes` in `tests/test_snakefile_util.py` holds every
+pipeline's labels directories to this.
+
+A local checkout's old `babel_downloads/Orphanet/` is no longer read; the disease build downloads
+the Orphanet pack again into `ORDO/`, or you can move the zip there first.
