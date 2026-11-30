@@ -25,7 +25,6 @@ dropped_current_ambiguous,UMLS,UMLS:C1228780,Annulariidae,,NCBITaxon:1233870,Pom
 dropped_current_ambiguous,UMLS,UMLS:C0329291,Scarus vetula,,NCBITaxon:1236079,Scarus trispinosus
 dropped_current_ambiguous,UMLS,UMLS:C1060081,Molossus rufus (organism),,NCBITaxon:124751,Molossus rufus
 dropped_current_ambiguous,UMLS,UMLS:C0010239,Coxiella,,NCBITaxon:1260513,Coxiella
-dropped_current_ambiguous,NCBI_MESH,MESH:C000646949,[OBSOLETE] Kamptonema laetevirens,,NCBITaxon:126586,Kamptonema laetevirens
 dropped_current_ambiguous,UMLS,UMLS:C1034725,Aulopus,,NCBITaxon:1266827,Hime
 dropped_current_ambiguous,UMLS,UMLS:C0997448,Monascus,,NCBITaxon:1274499,Monascus
 dropped_current_ambiguous,UMLS,UMLS:C0328055,Gila robusta,,NCBITaxon:1276903,Gila minacae
@@ -33,7 +32,6 @@ dropped_current_ambiguous,UMLS,UMLS:C0329942,Ancylopsetta quadrocellata,,NCBITax
 dropped_current_ambiguous,UMLS,UMLS:C1270024,Galerella,,NCBITaxon:1286182,Galerella
 dropped_current_ambiguous,UMLS,UMLS:C1014494,Salvia pyrenaica,,NCBITaxon:1298553,Salvia virgata
 dropped_current_ambiguous,UMLS,UMLS:C1062890,Echinomastus,,NCBITaxon:130167,Sclerocactus
-dropped_current_ambiguous,NCBI_MESH,MESH:C000637881,[OBSOLETE] Streptococcus sanguinis,,NCBITaxon:1305,Streptococcus sanguinis
 dropped_current_ambiguous,UMLS,UMLS:C1010292,Tetragonopterus,,NCBITaxon:1310384,Tetra
 dropped_current_ambiguous,UMLS,UMLS:C1084588,Nautilocalyx,,NCBITaxon:13169,Nematanthus
 dropped_current_ambiguous,UMLS,UMLS:C0327697,Narcine brasiliensis,,NCBITaxon:1343680,Narcine bancroftii
@@ -133,7 +131,6 @@ dropped_current_ambiguous,UMLS,UMLS:C0949887,Acorus,,NCBITaxon:263995,Acorus cal
 dropped_current_ambiguous,UMLS,UMLS:C1687992,Chlamydomonas sphagnophila,,NCBITaxon:264984,Chlorococcum elkhartiense
 dropped_current_ambiguous,UMLS,UMLS:C5260114,Scolecobasidium podocarpi,,NCBITaxon:2654161,Scolecobasidium podocarpicola
 dropped_current_ambiguous,UMLS,UMLS:C0321579,Acuaria,,NCBITaxon:2660636,Cheilospirura
-dropped_current_ambiguous,NCBI_MESH,MESH:C000656484,[OBSOLETE] severe acute respiratory syndrome coronavirus 2,,NCBITaxon:2697049,Severe acute respiratory syndrome coronavirus 2
 dropped_current_ambiguous,UMLS,UMLS:C1060081,Molossus rufus (organism),,NCBITaxon:270771,Molossus ater
 dropped_current_ambiguous,UMLS,UMLS:C0206381,Podoviridae,,NCBITaxon:2731619,Caudoviricetes
 dropped_current_ambiguous,UMLS,UMLS:C5799887,phages with contractile tails,,NCBITaxon:2731619,Caudoviricetes
@@ -167,7 +164,6 @@ dropped_current_ambiguous,UMLS,UMLS:C2283347,Haplopteris,,NCBITaxon:32184,Haplop
 dropped_current_ambiguous,UMLS,UMLS:C0020410,Hylobates,,NCBITaxon:325165,Nomascus
 dropped_current_ambiguous,UMLS,UMLS:C1018810,Bataguridae,,NCBITaxon:328320,Geoemydidae
 dropped_current_ambiguous,UMLS,UMLS:C0330704,Crotalaria burkeana,,NCBITaxon:330174,Ludwigia alternifolia
-dropped_current_ambiguous,NCBI_MESH,MESH:C000653166,[OBSOLETE] Anaerococcus tetradius,,NCBITaxon:33036,Anaerococcus tetradius
 dropped_current_ambiguous,UMLS,UMLS:C0003062,Animals,,NCBITaxon:33208,Metazoa
 dropped_current_ambiguous,UMLS,UMLS:C0325391,Pelecanidae,,NCBITaxon:33582,Balaenicipitidae
 dropped_current_ambiguous,UMLS,UMLS:C2313703,Arthrinium arundinis,,NCBITaxon:335852,Apiospora arundinis
@@ -184,7 +180,6 @@ dropped_current_ambiguous,UMLS,UMLS:C1006171,Bradypterus tacsanowskius,,NCBITaxo
 dropped_current_ambiguous,UMLS,UMLS:C1006178,Monticola,,NCBITaxon:36285,Monticola
 dropped_current_ambiguous,UMLS,UMLS:C0315089,Clostridium aurantibutyricum,,NCBITaxon:36839,Clostridium felsineum
 dropped_current_ambiguous,UMLS,UMLS:C0315157,Clostridium roseum,,NCBITaxon:36839,Clostridium felsineum
-dropped_current_ambiguous,NCBI_MESH,MESH:D029629,[OBSOLETE] Salicaceae,,NCBITaxon:3688,Salicaceae
 dropped_current_ambiguous,UMLS,UMLS:C1320142,Genus Cardinalis (organism),,NCBITaxon:371910,Cardinalis sinuatus
 dropped_current_ambiguous,UMLS,UMLS:C0950073,Brazilwood,,NCBITaxon:372551,Paubrasilia echinata
 dropped_current_ambiguous,UMLS,UMLS:C1301015,Carduelis,,NCBITaxon:37604,Acanthis
@@ -240,7 +235,6 @@ dropped_current_ambiguous,UMLS,UMLS:C1024757,Farfantepenaeus duorarum,,NCBITaxon
 dropped_current_ambiguous,UMLS,UMLS:C0522432,Nitzschia,,NCBITaxon:651811,Nitzschia
 dropped_current_ambiguous,UMLS,UMLS:C1011949,Family Chirodropidae,,NCBITaxon:655440,Chirodropida
 dropped_current_ambiguous,UMLS,UMLS:C1025638,Digitaria,,NCBITaxon:66017,Digitaria
-dropped_current_ambiguous,NCBI_MESH,MESH:C000726668,[OBSOLETE] Daphnia pulex,,NCBITaxon:6669,Daphnia pulex
 dropped_current_ambiguous,UMLS,UMLS:C1083570,Stachys,,NCBITaxon:694344,Betonica
 dropped_current_ambiguous,UMLS,UMLS:C0997438,Penicillium janthinellum,,NCBITaxon:69488,Penicillium simplicissimum
 dropped_current_ambiguous,UMLS,UMLS:C0327038,Southern toad,,NCBITaxon:752686,Rhinella rubescens
@@ -286,9 +280,6 @@ dropped_merged_ambiguous,UMLS,UMLS:C4776447,Yaetanytarsus iriomotensis,NCBITaxon
 dropped_merged_ambiguous,UMLS,UMLS:C5251356,Tanytarsus magnihamatus,NCBITaxon:2562932,NCBITaxon:3569711,Yaetanytarsus magnihamatus
 dropped_merged_ambiguous,UMLS,UMLS:C1076325,Ernoporus caucasicus,NCBITaxon:159918,NCBITaxon:3716124,Eidophelus caucasicus
 dropped_merged_ambiguous,UMLS,UMLS:C4571274,Ernoporicus caucasicus,NCBITaxon:1971807,NCBITaxon:3716124,Eidophelus caucasicus
-dropped_merged_ambiguous,NCBI_MESH,MESH:C000676233,Sebacina grisea,NCBITaxon:184416,NCBITaxon:3735854,Ulocolla grisea
-dropped_merged_ambiguous,NCBI_MESH,MESH:C000678497,Exidiopsis grisea,NCBITaxon:160905,NCBITaxon:3735854,Ulocolla grisea
-dropped_merged_ambiguous,UMLS,UMLS:C1076794,Exidiopsis grisea,NCBITaxon:160905,NCBITaxon:3735854,Ulocolla grisea
 dropped_merged_ambiguous,UMLS,UMLS:C2993230,Austrolebias luzardoi,NCBITaxon:653298,NCBITaxon:3738836,Matilebias periodicus
 dropped_merged_ambiguous,UMLS,UMLS:C2993234,Austrolebias periodicus,NCBITaxon:653302,NCBITaxon:3738836,Matilebias periodicus
 dropped_merged_ambiguous,UMLS,UMLS:C1190016,Austrolebias cinereus,NCBITaxon:135332,NCBITaxon:3740832,Cypholebias cinereus

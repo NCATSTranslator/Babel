@@ -1,23 +1,22 @@
 # What happens to obsolete and conflicting NCBITaxon links in the taxon concords
 
-Inputs: raw taxon concords built locally from UMLS 2026AA, MeSH mesh.nt downloaded 2026-06-29 and
-the NCBI Taxonomy taxdump downloaded 2026-11-30, with the UMLS taxon CUIs selected by
-write_umls_ids() without MeSH ownership.
+Inputs: the taxon build of 1449bfb9 (this branch merged with main 6a2286c0): UMLS 2026AA, the MeSH
+2026 XML and RDF (registry.tsv), and the NCBI Taxonomy taxdump downloaded 2026-11-30.
 
 Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 `resolve_obsolete_ncbitaxon_ids()` in `src/createcompendia/taxon.py` for what each one means.
 
 | decision | NCBI_MESH | UMLS |
 |---|---|---|
-| remapped_merged | 62 | 1,007 |
-| dropped_merged_already_linked | 600 | 0 |
+| remapped_merged | 54 | 1,008 |
+| dropped_merged_already_linked | 599 | 0 |
 | dropped_merged_conflicts_with_direct | 6 | 3 |
 | dropped_merged_into_broader_taxon | 16 | 48 |
-| dropped_merged_superseded_by_direct | 1,233 | 979 |
-| dropped_merged_ambiguous | 2 | 26 |
-| dropped_deleted | 36 | 115 |
+| dropped_merged_superseded_by_direct | 643 | 979 |
+| dropped_merged_ambiguous | 0 | 25 |
+| dropped_deleted | 3 | 115 |
 | dropped_unknown | 0 | 0 |
-| dropped_current_ambiguous | 10 | 267 |
+| dropped_current_ambiguous | 4 | 267 |
 
 ## dropped_merged_conflicts_with_direct
 
@@ -53,7 +52,7 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 
 ## dropped_merged_ambiguous
 
-8 of 28, spread evenly over them in order of current taxon (all of them are in
+8 of 25, spread evenly over them in order of current taxon (all of them are in
 `obsolete-id-decisions.csv`):
 
 | identifier | obsolete | current |
@@ -62,23 +61,23 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 | UMLS:C5949940 Stenopsocus dactylinus | NCBITaxon:3074940 | NCBITaxon:3457878 Neostenopsocus maculosus |
 | UMLS:C4776447 Yaetanytarsus iriomotensis | NCBITaxon:2050747 | NCBITaxon:3569711 Yaetanytarsus magnihamatus |
 | UMLS:C4571274 Ernoporicus caucasicus | NCBITaxon:1971807 | NCBITaxon:3716124 Eidophelus caucasicus |
-| UMLS:C1076794 Exidiopsis grisea | NCBITaxon:160905 | NCBITaxon:3735854 Ulocolla grisea |
 | UMLS:C1190016 Austrolebias cinereus | NCBITaxon:135332 | NCBITaxon:3740832 Cypholebias cinereus |
 | UMLS:C2627771 Thomomys fulvus | NCBITaxon:496468 | NCBITaxon:3774382 Megascapheus fulvus |
 | UMLS:C3766676 Thomomys nigricans | NCBITaxon:1387314 | NCBITaxon:3774384 Megascapheus nigricans |
+| UMLS:C4429873 Neoplagioporus zacconis | NCBITaxon:1903917 | NCBITaxon:3903437 Urorchis zacconis |
 
 ## dropped_current_ambiguous
 
-8 of 277, spread evenly over them in order of current taxon (all of them are in
+8 of 271, spread evenly over them in order of current taxon (all of them are in
 `obsolete-id-decisions.csv`):
 
 | identifier | obsolete | current |
 |---|---|---|
 | UMLS:C0999736 Ctenophora <Eumetazoa> |  | NCBITaxon:1003038 Ctenophora |
-| MESH:C000637881 [OBSOLETE] Streptococcus sanguinis |  | NCBITaxon:1305 Streptococcus sanguinis |
+| UMLS:C1010292 Tetragonopterus |  | NCBITaxon:1310384 Tetra |
 | UMLS:C4105986 Psilolemma |  | NCBITaxon:1629733 Psilolemma jaegeri |
-| UMLS:C1485185 Microryzomys altissimus |  | NCBITaxon:218796 Neacomys minutus |
-| UMLS:C0206381 Podoviridae |  | NCBITaxon:2731619 Caudoviricetes |
-| UMLS:C0325391 Pelecanidae |  | NCBITaxon:33582 Balaenicipitidae |
-| MESH:D016929 Rhodococcus equi |  | NCBITaxon:43767 Rhodococcus (subgen. Prescottella) equi |
-| UMLS:C0522432 Nitzschia |  | NCBITaxon:651811 Nitzschia |
+| UMLS:C1828253 Leucosticte arctoa (organism) |  | NCBITaxon:217134 Leucosticte tephrocotis |
+| UMLS:C1060081 Molossus rufus (organism) |  | NCBITaxon:270771 Molossus ater |
+| UMLS:C0003062 Animals |  | NCBITaxon:33208 Metazoa |
+| MESH:C000639876 Rhodococcus hoagii |  | NCBITaxon:43767 Rhodococcus (subgen. Prescottella) equi |
+| UMLS:C0997979 Family Filariidae |  | NCBITaxon:6296 Onchocercidae |

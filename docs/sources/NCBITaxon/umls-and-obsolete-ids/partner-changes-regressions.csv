@@ -1,5 +1,6 @@
 curie,label,before_partner,before_partner_label,after_partner,after_partner_label,before_partner_now_with
-UMLS:C0012563,Diphyllobothrium <Diphyllobothriidae>,NCBITaxon:28844,Diphyllobothrium (broad tapeworms),NCBITaxon:2267273,Dibothriocephalus,NCBITaxon:28844; MESH:D004170
+MESH:C000635110,Serratia marcescens subsp. sakuensis,NCBITaxon:615,Serratia marcescens,,,NCBITaxon:615; MESH:D012706; UMLS:C0036766
+MESH:C000638665,Staphylococcus saprophyticus subsp. bovis,NCBITaxon:29385,Staphylococcus saprophyticus,,,NCBITaxon:29385; MESH:D057790; UMLS:C0318112
 UMLS:C0023325,Lentinus,NCBITaxon:5352,Lentinula,NCBITaxon:5357,Lentinus,NCBITaxon:5352; MESH:D020074; UMLS:C0600461
 UMLS:C0031944,Pinnipedia,NCBITaxon:379584,Caniformia,NCBITaxon:3072905,Pinnipedia (pinnipeds),NCBITaxon:379584; MESH:D010872; UMLS:C1270262
 UMLS:C0041401,Meleagridinae,NCBITaxon:9005,Phasianidae (turkeys),NCBITaxon:466552,Meleagridinae,NCBITaxon:9005; MESH:D014422; UMLS:C0325635
@@ -13,9 +14,6 @@ UMLS:C0330254,Anemone,NCBITaxon:22868,Anemonastrum,NCBITaxon:3137121,Anemone,NCB
 UMLS:C0331277,Aloysia,NCBITaxon:925377,Aloysia citrodora (lemon verbena),NCBITaxon:105887,Aloysia,NCBITaxon:925377; MESH:C000655467; UMLS:C3097146
 UMLS:C0993566,Daboia,NCBITaxon:8707,Daboia russelii (Russell's viper),NCBITaxon:42188,Daboia,NCBITaxon:8707; MESH:D017840; UMLS:C0206318
 UMLS:C0993630,Garlic,NCBITaxon:4682,Allium sativum (garlic),,,NCBITaxon:4682; MESH:D005737; UMLS:C0017102
-UMLS:C0997376,Williopsis,NCBITaxon:4962,Williopsis,NCBITaxon:3713381,Petasospora,NCBITaxon:4962; MESH:D055320
-UMLS:C0999736,Ctenophora <Eumetazoa>,NCBITaxon:10197,Ctenophora (comb jellies),NCBITaxon:1003038,Ctenophora,NCBITaxon:10197; MESH:D037302
-UMLS:C1008031,Monarda,NCBITaxon:39171,Monarda (wild bergamots),NCBITaxon:523210,Monarda,NCBITaxon:39171; MESH:D031338
 UMLS:C1008110,Dracocephalum ruyschiana,NCBITaxon:672817,Dracocephalum argunense,NCBITaxon:39297,Dracocephalum ruyschiana,NCBITaxon:672817; MESH:C000718258; UMLS:C2795361
 UMLS:C1009413,Family Bradyrhizobiaceae (organism),NCBITaxon:41294,Nitrobacteraceae,,,NCBITaxon:41294; MESH:D041841; UMLS:C0028143
 UMLS:C1013174,Genus Duddingtonia,NCBITaxon:13348,Arthrobotrys,,,NCBITaxon:13348; MESH:D059586; UMLS:C1000642
@@ -37,7 +35,8 @@ UMLS:C3203009,Planctomycetales - Phylum,NCBITaxon:112,Planctomycetales,,,NCBITax
 UMLS:C4424855,Haplosporangium gracile,NCBITaxon:1897643,Linnemannia camargensis,NCBITaxon:2779863,Haplosporangium gracile,NCBITaxon:1897643; MESH:C000692967; UMLS:C3334077
 UMLS:C4724786,Betula alba extract,NCBITaxon:38787,Betula pubescens (downy birch),,,NCBITaxon:38787; MESH:C000712387; UMLS:C1007764
 UMLS:C4760234,Sapajus apella,NCBITaxon:9515,Sapajus apella (tufted capuchin),,,NCBITaxon:9515; MESH:D000080522; UMLS:C0999514
-UMLS:C5227205,Staphylococcus saprophyticus subsp. bovis,NCBITaxon:29385,Staphylococcus saprophyticus,,,NCBITaxon:29385; MESH:C000638665; UMLS:C0318112
+UMLS:C5227205,Staphylococcus saprophyticus subsp. bovis,NCBITaxon:29385,Staphylococcus saprophyticus,,,NCBITaxon:29385; MESH:D057790; UMLS:C0318112
+UMLS:C5227234,Serratia marcescens subsp. sakuensis,NCBITaxon:615,Serratia marcescens,,,NCBITaxon:615; MESH:D012706; UMLS:C0036766
 UMLS:C5250459,Micarea aeruginoprasina,NCBITaxon:2528845,Micarea minuta,NCBITaxon:3394524,Micarea aeruginoprasina,NCBITaxon:2528845; MESH:C000696307
 UMLS:C5250460,Micarea azorica,NCBITaxon:2528846,Micarea pseudotsugae,NCBITaxon:3394523,Micarea azorica,NCBITaxon:2528846; MESH:C000696308; UMLS:C5980291
 UMLS:C5256625,Desmidiospora myrmecophila,NCBITaxon:2698353,Sclerophomella vincetoxici,NCBITaxon:2753540,Ophiocordyceps desmidiospora,NCBITaxon:2698353; MESH:C000690573; UMLS:C4779521
@@ -79,9 +78,9 @@ UMLS:C5434973,Peziza erini,NCBITaxon:405869,Peziza eriniae,,,NCBITaxon:405869; M
 UMLS:C5435113,Yarrowia parophonii,NCBITaxon:1934389,Yarrowia parophoni,,,NCBITaxon:1934389; MESH:C000705010; UMLS:C4566842
 UMLS:C5435127,Nectria desmazierii,NCBITaxon:57154,Fusarium buxicola,,,NCBITaxon:57154; MESH:C000678261; UMLS:C1019962
 UMLS:C5435164,Diaporthe litchicola,NCBITaxon:1344528,Diaporthe litchiicola,,,NCBITaxon:1344528; MESH:C000690651; UMLS:C3906947
-UMLS:C5435170,"Ctenophora, diatoms",NCBITaxon:1003038,Ctenophora,,,NCBITaxon:1003038; MESH:C000709457; UMLS:C0999736
 UMLS:C5435209,Johansonia chapadiensis,NCBITaxon:928726,Johansonia chapadensis,,,NCBITaxon:928726; MESH:C000683798; UMLS:C3098494
 UMLS:C5435210,Anungitea nullica,NCBITaxon:2093379,Anungitea nullicana,,,NCBITaxon:2093379; MESH:C000661567; UMLS:C4641610
 UMLS:C5435217,Callistosporium olivascens,NCBITaxon:2585282,Xerophorus olivascens,,,NCBITaxon:2585282; MESH:C000664608; UMLS:C5063456
+UMLS:C5441884,Geoscypha violacea,NCBITaxon:2723809,[Peziza] violacea f. terricola,NCBITaxon:2831873,Geoscypha violacea,NCBITaxon:2723809; MESH:C000729618; UMLS:C5730129
 UMLS:C5779523,Killifishes,NCBITaxon:8076,Cyprinodontidae (killifishes),,,NCBITaxon:8076; MESH:D007695; UMLS:C0022690
 UMLS:C5958580,Rhodofomitopsis monomitica,NCBITaxon:2358161,Pseudoantrodia monomitica,NCBITaxon:1932320,Fomitopsis monomitica,NCBITaxon:2358161; MESH:C000701407; UMLS:C4943969

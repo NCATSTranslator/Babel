@@ -25,7 +25,6 @@ UMLS:C0376574,GB virus C,NCBITaxon:3052608 Pegivirus hominis,MESH:D029407 GB vir
 UMLS:C0600450,Blattellidae,NCBITaxon:3046527 Blattellidae,MESH:D020048 Blattellidae,NCBITaxon:1049651 Ectobiidae (German cockroach family)
 UMLS:C0751990,Epsilonproteobacteria,NCBITaxon:3031852 Epsilonproteobacteria,MESH:D020565 Epsilonproteobacteria,NCBITaxon:29547 Campylobacterota (e-proteobacteria)
 UMLS:C0993566,Daboia,NCBITaxon:42188 Daboia,MESH:D017840 Daboia,NCBITaxon:8707 Daboia russelii (Russell's viper)
-UMLS:C0997376,Williopsis,NCBITaxon:3713381 Petasospora,MESH:D055320 Williopsis,NCBITaxon:4962 Williopsis
 UMLS:C1008110,Dracocephalum ruyschiana,NCBITaxon:39297 Dracocephalum ruyschiana,MESH:C000718258 Dracocephalum argunense,NCBITaxon:672817 Dracocephalum argunense
 UMLS:C1013981,Sphingomonas agrestis,NCBITaxon:3080540 Sphingomonas agrestis,MESH:C000640204 Sphingomonas agrestis,NCBITaxon:48503 Sphingomonas sp. HV3
 UMLS:C1016673,Bupleurum chinense,NCBITaxon:52451 Bupleurum chinense,MESH:C000712280 Bupleurum falcatum,NCBITaxon:46367 Bupleurum falcatum
@@ -35,14 +34,17 @@ UMLS:C1070335,Goose circovirus,NCBITaxon:3047842 Circovirus goose,MESH:C00062380
 UMLS:C1084975,Geastrum hansagiensis,NCBITaxon:68764 Geastrum,MESH:C000671173 Geastrum hansagiensis,NCBITaxon:2654643 Geastrum hansagiense
 UMLS:C1086110,Hymenogaster sublilacinus,NCBITaxon:3362127 Phlegmacium sublilacinum,MESH:C000677014 Hymenogaster sublilacinus,NCBITaxon:80651 Phlegmacium lilacinoides
 UMLS:C1094241,Polygonum cuspidatum,NCBITaxon:83819 Polygonum cuspidatum,MESH:D045468 Fallopia japonica,NCBITaxon:488216 Reynoutria japonica (Japanese knotweed)
+UMLS:C1135858,Feijoa,NCBITaxon:377361 Feijoa,MESH:D031646 Feijoa,NCBITaxon:260129 Acca
 UMLS:C1625799,Duck circovirus,NCBITaxon:3047813 Circovirus duck,MESH:C000623753 Duck circovirus,NCBITaxon:324685 Duck circovirus
-UMLS:C2309130,Polyporus leptocephalus,NCBITaxon:3420665 Cerioporus leptocephalus,MESH:C000682721 Polyporus leptocephalus,NCBITaxon:2922229 Boletus leptocephalus (nom. illeg.)
 UMLS:C2780136,Paecilomyces formosus,NCBITaxon:3232301 Paecilomyces formosus,MESH:C000697940 Paecilomyces formosus,NCBITaxon:644133 Paecilomyces maximus
 UMLS:C3961463,Micromonospora endophytica,NCBITaxon:515350 Micromonospora endophytica,MESH:C000643551 Micromonospora endophytica,NCBITaxon:1530043 Micromonospora thawaii
 UMLS:C3994902,Inocybe mallocyboides,NCBITaxon:3412563 Inocybe mallocyboides,MESH:C000694226 Inocybe mallocyboides,NCBITaxon:1589203 Inocybe fulvotomentosa
 UMLS:C4424855,Haplosporangium gracile,NCBITaxon:2779863 Haplosporangium gracile,MESH:C000692967 Haplosporangium gracile,NCBITaxon:1897643 Linnemannia camargensis
 UMLS:C4445584,SFTS phlebovirus,NCBITaxon:2748958 Bandavirus dabieense,MESH:C000623795 SFTS phlebovirus,NCBITaxon:1933190 SFTS phlebovirus
 UMLS:C4619746,Altererythrobacter flavus,NCBITaxon:2781856 Altererythrobacter flavalbus,MESH:C000648366 Altererythrobacter flavus,NCBITaxon:2055955 Tsuneonella flava
+UMLS:C5250459,Micarea aeruginoprasina,NCBITaxon:3394524 Micarea aeruginoprasina,MESH:C000696307 Micarea aeruginoprasina,NCBITaxon:2528845 Micarea minuta
 UMLS:C5250460,Micarea azorica,NCBITaxon:3394523 Micarea azorica,MESH:C000696308 Micarea azorica,NCBITaxon:2528846 Micarea pseudotsugae
 UMLS:C5256625,Desmidiospora myrmecophila,NCBITaxon:2753540 Ophiocordyceps desmidiospora,MESH:C000690573 Desmidiospora myrmecophila,NCBITaxon:2698353 Sclerophomella vincetoxici
+UMLS:C5260114,Scolecobasidium podocarpi,NCBITaxon:2093392 Scolecobasidium podocarpi,MESH:C000702061 Scolecobasidium podocarpi,NCBITaxon:2654161 Scolecobasidium podocarpicola
+UMLS:C5441884,Geoscypha violacea,NCBITaxon:2831873 Geoscypha violacea,MESH:C000729618 Peziza violacea,NCBITaxon:2723809 [Peziza] violacea f. terricola
 UMLS:C5958580,Rhodofomitopsis monomitica,NCBITaxon:1932320 Fomitopsis monomitica,MESH:C000701407 Rhodofomitopsis monomitica,NCBITaxon:2358161 Pseudoantrodia monomitica

@@ -1,26 +1,28 @@
 {
   "about": {
-    "after": "claude/ncbitaxon-umls-cliques-d42abe 37e01618",
-    "before": "main bb882867",
+    "after": "claude/ncbitaxon-umls-cliques-d42abe 1449bfb9",
+    "before": "main 6a2286c0",
     "files": [
       "OrganismTaxon.txt"
     ],
-    "note": "Same downloads (UMLS 2026AA; mesh.nt and taxdump 2026-11-17) and upstream ids; isolates PR #1138"
+    "note": "Same downloads (UMLS 2026AA; MeSH 2026 XML/RDF; taxdump 2026-11-30) and upstream ids; isolates PR #1138"
   },
   "compendia": {
     "OrganismTaxon.txt": {
-      "changed_before_cliques": 1427581,
+      "changed_before_cliques": 1426826,
       "clique_count": {
-        "after": 3072393,
-        "before": 3785393,
-        "diff": -713000,
-        "diff_percent": -18.84
+        "after": 3079762,
+        "before": 3792746,
+        "diff": -712984,
+        "diff_percent": -18.8
       },
-      "cliques_with_dropped_members": 1947,
-      "dropped_member_count": 1947,
+      "cliques_with_dropped_members": 1321,
+      "dropped_member_count": 1321,
       "leader_changed_count": 0,
+      "moved_in_clique_count": 0,
+      "moved_in_member_count": 0,
       "moved_member_count": 0,
-      "regrouped_member_count": 715859
+      "regrouped_member_count": 715167
     }
   }
 }
