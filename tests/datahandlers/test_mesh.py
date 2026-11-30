@@ -8,7 +8,7 @@ Tests cover:
   - read_mesh_xml_registry() and pull_mesh_registry() on MeSH XML (fixtures copied from desc2026.gz / supp2026.gz)
   - write_mesh_registry() / read_mesh_registry() and mesh_registry_sources(), and their same-year check
   - fetch_mesh_nt()'s checksum handling and atomic writes, fetch_mesh_xml_dir()'s choice, and how a download
-    treats NLM's redirect for a missing file (mocked HTTPS)
+    treats NLM's redirect for a missing file, and how Last-Modified is recorded (mocked HTTPS)
   - that the configured mesh_year is published on NLM's download site (network)
 """
 
@@ -16,6 +16,8 @@ import gzip
 import hashlib
 import json
 import shutil
+import time
+import urllib.error
 from unittest.mock import MagicMock, patch
 
 import pyoxigraph
@@ -23,9 +25,10 @@ import pytest
 
 from src.categories import CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
 from src.datahandlers.mesh import (
-    MESH_XML_FILES,
     Mesh,
     MeshFileMissing,
+    _check_mesh_url,
+    _last_modified_utc,
     _open_mesh_url,
     _retrieve_mesh_url,
     fetch_mesh_nt,
@@ -600,25 +603,38 @@ class _FakeMeshResponse:
         return chunk
 
 
+NLM_ERROR_PAGE = "https://www.nlm.nih.gov/cgi/archive/error.cgi"
+
+
 class _FakeMeshSite:
     """Stands in for urllib.request.urlopen(), serving ``files`` (URL -> bytes). Like NLM, it answers any other URL
-    by redirecting to an HTML error page that returns 200, so the response's URL is not the one requested.
-    ``truncated`` names URLs whose body stops short of the Content-Length sent with it. Every request must carry
-    a timeout, so a stalled connection fails for Snakemake to retry rather than hanging the job."""
+    by redirecting to an HTML error page that returns 200, so the response's URL is not the one requested; if
+    ``error_page_status`` is set, that error page fails with that HTTP status instead. ``truncated`` names URLs
+    whose body stops short of the Content-Length sent with it. A HEAD request gets the same answer with an empty
+    body. Every request must carry a timeout, so a stalled connection fails for Snakemake to retry rather than
+    hanging the job. ``requests`` records each (method, URL) asked for."""
 
-    def __init__(self, files, truncated=(), last_modified=LAST_MODIFIED):
+    def __init__(self, files, truncated=(), last_modified=LAST_MODIFIED, error_page_status=None):
         self.files = files
         self.truncated = set(truncated)
         self.last_modified = last_modified
+        self.error_page_status = error_page_status
+        self.requests = []
 
     def __call__(self, request, timeout=None):
-        assert request.get_method() == "GET"
+        method = request.get_method()
+        assert method in ("GET", "HEAD")
         assert timeout is not None, "every MeSH request needs a timeout"
         url = request.full_url
+        self.requests.append((method, url))
         if url not in self.files:
-            return _FakeMeshResponse("https://www.nlm.nih.gov/cgi/archive/error.cgi", b"<html>Not found</html>")
+            if self.error_page_status is not None:
+                raise urllib.error.HTTPError(NLM_ERROR_PAGE, self.error_page_status, "Error", {}, None)
+            return _FakeMeshResponse(NLM_ERROR_PAGE, b"" if method == "HEAD" else b"<html>Not found</html>")
         data = self.files[url]
         body = data[: len(data) // 2] if url in self.truncated else data
+        if method == "HEAD":
+            body = b""
         return _FakeMeshResponse(url, body, content_length=len(data), last_modified=self.last_modified)
 
 
@@ -707,6 +723,42 @@ def test_fetch_mesh_xml_dir_falls_back_to_current():
 
 
 @pytest.mark.unit
+def test_fetch_mesh_xml_dir_checks_without_downloading():
+    """fetch_mesh_xml_dir() should check each file with a HEAD request, so pull_mesh_xml() is the only thing that
+    transfers it."""
+    site = _FakeMeshSite(_xml_files(XML_CURRENT_DIR, "2026"))
+    with patch("src.datahandlers.mesh.urllib.request.urlopen", site):
+        fetch_mesh_xml_dir("2026")
+    assert site.requests
+    assert {method for method, _ in site.requests} == {"HEAD"}
+
+
+@pytest.mark.unit
+def test_fetch_mesh_xml_dir_falls_back_when_the_error_page_fails():
+    """A missing archive file whose redirect target (NLM's error page) itself fails should still count as missing,
+    so the current year falls back to the current directory rather than failing the rule."""
+    site = _FakeMeshSite(_xml_files(XML_CURRENT_DIR, "2026"), error_page_status=503)
+    with patch("src.datahandlers.mesh.urllib.request.urlopen", site):
+        assert fetch_mesh_xml_dir("2026") == XML_CURRENT_DIR
+
+
+@pytest.mark.unit
+def test_open_mesh_url_raises_other_errors_from_the_file_itself():
+    """An HTTP error answered by the requested URL itself, not a redirect target, is not a missing file: it should
+    be raised as it is, for Snakemake to retry."""
+    url = f"{XML_CURRENT_DIR}desc2026.gz"
+
+    def unavailable(request, timeout=None):
+        raise urllib.error.HTTPError(request.full_url, 503, "Service Unavailable", {}, None)
+
+    with patch("src.datahandlers.mesh.urllib.request.urlopen", unavailable):
+        with pytest.raises(urllib.error.HTTPError) as excinfo:
+            _open_mesh_url(url)
+    assert not isinstance(excinfo.value, MeshFileMissing)
+    assert excinfo.value.code == 503
+
+
+@pytest.mark.unit
 def test_fetch_mesh_xml_dir_raises_mid_rollover():
     """A year in neither place (the current directory has moved on, the archive is not up yet) should raise
     an error that mentions the rollover as well as mesh_year."""
@@ -782,6 +834,19 @@ def test_retrieve_mesh_url_records_no_time_for_a_bad_last_modified(tmp_path, las
     assert (tmp_path / "desc.xml.gz").read_bytes() == b"desc bytes"
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("last_modified", ["Wed, 12 Aug 2026 18:33:47 -0000", "Wed, 12 Aug 2026 18:33:47"])
+def test_last_modified_without_a_zone_is_utc(monkeypatch, last_modified):
+    """A Last-Modified with no zone, or "-0000", should be recorded as UTC, not shifted by the machine's offset."""
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    try:
+        assert _last_modified_utc(last_modified) == "2026-08-12T18:33:47Z"
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
 # ---------------------------------------------------------------------------
 # Group 7: the configured mesh_year is published
 # ---------------------------------------------------------------------------
@@ -793,11 +858,10 @@ def test_configured_mesh_year_is_published():
     so get_mesh and get_mesh_xml will not fail partway through a build."""
     mesh_year = get_config()["mesh_year"]
     rdf_dir, rdf_file = mesh_rdf_location(mesh_year)
-    _open_mesh_url(f"{rdf_dir}{rdf_file}").close()
-    _open_mesh_url(f"{rdf_dir}{rdf_file}.sha1").close()
-    xml_dir = fetch_mesh_xml_dir(mesh_year)
-    for prefix, _, _ in MESH_XML_FILES:
-        _open_mesh_url(f"{xml_dir}{prefix}{mesh_year}.gz").close()
+    _check_mesh_url(f"{rdf_dir}{rdf_file}")
+    _check_mesh_url(f"{rdf_dir}{rdf_file}.sha1")
+    # fetch_mesh_xml_dir() raises unless both XML files are in the directory it returns.
+    fetch_mesh_xml_dir(mesh_year)
 
 
 @pytest.mark.network

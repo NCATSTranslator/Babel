@@ -83,21 +83,31 @@ class MeshFileMissing(RuntimeError):
     """NLM does not serve the requested URL (see _open_mesh_url())."""
 
 
-def _open_mesh_url(url):
-    """GET ``url`` with Babel's User-Agent and return the open response, raising MeshFileMissing if NLM lacks it.
+def _open_mesh_url(url, method="GET"):
+    """Request ``url`` with Babel's User-Agent and return the open response, raising MeshFileMissing if NLM lacks it.
 
     NLM does not answer a missing file with a 404: it redirects it (302) to an HTML error page that returns 200,
     which urllib follows. So a response served from any URL but ``url`` itself raises MeshFileMissing, naming where
-    it was redirected, as does a 404. The check is made on the request that downloads the file, not on a separate
-    one beforehand, so a file that disappears in between (as at NLM's year rollover) can never be saved as that
-    error page. Any other HTTP error is raised unchanged, for Snakemake to retry.
+    it was redirected, as does a 404. So does an HTTP error of any kind that came from the redirect target rather
+    than from ``url`` (the error page itself failing): the redirect alone says NLM lacks the file, and treating that
+    error as transient would stop fetch_mesh_xml_dir() falling back from the archive to MESH_XML_CURRENT_DIR. Any
+    other HTTP error, from ``url`` itself, is raised unchanged, for Snakemake to retry.
+
+    Downloads GET the file and are checked on that same request, not on a separate one beforehand, so a file that
+    disappears in between (as at NLM's year rollover) can never be saved as that error page. ``method="HEAD"`` is
+    for checking that a file exists without transferring it (see _check_mesh_url()); NLM answers HEAD with the same
+    200 or redirect as GET.
     """
-    request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
+    request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()}, method=method)
     try:
         response = urllib.request.urlopen(request, timeout=MESH_HTTP_TIMEOUT)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise MeshFileMissing(f"NLM does not serve {url} (404).") from e
+        if e.geturl() != url:
+            raise MeshFileMissing(
+                f"NLM does not serve {url}: it redirects to {e.geturl()}, which answered HTTP {e.code}."
+            ) from e
         raise
     if response.geturl() != url:
         response.close()
@@ -106,6 +116,12 @@ def _open_mesh_url(url):
             "error page, NLM has moved its files and MESH_BASE_URL in src/datahandlers/mesh.py needs updating."
         )
     return response
+
+
+def _check_mesh_url(url):
+    """Raise MeshFileMissing if NLM does not serve ``url``, without downloading it (a HEAD request; see
+    _open_mesh_url()). Any other error is raised as it is."""
+    _open_mesh_url(url, method="HEAD").close()
 
 
 def fetch_mesh_xml_dir(mesh_year) -> str:
@@ -119,8 +135,9 @@ def fetch_mesh_xml_dir(mesh_year) -> str:
     Raises RuntimeError if neither directory has both files. Besides a mesh_year NLM has not published, that
     happens at NLM's year rollover if MESH_FILES has moved on to the next year before the old one is archived.
     A file counts as missing only if _open_mesh_url() raises MeshFileMissing for it; any other error is raised, so
-    a transient one cannot quietly send a build to the current directory instead. Each file is opened and closed
-    without reading its body; pull_mesh_xml() then downloads it with a request of its own, checked the same way.
+    a transient one cannot quietly send a build to the current directory instead. Each file is checked with a HEAD
+    request (_check_mesh_url()), so nothing is transferred twice; pull_mesh_xml() then downloads it with a GET of its
+    own, checked the same way.
     """
     names = [f"{prefix}{mesh_year}.gz" for prefix, _, _ in MESH_XML_FILES]
     archive_dir = MESH_XML_ARCHIVE_DIR.format(mesh_year=mesh_year)
@@ -128,7 +145,7 @@ def fetch_mesh_xml_dir(mesh_year) -> str:
     for xml_dir in (archive_dir, MESH_XML_CURRENT_DIR):
         try:
             for name in names:
-                _open_mesh_url(f"{xml_dir}{name}").close()
+                _check_mesh_url(f"{xml_dir}{name}")
         except MeshFileMissing as e:
             missing.append(str(e))
             continue
@@ -145,11 +162,16 @@ def _last_modified_utc(value) -> str | None:
     """Return a Last-Modified header value as an ISO 8601 UTC string, or None if it is missing or unparseable.
 
     It is only recorded in xml_sources.json, so a malformed header should not fail a download that is otherwise fine.
+    A value with no zone, or with "-0000", is taken as UTC (HTTP dates are always GMT): parsedate_to_datetime()
+    returns those without a zone, and astimezone() would otherwise read them as the machine's local time.
     """
     try:
-        return parsedate_to_datetime(value).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        modified = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
+    if modified.tzinfo is None:
+        modified = modified.replace(tzinfo=UTC)
+    return modified.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _retrieve_mesh_url(url, out_path) -> tuple[str, str | None]:
@@ -242,7 +264,7 @@ def fetch_mesh_nt(mesh_year, out_path) -> dict:
             expected_sha1 = parse_sha1_file(response.read(), f"{url}.sha1")
     except MeshFileMissing as sha1_missing:
         try:
-            _open_mesh_url(url).close()
+            _check_mesh_url(url)
         except MeshFileMissing as e:
             raise RuntimeError(
                 f"Could not download MeSH {mesh_year}: {e} "
