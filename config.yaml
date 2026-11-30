@@ -396,6 +396,22 @@ process_outputs:  [Pathway.txt, BiologicalProcess.txt, MolecularActivity.txt]
 # one clique is refused, since GO is the backbone of this pipeline and two GO terms are two
 # processes or activities. Moved here from build_compendia() in processactivitypathway.py (#882).
 process_unique_prefixes: [GO]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class:
+# write_compendium() otherwise drops an unregistered prefix after glom() has already merged on it.
+# Every entry is temporary and names the issue that removes it.
+process_extra_prefixes_by_biolink_class:
+  biolink:Pathway:
+    # Biolink registers UMLS for biolink:BiologicalProcess and biolink:MolecularActivity but not for
+    # biolink:Pathway. This pipeline types a GO term under GO:0007165 "signal transduction" as
+    # Pathway, and a CUI that joins one through the UMLS concord takes that type. Without this entry
+    # the CUI is dropped from Pathway.txt and leftover UMLS writes it alone to compendia/umls.txt,
+    # cut off from its GO term: 379 CUIs in 2026jul22, such as UMLS:C0600431 "Calcium Signaling"
+    # (GO:0019722 "calcium-mediated signaling"). See docs/sources/UMLS/GO.md and
+    # https://github.com/NCATSTranslator/Babel/issues/1285.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1286, once Biolink
+    # registers UMLS for biolink:Pathway.
+    - UMLS
 
 # The UniChem sources whose structures (InChIKeys) seed the chemical cliques: rule chemical_unichem_concordia
 # gloms them into partials/UNICHEM before any xref concord is read. Must match data_sources in
