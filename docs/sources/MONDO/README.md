@@ -173,6 +173,9 @@ each would otherwise be tagged [`NCBITaxon:9615`](http://purl.obolibrary.org/obo
 "Canis lupus familiaris" as well as its own species
 ([`NCBITaxon:9915`](http://purl.obolibrary.org/obo/NCBITaxon_9915) "Bos indicus" and
 [`NCBITaxon:9685`](http://purl.obolibrary.org/obo/NCBITaxon_9685) "Felis catus").
+Reported upstream as
+[monarch-initiative/mondo#10939](https://github.com/monarch-initiative/mondo/issues/10939);
+the override stays useful once that is fixed, since it catches the next error of the same kind.
 
 `write_mondo_taxa()` fails the rule, rather than writing a short file, if UberGraph returns no
 asserted taxa, if "human disease" doesn't come out as 9606, or if a page of the closure comes back
