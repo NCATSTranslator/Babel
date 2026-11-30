@@ -133,6 +133,11 @@ canonical prefix-constant registry; its `id_prefixes` order in the Biolink Model
 `src/util.py:get_biolink_prefix_map()` (`converter.expand("EMAPA:0")`), not a hand-rolled map.
 The node output schema is in `NodeFactory.create_node()`'s docstring in `src/node.py`.
 
+Before moving `biolink_version`, compare every class's `id_prefixes`, and the prefix map, between
+the two versions. A release can rename a prefix Babel writes: v4.4.5 replaced `orphanet:<n>` with
+`ORDO:Orphanet_<n>`, which would have silently dropped every Orphanet CURIE
+([`docs/sources/Orphanet/README.md`](docs/sources/Orphanet/README.md)).
+
 ### Subsystem gotchas
 
 - **Clique-building skeleton** — `glom_from_files()` in `src/model/cliques.py` (see its docstring
