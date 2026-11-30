@@ -89,6 +89,10 @@ rule get_anatomy_obo_relationships:
     benchmark:
         config["output_directory"] + "/benchmarks/get_anatomy_obo_relationships.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    params:
+        # Rerun trigger only: build_anatomy_obo_relationships() reads the renames through
+        # get_anatomy_xref_prefix_map(). Without this, editing them would leave the concords stale.
+        xref_prefixes=config["anatomy_xref_prefixes"],
     run:
         anatomy.build_anatomy_obo_relationships(
             config["intermediate_directory"] + "/anatomy/concords",
@@ -154,6 +158,8 @@ rule anatomy_compendia:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["anatomy_unique_prefixes"],
+        # Rerun trigger only: build_compendia() reads it through get_extra_prefixes().
+        extra_prefixes=config["anatomy_extra_prefixes_by_biolink_class"],
     run:
         anatomy.build_compendia(
             input.concords,
