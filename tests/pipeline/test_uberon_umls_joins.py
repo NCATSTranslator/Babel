@@ -11,7 +11,8 @@ import pytest
 
 from src.babel_utils import read_badxrefs
 from src.createcompendia.anatomy import ANATOMY_BAD_XREFS, find_uberon_snomed_xrefs_to_review
-from src.prefixes import UBERON, UMLS
+from src.model.intermediates import read_concords
+from src.prefixes import SNOMEDCT, UBERON, UMLS
 from src.util import get_repo_root
 from tests.pipeline.conftest import _intermediate_concord_path
 
@@ -20,11 +21,21 @@ REVIEWED_CSV = get_repo_root() / "docs/sources/UBERON/umls-joins/snomed-xref-rev
 
 @pytest.fixture
 def anatomy_snomed_concords():
-    """The built anatomy UBERON and UMLS concords, or skip if this checkout has no anatomy build."""
+    """The built anatomy UBERON and UMLS concords, or skip if this checkout has no current anatomy build.
+
+    A UBERON concord built before config.yaml: anatomy_xref_prefixes renamed SCTID to SNOMEDCT has no SNOMEDCT
+    targets, so the check would flag nothing and the test would pass without checking anything; skip that too.
+    """
     paths = [_intermediate_concord_path("anatomy", vocab) for vocab in (UBERON, UMLS)]
     for path in paths:
         if not os.path.exists(path):
             pytest.skip(f"{path} not built; run `uv run snakemake -c all anatomy` first")
+    target_prefixes = {target.split(":", 1)[0] for _, _, target in read_concords(paths[0])}
+    if SNOMEDCT not in target_prefixes or "SCTID" in target_prefixes:
+        pytest.skip(
+            f"{paths[0]} predates the SCTID -> SNOMEDCT xref rename; rebuild it with "
+            "`uv run snakemake -c all --forcerun get_anatomy_obo_relationships -- anatomy`"
+        )
     return paths
 
 
