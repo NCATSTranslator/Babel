@@ -1,0 +1,6 @@
+# Every pull request that changes the output appends a list item to this file
+# (docs/PullRequests.md), so two branches nearly always touch the same lines. `union` keeps both
+# sides' lines instead of stopping with a conflict, which is right for lists that only grow.
+# It applies to merges made with git itself, such as merging main into a branch. It can bring back
+# a line one side deleted, so read the file after merging across a release, which empties it.
+releases/Unreleased.md merge=union
