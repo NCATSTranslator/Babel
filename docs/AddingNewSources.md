@@ -53,6 +53,28 @@ ordering inside `NodeFactory`. If *no* Biolink class registers it, first check w
 names entities at all: the Sequence Ontology's terms are what Biolink uses to define its own
 classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
+Until Biolink registers it, `write_compendium()` drops every identifier with that prefix from a
+clique of that class, silently and after `glom()` has already merged on it. The stopgap is an entry
+in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
+class, with a comment saying why and naming the issue that retires it; the comment above
+`disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
+map with `extra_prefixes_from_config()` (`src/utils/extra_prefixes.py`); never pass a list from
+Python, which `tests/test_extra_prefixes.py` refuses. That file also has a network test that fails
+when a `biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in
+the same change. The maps today:
+
+| Map | Class | Prefix | Why |
+| --- | --- | --- | --- |
+| `disease_…` | `biolink:Disease` | `ICD10CM` | MONDO's spelling of ICD-10 (#1060) |
+| `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) (#1051) |
+| `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) (#1286) |
+| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only |
+| `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS |
+
+The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
+stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no
+prefix at all ([`sources/UMLS/Leftover.md`](sources/UMLS/Leftover.md)).
+
 ### 2. Add a data handler (if needed)
 
 Sources that need a non-trivial download, file parse, or external API call get a module
@@ -550,8 +572,9 @@ match the sorted `prefix_1`/`prefix_2` order — `asserted_by` is what says whic
   `input_data/anatomy_badxrefs.txt` broke the two offending merges.
 
 `write_compendium(extra_prefixes=[...])` is the escape hatch for that silent drop: a prefix listed
-there is kept even when the clique's Biolink class doesn't register it (the chemical build passes
-`extra_prefixes=[RXCUI]` because RXCUI is in no chemical class's `id_prefixes`). This matters most
+there is kept even when the clique's Biolink class doesn't register it (the chemical build keeps
+`RXCUI` for every class but `biolink:Drug`, the only one that registers it). A pipeline sets it
+through a `config.yaml` map, as step 1 ("Register the prefix") describes. This matters most
 when **retyping** a clique to a different class: members that were valid under the old type but are
 not in the new type's `id_prefixes` silently vanish unless they are covered by `extra_prefixes` — a
 quiet way to lose identifiers. The DrugBank food-and-extract retype
