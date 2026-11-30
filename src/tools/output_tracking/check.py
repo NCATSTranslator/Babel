@@ -130,10 +130,15 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
             problems.append(str(err))
             continue
         if pull_request.number not in test_file.pull_requests:
+            # Nothing else is asked of this file: if it really belongs to another pull request,
+            # that one's issue is closed and its entry may already be in a release note.
             problems.append(
                 f"{file.path}: `pull_request` is {list(test_file.pull_requests)}, "
-                f"which doesn't include this pull request (#{pull_request.number})."
+                f"which doesn't include this pull request (#{pull_request.number}). If this pull request is "
+                f"copying in the BabelTests of one that already merged, it changes no output itself: "
+                f"ask for the `{NO_OUTPUT_CHANGE_LABEL}` label."
             )
+            continue
         if not mentions(unreleased, test_file.issue):
             problems.append(
                 f"{UNRELEASED} has no entry naming #{test_file.issue}. Add the change a consumer will notice, "

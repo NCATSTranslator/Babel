@@ -183,15 +183,24 @@ def test_output_change_with_nothing_recorded_fails_with_all_three_ways_out(tmp_p
 
 
 def test_each_missing_piece_of_a_new_test_file_is_named(tmp_path):
-    """Should report the wrong pull request number, the missing entry and the missing closing keyword together."""
+    """Should report the missing entry and the missing closing keyword together."""
     checkout = _checkout(tmp_path, unreleased="## To check on the next build\n")
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
-    problems = check_pull_request(_pull_request(body="Related to #1285.", number=1400), changed, checkout)
-    assert len(problems) == 4
+    problems = check_pull_request(_pull_request(body="Related to #1285."), changed, checkout)
+    assert len(problems) == 3
+    assert "no entry naming #1285" in problems[0]
+    assert "Closes #1285" in problems[1]
+    assert problems[2] == "See docs/PullRequests.md."
+
+
+def test_file_naming_another_pull_request_gets_one_message_that_offers_the_label(tmp_path):
+    """Should say the number is wrong, or the file is a backfill, and ask nothing more about that file."""
+    checkout = _checkout(tmp_path, unreleased="## To check on the next build\n")
+    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
+    problems = check_pull_request(_pull_request(body="", number=1400), changed, checkout)
+    assert len(problems) == 2
     assert "doesn't include this pull request (#1400)" in problems[0]
-    assert "no entry naming #1285" in problems[1]
-    assert "Closes #1285" in problems[2]
-    assert problems[3] == "See docs/PullRequests.md."
+    assert NO_OUTPUT_CHANGE_LABEL in problems[0]
 
 
 def test_malformed_test_file_fails_with_the_readers_message(tmp_path):

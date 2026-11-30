@@ -120,6 +120,9 @@ request and that `Unreleased.md` names the file's issue, and for a new file that
 closes that issue. The lists of paths and the reasons for them are constants in
 `src/tools/output_tracking/check.py`.
 
+A pull request that copies in the BabelTests of pull requests that merged earlier names none of
+them as its own, so it takes the label.
+
 It cannot tell whether the assertions are true, or whether they cover the change. That is what
 review is for, and what the next build finds out.
 
