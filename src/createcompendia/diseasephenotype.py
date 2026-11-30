@@ -39,7 +39,7 @@ from src.prefixes import (
     SNOMEDCT,
     UMLS,
 )
-from src.ubergraph import build_sets
+from src.ubergraph import UberGraph, build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
 
 logger = get_logger(__name__)
@@ -259,6 +259,67 @@ def write_phenotype_taxa(idfile, taxon, outfile):
                 continue
             curie = stripped.split("\t", maxsplit=1)[0]
             outf.write(f"{curie}\t{taxon}\n")
+
+
+def most_specific_taxa(taxa, ancestors):
+    """Drop every taxon in ``taxa`` that is an ancestor of another taxon in ``taxa``.
+
+    UberGraph's in_taxon closure gives a horse disease every taxon from ``NCBITaxon:9796`` (horse)
+    up to ``NCBITaxon:1``; this keeps the horse. A term genuinely in two unrelated taxa (MONDO has
+    a few disorders asserted for both dog and cattle) keeps both.
+
+    :param taxa: a set of NCBITaxon CURIEs for one term
+    :param ancestors: {taxon CURIE -> set of its ancestor CURIEs}, from UberGraph.get_taxon_ancestors()
+    :return: the subset of ``taxa`` with no descendant in ``taxa``
+    """
+    implied = set()
+    for taxon in taxa:
+        if taxon not in ancestors:
+            raise ValueError(f"No ancestry loaded for {taxon}; cannot tell whether it is the most specific taxon.")
+        implied |= ancestors[taxon]
+    return set(taxa) - implied
+
+
+def write_mondo_taxa(idfile, outfile):
+    """Write ``babel_downloads/MONDO/taxa`` from MONDO's own ``RO:0002162`` "in taxon" assertions.
+
+    Unlike HP and MP, MONDO is not taxon-scoped as a whole, so no single taxon fits every term.
+    MONDO asserts one itself: everything under "human disease" (MONDO:0700096) is in_taxon
+    NCBITaxon:9606, and the species-specific terms under "non-human animal disease" (MONDO:0005583)
+    name their species ("syringomyelia, horse" is NCBITaxon:9796). Each term gets its most specific
+    taxa (most_specific_taxa()), inherited from its superclasses where it asserts none itself.
+
+    Terms MONDO gives no taxon get no row, and that is deliberate rather than a gap to fill: the
+    roots and cross-species grouping classes ("disease", "infectious disease") apply to any species;
+    the generic "<disorder>, non-human animal" terms name no species; and the "disease
+    susceptibility" branch (MONDO:0042489) sits outside "human disease" in MONDO's hierarchy.
+    Babel does not add a taxon MONDO does not state.
+
+    Only CURIEs in ``idfile`` (the built ``ids/MONDO``) are written, so the file covers exactly the
+    identifiers that reach the compendia.
+
+    :param idfile: path to the MONDO ids file (``CURIE\\tbiolink:Type`` rows)
+    :param outfile: path to the taxa file to write (``CURIE\\tNCBITaxon:NNNN`` rows)
+    """
+    with open(idfile) as inf:
+        mondo_ids = {line.split("\t", maxsplit=1)[0] for line in inf if line.strip()}
+
+    uber = UberGraph()
+    term_taxa = defaultdict(set)
+    for root in (f"{MONDO}:0000001", f"{MONDO}:0042489"):
+        for curie, taxa in uber.get_subclasses_and_taxa(root).items():
+            term_taxa[curie] |= taxa
+    ancestors = uber.get_taxon_ancestors({taxon for taxa in term_taxa.values() for taxon in taxa})
+
+    rows = 0
+    with open(outfile, "w") as outf:
+        for curie in sorted(mondo_ids & term_taxa.keys()):
+            for taxon in sorted(most_specific_taxa(term_taxa[curie], ancestors)):
+                outf.write(f"{curie}\t{taxon}\n")
+                rows += 1
+    logger.info(
+        f"Wrote {rows:,} MONDO taxa rows for {len(mondo_ids & term_taxa.keys()):,} of {len(mondo_ids):,} MONDO ids"
+    )
 
 
 def write_omim_ids(infile, outfile):

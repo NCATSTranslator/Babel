@@ -15,6 +15,9 @@ Sections:
   by both the real build and the source-impact report.
 - ``# --- write_phenotype_taxa ---`` checks the per-prefix taxa file (HP->human,
   MP->mammal) derived from a phenotype ids file.
+- ``# --- MONDO taxa (most_specific_taxa, write_mondo_taxa) ---`` checks the reduction of
+  UberGraph's in_taxon closure to the most specific taxa, and (``--network``) the MONDO taxa file
+  built from MONDO's own in_taxon assertions.
 - ``# --- split_mutually_exclusive_cliques (HP/MP disjointness) ---`` checks that a
   glommed clique holding both HP and MP is split (MP peeled out, HP side kept).
 - ``# --- MP data-quality guards ---`` checks that MP gets the same same-prefix
@@ -329,6 +332,66 @@ def test_write_phenotype_taxa_rejects_non_ncbitaxon(tmp_path):
     idfile.write_text(f"HP:0000118\t{PHENOTYPIC_FEATURE}\n")
     with pytest.raises(ValueError, match="NCBITaxon"):
         diseasephenotype.write_phenotype_taxa(str(idfile), "9606", str(tmp_path / "taxa"))
+
+
+# --- MONDO taxa (most_specific_taxa, write_mondo_taxa) ---
+
+# A slice of the NCBI Taxonomy, as UberGraph.get_taxon_ancestors() returns it: horse (9796) and
+# human (9606) under Mammalia (40674), all under the root (1).
+_TAXON_ANCESTORS = {
+    "NCBITaxon:9796": {"NCBITaxon:9788", "NCBITaxon:40674", "NCBITaxon:1"},
+    "NCBITaxon:9788": {"NCBITaxon:40674", "NCBITaxon:1"},
+    "NCBITaxon:9606": {"NCBITaxon:40674", "NCBITaxon:1"},
+    "NCBITaxon:40674": {"NCBITaxon:1"},
+    "NCBITaxon:1": set(),
+}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_drops_ancestors():
+    """UberGraph's in_taxon closure lists a horse disease under horse and every ancestor of horse;
+    only the horse should be kept."""
+    closure = {"NCBITaxon:9796", "NCBITaxon:9788", "NCBITaxon:40674", "NCBITaxon:1"}
+    assert diseasephenotype.most_specific_taxa(closure, _TAXON_ANCESTORS) == {"NCBITaxon:9796"}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_unrelated_taxa():
+    """A term in two taxa neither of which contains the other should keep both."""
+    closure = {"NCBITaxon:9796", "NCBITaxon:9606", "NCBITaxon:40674", "NCBITaxon:1"}
+    assert diseasephenotype.most_specific_taxa(closure, _TAXON_ANCESTORS) == {"NCBITaxon:9796", "NCBITaxon:9606"}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_without_ancestry():
+    """A taxon whose ancestry was never loaded can't be judged most specific; that must raise
+    rather than keep it and maybe write an ancestor alongside its descendant."""
+    with pytest.raises(ValueError, match="NCBITaxon:9615"):
+        diseasephenotype.most_specific_taxa({"NCBITaxon:9615", "NCBITaxon:1"}, _TAXON_ANCESTORS)
+
+
+@pytest.mark.network
+def test_write_mondo_taxa_against_ubergraph(tmp_path):
+    """Against live UberGraph: a human disease should get NCBITaxon:9606 alone, a species-specific
+    animal disease its species alone, and the "non-human animal disease" and "disease" roots no row
+    (MONDO asserts no single taxon for them). A CURIE missing from the ids file gets no row even if
+    MONDO taxes it."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text(
+        "".join(
+            f"{curie}\t{DISEASE}\n"
+            for curie in (
+                "MONDO:0010830",  # neuronal ceroid lipofuscinosis 8
+                "MONDO:1011000",  # syringomyelia, horse
+                "MONDO:0005583",  # non-human animal disease
+                "MONDO:0000001",  # disease
+            )
+        )
+    )
+    outfile = tmp_path / "taxa"
+    diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    rows = assert_taxa_file_valid(str(outfile))
+    assert rows == [["MONDO:0010830", "NCBITaxon:9606"], ["MONDO:1011000", "NCBITaxon:9796"]]
 
 
 # --- split_mutually_exclusive_cliques (HP/MP disjointness) ---

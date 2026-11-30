@@ -380,6 +380,80 @@ class UberGraph:
             superclasses[Text.opt_to_curie(row["child"])].append((Text.opt_to_curie(row["parent"]), row["parentLabel"]))
         return superclasses
 
+    def get_subclasses_and_taxa(self, iri):
+        """Return the ``RO:0002162`` "in taxon" taxa of every subclass of ``iri``, as {CURIE -> {taxon CURIE}}.
+
+        Reads the *redundant* graph, so a term inherits the taxon asserted on any of its superclasses
+        ("syringomyelia, horse" is in_taxon horse because "horse disease" is). The price is that the
+        reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back in_taxon
+        every ancestor of it up to ``NCBITaxon:1`` as well. Callers that want the specific taxon must
+        reduce each set with get_taxon_ancestors(); see diseasephenotype.most_specific_taxa().
+
+        Only numeric ``NCBITaxon_<n>`` objects are kept. The redundant graph also gives some terms
+        BFO, CARO and UBERON classes and ``NCBITaxon_Union_*`` grouping classes as in_taxon objects
+        -- reasoner by-products, not taxa -- and a taxa file must hold NCBITaxon CURIEs only.
+
+        Terms with no taxon are not returned.
+        """
+        text = """
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        prefix RO: <http://purl.obolibrary.org/obo/RO_>
+        select distinct ?descendent ?taxon
+        from <http://reasoner.renci.org/ontology>
+        where {
+            graph <http://reasoner.renci.org/redundant> {
+                ?descendent rdfs:subClassOf $sourcedefclass .
+                ?descendent RO:0002162 ?taxon .
+            }
+            FILTER(REGEX(STR(?taxon), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
+        }
+        """
+        rr = self.triplestore.query_template(
+            inputs={"sourcedefclass": Text.curie_to_obo(iri)},
+            outputs=["descendent", "taxon"],
+            template_text=text,
+        )
+        taxa = defaultdict(set)
+        for row in rr:
+            taxa[Text.opt_to_curie(row["descendent"])].add(Text.opt_to_curie(row["taxon"]))
+        return dict(taxa)
+
+    def get_taxon_ancestors(self, taxa):
+        """Return {taxon CURIE -> {ancestor taxon CURIEs}} for each NCBITaxon CURIE in ``taxa``.
+
+        Ancestors come from the redundant (transitively closed) rdfs:subClassOf graph and exclude the
+        taxon itself. Only numeric NCBITaxon ancestors are kept, for the same reason as in
+        get_subclasses_and_taxa(). A taxon with no ancestors maps to an empty set.
+        """
+        taxa = sorted(set(taxa))
+        if not taxa:
+            return {}
+        values = " ".join(Text.curie_to_obo(taxon) for taxon in taxa)
+        text = """
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        select distinct ?taxon ?ancestor
+        from <http://reasoner.renci.org/ontology>
+        where {
+            values ?taxon { $values }
+            graph <http://reasoner.renci.org/redundant> {
+                ?taxon rdfs:subClassOf ?ancestor .
+            }
+            FILTER(REGEX(STR(?ancestor), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
+        }
+        """
+        ancestors = {taxon: set() for taxon in taxa}
+        for row in self.triplestore.query_template(
+            inputs={"values": values},
+            outputs=["taxon", "ancestor"],
+            template_text=text,
+            post=True,  # The VALUES clause makes this query too long for a GET URI.
+        ):
+            taxon = Text.opt_to_curie(row["taxon"])
+            ancestor = Text.opt_to_curie(row["ancestor"])
+            if ancestor != taxon:
+                ancestors[taxon].add(ancestor)
+        return ancestors
+
     def get_subclasses_and_smiles(self, iri):
         text = """
         prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>

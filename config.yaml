@@ -402,6 +402,15 @@ disease_xref_prefixes:
 disease_phenotype_taxa:
   HP: NCBITaxon:9606 # Homo sapiens
   MP: NCBITaxon:40674 # Mammalia
+# Disease prefixes whose taxa are read per term from the ontology's own RO:0002162 "in taxon"
+# assertions rather than fixed for the whole prefix (disease_phenotype_taxa above). MONDO is not
+# taxon-scoped as a whole: it asserts NCBITaxon:9606 on everything under "human disease" and a
+# species on each term under "non-human animal disease" (dog, cattle, horse, ...), and leaves
+# cross-species grouping classes untaxed. diseasephenotype.write_mondo_taxa() writes
+# babel_downloads/MONDO/taxa from that; docs/sources/MONDO/README.md ("Taxa"). A clique's taxa are
+# the union of its members', so a MONDO human disease glommed with an MP term carries both 9606
+# and 40674.
+disease_asserted_taxa: [MONDO]
 
 process_labels:   [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]
 process_ids:      [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]
