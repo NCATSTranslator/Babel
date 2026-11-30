@@ -1,0 +1,15 @@
+# ChEBI roles (and the MeSH D27 descriptors and UMLS CUIs that name the same role) normalize as
+# biolink:ChemicalRole, apart from chemicals. Before, they entered chemical cliques as concord-only
+# members: CHEBI:35482 "opioid analgesic" was a ChemicalEntity with MESH:D000701, and CHEBI:33229
+# "vitamin (role)" was in the vitamin E clique. The guards check that the chemicals they were attached
+# to, and D27 descriptors MeSH also files under D01-D26 (Glucocorticoids, D06), stay chemicals.
+issue: 101
+babel_tests:
+  ResolvesWithType:
+    - [biolink:ChemicalRole, CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, MESH:D000928]
+    - [biolink:SmallMolecule, CHEBI:18145]
+    - [biolink:ChemicalEntity, MESH:D005938, MESH:D015415]
+  ResolvesWith:
+    - [CHEBI:35469, MESH:D000928]
+    - [CHEBI:35482, MESH:D000701, UMLS:C0002772]
+    - [CHEBI:35475, MESH:D000894]

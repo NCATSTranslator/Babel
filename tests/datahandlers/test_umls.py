@@ -8,8 +8,24 @@ The MRSTY and MRCONSO rows are copied verbatim from UMLS 2026AA; each block name
 import pytest
 import yaml
 
-from src.categories import ANATOMICAL_ENTITY, BIOLOGICAL_PROCESS, CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
-from src.createcompendia import anatomy, chemicals, diseasephenotype, gene, processactivitypathway, protein, taxon
+from src.categories import (
+    ANATOMICAL_ENTITY,
+    BIOLOGICAL_PROCESS,
+    CHEMICAL_ENTITY,
+    CHEMICAL_ROLE,
+    ORGANISM_TAXON,
+    PROTEIN,
+)
+from src.createcompendia import (
+    anatomy,
+    chemical_role,
+    chemicals,
+    diseasephenotype,
+    gene,
+    processactivitypathway,
+    protein,
+    taxon,
+)
 from src.datahandlers import umls
 from src.datahandlers.umls import DEFAULT_ACCEPTABLE_TTYS, GO_PREFERRED_TTYS, build_sets, pull_umls
 from src.util import get_config
@@ -335,6 +351,10 @@ UNSELECTED_MRSTY = "C0000722|T170|A2.4|Intellectual Product|AT17737160||\n"
     "pipeline,write",
     [
         ("anatomy", lambda mrsty, out, own, badumls: anatomy.write_umls_ids(mrsty, out, mesh_ownership=own)),
+        (
+            "chemical_role",
+            lambda mrsty, out, own, badumls: chemical_role.write_umls_ids(mrsty, out, mesh_ownership=own),
+        ),
         ("chemicals", lambda mrsty, out, own, badumls: chemicals.write_umls_ids(mrsty, out, mesh_ownership=own)),
         (
             "disease",
@@ -449,6 +469,7 @@ def test_skip_pairs_owned_elsewhere_is_lazy():
     "pipeline,compute",
     [
         ("anatomy", lambda c, i, own: anatomy.compute_cliques_for_impact_report(c, i, badxrefs="", mesh_ownership=own)),
+        ("chemical_role", lambda c, i, own: chemical_role.compute_cliques_for_impact_report(c, i, mesh_ownership=own)),
         (
             "disease",
             lambda c, i, own: diseasephenotype.compute_cliques_for_impact_report(c, i, badxrefs={}, mesh_ownership=own),
@@ -683,3 +704,70 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# IDENTIFIERS OWNED OUTRIGHT (chemical role's ChEBI and MeSH roles)
+
+ANTIDEPRESSIVE_AGENTS = "MESH:D000928"  # a D27-only descriptor
+ANTIDEPRESSANT = "CHEBI:35469"  # its ChEBI role
+
+
+def ownership_with_outright(rrf, mesh_ids_by_pipeline, outright_rows):
+    """Write an ownership file in which chemical role owns ``outright_rows`` (CURIE, type) outright."""
+    files = {pipeline: mesh_ids(rrf, pipeline, rows) for pipeline, rows in mesh_ids_by_pipeline.items()}
+    path = rrf / "mesh_ownership.tsv"
+    umls.write_mesh_ownership(
+        str(rrf / "MRCONSO.RRF"),
+        files,
+        str(path),
+        owned_ids_files_by_pipeline={"chemical_role": [mesh_ids(rrf, "outright", outright_rows)]},
+    )
+    return str(path)
+
+
+@pytest.mark.unit
+def test_ids_owned_outright_are_skipped_by_every_other_pipeline(rrf):
+    """A ChEBI or MeSH role should be owned by chemical role, so chemicals' clique build skips a Wikidata pair
+    naming one (MESH:D000928 "Antidepressive Agents" <-> CHEBI:35469 "antidepressant") and chemical role's keeps it."""
+    path = ownership_with_outright(
+        rrf,
+        {"chemical_role": [(ANTIDEPRESSIVE_AGENTS, CHEMICAL_ROLE)], "chemicals": []},
+        [(ANTIDEPRESSIVE_AGENTS, CHEMICAL_ROLE), (ANTIDEPRESSANT, CHEMICAL_ROLE)],
+    )
+    assert umls.read_mesh_ownership(path)[ANTIDEPRESSANT] == ("chemical_role", ANTIDEPRESSANT, CHEMICAL_ROLE)
+    assert {ANTIDEPRESSIVE_AGENTS, ANTIDEPRESSANT} <= umls.read_cuis_owned_elsewhere(path, "chemicals")
+    assert not {ANTIDEPRESSIVE_AGENTS, ANTIDEPRESSANT} & umls.read_cuis_owned_elsewhere(path, "chemical_role")
+
+
+@pytest.mark.unit
+def test_ids_owned_outright_never_reach_an_ids_umls_file(rrf):
+    """apply_mesh_ownership() should ignore a non-UMLS ownership row: chemical role must not gain CHEBI:35469 as
+    a UMLS identifier."""
+    path = ownership_with_outright(rrf, {"chemical_role": []}, [(ANTIDEPRESSANT, CHEMICAL_ROLE)])
+    assert run(rrf, {}, path, "chemical_role") == {}
+
+
+@pytest.mark.unit
+def test_ownership_raises_when_another_ids_mesh_has_an_outright_id(rrf):
+    """A MeSH role in another pipeline's ids/MESH would be in two compendia; tree_numbers.py's yield_shared
+    should make that impossible, so the ownership rule should fail if it happens."""
+    with pytest.raises(ValueError, match=f"chemicals's .* claims 1 \\(e.g. {ANTIDEPRESSIVE_AGENTS}\\)"):
+        ownership_with_outright(
+            rrf,
+            {"chemical_role": [], "chemicals": [(ANTIDEPRESSIVE_AGENTS, CHEMICAL_ENTITY)]},
+            [(ANTIDEPRESSIVE_AGENTS, CHEMICAL_ROLE)],
+        )
+
+
+@pytest.mark.unit
+def test_chemical_role_selects_only_the_cuis_it_owns(rrf):
+    """Chemical role selects no semantic type: its ids/UMLS is exactly the CUIs MeSH ownership gives it, typed
+    ChemicalRole, and nothing else in MRSTY."""
+    path = ownership(rrf, {"chemical_role": [("MESH:D015119", CHEMICAL_ROLE)], "chemicals": []})
+    out = rrf / "role_UMLS"
+    chemical_role.write_umls_ids(str(rrf / "MRSTY.RRF"), str(out), mesh_ownership=path)
+    assert read_ids(out) == {"UMLS:C0000608": CHEMICAL_ROLE}
+    # And chemicals, whose semantic types select C0000608 (T121 Pharmacologic Substance), drops it.
+    pharmacologic_substance = {"A1.4.1.1.1": CHEMICAL_ENTITY}
+    assert "UMLS:C0000608" in run(rrf, pharmacologic_substance, None, None)
+    assert "UMLS:C0000608" not in run(rrf, pharmacologic_substance, path, "chemicals")

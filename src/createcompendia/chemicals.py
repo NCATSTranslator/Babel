@@ -1120,14 +1120,25 @@ def get_mesh_relationships(
     )
 
 
-def get_wikipedia_relationships(outfile, config, metadata_yaml):
+def fetch_wikidata_mesh_chebi_pairs():
+    """Return (MESH CURIE, CHEBI CURIE) pairs for every Wikidata item carrying both a MeSH and a ChEBI ID.
+
+    Shared by chemicals and chemical role (chemical_role.build_wikidata_relationships()), which read the same
+    cross-references and keep the pairs on their own side of the line between them. MeSH qualifier IDs (``M...``)
+    are left out. Raises on an HTTP error rather than parsing an error page.
+    """
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
-    results = requests.get(url, headers={"User-Agent": get_user_agent()}).json()
-    pairs = [
+    response = requests.get(url, headers={"User-Agent": get_user_agent()})
+    response.raise_for_status()
+    return [
         (f"{MESH}:{r['mesh']['value']}", f"{CHEBI}:{r['chebi']['value']}")
-        for r in results["results"]["bindings"]
+        for r in response.json()["results"]["bindings"]
         if not r["mesh"]["value"].startswith("M")
     ]
+
+
+def get_wikipedia_relationships(outfile, config, metadata_yaml):
+    pairs = fetch_wikidata_mesh_chebi_pairs()
     # Wikidata is great, except when it sucks.   One thing it likes to do is to
     # have multiple CHEBIs for a concept, say ignoring stereochemistry or
     # the like.  No good.   It's easy enough to filter these out, but then
@@ -1153,6 +1164,23 @@ def get_wikipedia_relationships(outfile, config, metadata_yaml):
     )
 
 
+def check_no_ids_owned_elsewhere(dicts, owned_elsewhere):
+    """Raise if the UniChem partial or an ids file put an identifier another pipeline owns into ``dicts``.
+
+    Skipping concord pairs (umls.skip_pairs_owned_elsewhere()) only keeps such an identifier out if nothing else
+    brings it in. Every ids file is built to leave them out -- ids/UMLS by apply_mesh_ownership(), ids/MESH by the
+    tree registry and mesh.write_ids(), ids/CHEBI by taking only CHEBI:24431 "chemical entity", a root disjoint
+    from chemical role's CHEBI:50906 -- and UniChem carries only structures, so this should never fire. If it
+    does, the identifier would be in two compendia.
+    """
+    present = sorted(curie for curie in owned_elsewhere if curie in dicts)
+    if present:
+        raise ValueError(
+            f"{len(present)} identifiers another pipeline owns are in the chemicals ids files or UniChem partial "
+            f"(e.g. {present[:10]}); find the ids file that selected them."
+        )
+
+
 def build_untyped_compendia(
     concordances,
     identifiers,
@@ -1167,9 +1195,10 @@ def build_untyped_compendia(
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
-    :mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another pipeline owns are
-        skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
-        The UniChem partial carries no UMLS CUIs, so it needs no such filter.
+    :mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming an identifier another pipeline owns
+        are skipped (umls.read_cuis_owned_elsewhere): a CUI, a MeSH record with an NCBI Taxon registry number, or a
+        ChEBI or MeSH chemical role. None skips nothing. Neither the ids files nor the UniChem partial may contain
+        one (check_no_ids_owned_elsewhere()).
     :badxrefs: a read_badxrefs() file of concord pairs to skip, matched in either direction; defaults to
         ``CHEMICAL_BAD_XREFS``. Like owned-elsewhere pairs, they are skipped before remove_overused_xrefs() counts
         overuse, so src/model/glom_edges.py models them the same way.
@@ -1207,6 +1236,7 @@ def build_untyped_compendia(
         new_identifiers, new_types = read_identifier_file(ifile)
         glom(dicts, new_identifiers, unique_prefixes=unique_prefixes)
         types.update(new_types)
+    check_no_ids_owned_elsewhere(dicts, owned_elsewhere)
     for infile in concordances:
         print(infile)
         print("loading", infile)

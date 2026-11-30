@@ -25,7 +25,7 @@ the table and the script that measures it).
 
 That count, leaving out the `U` headings, **fails the build** when it exceeds
 `umls_mesh_skew_max_missing_codes` in `config.yaml` (100). `rule check_umls_mesh_skew` does it,
-and `rule umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before they
+and `rule umls_mesh_ownership` waits for it, so the six MeSH-owning pipelines stop before they
 build compendia on a MeSH dump that is behind UMLS; only their cheap `ids/MESH` rules run first.
 The JSON report survives the failure, to say what is missing. The fix is almost always to move
 `mesh_year` to the MeSH year the UMLS release was built from. Raise the limit only for a build
@@ -131,7 +131,7 @@ clique of its MeSH ID, CUI and NCBITaxon
 ([#1240](https://github.com/NCATSTranslator/Babel/issues/1240)). That is decided in two places,
 both through `mesh.read_mesh_ids_with_ncbitaxon()`:
 
-- `mesh.write_ids()`, which all five MeSH-owning pipelines' `write_mesh_ids()` go through, adds
+- `mesh.write_ids()`, which all six MeSH-owning pipelines' `write_mesh_ids()` go through, adds
   these records to taxon's `ids/MESH` and leaves them out of the other four, whichever tree or
   record class selected them. A MeSH release that gives a `txid` to a record in, say, a protein
   tree moves it to taxon without anyone editing that pipeline.
@@ -198,6 +198,8 @@ descriptor under each tree. The current routing:
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
   are split off to protein (`PROTEIN`).
+- **D27 Chemical Actions and Uses** → chemical role (`CHEMICAL_ROLE`), except a descriptor also in
+  any tree above (see below).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
@@ -225,8 +227,28 @@ To change the split:
   renames or empties fails the test rather than shrinking an `ids/MESH`.
 - A tree you leave unclaimed because it is empty goes in `UNCLAIMED_EMPTY_TREES`, which the same
   test checks is still empty. A tree left out for a reason that holds whatever it contains (C02,
-  C03, D27) doesn't.
+  C03) doesn't.
 - Update the literal expectations in `tests/datahandlers/test_mesh_tree_numbers.py`.
+
+### Chemical roles: D27 yields to every other pipeline
+
+D27 classifies chemicals by what they do ("Antidepressive Agents"), where D01–D26 classify them by
+what they are. But MeSH files many specific substances under D27 beside their structural class:
+Cefiderocol is in D02/D03 *and* D27, High Fructose Corn Syrup in D09 and D27, and "Metabolic Side
+Effects of Drugs and Substances" is also a C25 disease. The two trees sit side by side, not one
+inside the other, so ceding can't decide such a descriptor. Chemical role's section sets
+`yield_shared=True` instead: `tree_numbers.yielded_trees()` marks every tree another pipeline owns
+`EXCLUDE` for chemical role, so a D27 descriptor in any of them stays with that pipeline, and only
+D27 descriptors in no other pipeline's tree become roles.
+
+That keeps headings that read like roles but are also in D01–D26 (Hormones, Glucocorticoids,
+Antioxidants, Excipients) as chemicals; moving one of those would be a curated decision, not a tree
+rule. D27 descriptors otherwise only in trees no pipeline takes (E, G, J, N: Food Additives,
+Detergents, Culture Media) are roles. SCRs are untouched: an SCR mapped to a D27 descriptor is a
+substance (eglin c → Serpins), and chemicals keeps it.
+
+Chemical role's MeSH ids are also owned *outright* in the UMLS ownership file, so no other pipeline
+can pull one in through a cross-reference ([`../CHEBI/README.md`](../CHEBI/README.md#roles)).
 
 ### UMLS CUIs follow the descriptor's pipeline
 
@@ -286,10 +308,10 @@ almost all `SCR_Disease` records (measured in
 ## Coverage audit
 
 Babel does not ingest every MeSH branch. Whole top-level categories (E procedures/equipment, F
-psychiatry/psychology except disease-like F03, G phenomena/processes, H–N, V, Z) and the D27
-Chemical Actions and Uses tree are currently out of scope, along with the four unconsumed SCR
-classes above. The standing audit of what we do and don't incorporate — with a per-branch
-keep/skip recommendation — is tracked in
+psychiatry/psychology except disease-like F03, G phenomena/processes, H–N, V, Z) are currently out
+of scope, along with the four unconsumed SCR classes above. (D27 Chemical Actions and Uses is now
+the chemical role pipeline's.) The standing audit of what we do and don't incorporate — with a
+per-branch keep/skip recommendation — is tracked in
 [issue #807](https://github.com/NCATSTranslator/Babel/issues/807). Consult it before adding or
 removing a MeSH branch.
 

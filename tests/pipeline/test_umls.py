@@ -60,3 +60,12 @@ def test_cui_follows_its_mesh_descriptor(umls_pipeline_outputs):
     assert "UMLS:C0000608" in chem_ids and "UMLS:C0000608" not in prot_ids
     gene_ids = get_curies_from_ids_file(umls_pipeline_outputs["gene"])
     assert "UMLS:C1413234" in gene_ids and "UMLS:C1413234" not in prot_ids
+
+
+@pytest.mark.pipeline
+def test_role_cui_follows_its_d27_descriptor(umls_pipeline_outputs):
+    """UMLS:C0003289 "Antidepressive Agents" is typed Pharmacologic Substance, which chemicals selects, but its
+    descriptor MESH:D000928 is chemical role's alone (D27 only), so chemical role, not chemicals, should claim it."""
+    role_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemical_role"])
+    chem_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemicals"])
+    assert "UMLS:C0003289" in role_ids and "UMLS:C0003289" not in chem_ids

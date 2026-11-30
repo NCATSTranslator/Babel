@@ -38,6 +38,7 @@ Currently, the following targets build compendia and synonym files:
 * anatomy
 * cell_line
 * chemical
+* chemical_role
 * disease
 * gene
 * genefamily
@@ -79,21 +80,22 @@ depend on, not because conflation itself is costly: `geneprotein` takes `Gene.tx
 `Protein.txt` as inputs, and `drugchemical` takes `Drug.txt` and the chemical outputs, so asking
 for either transitively builds the heavy targets underneath it.
 
-Every other target is small enough to build locally, and building one locally is the default way
-to work on it: `anatomy`, `disease`, `process`, `taxon`, `genefamily`, `publications`,
+Every other target is small enough to build locally, and building one locally is the default way to
+work on it: `anatomy`, `chemical_role`, `disease`, `process`, `taxon`, `genefamily`, `publications`,
 `cell_line` and `macromolecular_complex`. (Note the Snakemake target is `disease`, while the
 intermediate directory and Python module are `diseasephenotype`.)
 
 Concretely, `anatomy` builds end-to-end on a Mac in roughly 25 minutes wall time, with the UMLS
 download dominating the runtime; peak memory is in the low GBs. The other local targets are in the
-same range. Every MeSH-owning target (`anatomy`, `chemical`, `disease`, `protein`, `taxon`) also
-builds all five of those pipelines' `ids/MESH`, and gene's and process's `ids/UMLS`, because
-`rule umls_mesh_ownership` needs them to decide which pipeline a CUI belongs to
+same range. Every MeSH-owning target (`anatomy`, `chemical`, `chemical_role`, `disease`, `protein`,
+`taxon`) also builds all six of those pipelines' `ids/MESH`, and gene's and process's `ids/UMLS`,
+because `rule umls_mesh_ownership` needs them to decide which pipeline a CUI belongs to
 ([`sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)); `gene` and `process` do not
-depend on it. That adds the `mesh.nt`
-download and about two minutes and 6 GB per `*_mesh_ids` rule (the 2026jul22 benchmarks), so roughly
-eight more minutes on one core. A first build is usually dominated by downloads rather than
-computation, so a warm `babel_downloads/` makes a rebuild dramatically faster.
+depend on it. That adds the `mesh.nt` download and about two minutes and 6 GB per `*_mesh_ids` rule
+(the 2026jul22 benchmarks), so roughly ten more minutes on one core. `chemical_role` also queries
+UberGraph for ChEBI's roles, since the ownership file records them too. A first build is usually
+dominated by downloads rather than computation, so a warm `babel_downloads/` makes a rebuild
+dramatically faster.
 
 If you only need the intermediates for a single semantic type (for example, to generate a
 source-impact report — see [AddingNewSources.md](./AddingNewSources.md)), building just that

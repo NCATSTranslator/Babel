@@ -165,7 +165,7 @@ umls:
 # to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
 # pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
 # (tests/datahandlers/test_umls.py checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
+umls_mesh_owning_pipelines: [anatomy, chemical_role, chemicals, disease, protein, taxon]
 
 #
 # PROTEINS
@@ -551,6 +551,23 @@ taxon_outputs:  [OrganismTaxon.txt]
 taxon_unique_prefixes: [NCBITaxon, MESH, UMLS]
 
 cell_line_outputs: [CellLine.txt]
+
+# Chemical roles: what a chemical does rather than what it is (src/createcompendia/chemical_role.py).
+# ChEBI's role branch (CHEBI:50906), MeSH D27 descriptors in no other pipeline's tree (chemical role's
+# section of src/datahandlers/mesh/tree_numbers.py), and the UMLS CUIs that rule umls_mesh_ownership
+# gives this pipeline because their descriptor is one of those. The chemicals compendium skips
+# concord pairs naming any of these ids (umls.read_cuis_owned_elsewhere()).
+chemical_role_labels:   [CHEBI, MESH, UMLS]
+chemical_role_synonyms: [CHEBI, UMLS]
+chemical_role_ids:      [CHEBI, MESH, UMLS]
+# wikidata_mesh_chebi joins a MeSH role to its ChEBI role; UMLS joins a CUI to its descriptor.
+chemical_role_concords: [wikidata_mesh_chebi, UMLS]
+chemical_role_outputs:  [ChemicalRole.txt]
+# One id per vocabulary per role clique. Each of these vocabularies has a single term per role, so
+# two from one vocabulary in a clique would mean a Wikidata or UMLS mapping bridged two roles (an
+# "antidepressant" item carrying a second, narrower ChEBI role, say); the clique keeps whichever the
+# concords name first.
+chemical_role_unique_prefixes: [CHEBI, MESH, UMLS]
 
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_ids:     [PANTHER.FAMILY, HGNC.FAMILY]
