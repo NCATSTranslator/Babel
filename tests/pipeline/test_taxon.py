@@ -7,6 +7,7 @@ See docs/sources/NCBITaxon/README.md for why these hold.
 """
 
 import os
+from collections import Counter
 
 import pytest
 
@@ -74,3 +75,28 @@ def test_taxon_concords_do_not_follow_merges_into_broader_taxa(concord_name):
         rows = [set(line.rstrip("\n").split("\t")) for line in inf]
     bad = [row for row in rows if f"{NCBITAXON}:197562" in row and crustacea & row]
     assert not bad, f"Crustacea linked to Pancrustacea in {concord}: {bad}"
+
+
+@pytest.mark.pipeline
+def test_taxon_concords_link_each_record_and_taxon_once():
+    """No record should link directly to two NCBITaxon IDs, nor any NCBITaxon ID to two records of one prefix.
+
+    NCBITaxon, MESH and UMLS are unique prefixes, so either would leave glom() to pick one link by concord
+    row order. update_obsolete_ncbitaxon_ids() keeps only the link named after the other side, or none.
+    (A record can still reach a different taxon through its partner; see "Known remaining disagreements"
+    in docs/sources/NCBITaxon/README.md.)
+    """
+    links = set()
+    for concord_name in TAXON_CONCORDS_WITH_NCBITAXON:
+        concord = _built(_intermediate_concord_path("taxon", concord_name), "taxon_update_obsolete_ncbitaxon_ids")
+        with open(concord) as inf:
+            for line in inf:
+                subject, _, obj = line.rstrip("\n").split("\t")
+                if obj.startswith(f"{NCBITAXON}:") != subject.startswith(f"{NCBITAXON}:"):
+                    links.add((obj, subject) if obj.startswith(f"{NCBITAXON}:") else (subject, obj))
+    taxa_per_record = Counter(record for _, record in links)
+    records_per_taxon = Counter((record.split(":")[0], taxon) for taxon, record in links)
+    several_taxa = sorted(record for record, n in taxa_per_record.items() if n > 1)
+    several_records = sorted(key for key, n in records_per_taxon.items() if n > 1)
+    assert not several_taxa, f"{len(several_taxa):,} records link to several taxa, e.g. {several_taxa[:10]}"
+    assert not several_records, f"{len(several_records):,} taxa link to several records, e.g. {several_records[:10]}"
