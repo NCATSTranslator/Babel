@@ -1,10 +1,11 @@
-"""Tabulate what update_obsolete_ncbitaxon_ids() decides for every taxon concord row with an obsolete NCBITaxon ID.
+"""Tabulate what update_obsolete_ncbitaxon_ids() decides for every taxon concord row it changes or drops.
 
 Runs the pipeline's own function over the raw taxon concords, so the counts are exactly what a build
 records under `obsolete_ncbitaxon` in the concord metadata. Writes:
 
 - obsolete-id-decisions.md: the counts per concord and decision, plus a sample of the rows dropped because
-  the merge target is broader or because several records competed for it.
+  the merge target is broader, because the record already reaches another taxon directly, or because
+  several records or taxa competed for one link.
 - obsolete-id-decisions.csv: every one of those dropped rows, with labels.
 
 Usage (from the repository root; the inputs are the taxon_update_obsolete_ncbitaxon_ids rule's inputs):
@@ -23,25 +24,21 @@ from collections import Counter
 from pathlib import Path
 
 from src.createcompendia.taxon import (
-    DROPPED_DELETED,
-    DROPPED_MERGED_ALREADY_LINKED,
+    DROPPED_CURRENT_AMBIGUOUS,
     DROPPED_MERGED_AMBIGUOUS,
+    DROPPED_MERGED_CONFLICTS_WITH_DIRECT,
     DROPPED_MERGED_INTO_BROADER_TAXON,
-    DROPPED_MERGED_SUPERSEDED_BY_DIRECT,
-    REMAPPED_MERGED,
+    NCBITAXON_LINK_DECISIONS,
     update_obsolete_ncbitaxon_ids,
 )
 from src.datahandlers.ncbitaxon import read_taxon_names
 
-DECISIONS = [
-    REMAPPED_MERGED,
-    DROPPED_MERGED_ALREADY_LINKED,
+LISTED = [
+    DROPPED_MERGED_CONFLICTS_WITH_DIRECT,
     DROPPED_MERGED_INTO_BROADER_TAXON,
-    DROPPED_MERGED_SUPERSEDED_BY_DIRECT,
     DROPPED_MERGED_AMBIGUOUS,
-    DROPPED_DELETED,
+    DROPPED_CURRENT_AMBIGUOUS,
 ]
-LISTED = [DROPPED_MERGED_INTO_BROADER_TAXON, DROPPED_MERGED_AMBIGUOUS]
 SAMPLE_SIZE = 8
 
 
@@ -97,7 +94,7 @@ def main(umls_raw, ncbi_mesh_raw, taxdump, mesh_labels, umls_labels, umls_synony
     counts = Counter((d["concord"], d["decision"]) for d in decisions)
     concords = sorted({d["concord"] for d in decisions})
     lines = [
-        "# What happens to obsolete NCBITaxon IDs in the taxon concords",
+        "# What happens to obsolete and conflicting NCBITaxon links in the taxon concords",
         "",
         # Wrapped to the 100 columns rumdl (MD013) allows.
         textwrap.fill(f"Inputs: {inputs_description}.", width=100, break_on_hyphens=False),
@@ -109,7 +106,8 @@ def main(umls_raw, ncbi_mesh_raw, taxdump, mesh_labels, umls_labels, umls_synony
         "|---|" + "---|" * len(concords),
     ]
     lines += [
-        f"| {decision} | " + " | ".join(f"{counts[(c, decision)]:,}" for c in concords) + " |" for decision in DECISIONS
+        f"| {decision} | " + " | ".join(f"{counts[(c, decision)]:,}" for c in concords) + " |"
+        for decision in NCBITAXON_LINK_DECISIONS
     ]
     for decision in LISTED:
         selected = [row for row in rows if row["decision"] == decision]

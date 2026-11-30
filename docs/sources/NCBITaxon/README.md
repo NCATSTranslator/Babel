@@ -21,7 +21,7 @@ loses, or swaps, its NCBITaxon partner. That is what the checks in
 [`NCBITaxon:3704`](http://purl.obolibrary.org/obo/NCBITaxon_3704) "Armoracia rusticana" and
 `UMLS:C1110641` "Armoracia rusticana" were separate cliques.
 
-## Merged and deleted taxon IDs
+## Merged, deleted and unknown taxon IDs
 
 NCBI regularly merges taxa (often two species names found to be one species) and deletes others,
 recording these in `merged.dmp` and `delnodes.dmp`. MeSH and UMLS lag behind and still cite the old
@@ -31,24 +31,41 @@ unlabeled NCBITaxon identifier.
 `get_taxon_umls_relationships` and `get_taxon_relationships` write the concords as their sources
 have them, into `taxon/raw_concords/`. Rule `taxon_update_obsolete_ncbitaxon_ids` then runs
 `taxon.update_obsolete_ncbitaxon_ids()` over both at once. They have to be finished together,
-because a MeSH record can reach a taxon through its UMLS CUI and the other way around. Each row
-citing an obsolete ID gets one of these outcomes, checked in this order:
+because a MeSH record can reach a taxon through its UMLS CUI and the other way around.
+
+Several rules below ask whether a record is **named after** a taxon. A record is, if its own label
+is the taxon's scientific name or an `equivalent name` (an alternative form of it: "Ebolavirus" for
+[`NCBITaxon:3044781`](http://purl.obolibrary.org/obo/NCBITaxon_3044781) "Orthoebolavirus"). Failing
+that for every competitor, it is if any of its names is. A record's names are its label and
+synonyms together with those of its partner in the other concord. MeSH synonyms are not downloaded,
+so a MeSH record's entry terms come from its UMLS CUI.
+
+Rows citing an obsolete or unknown ID get one of these outcomes, checked in this order:
 
 - **Rows with deleted IDs are dropped.** There is no current taxon to point at.
+- **Rows with unknown IDs are dropped.** An ID in neither `names.dmp` nor `merged.dmp`, or merged
+  into one missing from `names.dmp`, would be an unlabeled identifier. None occur today; a typo in a
+  MeSH txid would be one.
 - **A merged ID the record already reaches directly is dropped.** It adds nothing. This is common
-  for MeSH: 609 MeSH rows cite a merged ID while the record's UMLS CUI cites the current one.
+  for MeSH: 600 MeSH rows cite a merged ID while the record's UMLS CUI cites the current one.
+- **A merged ID is dropped if the record already reaches a different taxon directly.** The direct
+  link is the better evidence, and keeping both would leave the two taxa to compete for the record.
+  Example: UMLS "Williopsis" cites merged `NCBITaxon:604195` → `NCBITaxon:3713381` "Petasospora",
+  while its MeSH heading cites [`NCBITaxon:4962`](http://purl.obolibrary.org/obo/NCBITaxon_4962)
+  "Williopsis".
 - **A merge into a broader taxon is not followed.** NCBI's `names.dmp` gives every name a class, and
   when it merges a taxon into a broader one it usually keeps the old name under the new taxon as
-  `includes` (or `in-part`). If any of the record's names (its MeSH label, or its UMLS label and
-  synonyms) has one of those classes under the merge target, the row is dropped. Example: UMLS and
-  MeSH "Crustacea" cite `NCBITaxon:6657`, which NCBI merged into
-  [`NCBITaxon:197562`](http://purl.obolibrary.org/obo/NCBITaxon_197562) "Pancrustacea". That taxon
-  also contains the insects, and it lists "Crustacea" as a name it includes. Most of the others are
-  subspecies merged into their species, or sections and subgenera merged into their genus. A record
-  is dropped even if another of its names is a synonym of the target. UMLS "Emex" is also called
-  "Rumex subgen. Emex", and NCBI lists "Emex" as a synonym of
+  `includes` (or `in-part`). If any of the record's names has one of those classes under the merge
+  target, the row is dropped. Example: UMLS and MeSH "Crustacea" cite `NCBITaxon:6657`, which NCBI
+  merged into [`NCBITaxon:197562`](http://purl.obolibrary.org/obo/NCBITaxon_197562) "Pancrustacea".
+  That taxon also contains the insects, and it lists "Crustacea" as a name it includes. Most of the
+  others are subspecies merged into their species, or sections and subgenera merged into their
+  genus. A record is dropped even if another of its names is a synonym of the target. UMLS "Emex" is
+  also called "Rumex subgen. Emex", and NCBI lists "Emex" as a synonym of
   [`NCBITaxon:3618`](http://purl.obolibrary.org/obo/NCBITaxon_3618) "Rumex" only because the genus
-  was sunk into it.
+  was sunk into it. The exception is a record whose own label is the target's scientific or
+  equivalent name. MeSH "Ebolavirus" follows its merge into "Orthoebolavirus" although UMLS also
+  calls it "Ebola-like viruses", which NCBI files under `includes`.
 - **A merged ID loses to a direct link.** When NCBI merges two names, MeSH and UMLS usually keep a
   record for each, so after remapping both records point at the same taxon and only one can join it.
   If another record of the same prefix already reaches that taxon directly, the remapped row is
@@ -58,27 +75,56 @@ citing an obsolete ID gets one of these outcomes, checked in this order:
   `MESH:C000672803` "Gymnopus dryophilus" links to directly. Without this rule the choice fell to
   row order, and a full build lost 1,329 correct direct links.
 - **Competing merged IDs are dropped unless one record is named after the taxon.** When several
-  records of one prefix still reach a taxon only through merged IDs, the record whose label or
-  synonym is the taxon's scientific name keeps its link. If no single record is, none of them do.
-  Most such taxa are several species or genera lumped into one (UMLS "Eucarida" and "Syncarida" into
-  "Stomatocarida"), where no record is the whole taxon.
+  records of one prefix still reach a taxon only through merged IDs, the record named after the
+  taxon keeps its link. If no single record is, none of them do. Most such taxa are several species
+  or genera lumped into one (UMLS "Eucarida" and "Syncarida" into "Stomatocarida"), where no record
+  is the whole taxon. A record whose merged IDs lead to two different taxa is linked to neither.
 - **Otherwise, the merged ID is replaced** with the ID it was merged into
   (`ncbitaxon.read_obsolete_taxa()`, which fails if NCBI ever stops flattening merge chains).
 
+## Conflicting current taxon IDs
+
+Current IDs compete too, and since UMLS's NCBI atoms were first read, mostly in the UMLS concord.
+UMLS gives 186 CUIs atoms for two or more current taxa: a genus and its type species, a species and
+a synonym NCBI treats as distinct, or two homonyms. It gives 31 taxa to two or more CUIs. MeSH has
+9 taxa cited by two records, usually a current record and an `[OBSOLETE]` one. Before the rows above
+are decided:
+
+- **A record linked to several taxa keeps the one it is named after.** UMLS "Tockus erythrorhynchus"
+  cites both [`NCBITaxon:81911`](http://purl.obolibrary.org/obo/NCBITaxon_81911) "Tockus
+  erythrorhynchus" and `NCBITaxon:458195` "Lophoceros camurus", and keeps the first. If it is named
+  after none or several, all its links are dropped. UMLS "Acanthocephala" cites both
+  [`NCBITaxon:10232`](http://purl.obolibrary.org/obo/NCBITaxon_10232) (thorny-headed worms) and
+  `NCBITaxon:2316800` (a genus of true bugs), both called "Acanthocephala". It still reaches the
+  worms through its MeSH heading.
+- **Then, a taxon linked to several records of one prefix keeps the one named after it.**
+  [`NCBITaxon:2697049`](http://purl.obolibrary.org/obo/NCBITaxon_2697049) "Severe acute respiratory
+  syndrome coronavirus 2" keeps MeSH "SARS-CoV-2" (whose UMLS CUI has the scientific name as a
+  synonym) over "[OBSOLETE] severe acute respiratory syndrome coronavirus 2".
+
+Dropping every link when there is no single winner costs little in the UMLS concord: before UMLS's
+NCBI atoms were read, none of these CUIs had an NCBITaxon link. In MeSH it can drop a link main
+kept by row order: neither MeSH "Rhodococcus equi" nor "Rhodococcus hoagii" is named after
+[`NCBITaxon:43767`](http://purl.obolibrary.org/obo/NCBITaxon_43767) "Rhodococcus (subgen.
+Prescottella) equi", so both rows are dropped. The taxon is still reached by UMLS "Rhodococcus
+hoagii", which cites it directly.
+
 None of these outcomes depend on concord row order. Counts of each are recorded under
-`obsolete_ncbitaxon` in the concord metadata YAMLs. They are tabulated, with every broader-taxon and
-competing-ID drop, in
-[`obsolete-id-decisions.md`](./umls-and-obsolete-ids/obsolete-id-decisions.md). In the 2026-11-17
-local build, the UMLS concord replaces 992 merged IDs and drops 976 superseded, 40 broader and 24
-competing rows; the MeSH concord replaces 54 and drops 1,231 superseded, 609 already linked, 14
-broader and 2 competing ones.
+`ncbitaxon_links` in the concord metadata YAMLs. They are tabulated, with every row dropped for a
+conflict, a broader taxon or a competing ID, in
+[`obsolete-id-decisions.md`](./umls-and-obsolete-ids/obsolete-id-decisions.md). From the raw
+concords built on 2026-11-30, the UMLS concord replaces 1,007 merged IDs and drops 979 superseded,
+48 broader, 26 competing, 3 conflicting and 267 ambiguous current rows; the MeSH concord replaces 62
+and drops 1,233 superseded, 600 already linked, 16 broader, 2 competing, 6 conflicting and 10
+ambiguous current ones.
 
 ## Effect on the compendium
 
 Measured by building `taxon` locally on main (`bb882867`) and on this change merged with it
-(`37e01618`), from the same downloads (UMLS 2026AA; MeSH `mesh.nt` and the NCBI taxdump downloaded
-2026-11-17) and the same upstream ids files, so the comparison isolates this change. Artifacts are
-in
+(`37e01618`), before conflicting current IDs were resolved and merged IDs checked against other
+direct links (about 290 more links dropped; see above), from the same downloads (UMLS 2026AA; MeSH
+`mesh.nt` and the NCBI taxdump downloaded 2026-11-17) and the same upstream ids files, so the
+comparison isolates this change. Artifacts are in
 [`umls-and-obsolete-ids/`](./umls-and-obsolete-ids/).
 
 - **Cliques:** 3,785,393 → 3,072,393 (`clique-diff.summary.json`). Almost all of the difference is
@@ -120,10 +166,10 @@ UMLS to Viridiplantae, not to [`NCBITaxon:3193`](http://purl.obolibrary.org/obo/
 ## Regenerating
 
 Build both sides of the comparison, then run `partner_changes.py`, `path_disagreements.py` and
-`clique_shapes.py` in
-[`umls-and-obsolete-ids/scripts/`](./umls-and-obsolete-ids/scripts/) (usage is in each docstring)
-and `babel-clique-diff` (see [`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff.md)).
-`obsolete_id_decisions.py` needs only the inputs of rule `taxon_update_obsolete_ncbitaxon_ids`.
-`tests/pipeline/test_taxon.py` checks three invariants over a real build: the UMLS concord links to
-NCBITaxon, every NCBITaxon ID in the taxon concords is current, and neither "Crustacea" is linked
-to Pancrustacea.
+`clique_shapes.py` in [`umls-and-obsolete-ids/scripts/`](./umls-and-obsolete-ids/scripts/) (usage is
+in each docstring) and `babel-clique-diff` (see
+[`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff.md)). `obsolete_id_decisions.py` needs only the
+inputs of rule `taxon_update_obsolete_ncbitaxon_ids`. `tests/pipeline/test_taxon.py` checks four
+invariants over a real build: the UMLS concord links to NCBITaxon, every NCBITaxon ID in the taxon
+concords is current, no record or taxon is linked directly more than once, and neither "Crustacea"
+is linked to Pancrustacea.
