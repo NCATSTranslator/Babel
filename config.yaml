@@ -409,7 +409,8 @@ disease_phenotype_taxa:
 # cross-species grouping classes untaxed. diseasephenotype.write_mondo_taxa() writes
 # babel_downloads/MONDO/taxa from that; docs/sources/MONDO/README.md ("Taxa"). A clique's taxa are
 # the union of its members', so a MONDO human disease glommed with an MP term carries both 9606
-# and 40674.
+# and 40674. Each prefix listed here needs its own rule writing <download_directory>/<PREFIX>/taxa
+# (MONDO's is disease_mondo_taxa); listing one without a rule fails with MissingInputException.
 disease_asserted_taxa: [MONDO]
 
 process_labels:   [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]

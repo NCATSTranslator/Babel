@@ -156,7 +156,8 @@ rule disease_mp_taxa:
 rule disease_mondo_taxa:
     # MONDO's own in_taxon assertions, reduced to the most specific taxon per term: NCBITaxon:9606
     # for human diseases, the species for species-specific animal diseases, nothing for
-    # cross-species grouping classes. Restricted to the ids file so it covers exactly the ingested ids.
+    # cross-species grouping classes. A term's own taxon beats an inherited one. Restricted to the ids
+    # file so it covers exactly the ingested ids; raises on an empty or incomplete UberGraph answer.
     input:
         idfile=config["intermediate_directory"] + "/disease/ids/MONDO",
     output:
