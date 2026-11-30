@@ -333,6 +333,13 @@ def test_a_read_only_close_map_is_accepted():
     assert d["Y:1"] == {"MONDO:3", "Y:1"}
 
 
+@pytest.mark.unit
+def test_a_bare_string_close_partner_raises():
+    """Should raise TypeError for a partner given as a string, which would otherwise be matched character by character."""
+    with pytest.raises(TypeError):
+        glom({}, [("MONDO:1", "X:1")], unique_prefixes=[], close={"MONDO": {"MONDO:1": "MONDO:2"}})
+
+
 # FORBIDDEN PREFIXES
 
 

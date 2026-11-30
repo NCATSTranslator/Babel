@@ -1092,7 +1092,8 @@ def glom(conc_set, newgroups, unique_prefixes=["INCHIKEY"], pref="HP", close={})
     in the dictionary that points to the set.
     close maps a prefix to a mapping of {identifier: identifiers it must not share a clique with}.
     Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list has no such
-    partners, and glom() never modifies it.
+    partners, and glom() never modifies it. Each value must be a collection of identifiers: a bare
+    string raises TypeError.
     newgroups is an iterable that of new equivalence groups (expressed as sets,tuples,or lists)
     with which we want to update conc_set.
 
@@ -1219,7 +1220,11 @@ def glom(conc_set, newgroups, unique_prefixes=["INCHIKEY"], pref="HP", close={})
                 # .get(), not closedict[pident]: indexing inserted an empty entry into a defaultdict
                 # for every member looked up (mutating the caller's map) and raised KeyError on a
                 # plain dict that didn't list the member. A member with no entry has no partners.
-                for cd in closedict.get(pident, ()):
+                partners = closedict.get(pident, ())
+                # A bare string would be iterated character by character and never match a partner.
+                if isinstance(partners, str):
+                    raise TypeError(f"close partners of {pident} must be a collection, not the string {partners!r}")
+                for cd in partners:
                     if cd in newset:
                         setok = False
             if len(prefidents) == 0:
