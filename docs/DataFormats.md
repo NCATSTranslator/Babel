@@ -428,8 +428,10 @@ reports every string carried by more than one clique within an audit group. The 
 (the pre-conflation chemical files) and `drugchemicalconflated`. It only reports; nothing fails the
 build.
 
-A clique's strings are its `names` plus its preferred name, compared lowercased. Each shared string
-falls in one of three categories, by how many of its cliques use it as their preferred name:
+A clique's strings are its `names` plus its preferred name, compared lowercased. A clique is
+identified by its leader _and_ its file, so a leader duplicated across two files of a group counts
+as two cliques. Each shared string falls in one of three categories, by how many of its cliques use
+it as their preferred name:
 
 - `preferred_by_one`: the string most likely belongs to the clique it names. Its rows with
   `is_preferred_name = false` are the likeliest wrong synonyms.
@@ -459,8 +461,11 @@ with DuckDB:
 - `by_category`: shared strings, (string, clique) pairs, and pairs where the string is not the
   clique's preferred name, per category.
 - `by_biolink_types`: shared strings per category, keyed by the set of Biolink types that share
-  them.
-- `largest`: the 50 most widely shared strings per category, each with up to 10 of its cliques,
-  preferred-name cliques first.
+  them. A key is that set's types sorted and joined with `||` (e.g.
+  `biolink:Disease||biolink:PhenotypicFeature`), with `(no biolink_type)` standing in for a clique
+  that has no type. Within a category the counts add up to `by_category`'s `synonyms`.
+- `largest`: the 50 most widely shared strings per category, with ties at the cut-off broken by the
+  string, each with up to 10 of its cliques (`clique_leader`, `filename`, `is_preferred_name`,
+  `preferred_name`, `biolink_type`), preferred-name cliques first.
 
 [`normalizedInformationContent` from Ubergraph]: https://github.com/INCATools/ubergraph/#graph-organization
