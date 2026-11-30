@@ -270,3 +270,69 @@ def test_cli_rejects_an_event_that_is_not_a_pull_request(repo, tmp_path):
     event.write_text(json.dumps({"ref": "refs/heads/main"}))
     with pytest.raises(ValueError, match="not a pull_request event"):
         _run(repo, event)
+
+
+# CLI, READING THE PULL REQUEST FROM gh
+
+
+def _fake_gh(monkeypatch, payload=None, returncode=0, stderr=""):
+    """Replace `gh` (and only `gh`) with a canned answer, recording the command it was given."""
+    commands = []
+    real_run = subprocess.run
+
+    def run(command, **kwargs):
+        if command[0] != "gh":
+            return real_run(command, **kwargs)
+        commands.append(command)
+        return subprocess.CompletedProcess(command, returncode, stdout=json.dumps(payload or {}), stderr=stderr)
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    return commands
+
+
+GH_PAYLOAD = {
+    "number": 1131,
+    "body": "Closes #1285.",
+    "labels": [{"name": NO_OUTPUT_CHANGE_LABEL}],
+    "author": {"login": "gaurav"},
+    "baseRefName": "main",
+}
+
+
+def test_pull_request_from_gh_puts_the_selector_before_the_json_flag(tmp_path, monkeypatch):
+    """Should ask `gh pr view <selector> --json ...` and read number, body, labels, author and base."""
+    commands = _fake_gh(monkeypatch, GH_PAYLOAD)
+    pull_request, base = cli.pull_request_from_gh(tmp_path, "1131")
+    assert commands[0][:5] == ["gh", "pr", "view", "1131", "--json"]
+    assert (pull_request.number, pull_request.body, pull_request.author, base) == (
+        1131,
+        "Closes #1285.",
+        "gaurav",
+        "main",
+    )
+    assert pull_request.labels == frozenset({NO_OUTPUT_CHANGE_LABEL})
+
+    cli.pull_request_from_gh(tmp_path, None)
+    assert commands[1][:4] == ["gh", "pr", "view", "--json"]
+
+
+def test_pull_request_from_gh_raises_with_ghs_message(tmp_path, monkeypatch):
+    """Should raise gh's own error, such as a branch with no pull request, and not a JSON traceback."""
+    _fake_gh(monkeypatch, returncode=1, stderr="no pull requests found for branch")
+    with pytest.raises(RuntimeError, match="no pull requests found for branch"):
+        cli.pull_request_from_gh(tmp_path, None)
+
+
+def test_cli_without_an_event_diffs_from_where_the_branch_left_its_base(repo, monkeypatch, capsys):
+    """Should compare HEAD with its merge base on origin/<base>, so commits made on the base since don't count."""
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    (repo / "docs.md").write_text("only documentation\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "docs")
+    _fake_gh(monkeypatch, {**GH_PAYLOAD, "labels": []})
+    assert cli.main(["--repo-root", str(repo)]) == 0
+
+    (repo / "src" / "pipeline.py").write_text("x = 3\n")
+    _git(repo, "commit", "-q", "-am", "change the output")
+    assert cli.main(["--repo-root", str(repo)]) == 1
+    assert "src/pipeline.py" in capsys.readouterr().out
