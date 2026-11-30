@@ -147,20 +147,24 @@ the concords; it only makes the anatomy build run.
 
 ## What it does to the compendia
 
-A local anatomy build from the same downloads (UMLS 2026AA, MeSH 2026, UberGraph of 2026-11-18),
-compared with `babel-clique-diff` against main at bdea0e5c plus only the UberGraph query filter. The
-summaries are in [`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change,
-`main-vs-sctid` isolates the SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs. The
-SNOMED-only build was replayed from the full build's intermediates with UBERON's FMA xrefs removed;
-the other figures are from `scripts/compare_builds.py`.
+Local anatomy builds of this branch at 6ee004ff and of main at 48070c75 plus only the UberGraph
+query filter, from the same downloads (UMLS 2026AA, MeSH 2026; UberGraph and Wikidata queried on
+2026-11-30), compared with `babel-clique-diff`. An earlier pair against main at bdea0e5c gave
+identical changes, with only main's clique totals differing; that main predated the NCIT anatomy
+exclusions ([#1271](https://github.com/NCATSTranslator/Babel/pull/1271)) and the UMLS GO mappings
+([#1131](https://github.com/NCATSTranslator/Babel/pull/1131)). The summaries are in
+[`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change, `main-vs-sctid` isolates the
+SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs. The SNOMED-only build was replayed
+from the full build's intermediates with UBERON's FMA xrefs removed; the other figures are from
+`scripts/compare_builds.py`.
 
 | | main | this change |
 |---|---|---|
 | UMLS CUIs in UBERON cliques | 3,551 | 10,221 |
-| `AnatomicalEntity.txt` cliques | 147,532 | 140,877 |
+| `AnatomicalEntity.txt` cliques | 146,207 | 139,552 |
 | `GrossAnatomicalStructure.txt` cliques | 12,693 | 12,693 |
 | `Cell.txt` cliques | 9,192 | 9,189 |
-| `CellularComponent.txt` cliques | 9,464 | 9,452 |
+| `CellularComponent.txt` cliques | 9,356 | 9,344 |
 | CURIEs dropped from every anatomy compendium | | 6 |
 
 - **Merges are small.** 4,202 cliques merge two main cliques, 1,249 merge three, and 11 merge four
@@ -217,7 +221,7 @@ the other half of SNOMED's structure/entire pair (below), or matches only an obs
 FMA concepts UBERON does not xref; 2 have only a UWDA atom; 185 come only from sources such as
 LOINC, ICF or the veterinary SNOMED edition; and 416 are other UMLS-only concepts.
 
-## Rejected: linking SNOMED "structure" and "entire" concepts
+### Rejected: linking SNOMED "structure" and "entire" concepts
 
 SNOMED CT models anatomy as Structure/Entire/Part triples: "X structure" means X *or any part of X*,
 "Entire X" means the whole. UMLS keeps them as separate CUIs, and SNOMED links them with
@@ -248,14 +252,14 @@ also carries an FMA, MeSH or NCIt code, and 481 are joined anyway by another of 
 xrefs. The broader-CUI failure needs a lumped concept, which is the first shape the review above
 flags; the lumps it found, such as dentition in "Tooth", are dropped.
 
-## Also rejected: Wikidata UBERON↔UMLS mappings
+### Also rejected: Wikidata UBERON↔UMLS mappings
 
 Wikidata pairs UBERON IDs (P1554) with UMLS CUIs (P2892), the same source the pipeline uses for CL.
 Filtered to one-to-one pairs it would add about 2,600 joins against the 2026jul22 release, but
 nearly all of them are pairs the FMA xrefs already join; it added almost nothing for the pairs with
 no bridge.
 
-## Regenerating
+### Regenerating
 
 From the repository root, after `uv run snakemake anatomy`, with a baseline build's compendia in
 `<main compendia>` and, for the cross-compendium check, a published build's `duckdb/` export in
