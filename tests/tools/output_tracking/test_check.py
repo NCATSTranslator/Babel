@@ -245,6 +245,9 @@ def repo(tmp_path):
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.org")
     _git(repo, "config", "user.name", "Test")
+    # A developer's global configuration may sign every commit, through an agent that asks for
+    # approval. Left on, these tests wait a minute for a prompt nobody sees and then fail.
+    _git(repo, "config", "commit.gpgsign", "false")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "base")
     return repo
