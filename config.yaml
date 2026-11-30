@@ -165,7 +165,7 @@ umls:
 # to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
 # pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
 # (tests/datahandlers/test_umls.py checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
+umls_mesh_owning_pipelines: [anatomy, chemicals, disease, lifestage, protein, taxon]
 
 #
 # PROTEINS
@@ -549,6 +549,20 @@ taxon_outputs:  [OrganismTaxon.txt]
 # that when two descriptors or CUIs map to one taxon, the clique keeps whichever the concords name
 # first and refuses the other. Moved here from build_compendia() in taxon.py (#882).
 taxon_unique_prefixes: [NCBITaxon, MESH, UMLS]
+
+# Life stages (src/createcompendia/lifestage.py, docs/pipelines/lifestage/README.md). UBERON and MESH/UMLS are
+# pan-species stages; HsapDv, MmusDv, ZFS, FBdv and WBls each name one species' stages and stay their own
+# cliques (no concord joins them to UBERON), with a taxa file each. lifestage_labels lists the prefixes whose
+# labels come from a per-prefix file; the common UberGraph labels cover UBERON, HsapDv, MmusDv, FBdv and WBls.
+# ZFS is not in Babel's UberGraph, so its ids and labels come from zfs.owl (src/datahandlers/zfs.py).
+lifestage_labels:   [ZFS, MESH, UMLS]
+lifestage_ids:      [UBERON, HsapDv, MmusDv, ZFS, FBdv, WBls, MESH, UMLS]
+lifestage_concords: [Manual, UMLS]
+lifestage_outputs:  [LifeStage.txt]
+# Two UBERON stages, or two MeSH stage descriptors, are never the same stage. The only concords are the
+# four-row manual MESH-UBERON file and UMLS-MESH, so nothing competes today; the restriction makes a future
+# bad row fail closed instead of merging two stages. The species prefixes need none: nothing concords them.
+lifestage_unique_prefixes: [UBERON, MESH]
 
 cell_line_outputs: [CellLine.txt]
 

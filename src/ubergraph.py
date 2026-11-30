@@ -306,6 +306,11 @@ class UberGraph:
         prefix NCIT: <http://purl.obolibrary.org/obo/NCIT_>
         prefix PR: <http://purl.obolibrary.org/obo/PR_>
         prefix EFO: <http://www.ebi.ac.uk/efo/EFO_>
+        prefix HsapDv: <http://purl.obolibrary.org/obo/HsapDv_>
+        prefix MmusDv: <http://purl.obolibrary.org/obo/MmusDv_>
+        prefix ZFS: <http://purl.obolibrary.org/obo/ZFS_>
+        prefix FBdv: <http://purl.obolibrary.org/obo/FBdv_>
+        prefix WBls: <http://purl.obolibrary.org/obo/WBls_>
         select distinct ?descendent ?descendentLabel
         from <http://reasoner.renci.org/ontology>
         where {

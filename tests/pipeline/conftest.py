@@ -32,7 +32,7 @@ import subprocess
 import pytest
 
 from src.babel_utils import make_local_name
-from src.createcompendia import anatomy, chemicals, diseasephenotype, protein, taxon
+from src.createcompendia import anatomy, chemicals, diseasephenotype, lifestage, protein, taxon
 from src.datahandlers.mesh import Mesh, pull_mesh, pull_mesh_labels, pull_mesh_xml, tree_numbers, write_mesh_registry
 from src.prefixes import EMAPA, MP
 from src.ubergraph import build_sets
@@ -310,7 +310,7 @@ def mesh_registry(mesh_nt, regenerate):
 
 @pytest.fixture(scope="session")
 def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
-    """Run write_mesh_ids for all five compendia; skip if mesh_nt unavailable.
+    """Run write_mesh_ids for all six MeSH-owning compendia; skip if mesh_nt unavailable.
 
     Output files are written to babel_outputs/intermediate/{type}/ids/MESH and
     reused on subsequent runs unless --regenerate is passed.
@@ -324,6 +324,7 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
         "protein": protein.write_mesh_ids,
         "anatomy": anatomy.write_mesh_ids,
         "diseasephenotype": diseasephenotype.write_mesh_ids,
+        "lifestage": lifestage.write_mesh_ids,
         "taxon": taxon.write_mesh_ids,
     }
     for name, write in writers.items():
@@ -336,6 +337,7 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
         "protein": p("protein"),
         "anatomy": p("anatomy"),
         "diseasephenotype": p("diseasephenotype"),
+        "lifestage": p("lifestage"),
         "taxon": p("taxon"),
     }
 
@@ -410,11 +412,11 @@ def umls_rrf_files():
 
 @pytest.fixture(scope="session")
 def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, regenerate):
-    """Run write_umls_ids for all seven compendia; returns dict of output paths.
+    """Run write_umls_ids for all eight compendia; returns dict of output paths.
 
-    The five MeSH-owning pipelines (config.yaml: umls_mesh_owning_pipelines) apply MeSH ownership, so this
+    The six MeSH-owning pipelines (config.yaml: umls_mesh_owning_pipelines) apply MeSH ownership, so this
     writes gene's and process's ids/UMLS first, then the umls_mesh_ownership rule's file from those and the
-    five MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other five. Output files are written to
+    six MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other six. Output files are written to
     the Snakemake paths and reused on subsequent runs unless --regenerate is passed or an input is newer: in
     particular an ids/UMLS written before the ownership file existed is regenerated.
     """
@@ -467,6 +469,7 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
         "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
             mrsty, p("diseasephenotype"), badumlsfile, mesh_ownership=ownership
         ),
+        "lifestage": lambda: lifestage.write_umls_ids(mrsty, p("lifestage"), mesh_ownership=ownership),
         "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), mesh_ownership=ownership),
     }
     for name, write in writers.items():

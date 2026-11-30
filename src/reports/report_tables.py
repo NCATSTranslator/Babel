@@ -72,6 +72,10 @@ pipeline_descriptions = {
         "description": "A special pipeline that adds every UMLS concept not already added elsewhere in Babel",
         "filenames": ["umls"],
     },
+    "LifeStage": {
+        "description": "Life-cycle stages: pan-species (UBERON, MeSH) and species-specific (HsapDv, MmusDv, ZFS, FBdv, WBls)",
+        "filenames": ["LifeStage"],
+    },
     "Macromolecular Complex": {
         "description": "",
         "filenames": ["MacromolecularComplex"],

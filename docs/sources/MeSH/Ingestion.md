@@ -25,7 +25,7 @@ the table and the script that measures it).
 
 That count, leaving out the `U` headings, **fails the build** when it exceeds
 `umls_mesh_skew_max_missing_codes` in `config.yaml` (100). `rule check_umls_mesh_skew` does it,
-and `rule umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before they
+and `rule umls_mesh_ownership` waits for it, so the six MeSH-owning pipelines stop before they
 build compendia on a MeSH dump that is behind UMLS; only their cheap `ids/MESH` rules run first.
 The JSON report survives the failure, to say what is missing. The fix is almost always to move
 `mesh_year` to the MeSH year the UMLS release was built from. Raise the limit only for a build
@@ -131,8 +131,8 @@ clique of its MeSH ID, CUI and NCBITaxon
 ([#1240](https://github.com/NCATSTranslator/Babel/issues/1240)). That is decided in two places,
 both through `mesh.read_mesh_ids_with_ncbitaxon()`:
 
-- `mesh.write_ids()`, which all five MeSH-owning pipelines' `write_mesh_ids()` go through, adds
-  these records to taxon's `ids/MESH` and leaves them out of the other four, whichever tree or
+- `mesh.write_ids()`, which all six MeSH-owning pipelines' `write_mesh_ids()` go through, adds
+  these records to taxon's `ids/MESH` and leaves them out of the other five, whichever tree or
   record class selected them. A MeSH release that gives a `txid` to a record in, say, a protein
   tree moves it to taxon without anyone editing that pipeline.
 - Rule `umls_mesh_ownership` gives their CUIs to taxon (they follow their MeSH record as any CUI
@@ -185,9 +185,16 @@ section into the `meshmap` (tree → Biolink type) that `mesh.write_ids()` expan
 descriptor under each tree. The current routing:
 
 - **A01–A20 Anatomy** → anatomy (`ANATOMICAL_ENTITY`; `A11` Cells → `CELL`,
-  `A11.284` → `CELLULAR_COMPONENT`).
+  `A11.284` → `CELLULAR_COMPONENT`). Anatomy also owns three protozoan cell-form subtrees of
+  `B05.500` (`B05.500.675` Oocysts, `B05.500.800` Schizonts, `B05.500.950` Trophozoites) as `CELL`:
+  every descriptor in them is also under `A11.870`, and owning them keeps them out of lifestage and
+  taxon. Before lifestage they were in both anatomy's and taxon's `ids/MESH`.
 - **B01–B05 Organisms** → taxon (`ORGANISM_TAXON`), plus every record with an NCBI Taxon registry
-  number (see above).
+  number (see above), apart from `B05.500` (below).
+- **B05.500 Life Cycle Stages** → lifestage (`LIFE_STAGE`): the descriptor itself, Larva (with
+  Cercaria and Metacercariae), Nymph and Pupa. They are stages, not organisms, and were typed
+  `OrganismTaxon` while taxon took all of B05. See
+  [`../../pipelines/lifestage/README.md`](../../pipelines/lifestage/README.md).
 - **C Diseases** (C01, C04–C12, C14–C22, C24–C26) → disease (`DISEASE`); **C23** →
   `PHENOTYPIC_FEATURE`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally
   absent pending verification of MONDO/HPO cross-references. C13 isn't claimed either: no descriptor

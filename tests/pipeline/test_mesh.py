@@ -1,6 +1,6 @@
 """MeSH-specific pipeline tests (issue #675).
 
-The generic non-empty and mutual-exclusivity tests for all five MeSH compendia
+The generic non-empty and mutual-exclusivity tests for all six MeSH compendia
 (chemicals, protein, anatomy, disease/phenotype, taxon) are in
 test_vocabulary_partitioning.py.  This file contains only the MeSH-specific
 targeted tests that have no generic equivalent.
