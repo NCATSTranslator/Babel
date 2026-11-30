@@ -1165,7 +1165,10 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
     belongs in config.yaml as ``<pipeline>_unique_prefixes``, read with unique_prefixes_from_config();
     pass ``()`` in code only where it cannot matter (a builder that loads ids files alone) or where
     restricting nothing is the design (the geneprotein conflation).
-    close, if given, maps a prefix to {identifier: identifiers it must not share a clique with}.
+    close, if given, maps a prefix to a mapping of {identifier: identifiers it must not share a
+    clique with}. Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list
+    has no such partners, and glom() never modifies it. Each value must be a collection of
+    identifiers: a bare string raises ValueError, as it does for unique_prefixes.
 
     tests/test_glom.py pins this function's whole behavior, quirks included, and restates it as a
     short reference implementation (``reference_glom``) checked against this one over randomized
@@ -1286,7 +1289,14 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             idents = set([e if isinstance(e, str) else e.identifier for e in newset])
             prefidents = [e for e in idents if e.startswith(cpref)]
             for pident in prefidents:
-                for cd in closedict[pident]:
+                # .get(), not closedict[pident]: indexing inserted an empty entry into a defaultdict
+                # for every member looked up (mutating the caller's map) and raised KeyError on a
+                # plain dict that didn't list the member. A member with no entry has no partners.
+                partners = closedict.get(pident, ())
+                # A bare string would be iterated character by character and never match a partner.
+                if isinstance(partners, str):
+                    raise ValueError(f"close partners of {pident} must be a collection, not the string {partners!r}")
+                for cd in partners:
                     if cd in newset:
                         setok = False
             if len(prefidents) == 0:
