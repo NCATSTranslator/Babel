@@ -1168,7 +1168,7 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
     close, if given, maps a prefix to a mapping of {identifier: identifiers it must not share a
     clique with}. Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list
     has no such partners, and glom() never modifies it. Each value must be a collection of
-    identifiers: a bare string raises TypeError.
+    identifiers: a bare string raises ValueError, as it does for unique_prefixes.
 
     tests/test_glom.py pins this function's whole behavior, quirks included, and restates it as a
     short reference implementation (``reference_glom``) checked against this one over randomized
@@ -1295,7 +1295,7 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
                 partners = closedict.get(pident, ())
                 # A bare string would be iterated character by character and never match a partner.
                 if isinstance(partners, str):
-                    raise TypeError(f"close partners of {pident} must be a collection, not the string {partners!r}")
+                    raise ValueError(f"close partners of {pident} must be a collection, not the string {partners!r}")
                 for cd in partners:
                     if cd in newset:
                         setok = False
