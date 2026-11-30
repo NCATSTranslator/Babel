@@ -4,6 +4,7 @@
 # "vitamin (role)" was in the vitamin E clique. The guards check that the chemicals they were attached
 # to, and D27 descriptors MeSH also files under D01-D26 (Glucocorticoids, D06), stay chemicals.
 issue: 101
+pull_request: 1307
 babel_tests:
   ResolvesWithType:
     - [biolink:ChemicalRole, CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, MESH:D000928]
