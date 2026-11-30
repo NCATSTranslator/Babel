@@ -1,0 +1,6 @@
+# GO/UMLS
+issue: 389
+babel_tests:
+  ResolvesWith:
+  - - UMLS:C0025723
+    - GO:0032259

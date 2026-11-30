@@ -41,6 +41,9 @@ draft, and the changes are listed under `## Bugfixes` to triage. **Delete the fi
 that adds the note** (`git rm releases/unreleased/*.md`), so that no entry is in both places and the
 directory starts the next cycle empty.
 
+The build itself checks the BabelTests among those checks: `reports/duckdb/babel_tests.tsv` has the
+results.
+
 ## Preparing a release note
 
 [`releases.yaml`](releases.yaml) records which Babel build shipped with which NodeNorm and NameRes

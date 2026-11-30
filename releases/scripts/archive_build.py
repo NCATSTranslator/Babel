@@ -55,6 +55,9 @@ OPTIONAL_FILES = [
     # Added by #1144: 2026jul22 and earlier lack it, and 2026jul22 is still re-archivable. Every later build
     # has it, because rule umls_mesh_ownership waits for rule check_umls_mesh_skew, which reads it.
     "reports/umls_mesh_skew.json",
+    # Added with rule run_babel_tests: every assertion in tests/babel_tests/ at the build's commit, and
+    # whether the build satisfied it. A few hundred short rows, unlike the other reports/duckdb/*.tsv.
+    "reports/duckdb/babel_tests.tsv",
 ]
 
 # Per-compendium files, globbed rather than listed: the set follows config.yaml's compendium list,

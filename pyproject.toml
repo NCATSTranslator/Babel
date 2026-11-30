@@ -7,6 +7,7 @@ license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "apybiomart",
+    "babel-validation",
     "beautifulsoup4>=4.14.2",
     "biopython>=1.85",
     "bmt>=1.4.6",
@@ -54,9 +55,13 @@ babel-overused-xrefs = "src.tools.overused_xrefs.cli:main"
 babel-inchikey-audit = "src.tools.inchikey_audit.cli:main"
 babel-check-concords = "src.tools.check_concords.cli:main"
 babel-check-pr = "src.tools.output_tracking.cli:main"
+babel-tests = "src.tools.babel_tests.cli:main"
 
 [tool.uv]
 package = true
+
+[tool.uv.sources]
+babel-validation = { git = "https://github.com/TranslatorSRI/babel-validation", rev = "5f63bd695095b126a99054ed4c923435fd376fa4" }
 
 [build-system]
 requires = ["setuptools>=83.0.0"]

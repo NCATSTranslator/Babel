@@ -1,0 +1,5 @@
+# Placebo (UMLS:C1696465) missing from NodeNorm
+issue: 596
+babel_tests:
+  Resolves:
+  - UMLS:C1696465

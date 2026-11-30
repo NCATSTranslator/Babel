@@ -1,0 +1,11 @@
+# CHEBI should normalize old identifiers
+issue: 406
+pull_request: 483
+babel_tests:
+  ResolvesWith:
+  - - CHEBI:421707
+    - CHEBI:441792
+    - CHEBI:2360
+    - CHEBI:193608
+    - CHEBI:520984
+    - CHEBI:525912

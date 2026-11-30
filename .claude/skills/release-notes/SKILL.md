@@ -65,6 +65,12 @@ When the release being drafted is the newest in `releases.yaml`, the draft also 
 In the commit that adds the note, `git rm releases/unreleased/*.md`, so that no entry is in both
 places. Nothing fails if you forget; the next draft would repeat this release's entries.
 
+The build's `reports/duckdb/babel_tests.tsv` lists every BabelTest the build was held to, with the
+issue and pull request each came from (`docs/PullRequests.md`). A pull request in this release's
+range that appears there has its effect on the output already stated as assertions the build
+passed: start its `## Bugfixes` or "Improvements" line from them. A `warning` row (a CURIE in two
+compendia) or a `not_checkable` one is worth a look before the note says the issue is fixed.
+
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.

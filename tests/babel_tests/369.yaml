@@ -1,0 +1,10 @@
+# Some MONDO cliques are unexpectedly not cliqued with other identifiers
+issue: 369
+babel_tests:
+  ResolvesWith:
+  - - MONDO:0007540
+    - DOID:10017
+  - - MONDO:0017169
+    - DOID:3125
+  - - MONDO:0015517
+    - DOID:12177

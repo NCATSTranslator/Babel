@@ -178,6 +178,14 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   raises for any row of `reports/duckdb/duplicate_clique_leaders.tsv` not in
   `input_data/known_duplicate_clique_leaders.tsv` (each row names its issue). Never add a row
   without an issue; fix the source instead (`docs/Architecture.md`, "Build controls").
+- **A false BabelTest fails the build** — `rule run_babel_tests` runs every
+  `tests/babel_tests/<issue>.yaml` against the build's Parquet exports, and
+  `rule assert_babel_tests_pass` raises for any assertion that fails
+  (`reports/duckdb/babel_tests.tsv` has every result). Never edit an assertion to make it pass: fix
+  the build, or reopen the issue and delete its file (`docs/PullRequests.md`, "After the merge").
+  The assertions are babel-validation's handlers over `ParquetNodeNorm`
+  (`src/reports/babel_tests.py`), an emulation of NodeNorm whose known differences are in
+  `docs/tools/BabelTests.md`; `uv run babel-tests compare` measures them against a deployment.
 - **Logging** — always use `get_logger(__name__)` from `src.util`, never `logging.getLogger`
   directly (see its docstring for why and the deferred-import exception). **`get_logger()` defaults
   to `INFO`, so `logger.debug(...)` output is suppressed — but an f-string argument is still
@@ -488,6 +496,7 @@ under "Changes consumers will notice" and "To check on the next build". A change
 express (a benchmark, a report count, a file format) needs that file alone. One that leaves the
 output as it was needs the `no-output-change` label: say in the description why the output is
 unchanged and ask for it, never add it yourself. Run `uv run babel-check-pr` before pushing; CI
-runs it on every pull request. The issue closes at merge and is reopened, and its test file
-deleted, if a build doesn't deliver it. [`docs/PullRequests.md`](docs/PullRequests.md) has both
-file formats and what happens after the merge.
+runs it on every pull request. `uv run babel-tests import --issue N --pr M` writes the test file
+from the issue. The issue closes at merge and is reopened, and its test file deleted, if a build
+doesn't deliver it. [`docs/PullRequests.md`](docs/PullRequests.md) has both file formats and what
+happens after the merge.
