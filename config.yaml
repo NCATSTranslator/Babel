@@ -14,7 +14,7 @@ build:
 # Versions that need to be updated on every release. Only values that are rechecked every build belong here,
 # flat; a pipeline's settings that don't change between releases go in its own mapping further down
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
-biolink_version: "4.4.3"
+biolink_version: "4.4.6"
 umls_version: "2026AA"
 # MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
 # To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
@@ -128,6 +128,21 @@ compendium_directories:
 duckdb_config:
   write_buffer_row_group_count: 1
   enable_external_file_cache: false
+
+# Shared-synonym audit (rule check_for_shared_synonyms, issue #638). A name lookup returns every clique that
+# carries the string it matches, so a synonym attached to more than one clique makes wrong edges for whoever
+# resolves it. Each group lists the synonym files one lookup can return together, and the audit reports every
+# lowercased string carried by more than one clique in the group. Values are the names of config.yaml output
+# lists, not file names, so a new chemical output type joins the pre-conflation audit without editing this:
+#   disease               -- Disease and PhenotypicFeature, since a string in both is as ambiguous as one in either.
+#   chemical              -- the pre-conflation chemical files, so a Drug and a SmallMolecule clique sharing a
+#                            string are caught before DrugChemical conflation merges (or fails to merge) them.
+#   drugchemicalconflated -- the conflated chemical synonyms NameRes indexes: what a lookup actually sees.
+# Report only; nothing fails the build on it yet.
+shared_synonym_audit_groups:
+  disease: [disease_outputs]
+  chemical: [chemical_outputs]
+  drugchemicalconflated: [drugchemicalconflated_synonym_outputs]
 
 #
 # UMLS
@@ -393,9 +408,10 @@ disease_xref_prefixes:
     # cannot express a rename that depends on the local id, so this value is resolved to a callable:
     # see LOCAL_ID_DEPENDENT_RENAMES in src/createcompendia/diseasephenotype.py.
     MIM:         OMIM
-    # DOID's spelling of Orphanet, 2,321 rows. MONDO and HP already write orphanet:, so before this
-    # entry none of DOID's Orphanet mappings could join theirs.
-    ORDO:        orphanet
+    # DOID's spelling of Orphanet, 2,321 rows ("ORDO:2822"). Biolink writes ORDO too, but with the IRI's
+    # Orphanet_ kept in the local id, so this resolves to orphanet.normalize_orphanet_curie() via
+    # LOCAL_ID_DEPENDENT_RENAMES (ORDO:Orphanet_2822), as MONDO's and HP's Orphanet: entries do.
+    ORDO:        ORDO
     # Not a prefix rename: the prefix stays GARD, but the local id loses the registry's zero
     # padding (GARD:0006038 -> GARD:6038; 28 of DOID's GARD xrefs are padded, the rest are not).
     # Resolved to gard.normalize_gard_curie via LOCAL_ID_DEPENDENT_RENAMES, like MIM above. Every
@@ -406,14 +422,14 @@ disease_xref_prefixes:
     SNOMEDCT_US: SNOMEDCT
     SNOMED_CT:   SNOMEDCT
     # MONDO writes Orphanet mixed case ("Orphanet:2822"); the key is matched upper-cased, so this
-    # one entry catches every casing and maps it to Babel's lower-case orphanet: prefix.
-    ORPHANET:    orphanet
+    # one entry catches every casing. It maps to Biolink's ORDO:Orphanet_2822 (see DOID's ORDO entry).
+    ORPHANET:    ORDO
     ICD-9:       ICD9
     ICD-10:      ICD10
     ICD-0:       ICD0
     ICD-O:       ICD0
   MONDO:
-    ORPHANET:    orphanet
+    ORPHANET:    ORDO
     # MONDO writes every GARD id zero-padded; unpadded via LOCAL_ID_DEPENDENT_RENAMES (see DOID's
     # GARD entry). Feeds the MONDO_GARD concord.
     GARD:        GARD

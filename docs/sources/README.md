@@ -66,6 +66,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison
   script and its output for three builds.
+- **HMDB** ([HMDB/README.md](./HMDB/README.md)) — what the metabolite fields Babel writes to
+  TSV actually contain (empty values, tabs, line breaks), with the script that counts them.
 - **HP** ([HP/README.md](./HP/README.md)) — the Human Phenotype Ontology as a disease/phenotype
   source: extracting identifiers from the [`HP:0000118`](http://purl.obolibrary.org/obo/HP_0000118)
   "Phenotypic abnormality" subtree, and tagging every ingested term with the taxon
@@ -89,6 +91,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
   replay that measures this over a finished build.
+- **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — why Babel writes Orphanet as
+  Biolink's `ORDO:Orphanet_<n>`, the spelling each source uses instead, and the one normalizer they
+  all pass through.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
