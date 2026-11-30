@@ -17,9 +17,15 @@ from unittest.mock import patch
 import pytest
 
 from src.babel_utils import get_user_agent, raise_if_cloudflare_challenge
-from src.datahandlers.hmdb import HMDB_DOWNLOAD_URL, HMDB_ZIP_FILENAME, make_labels_and_synonyms_and_smiles, pull_hmdb
+from src.datahandlers.hmdb import (
+    HMDB_DOWNLOAD_URL,
+    HMDB_ZIP_FILENAME,
+    handle_metabolite,
+    make_labels_and_synonyms_and_smiles,
+    pull_hmdb,
+)
 from src.util import get_config
-from tests.conftest import REPO_ROOT
+from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
 
 HMDB_ZIP_URL = HMDB_DOWNLOAD_URL + HMDB_ZIP_FILENAME
 
@@ -90,6 +96,8 @@ def test_make_labels_and_synonyms_and_smiles_writes_every_metabolite(tmp_path):
     """
     labels, synonyms, smiles = tmp_path / "labels", tmp_path / "synonyms", tmp_path / "smiles"
     make_labels_and_synonyms_and_smiles(HMDB_FIXTURE, labels, synonyms, smiles)
+    assert_labels_file_valid(labels)
+    assert_synonyms_file_valid(synonyms)
 
     assert labels.read_text().splitlines() == [
         "HMDB:HMDB0242613\tCMLDBU00000416",
@@ -111,11 +119,20 @@ def test_make_labels_and_synonyms_and_smiles_writes_every_metabolite(tmp_path):
         "HMDB:HMDB0304854\toio:exact\tGlu-NH-CO-NH-lys-(ahx)-(68ga(hbed-CC))",
     ]
     assert smiles.read_text().splitlines() == [
-        # Pins current behavior: an empty <smiles/> is written as the string "None" (24 metabolites
-        # in the whole file). Nothing in Babel reads HMDB/smiles today; if something starts to,
-        # skip these rows and invert this line rather than deleting it.
-        "HMDB:HMDB0242613\tNone",
+        # HMDB0242613 has an empty <smiles/>, so it gets no row rather than the string "None".
         "HMDB:HMDB0295356\tCCCCCCCCCCCCCCC(=O)O[C@@H](CO)COC(=O)CC\\C=C/C\\C=C/C\\C=C/C\\C=C\\C=C\\C(O)C\\C=C/CC",
         "HMDB:HMDB0304854\t[H+].[68Ga+3].OC(=O)CC[C@H](NC(=O)N[C@@H](CCCCNC(=O)CCCCCNC(=O)CCC1=CC=C([O-])"
         "C(CN(CCN(CC([O-])=O)CC2=CC(CCC(O)=O)=CC=C2[O-])CC([O-])=O)=C1)C(O)=O)C(O)=O",
     ]
+
+
+@pytest.mark.unit
+def test_handle_metabolite_raises_on_a_value_that_would_split_its_row(tmp_path):
+    """A tab or newline in a value must fail the parse, not silently corrupt a TSV row.
+
+    No HMDB 5.0 value has one (docs/sources/HMDB/metabolite_field_counts.json), so this metabolite
+    is made up rather than copied from the dump.
+    """
+    metabolite = {"accession": "HMDB0000001", "name": "a\tb", "synonyms": None}
+    with open(tmp_path / "out", "w") as out, pytest.raises(ValueError, match="HMDB:HMDB0000001"):
+        handle_metabolite(metabolite, out, out, out)

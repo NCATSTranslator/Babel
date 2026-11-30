@@ -32,10 +32,26 @@ def pull_hmdb():
         zipObj.extractall(ddir)
 
 
+def tsv_value(hmdbident, value):
+    """Return value for a TSV column, raising if it holds a tab or line break that would split the row.
+
+    No name, synonym or SMILES in HMDB 5.0 does (docs/sources/HMDB/metabolite_field_counts.json),
+    so this fails a future dump loudly rather than guessing how to repair it.
+    """
+    if "\t" in value or "\n" in value or "\r" in value:
+        raise ValueError(f"{hmdbident} has a value with a tab or line break: {value!r}")
+    return value
+
+
 def handle_metabolite(metabolite, lfile, synfile, smifile):
+    """Write one metabolite's label, synonyms and SMILES, skipping empty elements (xmltodict's None).
+
+    An empty <name/> or <smiles/> would otherwise be written as the string "None"; HMDB 5.0 has 24
+    empty <smiles/> and no empty <name/>.
+    """
     hmdbident = f"{HMDB}:{metabolite['accession']}"
-    label = metabolite["name"]
-    lfile.write(f"{hmdbident}\t{label}\n")
+    if metabolite["name"] is not None:
+        lfile.write(f"{hmdbident}\t{tsv_value(hmdbident, metabolite['name'])}\n")
     syns = metabolite["synonyms"]
     if (syns is not None) and ("synonym" in syns):
         # In some cases, syns['synonym'] may be a single string.
@@ -45,9 +61,11 @@ def handle_metabolite(metabolite, lfile, synfile, smifile):
             synonyms_list = [synonyms_list]
 
         for sname in synonyms_list:
-            synfile.write(f"{hmdbident}\toio:exact\t{sname}\n")
-    if "smiles" in metabolite:
-        smifile.write(f"{hmdbident}\t{metabolite['smiles']}\n")
+            if sname is None:
+                continue
+            synfile.write(f"{hmdbident}\toio:exact\t{tsv_value(hmdbident, sname)}\n")
+    if metabolite.get("smiles") is not None:
+        smifile.write(f"{hmdbident}\t{tsv_value(hmdbident, metabolite['smiles'])}\n")
 
 
 def make_labels_and_synonyms_and_smiles(inputfile, labelfile, synfile, smifile):
@@ -60,8 +78,11 @@ def make_labels_and_synonyms_and_smiles(inputfile, labelfile, synfile, smifile):
 
     with open(labelfile, "w") as lfile, open(synfile, "w") as sfile, open(smifile, "w") as smiles:
 
-        def write_metabolite(_path, metabolite):
-            handle_metabolite(metabolite, lfile, sfile, smiles)
+        def write_metabolite(path, metabolite):
+            # item_depth=2 yields every child of <hmdb>; the whole-document parse only ever read
+            # parsed["hmdb"]["metabolite"], so skip anything else the dump might add there.
+            if path[-1][0] == "metabolite":
+                handle_metabolite(metabolite, lfile, sfile, smiles)
             return True  # Anything false-ish makes xmltodict stop parsing.
 
         with open(inputfile, "rb") as inf:
