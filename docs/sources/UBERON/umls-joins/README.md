@@ -155,8 +155,8 @@ exclusions ([#1271](https://github.com/NCATSTranslator/Babel/pull/1271)) and the
 ([#1131](https://github.com/NCATSTranslator/Babel/pull/1131)). The summaries are in
 [`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change, `main-vs-sctid` isolates the
 SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs. The SNOMED-only build was replayed
-from the full build's intermediates with UBERON's FMA xrefs removed; the other figures are from
-`scripts/compare_builds.py`.
+from the full build's intermediates with UBERON's FMA xrefs removed
+(`scripts/replay_sctid_stage.py`); the other figures are from `scripts/compare_builds.py`.
 
 | | main | this change |
 |---|---|---|
@@ -272,8 +272,11 @@ uv run python docs/sources/UBERON/umls-joins/scripts/fma_xref_shapes.py > docs/s
 uv run python docs/sources/UBERON/umls-joins/scripts/missed_umls_links.py --before <main compendia> --after babel_outputs/compendia
 uv run python docs/sources/UBERON/umls-joins/scripts/compare_builds.py --before <main compendia> --after babel_outputs/compendia --release-duckdb <release duckdb>
 uv run babel-clique-diff --before <main compendia> --after babel_outputs/compendia --files AnatomicalEntity.txt GrossAnatomicalStructure.txt Cell.txt CellularComponent.txt --out-json main-vs-branch.summary.json --out-csv main-vs-branch.csv
+uv run python docs/sources/UBERON/umls-joins/scripts/replay_sctid_stage.py --out data/uberon-umls-joins/sctid
+uv run babel-clique-diff --before <main compendia> --after data/uberon-umls-joins/sctid/compendia --files AnatomicalEntity.txt GrossAnatomicalStructure.txt Cell.txt CellularComponent.txt --out-json main-vs-sctid.summary.json --out-csv main-vs-sctid.csv
+uv run babel-clique-diff --before data/uberon-umls-joins/sctid/compendia --after babel_outputs/compendia --files AnatomicalEntity.txt GrossAnatomicalStructure.txt Cell.txt CellularComponent.txt --out-json sctid-vs-branch.summary.json --out-csv sctid-vs-branch.csv
 ```
 
 `snomed_xref_review.py` does not regenerate `snomed-xref-review.csv`; it lists the flagged xrefs the
 CSV lacks for a person to judge (see "Reviewing the SNOMED joins"). The per-row clique-diff CSVs
-(2–3 MB each) are not committed; regenerate them with the last command.
+(2–3 MB each) are not committed; regenerate them with the `babel-clique-diff` commands.
