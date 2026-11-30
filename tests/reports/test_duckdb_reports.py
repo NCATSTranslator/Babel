@@ -455,10 +455,36 @@ def test_check_for_shared_synonyms_summary(disease_synonym_parquets, tmp_path):
     assert one[1]["cliques"] == [
         {
             "clique_leader": "HP:1",
+            "filename": "PhenotypicFeature",
             "is_preferred_name": True,
             "preferred_name": "Parkinsonism",
             "biolink_type": "biolink:PhenotypicFeature",
         }
+    ]
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_duplicate_leader_across_files(tmp_path):
+    """Should count a leader that heads a clique in two files of the group as two cliques.
+
+    A duplicated clique leader is two cliques a lookup returns separately, so a string both carry is
+    shared, and each row names its own file.
+    """
+    parquets = [
+        _write_synonyms_parquet(tmp_path, "Drug", [("CHEBI:1", "Foo", "Drug", ["foo", "bar"])]),
+        _write_synonyms_parquet(tmp_path, "SmallMolecule", [("CHEBI:1", "Foo", "SmallMolecule", ["foo"])]),
+    ]
+    out = tmp_path / "shared.tsv.gz"
+    duckdb_reports.check_for_shared_synonyms(
+        parquets, str(tmp_path / "db.duckdb"), str(out), str(tmp_path / "s.json"), "chemical"
+    )
+
+    with gzip.open(out, "rt") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    got = sorted((r["synonym"], r["clique_leader"], r["filename"], r["category"], r["clique_count"]) for r in rows)
+    assert got == [
+        ("foo", "CHEBI:1", "Drug", "preferred_by_several", "2"),
+        ("foo", "CHEBI:1", "SmallMolecule", "preferred_by_several", "2"),
     ]
 
 

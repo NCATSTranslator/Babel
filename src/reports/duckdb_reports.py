@@ -115,7 +115,9 @@ def check_for_shared_synonyms(
     A clique's strings are its `names` plus its preferred name: the preferred name is not always in
     `names` (#1073), and a lookup matches it either way. Strings are compared lowercased (the
     Synonyms.parquet `label_lc` / `preferred_name_lc` columns) and the empty string and `""` are
-    ignored. A clique with an empty `names` list has no Synonyms.parquet row, so it is not seen.
+    ignored. A clique with an empty `names` list has no Synonyms.parquet row, so it is not seen. A
+    clique is identified by (clique_leader, filename), so a leader duplicated across two files of the
+    group counts as two cliques.
 
     Each shared string is put in one of SHARED_SYNONYM_CATEGORIES by how many of its cliques use it as
     their preferred name.
@@ -163,11 +165,16 @@ def check_for_shared_synonyms(
 
         # Pass 1: find the strings carried by more than one clique, on fixed-size hashes only. Both
         # aggregates are spillable GROUP BYs; nothing here holds a string.
+        #
+        # A clique is (clique_leader, filename), not the leader alone: one CURIE can lead a clique in
+        # two files of a group (a duplicate clique leader -- this rule does not wait for
+        # assert_no_unexpected_duplicate_clique_leaders), and those are two cliques a lookup returns
+        # separately, so a string both carry is shared. Pass 2 groups by the same pair.
         with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) pass 1 (hash aggregates)"):
             db.execute(f"""
                 CREATE OR REPLACE TEMP TABLE shared AS
                 WITH string_clique AS (
-                    SELECT hash(synonym) AS synonym_hash, hash(clique_leader) AS clique_hash,
+                    SELECT hash(synonym) AS synonym_hash, hash(clique_leader, filename) AS clique_hash,
                         bool_or(is_preferred_name) AS is_preferred_name
                     FROM ({occurrences_sql})
                     GROUP BY synonym_hash, clique_hash
@@ -201,10 +208,10 @@ def check_for_shared_synonyms(
                     bool_or(o.is_preferred_name) AS is_preferred_name,
                     any_value(o.preferred_name) AS preferred_name,
                     any_value(o.biolink_type) AS biolink_type,
-                    any_value(o.filename) AS filename
+                    o.filename
                 FROM ({occurrences_sql}) o
                 JOIN shared s ON hash(o.synonym) = s.synonym_hash
-                GROUP BY s.synonym_hash, s.category, s.clique_count, s.preferred_count, o.clique_leader
+                GROUP BY s.synonym_hash, s.category, s.clique_count, s.preferred_count, o.clique_leader, o.filename
             """)
 
         with log_duckdb_settings_on_error(db, f"check_for_shared_synonyms({audit_group}) write TSV"):
@@ -287,19 +294,20 @@ def _summarize_shared_synonyms(db, audit_group, synonyms_parquet_files, top_n, e
             ),
             examples AS (
                 SELECT p.synonym_hash, p.synonym, t.clique_count, p.preferred_count, p.clique_leader,
-                    p.is_preferred_name, p.preferred_name, p.biolink_type
+                    p.filename, p.is_preferred_name, p.preferred_name, p.biolink_type
                 FROM shared_pairs p JOIN top t USING (synonym_hash)
                 QUALIFY row_number() OVER (
-                    PARTITION BY p.synonym_hash ORDER BY p.is_preferred_name DESC, p.clique_leader
+                    PARTITION BY p.synonym_hash ORDER BY p.is_preferred_name DESC, p.clique_leader, p.filename
                 ) <= ?
             )
             SELECT any_value(synonym), clique_count, any_value(preferred_count),
                 list({
                     'clique_leader': clique_leader,
+                    'filename': filename,
                     'is_preferred_name': is_preferred_name,
                     'preferred_name': preferred_name,
                     'biolink_type': biolink_type
-                } ORDER BY is_preferred_name DESC, clique_leader)
+                } ORDER BY is_preferred_name DESC, clique_leader, filename)
             FROM examples
             GROUP BY synonym_hash, clique_count
             ORDER BY clique_count DESC, any_value(synonym)
