@@ -14,11 +14,11 @@ from src.babel_utils import (
     read_identifier_file,
     remove_overused_xrefs,
     unique_prefixes_from_config,
-    write_compendium,
 )
 from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.gard import normalize_gard_curie
 from src.metadata.provenance import write_concord_metadata
+from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
 from src.prefixes import (
     DOID,
@@ -191,15 +191,15 @@ DEFAULT_BAD_XREFS = {
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [DISEASE, PHENOTYPIC_FEATURE]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
 def write_ncit_ids(outfile):
     disease_id = f"{NCIT}:C2991"
     phenotypic_feature_id = f"{NCIT}:C3367"
-    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile, exclude=[])
+    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile)
 
 
 def write_mondo_ids(outfile):
@@ -271,40 +271,13 @@ def write_omim_ids(infile, outfile):
                 outf.write(f"{OMIM}:{chunks[0]}\t{DISEASE}\n")
 
 
-def write_mesh_ids(outfile):
-    # NOTE: C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent
-    # below.  Before adding them, verify that MESH terms in those trees have adequate
-    # cross-references to MONDO (our primary disease source) and/or HPO (our primary
-    # phenotype source) so that the resulting cliques are well-connected.  Without those
-    # mappings the MESH IDs would appear as isolated singletons in the disease compendium.
-    dcodes = [
-        "C01",
-        "C04",
-        "C05",
-        "C06",
-        "C07",
-        "C08",
-        "C09",
-        "C10",
-        "C11",
-        "C12",
-        "C13",
-        "C14",
-        "C15",
-        "C16",
-        "C17",
-        "C18",
-        "C19",
-        "C20",
-        "C21",
-        "C22",
-        "C24",
-        "C25",
-        "C26",
-    ]
-    meshmap = {i: DISEASE for i in dcodes}
-    meshmap["C23"] = PHENOTYPIC_FEATURE
-    mesh.write_ids(meshmap, outfile, order=[DISEASE, PHENOTYPIC_FEATURE])
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the disease ids/MESH. Which trees disease takes (and why C02 and C03 aren't among them) is declared
+    in its section of src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
+    """
+    mesh.write_pipeline_ids("disease", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):
@@ -899,17 +872,12 @@ def build_compendium(
     # looked up per class rather than passed whole: an exemption argued for one class must not be
     # granted to the rest. A class with no entry gets nothing.
     extra_prefixes_by_class = get_config()["disease_extra_prefixes_by_biolink_class"]
-    for biotype, sets in typed_sets.items():
-        baretype = biotype.split(":")[-1]
-        write_compendium(
-            metadata_yamls,
-            sets,
-            f"{baretype}.txt",
-            biotype,
-            {},
-            extra_prefixes=extra_prefixes_by_class.get(biotype, []),
-            icrdf_filename=icrdf_filename,
-        )
+    write_typed_compendia(
+        metadata_yamls,
+        typed_sets,
+        icrdf_filename,
+        extra_prefixes_for=lambda biotype: extra_prefixes_by_class.get(biotype, []),
+    )
 
 
 def classify_disease_clique(equivalent_ids, types):
@@ -982,6 +950,10 @@ def create_typed_sets(eqsets, types):
     return typed_sets
 
 
+# Kept as a record of the old disease/phenotype pipeline, not as code to revive: it calls helpers
+# that no longer exist (build_exact_sets, read_meddra, filter_umls, combine_id_sets,
+# filter_secondaries, get_close_matches, and the dump_sets()/dump_dicts() removed in #1260), and
+# create_typed_sets() now takes different arguments. Today's pipeline is build_compendium() above.
 # def load_diseases_and_phenotypes(concords, idlists, badhpos, badhpoxrefs, icrdf_filename):
 #     metadata_yamls = []
 #     # print('disease/phenotype')

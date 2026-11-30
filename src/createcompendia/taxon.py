@@ -19,16 +19,17 @@ NCBI_TAXONOMY_SOURCE = {
 }
 
 
-def write_mesh_ids(outfile):
-    # Get the B tree,
-    # B01	Eukaryota
-    # B02	Archaea
-    # B03	Bacteria
-    # B04	Viruses
-    # B05	Organism Forms
-    meshmap = {f"B{str(i).zfill(2)}": ORGANISM_TAXON for i in range(1, 6)}
-    # Also add anything from SCR_Chemical, if it doesn't have a tree map
-    mesh.write_ids(meshmap, outfile, order=[ORGANISM_TAXON], extra_vocab={"SCR_Organism": ORGANISM_TAXON})
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the taxon ids/MESH: MeSH trees B01-B05, the SCR_Organism records (both declared in taxon's section
+    of src/datahandlers/mesh/tree_numbers.py), and every record with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV).
+
+    NLM gives a handful of virus SCRs the record class SCR_Chemical but also an NCBI Taxon registry number,
+    e.g. MESH:C000626778 "maize chlorotic mottle virus" (txid12138). The registry number is the more specific
+    statement, so mesh.write_ids() adds them here and leaves them out of every other pipeline's ids/MESH; with
+    their MeSH ID here, rule umls_mesh_ownership gives their UMLS CUIs to taxon as well (#1240).
+    """
+    mesh.write_pipeline_ids("taxon", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
@@ -143,10 +144,8 @@ TAXON_CONCORD_METADATA = {
         "description": "Links MeSH to NCBI Taxonomy through txid registry numbers in the MeSH registry, then "
         "update_obsolete_ncbitaxon_ids() to update merged IDs, remove deleted and unknown ones, and resolve "
         "conflicting NCBITaxon links.",
-        "sources": [
-            {"type": "MeSH", "name": "MeSH Registry", "url": "ftp://ftp.nlm.nih.gov/online/mesh/rdf/mesh.nt.gz"},
-            NCBI_TAXONOMY_SOURCE,
-        ],
+        # Plus the MeSH downloads the registry came from: see write_taxon_concords().
+        "sources": [NCBI_TAXONOMY_SOURCE],
     },
 }
 
@@ -484,7 +483,7 @@ def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files)
     return counts, decisions
 
 
-def write_taxon_concords(concords, taxdump, label_files, synonym_files):
+def write_taxon_concords(concords, taxdump, label_files, synonym_files, *, mesh_rdf_source, mesh_xml_sources):
     """
     Write the final taxon concords and their metadata from the raw concords.
 
@@ -497,14 +496,19 @@ def write_taxon_concords(concords, taxdump, label_files, synonym_files):
     :param taxdump: taxdump.tar.
     :param label_files: Label files for the MeSH and UMLS records in the concords.
     :param synonym_files: Synonym files for the same records.
+    :param mesh_rdf_source: The MeSH RDF download record (rule get_mesh_registry's input), for NCBI_MESH's sources.
+    :param mesh_xml_sources: The MeSH XML download records, likewise.
     """
+    # The MeSH registry's sources are only known from its download records (mesh.mesh_registry_sources()).
+    mesh_sources = mesh.mesh_registry_sources(mesh_rdf_source, mesh_xml_sources)
     counts, _ = update_obsolete_ncbitaxon_ids(
         {name: (raw, outfile) for name, (raw, outfile, _) in concords.items()}, taxdump, label_files, synonym_files
     )
     for name, (_, outfile, metadata_yaml) in concords.items():
-        write_concord_metadata(
-            metadata_yaml, concord_filename=outfile, counts=counts[name], **TAXON_CONCORD_METADATA[name]
-        )
+        metadata = dict(TAXON_CONCORD_METADATA[name])
+        if name == "NCBI_MESH":
+            metadata["sources"] = mesh_sources + metadata["sources"]
+        write_concord_metadata(metadata_yaml, concord_filename=outfile, counts=counts[name], **metadata)
 
 
 def build_taxon_umls_relationships(mrconso, idfile, outfile):
@@ -523,21 +527,22 @@ def build_taxon_umls_relationships(mrconso, idfile, outfile):
     umls.build_sets(mrconso, idfile, outfile, other_prefixes)
 
 
-def build_relationships(outfile, mesh_ids):
+def build_relationships(outfile, *, mesh_registry):
     """
-    Write the raw MeSH -> NCBI Taxonomy concord from the txid registry numbers in the MeSH registry.
+    Write the raw MeSH -> NCBI Taxonomy concord from the registry numbers that are NCBI Taxon IDs ("txid...").
 
     The NCBITaxon IDs in it are as MeSH has them, including merged and deleted ones; write_taxon_concords()
     turns it into the concord the compendium is built from.
 
+    The registry is not filtered by the taxon ids/MESH: mesh.write_ids() puts every record with a txid there and
+    in no other pipeline's ids/MESH, so the two agree. Rule umls_mesh_ownership checks that they still do
+    (umls.mesh_records_owned_by_taxon()) before any compendium is built, and records these MeSH IDs as taxon's,
+    so another pipeline's compendium build skips a concord pair that names one (#1240).
+
     :param outfile: The raw concord file to write.
-    :param mesh_ids: The MeSH taxon IDs file. Currently unused: every MeSH record with a txid registry
-        number is written, whatever its tree.
+    :param mesh_registry: Rule get_mesh_registry's TSV.
     """
-    regis = mesh.pull_mesh_registry()
-    # with open(mesh_ids) as inf:
-    # lines = inf.read().strip().split("\n")
-    # all_mesh_taxa = set([x.split("\t")[0] for x in lines])
+    regis = mesh.read_mesh_registry(mesh_registry)
     with open(outfile, "w") as outf:
         for meshid, reg in regis:
             # The mesh->ncbi are in mesh as registration numbers that start with a "tx"

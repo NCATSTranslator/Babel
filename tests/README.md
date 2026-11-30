@@ -10,7 +10,7 @@ Tests are organized along two independent axes:
 | Directory | What lives there |
 |-----------|-----------------|
 | `tests/` (root) | Core utility tests: `glom`, `LabeledID`, `NodeFactory`, `ThrottledRequester`, FTP utilities, UberGraph, and gene-protein conflation |
-| `tests/utils/` | One test file per module in `src/utils/` (`test_duckdb_setup.py`, `test_memory.py`) |
+| `tests/utils/` | One test file per module in `src/utils/` (`test_download.py`, `test_duckdb_setup.py`, `test_memory.py`) |
 | `tests/datahandlers/` | One test file per module in `src/datahandlers/` |
 | `tests/datahandlers/pyoxigraph/` | Smoke tests for the pyoxigraph API surface itself (bulk_load formats, SPARQL row access). Future subdirectories will follow the same pattern for UberGraph, ENSEMBL, etc. |
 | `tests/pipeline/` | Full pipeline integration tests that call `write_*_ids()` functions and check the resulting intermediate files; source data is auto-downloaded or skipped per vocabulary (see [Pipeline Tests](pipeline/README.md)) |
@@ -181,9 +181,14 @@ these (and `read_tsv`) instead of hand-rolling TSV checks; when a handler grows 
 (as ComplexPortal did for taxa and descriptions), add the matching helper here rather than keeping
 a private one in the test file.
 
-- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for `src/datahandlers/mesh.py`.
+- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for the `src/datahandlers/mesh/` handler.
   Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
   `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
+
+- **`datahandlers/test_mesh_tree_numbers.py`** (`unit`) — The MeSH tree-number registry
+  (`src/datahandlers/mesh/tree_numbers.py`): each pipeline's spec matches the old hand-written
+  arguments, chemicals excludes exactly what protein owns, and `validate_partition()` rejects the
+  layouts the automatic exclusion can't resolve.
 
 - **`datahandlers/test_complexportal.py`** (`unit`, one `network`) — Unit tests for
   `src/datahandlers/complexportal.py`. Covers HTML directory-listing parsing (only `.tsv`
@@ -219,9 +224,12 @@ and how to add new checks or vocabularies.
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
   D05 protein subtrees (D05.500, D05.875), D08 protein subtrees (D08.811, D08.622, D08.244),
-  and D12.776 — but must include D08.211 Coenzymes. Also checks that `Mesh.get_registry()` still
-  yields txid, CAS and UNII registry numbers from the downloaded `mesh.nt`, since the taxon and
-  chemical MeSH concords are built from it and come out empty, without an error, if it yields none.
+  and D12.776 — but must include D08.211 Coenzymes. It also checks that every tree the MeSH
+  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is, that
+  every tree it leaves unclaimed for being empty (`UNCLAIMED_EMPTY_TREES`, C13 today) still is
+  empty, and that `MESH/registry.tsv` still yields txid, CAS and UNII registry numbers, since the
+  taxon and chemical MeSH concords are built from it and come out empty, without an error, if it
+  yields none.
 
 - **`pipeline/test_umls.py`** (`pipeline`) — UMLS-specific targeted assertions:
   chemicals must not contain UMLS IDs claimed by the protein compendium.

@@ -1,12 +1,18 @@
-"""Tests for building the OrganismTaxon concords (src/createcompendia/taxon.py)."""
+"""Tests for building the OrganismTaxon ids and concords (src/createcompendia/taxon.py), including how the taxon
+and chemical pipelines split the MeSH records that carry an NCBI Taxon registry number (#1240).
+
+tests/datahandlers/test_umls.py covers the ownership rows that keep other pipelines' concords from reaching them."""
 
 import io
+import json
 import tarfile
+from unittest.mock import MagicMock, patch
 
 import pytest
 import yaml
 
-from src.categories import ORGANISM_TAXON
+from src.categories import CHEMICAL_ENTITY, ORGANISM_TAXON
+from src.createcompendia import chemicals, taxon
 from src.createcompendia.taxon import (
     build_taxon_umls_relationships,
     read_record_names,
@@ -196,6 +202,17 @@ def name_files(tmp_path):
         "".join(f"{curie}\t{HAS_EXACT_SYNONYM}\t{s}\n" for curie, names in UMLS_SYNONYMS.items() for s in names)
     )
     return [str(labels)], [str(synonyms)]
+
+
+def write_mesh_download_records(tmp_path):
+    """Write minimal MESH/rdf_source.json and MESH/xml_sources.json files; return their paths."""
+    rdf_source = tmp_path / "rdf_source.json"
+    rdf_source.write_text(json.dumps({"mesh_year": "2026", "url": "https://example/mesh2026.nt.gz", "sha1": "a" * 40}))
+    xml_sources = tmp_path / "xml_sources.json"
+    xml_sources.write_text(
+        json.dumps([{"mesh_year": "2026", "url": "https://example/supp2026.gz", "sha1": "b" * 40, "modified": None}])
+    )
+    return str(rdf_source), str(xml_sources)
 
 
 def update_concords(tmp_path, taxdump, name_files, **concord_texts):
@@ -625,13 +642,27 @@ def test_write_taxon_concords_records_counts_in_metadata(tmp_path, taxdump, name
     raw.write_text("MESH:C000668355\txref\tNCBITaxon:71877\nMESH:D003445\txref\tNCBITaxon:6657\n")
     outfile, metadata = tmp_path / "NCBI_MESH", tmp_path / "metadata-NCBI_MESH.yaml"
 
-    write_taxon_concords({"NCBI_MESH": (str(raw), str(outfile), str(metadata))}, taxdump, *name_files)
+    rdf_source, xml_sources = write_mesh_download_records(tmp_path)
+
+    write_taxon_concords(
+        {"NCBI_MESH": (str(raw), str(outfile), str(metadata))},
+        taxdump,
+        *name_files,
+        mesh_rdf_source=rdf_source,
+        mesh_xml_sources=xml_sources,
+    )
 
     assert assert_concordance_file_valid(str(outfile)) == [["MESH:C000668355", "xref", "NCBITaxon:206318"]]
     counts = yaml.safe_load(metadata.read_text())["counts"]
     assert counts["ncbitaxon_links"]["remapped_merged"] == 1
     assert counts["ncbitaxon_links"]["dropped_merged_into_broader_taxon"] == 1
     assert counts["concords"]["count_concords"] == 1
+    sources = yaml.safe_load(metadata.read_text())["sources"]
+    assert [source["name"] for source in sources] == [
+        "MeSH 2026 XML (registry numbers)",
+        "MeSH 2026 RDF (records kept)",
+        "NCBI Taxonomy merged.dmp and delnodes.dmp",
+    ]
 
 
 # UMLS CONCORD
@@ -668,3 +699,68 @@ def test_build_taxon_umls_relationships_skips_cuis_not_in_id_list(tmp_path):
     outfile = run_build_taxon_umls_relationships(tmp_path, ["C0003062"])
 
     assert "UMLS:C1110641" not in outfile.read_text()
+
+
+# MESH IDS
+
+# Registry rows in rule get_mesh_registry's format. C000626778 "maize chlorotic mottle virus" is an SCR_Chemical
+# record with RegistryNumber txid12138 in supp2026.gz; C000612320 "UR2 sarcoma virus" is an SCR_Organism record
+# with txid354090 (also tests/data/mesh/supp2026_sample.xml); D000068877 "Imatinib Mesylate" has UNII 8A1O1M485B.
+VIRUS_SCR_CHEMICAL = "MESH:C000626778"
+VIRUS_SCR_ORGANISM = "MESH:C000612320"
+IMATINIB = "MESH:D000068877"
+REGISTRY = f"{VIRUS_SCR_ORGANISM}\ttxid354090\n{VIRUS_SCR_CHEMICAL}\ttxid12138\n{IMATINIB}\t8A1O1M485B\n"
+
+
+def _fake_mesh():
+    """A Mesh stand-in whose only records are the three above: imatinib under D02, the maize virus as an
+    SCR_Chemical record and UR2 sarcoma virus as an SCR_Organism record, none mapped to an excluded tree."""
+    fake = MagicMock()
+    fake.get_terms_in_tree.side_effect = lambda tree: [IMATINIB] if tree == "D02" else []
+    fake.get_terms_with_type.side_effect = lambda vocab: {
+        "SCR_Chemical": [VIRUS_SCR_CHEMICAL],
+        "SCR_Organism": [VIRUS_SCR_ORGANISM],
+    }.get(vocab, [])
+    fake.get_scr_terms_mapped_to_trees.return_value = set()
+    return fake
+
+
+def _ids(path):
+    return dict(line.rstrip("\n").split("\t") for line in open(path))
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_virus_scr_with_ncbitaxon_goes_to_taxon_not_chemicals(mock_cls, tmp_path):
+    """An SCR_Chemical record with an NCBI Taxon registry number should be in the taxon ids/MESH and not the
+    chemical one, while an ordinary chemical stays in chemicals and SCR_Organism records stay in taxon."""
+    mock_cls.return_value = _fake_mesh()
+    registry = tmp_path / "registry.tsv"
+    registry.write_text(REGISTRY)
+
+    chemicals.write_mesh_ids(tmp_path / "chemicals", registry)
+    taxon.write_mesh_ids(tmp_path / "taxon", registry)
+
+    assert _ids(tmp_path / "chemicals") == {IMATINIB: CHEMICAL_ENTITY}
+    assert _ids(tmp_path / "taxon") == {VIRUS_SCR_ORGANISM: ORGANISM_TAXON, VIRUS_SCR_CHEMICAL: ORGANISM_TAXON}
+
+
+# NCBI_MESH CONCORD
+
+
+@pytest.mark.unit
+def test_build_relationships_writes_every_txid(tmp_path):
+    """Every record with an NCBI Taxon registry number should get its MeSH-NCBITaxon xref, and nothing else.
+
+    The NCBITaxon IDs are written as MeSH has them; update_obsolete_ncbitaxon_ids() deals with obsolete ones.
+    """
+    registry = tmp_path / "registry.tsv"
+    registry.write_text(REGISTRY)
+    outfile = tmp_path / "NCBI_MESH"
+
+    taxon.build_relationships(outfile, mesh_registry=registry)
+
+    assert outfile.read_text().splitlines() == [
+        f"{VIRUS_SCR_ORGANISM}\txref\tNCBITaxon:354090",
+        f"{VIRUS_SCR_CHEMICAL}\txref\tNCBITaxon:12138",
+    ]

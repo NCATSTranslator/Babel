@@ -18,12 +18,14 @@ rule taxon_ncbi_ids:
 rule taxon_mesh_ids:
     input:
         infile=config["download_directory"] + "/MESH/mesh.nt",
+        # Every record with an NCBI Taxon registry number is claimed here, whatever its MeSH record class (#1240).
+        mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
     output:
         outfile=config["intermediate_directory"] + "/taxon/ids/MESH",
     benchmark:
         config["output_directory"] + "/benchmarks/taxon_mesh_ids.tsv"
     run:
-        taxon.write_mesh_ids(output.outfile)
+        taxon.write_mesh_ids(output.outfile, input.mesh_registry)
 
 
 rule taxon_umls_ids:
@@ -52,14 +54,13 @@ rule get_taxon_umls_relationships:
 
 rule get_taxon_relationships:
     input:
-        meshfile=config["download_directory"] + "/MESH/mesh.nt",
-        meshids=config["intermediate_directory"] + "/taxon/ids/MESH",
+        mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
     output:
         outfile=config["intermediate_directory"] + "/taxon/raw_concords/NCBI_MESH",
     benchmark:
         config["output_directory"] + "/benchmarks/get_taxon_relationships.tsv"
     run:
-        taxon.build_relationships(output.outfile, input.meshids)
+        taxon.build_relationships(output.outfile, mesh_registry=input.mesh_registry)
 
 
 # Both taxon concords are finished in one rule because deciding what to do with a merged NCBITaxon ID in
@@ -73,6 +74,9 @@ rule taxon_update_obsolete_ncbitaxon_ids:
         mesh_labels=config["download_directory"] + "/MESH/labels",
         umls_labels=config["download_directory"] + "/UMLS/labels",
         umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
+        # For the NCBI_MESH metadata's sources (mesh.mesh_registry_sources()).
+        mesh_rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
+        mesh_xml_sources=config["download_directory"] + "/MESH/xml_sources.json",
     output:
         umls=config["intermediate_directory"] + "/taxon/concords/UMLS",
         umls_metadata=config["intermediate_directory"] + "/taxon/concords/metadata-UMLS.yaml",
@@ -91,6 +95,8 @@ rule taxon_update_obsolete_ncbitaxon_ids:
             # No MESH/synonyms: get_mesh_synonyms writes an empty file. A MeSH record's entry terms reach
             # update_obsolete_ncbitaxon_ids() as the synonyms of its UMLS partner instead.
             synonym_files=[input.umls_synonyms],
+            mesh_rdf_source=input.mesh_rdf_source,
+            mesh_xml_sources=input.mesh_xml_sources,
         )
 
 

@@ -16,6 +16,18 @@ build:
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
 biolink_version: "4.4.3"
 umls_version: "2026AA"
+# MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
+# To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
+# gets its own directory there (ignore the top-level mesh.nt.gz, which stopped being updated after MeSH 2024).
+# Keep this in step with umls_version: UMLS 20XXAA carries MeSH 20XX codes, and a MeSH dump older than UMLS
+# leaves UMLS MSH codes (especially new SCRs) with no MeSH record. reports/umls_mesh_skew.json measures this.
+mesh_year: "2026"
+# The build fails (rule check_umls_mesh_skew, before rule umls_mesh_ownership) if more MSH codes in UMLS than this
+# have no record in the mesh_year dump, not counting the U "(MeSH Category)" headings UMLS adds itself. Against
+# UMLS 2026AA, MeSH 2026 misses 0, MeSH 2025 misses 829 and MeSH 2024 misses 1,856
+# (docs/sources/MeSH/umls-mesh-skew/README.md), so 100 tolerates a few stray codes but not a dump a year behind.
+# Raise it only for a build that has to run on a skewed MeSH, and say why under build.workarounds.
+umls_mesh_skew_max_missing_codes: 100
 rxnorm_version: "07062026"
 drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are currently not allowed, we need to reuse our most recent download.
 # The pubmed2db NDJSON export (https://github.com/TranslatorSRI/pubmed2db) this build reads PubMed from:
@@ -116,6 +128,21 @@ compendium_directories:
 duckdb_config:
   write_buffer_row_group_count: 1
   enable_external_file_cache: false
+
+# Shared-synonym audit (rule check_for_shared_synonyms, issue #638). A name lookup returns every clique that
+# carries the string it matches, so a synonym attached to more than one clique makes wrong edges for whoever
+# resolves it. Each group lists the synonym files one lookup can return together, and the audit reports every
+# lowercased string carried by more than one clique in the group. Values are the names of config.yaml output
+# lists, not file names, so a new chemical output type joins the pre-conflation audit without editing this:
+#   disease               -- Disease and PhenotypicFeature, since a string in both is as ambiguous as one in either.
+#   chemical              -- the pre-conflation chemical files, so a Drug and a SmallMolecule clique sharing a
+#                            string are caught before DrugChemical conflation merges (or fails to merge) them.
+#   drugchemicalconflated -- the conflated chemical synonyms NameRes indexes: what a lookup actually sees.
+# Report only; nothing fails the build on it yet.
+shared_synonym_audit_groups:
+  disease: [disease_outputs]
+  chemical: [chemical_outputs]
+  drugchemicalconflated: [drugchemicalconflated_synonym_outputs]
 
 #
 # UMLS
@@ -384,8 +411,34 @@ process_outputs:  [Pathway.txt, BiologicalProcess.txt, MolecularActivity.txt]
 # one clique is refused, since GO is the backbone of this pipeline and two GO terms are two
 # processes or activities. Moved here from build_compendia() in processactivitypathway.py (#882).
 process_unique_prefixes: [GO]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class:
+# write_compendium() otherwise drops an unregistered prefix after glom() has already merged on it.
+# Every entry is temporary and names the issue that removes it.
+process_extra_prefixes_by_biolink_class:
+  biolink:Pathway:
+    # Biolink registers UMLS for biolink:BiologicalProcess and biolink:MolecularActivity but not for
+    # biolink:Pathway. This pipeline types a GO term under GO:0007165 "signal transduction" as
+    # Pathway, and a CUI that joins one through the UMLS concord takes that type. Without this entry
+    # the CUI is dropped from Pathway.txt and leftover UMLS writes it alone to compendia/umls.txt,
+    # cut off from its GO term: 379 CUIs in 2026jul22, such as UMLS:C0600431 "Calcium Signaling"
+    # (GO:0019722 "calcium-mediated signaling"). See docs/sources/UMLS/GO.md and
+    # https://github.com/NCATSTranslator/Babel/issues/1285.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1286, once Biolink
+    # registers UMLS for biolink:Pathway.
+    - UMLS
 
-unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
+# The UniChem sources whose structures (InChIKeys) seed the chemical cliques: rule chemical_unichem_concordia
+# gloms them into partials/UNICHEM before any xref concord is read. Must match data_sources in
+# src/datahandlers/unichem.py. KEGG.COMPOUND was removed from UniChem (#834). GTOPDB is left out on purpose:
+# UniChem began stripping stereochemistry from GtoPdb ligands in 2026, so its structures come from GtoPdb's
+# own ligands.tsv through chemical_structure_concords instead (#1206, docs/sources/GTOPDB/README.md).
+unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral]
+# Concords, named as in chemical_concords, that give a source's own InChIKeys and are glommed with the
+# UniChem structures rather than after them. Order matters because INCHIKEY is a unique prefix: an
+# identifier keeps the first key it is given. Each must also stay in chemical_concords, which is where
+# its metadata is collected; its pairs are already applied by then, so reading it again changes nothing.
+chemical_structure_concords: [GTOPDB]
 
 chemical_labels:    [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, UMLS, DRUGBANK]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK]
