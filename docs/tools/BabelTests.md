@@ -89,7 +89,13 @@ Run `compare` again after a release is deployed. It is the only thing that would
 stand-in drifting from NodeNorm, and a disagreement that isn't a duplicated CURIE is a bug in one
 of the two.
 
-### Not yet: the tests on issues
+### Keeping the two copies together
+
+A file is a copy of the block on its issue, and may hold more. The weekly network tests check that
+it never holds less (`tests/tools/babel_tests/test_issue_drift.py`), so an assertion tightened on
+an issue after its pull request merged doesn't leave the build checking the old one.
+
+## Not yet: the tests on issues
 
 The build runs only the files in the repository. Running the assertions on *open* issues too, as a
 report of which issues a build fixes, is the rest of
