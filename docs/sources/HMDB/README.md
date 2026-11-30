@@ -14,6 +14,7 @@ leading/trailing whitespace. Its output for HMDB 5.0 (the zip downloaded 2026-11
 - 24 metabolites have an empty `<smiles/>`; no `<name>` or `<synonym>` is empty.
 - No value contains a tab or line break.
 
-The handler relies on these counts. It skips empty elements instead of writing the string `None`,
-and it raises on a tab or line break, since none occur today and either would split a TSV row.
+The handler relies on these counts. It skips empty elements instead of writing the string `None`.
+It raises on a tab or line break, since none occur today and either would split a TSV row, and on
+any child of `<hmdb>` other than `<metabolite>`, since that would mean the dump's layout changed.
 Re-run the script when HMDB publishes a new version.

@@ -3,7 +3,7 @@
 Streams hmdb_metabolites.xml the same way the handler does (xmltodict, item_depth=2) and counts,
 for <name>, each <synonym> and <smiles>: how often the value is missing or empty, and how often it
 contains a tab, newline or carriage return, or has leading/trailing whitespace. It also counts the
-element names directly under <hmdb>, since the handler assumes they are all <metabolite>.
+element names directly under <hmdb>, since the handler requires they all be <metabolite>.
 
     uv run python docs/sources/HMDB/analyze_metabolite_fields.py \
         babel_downloads/HMDB/hmdb_metabolites.xml > docs/sources/HMDB/metabolite_field_counts.json

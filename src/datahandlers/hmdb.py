@@ -1,3 +1,4 @@
+from collections import Counter
 from os import path
 from zipfile import ZipFile
 
@@ -74,16 +75,25 @@ def make_labels_and_synonyms_and_smiles(inputfile, labelfile, synfile, smifile):
     xmltodict's streaming mode (item_depth=2) hands each <metabolite> under the <hmdb> root to the
     callback as the same dict a whole-document parse would build, then drops it. Reading the whole
     file into a string and parsing it in one go peaked at ~30 GB on babel-1.17.
+
+    Every child of <hmdb> must be a <metabolite>, as all 217,920 are in HMDB 5.0
+    (docs/sources/HMDB/metabolite_field_counts.json). Anything else means the dump's layout has
+    changed, so after the parse this raises ValueError naming every other element and its count,
+    rather than skipping elements whose meaning nobody has checked.
     """
+    others = Counter()
 
     with open(labelfile, "w") as lfile, open(synfile, "w") as sfile, open(smifile, "w") as smiles:
 
         def write_metabolite(path, metabolite):
-            # item_depth=2 yields every child of <hmdb>; the whole-document parse only ever read
-            # parsed["hmdb"]["metabolite"], so skip anything else the dump might add there.
             if path[-1][0] == "metabolite":
                 handle_metabolite(metabolite, lfile, sfile, smiles)
+            else:
+                others[path[-1][0]] += 1
             return True  # Anything false-ish makes xmltodict stop parsing.
 
         with open(inputfile, "rb") as inf:
             xmltodict.parse(inf, item_depth=2, item_callback=write_metabolite)
+
+    if others:
+        raise ValueError(f"{inputfile} has elements other than <metabolite> under <hmdb>: {dict(others)}")

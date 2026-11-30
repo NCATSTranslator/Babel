@@ -136,3 +136,17 @@ def test_handle_metabolite_raises_on_a_value_that_would_split_its_row(tmp_path):
     metabolite = {"accession": "HMDB0000001", "name": "a\tb", "synonyms": None}
     with open(tmp_path / "out", "w") as out, pytest.raises(ValueError, match="HMDB:HMDB0000001"):
         handle_metabolite(metabolite, out, out, out)
+
+
+@pytest.mark.unit
+def test_make_labels_and_synonyms_and_smiles_raises_on_a_non_metabolite_element(tmp_path):
+    """Any child of <hmdb> other than <metabolite> must fail the parse, naming each one and its count.
+
+    HMDB 5.0 has none (docs/sources/HMDB/metabolite_field_counts.json), so this file is made up.
+    """
+    xml = tmp_path / "hmdb.xml"
+    xml.write_text(HMDB_FIXTURE.read_text().replace("<metabolite>", "<metadata/>\n<metabolite>", 1))
+    labels = tmp_path / "labels"
+    with pytest.raises(ValueError, match=r"\{'metadata': 1\}"):
+        make_labels_and_synonyms_and_smiles(xml, labels, tmp_path / "synonyms", tmp_path / "smiles")
+    assert len(labels.read_text().splitlines()) == 3, "every <metabolite> should still be written"
