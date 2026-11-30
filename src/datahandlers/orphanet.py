@@ -44,7 +44,7 @@ def pull_orphanet():
     pull_via_urllib(
         "http://www.orphadata.org/data/RD-CODE/Packs/",
         "Orphanet_Nomenclature_Pack_EN.zip",
-        subpath="Orphanet",
+        subpath=ORPHANET,
         decompress=False,
     )
 

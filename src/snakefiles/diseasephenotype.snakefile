@@ -35,9 +35,9 @@ rule disease_doid_ids:
 
 rule disease_orphanet_ids:
     input:
-        infile=config["download_directory"] + "/Orphanet/labels",
+        infile=config["download_directory"] + "/ORDO/labels",
     output:
-        outfile=config["intermediate_directory"] + "/disease/ids/Orphanet",
+        outfile=config["intermediate_directory"] + "/disease/ids/ORDO",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_orphanet_ids.tsv"
     shell:

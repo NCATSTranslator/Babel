@@ -245,8 +245,8 @@ protein_outputs:  [Protein.txt]
 # build_protein_compendia() (#882).
 protein_unique_prefixes: [UniProtKB, PR]
 
-disease_labelsandsynonyms: [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
-disease_ids:               [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
+disease_labelsandsynonyms: [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
+disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
 # MONDO_GARD is MONDO's GARD hasDbXrefs, the one hasDbXref exception in this pipeline: MONDO
 # asserts its ~15,930 GARD mappings only as hasDbXref, never as skos:exactMatch, so the MONDO
 # concord (exact matches only) sees none of them. Kept as its own file so the exception is visible
@@ -287,7 +287,7 @@ disease_unique_prefixes: [MONDO, HP, MP]
 # matching a GARD term onto an HP or MP term asserts an identity this pipeline is built to refuse.
 # OMIM is absent for a duller reason: it has an ids file but no babel_downloads/OMIM/labels.
 # SNOMEDCT is absent because it has no disease ids file.
-disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO]
+disease_gard_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS, EFO]
 
 # Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
 # class. write_compendium() otherwise drops an unregistered prefix silently, *after* glom() has

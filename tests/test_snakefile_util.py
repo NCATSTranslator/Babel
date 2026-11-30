@@ -230,3 +230,23 @@ def test_top_level_snakefile_runs_check_after_every_rule():
         if line.strip() and not line.lstrip().startswith("#")
     ]
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
+
+
+@pytest.mark.unit
+def test_labels_directories_are_spelled_as_prefixes():
+    """Every labels/synonyms directory a pipeline lists should be spelled exactly as a prefix in src/prefixes.py.
+
+    NodeFactory and SynonymFactory read <download_directory>/<prefix>/labels with the prefix as written in the
+    CURIE, so a directory spelled any other way loses every label on a case-sensitive filesystem while a macOS
+    build, which ignores case, still finds them. Orphanet's directory was "Orphanet" for the prefix "orphanet",
+    and the cluster builds shipped its ~10,700 identifiers unlabelled.
+    """
+    import src.prefixes
+    from src.util import get_config
+
+    prefixes = {v for k, v in vars(src.prefixes).items() if k.isupper() and isinstance(v, str)}
+    config = get_config()
+    lists = [k for k, v in config.items() if isinstance(v, list) and k.endswith(("_labels", "_synonyms"))]
+    lists.append("disease_labelsandsynonyms")
+    misspelled = {k: [d for d in config[k] if d not in prefixes] for k in lists}
+    assert not {k: v for k, v in misspelled.items() if v}
