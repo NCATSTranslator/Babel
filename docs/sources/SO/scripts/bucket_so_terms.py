@@ -32,11 +32,13 @@ MAPPING_KINDS = ("exact_mappings", "close_mappings", "narrow_mappings", "broad_m
 # experimental_feature and biomaterial_region are lab and assay artefacts (reads, contigs, clones,
 # PCR products); sequence_alteration is kinds of variant (deletion, insertion); junction is
 # zero-length boundaries; biological_region is everything that is a feature of a real molecule.
+# Terms under none of these (the root, `region` itself, topologically_defined_region) are bucketed
+# as "sequence_feature".
 SO_BRANCHES = {
     "SO:0001060": "sequence_variant",
     "SO:0000400": "sequence_attribute",
     "SO:0001260": "sequence_collection",
-    "SO:0000703": "experimental_feature",
+    "SO:0001410": "experimental_feature",
     "SO:0001409": "biomaterial_region",
     "SO:0001059": "sequence_alteration",
     "SO:0000699": "junction",

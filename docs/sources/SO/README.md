@@ -55,9 +55,11 @@ branches. Grouped:
 | Other biological regions | 996 | `CpG_island`, `G_quartet`, `satellite_DNA`, `INR_motif`, `beta_turn_type_six_a`, `alanine` (a residue) | Motifs, repeats, protein secondary structure, residues and modified bases. Only the root `sequence_feature` is mapped. |
 | Variant consequences | 238 | `missense_variant`, `stop_gained`, `5_prime_UTR_variant`, `2KB_upstream_variant` | How a variant relates to a gene or transcript. Translator says this with predicates. |
 | Sequence attributes | 233 | `protein_coding`, `capped`, `circular`, `benign_variant`, `common_variant` | Properties, not entities. |
-| Lab and assay artefacts | 250 | `contig`, `read_pair`, `match_part`, `BAC_end`, `PCR_product`, `morpholino_oligo`, `clone_insert_end` | Assembly, alignment and lab objects. |
+| Lab and assay artefacts | 198 | `contig`, `read_pair`, `match_part`, `BAC_end`, `PCR_product`, `morpholino_oligo` | Assembly, alignment and lab objects. |
 | Karyotype variation | 82 | `aneuploid`, `hyperploid`, `chromosomal_inversion`, `compound_chromosome_arm` | Better covered as phenotypes and diseases (HP, MONDO). |
 | Sequence alterations | 40 | `deletion`, `insertion`, `translocation`, `MNP` | Kinds of variants, not variants. |
+| Junctions | 27 | `exon_junction`, `polyA_site`, `insertion_site`, `clone_insert_end` | Zero-length boundaries and sites, some biological and some from cloning. |
+| Unplaced regions | 25 | `region`, `sequence_feature`, `flanking_region`, `U5_LTR_region` | The two roots themselves, plus flanking and LTR sub-regions that SO files under no branch above. |
 
 176 terms have only an underscored label (`5_prime_UTR_uORF_frameshift_variant`) and no spaced
 exact synonym. Name Resolver would need a label rewrite rule before it could find them by name.
