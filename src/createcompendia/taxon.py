@@ -98,27 +98,51 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
 # record is the subgenus, not all of Rumex.
 NCBITAXON_PARTIAL_NAME_CLASSES = {"includes", "in-part"}
 
-# What update_obsolete_ncbitaxon_ids() decided about each row pointing at a merged NCBITaxon ID. These are
-# also the keys of the counts recorded under "obsolete_ncbitaxon" in the concord metadata YAMLs.
+# Name classes in names.dmp that name the taxon itself: its scientific name, and alternative forms of it
+# ("Ebolavirus" for NCBITaxon:3044781 "Orthoebolavirus"). A "synonym" is not one, as it can be the old
+# name of a group sunk into the taxon, like "Emex" above. A record whose own label is one of these names is
+# "named after" the taxon, and follows a merge into it even if another of its names is a partial name:
+# UMLS and MeSH "Ebolavirus" are also called "Ebola-like viruses", which NCBI files under "includes".
+NCBITAXON_OWN_NAME_CLASSES = {"scientific name", "equivalent name"}
+
+# What update_obsolete_ncbitaxon_ids() decided about each row it changed or dropped (see
+# resolve_obsolete_ncbitaxon_ids() for what each means). These are also the keys of the counts recorded
+# under "ncbitaxon_links" in the concord metadata YAMLs.
 REMAPPED_MERGED = "remapped_merged"
 DROPPED_MERGED_ALREADY_LINKED = "dropped_merged_already_linked"
+DROPPED_MERGED_CONFLICTS_WITH_DIRECT = "dropped_merged_conflicts_with_direct"
 DROPPED_MERGED_INTO_BROADER_TAXON = "dropped_merged_into_broader_taxon"
 DROPPED_MERGED_SUPERSEDED_BY_DIRECT = "dropped_merged_superseded_by_direct"
 DROPPED_MERGED_AMBIGUOUS = "dropped_merged_ambiguous"
 DROPPED_DELETED = "dropped_deleted"
+DROPPED_UNKNOWN = "dropped_unknown"
+DROPPED_CURRENT_AMBIGUOUS = "dropped_current_ambiguous"
+NCBITAXON_LINK_DECISIONS = [
+    REMAPPED_MERGED,
+    DROPPED_MERGED_ALREADY_LINKED,
+    DROPPED_MERGED_CONFLICTS_WITH_DIRECT,
+    DROPPED_MERGED_INTO_BROADER_TAXON,
+    DROPPED_MERGED_SUPERSEDED_BY_DIRECT,
+    DROPPED_MERGED_AMBIGUOUS,
+    DROPPED_DELETED,
+    DROPPED_UNKNOWN,
+    DROPPED_CURRENT_AMBIGUOUS,
+]
 
 # How each taxon concord is described in its metadata YAML.
 TAXON_CONCORD_METADATA = {
     "UMLS": {
         "name": "build_taxon_umls_relationships()",
         "description": "umls.build_sets() using UMLS MRCONSO to link taxon CUIs to MeSH (MSH) and NCBI Taxonomy "
-        "(NCBI), then update_obsolete_ncbitaxon_ids() to update merged and remove deleted NCBITaxon IDs.",
+        "(NCBI), then update_obsolete_ncbitaxon_ids() to update merged IDs, remove deleted and unknown ones, and "
+        "resolve conflicting NCBITaxon links.",
         "sources": [{"type": "UMLS", "name": "MRCONSO"}, NCBI_TAXONOMY_SOURCE],
     },
     "NCBI_MESH": {
         "name": "build_relationships()",
         "description": "Links MeSH to NCBI Taxonomy through txid registry numbers in the MeSH registry, then "
-        "update_obsolete_ncbitaxon_ids() to update merged and remove deleted NCBITaxon IDs.",
+        "update_obsolete_ncbitaxon_ids() to update merged IDs, remove deleted and unknown ones, and resolve "
+        "conflicting NCBITaxon links.",
         "sources": [
             {"type": "MeSH", "name": "MeSH Registry", "url": "ftp://ftp.nlm.nih.gov/online/mesh/rdf/mesh.nt.gz"},
             NCBI_TAXONOMY_SOURCE,
@@ -157,74 +181,107 @@ def read_record_names(identifiers, label_files, synonym_files):
     :param identifiers: The CURIEs to read names for; all others are skipped.
     :param label_files: Label files (CURIE\tlabel).
     :param synonym_files: Synonym files (CURIE\tpredicate\tsynonym).
-    :return: A dict mapping each CURIE to a set of casefolded names.
+    :return: A tuple (labels, names) of dicts mapping each CURIE to a set of casefolded names: `labels` holds
+        only its labels, and `names` its labels and synonyms.
+    :raises ValueError: if a line for one of the identifiers is missing its name column.
     """
+    labels = defaultdict(set)
     names = defaultdict(set)
-    for filename, name_column in [(f, 1) for f in label_files] + [(f, 2) for f in synonym_files]:
+    files = [(f, 1, True) for f in label_files] + [(f, 2, False) for f in synonym_files]
+    for filename, name_column, is_label in files:
         with open(filename) as inf:
-            for line in inf:
+            for line_number, line in enumerate(inf, start=1):
                 parts = line.rstrip("\n").split("\t")
-                if parts[0] in identifiers:
-                    names[parts[0]].add(parts[name_column].strip().casefold())
-    return names
+                if parts[0] not in identifiers:
+                    continue
+                if len(parts) <= name_column:
+                    raise ValueError(f"{filename}:{line_number} has no name in column {name_column + 1}: {line!r}")
+                name = parts[name_column].strip().casefold()
+                names[parts[0]].add(name)
+                if is_label:
+                    labels[parts[0]].add(name)
+    return labels, names
 
 
-def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_names, taxon_names):
+def pick_named(options, label_matches, name_matches):
+    """Return the only option for which label_matches() is true, else the only one for which name_matches() is,
+    else None."""
+    for matches in (label_matches, name_matches):
+        hits = [option for option in options if matches(option)]
+        if len(hits) == 1:
+            return hits[0]
+    return None
+
+
+def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, record_names, taxon_names):
     """
-    Decide what to do with every row in the taxon concords that refers to an obsolete NCBITaxon ID.
+    Decide what to do with every row in the taxon concords whose NCBITaxon link is obsolete, unknown or in conflict.
 
     This is the logic behind update_obsolete_ncbitaxon_ids(); see its docstring for why each rule exists. It
     looks at all the concords together, because the taxon cliques are built from all of them: a MeSH
     record can reach a taxon through its UMLS partner, and the other way around.
 
-    A record "reaches" a taxon through a row if the row links the record or one of its partners (the
-    non-NCBITaxon CURIEs it shares a concord row with) to that taxon. A row with a merged NCBITaxon ID is
-    checked in this order:
+    A record's names are its own labels and synonyms and those of its partners (the non-NCBITaxon CURIEs it
+    shares a concord row with): a MeSH record's entry terms are synonyms of its UMLS CUI. A record is "named
+    after" a taxon if its own label is one of the taxon's own names (NCBITAXON_OWN_NAME_CLASSES) or, failing
+    that for every competitor, one of its names is (pick_named()).
 
-    1. DROPPED_MERGED_ALREADY_LINKED: the record already reaches the current taxon directly, so the
+    Rows are checked in this order:
+
+    1. DROPPED_DELETED: the row's NCBITaxon ID was deleted.
+    2. DROPPED_UNKNOWN: the row's NCBITaxon ID, or the ID it was merged into, isn't a current taxon (it is not
+       in `taxon_names`).
+    3. DROPPED_CURRENT_AMBIGUOUS: rows linking current IDs directly, where a record links to several taxa or
+       several records of one prefix link to a taxon. Only the one row named after the other side is kept
+       (records first, then taxa); if there isn't exactly one, all of them are dropped.
+
+    A record "reaches" a taxon directly if a row left by these steps links it or one of its partners to
+    that taxon. A row with a merged NCBITaxon ID is then checked in this order:
+
+    4. DROPPED_MERGED_ALREADY_LINKED: the record already reaches the current taxon directly, so the
        remapped row adds nothing.
-    2. DROPPED_MERGED_INTO_BROADER_TAXON: NCBI lists one of the record's names under the current taxon with a
-       class in NCBITAXON_PARTIAL_NAME_CLASSES, i.e. the merge made the record part of a broader taxon.
-    3. DROPPED_MERGED_SUPERSEDED_BY_DIRECT: a different record with the same prefix as the record or one of
+    5. DROPPED_MERGED_CONFLICTS_WITH_DIRECT: the record already reaches a different taxon directly.
+    6. DROPPED_MERGED_INTO_BROADER_TAXON: NCBI lists one of the record's names under the current taxon with a
+       class in NCBITAXON_PARTIAL_NAME_CLASSES, i.e. the merge made the record part of a broader taxon --
+       unless the record's own label is one of the current taxon's own names.
+    7. DROPPED_MERGED_SUPERSEDED_BY_DIRECT: a different record with the same prefix as the record or one of
        its partners reaches the current taxon directly, and only one of each prefix can join its clique.
-    4. DROPPED_MERGED_AMBIGUOUS: after the rules above, several records of one prefix would reach the
-       current taxon only through remapped rows. If exactly one of them has the taxon's scientific name as
-       a label or synonym, it keeps its row; otherwise none do, as there is nothing to choose between them.
-    5. REMAPPED_MERGED: otherwise, the row is kept with the merged ID replaced.
-
-    Rows with a deleted NCBITaxon ID are dropped (DROPPED_DELETED).
+    8. DROPPED_MERGED_AMBIGUOUS: after the rules above, the record would reach several taxa through
+       remapped rows, or several records of one prefix would reach the current taxon only through remapped
+       rows and it isn't the one named after the taxon.
+    9. REMAPPED_MERGED: otherwise, the row is kept with the merged ID replaced.
 
     :param concords: A dict mapping each concord name to its (subject, predicate, object) rows.
     :param merged: A dict mapping merged NCBITaxon CURIEs to their replacements (read_obsolete_taxa()).
     :param deleted: A set of deleted NCBITaxon CURIEs (read_obsolete_taxa()).
-    :param record_names: A dict mapping MeSH/UMLS CURIEs to casefolded names (read_record_names()). It must
-        cover every record with a merged NCBITaxon ID, and their partners.
-    :param taxon_names: A dict mapping each merge target to {name: set of name classes} (read_taxon_names()).
+    :param record_labels: A dict mapping MeSH/UMLS CURIEs to casefolded labels (read_record_names()).
+    :param record_names: A dict mapping MeSH/UMLS CURIEs to casefolded labels and synonyms (read_record_names()).
+        Both must cover every record in the concords.
+    :param taxon_names: A dict mapping each current NCBITaxon CURIE to {name: set of name classes}
+        (read_taxon_names()). It must cover every NCBITaxon ID in the concords and every merge target of one:
+        a taxon missing from it is taken not to exist.
     :return: A tuple (rows, decisions). `rows` maps each concord name to the rows to write, in their
         original order with merged IDs replaced and duplicates removed. `decisions` is a list of dicts, one
-        per row with an obsolete ID, with keys concord, identifier, obsolete, current and decision.
+        per row changed or dropped, with keys concord, identifier, obsolete, current and decision
+        (`obsolete` is empty for a current ID and `current` for an ID with no current replacement).
     """
     decisions = []
-    live = {}
-    for name, rows in concords.items():
-        live[name] = []
-        for row in rows:
-            link = ncbitaxon_link(row)
-            if any(curie in deleted for curie in row):
-                identifier, taxon = link if link else (row[0], row[2])
-                decisions.append(
-                    {
-                        "concord": name,
-                        "identifier": identifier,
-                        "obsolete": taxon,
-                        "current": "",
-                        "decision": DROPPED_DELETED,
-                    }
-                )
-            else:
-                live[name].append(row)
+    dropped = set()  # (concord name, row index) of the rows not to write
 
-    partners = partner_map(live)
+    def decide(key, identifier, obsolete, current, decision):
+        decisions.append(
+            {
+                "concord": key[0],
+                "identifier": identifier,
+                "obsolete": obsolete,
+                "current": current,
+                "decision": decision,
+            }
+        )
+        if decision != REMAPPED_MERGED:
+            dropped.add(key)
+
+    partners = partner_map(concords)
 
     def with_partners(identifier):
         return {identifier} | partners[identifier]
@@ -232,77 +289,117 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_names, taxo
     def prefix(curie):
         return curie.split(":")[0]
 
-    def folded(taxon):
+    def labels_of(curie):
+        return record_labels.get(curie, set())
+
+    def names_of(curie):
+        return set().union(*(record_names.get(c, set()) for c in with_partners(curie)))
+
+    def name_classes(taxon):
         result = defaultdict(set)
         for taxon_name, classes in taxon_names.get(taxon, {}).items():
             result[taxon_name.strip().casefold()] |= classes
         return result
 
-    # Who reaches each current taxon through a row that doesn't involve a merged ID.
-    direct = defaultdict(set)
-    remapped = []
-    for name, rows in live.items():
+    def own_names(taxon):
+        return {n for n, classes in name_classes(taxon).items() if classes & NCBITAXON_OWN_NAME_CLASSES}
+
+    def named_taxon(record, taxa):
+        """The one taxon in `taxa` named after `record` (pick_named()), or None."""
+        return pick_named(taxa, lambda t: labels_of(record) & own_names(t), lambda t: names_of(record) & own_names(t))
+
+    def named_record(records, taxon):
+        """The one record in `records` named after `taxon` (pick_named()), or None."""
+        wanted = own_names(taxon)
+        return pick_named(records, lambda r: labels_of(r) & wanted, lambda r: names_of(r) & wanted)
+
+    # 1-2. Deleted and unknown IDs.
+    links = {}
+    for name, rows in concords.items():
         for index, row in enumerate(rows):
             link = ncbitaxon_link(row)
-            if link is None:
-                continue
-            identifier, taxon = link
-            if taxon in merged:
-                remapped.append((name, index, identifier, taxon, merged[taxon]))
-            else:
-                direct[taxon] |= with_partners(identifier)
+            if any(curie in deleted for curie in row):
+                identifier, taxon = link if link else (row[0], row[2])
+                decide((name, index), identifier, taxon, "", DROPPED_DELETED)
+            elif link and merged.get(link[1], link[1]) not in taxon_names:
+                decide((name, index), link[0], link[1], "", DROPPED_UNKNOWN)
+            elif link:
+                links[(name, index)] = link
 
-    decided = {}
+    # 3. Conflicts between rows linking current IDs: first a record linking to several taxa...
+    direct_links = {key: link for key, link in links.items() if link[1] not in merged}
+    taxa_of = defaultdict(set)
+    for identifier, taxon in direct_links.values():
+        taxa_of[identifier].add(taxon)
+    kept_taxon = {identifier: named_taxon(identifier, taxa) for identifier, taxa in taxa_of.items() if len(taxa) > 1}
+    for key, (identifier, taxon) in list(direct_links.items()):
+        if identifier in kept_taxon and kept_taxon[identifier] != taxon:
+            decide(key, identifier, "", taxon, DROPPED_CURRENT_AMBIGUOUS)
+            del direct_links[key]
+    # ...then a taxon linked to several records of one prefix.
+    records_of = defaultdict(set)
+    for identifier, taxon in direct_links.values():
+        records_of[(prefix(identifier), taxon)].add(identifier)
+    kept_record = {group: named_record(records, group[1]) for group, records in records_of.items() if len(records) > 1}
+    for key, (identifier, taxon) in list(direct_links.items()):
+        group = (prefix(identifier), taxon)
+        if group in kept_record and kept_record[group] != identifier:
+            decide(key, identifier, "", taxon, DROPPED_CURRENT_AMBIGUOUS)
+            del direct_links[key]
+
+    # Who reaches each current taxon directly, and which current taxa each record reaches directly.
+    direct = defaultdict(set)
+    reaches = defaultdict(set)
+    for identifier, taxon in direct_links.values():
+        for curie in with_partners(identifier):
+            direct[taxon].add(curie)
+            reaches[curie].add(taxon)
+
+    # 4-7. Merged IDs that can be decided one row at a time.
     candidates = []
-    for name, index, identifier, obsolete, current in remapped:
-        target_names = folded(current)
-        matched_classes = set()
-        for record_name in record_names.get(identifier, ()):
-            matched_classes |= target_names.get(record_name, set())
-        reaching = with_partners(identifier)
-        if identifier in direct[current]:
-            decided[(name, index)] = DROPPED_MERGED_ALREADY_LINKED
-        elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES:
-            decided[(name, index)] = DROPPED_MERGED_INTO_BROADER_TAXON
-        elif any(prefix(r) == prefix(d) and r != d for r in reaching for d in direct[current]):
-            decided[(name, index)] = DROPPED_MERGED_SUPERSEDED_BY_DIRECT
+    for key, (identifier, obsolete) in links.items():
+        if obsolete not in merged:
+            continue
+        current = merged[obsolete]
+        target_names = name_classes(current)
+        matched_classes = set().union(*(target_names.get(n, set()) for n in names_of(identifier)))
+        if current in reaches[identifier]:
+            decision = DROPPED_MERGED_ALREADY_LINKED
+        elif reaches[identifier]:
+            decision = DROPPED_MERGED_CONFLICTS_WITH_DIRECT
+        elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES and not labels_of(identifier) & own_names(current):
+            decision = DROPPED_MERGED_INTO_BROADER_TAXON
+        elif any(prefix(r) == prefix(d) and r != d for r in with_partners(identifier) for d in direct[current]):
+            decision = DROPPED_MERGED_SUPERSEDED_BY_DIRECT
         else:
-            candidates.append((name, index, identifier, obsolete, current))
+            candidates.append((key, identifier, obsolete, current))
+            continue
+        decide(key, identifier, obsolete, current, decision)
 
-    # Records that would reach each (prefix, current taxon) only through remapped rows.
+    # 8-9. Merged IDs competing with each other: records reaching several taxa only through remapped rows, and
+    # records of one prefix reaching the same taxon only through remapped rows.
     claimants = defaultdict(set)
-    for name, index, identifier, obsolete, current in candidates:
+    targets = defaultdict(set)
+    for _, identifier, _, current in candidates:
         for curie in with_partners(identifier):
             claimants[(prefix(curie), current)].add(curie)
-    losers = set()
+            targets[curie].add(current)
+    losers = {(curie, current) for curie, currents in targets.items() if len(currents) > 1 for current in currents}
     for (_, current), curies in claimants.items():
         if len(curies) < 2:
             continue
-        scientific_names = {n for n, classes in folded(current).items() if "scientific name" in classes}
-        named = {curie for curie in curies if record_names.get(curie, set()) & scientific_names}
-        winners = named if len(named) == 1 else set()
-        losers |= {(curie, current) for curie in curies - winners}
-    for name, index, identifier, obsolete, current in candidates:
+        winner = named_record(curies, current)
+        losers |= {(curie, current) for curie in curies if curie != winner}
+    for key, identifier, obsolete, current in candidates:
         ambiguous = any((curie, current) in losers for curie in with_partners(identifier))
-        decided[(name, index)] = DROPPED_MERGED_AMBIGUOUS if ambiguous else REMAPPED_MERGED
-
-    for name, index, identifier, obsolete, current in remapped:
-        decisions.append(
-            {
-                "concord": name,
-                "identifier": identifier,
-                "obsolete": obsolete,
-                "current": current,
-                "decision": decided[(name, index)],
-            }
-        )
+        decide(key, identifier, obsolete, current, DROPPED_MERGED_AMBIGUOUS if ambiguous else REMAPPED_MERGED)
 
     output = {}
-    for name, rows in live.items():
+    for name, rows in concords.items():
         output[name] = []
         seen = set()
         for index, row in enumerate(rows):
-            if decided.get((name, index), REMAPPED_MERGED) != REMAPPED_MERGED:
+            if (name, index) in dropped:
                 continue
             new_row = tuple(merged.get(curie, curie) for curie in row)
             # Two merged IDs can be remapped to the same current ID, so dedupe after remapping.
@@ -315,27 +412,38 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_names, taxo
 
 def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files):
     """
-    Write the taxon concords so that they only refer to current NCBITaxon IDs.
+    Write the taxon concords so that they only refer to current NCBITaxon IDs, and so that concord row order
+    never decides which record joins a taxon.
 
     MeSH and UMLS both cross-reference NCBI Taxonomy IDs that have since been merged into another taxon or
     deleted. Left alone, these become unlabeled NCBITaxon identifiers that compete with the current ID for
     the same MeSH or UMLS identifier (we only allow one of each prefix per clique), and whichever concord
     row glom() sees first wins. So we replace merged IDs with the ID they were merged into, and drop rows
-    pointing at deleted IDs.
+    pointing at deleted IDs, or at IDs NCBI doesn't list at all (a typo in a MeSH txid, say).
 
-    Following a merge is not always right, and resolve_obsolete_ncbitaxon_ids() drops a remapped row when:
+    The same competition happens between current IDs: UMLS gives some CUIs NCBI atoms for two taxa (a genus
+    and its type species, or two homonyms), and gives some taxa to two CUIs (a species and a strain). Only
+    the link whose record is named after the taxon is kept; if none or several are, all are dropped. Before
+    UMLS's NCBI atoms were read at all, none of these CUIs had an NCBITaxon link.
 
+    Following a merge is not always right either, and resolve_obsolete_ncbitaxon_ids() drops a remapped row
+    when:
+
+    - The record already links directly to a different taxon. The direct link is the better evidence, and
+      keeping both would make the two taxa compete for the record.
     - NCBI says the current taxon only includes the record: "Crustacea" (NCBITaxon:6657) was merged into
       NCBITaxon:197562 "Pancrustacea", which also contains insects, and Pancrustacea lists "Crustacea" as a
-      name it "includes". Following the merge would make UMLS and MeSH "Crustacea" mean Pancrustacea.
+      name it "includes". Following the merge would make UMLS and MeSH "Crustacea" mean Pancrustacea. A
+      record whose own label is the current taxon's scientific or equivalent name is followed anyway.
     - Another record of the same prefix links to the current taxon directly. NCBI often merges two species
       names into one taxon while MeSH and UMLS keep a record for each, so a remapped row can point at a
       taxon another record already links to (MESH:C000668355 "Collybia dryophila" -> merged NCBITaxon:71877
       -> NCBITaxon:206318, which MESH:C000672803 "Gymnopus dryophilus" links to directly). Only one of them
       can join that clique, and the direct link is the better evidence. This is checked across both
       concords, since a MeSH record can link to a taxon through its UMLS CUI and vice versa.
-    - Several records would reach the current taxon only through merged IDs. Unless exactly one of them is
-      named after the taxon, we can't tell which is right, so none of them are linked to it.
+    - Several records would reach the current taxon only through merged IDs, or one record would reach
+      several taxa. Unless exactly one of them is named after the taxon, we can't tell which is right, so
+      none of them are linked to it.
 
     In each case, leaving both rows in would let concord row order decide which record joins the taxon.
 
@@ -345,23 +453,25 @@ def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files)
     :param label_files: Label files (CURIE\tlabel) for the MeSH and UMLS records in the concords.
     :param synonym_files: Synonym files (CURIE\tpredicate\tsynonym) for the same records.
     :return: A tuple (counts, decisions): `counts` maps each concord name to its counts for the concord
-        metadata, and `decisions` lists what was decided for every row with an obsolete ID (see
+        metadata, and `decisions` lists every row that was changed or dropped (see
         resolve_obsolete_ncbitaxon_ids()).
     """
     merged, deleted = ncbitaxon.read_obsolete_taxa(taxdump)
     rows = {name: list(read_concords(infile)) for name, (infile, _) in concords.items()}
 
-    partners = partner_map(rows)
-    obsolete_records = set()
+    records = set()
+    taxa = set()
     for concord_rows in rows.values():
         for row in concord_rows:
-            link = ncbitaxon_link(row)
-            if link and link[1] in merged:
-                obsolete_records |= {link[0]} | partners[link[0]]
-    record_names = read_record_names(obsolete_records, label_files, synonym_files)
-    taxon_names = ncbitaxon.read_taxon_names(taxdump, set(merged.values()))
+            for curie in row[0::2]:
+                if curie.startswith(f"{NCBITAXON}:"):
+                    taxa |= {curie, merged.get(curie, curie)}
+                else:
+                    records.add(curie)
+    record_labels, record_names = read_record_names(records, label_files, synonym_files)
+    taxon_names = ncbitaxon.read_taxon_names(taxdump, taxa)
 
-    output, decisions = resolve_obsolete_ncbitaxon_ids(rows, merged, deleted, record_names, taxon_names)
+    output, decisions = resolve_obsolete_ncbitaxon_ids(rows, merged, deleted, record_labels, record_names, taxon_names)
 
     counts = {}
     for name, (_, outfile) in concords.items():
@@ -369,20 +479,8 @@ def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files)
             for row in output[name]:
                 outf.write("\t".join(row) + "\n")
         decided = Counter(d["decision"] for d in decisions if d["concord"] == name)
-        counts[name] = {
-            "obsolete_ncbitaxon": {
-                key: decided[key]
-                for key in [
-                    REMAPPED_MERGED,
-                    DROPPED_MERGED_ALREADY_LINKED,
-                    DROPPED_MERGED_INTO_BROADER_TAXON,
-                    DROPPED_MERGED_SUPERSEDED_BY_DIRECT,
-                    DROPPED_MERGED_AMBIGUOUS,
-                    DROPPED_DELETED,
-                ]
-            }
-        }
-        logger.info(f"Updated obsolete NCBITaxon IDs in {outfile}: {counts[name]['obsolete_ncbitaxon']}")
+        counts[name] = {"ncbitaxon_links": {key: decided[key] for key in NCBITAXON_LINK_DECISIONS}}
+        logger.info(f"Resolved NCBITaxon links in {outfile}: {counts[name]['ncbitaxon_links']}")
     return counts, decisions
 
 

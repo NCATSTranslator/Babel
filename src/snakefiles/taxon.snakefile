@@ -88,6 +88,8 @@ rule taxon_update_obsolete_ncbitaxon_ids:
             },
             input.taxdump,
             label_files=[input.mesh_labels, input.umls_labels],
+            # No MESH/synonyms: get_mesh_synonyms writes an empty file. A MeSH record's entry terms reach
+            # update_obsolete_ncbitaxon_ids() as the synonyms of its UMLS partner instead.
             synonym_files=[input.umls_synonyms],
         )
 
