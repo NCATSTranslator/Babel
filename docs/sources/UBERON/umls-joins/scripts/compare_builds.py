@@ -126,6 +126,11 @@ def shared_with_other_compendia(release_duckdb, curies):
         for path in sorted(glob.glob(f"{release_duckdb}/parquet/filename=*/Edge.parquet"))
         if Path(path).parent.name.removeprefix("filename=") not in anatomy
     ]
+    if not edges:
+        raise ValueError(
+            f"No non-anatomy {release_duckdb}/parquet/filename=*/Edge.parquet files: --release-duckdb should be a "
+            "build's duckdb/ directory, the one holding parquet/."
+        )
     con = duckdb.connect()
     con.execute("CREATE TABLE wanted (curie VARCHAR)")
     con.executemany("INSERT INTO wanted VALUES (?)", [(c,) for c in curies])

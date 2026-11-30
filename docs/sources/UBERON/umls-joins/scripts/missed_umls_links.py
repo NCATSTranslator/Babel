@@ -13,12 +13,12 @@ anatomy concords of the comparison build:
 - SCTID: the UBERON term's SNOMED xref (renamed by config.yaml: anatomy_xref_prefixes) is a SNOMEDCT_US
   code of the CUI.
 - FMA: the UBERON term's FMA xref is an FMA code of the CUI.
+- none: neither.
 
 A CUI's codes are read the way the anatomy UMLS concord reads them -- the build's source map
 (anatomy.ANATOMY_UMLS_SOURCES) and MRCONSO line filter (umls.check_mrconso_line) -- so a bridge is counted
 only if the build can carry it: a CUI whose only FMA-numbered atom is from UWDA, or is obsolete, has no FMA
 code in the build and is bucketed "none".
-- none: neither.
 
 Usage (from the repository root):
 
