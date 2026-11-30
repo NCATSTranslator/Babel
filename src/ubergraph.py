@@ -380,42 +380,83 @@ class UberGraph:
             superclasses[Text.opt_to_curie(row["child"])].append((Text.opt_to_curie(row["parent"]), row["parentLabel"]))
         return superclasses
 
-    def get_subclasses_and_taxa(self, iri):
+    def get_subclasses_and_taxa(self, iri, asserted_only=False):
         """Return the ``RO:0002162`` "in taxon" taxa of every subclass of ``iri``, as {CURIE -> {taxon CURIE}}.
 
-        Reads the *redundant* graph, so a term inherits the taxon asserted on any of its superclasses
-        ("syringomyelia, horse" is in_taxon horse because "horse disease" is). The price is that the
-        reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back in_taxon
-        every ancestor of it up to ``NCBITaxon:1`` as well. Callers that want the specific taxon must
-        reduce each set with get_taxon_ancestors(); see diseasephenotype.most_specific_taxa().
+        By default this reads the *redundant* graph, so a term inherits the taxon asserted on any of its
+        superclasses ("syringomyelia, horse" is in_taxon horse because "horse disease" is). The price is
+        that the reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back
+        in_taxon every ancestor of it up to ``NCBITaxon:1`` as well. Callers that want the specific taxon
+        must reduce each set with get_taxon_ancestors(); see diseasephenotype.most_specific_taxa().
+
+        With ``asserted_only``, the taxa come from the *non-redundant* graph instead: only those the
+        ontology states on the term itself, with nothing inherited. diseasephenotype.write_mondo_taxa()
+        uses these to let a term's own taxon override one inherited through a wrong ``is_a``.
 
         Only numeric ``NCBITaxon_<n>`` objects are kept. The redundant graph also gives some terms
         BFO, CARO and UBERON classes and ``NCBITaxon_Union_*`` grouping classes as in_taxon objects
         -- reasoner by-products, not taxa -- and a taxa file must hold NCBITaxon CURIEs only.
 
+        The redundant result is large (about 820,000 rows under ``MONDO:0000001`` in November 2026,
+        because every human disease comes back with every ancestor of human), so it is fetched in
+        pages of QUERY_BATCH_SIZE like get_all_labels(). Filtering to the most specific taxon inside
+        the SPARQL query (``FILTER NOT EXISTS`` on a narrower taxon of the same term) would shrink it,
+        but UberGraph times that query out after two minutes. The rows fetched are checked against a
+        count query, so a page UberGraph cuts short raises instead of leaving terms untaxed.
+
         Terms with no taxon are not returned.
         """
-        text = """
+        graph = "nonredundant" if asserted_only else "redundant"
+        where = f"""
+        where {{
+            graph <http://reasoner.renci.org/redundant> {{
+                ?descendent rdfs:subClassOf $sourcedefclass .
+            }}
+            graph <http://reasoner.renci.org/{graph}> {{
+                ?descendent RO:0002162 ?taxon .
+            }}
+            FILTER(REGEX(STR(?taxon), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
+        }}
+        """
+        prefixes = """
         prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         prefix RO: <http://purl.obolibrary.org/obo/RO_>
-        select distinct ?descendent ?taxon
-        from <http://reasoner.renci.org/ontology>
-        where {
-            graph <http://reasoner.renci.org/redundant> {
-                ?descendent rdfs:subClassOf $sourcedefclass .
-                ?descendent RO:0002162 ?taxon .
-            }
-            FILTER(REGEX(STR(?taxon), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
-        }
         """
-        rr = self.triplestore.query_template(
-            inputs={"sourcedefclass": Text.curie_to_obo(iri)},
-            outputs=["descendent", "taxon"],
-            template_text=text,
+        inputs = {"sourcedefclass": Text.curie_to_obo(iri)}
+        count_rows = self.triplestore.query_template(
+            inputs=inputs,
+            outputs=["count"],
+            template_text=prefixes
+            + "select (count(*) as ?count) from <http://reasoner.renci.org/ontology> "
+            + "{ select distinct ?descendent ?taxon "
+            + where
+            + " }",
         )
+        if len(count_rows) != 1:
+            raise RuntimeError(f"get_subclasses_and_taxa({iri}) count returned {len(count_rows)} rows, not 1")
+        total_count = int(count_rows[0]["count"])
+
         taxa = defaultdict(set)
-        for row in rr:
-            taxa[Text.opt_to_curie(row["descendent"])].add(Text.opt_to_curie(row["taxon"]))
+        fetched = 0
+        for start in range(0, total_count, UberGraph.QUERY_BATCH_SIZE):
+            if start:
+                sleep(SLEEP_BETWEEN_UBERGRAPH_QUERIES)
+            rr = self.triplestore.query_template(
+                inputs=inputs,
+                outputs=["descendent", "taxon"],
+                template_text=prefixes
+                + "select distinct ?descendent ?taxon from <http://reasoner.renci.org/ontology> "
+                + where
+                + f" order by ?descendent ?taxon offset {start} limit {UberGraph.QUERY_BATCH_SIZE}",
+            )
+            fetched += len(rr)
+            for row in rr:
+                taxa[Text.opt_to_curie(row["descendent"])].add(Text.opt_to_curie(row["taxon"]))
+        if fetched != total_count:
+            raise RuntimeError(
+                f"get_subclasses_and_taxa({iri}, asserted_only={asserted_only}) fetched {fetched:,} rows "
+                f"but UberGraph counted {total_count:,}; a page was cut short."
+            )
         return dict(taxa)
 
     def get_taxon_ancestors(self, taxa):
