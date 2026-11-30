@@ -134,6 +134,23 @@ def test_a_tree_inside_another_pipelines_tree_is_excluded_from_it_but_a_sibling_
 
 
 @pytest.mark.unit
+def test_a_pipeline_owning_a_tree_inside_one_it_cedes_is_rejected():
+    """Three levels of nesting should raise ValueError. Chemicals owns D12 and D12.776.100, protein owns D12.776:
+    chemicals would mark D12.776 EXCLUDE, which outranks its own POLYPEPTIDE for D12.776.100, and protein would
+    cede D12.776.100 back, so those terms would be in neither ids/MESH."""
+    partition = {
+        "chemicals": PipelinePartition(
+            trees=(TreeAssignment("D12", CHEMICAL_ENTITY), TreeAssignment("D12.776.100", POLYPEPTIDE)),
+            order=(POLYPEPTIDE, CHEMICAL_ENTITY),
+        ),
+        "protein": PipelinePartition(trees=(TreeAssignment("D12.776", PROTEIN),), order=(PROTEIN,)),
+    }
+    with pytest.raises(ValueError, match="D12.776.100"):
+        validate_partition(partition)
+    with pytest.raises(ValueError):
+        pipeline_spec("protein", partition)
+
+@pytest.mark.unit
 def test_empty_range_codes_do_not_expect_terms():
     """The pipeline stability test asserts every expect_terms tree is populated, so codes NLM has left empty
     must be marked."""

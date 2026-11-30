@@ -208,7 +208,9 @@ another's, and `pipeline_spec()` marks each one `EXCLUDE` for the outer pipeline
 also leaves out the SCRs mapped to it (`scr_exclude_trees`). Protein takes only the SCRs mapped to
 its own trees (`scr_include_trees`). So moving a D subtree between chemicals and protein is a
 one-line change to protein's section, and the two can't drift (#735).
-`validate_partition()` rejects the one thing this can't resolve, the same tree in two sections.
+`validate_partition()` rejects the two layouts this can't resolve: the same tree in two sections,
+and a pipeline owning a tree inside a tree it cedes (three levels of nesting, such as chemicals
+claiming `D12.776.100` inside protein's `D12.776`), whose terms would be excluded from both.
 
 To change the split:
 

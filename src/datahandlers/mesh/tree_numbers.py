@@ -259,10 +259,17 @@ def ceded_trees(pipeline, partition=None):
 
 
 def validate_partition(partition=None):
-    """Raise ValueError unless no MeSH tree is owned by two pipelines.
+    """Raise ValueError unless every MeSH tree has a single owner that ceded_trees() can resolve.
 
     A tree inside another pipeline's tree is allowed: the outer pipeline excludes it (ceded_trees()).
-    The same tree owned twice can't be resolved that way, since neither pipeline would exclude it.
+    Two layouts can't be resolved that way, and are rejected:
+
+    - The same tree owned twice, since neither pipeline would exclude it.
+    - A pipeline owning a tree inside a tree it cedes, i.e. three levels of nesting (chemicals owns D12,
+      protein D12.776, and chemicals D12.776.100). The ceded tree is EXCLUDE for the outer pipeline, and
+      EXCLUDE ranks first in ``order``, so its own inner tree would be dropped there too; and the middle
+      pipeline cedes that inner tree in turn, so its terms would end up in neither ids/MESH. Supporting this
+      would need ceded_trees() to subtract the outer pipeline's own subtrees, which nothing needs today.
     """
     partition = partition or MESH_PARTITION
     owners = {}
@@ -271,6 +278,14 @@ def validate_partition(partition=None):
             previous = owners.setdefault(assignment.tree, pipeline)
             if previous != pipeline:
                 raise ValueError(f"MeSH tree {assignment.tree} is owned by both {previous} and {pipeline}")
+    for pipeline, section in partition.items():
+        for ceded in ceded_trees(pipeline, partition):
+            for assignment in section.trees:
+                if assignment.tree != ceded and _is_within(assignment.tree, ceded):
+                    raise ValueError(
+                        f"{pipeline} owns MeSH tree {assignment.tree}, inside {ceded}, which it cedes to "
+                        f"{owners[ceded]}; its terms would be excluded from both pipelines"
+                    )
 
 
 def pipeline_spec(pipeline, partition=None):
