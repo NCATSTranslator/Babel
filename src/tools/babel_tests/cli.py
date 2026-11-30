@@ -25,6 +25,7 @@ GitHub token in ``GITHUB_TOKEN``; ``GITHUB_TOKEN=$(gh auth token)`` works.
 """
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
@@ -68,7 +69,7 @@ def run(args) -> int:
         nodenorm = _nodenorm(args.nodenorm)
     else:
         parquet_root = args.parquet_root or args.build_dir / "duckdb" / "parquet"
-        nodenorm = babel_tests.ParquetNodeNorm(parquet_root)
+        nodenorm = babel_tests.ParquetNodeNorm(parquet_root, progress_bar=False)
     rows = babel_tests.evaluate(test_files, nodenorm)
     if args.out:
         babel_tests.write_report(rows, args.out)
@@ -125,7 +126,7 @@ def compare(args) -> int:
                 test_files.append(BabelTestFile(path=path, issue=issue.number, pull_requests=(), assertions=assertions))
 
     parquet_root = args.parquet_root or args.build_dir / "duckdb" / "parquet"
-    stand_in = babel_tests.ParquetNodeNorm(parquet_root)
+    stand_in = babel_tests.ParquetNodeNorm(parquet_root, progress_bar=False)
     disagreements = babel_tests.compare_backends(test_files, stand_in, _nodenorm(args.nodenorm))
     for disagreement in disagreements:
         print(f"#{disagreement['file'].removesuffix('.yaml')}\t{disagreement['assertion']} {disagreement['params']}")
@@ -156,6 +157,8 @@ def import_issue(args) -> int:
         raise RuntimeError(f"{REPOSITORY}#{args.issue} has no BabelTests to import")
 
     content = {"issue": args.issue, "pull_request": args.pr, "babel_tests": assertions}
+    if args.pr is None:
+        del content["pull_request"]
     path.parent.mkdir(parents=True, exist_ok=True)
     # The title as a comment, so the directory can be read without opening each issue. It is someone
     # else's text: one line, and only ever inside a YAML comment.
@@ -177,6 +180,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--repo-root", type=Path, default=get_repo_root(), help="The checkout to read (default: this one)."
     )
+    parser.add_argument("--verbose", action="store_true", help="Show INFO logging: DuckDB's settings, each request.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("check", help="Check that every file is well formed.").set_defaults(function=check)
@@ -202,12 +206,22 @@ def main(argv=None) -> int:
 
     import_parser = commands.add_parser("import", help="Write a file from the BabelTests on an issue.")
     import_parser.add_argument("--issue", type=int, required=True, help="The issue number.")
-    import_parser.add_argument("--pr", type=int, required=True, help="The pull request that closes it.")
+    import_parser.add_argument(
+        "--pr", type=int, help="The pull request that closes it. Leave out only for an issue closed by hand."
+    )
     import_parser.add_argument("--force", action="store_true", help="Replace an existing file.")
     import_parser.set_defaults(function=import_issue)
 
     args = parser.parse_args(argv)
-    return args.function(args)
+    if not args.verbose:
+        # connect_duckdb() logs every DuckDB setting (some two hundred lines), babel-validation logs
+        # each request with its CURIEs, and loading the Biolink Model logs its imports. All of it
+        # belongs in a build's log and none of it around one command's answer. Warnings still show.
+        logging.disable(logging.INFO)
+    try:
+        return args.function(args)
+    finally:
+        logging.disable(logging.NOTSET)
 
 
 if __name__ == "__main__":

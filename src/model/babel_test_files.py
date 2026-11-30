@@ -71,7 +71,7 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 class BabelTestFile:
     """One ``tests/babel_tests/<issue>.yaml``, checked and normalized.
 
-    ``assertions`` maps each assertion name, as written, to its params lists: every entry under an
+    ``pull_requests`` is empty for an issue that was closed by hand. ``assertions`` maps each assertion name, as written, to its params lists: every entry under an
     assertion is one list of strings, whether the file wrote it as a bare string or as a list.
     """
 
@@ -91,7 +91,14 @@ def _is_int(value) -> bool:
 
 
 def _pull_requests(value, problems: list[str]) -> tuple[int, ...]:
-    """Normalize ``pull_request`` (one number, or a list once a later pull request amends the file)."""
+    """Normalize ``pull_request`` (one number, or a list once a later pull request amends the file).
+
+    Absent means the issue was closed by hand, with no pull request to name: found fixed in a
+    release, say. That is the only reason to leave it out, and `babel-check-pr` never accepts such a
+    file as a pull request's own, so a pull request can't satisfy the rule by omitting its number.
+    """
+    if value is None:
+        return ()
     numbers = value if isinstance(value, list) else [value]
     if not numbers or not all(_is_int(number) for number in numbers):
         problems.append(f"`pull_request` must be a pull request number or a list of them, not {value!r}")

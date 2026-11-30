@@ -69,7 +69,8 @@ class ParquetNodeNorm:
         {"id": {"identifier": <clique leader>, "label": <its preferred name>}, "type": [<types>]}
 
     or ``None`` for a CURIE in no compendium. ``label`` is absent when the clique has no preferred
-    name, as it is from NodeNorm. A CURIE that matches nothing exactly is looked up again ignoring
+    name, as it is from NodeNorm. A conflated clique whose leader has no name takes the name of its
+    first member that has one, again as NodeNorm does. A CURIE that matches nothing exactly is looked up again ignoring
     case, as NodeNorm does (``meddra:10079385`` finds ``MEDDRA:10079385``).
 
     A CURIE in more than one compendium has more than one answer. NodeNorm gives whichever
@@ -82,7 +83,7 @@ class ParquetNodeNorm:
     then find everything already here.
     """
 
-    def __init__(self, parquet_root, ancestors=None, expected_compendia=None, duckdb_config=None):
+    def __init__(self, parquet_root, ancestors=None, expected_compendia=None, duckdb_config=None, progress_bar=True):
         """
         :param parquet_root: A build's ``duckdb/parquet/`` directory, holding
             ``filename=<Compendium>/{Edge,Clique}.parquet`` and ``filename=<Conflation>/Conflation.parquet``.
@@ -93,11 +94,13 @@ class ParquetNodeNorm:
             over ``filename=*`` silently skips a compendium whose export is missing, and every CURIE
             in it would then read as "does not normalize", which passes ``DoesNotResolve``.
         :param duckdb_config: Per-call DuckDB settings, as for :func:`connect_duckdb`.
+        :param progress_bar: False to stop DuckDB drawing its progress bar over a command's output.
         :raises RuntimeError: if a compendium has an Edge file but no Clique file, or an expected
             compendium has no Edge file.
         """
         self.parquet_root = str(parquet_root)
         self.duckdb_config = duckdb_config
+        self.progress_bar = progress_bar
         self._ancestors = ancestors or _config_biolink_ancestors
         self._ancestor_cache: dict[str, list[str]] = {}
 
@@ -118,6 +121,8 @@ class ParquetNodeNorm:
         self._cliques: dict[str, dict[str, tuple[str | None, str]]] = defaultdict(
             dict
         )  # leader -> compendium -> (name, type)
+        # (conflation, conflation leader) -> the first named member's name, for leaders with no name.
+        self._conflation_labels: dict[tuple[str, str], str] = {}
         # curie -> every (compendium, clique leader) it has, for the CURIEs that have more than one.
         self.ambiguous: dict[str, list[tuple[str, str]]] = {}
 
@@ -137,6 +142,9 @@ class ParquetNodeNorm:
         root = self.parquet_root
         with connect_duckdb(":memory:", self.duckdb_config) as db:
             with log_duckdb_settings_on_error(db, f"ParquetNodeNorm.preload ({len(wanted)} CURIEs)"):
+                if not self.progress_bar:
+                    # A session setting: duckdb.connect() rejects it as a config option.
+                    db.execute("SET enable_progress_bar = false")
                 db.execute("CREATE TEMP TABLE wanted AS SELECT unnest(?) AS curie", [wanted])
                 edges = db.read_parquet(os.path.join(root, "filename=*", "Edge.parquet"), hive_partitioning=True)  # noqa: F841
                 found = db.execute(
@@ -204,6 +212,34 @@ class ParquetNodeNorm:
                 for leader, compendium, preferred_name, biolink_type in rows:
                     self._cliques[leader][compendium] = (preferred_name or None, biolink_type)
 
+                # A conflated clique takes the label of its first member that has one. That is
+                # nearly always the leader, so the members are only read for the leaders with no
+                # name of their own (408 DrugChemical leaders in 2026jul22, and no GeneProtein one).
+                unnamed = sorted(
+                    {
+                        leader
+                        for leader in self._conflation_leaders.values()
+                        if not any(name for name, _ in self._cliques.get(leader, {}).values())
+                    }
+                )
+                if unnamed:
+                    db.execute("CREATE TEMP TABLE unnamed AS SELECT unnest(?) AS curie", [unnamed])
+                    # Members in the order the conflation lists them. The Parquet has no column for
+                    # that, but the exporter writes each group's rows in order, so the row number is it.
+                    ordered = db.read_parquet(  # noqa: F841
+                        os.path.join(root, "filename=*", "Conflation.parquet"),
+                        hive_partitioning=True,
+                        file_row_number=True,
+                    )
+                    rows = db.execute(
+                        "SELECT o.conflation_type, o.conflation_leader, first(c.preferred_name ORDER BY o.file_row_number) "
+                        "FROM ordered o SEMI JOIN unnamed u ON o.conflation_leader = u.curie "
+                        "JOIN cliques c ON c.clique_leader = o.curie "
+                        "WHERE c.preferred_name IS NOT NULL AND c.preferred_name <> '' GROUP BY ALL"
+                    ).fetchall()
+                    for conflation_type, leader, name in rows:
+                        self._conflation_labels[(conflation_type, leader)] = name
+
     def choosing(self, choices: dict[str, tuple[str, str]]) -> "ParquetNodeNorm":
         """A view of the same build that answers for each CURIE in ``choices`` from the given
         ``(compendium, clique leader)``, one of its entries in ``ambiguous``.
@@ -226,14 +262,18 @@ class ParquetNodeNorm:
         if edge is None:
             return None
         leader, compendium = edge
+        conflated_by = None
         for conflation_type, parameter, _ in _CONFLATIONS:
             if flags[parameter] and (conflation_type, leader) in self._conflation_leaders:
                 leader = self._conflation_leaders[(conflation_type, leader)]
+                conflated_by = conflation_type
         cliques = self._cliques.get(leader, {})
         # The CURIE's own compendium if the leader didn't change; otherwise the conflation leader's.
         if compendium not in cliques and cliques:
             compendium = sorted(cliques)[0]
         preferred_name, biolink_type = cliques.get(compendium, (None, None))
+        if not preferred_name and conflated_by:
+            preferred_name = self._conflation_labels.get((conflated_by, leader))
         identifier = {"identifier": leader}
         if preferred_name:
             identifier["label"] = preferred_name
@@ -516,7 +556,8 @@ def assert_babel_tests_pass(report_tsv, checked_file) -> None:
             by_issue[(row["issue"], row["file"], row["pull_requests"])].append(row)
         lines = [f"{summary}. {len(failures)} assertions from {len(by_issue)} issues are false of this build:"]
         for (issue, filename, pull_requests), issue_rows in by_issue.items():
-            lines.append(f"#{issue} (tests/babel_tests/{filename}, from #{pull_requests.replace(',', ', #')}):")
+            source = f"from #{pull_requests.replace(',', ', #')}" if pull_requests else "an issue closed by hand"
+            lines.append(f"#{issue} (tests/babel_tests/{filename}, {source}):")
             lines.extend(f"  {row['assertion']} {row['params']}: {row['message']}" for row in issue_rows)
         lines.append(
             "Don't edit an assertion to make it pass. Fix the build, or, if the pull request didn't do what it said, "

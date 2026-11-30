@@ -24,6 +24,11 @@ CLIQUES = [
     ("Protein", "UniProtKB:P24941", "CDK2_HUMAN", "biolink:Protein", ["UniProtKB:P24941", "PR:P24941"]),
     ("SmallMolecule", "CHEBI:15365", "Aspirin", "biolink:SmallMolecule", ["CHEBI:15365", "MESH:D001241"]),
     ("Drug", "RXCUI:1191", "aspirin (drug)", "biolink:Drug", ["RXCUI:1191"]),
+    # A drug/chemical conflation whose leader has no name; its third member is the first with one.
+    ("SmallMolecule", "CHEBI:9", None, "biolink:SmallMolecule", ["CHEBI:9"]),
+    ("Drug", "RXCUI:91", None, "biolink:Drug", ["RXCUI:91"]),
+    ("Drug", "RXCUI:92", "ninety-two", "biolink:Drug", ["RXCUI:92"]),
+    ("Drug", "RXCUI:93", "ninety-three", "biolink:Drug", ["RXCUI:93"]),
     # No preferred name, and a member the Drug compendium also claims.
     ("SmallMolecule", "CHEBI:1", None, "biolink:SmallMolecule", ["CHEBI:1", "UMLS:C0000001"]),
     ("Drug", "RXCUI:2", "a drug", "biolink:Drug", ["RXCUI:2", "UMLS:C0000001"]),
@@ -32,6 +37,7 @@ CLIQUES = [
 CONFLATIONS = [
     ("GeneProtein", "NCBIGene:1017", ["NCBIGene:1017", "UniProtKB:P24941"]),
     ("DrugChemical", "CHEBI:15365", ["CHEBI:15365", "RXCUI:1191"]),
+    ("DrugChemical", "CHEBI:9", ["CHEBI:9", "RXCUI:91", "RXCUI:92", "RXCUI:93"]),
 ]
 
 
@@ -63,14 +69,11 @@ def parquet_root(tmp_path):
             ["clique_leader", "preferred_name", "biolink_type"],
             rows,
         )
-    for conflation, leader, members in CONFLATIONS:
-        rows = [(conflation, leader, member) for member in members]
-        _write(
-            con,
-            root / f"filename={conflation}" / "Conflation.parquet",
-            ["conflation_type", "conflation_leader", "curie"],
-            rows,
-        )
+    # One file per conflation type, holding every group of that type with its members in order.
+    for conflation in sorted({conflation for conflation, _, _ in CONFLATIONS}):
+        rows = [(c, leader, member) for c, leader, members in CONFLATIONS if c == conflation for member in members]
+        columns = ["conflation_type", "conflation_leader", "curie"]
+        _write(con, root / f"filename={conflation}" / "Conflation.parquet", columns, rows)
     return root
 
 
@@ -133,6 +136,19 @@ def test_drug_chemical_conflation_is_off_by_default(nodenorm):
     assert conflated["type"][0] == "biolink:SmallMolecule"
 
 
+def test_conflated_clique_with_an_unnamed_leader_takes_its_first_named_members_label(nodenorm):
+    """Should label the conflated clique from the first member, in the conflation's order, that has a name.
+
+    NodeNorm does this: in 2026jul22, RXCUI:2723756 conflates to the unnamed DRUGBANK:DB22790 and
+    comes back labelled with its own name, as the first named member. Without conflation the
+    leader's clique still has no label.
+    """
+    for member in ("CHEBI:9", "RXCUI:91", "RXCUI:93"):
+        conflated = nodenorm.normalize_curie(member, drug_chemical_conflate=True)
+        assert conflated["id"] == {"identifier": "CHEBI:9", "label": "ninety-two"}
+    assert nodenorm.normalize_curie("CHEBI:9")["id"] == {"identifier": "CHEBI:9"}
+
+
 def test_unknown_parameter_raises(nodenorm):
     """Should refuse a NodeNorm parameter it doesn't implement, not ignore it."""
     with pytest.raises(ValueError, match="individual_types"):
@@ -160,6 +176,12 @@ def test_curie_matching_nothing_exactly_is_matched_ignoring_case(nodenorm):
     assert nodenorm.normalize_curie("mesh:d001241")["id"]["identifier"] == "CHEBI:15365"
     assert nodenorm.normalize_curie("Hgnc:1771")["id"]["identifier"] == "NCBIGene:1017"
     assert nodenorm.normalize_curie("fake:1") is None
+
+
+def test_progress_bar_can_be_turned_off(parquet_root):
+    """Should answer the same with DuckDB's progress bar off, which is a session setting and not a connect option."""
+    quiet = ParquetNodeNorm(parquet_root, ancestors=_ancestors, progress_bar=False)
+    assert quiet.normalize_curie("MESH:D001241")["id"]["identifier"] == "CHEBI:15365"
 
 
 def test_preload_reads_each_curie_once(nodenorm, monkeypatch):
@@ -314,6 +336,15 @@ def test_control_raises_naming_the_issue_and_the_way_out(tmp_path, nodenorm):
     assert 'DoesNotResolve ["CHEBI:15365"]' in message
     assert "reopen its issue and delete its file" in message
     assert not checked.exists()
+
+
+def test_control_names_an_issue_closed_by_hand(tmp_path, nodenorm):
+    """Should say a failing file has no pull request, not print an empty `from #`."""
+    report = tmp_path / "babel_tests.tsv"
+    test_file = _test_file({"DoesNotResolve": [["CHEBI:15365"]]}, issue=490, pull_requests=())
+    babel_tests.write_report(babel_tests.evaluate([test_file], nodenorm), report)
+    with pytest.raises(RuntimeError, match=r"#490 \(tests/babel_tests/490.yaml, an issue closed by hand\):"):
+        babel_tests.assert_babel_tests_pass(report, tmp_path / "checked")
 
 
 def test_control_raises_on_an_empty_report(tmp_path, nodenorm):

@@ -59,7 +59,8 @@ babel_tests:
 ```
 
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
-  later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`).
+  later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`). Only a file for an
+  issue that was closed by hand, with no pull request to name, leaves `pull_request` out.
 - **`babel_tests` is the issue's block**, in the same syntax, and may hold more: a guard that
   matters to this change but that nobody would file an issue about belongs here. Say why in a YAML
   comment.

@@ -11,11 +11,13 @@ uv run babel-tests run --build-dir babel_outputs  # against a build's Parquet ex
 uv run babel-tests run --nodenorm https://nodenormalization-sri.renci.org/
 uv run babel-tests run 1109 1285 --build-dir …    # only these issues' files
 uv run babel-tests import --issue 1285 --pr 1131  # write the file from the issue's block
+uv run babel-tests import --issue 490             # an issue closed by hand: no pull request
 uv run babel-tests compare --build-dir … --nodenorm https://… --github-issues
 ```
 
 `run` prints every result that didn't pass and exits 1 if any failed; `--out` writes all of them to
-a TSV. `import` and `compare --github-issues` read GitHub, and need a token in `GITHUB_TOKEN`
+a TSV, and `--verbose`, before the subcommand, shows the logging it otherwise hides. `import` and
+`compare --github-issues` read GitHub, and need a token in `GITHUB_TOKEN`
 (`GITHUB_TOKEN=$(gh auth token)`).
 
 ## In the build
@@ -49,7 +51,10 @@ its types. `ParquetNodeNorm` in `src/reports/babel_tests.py` answers those from 
 
 - **Leader** from `Edge` (`curie` → `clique_leader`), then `Conflation`. GeneProtein conflation is
   on and DrugChemical is off, which are the defaults of the request babel-validation sends.
-- **Label** from `Clique.preferred_name` of that leader.
+- **Label** from `Clique.preferred_name` of that leader. A conflated clique whose leader has no
+  name takes the name of its first member that has one, as NodeNorm does. The Parquet export has no
+  column for a conflation's member order, so this relies on the exporter writing each group's rows
+  in order.
 - **Types** from `Clique.biolink_type` and its ancestors in the Biolink Model version in
   `config.yaml`.
 - **A CURIE that matches nothing exactly is matched again ignoring case**, as NodeNorm does.
@@ -82,9 +87,14 @@ lists from 124 issues: 396 got the same verdict from both. The other 20, from se
 
 are the case described above: the build check fails them, and NodeNorm passes or fails each
 according to which compendium it happened to load last. All 24 `HasLabel` assertions agreed, so
-labels under GeneProtein conflation matched in this sample; DrugChemical conflation was not
-exercised, because babel-validation doesn't yet turn it on
-([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)).
+labels under GeneProtein conflation matched in this sample.
+
+DrugChemical conflation was not exercised, because babel-validation doesn't yet turn it on
+([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)). One case
+was checked by hand with it on: `RXCUI:2723756` conflates to `DRUGBANK:DB22790`, whose clique has
+no name, and both NodeNorm and the stand-in label it "berahyaluronidase alfa-pmph 2000 UNT/ML",
+after the first named member. 408 DrugChemical leaders in 2026jul22 have no name of their own and
+no GeneProtein leader does, so that rule can only matter once DrugChemical is on.
 
 Run `compare` again after a release is deployed. It is the only thing that would show the
 stand-in drifting from NodeNorm, and a disagreement that isn't a duplicated CURIE is a bug in one

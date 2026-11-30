@@ -58,7 +58,7 @@ def fake_build(monkeypatch):
     """Make `--parquet-root` open a FakeNodeNorm, recording the root it was asked for."""
     opened = []
 
-    def parquet_nodenorm(parquet_root):
+    def parquet_nodenorm(parquet_root, progress_bar=True):
         opened.append(parquet_root)
         return FakeNodeNorm(f"build at {parquet_root}")
 
@@ -194,6 +194,15 @@ def test_import_writes_a_file_the_reader_accepts(tmp_path, monkeypatch, capsys):
         "HasLabel": [["MONDO:0005578", "no"]],
     }
     assert "Wrote tests/babel_tests/1109.yaml" in capsys.readouterr().out
+
+
+def test_import_without_a_pull_request_writes_none(tmp_path, monkeypatch):
+    """Should leave `pull_request` out of the file for an issue that was closed by hand."""
+    _fake_github(monkeypatch, [SimpleNamespace(assertion="Resolves", param_sets=[["CHEBI:1"]])])
+    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109"]) == 0
+    path = tmp_path / "tests" / "babel_tests" / "1109.yaml"
+    assert "pull_request" not in path.read_text()
+    assert load_babel_test_file(path).pull_requests == ()
 
 
 def test_import_refuses_to_replace_a_file_or_write_an_empty_one(tmp_path, monkeypatch):

@@ -63,6 +63,12 @@ def test_pull_request_may_be_a_list(tmp_path):
     assert load_babel_test_file(_write(tmp_path, text)).pull_requests == (1110, 1300)
 
 
+def test_pull_request_may_be_left_out_for_an_issue_closed_by_hand(tmp_path):
+    """Should read a file with no `pull_request` as having none, not reject it."""
+    text = VALID.replace("pull_request: 1110\n", "")
+    assert load_babel_test_file(_write(tmp_path, text)).pull_requests == ()
+
+
 def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
     """Should flatten every assertion's parameters, which is what a runner resolves in one query."""
     assert load_babel_test_file(_write(tmp_path, VALID)).curies_and_params()[:3] == [
@@ -81,7 +87,7 @@ def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
         (lambda t: t.replace("issue: 1109", "issue: 906"), "must be named 906.yaml"),
         (lambda t: t.replace("issue: 1109", "issue: yes"), "`issue` must be an issue number"),
         (lambda t: t.replace("pull_request: 1110", "pull_request: '1110'"), "`pull_request` must be"),
-        (lambda t: t.replace("pull_request: 1110\n", ""), "`pull_request` must be"),
+        (lambda t: t.replace("pull_request: 1110", "pull_request: []"), "`pull_request` must be"),
         (lambda t: t.replace("babel_tests:", "babel_test:"), "unknown keys ['babel_test']"),
         (lambda t: t + "  Needed: []\n", "`Needed` is a placeholder"),
         (lambda t: t + "  Not-A-Name:\n    - CHEBI:1\n", "is not an assertion name"),
