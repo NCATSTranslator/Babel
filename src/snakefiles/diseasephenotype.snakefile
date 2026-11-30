@@ -182,6 +182,11 @@ rule get_disease_obo_relationships:
     benchmark:
         config["output_directory"] + "/benchmarks/get_disease_obo_relationships.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    params:
+        # Rerun triggers only: build_disease_obo_relationships() reads these renames through
+        # get_xref_prefix_map(). Without them, editing a rename would leave the concords stale.
+        hp_xref_prefixes=config["disease_xref_prefixes"]["HP"],
+        mondo_xref_prefixes=config["disease_xref_prefixes"]["MONDO"],
     run:
         diseasephenotype.build_disease_obo_relationships(
             config["intermediate_directory"] + "/disease/concords",
@@ -235,6 +240,9 @@ rule get_disease_doid_relationships:
         metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-DOID.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_disease_doid_relationships.tsv"
+    params:
+        # Rerun trigger only: build_disease_doid_relationships() reads it through get_xref_prefix_map().
+        doid_xref_prefixes=config["disease_xref_prefixes"]["DOID"],
     run:
         diseasephenotype.build_disease_doid_relationships(input.infile, output.outfile, output.metadata_yaml)
 
@@ -348,6 +356,8 @@ rule disease_compendia:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["disease_unique_prefixes"],
+        # Rerun trigger only: build_compendium() reads it through get_extra_prefixes().
+        extra_prefixes=config["disease_extra_prefixes_by_biolink_class"],
     run:
         # A new prefix's bad-xref file must be registered HERE (as a rule input above and a key
         # in this dict) and in diseasephenotype.DEFAULT_BAD_XREFS. A key that matches no concord

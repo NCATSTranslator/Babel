@@ -212,6 +212,8 @@ anatomy_unique_prefixes: [UBERON, GO]
 # concords use (see docs/sources/AGENTS.md, "A missing prefix rename is the same bug, spelled
 # differently"). Every source built by build_anatomy_obo_relationships needs an entry, even
 # an empty one, so a missing source fails loudly instead of silently skipping its renames.
+# Each source's renames are declared as a `params:` value of rule get_anatomy_obo_relationships, so an
+# edit here reruns it; a new rule that reads this entry needs the same.
 anatomy_xref_prefixes:
   UBERON:
     # UBERON writes SNOMED CT as SCTID (~4,100 xrefs); the UMLS concord writes SNOMEDCT. Without this,
@@ -226,6 +228,7 @@ anatomy_xref_prefixes:
 # clique's class; write_compendium() would otherwise drop them silently after glom() has merged on
 # them. Keyed by Biolink class, like disease_extra_prefixes_by_biolink_class (see its comment for why),
 # and every entry is temporary and links to the issue that removes it.
+# Declared as a `params:` value of rule anatomy_compendia, so an edit here reruns it.
 anatomy_extra_prefixes_by_biolink_class:
   biolink:GrossAnatomicalStructure:
     # biolink_version registers FMA for AnatomicalEntity but not GrossAnatomicalStructure, so an FMA CURIE in a
@@ -321,6 +324,8 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # ICD0 is deliberately NOT here under any class: ICD-O codes are tumour *morphology* codes and may
 # not be disease equivalents at all, so emitting them would assert something we have not decided.
 # See https://github.com/NCATSTranslator/Babel/issues/1037.
+#
+# Declared as a `params:` value of rule disease_compendia, so an edit here reruns it.
 disease_extra_prefixes_by_biolink_class:
   biolink:Disease:
     # MONDO's spelling of ICD-10 (DOID/EFO/HP write ICD10:), ~2,030 near-perfectly 1:1 xref rows.
@@ -362,6 +367,9 @@ disease_extra_prefixes_by_biolink_class:
 # A key may name the *stem* of a release-stamped prefix: SNOMEDCT_US matches DOID's
 # SNOMEDCT_US_2025_09_01 and the six other dates it currently emits, without pinning a date list
 # that goes stale on the next DOID release (norm() retries with a trailing _YYYY_MM_DD stripped).
+# Each source's renames are declared as a `params:` value of the rule that reads them
+# (get_disease_obo_relationships for HP and MONDO, get_disease_doid_relationships for DOID), so an edit
+# here reruns it; a new source, or a new rule that reads this entry, needs the same.
 disease_xref_prefixes:
   DOID:
     ICD10CM:     ICD10
