@@ -5,6 +5,7 @@ than faking the workflow object, so that output matching is Snakemake's own: wil
 """
 
 import json
+import os
 
 import pytest
 from snakemake.api import SnakemakeApi
@@ -83,7 +84,10 @@ def test_shared_synonym_audit_groups_in_config():
     config = get_config()
     assert set(config["shared_synonym_audit_groups"]) == {"disease", "chemical", "drugchemicalconflated"}
     assert get_shared_synonym_audit_filenames(config, "drugchemicalconflated") == ["DrugChemicalConflated"]
-    assert "Drug" in get_shared_synonym_audit_filenames(config, "chemical")
+    # Every pre-conflation chemical output, Food included, so the audit sees every file DrugChemicalConflated merges.
+    chemical = get_shared_synonym_audit_filenames(config, "chemical")
+    assert chemical == [os.path.splitext(filename)[0] for filename in config["chemical_outputs"]]
+    assert {"Drug", "SmallMolecule", "Food"} <= set(chemical)
     assert "Disease" in get_shared_synonym_audit_filenames(config, "disease")
 
 
@@ -105,6 +109,7 @@ def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
 
 FIND_MISSING_SNAKEFILE = """
 import json
+import os
 from src.snakefiles.util import find_missing_id_prefixes
 
 rule literal_hgnc:
