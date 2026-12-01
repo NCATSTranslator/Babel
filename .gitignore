@@ -12,8 +12,10 @@ build/
 dist/
 .venv/
 .pytest_cache/
-babel_downloads/
-babel_outputs/
+# No trailing slash: a worktree usually has these as symlinks to the main checkout's, and a
+# pattern ending in / matches only a real directory, so the symlinks showed as untracked.
+babel_downloads
+babel_outputs
 .snakemake/
 .env
 .idea
