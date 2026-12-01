@@ -23,10 +23,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from src.model.intermediates import is_metadata_sidecar, read_concords
-
-
-def _prefix_of(curie: str) -> str:
-    return curie.split(":", 1)[0]
+from src.util import Text
 
 
 def scan_concords_for_curies(
@@ -116,7 +113,7 @@ def summarize_xref_groups(
     """
     grouped: dict[tuple[str, str, str, str, str], list[tuple[str, str]]] = defaultdict(list)
     for subject, predicate, obj, asserted_by in rows:
-        prefix_1, prefix_2 = sorted((_prefix_of(subject), _prefix_of(obj)))
+        prefix_1, prefix_2 = sorted((Text.get_prefix(subject), Text.get_prefix(obj)))
         status = "added" if asserted_by in own_concords else "from_other_source"
         grouped[(predicate, prefix_1, prefix_2, asserted_by, status)].append((subject, obj))
 
@@ -184,7 +181,7 @@ class PipelineContribution:
     def curies_by_prefix(self) -> dict[str, frozenset[str]]:
         buckets: dict[str, set[str]] = defaultdict(set)
         for curie, _ in self._ids_rows:
-            buckets[_prefix_of(curie)].add(curie)
+            buckets[Text.get_prefix(curie)].add(curie)
         return {k: frozenset(v) for k, v in buckets.items()}
 
     @cached_property
@@ -229,7 +226,7 @@ class PipelineContribution:
         counts: dict[str, int] = defaultdict(int)
         for c1, _, c2 in self.concord_pairs:
             for c in (c1, c2):
-                prefix = _prefix_of(c)
+                prefix = Text.get_prefix(c)
                 if prefix not in own_prefixes:
                     counts[prefix] += 1
         return dict(counts)

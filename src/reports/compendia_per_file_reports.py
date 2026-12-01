@@ -9,6 +9,8 @@ import os
 from collections import defaultdict
 from datetime import datetime
 
+from src.util import Text
+
 
 def get_datetime_as_string():
     """
@@ -96,7 +98,7 @@ def generate_content_report_for_compendium(compendium_path, report_path):
 
                 # Update counts by prefix.
                 for curie in ids:
-                    prefix = curie.split(":")[0]
+                    prefix = Text.get_prefix(curie)
                     count_by_prefix[prefix] += 1
 
                 # Update counts by flags.
