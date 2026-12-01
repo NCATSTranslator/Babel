@@ -221,9 +221,6 @@ class Text:
                 new_prefix = cls.prefixmap[p.lower()]
             except KeyError:
                 new_prefix = p
-            if new_prefix == "ORPHANET":
-                print("?")
-                print(text)
         if isinstance(text, LabeledID):
             newident = f"{new_prefix}:{Text.un_curie(text.identifier)}"
             return LabeledID(newident, text.label)

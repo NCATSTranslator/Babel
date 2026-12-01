@@ -50,11 +50,11 @@ def pull_orphanet():
 
 
 def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
-    # Everything in DOID is a disease.
+    """Write every disorder in the Orphanet nomenclature pack as a labels row, plus its name and synonyms as exact
+    synonyms, under Babel's ORDO:Orphanet_<n> CURIE."""
     with ZipFile(infile, "r") as myzip:
-        bytes = myzip.read("Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml")
-        print(len(bytes))
-    root = ET.fromstring(bytes)
+        xml = myzip.read("Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml")
+    root = ET.fromstring(xml)
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
         for dl in root:
             if dl.tag == "DisorderList":
