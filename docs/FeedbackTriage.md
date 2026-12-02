@@ -45,7 +45,7 @@ A session in a Babel checkout has what triage needs and babel-validation does no
 
 | What | Where | Why |
 |---|---|---|
-| The queue: claims, entries, reply drafts | A private triage repository, cloned to `data/babel-triage/` in each checkout a session runs from | The tracker is private, and entries quote it |
+| The queue: claims, entries, reply drafts | A private triage repository, cloned to `data/babel-triage/` in a babel-validation checkout, and linked from the same path here | The tracker is private, and entries quote it |
 | Claiming, filing, syncing (`next`, `file-issue`, `sync`) and their checks | babel-validation, `feedback_triage` | One tool decides what is safe to file, from whichever checkout the session runs in |
 | Running BabelTests on live NodeNorm and NameRes | babel-validation's harness | It is what every deployment is judged by |
 | Finding the cause | This repository: `docs/issues/AGENTS.md`, `babel-compare-resolution`, the build | It needs the code and the data |
@@ -55,25 +55,29 @@ A session in a Babel checkout has what triage needs and babel-validation does no
 ## Setting up
 
 You need a sibling checkout of
-[TranslatorSRI/babel-validation](https://github.com/TranslatorSRI/babel-validation) for the tool,
-a clone of the private triage repository at `data/babel-triage/` in this checkout, and `gh` signed
-in to an account that can read both. Then, from this repository:
+[TranslatorSRI/babel-validation](https://github.com/TranslatorSRI/babel-validation) with the
+private triage repository cloned to its `data/babel-triage/`, as that repository's
+`docs/feedback-triage.md` describes, and `gh` signed in to an account that can read the tracker and
+the triage repository. Then, from this repository:
 
 ```bash
 BV=../babel-validation
-gh repo clone <owner>/<triage repository> data/babel-triage   # once per computer
+ln -s "../$BV/data/babel-triage" data/babel-triage   # once per computer
 T="uv run --project $BV python -m babel_validation.tools.feedback_triage"
 
 $T status
 $T next
-$T check draft.md --target ci --target dev --targets-ini "$BV/tests/targets.ini"
+$T check draft.md --target ci --target dev
 ```
 
-- **The tool finds `data/babel-triage/` in the main checkout**, through the Git directory every
-  worktree shares, so a session in a worktree of this repository reaches the same clone. To use a
-  clone somewhere else, set `BABEL_TRIAGE_DIR` or pass `--dir`.
-- **`check` and `file-issue` need `--targets-ini`.** They read `tests/targets.ini` from the current
-  directory, which here is the wrong repository.
+- **Keep one clone per computer, and link to it.** The tool looks for `data/babel-triage/` in the
+  main checkout of whichever repository the session runs from, through the Git directory every
+  worktree shares. The symlink makes sessions here and in babel-validation use the same clone. The
+  tool's lock is a file in the clone, so it keeps two sessions apart only when they share one; with
+  two clones, two sessions can claim the same report. `BABEL_TRIAGE_DIR` or `--dir` also points the
+  tool at a clone, but must be given in every session.
+- **`check` and `file-issue` read babel-validation's own `tests/targets.ini`**, whichever directory
+  they run from.
 - A claim is recorded as `<checkout directory>@<computer>`, so a claim made from here is named after
   this checkout, not babel-validation's. It is only a label: every session sees every claim.
 
