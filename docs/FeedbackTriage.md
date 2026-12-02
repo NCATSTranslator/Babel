@@ -196,6 +196,9 @@ WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
   queries, download the file into `data/babel-<build>/` in the main checkout and query that.
 - **`conflation` holds the string `'None'`, not NULL**, in an unconflated table, so
   `conflation IS NULL` silently matches nothing.
+- **Check the dates in a directory listing.** A build's directory can be written to after the
+  build: 2026jul22's `intermediate/` is dated four months after its `compendia/`. Say which you
+  read, and confirm a claim that hangs on one file against `compendia/` or the source.
 - **Ask a build, not the concords, which clique a CURIE is in** (root `AGENTS.md`, "Debugging"):
   `glom()` merges transitively.
 
