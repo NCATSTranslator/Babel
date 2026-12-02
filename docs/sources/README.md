@@ -33,6 +33,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
   deduplication rules (labels, IDs, synonyms, taxa, descriptions).
+- **EFO** ([EFO/README.md](./EFO/README.md)) — which EFO classes the disease/phenotype pipeline
+  ingests: the roots it walks (MONDO's, for disease, since EFO deprecated its own), how a class
+  under two roots is typed, and why disease classes are concorded through `exactMatch` only.
 - **CHEBI** ([CHEBI/README.md](./CHEBI/README.md)) — which files ChEBI is ingested from, and why
   PubChem *substance* xrefs are deliberately left on the floor while compound xrefs are taken. Also
   ([CHEBI/sdf_tags/README.md](./CHEBI/sdf_tags/README.md)) the data-item tags Babel reads out of
