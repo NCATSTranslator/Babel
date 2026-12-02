@@ -151,6 +151,15 @@ is #1337, on the `feedback-stopgaps` branch, stacked on this page's.
   `babel_downloads/` or a build, never a report: report text must not reach a script, its output
   or its comments.
 
+## Name-lookup reports: reproduce the UI's order first
+
+Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
+showing them (NameResolution#314 describes how): a result with a synonym containing the search text
+comes first, closest first, and ties keep NameRes's order. So a clique NameRes ranks 16th can be
+third in the UI, and what keeps it from first is then the other cliques that carry the same
+synonym (#1186), not NameRes's ranking. Work out the order the reporter saw before deciding which
+of the two to blame, and which fix, a Babel stopgap or a NameRes issue, would change it.
+
 ## Rules that come with the reports
 
 A session here does not load babel-validation's `AGENTS.md` or its `feedback-triage` skill, so
