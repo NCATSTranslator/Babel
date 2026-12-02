@@ -244,6 +244,17 @@ protein_outputs:  [Protein.txt]
 # proteins. That reason is inferred: the list arrived without one in #27 (2021). Moved here from
 # build_protein_compendia() (#882).
 protein_unique_prefixes: [UniProtKB, PR]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+protein_extra_prefixes_by_biolink_class:
+  biolink:Protein:
+    # DrugBank's biotech drugs (antibodies, enzymes, peptide hormones) reach protein cliques through
+    # the UMLS concord, which maps MRCONSO's DRUGBANK atoms (build_umls_relationships() in
+    # src/createcompendia/protein.py). Biolink registers DRUGBANK for the chemical classes but not for
+    # biolink:Protein, so without this entry they are dropped from Protein.txt: 2,492 DRUGBANK
+    # identifiers in 2026jul22, none leading its clique. Added in 2025 (472ff594) without a recorded
+    # reason or issue; no issue asks Biolink to register DRUGBANK for biolink:Protein yet.
+    - DRUGBANK
 
 disease_labelsandsynonyms: [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
 disease_ids:               [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
@@ -303,8 +314,17 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # registers a prefix, its entry becomes a no-op that still suppresses the CURIE from leading its
 # clique (extra prefixes are appended *after* the registered ones, so they can never win the
 # preferred-CURIE contest) -- a stale entry is worse than dead config. Adding a prefix here without
-# an issue link leaves nothing to close the loop. https://github.com/NCATSTranslator/Babel/issues/1061
-# tracks the test that will fail when an entry goes stale.
+# an issue link leaves nothing to close the loop. tests/test_extra_prefixes.py fails when an entry
+# goes stale (https://github.com/NCATSTranslator/Babel/issues/1061).
+#
+# THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
+# Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
+# process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
+# _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
+# pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
+# src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
+# UMLS CUIs by definition, typed into classes some of which register no prefix at all, so it stays
+# for as long as the compendium does. docs/AddingNewSources.md, step 1 ("Register the prefix"), lists them.
 #
 # ICD0 is deliberately NOT here under any class: ICD-O codes are tumour *morphology* codes and may
 # not be disease equivalents at all, so emitting them would assert something we have not decided.
@@ -459,6 +479,23 @@ chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, C
 # as the InChIKey guard, so it assumes INCHIKEY is the only entry; a test pins that. Adding a prefix
 # means changing that model first.
 chemical_unique_prefixes: [INCHIKEY]
+
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+# Every chemical_outputs class except biolink:Drug lists RXCUI: RxNorm ingredient concepts reach
+# chemical cliques through the RXNORM and UMLS concords, and Biolink registers RXCUI for biolink:Drug
+# only. Counts are RXCUI identifiers in each 2026jul22 compendium; the two zeros keep the entry so
+# that a clique typed that way in a later build does not lose its RXCUI silently. biolink:Drug has no
+# entry: it used to list MESH and UNII, but Biolink 4.4.3 registers both (and RXCUI) for Drug, so the
+# entry did nothing. No issue asks Biolink to register RXCUI for these classes yet.
+chemical_extra_prefixes_by_biolink_class:
+  biolink:ChemicalEntity: [RXCUI]           # 16,967
+  biolink:MolecularMixture: [RXCUI]         # 4,549
+  biolink:SmallMolecule: [RXCUI]            # 4,374
+  biolink:ComplexMolecularMixture: [RXCUI]  # 377
+  biolink:Food: [RXCUI]                     # 284
+  biolink:ChemicalMixture: [RXCUI]          # 0
+  biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/
 # chemicals.py) uses it in two places: as the tie-break when a clique's members vote for several types

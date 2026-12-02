@@ -12,7 +12,8 @@ from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
 from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
-from src.util import get_config, get_logger
+from src.util import get_logger
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -170,12 +171,11 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename):
     # that joins a GO term under "signal transduction" takes that term's Pathway type and would otherwise be dropped
     # on output. Looked up per class, so the exemption reaches Pathway.txt only. See config.yaml:
     # process_extra_prefixes_by_biolink_class.
-    extra_prefixes_by_class = get_config()["process_extra_prefixes_by_biolink_class"]
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: extra_prefixes_by_class.get(biotype, []),
+        extra_prefixes_for=extra_prefixes_from_config("process_extra_prefixes_by_biolink_class"),
     )
 
 

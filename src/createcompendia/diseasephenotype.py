@@ -41,6 +41,7 @@ from src.prefixes import (
 )
 from src.ubergraph import build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -887,12 +888,11 @@ def build_compendium(
     # extra_prefixes is a per-class allowlist and this loop writes several classes, so the list is
     # looked up per class rather than passed whole: an exemption argued for one class must not be
     # granted to the rest. A class with no entry gets nothing.
-    extra_prefixes_by_class = get_config()["disease_extra_prefixes_by_biolink_class"]
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: extra_prefixes_by_class.get(biotype, []),
+        extra_prefixes_for=extra_prefixes_from_config("disease_extra_prefixes_by_biolink_class"),
     )
 
 

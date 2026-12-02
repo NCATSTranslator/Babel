@@ -57,6 +57,7 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -1289,12 +1290,13 @@ def build_compendia(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
 
-    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load.
+    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load. RXCUI is kept for every
+    # class but Drug (the only one Biolink registers it for); see config.yaml: chemical_extra_prefixes_by_biolink_class.
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: [MESH, UNII] if biotype == DRUG else [RXCUI],
+        extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
         properties_jsonl_gz_files=properties_jsonl_gz_files,
     )
 
