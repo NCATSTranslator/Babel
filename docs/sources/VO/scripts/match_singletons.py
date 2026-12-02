@@ -1,12 +1,13 @@
 """Estimate whether the VO classes that would become singletons are clique misses or novel concepts.
 
 A VO class "would be a singleton" when none of its RxNorm / UMLS / MeSH ids normalizes to an existing
-clique (characterize_vo.py measures that and writes the two TSVs this reads). For those classes this
-asks the other question: does Babel already know the concept under another identifier, just without
+clique (characterize_vo.py measures that and writes vo-xref-normalization.tsv, which this reads).
+For those classes this asks the other question: does Babel already know the concept under another identifier, just without
 a mapping VO could join through?
 
-It groups the would-be singletons (by subset, and for the "vaccine" subset by which external id the
-class carries), takes a random sample of up to SAMPLE_PER_GROUP classes per group, and looks up each
+It groups the would-be singletons with characterize_vo.group_of() (by subset, and for the "vaccine"
+subset by which external id the class carries), rebuilding the class table from the OWL with
+characterize_vo.class_table() rather than from a committed file. It then takes a random sample of up to SAMPLE_PER_GROUP classes per group, and looks up each
 sampled class's names in Name Resolution (the last released build): rdfs:label, IAO "alternative
 label", CVX full/short names and trade names. RxNorm-supplied names are skipped, and so is any name
 over MAX_NAME_LENGTH characters: they are long formulation strings that NameRes answers slowly or
@@ -46,6 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pyoxigraph as ox
+from characterize_vo import JOINS, class_table, group_of, load_store  # a sibling script in this directory
 
 from src.util import get_logger
 
@@ -69,37 +71,13 @@ NAME_PROPERTIES = {
     "http://purl.obolibrary.org/obo/VO_0003099": "trade",
 }
 
-SUBSET_GROUPS = ["protein", "gene", "vaccine adjuvant", "vaccine component"]
-
 
 def normalize(name):
     return re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
 
 
-def group_of(row):
-    """Analysis group for a vo-classes.tsv row whose ids do not normalize."""
-    subsets = set(row["subsets"].split("|")) if row["subsets"] else set()
-    if "cancer vaccine" in subsets:
-        return "cancer vaccine"
-    if "vaccine" in subsets:
-        if row["rxnorm"] == "true":
-            return "vaccine: RxNorm (not in Babel)"
-        if row["umls_mesh"] == "true":
-            return "vaccine: UMLS/MeSH (not in Babel)"
-        if row["cvx"] == "true":
-            return "vaccine: CVX"
-        if row["omop"] == "true":
-            return "vaccine: OMOP / RxNorm Extension"
-        if row["violin"] == "true":
-            return "vaccine: VIOLIN"
-        return "vaccine: no id"
-    return next((s for s in SUBSET_GROUPS if s in subsets), "other")
-
-
-def load_names(owl_path):
+def load_names(store):
     """{VO CURIE: [(kind, name), ...]} for the annotation properties in NAME_PROPERTIES."""
-    store = ox.Store()
-    store.bulk_load(path=owl_path, format=ox.RdfFormat.RDF_XML)
     names = collections.defaultdict(list)
     for quad in store.quads_for_pattern(None, None, None):
         s, p, o = quad.subject, quad.predicate, quad.object
@@ -152,11 +130,12 @@ def main(owl_path, cache_path):
         for row in csv.DictReader(f, delimiter="\t"):
             if row["clique_type"]:
                 resolved.add(row["vo"])
+    store = load_store(owl_path)
     by_group = collections.defaultdict(list)
-    with open(OUT_DIR / "vo-classes.tsv") as f:
-        for row in csv.DictReader(f, delimiter="\t"):
-            if row["vo"] not in resolved:
-                by_group[group_of(row)].append(row["vo"])
+    for row in class_table(store):
+        group = group_of(row, resolved)
+        if group != JOINS:
+            by_group[group].append(row["vo"])
 
     rng = random.Random(RANDOM_SEED)
     sample = {}
@@ -165,7 +144,7 @@ def main(owl_path, cache_path):
         chosen = rng.sample(members, SAMPLE_PER_GROUP) if len(members) > SAMPLE_PER_GROUP else members
         sample.update((vo, group) for vo in chosen)
 
-    all_names = load_names(owl_path)
+    all_names = load_names(store)
     names = {vo: [(k, n) for k, n in all_names[vo] if len(n) <= MAX_NAME_LENGTH] for vo in sample}
 
     cache = {}

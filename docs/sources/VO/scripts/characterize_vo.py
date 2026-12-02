@@ -61,6 +61,22 @@ CVX_CODE = "obo:VO_0005438"  # "CVX code"
 OMOP_ID = "obo:VO_0010151"  # "OMOP concept ID" (RxNorm or OHDSI RxNorm Extension concepts)
 VIOLIN_ID = "obo:VO_0001818"  # "VIOLIN vaccine ID"
 
+# The class table's id columns, in the priority order best_id() uses.
+ID_COLUMNS = ["rxnorm", "umls_mesh", "cvx", "omop", "violin"]
+
+# Analysis groups. Every live class falls in exactly one: JOINS if any of its RxNorm / UMLS / MeSH
+# ids normalizes, otherwise a would-be-singleton group from group_of().
+JOINS = "joins an existing clique"
+VACCINE_GROUPS = {
+    "rxnorm": "vaccine: RxNorm (not in Babel)",
+    "umls_mesh": "vaccine: UMLS/MeSH (not in Babel)",
+    "cvx": "vaccine: CVX",
+    "omop": "vaccine: OMOP / RxNorm Extension",
+    "violin": "vaccine: VIOLIN",
+    "none": "vaccine: no id",
+}
+SUBSET_GROUPS = ["protein", "gene", "vaccine adjuvant", "vaccine component"]
+
 LIVE_VO_CLASS = """
 ?c a owl:Class .
 FILTER(STRSTARTS(STR(?c), "http://purl.obolibrary.org/obo/VO_"))
@@ -77,8 +93,19 @@ def curie(iri):
     return iri.rsplit("/", 1)[1].replace("_", ":", 1)
 
 
+def load_store(owl_path):
+    """Load a VO OWL (RDF/XML) release into an in-memory pyoxigraph store."""
+    store = ox.Store()
+    store.bulk_load(path=owl_path, format=ox.RdfFormat.RDF_XML)
+    return store
+
+
 def class_table(store):
-    """One row per live VO class: its subsets and which external ids it carries."""
+    """One dict per live VO class, sorted by CURIE.
+
+    Keys: `vo` (CURIE), `subsets` (list of `oboInOwl:inSubset` names), and a bool per ID_COLUMNS
+    entry saying whether the class carries that kind of external id.
+    """
     rows = query(
         store,
         f"""
@@ -92,7 +119,32 @@ def class_table(store):
         GROUP BY ?c
         """,
     )
-    return [[curie(r[0]), r[1] or ""] + r[2:] for r in sorted(rows)]
+    table = [
+        {
+            "vo": curie(r[0]),
+            "subsets": r[1].split("|") if r[1] else [],
+            **{column: value == "true" for column, value in zip(ID_COLUMNS, r[2:])},
+        }
+        for r in rows
+    ]
+    return sorted(table, key=lambda row: row["vo"])
+
+
+def best_id(row):
+    """The first kind of external id in ID_COLUMNS that a class-table row carries, or "none"."""
+    return next((column for column in ID_COLUMNS if row[column]), "none")
+
+
+def group_of(row, joining):
+    """The analysis group of a class-table row, given the set of VO CURIEs that join a clique."""
+    if row["vo"] in joining:
+        return JOINS
+    subsets = set(row["subsets"])
+    if "cancer vaccine" in subsets:
+        return "cancer vaccine"
+    if "vaccine" in subsets:
+        return VACCINE_GROUPS[best_id(row)]
+    return next((s for s in SUBSET_GROUPS if s in subsets), "other")
 
 
 def xref_table(store):
@@ -143,27 +195,20 @@ def print_counts(title, counter):
 
 
 def main(owl_path):
-    store = ox.Store()
-    store.bulk_load(path=owl_path, format=ox.RdfFormat.RDF_XML)
+    store = load_store(owl_path)
     (version,) = query(store, "SELECT ?v WHERE { ?o a owl:Ontology ; owl:versionIRI ?v }")[0]
     print(f"VO release: {version}")
 
     classes = class_table(store)
     with open(OUT_DIR / "vo-classes.tsv", "w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
-        w.writerow(["vo", "subsets", "rxnorm", "umls_mesh", "cvx", "omop", "violin"])
-        w.writerows(classes)
+        w.writerow(["vo", "subsets", *ID_COLUMNS])
+        for c in classes:
+            w.writerow([c["vo"], "|".join(c["subsets"]), *("true" if c[col] else "false" for col in ID_COLUMNS)])
     print(f"\n{len(classes)} live VO classes")
-    print_counts("classes per subset", collections.Counter(s for c in classes for s in c[1].split("|") if s))
+    print_counts("classes per subset", collections.Counter(s for c in classes for s in c["subsets"]))
 
-    def best_id(row):
-        flags = dict(zip(["rxnorm", "umls_mesh", "cvx", "omop", "violin"], row[2:]))
-        for name in ["rxnorm", "umls_mesh", "cvx", "omop", "violin"]:
-            if flags[name] == "true":
-                return name
-        return "none"
-
-    vaccines = [c for c in classes if "vaccine" in c[1].split("|")]
+    vaccines = [c for c in classes if "vaccine" in c["subsets"]]
     print_counts("'vaccine' subset by best external id", collections.Counter(best_id(c) for c in vaccines))
 
     xrefs = xref_table(store)
