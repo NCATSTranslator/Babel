@@ -101,9 +101,10 @@ branch. So a session can start on any computer set up as above, and pick up wher
 3. `T next` claims the next report nobody has claimed, with the reports grouped with it. To take
    a particular report, use `T claim N` instead. A claim is pushed at once, so a session on
    another computer sees it.
-4. Find the cause, draft the Babel issue and check its BabelTests with `T check`, file it with
-   `T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
-   step and the entry's fields.
+4. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
+   earlier work"). Draft the Babel issue and check its BabelTests with `T check`, file it with
+   `T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
+   each step and the entry's fields.
 5. Commit any stopgap to its branch and push it. `T sync` checks every entry and pushes the queue.
 
 - **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
@@ -136,6 +137,29 @@ git pull --rebase origin feedback-stopgaps && git push origin HEAD:feedback-stop
   `data/` and `babel_downloads/`, and read them by path, so the next session reuses them instead of
   fetching them again.
 - Delete the worktree and its branch once the session's stopgaps are pushed.
+
+### Looking for earlier work
+
+A report is often already answered by Babel's history, and a pull request is easy to miss: the
+runbook's issue search (`is:issue`) does not find one. Search issues **and** pull requests, open
+and closed, by CURIE and by name, and search the code itself:
+
+```bash
+gh search issues --repo NCATSTranslator/Babel --include-prs "CHEBI:28939"
+git fetch origin && git log --all --oneline -S "CHEBI:28939"   # commits on any branch, open PRs included
+git grep -n "CHEBI:28939" origin/main -- input_data/          # a stopgap or bad-xref already on main
+```
+
+What each kind of result means for the verdict:
+
+- **A pull request merged before the build a target serves** fixed it there, if it fixed it:
+  `git merge-base --is-ancestor <merge commit> <build tag>` (each build is tagged, e.g. `2026jul22`;
+  `/status` on each target names its build). The verdict is `fixed` where the build is deployed.
+- **Merged since the last build** means fixed in the next build. The issue it closed is the one to
+  link, and needs a BabelTest if it lacks one. If it closed none, file one that names the pull
+  request: its tests fail on `ci` until that build is deployed, then pass.
+- **Open** means link it from the issue and the entry, and say in `check` that the reply cannot
+  promise when it merges.
 
 ## Where the BabelTests go
 
