@@ -35,24 +35,29 @@ OBI and other ontologies. VO tags its classes with `oboInOwl:inSubset`:
 VO records most of its external identifiers as VO-specific annotation properties, not
 `oboInOwl:hasDbXref`:
 
-- RxNorm ID (`VO_0003198`)
-- CVX code (`VO_0005438`)
-- OMOP concept ID (`VO_0010151`), which is a standard RxNorm concept or an OHDSI "RxNorm Extension"
-  concept
-- VIOLIN vaccine ID (`VO_0001818`)
+- [`VO:0003198`](http://purl.obolibrary.org/obo/VO_0003198) "RxNorm ID"
+- [`VO:0005438`](http://purl.obolibrary.org/obo/VO_0005438) "CVX code"
+- [`VO:0010151`](http://purl.obolibrary.org/obo/VO_0010151) "OMOP concept ID", which is a standard
+  RxNorm concept or an OHDSI "RxNorm Extension" concept
+- [`VO:0001818`](http://purl.obolibrary.org/obo/VO_0001818) "VIOLIN vaccine ID"
 
-UMLS CUIs and MeSH ids are `hasDbXref`s. The NCBIGene annotations (`OGG_0000000006`) sit almost all
-on cancer vaccines and name the vaccine's *target* gene, so they are not equivalences.
+UMLS CUIs and MeSH ids are `hasDbXref`s. The NCBIGene annotations
+([`OGG:0000000006`](http://purl.obolibrary.org/obo/OGG_0000000006) "NCBI GeneID") sit almost all on
+cancer vaccines and name the vaccine's *target* gene, so they are not equivalences.
 
-The vaccine subset, by the best external identifier each class carries:
+The vaccine subset, by the best external identifier each class carries. Each class is counted once,
+in the first row whose identifier it has, in the order RxNorm, UMLS or MeSH, CVX, OMOP, VIOLIN. So a
+row counts the classes with that identifier and none of the ones above it, and they may also carry
+the ones below. For example, 262 vaccine classes have a CVX code: 3 are counted in the first two
+rows, and 209 of the 259 in the CVX row also have an OMOP or VIOLIN id.
 
 | Best identifier | Classes |
 | --- | ---: |
 | RxNorm | 2,029 |
-| UMLS or MeSH only | 181 |
-| CVX only | 259 |
-| OMOP / RxNorm Extension only | 4,060 |
-| VIOLIN only | 3,009 |
+| UMLS or MeSH, no RxNorm | 181 |
+| CVX, none of the above | 259 |
+| OMOP / RxNorm Extension, none of the above | 4,060 |
+| VIOLIN, none of the above | 3,009 |
 | none | 1,086 |
 
 ## How much of VO joins existing cliques
@@ -66,8 +71,10 @@ that VO asserts.
   124 to `biolink:ChemicalEntity`, mostly two-member RXCUI+UMLS cliques. The other 1,399 are
   obsolete or not-current RxNorm concepts, many of them old seasonal-flu formulations. So most of
   VO's RxNorm-linked branch is a mirror of RxNorm, retired concepts included.
-- **UMLS and MeSH:** 445 of VO's 464 UMLS CUIs normalize (370 Drug, 52 Protein, 23
-  ChemicalEntity), as do all 24 MeSH ids.
+- **UMLS and MeSH:** 443 of VO's 462 distinct UMLS CUIs normalize (368 Drug, 52 Protein, 23
+  ChemicalEntity), as do all 24 MeSH ids. VO asserts 464 class–CUI pairs, because two CUIs sit on
+  two VO classes each: `UMLS:C4033789` on two Fluzone 2015-2016 formulations and `UMLS:C4718905` on
+  two Heplisav-B products. An ingest would merge each of those pairs of VO classes into one clique.
 - **Overall, 1,011 VO classes would join an existing clique.** Almost all join one clique each.
 
 Eight VO classes would bridge two cliques: an RXCUI clique typed `ChemicalEntity` and a UMLS clique
