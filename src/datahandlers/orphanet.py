@@ -6,10 +6,14 @@ ways (see normalize_orphanet_curie()). docs/sources/Orphanet/README.md has the h
 
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 from zipfile import ZipFile
 
 from src.babel_utils import pull_via_urllib
 from src.prefixes import OIO, ORPHANET
+from src.util import get_logger
+
+logger = get_logger(__name__)
 
 # Every upper-cased prefix a source writes Orphanet under: ORPHANET for MONDO and HP's "Orphanet:558" (and the
 # "Orphanet:558" Text.opt_to_curie() makes of an orpha.net IRI), ORDO for DOID's "ORDO:2822" and Biolink's own form.
@@ -29,6 +33,26 @@ ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
 NOMENCLATURE_XML_PATTERN = re.compile(
     r"^Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en(?:_\d{4})?\.xml$", re.IGNORECASE
 )
+
+# Every <Disorder> in the nomenclature XML has a <Totalstatus>. These three mark a code Orphanet no longer uses, so
+# the ingest leaves it out of the labels and synonyms files, and so out of ids/ORDO (an awk copy of the labels file).
+# Ingested, most such codes became singleton cliques (2026jul22 counts):
+# - "Inactive: Obsolete" (1,058 in the 2026 pack; 1,005 singletons): names start "OBSOLETE: ", which became the
+#   clique's name (#1039).
+# - "Inactive: Deprecated" (337; 322): each has a "Moved to" association naming the code that now carries the
+#   concept, so it was a second clique beside that code's.
+# - "Inactive: Non rare disease in Europe" (149; 145): real diseases outside Orphanet's rare-disease scope, such as
+#   206 "Crohn disease", whose name and synonyms start "NON RARE IN EUROPE: ". MONDO doesn't cross-reference them,
+#   so they were singletons duplicating MONDO's cliques for the same diseases.
+# A MONDO, HP or DOID xref can still bring one of these codes into a clique, unlabelled. Keeping retired codes as
+# secondary identifiers of their replacements is #913. The filter is on the status, never the name, because a name
+# containing "obsolete" can be a real one (NCIT's "Germ Cell Tumor by Obsolete Classification").
+# docs/sources/Orphanet/README.md ("Disorder status") counts each status.
+RETIRED_STATUSES = frozenset({"Inactive: Obsolete", "Inactive: Deprecated", "Inactive: Non rare disease in Europe"})
+
+# Every status in the 2026 pack. An unknown one stops the build in pull_orphanet_labels_and_synonyms(), since
+# neither keeping nor dropping a status nobody has looked at is safe.
+KNOWN_STATUSES = RETIRED_STATUSES | {"Active", "Active: Historical Entity"}
 
 
 def normalize_orphanet_curie(curie):
@@ -79,16 +103,30 @@ def find_nomenclature_xml(member_names):
 
 
 def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
-    """Write every disorder in the Orphanet nomenclature pack as a labels row, plus its name and synonyms as exact
-    synonyms, under Babel's ORDO:Orphanet_<n> CURIE."""
+    """Write each current disorder in the Orphanet nomenclature pack as a labels row, plus its name and synonyms as
+    exact synonyms, under Babel's ORDO:Orphanet_<n> CURIE.
+
+    Disorders with a status in RETIRED_STATUSES are left out; see that constant for why. Raises ValueError on a status
+    not in KNOWN_STATUSES.
+    """
     with ZipFile(infile, "r") as myzip:
         xml = myzip.read(find_nomenclature_xml(myzip.namelist()))
     root = ET.fromstring(xml)
+    status_counts = Counter()
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
         for dl in root:
             if dl.tag == "DisorderList":
                 for disorder in dl:
                     oc = disorder.find("OrphaCode").text
+                    status = disorder.findtext("Totalstatus")
+                    if status not in KNOWN_STATUSES:
+                        raise ValueError(
+                            f"Orphanet disorder {oc} has Totalstatus {status!r}, which is not in KNOWN_STATUSES; "
+                            "decide whether it is retired and add it to src/datahandlers/orphanet.py."
+                        )
+                    status_counts[status] += 1
+                    if status in RETIRED_STATUSES:
+                        continue
                     curie = normalize_orphanet_curie(f"{ORPHANET}:{oc}")
                     name = disorder.find("Name").text
                     labels.write(f"{curie}\t{name}\n")
@@ -98,3 +136,8 @@ def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
                         continue
                     for syn in allsyns:
                         syns.write(f"{curie}\t{OIO}:hasExactSynonym\t{syn.text}\n")
+    logger.info(
+        "Orphanet disorders by Totalstatus (%s left out): %s",
+        sorted(RETIRED_STATUSES),
+        dict(status_counts.most_common()),
+    )
