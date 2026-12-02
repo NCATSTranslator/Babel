@@ -14,8 +14,9 @@ This is a working design, written while the pieces it depends on are still open 
   issue, so this page does not repeat them.
 - #1233 adds [`docs/issues/AGENTS.md`](https://github.com/NCATSTranslator/Babel/pull/1233), the
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
-- #1294 and #1296 add `tests/babel_tests/` and `babel-tests`, which run BabelTests against a
-  build's own exports.
+- #1294 sets the rules and CI check for `tests/babel_tests/`, the BabelTests a fix records (its
+  first file, `1285.yaml`, is already on `main`), and #1296 adds `babel-tests`, which runs them
+  against a build's own exports.
 - TranslatorSRI/babel-explorer#88 plans how Babel Explorer helps file Babel issues with BabelTests,
   for people and agents. Until it is built, the tool's `link` command makes the Explorer links an
   entry and an issue carry.
