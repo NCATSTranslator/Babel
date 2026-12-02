@@ -61,13 +61,16 @@ private triage repository cloned to its `data/babel-triage/`, as that repository
 the triage repository. Then, from this repository:
 
 ```bash
-BV=../babel-validation
-ln -s "../$BV/data/babel-triage" data/babel-triage   # once per computer
-T="uv run --project $BV python -m babel_validation.tools.feedback_triage"
+ln -s ../../babel-validation/data/babel-triage data/babel-triage   # once per computer, in the main checkout
 
-$T status
-$T next
-$T check draft.md --target ci --target dev
+# Each session. A function, not T="uv run ...": zsh, the macOS default, does not split a
+# variable into words. BV is found through the main checkout, so it is right in any worktree.
+BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation"
+T() { uv run --project "$BV" python -m babel_validation.tools.feedback_triage "$@"; }
+
+T status
+T next
+T check draft.md --target ci --target dev
 ```
 
 - **Keep one clone per computer, and link to it.** The tool looks for `data/babel-triage/` in the
@@ -92,23 +95,23 @@ branch. So a session can start on any computer set up as above, and pick up wher
 
 1. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
    and pull it and babel-validation's checkout.
-2. `$T status` lists what is claimed and what waits for review. Review those drafts first: `next`
+2. `T status` lists what is claimed and what waits for review. Review those drafts first: `next`
    stops handing out reports once `drafted_cap` of them are waiting.
-3. `$T next` claims the next report nobody has claimed, with the reports grouped with it. To take
-   a particular report, use `$T claim N` instead. A claim is pushed at once, so a session on
+3. `T next` claims the next report nobody has claimed, with the reports grouped with it. To take
+   a particular report, use `T claim N` instead. A claim is pushed at once, so a session on
    another computer sees it.
-4. Find the cause, draft the Babel issue and check its BabelTests with `$T check`, file it with
-   `$T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
+4. Find the cause, draft the Babel issue and check its BabelTests with `T check`, file it with
+   `T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
    step and the entry's fields.
-5. Commit any stopgap to its branch and push it. `$T sync` checks every entry and pushes the queue.
+5. Commit any stopgap to its branch and push it. `T sync` checks every entry and pushes the queue.
 
 - **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
   `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
   missing one, so an issue row added by hand needs its `url` too.
 - **A claim marks a report as taken by one session.** With one person triaging, it only records
   what is in progress, so a claim left on another computer is yours to carry on with or give back.
-  `$T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
-  `$T release N --keep`, which sets that work aside.
+  `T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `T release N --keep`, which sets that work aside.
 - **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
   its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
   report: the services may have changed since they were written.
