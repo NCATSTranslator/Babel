@@ -94,16 +94,24 @@ branch. So a session can start on any computer set up as above, and pick up wher
    and pull it and babel-validation's checkout.
 2. `$T status` lists what is claimed and what waits for review. Review those drafts first: `next`
    stops handing out reports once `drafted_cap` of them are waiting.
-3. `$T next` claims the next report nobody has claimed, with the reports grouped with it, or
-   `$T claim N` claims one report. A claim is pushed at once, so a session on another computer
-   sees it.
+3. `$T next` claims the next report nobody has claimed, with the reports grouped with it. To take
+   a particular report, use `$T claim N` instead. A claim is pushed at once, so a session on
+   another computer sees it.
 4. Find the cause, draft the Babel issue and check its BabelTests with `$T check`, file it with
    `$T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
    step and the entry's fields.
 5. Commit any stopgap to its branch and push it. `$T sync` checks every entry and pushes the queue.
 
-A claim marks a report as taken by one session. With one person triaging, it only records what is
-in progress, so a claim left on another computer is yours to carry on with or `$T release N`.
+- **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
+  `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
+  missing one, so an issue row added by hand needs its `url` too.
+- **A claim marks a report as taken by one session.** With one person triaging, it only records
+  what is in progress, so a claim left on another computer is yours to carry on with or give back.
+  `$T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `$T release N --keep`, which sets that work aside.
+- **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
+  its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
+  report: the services may have changed since they were written.
 
 ## Where the BabelTests go
 
