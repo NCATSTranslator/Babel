@@ -20,7 +20,8 @@ released build) on the same day.
 ## What VO contains
 
 VO 2026-11-30 has 13,967 live `VO_` classes. It also imports about 1,200 terms from NCBITaxon, DOID,
-OBI and other ontologies. VO tags its classes with `oboInOwl:inSubset`:
+OBI and other ontologies. [`vo-classes-summary.json`](vo-classes-summary.json) has this section's
+counts, with each as a fraction of the live classes. VO tags its classes with `oboInOwl:inSubset`:
 
 | Subset | Classes | What they are |
 | --- | ---: | --- |
@@ -97,7 +98,8 @@ its names equals a hit's label or synonym after normalizing case, punctuation an
 results are in [`vo-singleton-matches.tsv`](vo-singleton-matches.tsv), and the right-hand column is
 from reading samples of the matches and non-matches by hand. NameRes answered every sampled name, so
 no class is left unchecked. The script prints that count, and leaves any class it could not check
-out of its group's rate.
+out of its group's rate. Each group's size, as a share of VO's live classes and of the would-be
+singletons, is under `groups` in [`vo-classes-summary.json`](vo-classes-summary.json).
 
 | Group | Classes | Sampled | Matched | Est. matches | Hand review |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -168,8 +170,10 @@ uv run python docs/sources/VO/scripts/match_singletons.py data/vo-investigation/
 ```
 
 The dated PURL redirects to the `v2026-11-30` tag of the VO GitHub repository. `characterize_vo.py`
-prints the counts quoted in the first three sections and writes `vo-classes.tsv` and
-`vo-xref-normalization.tsv`. `match_singletons.py` reads both, and its sample is seeded, so a rerun
-draws the same classes. Both scripts query the live NodeNorm and NameRes services, so a later
-release will move the numbers. The NameRes cache is large (about 150 MB) and is scratch: keep it
-under `data/`.
+prints the counts quoted in the first three sections and writes `vo-classes-summary.json` and
+`vo-xref-normalization.tsv`. The summary stands in for the full class table (one row per live class,
+~14,000 rows), which is not committed: `class_table()` in that script rebuilds it from the OWL.
+`match_singletons.py` reads the xref table, rebuilds the class table the same way, and seeds its
+sample, so a rerun draws the same classes. Both scripts query the live NodeNorm and NameRes
+services, so a later release will move the numbers. The NameRes cache is large (about 150 MB) and is
+scratch: keep it under `data/`.

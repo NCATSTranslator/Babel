@@ -22,10 +22,14 @@ http://purl.obolibrary.org/obo/vo.owl is whatever VO released last):
 
 Writes, into docs/sources/VO/:
 
-- vo-classes.tsv: one row per non-deprecated VO class: subsets and which external ids it carries.
-  match_singletons.py reads it.
+- vo-classes-summary.json: what the class table (one row per non-deprecated VO class: its subsets
+  and which external ids it carries) contains, as counts and fractions: classes per subset and per
+  external id, the vaccine subset by best id and by exact id combination, and each analysis group
+  from group_of() as a share of all live classes and of the would-be singletons. The table itself
+  is not written: it is ~14,000 rows that nobody reads row by row, and match_singletons.py rebuilds
+  it from the OWL with class_table().
 - vo-xref-normalization.tsv: one row per (VO class, RxNorm/UMLS/MeSH id), with the clique it
-  normalizes to (empty if it does not normalize).
+  normalizes to (empty if it does not normalize). match_singletons.py reads it.
 
 and prints the summary tables quoted in the README.
 
@@ -76,6 +80,17 @@ VACCINE_GROUPS = {
     "none": "vaccine: no id",
 }
 SUBSET_GROUPS = ["protein", "gene", "vaccine adjuvant", "vaccine component"]
+
+# What each column of the class table means, for vo-classes-summary.json.
+CLASS_COLUMNS = {
+    "vo": "the VO class's CURIE (live VO_ classes only: deprecated and imported terms are left out)",
+    "subsets": "the class's oboInOwl:inSubset values; a class can be in several, or none",
+    "rxnorm": "has a VO:0003198 'RxNorm ID' annotation",
+    "umls_mesh": "has an oboInOwl:hasDbXref starting 'CUI:', 'UMLS_CUI:' or 'MeSH:'",
+    "cvx": "has a VO:0005438 'CVX code' annotation",
+    "omop": "has a VO:0010151 'OMOP concept ID' annotation (RxNorm or OHDSI RxNorm Extension)",
+    "violin": "has a VO:0001818 'VIOLIN vaccine ID' annotation",
+}
 
 LIVE_VO_CLASS = """
 ?c a owl:Class .
@@ -188,6 +203,66 @@ def fetch_normalized(curies):
     return results
 
 
+def write_summary(path, version, classes, joining):
+    """Write vo-classes-summary.json: counts and fractions describing the class table.
+
+    Dicts are ordered (largest first, then by name) rather than key-sorted, and fractions are
+    rounded to four places, so a rerun on the same release diffs cleanly. The groups depend on
+    which ids normalized, so they move with the NodeNorm release even when VO does not.
+    """
+    total = len(classes)
+
+    def share(n, of=total):
+        return {"classes": n, "fraction": round(n / of, 4)}
+
+    def ordered(counter, of=total):
+        return {k: share(n, of) for k, n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))}
+
+    vaccines = [c for c in classes if "vaccine" in c["subsets"]]
+    groups = collections.Counter(group_of(c, joining) for c in classes)
+    singletons = total - groups[JOINS]
+    summary = {
+        "description": (
+            "Summary of the VO class table: one row per live VO class, with its subsets and which "
+            "external ids it carries. docs/sources/VO/scripts/characterize_vo.py writes this, and "
+            "class_table() in that script rebuilds the full table from the OWL. 'fraction' is of all "
+            "live classes unless the key says otherwise."
+        ),
+        "vo_release": version,
+        "columns": CLASS_COLUMNS,
+        "live_classes": total,
+        "classes_with_id": {column: share(sum(c[column] for c in classes)) for column in ID_COLUMNS},
+        "subsets": ordered(collections.Counter(s for c in classes for s in c["subsets"])),
+        "vaccine_subset": {
+            "classes": len(vaccines),
+            "by_best_id_note": (
+                f"each class counted once, under the first id it has in the order {', '.join(ID_COLUMNS)}"
+            ),
+            "by_best_id": ordered(collections.Counter(best_id(c) for c in vaccines), len(vaccines)),
+            "by_id_combination": ordered(
+                collections.Counter("+".join(col for col in ID_COLUMNS if c[col]) or "none" for c in vaccines),
+                len(vaccines),
+            ),
+        },
+        "groups_note": (
+            f"group_of() puts every live class in exactly one group: '{JOINS}' if any of its RxNorm, "
+            "UMLS or MeSH ids normalizes in NodeNorm, otherwise a would-be-singleton group"
+        ),
+        "would_be_singletons": share(singletons),
+        "groups": {
+            group: {
+                "classes": n,
+                "fraction_of_live_classes": round(n / total, 4),
+                **({} if group == JOINS else {"fraction_of_would_be_singletons": round(n / singletons, 4)}),
+            }
+            for group, n in sorted(groups.items(), key=lambda kv: (-kv[1], kv[0]))
+        },
+    }
+    with open(path, "w") as f:
+        json.dump(summary, f, indent=2)
+        f.write("\n")
+
+
 def print_counts(title, counter):
     print(f"\n== {title}")
     for key, n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])):
@@ -200,11 +275,6 @@ def main(owl_path):
     print(f"VO release: {version}")
 
     classes = class_table(store)
-    with open(OUT_DIR / "vo-classes.tsv", "w", newline="") as f:
-        w = csv.writer(f, delimiter="\t", lineterminator="\n")
-        w.writerow(["vo", "subsets", *ID_COLUMNS])
-        for c in classes:
-            w.writerow([c["vo"], "|".join(c["subsets"]), *("true" if c[col] else "false" for col in ID_COLUMNS)])
     print(f"\n{len(classes)} live VO classes")
     print_counts("classes per subset", collections.Counter(s for c in classes for s in c["subsets"]))
 
@@ -255,6 +325,7 @@ def main(owl_path):
         f"VO classes joining an existing clique: {len(leaders)}; "
         f"spanning more than one clique: {sum(len(v) > 1 for v in leaders.values())}"
     )
+    write_summary(OUT_DIR / "vo-classes-summary.json", version, classes, set(leaders))
 
     biolink_version = get_config()["biolink_version"]
     toolkit = get_biolink_model_toolkit(biolink_version)
