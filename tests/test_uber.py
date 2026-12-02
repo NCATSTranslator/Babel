@@ -78,3 +78,13 @@ def test_get_sub_exact_no_exact(ubergraph):
     assert k in subs
     assert len(subs[k]) == 0
     print(subs)
+
+
+def test_get_deprecated_curies(ubergraph):
+    """HP:0007757 "obsolete Hypoplasia of choroid" is deprecated with an xsd:boolean flag, and CLAO:0000089 with a
+    plain "true" string, which the query has to accept too; HP:0000478 "Abnormality of the eye" is live."""
+    with _server_errors_are_xfail():
+        deprecated = ubergraph.get_deprecated_curies()
+    assert "HP:0007757" in deprecated
+    assert "CLAO:0000089" in deprecated
+    assert "HP:0000478" not in deprecated
