@@ -42,8 +42,8 @@ NOMENCLATURE_XML_PATTERN = re.compile(
 # - "Inactive: Deprecated" (337; 322): each has a "Moved to" association naming the code that now carries the
 #   concept, so it was a second clique beside that code's.
 # - "Inactive: Non rare disease in Europe" (149; 145): real diseases outside Orphanet's rare-disease scope, such as
-#   206 "Crohn disease", whose name and synonyms start "NON RARE IN EUROPE: ". MONDO doesn't cross-reference them,
-#   so they were singletons duplicating MONDO's cliques for the same diseases.
+#   206 "Crohn disease", whose name and synonyms start "NON RARE IN EUROPE: ". MONDO cross-references few of them,
+#   so most were singletons duplicating MONDO's cliques for the same diseases.
 # A MONDO, HP or DOID xref can still bring one of these codes into a clique, unlabelled. Keeping retired codes as
 # secondary identifiers of their replacements is #913. The filter is on the status, never the name, because a name
 # containing "obsolete" can be a real one (NCIT's "Germ Cell Tumor by Obsolete Classification").

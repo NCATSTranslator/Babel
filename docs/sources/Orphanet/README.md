@@ -64,18 +64,18 @@ uv run python docs/sources/Orphanet/scripts/count_statuses.py \
 
 - **The three `Inactive` statuses are left out** (`RETIRED_STATUSES`), because ingested, most of
   their codes became singleton cliques that should not exist. Obsolete codes were named "OBSOLETE:
-  …" ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)). Each deprecated code was a
+  …" ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)). A deprecated code was a
   second clique beside the code it moved to:
-  [`ORDO:Orphanet_166068`](http://www.orpha.net/ORDO/Orphanet_166068) "Pontocerebellar hypoplasia
-  type 5" moved to [`ORDO:Orphanet_166063`](http://www.orpha.net/ORDO/Orphanet_166063)
-  "Pontocerebellar hypoplasia type 4". Non-rare codes are real diseases outside Orphanet's scope,
-  such as [`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
-  disease"; MONDO does not cross-reference them, so each duplicated MONDO's clique for the same
+  [`ORDO:Orphanet_965`](http://www.orpha.net/ORDO/Orphanet_965) "Acromegaloid facial appearance
+  syndrome" moved to [`ORDO:Orphanet_1517`](http://www.orpha.net/ORDO/Orphanet_1517) "Cantú
+  syndrome". Non-rare codes are real diseases outside Orphanet's scope, such as
+  [`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
+  disease"; MONDO cross-references few of them, so most duplicated MONDO's clique for the same
   disease.
 - **A cross-reference can still bring a retired code in.** `ids/ORDO` is a copy of the labels file,
   so a code left out of the labels is left out of the ids too, but a MONDO, HP or DOID
-  cross-reference still puts it in that clique, unlabelled (about 65 codes in 2026jul22). Keeping
-  retired codes as secondary identifiers of their replacements is
+  cross-reference still puts it in that clique, unlabelled (65 codes in 2026jul22). Keeping retired
+  codes as secondary identifiers of their replacements is
   [#913](https://github.com/NCATSTranslator/Babel/issues/913).
 - **A new status stops the build**: `pull_orphanet_labels_and_synonyms()` raises on one missing
   from `KNOWN_STATUSES`, so someone decides whether it is retired.
