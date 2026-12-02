@@ -95,7 +95,9 @@ or concepts Babel doesn't have.
 per group, and looks up each class's names in Name Resolution. A class counts as matched when one of
 its names equals a hit's label or synonym after normalizing case, punctuation and whitespace. The
 results are in [`vo-singleton-matches.tsv`](vo-singleton-matches.tsv), and the right-hand column is
-from reading samples of the matches and non-matches by hand.
+from reading samples of the matches and non-matches by hand. NameRes answered every sampled name, so
+no class is left unchecked. The script prints that count, and leaves any class it could not check
+out of its group's rate.
 
 | Group | Classes | Sampled | Matched | Est. matches | Hand review |
 | --- | ---: | ---: | ---: | ---: | --- |
