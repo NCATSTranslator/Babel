@@ -43,8 +43,9 @@ When a new issue arrives, work through the following steps:
 ### Adding automated tests to issues
 
 The [babel-validation] project can run automated checks against live NodeNorm and NameRes
-instances that are triggered by issues. You can embed tests directly in issue descriptions or
-comments using two syntaxes.
+instances that are triggered by issues. You can embed tests directly in an issue's description
+using two syntaxes. A test in a comment never runs: the harness searches and parses the description
+only, so add or correct a test by editing the description.
 
 #### Wiki syntax (single assertion)
 
