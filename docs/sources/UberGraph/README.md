@@ -1,0 +1,35 @@
+# UberGraph
+
+[UberGraph](https://github.com/INCATools/ubergraph) is a triplestore of OBO ontologies with their
+inferred relations. Babel reads from it, at `https://ubergraph.apps.renci.org/sparql`
+(`src/ubergraph.py`), the subclass walks that build many ontologies' ids files
+(`obo.write_obo_ids()`), their cross-references, and the labels, synonyms and descriptions of every
+ontology term it holds (`obo.pull_uber_labels()` and its siblings, rules `get_obo_labels`,
+`get_obo_synonyms` and `get_obo_descriptions`).
+
+## Deprecated terms supply no labels
+
+Ontologies keep a retired term, marked `owl:deprecated true` and usually renamed to say so:
+[`HP:0007757`](http://purl.obolibrary.org/obo/HP_0007757) "obsolete Hypoplasia of choroid". Such a
+term can still reach a clique through another source's cross-reference, and there its name shipped
+as the member's label ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)). So rule
+`get_ubergraph_deprecated` writes every CURIE UberGraph flags to
+`babel_downloads/common/ubergraph/deprecated` (about 61,000, a third of them ChEBI), and the labels,
+synonyms and descriptions rules leave those CURIEs out. The member stays in its clique, unlabelled.
+
+- **The flag, not the text.** A name containing "obsolete" can be real, such as NCIT's "Germ Cell
+  Tumor by Obsolete Classification", and some deprecated terms have ordinary names. Most ontologies
+  write the flag as an `xsd:boolean`, but a few, CLAO among them, write the string "true" or
+  "TRUE", so `UberGraph.get_deprecated_curies()` compares it case-insensitively.
+- **Ids files are not filtered.** A subclass walk rarely reaches a deprecated term, because
+  ontologies remove a retired term's `rdfs:subClassOf` axioms. Builds from current downloads have
+  one, [`CL:4023083`](http://purl.obolibrary.org/obo/CL_4023083) "chandelier cell", which UberGraph
+  also labels "obsolete chandelier cell". It becomes a clique with no label.
+- **Both labels files at once.** `NodeFactory` falls back from `<PREFIX>/labels` to
+  `common/ubergraph/labels`, and `pull_uber_labels()` writes both from the same filtered list, so
+  the fallback can't bring a dropped label back.
+
+`scripts/count_deprecated_labels.py` measures what this does to a build: how many members lose a
+label, and which cliques' preferred names change. Run it against a build whose ids came from the
+same UberGraph release as the deprecated file, since an older build's ids include terms UberGraph
+has deprecated since.

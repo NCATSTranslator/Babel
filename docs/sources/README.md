@@ -33,6 +33,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
   deduplication rules (labels, IDs, synonyms, taxa, descriptions).
+- **UberGraph** ([UberGraph/README.md](./UberGraph/README.md)) — not a source of its own but the
+  triplestore Babel reads OBO ontologies' labels, synonyms, descriptions and subclass walks from;
+  why deprecated terms supply no labels, and the script that measures the effect on a build.
 - **CHEBI** ([CHEBI/README.md](./CHEBI/README.md)) — which files ChEBI is ingested from, and why
   PubChem *substance* xrefs are deliberately left on the floor while compound xrefs are taken. Also
   ([CHEBI/sdf_tags/README.md](./CHEBI/sdf_tags/README.md)) the data-item tags Babel reads out of
