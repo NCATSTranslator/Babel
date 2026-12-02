@@ -98,6 +98,25 @@ There are two copies of an issue's BabelTests, written at different times:
 **Never add a `tests/babel_tests/` file at triage time.** Its assertions describe an unfixed bug,
 so they fail, and #1296 stops the build on a failing file.
 
+## Stopgaps and investigation scripts
+
+Many reports can be answered by the next build with a manual fix long before their cause is fixed:
+a row in `input_data/manual_concords/`, an entry in `input_data/obsolete_synonyms.yaml`, a bad-xref
+line. These collect in one draft catch-all pull request, stacked on this page's, so a reviewer can
+read them together.
+
+- **A fix that changes how a source is read or how cliques form gets its own pull request**, not a
+  place in the catch-all, so it can go to someone who knows that part of the code.
+- **A stopgap names the Babel issue that tracks the real fix**, in the place its file keeps a reason
+  (`input_data/manual_concords/README.md` says where for each file), so it can be found and removed
+  when that fix lands. Name the Babel issue, not the report: the tracker is private, so a link to a
+  report tells a reader of this repository nothing.
+- **An investigation script worth running again is committed**, with its output, beside the
+  documentation of what it investigates: `docs/sources/<PREFIX>/` for a source, or `src/tools/`
+  for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
+  `babel_downloads/` or a build, never a report: report text must not reach a script, its output
+  or its comments.
+
 ## Rules that come with the reports
 
 A session here does not load babel-validation's `AGENTS.md` or its `feedback-triage` skill, so
