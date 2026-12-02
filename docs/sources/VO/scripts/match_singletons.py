@@ -25,7 +25,11 @@ Run from the repo root after characterize_vo.py:
 
 The cache (a JSON file mapping each looked-up string to its NameRes results) is created if missing
 and reused if present, so a rerun does not repeat lookups; it is large (~150 MB) and is scratch, not
-something to commit. Writes docs/sources/VO/vo-singleton-matches.tsv and prints per-group rates.
+something to commit. Failed lookups are not cached, so a rerun retries them.
+
+Writes docs/sources/VO/vo-singleton-matches.tsv and prints per-group rates. Its `matched` column is
+True, False, or "unchecked" for a class that did not match but had a name NameRes never answered;
+unchecked classes are left out of the rates, and the script prints how many there were.
 """
 
 import collections
@@ -108,9 +112,13 @@ def load_names(owl_path):
 def fetch_lookups(batch):
     """Bulk-look-up a batch of strings in NameRes.
 
-    Retries timeouts and dropped connections. NameRes's front end answers some strings with 403; a
-    batch that gets one is split and retried string by string, and a single string that still fails
-    is returned with no results and logged, so the run reports how many names went unchecked.
+    Retries timeouts, dropped connections and 5xx responses (a slow batch comes back from the proxy
+    as a 502 or 504, not as a client-side timeout). NameRes's front end answers some strings with
+    403, which is not worth retrying as is. A batch that still fails is split and retried string by
+    string, and a single string that still fails is returned as None and logged.
+
+    Returns {string: hits}, with None for a string whose lookup failed. main() keeps those out of
+    the cache, so a rerun tries them again rather than reading a failure as "no hits".
     """
     body = json.dumps({"strings": batch, "limit": LOOKUP_LIMIT, "autocomplete": False}).encode()
     for attempt in range(3):
@@ -119,9 +127,13 @@ def fetch_lookups(batch):
             with urllib.request.urlopen(request, timeout=300) as response:
                 return json.load(response)
         except urllib.error.HTTPError as e:
-            if e.code != 403:
+            # HTTPError subclasses URLError, so it must be handled here, before the retry branch.
+            if e.code == 403:
+                break
+            if e.code < 500:
                 raise
-            break
+            logger.info("NameRes attempt %s failed: HTTP %s", attempt + 1, e.code)
+            time.sleep(5 * (attempt + 1))
         except (TimeoutError, urllib.error.URLError, ConnectionError) as e:
             logger.info("NameRes attempt %s failed: %s", attempt + 1, e)
             time.sleep(5 * (attempt + 1))
@@ -156,20 +168,32 @@ def main(owl_path, cache_path):
     all_names = load_names(owl_path)
     names = {vo: [(k, n) for k, n in all_names[vo] if len(n) <= MAX_NAME_LENGTH] for vo in sample}
 
-    cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
+    cache = {}
+    if os.path.exists(cache_path):
+        with open(cache_path) as f:
+            # A null entry is a failed lookup from an older run of this script; drop it so it is retried.
+            cache = {k: v for k, v in json.load(f).items() if v is not None}
     todo = sorted({n for ns in names.values() for _, n in ns} - cache.keys())
     batches = [todo[i : i + LOOKUP_BATCH] for i in range(0, len(todo), LOOKUP_BATCH)]
     logger.info("%s sampled classes, %s names to look up in %s batches", len(sample), len(todo), len(batches))
-    with ThreadPoolExecutor(LOOKUP_THREADS) as pool:
-        for i, results in enumerate(pool.map(fetch_lookups, batches), 1):
-            cache.update(results)
-            if i % 50 == 0 or i == len(batches):
-                logger.info("%s / %s batches", i, len(batches))
-                with open(cache_path, "w") as f:
-                    json.dump(cache, f)
-    unchecked = sorted(n for ns in names.values() for _, n in ns if cache.get(n) is None)
+    try:
+        with ThreadPoolExecutor(LOOKUP_THREADS) as pool:
+            for i, results in enumerate(pool.map(fetch_lookups, batches), 1):
+                cache.update((k, v) for k, v in results.items() if v is not None)
+                if i % 50 == 0:
+                    logger.info("%s / %s batches", i, len(batches))
+                    with open(cache_path, "w") as f:
+                        json.dump(cache, f)
+    finally:
+        # Saved even when a lookup raises, so a rerun resumes rather than repeating finished batches.
+        with open(cache_path, "w") as f:
+            json.dump(cache, f)
+    unchecked = sorted({n for ns in names.values() for _, n in ns if n not in cache})
 
-    totals, matched = collections.Counter(), collections.Counter()
+    # A class that matched is a match whatever else failed. One that did not match, but had a name
+    # whose lookup failed, is "unchecked": it is left out of its group's denominator rather than
+    # counted as a non-match, which would pull the group's rate down.
+    totals, matched, unknown = collections.Counter(), collections.Counter(), collections.Counter()
     with open(OUT_DIR / "vo-singleton-matches.tsv", "w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
         w.writerow(
@@ -205,9 +229,14 @@ def main(owl_path, cache_path):
                         ),
                         None,
                     )
-            totals[group] += 1
-            matched[group] += best is not None
-            row = [vo, group, label, best is not None]
+            if best is None and any(name not in cache for _, name in names[vo]):
+                status = "unchecked"
+                unknown[group] += 1
+            else:
+                status = best is not None
+                totals[group] += 1
+                matched[group] += best is not None
+            row = [vo, group, label, status]
             row += (
                 [best[0], best[1]["curie"], best[1]["label"], best[1]["types"][0], best[1]["clique_identifier_count"]]
                 if best
@@ -216,12 +245,17 @@ def main(owl_path, cache_path):
             row += [top["curie"], top["label"], top["types"][0]] if top else [""] * 3
             w.writerow(row)
 
-    print(f"{'group':36s}{'classes':>9s}{'sampled':>9s}{'matched':>9s}{'rate':>7s}{'est.':>7s}")
-    for group in sorted(totals):
+    print(f"{'group':36s}{'classes':>9s}{'sampled':>9s}{'matched':>9s}{'unchkd':>9s}{'rate':>7s}{'est.':>7s}")
+    for group in sorted(totals.keys() | unknown.keys()):
         n = len(by_group[group])
-        rate = matched[group] / totals[group]
-        print(f"{group:36s}{n:9d}{totals[group]:9d}{matched[group]:9d}{rate:7.1%}{round(n * rate):7d}")
-    print(f"\nwould-be singletons: {sum(len(v) for v in by_group.values())}; names left unchecked: {len(unchecked)}")
+        rate = matched[group] / totals[group] if totals[group] else 0.0
+        print(
+            f"{group:36s}{n:9d}{totals[group]:9d}{matched[group]:9d}{unknown[group]:9d}{rate:7.1%}{round(n * rate):7d}"
+        )
+    print(
+        f"\nwould-be singletons: {sum(len(v) for v in by_group.values())}; "
+        f"names left unchecked: {len(unchecked)}; sampled classes left unchecked: {sum(unknown.values())}"
+    )
 
 
 if __name__ == "__main__":
