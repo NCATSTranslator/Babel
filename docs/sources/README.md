@@ -108,6 +108,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
+- **VO** ([VO/README.md](./VO/README.md)) — why the Vaccine Ontology is *not* ingested: only about
+  1,000 of its ~14,000 terms join existing cliques. Most of the rest are obsolete RxNorm and OHDSI
+  RxNorm Extension formulations, or pathogen genes and proteins with no identifiers, and VO is not
+  in the Biolink Model. Includes a sampled check of whether the would-be singletons are clique
+  misses or new concepts, the scripts behind every count, and what would change the decision.
 - **NCBIGene** ([NCBIGene/quoting/README.md](./NCBIGene/quoting/README.md)) — an investigation into
   how the two free-text synonym columns (`Synonyms`/`otheraliases`, `Other_designations`/
   `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue #744's `''…''` fragments and
