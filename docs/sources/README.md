@@ -79,7 +79,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   reads: `skos:exactMatch`/`closeMatch` only, plus the one deliberate `oboInOwl:hasDbXref`
   exception (`MONDO_GARD`) and why it is scoped to a single prefix. Includes an evidence table of
   all 39 `hasDbXref` namespaces MONDO carries, what each would cost to ingest, and which are worth
-  revisiting.
+  revisiting. [MONDO/mondo-close-match-guard/](./MONDO/mondo-close-match-guard/README.md) is the
+  before/after clique diff for activating `glom()`'s MONDO close-match guard, which keeps
+  close-but-not-exact MEDDRA matches out of exact MONDO cliques (#912, #888).
 - **MP** ([MP/README.md](./MP/README.md)) — the Mammalian Phenotype Ontology as a
   disease/phenotype source: extracting identifiers from UberGraph via a `subClassOf` walk from
   [`MP:0000001`](http://purl.obolibrary.org/obo/MP_0000001) "mammalian phenotype", typing every

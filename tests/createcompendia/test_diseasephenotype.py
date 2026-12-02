@@ -8,6 +8,8 @@ Sections:
   ``umls.write_umls_ids``. The map is built inline, so we capture it by mocking
   the downstream ``umls.write_umls_ids`` call rather than running a real MRSTY
   parse -- keeping these tests fast and offline.
+- ``# --- MONDO CLOSE-MATCH GUARD ---`` checks that ``load_close_mondos`` keys each MONDO
+  subject to its close-match *objects* (column 3), so glom's ``close=`` guard actually fires.
 - ``# --- MONDO_close parsing in compute_cliques_for_impact_report ---`` guards
   that ``MONDO_close`` is read by the shared strict concord parser, and
   checks that excluding MONDO also skips its own MONDO_close close-match data.
@@ -29,6 +31,7 @@ Sections:
 """
 
 import re
+from collections import defaultdict
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -38,7 +41,7 @@ from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
-from src.prefixes import DOID, GARD, ICD10CM, MONDO
+from src.prefixes import DOID, GARD, HP, ICD10CM, MEDDRA, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
 from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
@@ -101,6 +104,88 @@ def test_disease_trees_remain_claimed(tmp_path):
         "B2.2.1.2.1.2",
     ]:
         assert umlsmap.get(tree) == DISEASE, f"{tree} should map to {DISEASE}"
+
+
+# ----------------------------------------------------------------------------------------------
+# MONDO CLOSE-MATCH GUARD
+#
+# MONDO_close is a 3-column concord (subject, predicate, object). load_close_mondos must key each
+# MONDO subject to its close-match *objects* (column 3) so glom()'s close= guard can block a close
+# (but not exact) match from collapsing into the exact MONDO clique. Keying on the predicate
+# (column 2) leaves the guard a silent no-op -- the bug these tests exist to prevent recurring.
+# ----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_load_close_mondos_keys_on_object(tmp_path):
+    """A 3-column MONDO_close row should map the MONDO subject to the close-match object CURIE,
+    never to the predicate string in column 2 -- keying on the predicate is what silently disabled
+    the guard."""
+    mondoclose = tmp_path / "MONDO_close"
+    mondoclose.write_text(
+        f"{MONDO}:0000739\toio:closeMatch\t{MEDDRA}:10051962\n"
+        f"{MONDO}:0000739\toio:closeMatch\t{MEDDRA}:99999999\n"
+        f"{MONDO}:0005148\toio:closeMatch\t{MEDDRA}:10012601\n"
+    )
+    close_mondos = diseasephenotype.load_close_mondos(str(mondoclose))
+    assert close_mondos[f"{MONDO}:0000739"] == {f"{MEDDRA}:10051962", f"{MEDDRA}:99999999"}
+    assert close_mondos[f"{MONDO}:0005148"] == {f"{MEDDRA}:10012601"}
+    # The predicate must never leak into the recorded close-match values.
+    for objects in close_mondos.values():
+        assert "oio:closeMatch" not in objects
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("row", ["", f"{MONDO}:0000739\t{MEDDRA}:10051962"], ids=["blank", "two-column"])
+def test_load_close_mondos_rejects_malformed(tmp_path, row):
+    """A blank or 2-column row should raise, so a malformed MONDO_close fails loudly instead of
+    corrupting the guard."""
+    bad = tmp_path / "MONDO_close"
+    bad.write_text(f"{MONDO}:0000739\toio:closeMatch\t{MEDDRA}:10051962\n{row}\n")
+    with pytest.raises(MalformedConcordRowError, match="MONDO_close:2 is not a valid concord row"):
+        diseasephenotype.load_close_mondos(str(bad))
+
+
+@pytest.mark.unit
+def test_close_guard_blocks_close_match_merge(tmp_path):
+    """End-to-end: with close_mondos loaded from a real 3-column file, glom must refuse to merge a
+    MONDO term with a MEDDRA term recorded only as its *close* (not exact) match."""
+    mondoclose = tmp_path / "MONDO_close"
+    mondoclose.write_text(f"{MONDO}:0000739\toio:closeMatch\t{MEDDRA}:10051962\n")
+    close_mondos = diseasephenotype.load_close_mondos(str(mondoclose))
+
+    conc_set = {}
+    glom(conc_set, [[f"{MONDO}:0000739"], [f"{MEDDRA}:10051962"]], unique_prefixes=[MONDO, HP])
+    # A concord pair that would otherwise merge them:
+    glom(
+        conc_set,
+        [[f"{MONDO}:0000739", f"{MEDDRA}:10051962"]],
+        unique_prefixes=[MONDO, HP],
+        close={MONDO: close_mondos},
+    )
+    assert f"{MEDDRA}:10051962" not in conc_set[f"{MONDO}:0000739"], (
+        "a close-match MEDDRA term must not collapse into the exact MONDO clique"
+    )
+
+
+@pytest.mark.unit
+def test_predicate_keyed_close_dict_is_a_noop(tmp_path):
+    """Documents the original bug: a close dict keyed on the predicate (column 2) records a value
+    no clique ever contains, so glom's guard never fires and the close match merges in anyway."""
+    predicate_keyed = defaultdict(set)
+    predicate_keyed[f"{MONDO}:0000739"].add("oio:closeMatch")  # the pre-fix behaviour
+
+    conc_set = {}
+    glom(conc_set, [[f"{MONDO}:0000739"], [f"{MEDDRA}:10051962"]], unique_prefixes=[MONDO, HP])
+    glom(
+        conc_set,
+        [[f"{MONDO}:0000739", f"{MEDDRA}:10051962"]],
+        unique_prefixes=[MONDO, HP],
+        close={MONDO: predicate_keyed},
+    )
+    assert f"{MEDDRA}:10051962" in conc_set[f"{MONDO}:0000739"], (
+        "predicate-keyed close dict leaves the guard a no-op, so the merge goes through"
+    )
 
 
 # --- MONDO_close parsing in compute_cliques_for_impact_report ---

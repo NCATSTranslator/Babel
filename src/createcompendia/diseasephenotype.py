@@ -484,6 +484,34 @@ def build_disease_doid_relationships(idfile, outfile, metadata_yaml):
     )
 
 
+def load_close_mondos(mondoclose):
+    """Read a MONDO_close concord into a dict mapping each MONDO subject to its close-match objects.
+
+    MONDO_close is a 3-column concord (subject, predicate, object) written by
+    ``ubergraph.build_sets()``, read by the same strict parser as the regular concords, so a
+    malformed or blank row raises :class:`MalformedConcordRowError`. The map is keyed on the object
+    (column 3) because glom()'s ``close=`` guard looks for partners among a clique's members; the
+    predicate (column 2) is never a member, so a map of predicates leaves the guard a silent no-op
+    (#912).
+
+    Raises ValueError for a subject whose prefix is not exactly MONDO: glom() consults
+    close={MONDO: ...} only for members whose prefix is exactly MONDO, compared case-sensitively, so
+    such a subject would be a close-match pair the build silently stops guarding.
+    ``ubergraph.build_sets()`` writes only MONDO subjects, but it upper-cases a prefix before
+    comparing it, so it would pass a "mondo:" subject; this check is deliberately the stricter of
+    the two. Every subject in 2025dec11's and 2026jul22's MONDO_close is a MONDO CURIE.
+    """
+    close_mondos = defaultdict(set)
+    for subject, _predicate, obj in read_concords(mondoclose):
+        if subject.partition(":")[0] != MONDO:
+            raise ValueError(
+                f"{mondoclose}: close-match subject {subject!r} is not a {MONDO} CURIE, so glom()'s "
+                f"close={{{MONDO}: ...}} guard would never consult it."
+            )
+        close_mondos[subject].add(obj)
+    return close_mondos
+
+
 def normalize_label_for_matching(label):
     """Fold a label to the key `build_gard_label_concord()` matches on.
 
@@ -737,43 +765,14 @@ def compute_cliques_for_impact_report(
         glom(dicts, new_identifiers, unique_prefixes=unique_prefixes)
         types.update(new_types)
 
-    close_mondos = defaultdict(set)
-    if mondoclose is not None:
-        # MONDO_close is a 3-column concord (subject, predicate, object), written by
-        # ubergraph.build_sets() exactly like the regular concords below, and read by the same
-        # strict parser.
-        for subject, predicate, _obj in read_concords(mondoclose):
-            # glom() consults close={MONDO: ...} only for members whose prefix is exactly MONDO,
-            # compared case-sensitively, so a key with any other prefix would be a guard that
-            # silently never fires. ubergraph.build_sets() writes only MONDO subjects, but it
-            # upper-cases a prefix before comparing it, so it would pass a "mondo:" subject that
-            # glom() would then never consult; this check is deliberately the stricter of the two.
-            # Every subject in 2025dec11's and 2026jul22's MONDO_close is a MONDO CURIE.
-            #
-            # While the map below is keyed on the predicate (see the NOTE), the guard is inert and
-            # this check protects nothing yet. It is here for once #888 keys the map on the object
-            # and activates the guard: from then on a non-MONDO subject is a close-match pair the
-            # build would silently stop guarding, which is worth failing the build for.
-            if subject.partition(":")[0] != MONDO:
-                raise ValueError(
-                    f"{mondoclose}: close-match subject {subject!r} is not a {MONDO} CURIE, so glom()'s "
-                    f"close={{{MONDO}: ...}} guard would never consult it."
-                )
-            # NOTE: this intentionally preserves the long-standing behaviour from `main` of
-            # keying on the predicate (e.g. "oio:closeMatch") rather than the object (the
-            # close-match CURIE). Because no clique ever contains the literal predicate
-            # string, glom()'s `close=` guard never matches and has effectively been a no-op.
-            # Fixing it to the object activates the guard and changes disease clique merging
-            # broadly (it drops ~1,219 MEDDRA identifiers from Disease.txt), so it is deferred
-            # to a dedicated follow-up PR (#888, `fix-mondo-close-guard`) with its own
-            # before/after impact analysis rather than riding along with the MP addition.
-            close_mondos[subject].add(predicate)
+    # An absent MONDO_close (impact-report CLI run before all intermediates exist, or MONDO
+    # excluded) leaves the close-match guard with nothing to block.
+    close_mondos = load_close_mondos(mondoclose) if mondoclose is not None else defaultdict(set)
 
     for infile in iterated_concords:
         if is_excluded(infile):
             continue
         logger.info("Reading concords from %s", infile)
-        pairs = []
         pref = path.basename(infile)
         if pref in badxrefs:
             logger.info("Reading bad xrefs for %s", pref)
@@ -781,6 +780,7 @@ def compute_cliques_for_impact_report(
         else:
             logger.info("No bad xrefs configured for %s", pref)
             bad_pairs = set()
+        pairs = []
         for subject, _predicate, obj in read_concords(infile):
             x = (subject, obj)
             if x not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
