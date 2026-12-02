@@ -85,6 +85,34 @@ $T check draft.md --target ci --target dev
 repositories' dependencies never meet. That is deliberate while babel-validation is not yet a
 dependency here (#1296 adds it, pinned to a commit).
 
+## Running a session
+
+Everything a session needs is pushed: the queue by the tool, the stopgaps to their pull request's
+branch. So a session can start on any computer set up as above, and pick up where another left off.
+
+1. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
+   and pull it and babel-validation's checkout.
+2. `$T status` lists what is claimed and what waits for review. Review those drafts first: `next`
+   stops handing out reports once `drafted_cap` of them are waiting.
+3. `$T next` claims the next report nobody has claimed, with the reports grouped with it. To take
+   a particular report, use `$T claim N` instead. A claim is pushed at once, so a session on
+   another computer sees it.
+4. Find the cause, draft the Babel issue and check its BabelTests with `$T check`, file it with
+   `$T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
+   step and the entry's fields.
+5. Commit any stopgap to its branch and push it. `$T sync` checks every entry and pushes the queue.
+
+- **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
+  `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
+  missing one, so an issue row added by hand needs its `url` too.
+- **A claim marks a report as taken by one session.** With one person triaging, it only records
+  what is in progress, so a claim left on another computer is yours to carry on with or give back.
+  `$T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `$T release N --keep`, which sets that work aside.
+- **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
+  its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
+  report: the services may have changed since they were written.
+
 ## Where the BabelTests go
 
 There are two copies of an issue's BabelTests, written at different times:
@@ -102,8 +130,8 @@ so they fail, and #1296 stops the build on a failing file.
 
 Many reports can be answered by the next build with a manual fix long before their cause is fixed:
 a row in `input_data/manual_concords/`, an entry in `input_data/obsolete_synonyms.yaml`, a bad-xref
-line. These collect in one draft catch-all pull request, stacked on this page's, so a reviewer can
-read them together.
+line. These collect in one draft catch-all pull request, so a reviewer can read them together: it
+is #1337, on the `feedback-stopgaps` branch, stacked on this page's.
 
 - **A fix that changes how a source is read or how cliques form gets its own pull request**, not a
   place in the catch-all, so it can go to someone who knows that part of the code.
@@ -111,6 +139,12 @@ read them together.
   (`input_data/manual_concords/README.md` says where for each file), so it can be found and removed
   when that fix lands. Name the Babel issue, not the report: the tracker is private, so a link to a
   report tells a reader of this repository nothing.
+- **The report closes when its stopgap reaches CI; the Babel issue stays open.** The issue filed at
+  triage describes the cause, so it outlives the stopgap and closes with the real fix. Once a build
+  with the stopgap is on the `ci` target, draft a reply saying so (the maintainer posts it and
+  closes the report), and from then on the issue's BabelTests pass while it is open. Add an
+  `expect: pass` entry for the issue to babel-validation's `tests/expectations.yaml`, naming the
+  stopgap as the reason it is held open, so the suite stays clear on `ci`.
 - **An investigation script worth running again is committed**, with its output, beside the
   documentation of what it investigates: `docs/sources/<PREFIX>/` for a source, or `src/tools/`
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
