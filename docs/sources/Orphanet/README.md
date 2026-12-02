@@ -37,6 +37,51 @@ EFO's and CLO's Orphanet xrefs are dropped (`efo.py`, `clo.py`), in every spelli
 `orphanet.is_orphanet_curie()`; a check against `prefixes.ORPHANET` alone would stop matching
 UberGraph's `Orphanet:558` once the constant became `ORDO`.
 
+## Disorder status: which codes Babel ingests
+
+Every disorder in the nomenclature XML has a `<Totalstatus>`, and `orphanet.py` decides from it,
+never from the name, which disorders reach the labels, synonyms and ids files. Babel ingests only
+the two `Active` statuses. The 2026 pack holds, with how the 2026jul22 build (which ingested every
+status) shipped each:
+
+| `Totalstatus` | Disorders | Name | 2026jul22 singletons | Babel |
+|---|---|---|---|---|
+| Active | 9,757 | plain | 1,358 | ingested |
+| Active: Historical Entity | 344 | plain | 2 | ingested |
+| Inactive: Obsolete | 1,058 | starts `OBSOLETE:` | 1,005 | left out |
+| Inactive: Deprecated | 337 | plain; each "Moved to" another code | 322 | left out |
+| Inactive: Non rare disease in Europe | 149 | starts `NON RARE IN EUROPE:` | 145 | left out |
+
+Regenerate the table's counts with the command below; the script's docstring says where each input
+comes from.
+
+```bash
+uv run python docs/sources/Orphanet/scripts/count_statuses.py \
+    babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip \
+    --compendium-duckdb <build>/duckdb/duckdbs/filename=Disease/compendium.duckdb \
+    --compendium-duckdb <build>/duckdb/duckdbs/filename=PhenotypicFeature/compendium.duckdb
+```
+
+- **The three `Inactive` statuses are left out** (`RETIRED_STATUSES`), because ingested, most of
+  their codes became singleton cliques that should not exist. Obsolete codes were named "OBSOLETE:
+  …" ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)). Each deprecated code was a
+  second clique beside the code it moved to:
+  [`ORDO:Orphanet_166068`](http://www.orpha.net/ORDO/Orphanet_166068) "Pontocerebellar hypoplasia
+  type 5" moved to [`ORDO:Orphanet_166063`](http://www.orpha.net/ORDO/Orphanet_166063)
+  "Pontocerebellar hypoplasia type 4". Non-rare codes are real diseases outside Orphanet's scope,
+  such as [`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
+  disease"; MONDO does not cross-reference them, so each duplicated MONDO's clique for the same
+  disease.
+- **A cross-reference can still bring a retired code in.** `ids/ORDO` is a copy of the labels file,
+  so a code left out of the labels is left out of the ids too, but a MONDO, HP or DOID
+  cross-reference still puts it in that clique, unlabelled (about 65 codes in 2026jul22). Keeping
+  retired codes as secondary identifiers of their replacements is
+  [#913](https://github.com/NCATSTranslator/Babel/issues/913).
+- **A new status stops the build**: `pull_orphanet_labels_and_synonyms()` raises on one missing
+  from `KNOWN_STATUSES`, so someone decides whether it is retired.
+- **Filter on the status, not the name.** A name containing "obsolete" can be a real one: NCIT's
+  "Germ Cell Tumor by Obsolete Classification", or Orphanet's own "Non rare thrombophilia".
+
 ## What changes for users
 
 Every Orphanet identifier Babel ships changes from `orphanet:<n>` to `ORDO:Orphanet_<n>`. Babel does
