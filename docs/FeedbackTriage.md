@@ -94,7 +94,8 @@ Everything a session needs is pushed: the queue by the tool, the stopgaps to the
 branch. So a session can start on any computer set up as above, and pick up where another left off.
 
 1. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
-   and pull it and babel-validation's checkout.
+   and pull it and babel-validation's checkout. A second session at the same time works in its own
+   worktree (see "Running sessions in parallel").
 2. `T status` lists what is claimed and what waits for review. Review those drafts first: `next`
    stops handing out reports once `drafted_cap` of them are waiting.
 3. `T next` claims the next report nobody has claimed, with the reports grouped with it. To take
@@ -115,6 +116,26 @@ branch. So a session can start on any computer set up as above, and pick up wher
 - **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
   its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
   report: the services may have changed since they were written.
+
+### Running sessions in parallel
+
+The queue keeps parallel sessions apart, but Git will not check out one branch in two worktrees, so
+only one session can have `feedback-stopgaps` checked out. Every other session gets a worktree with
+a branch of its own that starts from it, and pushes onto it:
+
+```bash
+git worktree add ../babel-triage-2 -b feedback-stopgaps-2 origin/feedback-stopgaps
+# ... commit the stopgap in ../babel-triage-2, then:
+git pull --rebase origin feedback-stopgaps && git push origin HEAD:feedback-stopgaps
+```
+
+- **Two stopgaps appended to the same file conflict** in that rebase, since both add lines at its
+  end. Keep both sets of rows, in the order the file asks for.
+- **A worktree shares the triage clone**, which the tool finds through the main checkout, but not
+  the main checkout's gitignored directories. Keep build files and downloads in the main checkout's
+  `data/` and `babel_downloads/`, and read them by path, so the next session reuses them instead of
+  fetching them again.
+- Delete the worktree and its branch once the session's stopgaps are pushed.
 
 ## Where the BabelTests go
 
