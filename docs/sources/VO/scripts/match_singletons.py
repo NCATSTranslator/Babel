@@ -217,7 +217,7 @@ def main(owl_path, cache_path):
             best = top = None
             for kind, name in names[vo]:
                 hits = cache.get(name) or []
-                if kind == "label" and hits:
+                if kind == "label" and hits and top is None:
                     top = hits[0]
                 if best is None:
                     best = next(
