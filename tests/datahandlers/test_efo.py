@@ -286,3 +286,30 @@ def test_get_xrefs_default_keeps_mp(efograph):
     out = io.StringIO()
     efograph.get_xrefs("EFO:0000001", out)
     assert f"EFO:0000001\toboInOwl:hasDbXref\t{MP}:0001625" in out.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# make_concords
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_make_concords_exact_match_only_types_skip_the_xref_fallback(efograph, tmp_path, monkeypatch):
+    """An id whose type is in exact_match_only_types is concorded through exactMatches only. EFO:0011048 has no
+    exactMatch, only an xref, so typed Disease it gets no rows, and typed PhenotypicFeature it gets its xref; EFO:0000001
+    has exactMatches, so it gets them either way."""
+    from src.datahandlers import efo as efo_module
+
+    monkeypatch.setattr(efo_module, "EFOgraph", lambda owlfile: efograph)
+    ids = tmp_path / "ids"
+    ids.write_text(
+        f"{EFO}:0011048\t{DISEASE}\n{EFO}:0000001\t{DISEASE}\n"
+        f"{EFO}:0011048\t{PHENOTYPIC_FEATURE}\n"  # the same id again, as a phenotype
+    )
+    out = tmp_path / "concord"
+    efo_module.make_concords("unused.owl", str(ids), str(out), exact_match_only_types=[DISEASE])
+    rows = [line.split("\t") for line in out.read_text().splitlines()]
+    assert [row for row in rows if row[0] == f"{EFO}:0011048"] == [
+        [f"{EFO}:0011048", "oboInOwl:hasDbXref", "MEDDRA:10059516"]
+    ]
+    assert {row[1] for row in rows if row[0] == f"{EFO}:0000001"} == {"skos:exactMatch"}

@@ -212,21 +212,32 @@ def make_ids(roots, owlfile, idfname):
     m.pull_EFO_ids(roots, idfname)
 
 
-def make_concords(owlfile, idfilename, outfilename, provenance_metadata=None, excluded_target_prefixes=()):
+def make_concords(
+    owlfile,
+    idfilename,
+    outfilename,
+    provenance_metadata=None,
+    excluded_target_prefixes=(),
+    exact_match_only_types=(),
+):
     """Given a list of identifiers, find out all of the equivalent identifiers from the owl.
+
+    Each EFO id is concorded through its exactMatches, or, if it has none, through its oboInOwl:hasDbXref xrefs.
 
     :param excluded_target_prefixes: xref/exactMatch targets whose CURIE prefix is in this
         collection are dropped. The disease/phenotype build passes ``[MP]`` here so EFO's
         (untrusted) direct xrefs to Mammalian Phenotype terms never enter the concord — see
         diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES and docs/sources/MP/disjointness.md.
+    :param exact_match_only_types: Biolink types (the ids file's second column) whose EFO ids are concorded
+        through exactMatches only, never falling back to xrefs. See diseasephenotype.EFO_EXACT_MATCH_ONLY_TYPES.
     """
     m = EFOgraph(owlfile)
     skipped_malformed_xrefs = 0
     with open(idfilename) as inf, open(outfilename, "w") as concfile:
         for line in inf:
-            efo_id = line.split("\t")[0]
+            efo_id, _, efo_type = line.rstrip("\n").partition("\t")
             nexacts = m.get_exacts(efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes)
-            if nexacts == 0:
+            if nexacts == 0 and efo_type not in exact_match_only_types:
                 skipped_malformed_xrefs += m.get_xrefs(
                     efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes
                 )

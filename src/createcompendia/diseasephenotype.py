@@ -214,7 +214,8 @@ def write_mondo_ids(outfile):
 # susceptibility", the roots write_mondo_ids() uses. Walking from EFO:0000408 reached only that deprecated class, so
 # no EFO disease class was ingested (1,111 in EFO 3.95.0, 1,088 of them in no 2026jul22 compendium).
 # The phenotype roots come first so that the 13 classes under both (EFO:0003895 "epistaxis") keep the
-# PhenotypicFeature type they had before the disease roots were walked.
+# PhenotypicFeature type and the xref fallback of EFO_EXACT_MATCH_ONLY_TYPES they had before the disease roots were
+# walked; typed Disease, they lost those xrefs and three of them left the HP and MONDO cliques they were in.
 # docs/sources/EFO/README.md has the counts and the script that regenerates them.
 EFO_ID_ROOTS = [
     ("EFO:0000651", PHENOTYPIC_FEATURE),  # phenotype
@@ -451,6 +452,15 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     )
 
 
+# EFO's disease classes (the MONDO roots in EFO_ID_ROOTS) are concorded through their exactMatches only, never their
+# oboInOwl:hasDbXref xrefs. Those xrefs are curation notes, not equivalences (docs/sources/AGENTS.md, "An OBO
+# hasDbXref is not an equivalence"): concording them changed 697 Disease cliques in a local build and carried whole
+# cliques into broader or unrelated ones, such as UMLS:C0014571 "Epiphyses, Slipped" into HP:0008441 "Herniation of
+# intervertebral nuclei". A disease class with no exactMatch becomes a clique of its own, unless another source's
+# xref to it puts it in one. Phenotype and measurement classes keep the xref fallback they always had.
+EFO_EXACT_MATCH_ONLY_TYPES = [DISEASE]
+
+
 def build_disease_efo_relationships(owlfile, idfile, outfile, metadata_yaml):
     efo.make_concords(
         owlfile,
@@ -458,6 +468,7 @@ def build_disease_efo_relationships(owlfile, idfile, outfile, metadata_yaml):
         outfile,
         provenance_metadata=metadata_yaml,
         excluded_target_prefixes=EFO_EXCLUDED_XREF_PREFIXES,
+        exact_match_only_types=EFO_EXACT_MATCH_ONLY_TYPES,
     )
 
 
