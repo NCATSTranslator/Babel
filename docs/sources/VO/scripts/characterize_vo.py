@@ -11,8 +11,13 @@ a Babel source. It:
    to see which VO classes would join an existing clique and which would not;
 4. checks whether VO is registered in the Biolink Model at all.
 
-Run from the repo root, giving it a downloaded VO release (http://purl.obolibrary.org/obo/vo.owl):
+Run from the repo root, giving it a downloaded VO release. The committed TSVs and the README's
+counts come from release 2026-11-30, so download that one to reproduce them (the unversioned
+http://purl.obolibrary.org/obo/vo.owl is whatever VO released last):
 
+    mkdir -p data/vo-investigation/download
+    curl -sL -o data/vo-investigation/download/vo.owl \
+        http://purl.obolibrary.org/obo/vo/releases/2026-11-30/vo.owl
     uv run python docs/sources/VO/scripts/characterize_vo.py data/vo-investigation/download/vo.owl
 
 Writes, into docs/sources/VO/:
@@ -94,22 +99,28 @@ def xref_table(store):
     """(VO class, label, CURIE) for every RxNorm, UMLS and MeSH id VO asserts.
 
     VO writes some xrefs with a space after the colon ("MeSH: D022541"), so local ids are stripped.
+
+    The label is optional and aggregated, so a class with no rdfs:label still gets its rows (label
+    "") and one with several gets one row per id, not one per label. match_singletons.py treats a
+    class missing from this table as unresolved, so dropping an unlabelled class here would count a
+    joinable class as a would-be singleton. MIN() rather than SAMPLE() keeps the choice stable.
     """
     rows = query(
         store,
         f"""
-        SELECT DISTINCT ?c ?l ?id WHERE {{
+        SELECT ?c (MIN(STR(?l)) AS ?label) ?id WHERE {{
           {LIVE_VO_CLASS}
-          ?c rdfs:label ?l .
+          OPTIONAL {{ ?c rdfs:label ?l }}
           {{ ?c {RXNORM_ID} ?r BIND(CONCAT("RXCUI:", STR(?r)) AS ?id) }} UNION
           {{ ?c oio:hasDbXref ?x FILTER(REGEX(STR(?x), "^(CUI|UMLS_CUI):"))
              BIND(CONCAT("UMLS:", REPLACE(STRAFTER(STR(?x), ":"), " ", "")) AS ?id) }} UNION
           {{ ?c oio:hasDbXref ?x FILTER(STRSTARTS(STR(?x), "MeSH:"))
              BIND(CONCAT("MESH:", REPLACE(STRAFTER(STR(?x), ":"), " ", "")) AS ?id) }}
         }}
+        GROUP BY ?c ?id
         """,
     )
-    return sorted((curie(c), label, xid) for c, label, xid in rows)
+    return sorted((curie(c), label or "", xid) for c, label, xid in rows)
 
 
 def fetch_normalized(curies):
