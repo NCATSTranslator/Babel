@@ -4,6 +4,7 @@ Babel writes Orphanet as the Biolink Model (v4.4.5 and later) does, ``ORDO:Orpha
 ways (see normalize_orphanet_curie()). docs/sources/Orphanet/README.md has the history.
 """
 
+import re
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
@@ -15,6 +16,19 @@ from src.prefixes import OIO, ORPHANET
 ORPHANET_SOURCE_PREFIXES = ("ORPHANET", ORPHANET)
 # The local-id prefix Biolink's ORDO namespace (http://www.orpha.net/ORDO/) leaves on the code.
 _LOCAL_ID_PREFIX = "Orphanet_"
+
+# Orphanet has moved the nomenclature packs from orphadata.org/data/RD-CODE/Packs/ to orphacode.org;
+# the old host timed out on 2026-11-30. Download page: https://www.orphacode.org/pack-nomenclature/
+ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
+
+# The nomenclature XML inside the pack. The pack Babel used to fetch from orphadata.org held
+# "Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml"; orphacode.org's packs (the 2025 and 2026
+# releases checked) hold "Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_<year>.xml". Matched rather
+# than hard-coded so the yearly rename doesn't break the build; find_nomenclature_xml() raises unless
+# exactly one member matches.
+NOMENCLATURE_XML_PATTERN = re.compile(
+    r"^Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en(?:_\d{4})?\.xml$", re.IGNORECASE
+)
 
 
 def normalize_orphanet_curie(curie):
@@ -42,18 +56,33 @@ def is_orphanet_curie(text):
 
 def pull_orphanet():
     pull_via_urllib(
-        "http://www.orphadata.org/data/RD-CODE/Packs/",
+        ORPHANET_PACK_BASE_URL,
         "Orphanet_Nomenclature_Pack_EN.zip",
         subpath=ORPHANET,
         decompress=False,
     )
 
 
+def find_nomenclature_xml(member_names):
+    """Return the one member of the pack that is the English nomenclature XML.
+
+    Raises ValueError if none or several match NOMENCLATURE_XML_PATTERN, rather than guessing: a
+    pack layout we don't recognize should stop the build, not silently produce empty labels.
+    """
+    matches = [name for name in member_names if NOMENCLATURE_XML_PATTERN.match(name)]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Expected exactly one Orphanet nomenclature XML matching {NOMENCLATURE_XML_PATTERN.pattern}, "
+            f"found {matches}"
+        )
+    return matches[0]
+
+
 def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
     """Write every disorder in the Orphanet nomenclature pack as a labels row, plus its name and synonyms as exact
     synonyms, under Babel's ORDO:Orphanet_<n> CURIE."""
     with ZipFile(infile, "r") as myzip:
-        xml = myzip.read("Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml")
+        xml = myzip.read(find_nomenclature_xml(myzip.namelist()))
     root = ET.fromstring(xml)
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
         for dl in root:
