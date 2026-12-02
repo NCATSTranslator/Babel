@@ -16,6 +16,17 @@ This is a working design, written while the pieces it depends on are still open 
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
 - #1294 and #1296 add `tests/babel_tests/` and `babel-tests`, which run BabelTests against a
   build's own exports.
+- TranslatorSRI/babel-explorer#88 plans how Babel Explorer helps file Babel issues with BabelTests,
+  for people and agents. Until it is built, the tool's `link` command makes the Explorer links an
+  entry and an issue carry.
+
+Until #1233 merges, a session reads its guide from the branch and runs its tool from a worktree:
+
+```bash
+git show origin/respond-to-issues:docs/issues/AGENTS.md
+git worktree add ../babel-respond-to-issues origin/respond-to-issues   # then, there:
+uv run babel-compare-resolution --help
+```
 
 ## Why the session runs here
 
