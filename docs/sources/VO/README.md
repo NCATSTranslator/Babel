@@ -11,7 +11,7 @@ In short:
   VO could join through.
 - Most of the remainder are copies of drug-product catalogues that Babel leaves out on purpose:
   obsolete RxNorm formulations, and OHDSI's international packaged products.
-- The genuinely new content is about 4,500 research, veterinary and cancer vaccines and adjuvants.
+- The genuinely new content is about 4,400 research, veterinary and cancer vaccines and adjuvants.
   VO is not registered in the Biolink Model, and Babel has no settled type for a vaccine.
 
 All counts are from VO release 2026-11-30, and from Node Normalization and Name Resolution (the last
@@ -118,19 +118,28 @@ singletons, is under `groups` in [`vo-classes-summary.json`](vo-classes-summary.
 
 ### What that adds up to
 
-- **Clique misses: about 1,500, roughly 12%,** not counting the protein group's false matches. Most
-  land on UMLS-only cliques (often from NCIt or SNOMED). VO has no mapping that would reach them,
-  because it doesn't cross-reference NCIt or SNOMED. One possible route is that UMLS carries CVX as
-  a source vocabulary, so VO's CVX codes might reach UMLS CUIs. This was not checked against
-  MRCONSO.
-- **About 5,300 drug-product formulations that Babel leaves out on purpose.** These are the
-  RxNorm-Extension and obsolete-RxNorm groups: VO's copy of drug catalogues, not new knowledge.
-- **About 4,500 vaccine concepts Babel doesn't have.** These are research and USDA veterinary
-  vaccines, the cancer vaccines and adjuvants that didn't match, and vaccines with no identifier.
-  This is the specialized content VO is for.
-- **About 1,100 pathogen genes and antigens.** These are almost certainly in NCBIGene or UniProt
-  already, but VO gives no identifiers. Ingesting them would put duplicates beside the real genes
-  and proteins, in pipelines that are not about vaccines.
+The five buckets below split the 12,956 would-be singletons with no overlap, using the table's
+"Est. matches" column. A group's unmatched part is its "Classes" minus its "Est. matches".
+
+- **Clique misses: about 1,500, roughly 12%** (1,508: the estimated matches of every group except
+  protein, whose matches are mostly false). Most land on UMLS-only cliques (often from NCIt or
+  SNOMED). VO has no mapping that would reach them, because it doesn't cross-reference NCIt or
+  SNOMED. One possible route is that UMLS carries CVX as a source vocabulary, so VO's CVX codes
+  might reach UMLS CUIs. This was not checked against MRCONSO.
+- **About 5,200 drug-product formulations that Babel leaves out on purpose** (5,215: all 4,060 of
+  the RxNorm Extension group and the unmatched 1,155 of the obsolete-RxNorm group). This is VO's
+  copy of drug catalogues, not new knowledge.
+- **About 4,400 vaccine concepts Babel doesn't have** (4,372: the unmatched part of the VIOLIN
+  group, 2,808; vaccines with no identifier, 912; cancer vaccines, 347; and adjuvants, 305). These
+  are research and USDA veterinary vaccines, cancer vaccines and adjuvants. This is the specialized
+  content VO is for.
+- **About 1,100 pathogen genes and antigens** (1,089: all 784 of the protein group and the
+  unmatched 305 of the gene group). These are almost certainly in NCBIGene or UniProt already, but
+  VO gives no identifiers. Ingesting them would put duplicates beside the real genes and proteins,
+  in pipelines that are not about vaccines.
+- **About 770 others** (772: the unmatched parts of the "other" group, 442, and the vaccine
+  component group, 315, plus 15 left over from the CVX and UMLS/MeSH groups). These are generic
+  upper-level terms, influenza strain antigens and vectors, none of which changes the decision.
 
 ## Why Babel does not ingest it
 
@@ -145,7 +154,7 @@ singletons, is under `groups` in [`vo-classes-summary.json`](vo-classes-summary.
 - **There is no demand yet.** VO is not in `config.yaml: ubergraph_ontologies`, FRINK's UberGraph
   has no label for [`VO:0000771`](http://purl.obolibrary.org/obo/VO_0000771) "BCG vaccine", and no
   Translator KG was found emitting VO CURIEs. This was not searched exhaustively.
-- **Vaccines have no settled Biolink type in Babel.** Even the ~4,500 new vaccine concepts would
+- **Vaccines have no settled Biolink type in Babel.** Even the ~4,400 new vaccine concepts would
   first need a typing decision.
 
 ## What would change this
