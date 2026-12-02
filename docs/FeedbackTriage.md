@@ -14,8 +14,20 @@ This is a working design, written while the pieces it depends on are still open 
   issue, so this page does not repeat them.
 - #1233 adds [`docs/issues/AGENTS.md`](https://github.com/NCATSTranslator/Babel/pull/1233), the
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
-- #1294 and #1296 add `tests/babel_tests/` and `babel-tests`, which run BabelTests against a
-  build's own exports.
+- #1294 sets the rules and CI check for `tests/babel_tests/`, the BabelTests a fix records (its
+  first file, `1285.yaml`, is already on `main`), and #1296 adds `babel-tests`, which runs them
+  against a build's own exports.
+- TranslatorSRI/babel-explorer#88 plans how Babel Explorer helps file Babel issues with BabelTests,
+  for people and agents. Until it is built, the tool's `link` command makes the Explorer links an
+  entry and an issue carry.
+
+Until #1233 merges, a session reads its guide from the branch and runs its tool from a worktree:
+
+```bash
+git show origin/respond-to-issues:docs/issues/AGENTS.md
+git worktree add ../babel-respond-to-issues origin/respond-to-issues   # then, there:
+uv run babel-compare-resolution --help
+```
 
 ## Why the session runs here
 
@@ -61,13 +73,16 @@ private triage repository cloned to its `data/babel-triage/`, as that repository
 the triage repository. Then, from this repository:
 
 ```bash
-BV=../babel-validation
-ln -s "../$BV/data/babel-triage" data/babel-triage   # once per computer
-T="uv run --project $BV python -m babel_validation.tools.feedback_triage"
+ln -s ../../babel-validation/data/babel-triage data/babel-triage   # once per computer, in the main checkout
 
-$T status
-$T next
-$T check draft.md --target ci --target dev
+# Each session. A function, not T="uv run ...": zsh, the macOS default, does not split a
+# variable into words. BV is found through the main checkout, so it is right in any worktree.
+BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation"
+T() { uv run --project "$BV" python -m babel_validation.tools.feedback_triage "$@"; }
+
+T status
+T next
+T check draft.md --target ci --target dev
 ```
 
 - **Keep one clone per computer, and link to it.** The tool looks for `data/babel-triage/` in the
@@ -91,27 +106,98 @@ Everything a session needs is pushed: the queue by the tool, the stopgaps to the
 branch. So a session can start on any computer set up as above, and pick up where another left off.
 
 1. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
-   and pull it and babel-validation's checkout.
-2. `$T status` lists what is claimed and what waits for review. Review those drafts first: `next`
+   and pull it and babel-validation's checkout. A second session at the same time works in its own
+   worktree (see "Running sessions in parallel").
+2. `T status` lists what is claimed and what waits for review. Review those drafts first: `next`
    stops handing out reports once `drafted_cap` of them are waiting.
-3. `$T next` claims the next report nobody has claimed, with the reports grouped with it. To take
-   a particular report, use `$T claim N` instead. A claim is pushed at once, so a session on
+3. `T next` claims the next report nobody has claimed, with the reports grouped with it. To take
+   a particular report, use `T claim N` instead. A claim is pushed at once, so a session on
    another computer sees it.
-4. Find the cause, draft the Babel issue and check its BabelTests with `$T check`, file it with
-   `$T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes each
-   step and the entry's fields.
-5. Commit any stopgap to its branch and push it. `$T sync` checks every entry and pushes the queue.
+4. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
+   earlier work"). Draft the Babel issue and check its BabelTests with `T check`, file it with
+   `T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
+   each step and the entry's fields.
+5. Commit any stopgap to its branch and push it. `T sync` checks every entry and pushes the queue.
 
 - **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
   `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
   missing one, so an issue row added by hand needs its `url` too.
 - **A claim marks a report as taken by one session.** With one person triaging, it only records
   what is in progress, so a claim left on another computer is yours to carry on with or give back.
-  `$T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
-  `$T release N --keep`, which sets that work aside.
+  `T release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `T release N --keep`, which sets that work aside.
 - **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
   its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
   report: the services may have changed since they were written.
+
+### Running sessions in parallel
+
+The queue keeps parallel sessions apart, but Git will not check out one branch in two worktrees, so
+only one session can have `feedback-stopgaps` checked out. Every other session gets a worktree with
+a branch of its own that starts from it, and pushes onto it:
+
+```bash
+git worktree add ../babel-triage-2 -b feedback-stopgaps-2 origin/feedback-stopgaps
+# ... commit the stopgap in ../babel-triage-2, then:
+git pull --rebase origin feedback-stopgaps && git push origin HEAD:feedback-stopgaps
+```
+
+- **Two stopgaps appended to the same file conflict** in that rebase, since both add lines at its
+  end. Keep both sets of rows, in the order the file asks for.
+- **A worktree shares the triage clone**, which the tool finds through the main checkout, but not
+  the main checkout's gitignored directories. Keep build files and downloads in the main checkout's
+  `data/` and `babel_downloads/`, and read them by path, so the next session reuses them instead of
+  fetching them again.
+- Delete the worktree and its branch once the session's stopgaps are pushed.
+
+### Looking for earlier work
+
+A report is often already answered by Babel's history, and a pull request is easy to miss: the
+runbook's issue search (`is:issue`) does not find one. Search issues **and** pull requests, open
+and closed, by CURIE and by name, and search the code itself:
+
+```bash
+gh search issues --repo NCATSTranslator/Babel --include-prs "CHEBI:28939"
+git fetch origin && git log --all --oneline -S "CHEBI:28939"   # commits on any branch, open PRs included
+git grep -n "CHEBI:28939" origin/main -- input_data/          # a stopgap or bad-xref already on main
+```
+
+What each kind of result means for the verdict:
+
+- **A pull request merged before the build a target serves** fixed it there, if it fixed it:
+  `git merge-base --is-ancestor <merge commit> <build tag>` (each build is tagged, e.g. `2026jul22`;
+  `/status` on each target names its build). The verdict is `fixed` where the build is deployed.
+- **Merged since the last build** means fixed in the next build. The issue it closed is the one to
+  link, and needs a BabelTest if it lacks one. If it closed none, file one that names the pull
+  request: its tests fail on `ci` until that build is deployed, then pass.
+- **Open** means link it from the issue and the entry, and say in `check` that the reply cannot
+  promise when it merges.
+
+### Checking a build
+
+A cause found in the code should be confirmed in the build that is deployed. Every build's outputs
+are at `https://stars.renci.org/var/babel_outputs/<build>/`, for example
+[`2026jul22`](https://stars.renci.org/var/babel_outputs/2026jul22/): `intermediate/` holds each
+pipeline's ids files and concords, `reports/` the build reports (duplicate identifiers included),
+and `duckdb/parquet/filename=<Compendium>/` the `Node`, `Clique` and `Edge` tables of
+`docs/DataFormats.md`, one set per compendium and conflation.
+
+DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
+answer one question:
+
+```sql
+SELECT clique_leader, curie, biolink_type
+FROM 'https://stars.renci.org/var/babel_outputs/2026jul22/duckdb/parquet/filename=SmallMolecule/Edge.parquet'
+WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
+```
+
+- **Expect a few minutes per query.** `curie` is not sorted, so DuckDB reads most of the file (the
+  query above took two minutes on the 5 GB SmallMolecule `Edge.parquet`). For more than a few
+  queries, download the file into `data/babel-<build>/` in the main checkout and query that.
+- **`conflation` holds the string `'None'`, not NULL**, in an unconflated table, so
+  `conflation IS NULL` silently matches nothing.
+- **Ask a build, not the concords, which clique a CURIE is in** (root `AGENTS.md`, "Debugging"):
+  `glom()` merges transitively.
 
 ## Where the BabelTests go
 
@@ -150,6 +236,15 @@ is #1337, on the `feedback-stopgaps` branch, stacked on this page's.
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
   `babel_downloads/` or a build, never a report: report text must not reach a script, its output
   or its comments.
+
+## Name-lookup reports: reproduce the UI's order first
+
+Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
+showing them (NameResolution#314 describes how): a result with a synonym containing the search text
+comes first, closest first, and ties keep NameRes's order. So a clique NameRes ranks 16th can be
+third in the UI, and what keeps it from first is then the other cliques that carry the same
+synonym (#1186), not NameRes's ranking. Work out the order the reporter saw before deciding which
+of the two to blame, and which fix, a Babel stopgap or a NameRes issue, would change it.
 
 ## Rules that come with the reports
 
