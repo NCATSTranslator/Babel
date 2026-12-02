@@ -192,6 +192,23 @@ bug seen from two sides. Worked example: `CL:0000166` "chromaffin cell" had been
 structure it sits in — and that clique was also swallowing two EMAPA terms and dropping them. One
 bad xref (`input_data/anatomy_badxrefs.txt`) caused both.
 
+## A deprecated term keeps its membership but loses its name
+
+Sources keep a retired term in their files, usually renamed to say so: EFO's `owl:deprecated`
+classes are called "obsolete_<old name>", Orphanet's obsolete disorders "OBSOLETE: …". Such a term
+must not supply a label or synonym, or that name ships as a clique member's label, and sometimes as
+the clique's preferred name (#1039). Two rules:
+
+- **Filter on the source's own deprecation flag, never on the label text**: `owl:deprecated true`
+  for an OWL source, Orphanet's `<Totalstatus>`. Text matching misses deprecated terms with ordinary
+  names (EFO has 16) and catches real names, such as NCIT's "Germ Cell Tumor by Obsolete
+  Classification".
+- **Where the term arrives through another source's xref, drop the name, not the membership.** A
+  retired identifier is still a valid name for its replacement's clique (`MONDO:0019127`
+  `exactMatch` `EFO:0003063`, which EFO says MONDO replaced), and keeping it as a secondary
+  identifier is #913. A term the source's own ingest would make into a clique of its own is
+  different: leave it out of the ids file, as `orphanet.py` does.
+
 ## Keeping two prefixes disjoint
 
 `glom()`'s `unique_prefixes` only forbids *duplicate same-prefix* identifiers in a clique; it does
