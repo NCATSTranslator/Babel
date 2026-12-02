@@ -58,9 +58,18 @@ class EFOgraph:
                         labelfile.write(f"{EFO}:{efo_id}\t{label}\n")
 
     def pull_EFO_ids(self, roots, idfname):
+        """Write every EFO class under each ``(root CURIE, Biolink type)`` in ``roots`` to ``idfname``, with its type.
+
+        A root may be an EFO or a MONDO CURIE: EFO files its own disease classes under its copy of MONDO_0000001
+        (see diseasephenotype.write_efo_ids()), and only ``EFO_`` classes are written. A class under several roots is
+        written once, with the type of the first root in ``roots`` that reaches it, as obo.write_obo_ids() does;
+        read_identifier_file() would otherwise keep whichever of its rows came last.
+        """
+        written = set()
         with open(idfname, "w") as idfile:
             for root, rtype in roots:
                 s = f""" PREFIX EFO: <http://www.ebi.ac.uk/efo/EFO_>
+                       PREFIX MONDO: <http://purl.obolibrary.org/obo/MONDO_>
                        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
                        SELECT DISTINCT ?x
@@ -71,8 +80,11 @@ class EFOgraph:
                     iterm = str(row["x"])
                     efoid = iterm[:-1].split("/")[-1]
                     if efoid.startswith("EFO_"):
-                        efo_id = efoid.split("_")[-1]
-                        idfile.write(f"{EFO}:{efo_id}\t{rtype}\n")
+                        curie = f"{EFO}:{efoid.split('_')[-1]}"
+                        if curie in written:
+                            continue
+                        written.add(curie)
+                        idfile.write(f"{curie}\t{rtype}\n")
 
     @staticmethod
     def _upper_prefixes(excluded_target_prefixes):

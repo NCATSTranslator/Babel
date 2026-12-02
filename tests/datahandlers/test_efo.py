@@ -5,7 +5,7 @@ import io
 import pyoxigraph
 import pytest
 
-from src.categories import DISEASE
+from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.efo import EFOgraph
 from src.prefixes import EFO, MP
 from tests.datahandlers.conftest import RDFS_NS, SKOS_NS, lit, make_graph_from_store, nn, quad
@@ -123,6 +123,35 @@ def test_pull_EFO_ids_writes_descendants(efograph, tmp_path):
     curies = [line.split("\t")[0] for line in (tmp_path / "ids.tsv").read_text().splitlines()]
     assert f"{EFO}:0000001" in curies
     assert f"{EFO}:0001234" in curies
+
+
+@pytest.mark.unit
+def test_pull_EFO_ids_walks_mondo_roots_and_types_each_class_once(tmp_path):
+    """EFO files its disease classes under its copy of MONDO:0000001, so that root has to be walkable, and a class
+    under a phenotype and a disease root is written once, typed by the first root, as write_efo_ids() orders them.
+
+    The subClassOf links of EFO_0009714 "chronic disease" and EFO_0003895 "epistaxis" are copied from EFO 3.95.0's
+    efo.owl. EFO_0003895's parents are MONDO_0005385 and MP_0001914; their own chains up to MONDO_0000001 and
+    EFO_0000651 are cut to one link each here.
+    """
+    mondo, efo = "http://purl.obolibrary.org/obo/MONDO_", _EFO_NS
+    sub = nn(f"{RDFS_NS}subClassOf")
+    store = pyoxigraph.Store()
+    store.add(quad(nn(f"{efo}0009714"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn(f"{mondo}0005385")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn("http://purl.obolibrary.org/obo/MP_0001914")))
+    store.add(quad(nn(f"{mondo}0005385"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn("http://purl.obolibrary.org/obo/MP_0001914"), sub, nn(f"{efo}0000651")))
+
+    out = tmp_path / "ids.tsv"
+    roots = [("EFO:0000651", PHENOTYPIC_FEATURE), ("MONDO:0000001", DISEASE)]
+    make_graph_from_store(EFOgraph, store).pull_EFO_ids(roots, str(out))
+    rows = sorted(line.split("\t") for line in out.read_text().splitlines())
+    assert rows == [
+        [f"{EFO}:0000651", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0003895", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0009714", DISEASE],
+    ]
 
 
 # ---------------------------------------------------------------------------

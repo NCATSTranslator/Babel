@@ -208,12 +208,25 @@ def write_mondo_ids(outfile):
     write_obo_ids([(disease_id, DISEASE), (disease_sus_id, DISEASE)], outfile)
 
 
+# The roots of EFO's phenotype and disease classes in efo.owl, in the order write_efo_ids() types a class under
+# several of them. EFO's own disease root, EFO:0000408 "disease", was deprecated in EFO 3.88.0 and "replaced by Mondo
+# term MONDO_0000001"; EFO now files its disease classes under its copy of MONDO:0000001 and MONDO:0042489 "disease
+# susceptibility", the roots write_mondo_ids() uses. Walking from EFO:0000408 reached only that deprecated class, so
+# no EFO disease class was ingested (1,111 in EFO 3.95.0, 1,088 of them in no 2026jul22 compendium).
+# The phenotype roots come first so that the 13 classes under both (EFO:0003895 "epistaxis") keep the
+# PhenotypicFeature type they had before the disease roots were walked.
+# docs/sources/EFO/README.md has the counts and the script that regenerates them.
+EFO_ID_ROOTS = [
+    ("EFO:0000651", PHENOTYPIC_FEATURE),  # phenotype
+    ("EFO:0001444", PHENOTYPIC_FEATURE),  # measurement
+    (f"{MONDO}:0000001", DISEASE),
+    (f"{MONDO}:0042489", DISEASE),
+]
+
+
 def write_efo_ids(owlfile, outfile):
-    disease_id = "EFO:0000408"
-    phenotype_id = "EFO:0000651"
-    measurement_id = "EFO:0001444"
-    efos = [(disease_id, DISEASE), (phenotype_id, PHENOTYPIC_FEATURE), (measurement_id, PHENOTYPIC_FEATURE)]
-    efo.make_ids(efos, owlfile, outfile)
+    """Write ids/EFO: every EFO class under one of EFO_ID_ROOTS in efo.owl, typed by the first root that reaches it."""
+    efo.make_ids(EFO_ID_ROOTS, owlfile, outfile)
 
 
 def write_hp_ids(outfile):
