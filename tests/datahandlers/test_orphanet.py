@@ -1,8 +1,21 @@
-"""Unit tests for src/datahandlers/orphanet.py: locating the nomenclature XML inside the pack."""
+"""Unit tests for src/datahandlers/orphanet.py: finding the nomenclature XML in the pack and parsing it."""
+
+from zipfile import ZipFile
 
 import pytest
 
-from src.datahandlers.orphanet import find_nomenclature_xml
+from src.datahandlers.orphanet import (
+    _clean_text,
+    find_nomenclature_xml,
+    parse_nomenclature,
+    pull_orphanet_labels_and_synonyms,
+)
+from src.prefixes import OIO
+from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
+
+# Five Disorder records copied verbatim from the 2026 nomenclature XML; the file's header comment names
+# them and the two things changed (the DisorderList count, and CRLF line endings).
+EXCERPT_2026 = REPO_ROOT / "tests" / "data" / "orphanet" / "ORPHAnomenclature_en_2026_excerpt.xml"
 
 # Member names copied verbatim from `unzip -Z1` of the 2026 pack
 # (https://www.orphacode.org/data/packs/Orphanet_Nomenclature_Pack_EN.zip, downloaded 2026-11-30): the
@@ -49,3 +62,149 @@ def test_find_nomenclature_xml_raises_when_ambiguous():
     """Two candidate XMLs should raise rather than pick one arbitrarily."""
     with pytest.raises(ValueError, match="exactly one"):
         find_nomenclature_xml(PACK_2026_MEMBERS + ["Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2025.xml"])
+
+
+# PARSING THE NOMENCLATURE XML
+
+
+def _edited(*edits):
+    """The excerpt with each ``(old, new, count)`` edit applied, failing unless ``old`` occurs ``count`` times.
+
+    Checking the count keeps a negative test honest: an edit that matched nothing would leave the
+    excerpt valid, so a test expecting a ValueError would fail for the wrong reason, and a test
+    expecting success would pass without testing anything.
+    """
+    text = EXCERPT_2026.read_text(encoding="utf-8")
+    for old, new, count in edits:
+        assert text.count(old) == count, f"expected {count} of {old!r} in the excerpt, found {text.count(old)}"
+        text = text.replace(old, new)
+    return text.encode("utf-8")
+
+
+@pytest.mark.unit
+def test_parse_nomenclature_reads_every_record_of_the_excerpt():
+    """Each Disorder should yield its OrphaCode, its Name and its synonyms, in file order."""
+    records = parse_nomenclature(EXCERPT_2026.read_bytes())
+    assert [code for code, _, _ in records] == ["166024", "166038", "166305", "166068", "206"]
+    assert records[0] == (
+        "166024",
+        "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome",
+        ["Multiple epiphyseal dysplasia, Al-Gazali type"],
+    )
+    assert records[1] == ("166038", "Metaphyseal chondrodysplasia, Kaitila type", [])
+
+
+@pytest.mark.unit
+def test_parse_nomenclature_reads_only_the_disorders_own_names():
+    """The Name of an associated disorder, or of the DisorderType, must not be taken for the disorder's own.
+
+    166068 was "Moved to" 166063, whose Name sits inside 166068's record; DisorderType and
+    ClassificationLevel have Names too ("Malformation syndrome", "Disorder").
+    """
+    records = {code: (name, synonyms) for code, name, synonyms in parse_nomenclature(EXCERPT_2026.read_bytes())}
+    assert records["166068"] == (
+        "Pontocerebellar hypoplasia type 5",
+        ["PCH5", "Fetal-onset olivopontocerebellar hypoplasia"],
+    )
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "edits",
+    [
+        pytest.param(
+            [("<DisorderList ", "<DisorderSet ", 1), ("</DisorderList>", "</DisorderSet>", 1)],
+            id="DisorderList-renamed",
+        ),
+        pytest.param(
+            [("    <Disorder id=", "    <Entity id=", 5), ("    </Disorder>", "    </Entity>", 5)],
+            id="Disorder-renamed",
+        ),
+        pytest.param(
+            [
+                ("  <DisorderList ", "  <Wrapper>\n  <DisorderList ", 1),
+                ("</DisorderList>", "</DisorderList></Wrapper>", 1),
+            ],
+            id="DisorderList-nested-deeper",
+        ),
+        pytest.param([('<DisorderList count="5">', '<DisorderList count="6">', 1)], id="count-mismatch"),
+        pytest.param(
+            [('<DisorderList count="5">', '<DisorderList count="5">\n    <DisorderGroup/>', 1)],
+            id="unexpected-child-of-DisorderList",
+        ),
+        pytest.param([("<JDBOR ", "<ORPHA ", 1), ("</JDBOR>", "</ORPHA>", 1)], id="root-renamed"),
+        pytest.param([("<OrphaCode>206</OrphaCode>", "", 1)], id="OrphaCode-missing"),
+        pytest.param(
+            [("<OrphaCode>206</OrphaCode>", "<OrphaCode>ORPHA:206</OrphaCode>", 1)], id="OrphaCode-not-a-number"
+        ),
+        pytest.param(
+            [('<Name lang="en">NON RARE IN EUROPE: Crohn disease</Name>', '<Name lang="en"> </Name>', 1)],
+            id="Name-blank",
+        ),
+    ],
+)
+def test_parse_nomenclature_raises_on_an_unrecognized_structure(edits):
+    """A renamed, re-nested or miscounted element should stop the build, not produce empty or partial labels.
+
+    The old parser looped over whatever it found under the root, so each of these wrote fewer labels
+    (or none) without an error. A missing Name raises too: ids/Orphanet is made from the labels file,
+    so skipping the record would silently drop the code.
+    """
+    with pytest.raises(ValueError):
+        parse_nomenclature(_edited(*edits))
+
+
+# CLEANING NAMES AND SYNONYMS
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        pytest.param(None, None, id="missing"),
+        pytest.param("", None, id="empty"),
+        pytest.param("  \n ", None, id="blank"),
+        pytest.param("  PCH5 ", "PCH5", id="padded"),
+        pytest.param("PCH5", "PCH5", id="clean"),
+    ],
+)
+def test_clean_text(text, expected):
+    """Missing or blank text should become None, and surrounding whitespace should be stripped."""
+    assert _clean_text(text, "test") == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("text", ["PCH\t5", "PCH\n5", "PCH\r5"])
+def test_clean_text_raises_on_a_tab_or_line_break_inside(text):
+    """A tab or line break inside a name would break the row of the TSV it is written to, so it should raise."""
+    with pytest.raises(ValueError, match="tab or line break"):
+        _clean_text(text, "test")
+
+
+@pytest.mark.unit
+def test_parse_nomenclature_skips_a_blank_synonym():
+    """An empty Synonym should be left out, not written as the string "None" (as the old parser did)."""
+    xml = _edited(('<Synonym lang="en">PCH5</Synonym>', '<Synonym lang="en"/>', 1))
+    records = {code: synonyms for code, _, synonyms in parse_nomenclature(xml)}
+    assert records["166068"] == ["Fetal-onset olivopontocerebellar hypoplasia"]
+
+
+# WRITING LABELS AND SYNONYMS
+
+
+@pytest.mark.unit
+def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
+    """The labels and synonyms files should be well-formed and carry each code's name and synonyms."""
+    pack = tmp_path / "Orphanet_Nomenclature_Pack_EN.zip"
+    with ZipFile(pack, "w") as zf:
+        zf.writestr("Orphanet_Nomenclature_Pack_EN/", "")
+        zf.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml", EXCERPT_2026.read_bytes())
+    labelfile, synonymfile = tmp_path / "labels", tmp_path / "synonyms"
+    pull_orphanet_labels_and_synonyms(str(pack), str(labelfile), str(synonymfile))
+
+    labels = dict(assert_labels_file_valid(str(labelfile)))
+    assert labels["orphanet:166024"] == "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome"
+    synonyms = assert_synonyms_file_valid(str(synonymfile))
+    exact = f"{OIO}:hasExactSynonym"
+    assert ["orphanet:166068", exact, "PCH5"] in synonyms
+    assert ["orphanet:166024", exact, labels["orphanet:166024"]] in synonyms
