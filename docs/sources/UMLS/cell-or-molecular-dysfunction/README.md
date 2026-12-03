@@ -3,8 +3,8 @@
 The disease/phenotype pipeline types UMLS concepts with the semantic type "Cell or Molecular
 Dysfunction" (T049, tree number `B2.2.1.2.2`) as `biolink:PhenotypicFeature`. It used to type them
 as `biolink:Disease`, which put concepts such as `UMLS:C0012860` "DNA Damage" into answers about a
-gene's diseases (#1328). The reason is a comment beside the map in `write_umls_ids()`, in
-`src/createcompendia/diseasephenotype.py`.
+gene's diseases ([#1328](https://github.com/NCATSTranslator/Babel/issues/1328)). The reason is a
+comment beside the map in `write_umls_ids()`, in `src/createcompendia/diseasephenotype.py`.
 
 This directory measures that change without a rebuild.
 
@@ -48,7 +48,8 @@ The output here was produced from:
 - **About 4,200 of the 5,332 have names that look like sequence variants or genetic alterations**
   ("EGFR NM_005228.3:c.2239_2247del9", "PMS1 Gene Mutation", "t(9;11)(p21.3;q23.3)"), by the
   name-only heuristic `VARIANT_LIKE` in the script. They are not diseases, but they are not
-  phenotypic features either. They become PhenotypicFeature with the rest until #1339 gives them
+  phenotypic features either. They become PhenotypicFeature with the rest until
+  [#1339](https://github.com/NCATSTranslator/Babel/issues/1339) gives them
   `biolink:SequenceVariant`; the next section is why that is a change of its own.
 
 ## Telling variants from phenotypes
@@ -70,8 +71,10 @@ It reads `MRSTY.RRF`, `MRCONSO.RRF` and `MRHIER.RRF` from the same UMLS 2026AA r
   [`NCIT:C17828`](http://purl.obolibrary.org/obo/NCIT_C17828) "Biological Process" almost none do.
   The labels are NCIt's preferred names in UMLS, as `output/ncit_ancestors.tsv` lists them.
 - **But not cleanly.** The 101 exceptions under "Molecular Sequence Variation" include
-  `UMLS:C0919532` "Genomic Instability", one of #1328's examples, and expression or function
-  states such as "Loss of MSH2 Expression". 1,466 CUIs have no NCIt path at all.
+  `UMLS:C0919532` "Genomic Instability", one of
+  [#1328](https://github.com/NCATSTranslator/Babel/issues/1328)'s examples, and expression or
+  function states such as "Loss of MSH2 Expression". 1,466 CUIs have no NCIt path at all.
 
 A split would also need a SequenceVariant output, which no compendium has, and `extra_prefixes`,
-since Biolink 4.4.3's SequenceVariant registers neither `UMLS` nor `NCIT`. #1339 tracks it.
+since Biolink 4.4.3's SequenceVariant registers neither `UMLS` nor `NCIT`.
+[#1339](https://github.com/NCATSTranslator/Babel/issues/1339) tracks it.
