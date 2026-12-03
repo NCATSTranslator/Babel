@@ -120,11 +120,11 @@ branch. So a session can start on any computer set up as above, and pick up wher
 5. Commit any stopgap to its branch and push it. `T sync` checks every entry and pushes the queue.
 
 - **Give the maintainer two links for each report**, when it is claimed and again when its entry is
-  ready for review: the report itself, and its entry on GitHub,
-  `https://github.com/<triage repository>/blob/main/queue/<N>.yaml`, with `<N>.reply.md` beside it.
-  The entry holds the Babel Explorer and issue links the maintainer reviews from, which a summary
-  in the session leaves out. Link it only after `sync` has pushed it. A tool that automates triage
-  should print both links in the same two places.
+  ready for review: the report itself, and its entry, `queue/<N>.yaml` (with `<N>.reply.md` beside
+  it), where the queue is shared. Both babel-validation and Babel sessions need to reach that shared
+  location; a GitHub repository is ideal. The entry holds the Babel Explorer and issue links the
+  maintainer reviews from, which a summary in the session leaves out. Link it only after `sync` has
+  pushed it. A tool that automates triage should print both links in the same two places.
 - **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
   `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
   missing one, so an issue row added by hand needs its `url` too.
