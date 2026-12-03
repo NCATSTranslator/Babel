@@ -34,3 +34,5 @@ UNII:2S9ZZM9Q9V	skos:exactMatch	UMLS:C0796392	"UNII:2S9ZZM9Q9V includes UMLS:C07
 CHEBI:3395	skos:closeMatch	CHEBI:39585	CHEBI:3395 is carbidopa hydrate, CHEBI:39585 is the non-hydrate form	https://github.com/NCATSTranslator/Babel/issues/754
 PUBCHEM.COMPOUND:43805	skos:closeMatch	CHEBI:31941		https://github.com/NCATSTranslator/Babel/issues/715
 CHEBI:31941	skos:closeMatch	UMLS:C1314429	Formulation of this chemical?	https://github.com/NCATSTranslator/Babel/issues/715
+DRUGBANK:DB11980	skos:exactMatch	CHEBI:82297	Carbon black. ChEBI's record has no structure and is a clique by itself, while DrugBank's and UMLS's records are in the carbon clique (CHEBI:27594). Temporary: delete both rows citing NCATSTranslator/Babel#1320 when it closes.	https://github.com/NCATSTranslator/Babel/issues/1320
+CHEBI:27594	skos:narrowMatch	CHEBI:82297	Pins carbon black to the carbon clique's own ChEBI leader, so the conflation survives DRUGBANK:DB11980 leaving that clique. Carbon black is one form of elemental carbon. Temporary: delete both rows citing NCATSTranslator/Babel#1320 when it closes.	https://github.com/NCATSTranslator/Babel/issues/1320
