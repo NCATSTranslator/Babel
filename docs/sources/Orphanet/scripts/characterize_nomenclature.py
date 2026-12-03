@@ -11,16 +11,17 @@ what the file holds and what the build keeps of it.
 With ``--nodenorm`` it also asks the development Node Normalization service, which serves the last
 released build, where each code that is not plain "Active" sits there: a clique of its own, a
 shared clique, or absent. That part reflects the build NodeNorm serves on the day it is run, so the
-report records the date.
+report records the date. Builds before the move to Biolink 4.4.6 wrote Orphanet as ``orphanet:<n>``
+rather than ``ORDO:Orphanet_<n>``, so each code is looked up under both spellings.
 
 Besides the Markdown report it writes a CSV with one row per skipped code, which is the record of
 what the change to skip them removed.
 
 Usage, on the pack the pipeline downloads (``uv run snakemake --cores 1
-babel_downloads/Orphanet/Orphanet_Nomenclature_Pack_EN.zip``)::
+babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip``)::
 
     uv run python docs/sources/Orphanet/scripts/characterize_nomenclature.py \\
-        --pack babel_downloads/Orphanet/Orphanet_Nomenclature_Pack_EN.zip --nodenorm \\
+        --pack babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip --nodenorm \\
         --out docs/sources/Orphanet/nomenclature-2026.md \\
         --csv-out docs/sources/Orphanet/skipped-codes-2026.csv
 """
@@ -36,9 +37,18 @@ from zipfile import ZipFile
 import requests
 
 from src.babel_utils import get_user_agent
-from src.datahandlers.orphanet import ACTIVE_STATUSES, INACTIVE_STATUSES, find_nomenclature_xml
+from src.datahandlers.orphanet import (
+    ACTIVE_STATUSES,
+    INACTIVE_STATUSES,
+    find_nomenclature_xml,
+    normalize_orphanet_curie,
+)
 
 NODENORM_URL = "https://nodenormalization-sri.renci.org/get_normalized_nodes"
+
+# How builds before Biolink 4.4.6 spelled an Orphanet CURIE, which NodeNorm serves until a build with
+# ORDO:Orphanet_<n> is released.
+LEGACY_CURIE_FORMAT = "orphanet:{}"
 
 # CURIEs per NodeNorm request; the service accepts a few hundred comfortably.
 NODENORM_BATCH = 400
@@ -110,23 +120,33 @@ def text_problems(records):
     return problems
 
 
-def fetch_nodenorm_placement(curies):
-    """Return, for each CURIE in ``curies``, its placement in NodeNorm and its clique leader."""
-    placement = {}
+def fetch_nodenorm_placement(orphacodes):
+    """Return, for each OrphaCode, its placement in NodeNorm and its clique leader, keyed by Babel's CURIE.
+
+    Each code is looked up as both ``ORDO:Orphanet_<n>`` and ``orphanet:<n>`` (LEGACY_CURIE_FORMAT), and
+    whichever NodeNorm knows is used; a code it knows under neither is "not in the build".
+    """
+    spellings = {
+        code: [normalize_orphanet_curie(f"orphanet:{code}"), LEGACY_CURIE_FORMAT.format(code)] for code in orphacodes
+    }
+    queries = sorted(curie for curies in spellings.values() for curie in curies)
+    nodes = {}
     session = requests.Session()
     session.headers["User-Agent"] = get_user_agent()
-    curies = sorted(curies)
-    for start in range(0, len(curies), NODENORM_BATCH):
-        batch = curies[start : start + NODENORM_BATCH]
+    for start in range(0, len(queries), NODENORM_BATCH):
+        batch = queries[start : start + NODENORM_BATCH]
         response = session.post(NODENORM_URL, json={"curies": batch, "conflate": False}, timeout=300)
         response.raise_for_status()
-        for curie, node in response.json().items():
-            if node is None:
-                placement[curie] = ("not in the build", "")
-            elif len(node["equivalent_identifiers"]) == 1:
-                placement[curie] = ("a clique of its own", "")
-            else:
-                placement[curie] = ("shares a clique", node["id"]["identifier"])
+        nodes.update(response.json())
+    placement = {}
+    for babel_curie, legacy_curie in spellings.values():
+        node = nodes.get(babel_curie) or nodes.get(legacy_curie)
+        if node is None:
+            placement[babel_curie] = ("not in the build", "")
+        elif len(node["equivalent_identifiers"]) == 1:
+            placement[babel_curie] = ("a clique of its own", "")
+        else:
+            placement[babel_curie] = ("shares a clique", node["id"]["identifier"])
     return placement
 
 
@@ -150,7 +170,7 @@ def main():
         root = ET.fromstring(pack.read(member))
     records = read_records(root)
     status_of = {r["orphacode"]: r["status"] for r in records}
-    curie = {r["orphacode"]: f"Orphanet:{r['orphacode']}" for r in records}
+    curie = {r["orphacode"]: normalize_orphanet_curie(f"orphanet:{r['orphacode']}") for r in records}
 
     status_flag = Counter((r["status"], r["flag"]) for r in records)
     type_status = Counter((r["type"], r["status"]) for r in records)
@@ -163,7 +183,7 @@ def main():
     problems = text_problems(records)
     placement = {}
     if args.nodenorm:
-        placement = fetch_nodenorm_placement(curie[r["orphacode"]] for r in records if r["status"] != "Active")
+        placement = fetch_nodenorm_placement(r["orphacode"] for r in records if r["status"] != "Active")
 
     skipped = [r for r in records if r["status"] not in ACTIVE_STATUSES]
     with open(args.csv_out, "w", newline="") as csvf:
@@ -228,7 +248,8 @@ def main():
         table(["Problem", "Count"], sorted(problems.items())) if problems else "None.",
     ]
     if args.nodenorm:
-        counts = Counter((status_of[c.split(":")[1]], where) for c, (where, _) in placement.items())
+        status_of_curie = {curie[code]: status for code, status in status_of.items()}
+        counts = Counter((status_of_curie[c], where) for c, (where, _) in placement.items())
         out += [
             "",
             f'## Where the released build puts codes that aren\'t plain "Active" (NodeNorm, {date.today()})',

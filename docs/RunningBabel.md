@@ -99,6 +99,26 @@ If you only need the intermediates for a single semantic type (for example, to g
 source-impact report — see [AddingNewSources.md](./AddingNewSources.md)), building just that
 target is much cheaper than `snakemake --cores N` with no target.
 
+### Reusing another checkout's downloads
+
+A second checkout or git worktree can build from an existing `babel_downloads/` without copying it.
+Symlink each *file*, not each directory: Snakemake deletes an output before rerunning its rule,
+which removes a file link and writes the new file locally, but a rule writing into a linked
+directory writes into the other checkout. Then give each link its target's timestamp, because
+Snakemake compares the links' own timestamps, and links created together make outputs look older
+than their inputs:
+
+```shell
+src=/path/to/other/checkout/babel_downloads
+(cd "$src" && find . -path ./tmp -prune -o -type f -print) | while read -r f; do
+  mkdir -p "babel_downloads/$(dirname "$f")"
+  ln -s "$src/${f#./}" "babel_downloads/$f" && touch -h -r "$src/${f#./}" "babel_downloads/$f"
+done
+```
+
+Leave out, or replace with a real file, anything the change under test regenerates, and dry-run the
+target (`-n`) to check that only the rules you expect will run.
+
 ### Preloading PubMed downloads
 
 PubMed arrives as the pubmed2db NDJSON export pinned by `config.yaml: pubmed2db_version` (~17 GB of

@@ -14,7 +14,7 @@ build:
 # Versions that need to be updated on every release. Only values that are rechecked every build belong here,
 # flat; a pipeline's settings that don't change between releases go in its own mapping further down
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
-biolink_version: "4.4.3"
+biolink_version: "4.4.6"
 umls_version: "2026AA"
 # MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
 # To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
@@ -245,8 +245,8 @@ protein_outputs:  [Protein.txt]
 # build_protein_compendia() (#882).
 protein_unique_prefixes: [UniProtKB, PR]
 
-disease_labelsandsynonyms: [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
-disease_ids:               [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
+disease_labelsandsynonyms: [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
+disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
 # MONDO_GARD is MONDO's GARD hasDbXrefs, the one hasDbXref exception in this pipeline: MONDO
 # asserts its ~15,930 GARD mappings only as hasDbXref, never as skos:exactMatch, so the MONDO
 # concord (exact matches only) sees none of them. Kept as its own file so the exception is visible
@@ -287,7 +287,7 @@ disease_unique_prefixes: [MONDO, HP, MP]
 # matching a GARD term onto an HP or MP term asserts an identity this pipeline is built to refuse.
 # OMIM is absent for a duller reason: it has an ids file but no babel_downloads/OMIM/labels.
 # SNOMEDCT is absent because it has no disease ids file.
-disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO]
+disease_gard_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS, EFO]
 
 # Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
 # class. write_compendium() otherwise drops an unregistered prefix silently, *after* glom() has
@@ -366,9 +366,10 @@ disease_xref_prefixes:
     # cannot express a rename that depends on the local id, so this value is resolved to a callable:
     # see LOCAL_ID_DEPENDENT_RENAMES in src/createcompendia/diseasephenotype.py.
     MIM:         OMIM
-    # DOID's spelling of Orphanet, 2,321 rows. MONDO and HP already write orphanet:, so before this
-    # entry none of DOID's Orphanet mappings could join theirs.
-    ORDO:        orphanet
+    # DOID's spelling of Orphanet, 2,321 rows ("ORDO:2822"). Biolink writes ORDO too, but with the IRI's
+    # Orphanet_ kept in the local id, so this resolves to orphanet.normalize_orphanet_curie() via
+    # LOCAL_ID_DEPENDENT_RENAMES (ORDO:Orphanet_2822), as MONDO's and HP's Orphanet: entries do.
+    ORDO:        ORDO
     # Not a prefix rename: the prefix stays GARD, but the local id loses the registry's zero
     # padding (GARD:0006038 -> GARD:6038; 28 of DOID's GARD xrefs are padded, the rest are not).
     # Resolved to gard.normalize_gard_curie via LOCAL_ID_DEPENDENT_RENAMES, like MIM above. Every
@@ -379,14 +380,14 @@ disease_xref_prefixes:
     SNOMEDCT_US: SNOMEDCT
     SNOMED_CT:   SNOMEDCT
     # MONDO writes Orphanet mixed case ("Orphanet:2822"); the key is matched upper-cased, so this
-    # one entry catches every casing and maps it to Babel's lower-case orphanet: prefix.
-    ORPHANET:    orphanet
+    # one entry catches every casing. It maps to Biolink's ORDO:Orphanet_2822 (see DOID's ORDO entry).
+    ORPHANET:    ORDO
     ICD-9:       ICD9
     ICD-10:      ICD10
     ICD-0:       ICD0
     ICD-O:       ICD0
   MONDO:
-    ORPHANET:    orphanet
+    ORPHANET:    ORDO
     # MONDO writes every GARD id zero-padded; unpadded via LOCAL_ID_DEPENDENT_RENAMES (see DOID's
     # GARD entry). Feeds the MONDO_GARD concord.
     GARD:        GARD

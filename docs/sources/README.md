@@ -6,11 +6,12 @@ pipeline-wide documentation in the parent `docs/` folder.
 
 ## Layout
 
-One directory per data source, usually named by the source's CURIE prefix (the same prefix used
-in `src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
-differently from its prefix can use that name instead: `PubMed` (prefix `PMID`) and `MeSH` (prefix
-`MESH`). A source directory may contain multiple files when there is enough to say (ingestion,
-synonyms, known issues, etc.).
+One directory per data source, usually named by the source's CURIE prefix (the same prefix used in
+`src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
+differently from its prefix can use that name instead: `PubMed` (prefix `PMID`), `MeSH` (prefix
+`MESH`) and `Orphanet` (prefix `ORDO`, named after an Orphanet ontology Babel does not read). A
+source directory may contain multiple files when there is enough to say (ingestion, synonyms, known
+issues, etc.).
 
 `MeSH/` was `MESH/` until October 2026. On a case-insensitive filesystem (macOS by default),
 pulling or switching branches does not rename a folder that already exists, so a checkout can keep
@@ -66,6 +67,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison
   script and its output for three builds.
+- **HMDB** ([HMDB/README.md](./HMDB/README.md)) — what the metabolite fields Babel writes to
+  TSV actually contain (empty values, tabs, line breaks), with the script that counts them.
 - **HP** ([HP/README.md](./HP/README.md)) — the Human Phenotype Ontology as a disease/phenotype
   source: extracting identifiers from the [`HP:0000118`](http://purl.obolibrary.org/obo/HP_0000118)
   "Phenotypic abnormality" subtree, and tagging every ingested term with the taxon
@@ -89,11 +92,13 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
   replay that measures this over a finished build.
-- **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack
-  from orphacode.org: which `Totalstatus` values are ingested and why the 1,544 inactive codes
-  (obsolete, deprecated, non-rare) are left out, with Orphanet's definitions, the counting script
-  and a list of every skipped code. Also lists the layout checks that stop the build instead of
-  writing empty labels.
+- **Orphanet** (prefix `ORDO`, written `ORDO:Orphanet_<n>`)
+  ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack from
+  orphacode.org. Why Babel writes Orphanet as Biolink's `ORDO:Orphanet_<n>`, the spelling each
+  source uses instead, and the one normalizer they all pass through; why its downloads live in
+  `ORDO/`; which `Totalstatus` values are ingested and why the 1,544 inactive codes (obsolete,
+  deprecated, non-rare) are left out, with Orphanet's definitions, the counting script and a list of
+  every skipped code; and the layout checks that stop the build instead of writing empty labels.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that

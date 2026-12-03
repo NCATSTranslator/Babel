@@ -57,7 +57,10 @@ _MRCONSO_TTY_PRIORITY = ("PT", "PN", "ET")
 # CURIE prefixes whose MRCONSO SAB is spelled differently enough that the startswith() heuristic
 # below cannot bridge them. Kept to the aliases actually seen in Babel's concords rather than grown
 # into a curated SAB map -- an audit wants a readable string, not an authoritative one.
-_SAB_ALIASES = {"MIM": "OMIM"}
+_SAB_ALIASES = {"MIM": "OMIM", "ORDO": "ORPHANET"}
+
+# Text a prefix's local id carries that the MRCONSO CODE does not: Babel's ORDO:Orphanet_558 is CODE 558.
+_LOCAL_ID_PREFIXES = {"ORDO": "Orphanet_"}
 
 
 def _sab_token(prefix: str) -> str:
@@ -131,8 +134,9 @@ def load_mrconso_labels(
     A CURIE is matched to an MRCONSO row when the row's ``CODE`` equals the CURIE's local id and
     the row's ``SAB`` starts with the CURIE prefix's leading token, upper-cased (see
     :func:`_sab_token`) -- so ``ICD10:G11.4`` matches ``SAB=ICD10CM``, DOID's release-stamped
-    ``SNOMEDCT_US_2025_09_01:267692008`` matches ``SAB=SNOMEDCT_US``, and ``orphanet:558`` matches
-    ``SAB=ORPHANET`` rather than missing on case. That is a heuristic, not a curated SAB map: it is
+    ``SNOMEDCT_US_2025_09_01:267692008`` matches ``SAB=SNOMEDCT_US``, ``orphanet:558`` matches
+    ``SAB=ORPHANET`` rather than missing on case, and Babel's ``ORDO:Orphanet_558`` matches it through
+    ``_SAB_ALIASES`` and ``_LOCAL_ID_PREFIXES``. That is a heuristic, not a curated SAB map: it is
     generous by design (an audit wants a readable string, not an authoritative one), and it can
     attach a label from a sibling vocabulary sharing a code space.
     Suppressed rows are skipped, only ``language`` rows are considered (MRCONSO is multilingual,
@@ -147,7 +151,8 @@ def load_mrconso_labels(
         prefix, _, local_id = curie.partition(":")
         if not local_id:
             continue
-        wanted_by_code[local_id].append((_sab_token(prefix), curie))
+        code = local_id.removeprefix(_LOCAL_ID_PREFIXES.get(prefix.upper(), ""))
+        wanted_by_code[code].append((_sab_token(prefix), curie))
     if not wanted_by_code:
         return {}
 

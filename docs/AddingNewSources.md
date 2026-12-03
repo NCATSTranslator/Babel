@@ -186,6 +186,11 @@ In `src/snakefiles/<pipeline>.snakefile`:
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
+- Put the source's downloads, `labels` and `synonyms` in `babel_downloads/<PREFIX>/`, spelled
+  exactly as its constant in `src/prefixes.py`, not as the source's name. Labels are looked up by
+  the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
+  and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
+  checks the `config.yaml` labels lists.
 - Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
   or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
   not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`

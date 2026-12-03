@@ -653,7 +653,8 @@ rule get_doid_labels_and_synonyms:
 
 rule get_orphanet:
     output:
-        outfile=config["download_directory"] + "/Orphanet/Orphanet_Nomenclature_Pack_EN.zip",
+        # Under ORDO/, the prefix, because NodeFactory reads labels from <download_directory>/<prefix>/labels.
+        outfile=config["download_directory"] + "/ORDO/Orphanet_Nomenclature_Pack_EN.zip",
     benchmark:
         config["output_directory"] + "/benchmarks/get_orphanet.tsv"
     retries: 3  # Orphanet download occasionally fails transiently.
@@ -666,13 +667,13 @@ rule get_orphanet:
 
 rule get_orphanet_labels_and_synonyms:
     input:
-        infile=config["download_directory"] + "/Orphanet/Orphanet_Nomenclature_Pack_EN.zip",
+        infile=config["download_directory"] + "/ORDO/Orphanet_Nomenclature_Pack_EN.zip",
     output:
-        labelfile=config["download_directory"] + "/Orphanet/labels",
-        synonymfile=config["download_directory"] + "/Orphanet/synonyms",
+        labelfile=config["download_directory"] + "/ORDO/labels",
+        synonymfile=config["download_directory"] + "/ORDO/synonyms",
         # Which release the pack was (its XML's name, ExtractionDate and version); disease_compendia
         # folds it into the disease compendia's metadata.
-        metadata_yaml=config["download_directory"] + "/Orphanet/metadata.yaml",
+        metadata_yaml=config["download_directory"] + "/ORDO/metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_orphanet_labels_and_synonyms.tsv"
     run:
@@ -1049,6 +1050,9 @@ rule get_HMDB:
 
 
 rule hmdb_labels_and_synonyms:
+    # No mem override: streaming the XML peaks at ~0.1 GB (204 s on a laptop, 2026-11-23), well under
+    # the 16 GB default. Parsing the whole file at once peaked at ~30 GB on babel-1.17 (16 GB, 443 s on
+    # the same laptop) and needed 48G.
     input:
         infile=config["download_directory"] + "/HMDB/hmdb_metabolites.xml",
     output:
@@ -1057,9 +1061,6 @@ rule hmdb_labels_and_synonyms:
         smifile=config["download_directory"] + "/HMDB/smiles",
     benchmark:
         config["output_directory"] + "/benchmarks/hmdb_labels_and_synonyms.tsv"
-    resources:
-        # Peaks at ~30 GB on babel-1.17 (see docs/tools/Resources.md); over the 16 GB default.
-        mem="48G",
     run:
         hmdb.make_labels_and_synonyms_and_smiles(input.infile, output.labelfile, output.synfile, output.smifile)
 

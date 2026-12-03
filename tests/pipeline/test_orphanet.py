@@ -18,6 +18,10 @@ from tests.conftest import assert_labels_file_valid, assert_synonyms_file_valid
 # The all-capitals markers Orphanet puts in front of the names of inactive codes.
 INACTIVE_NAME_MARKER = re.compile(r"^(OBSOLETE|NON RARE IN EUROPE):")
 
+# Babel's CURIE for an OrphaCode (docs/sources/Orphanet/README.md), spelled out here rather than taken from the
+# handler's normalize_orphanet_curie(), so the test checks the handler's output against the file.
+CURIE_FORMAT = "ORDO:Orphanet_{}"
+
 
 @pytest.fixture(scope="module")
 def nomenclature_records(orphanet_pipeline_outputs):
@@ -31,11 +35,16 @@ def nomenclature_records(orphanet_pipeline_outputs):
     records = []
     for disorder in root.find("DisorderList").findall("Disorder"):
         associations = [
-            (a.findtext("DisorderDisorderAssociationType/Name"), f"orphanet:{a.findtext('TargetDisorder/OrphaCode')}")
+            (
+                a.findtext("DisorderDisorderAssociationType/Name"),
+                CURIE_FORMAT.format(a.findtext("TargetDisorder/OrphaCode")),
+            )
             for a in disorder.findall("DisorderDisorderAssociationList/DisorderDisorderAssociation")
             if a.find("RootDisorder").get("cycle")
         ]
-        records.append((f"orphanet:{disorder.findtext('OrphaCode')}", disorder.findtext("Totalstatus"), associations))
+        records.append(
+            (CURIE_FORMAT.format(disorder.findtext("OrphaCode")), disorder.findtext("Totalstatus"), associations)
+        )
     return records
 
 

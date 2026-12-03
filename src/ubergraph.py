@@ -640,7 +640,7 @@ def _assert_upper_case_prefixes(argument_name, prefixes):
     upper-cases, so an entry that isn't already upper-case silently never matches. That failure is
     invisible for `ignore_list` (it fails open: the junk it was supposed to block is written), and
     it is easy to write, because 13 of the canonical prefix constants in `src/prefixes.py` are not
-    upper-case (`orphanet`, `UniProtKB`, `NCBIGene`, ...). Fail loudly at the call instead.
+    upper-case (`UniProtKB`, `NCBIGene`, `icd11`, ...). Fail loudly at the call instead.
 
     See https://github.com/NCATSTranslator/Babel/issues/907 for the general fix.
     """
@@ -649,7 +649,7 @@ def _assert_upper_case_prefixes(argument_name, prefixes):
         raise ValueError(
             f"build_sets({argument_name}=...) entries are matched against Text.get_prefix_or_none(), "
             f"which upper-cases its result, so these entries can never match: {not_upper}. "
-            f'Use the upper-case spelling (e.g. "ORPHANET", not prefixes.ORPHANET which is "orphanet").'
+            f'Use the upper-case spelling (e.g. "UNIPROTKB", not prefixes.UNIPROTKB which is "UniProtKB").'
         )
 
 

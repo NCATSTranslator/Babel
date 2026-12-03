@@ -38,7 +38,10 @@ UNIPROTKB = "UniProtKB"
 MONDO = "MONDO"
 DOID = "DOID"
 OIO = "OIO"
-ORPHANET = "orphanet"
+# Biolink Model v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>` (biolink/biolink-model#1809), so the local
+# id keeps the `Orphanet_` of the IRI too. Build an Orphanet CURIE with orphanet.normalize_orphanet_curie(), never
+# f"{ORPHANET}:{code}"; see docs/sources/Orphanet/README.md.
+ORPHANET = "ORDO"
 GARD = "GARD"  # NCATS Genetic and Rare Diseases rare-disease registry from https://rarediseases.info.nih.gov/
 HP = "HP"
 EMAPA = "EMAPA"

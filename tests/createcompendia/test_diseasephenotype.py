@@ -37,7 +37,7 @@ from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
-from src.prefixes import DOID, GARD, ICD10CM, MONDO
+from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
 from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
@@ -410,7 +410,7 @@ def test_split_applies_each_group_to_the_previous_group_s_remainder():
 @pytest.mark.unit
 def test_split_matches_prefixes_case_insensitively():
     """Group prefixes should be matched case-insensitively, so a lower-case constant (as
-    prefixes.ORPHANET is) still triggers a split rather than silently failing open."""
+    prefixes.UNIPROTKB is) still triggers a split rather than silently failing open."""
     dicts = _glom_dict(["HP:0001638", "orphanet:12345"])
     diseasephenotype.split_mutually_exclusive_cliques(dicts, exclusive_prefix_groups=[["HP", "orphanet"]])
     assert dicts["HP:0001638"] == {"HP:0001638"}
@@ -859,8 +859,10 @@ def test_doid_xref_prefix_map_covers_every_prefix_doid_emits():
     assert norm("SNOMEDCT_US_2026_03_01:267692008", mapping) == "SNOMEDCT:267692008"
     assert norm("MIM:PS303350", mapping) == "OMIM.PS:303350"
     assert norm("MIM:115210", mapping) == "OMIM:115210"
-    # Lower-case target: the rename must land on Babel's spelling, which MONDO and HP already use.
-    assert norm("ORDO:2822", mapping) == "orphanet:2822"
+    # Local-id rename too: Biolink's ORDO keeps the IRI's Orphanet_, and MONDO and HP must land on the same CURIE.
+    assert norm("ORDO:2822", mapping) == "ORDO:Orphanet_2822"
+    for source in (HP, MONDO):
+        assert norm("Orphanet:2822", diseasephenotype.get_xref_prefix_map(source)) == "ORDO:Orphanet_2822"
     # Local-id rename: the prefix stays, the padding goes (the 28 padded ones are all this shape).
     assert norm("GARD:0018564", mapping) == "GARD:18564"
     assert norm("GARD:6038", mapping) == "GARD:6038"
