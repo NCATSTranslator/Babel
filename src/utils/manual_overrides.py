@@ -31,6 +31,11 @@ from src.util import ensure_parent_dir, get_repo_root
 # pipeline applied it (one file can in principle be applied by several).
 REPORT_COLUMNS = ("override_file", "row", "status", "matched", "pipeline")
 
+# The pipelines that write reports/manual_overrides/<pipeline>.tsv, which rule manual_overrides_report combines. A
+# pipeline's compendium rule must declare that file as an output before it is added here, or Snakemake will find no
+# rule to make it.
+OVERRIDE_REPORT_PIPELINES = ("anatomy", "chemicals", "disease", "process")
+
 # The row matched at least one input row this build, so it is still doing its job.
 STATUS_MATCHED = "matched"
 # The row matched no input row this build. For a bad xref this usually means the source dropped

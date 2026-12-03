@@ -296,6 +296,33 @@ def umls_mesh_skew_bullet(build_dir: Path) -> str | None:
     )
 
 
+def unmatched_manual_overrides(build_dir: Path) -> list[str]:
+    """A hidden checklist of the manual-override rows that matched nothing in this build, for whoever drafts the note.
+
+    Read from ``reports/manual_overrides.tsv`` (written by rule manual_overrides_report; the schema is
+    ``src/utils/manual_overrides.py``'s, read here with ``csv`` because release tooling imports nothing from ``src/``).
+    An unmatched bad-xref row usually means the source fixed the error and the row can go. These are maintenance
+    items, not news for the note's readers, so they are drafted inside an HTML comment: work through them, then delete
+    it. Empty for a build older than the report, or one where every row matched.
+    """
+    path = build_dir / "reports" / "manual_overrides.tsv"
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        unmatched = [row for row in csv.DictReader(f, delimiter="\t") if row["status"] == "unmatched"]
+    if not unmatched:
+        return []
+    return [
+        "",
+        "<!-- Manual-override rows that matched nothing in this build (`reports/manual_overrides.tsv`). Remove each",
+        "     from its file, or say beside it (or on its issue) why it stays, then delete this comment.",
+        "     See releases/README.md.",
+        "",
+        *[f"- [ ] `{row['override_file']}` ({row['pipeline']}): `{row['row']}`" for row in unmatched],
+        "-->",
+    ]
+
+
 def fetch_status(url: str) -> dict | None:
     """GET a NodeNorm or NameRes ``/status`` document, or None if it can't be reached.
 
@@ -739,6 +766,8 @@ def draft(
 
     lines += ["", "### Known issues and caveats", ""]
     lines += [f"- {note}" for note in workarounds] or ["- _TODO_."]
+    if build_dir:
+        lines += unmatched_manual_overrides(build_dir)
 
     # NodeNorm and NameRes get their own top-level sections, named for the store each one serves --
     # which is also how the `## Deployed database sizes` table below is laid out. The PR checklist is

@@ -50,11 +50,15 @@ baseline the *next* release will be compared against:
 uv run python releases/scripts/archive_build.py 2026jul22 --build-dir /path/to/a/copy/of/the/build
 ```
 
-While the archive is open, check `bad_xref_pairs_unmatched` in any chemical compendium's
-`metadata/*.yaml`: entries of `input_data/chemical_badxrefs.txt` that no concord row named in this
-build. Most were fixed upstream and can be removed. One whose source renamed an identifier has come
-back under the new one, which a `babel-inchikey-audit` run on the build shows
-([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)).
+While the archive is open, go through the `unmatched` rows of `reports/manual_overrides.tsv`
+(`draft_release_notes.py` lists them in a comment under "Known issues and caveats"): rows of the
+hand-maintained override files, such as `input_data/*badxrefs.txt`, that matched nothing in this
+build. A bad-xref row usually goes unmatched because the source fixed the error upstream, so it can
+be removed. Before removing one, check that the source didn't rename an identifier instead, which
+brings the xref back under the new name: for chemicals, a `babel-inchikey-audit` run on the build
+shows it ([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). A row kept on purpose,
+as a guard against a source restoring the error, should say so beside it. #1210 tracks the override
+files the report doesn't cover yet.
 
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in
