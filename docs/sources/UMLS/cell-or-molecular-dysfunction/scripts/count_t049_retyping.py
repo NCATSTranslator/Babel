@@ -21,11 +21,20 @@ Not modelled: ``umls_mesh_ownership`` (it moves a few CUIs between pipelines; se
 docs/sources/UMLS/CuiFollowsMesh.md), and CUIs new in this MRSTY that the build never saw, which are
 counted but not placed in a clique.
 
+The retyped cliques number in the thousands, so ``--out`` gets a summary rather than one row for
+each (docs/sources/AGENTS.md, "Commit a ranked sample, not a huge derived table"):
+``summary.json`` counts them by kind, and ``retyped_cliques_sample.tsv`` lists every clique whose
+preferred identifier changes plus up to ``EXAMPLES_PER_KIND`` examples of each kind. A kind is a
+combination of whether the name looks like a variant, the clique's size (1, 2 or 3+) and the prefix
+of its new leader. ``--full-tsv`` writes every retyped clique, in the same columns, to a path of your
+choosing; keep it out of ``docs/``.
+
     uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/scripts/count_t049_retyping.py \\
         --mrsty babel_downloads/UMLS/MRSTY.RRF --badumls input_data/badumls \\
         --ids-dir <build>/intermediate/disease/ids \\
         --compendium <build>/compendia/Disease.txt --compendium <build>/compendia/PhenotypicFeature.txt \\
-        --out docs/sources/UMLS/cell-or-molecular-dysfunction/output
+        --out docs/sources/UMLS/cell-or-molecular-dysfunction/output \\
+        [--full-tsv data/t049/retyped_cliques.tsv]
 """
 
 import argparse
@@ -40,9 +49,24 @@ from src.categories import DISEASE
 from src.createcompendia import diseasephenotype
 from src.datahandlers import umls
 from src.node import NodeFactory
-from src.util import Text, get_config
+from src.util import Text, ensure_parent_dir, get_config
 
 T049_TREE = "B2.2.1.2.2"
+
+# How many cliques of each kind retyped_cliques_sample.tsv lists. Five shows a kind's shape; the
+# largest kind holds about 3,800 cliques that differ only in their variant names.
+EXAMPLES_PER_KIND = 5
+
+TSV_COLUMNS = [
+    "clique_leader",
+    "preferred_name",
+    "old_type",
+    "new_type",
+    "size",
+    "variant_like_name",
+    "new_clique_leader",
+    "members_dropped",
+]
 
 # A rough test of whether a preferred name describes a sequence variant or genetic alteration
 # (HGVS notation, karyotype notation, or words such as "mutation" or "fusion"), to size how much of
@@ -110,6 +134,29 @@ class NodeRebuilder:
         return [m["identifier"] for m in node["identifiers"]] if node else []
 
 
+def size_bucket(size):
+    """The clique-size part of a kind: 1, 2 or 3+."""
+    return str(size) if size < 3 else "3+"
+
+
+def kind_of(row):
+    """(variant_like_name, size bucket, new leader's prefix) for a row of changed_rows."""
+    return (row[5], size_bucket(row[4]), Text.get_prefix(row[6]) if row[6] else "(no member kept)")
+
+
+def spread(rows, k):
+    """Up to k of rows, spread evenly across them rather than the first k."""
+    n = len(rows)
+    return [rows[i * n // k] for i in range(k)] if n > k else list(rows)
+
+
+def write_tsv(path, columns, rows):
+    with open(path, "w") as f:
+        f.write("\t".join(columns) + "\n")
+        for row in rows:
+            f.write("\t".join(str(x) for x in row) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--mrsty", required=True)
@@ -117,6 +164,7 @@ def main():
     parser.add_argument("--ids-dir", required=True)
     parser.add_argument("--compendium", action="append", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--full-tsv", help="Also write every retyped clique here (keep it out of docs/).")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -168,15 +216,24 @@ def main():
                         )
                     )
 
-    with open(os.path.join(args.out, "retyped_cliques.tsv"), "w") as f:
-        f.write(
-            "clique_leader\tpreferred_name\told_type\tnew_type\tsize\tvariant_like_name"
-            "\tnew_clique_leader\tmembers_dropped\n"
-        )
-        for row in sorted(changed_rows):
-            f.write("\t".join(str(x) for x in row[:8]) + "\n")
-
+    changed_rows.sort()
     leader_changes = [row for row in changed_rows if row[6] != row[0]]
+
+    by_kind = {}
+    for row in changed_rows:
+        by_kind.setdefault(kind_of(row), []).append(row)
+    listed = {row[0]: "leader change" for row in leader_changes}
+    for rows in by_kind.values():
+        for row in spread(rows, EXAMPLES_PER_KIND):
+            listed.setdefault(row[0], "example of kind")
+    write_tsv(
+        os.path.join(args.out, "retyped_cliques_sample.tsv"),
+        TSV_COLUMNS + ["size_bucket", "listed_because"],
+        [row[:8] + (size_bucket(row[4]), listed[row[0]]) for row in changed_rows if row[0] in listed],
+    )
+    if args.full_tsv:
+        ensure_parent_dir(args.full_tsv)
+        write_tsv(args.full_tsv, TSV_COLUMNS, [row[:8] for row in changed_rows])
 
     summary = {
         "mrsty": os.path.basename(args.mrsty),
@@ -194,6 +251,9 @@ def main():
             sorted(Counter(Text.get_prefix(row[6]) if row[6] else "(no member kept)" for row in leader_changes).items())
         ),
         "retyped_cliques_that_drop_a_member": sum(row[7] > 0 for row in changed_rows),
+        "retyped_cliques_by_kind": {
+            f"variant_like_name={v}, size={s}, new_leader={p}": len(rows) for (v, s, p), rows in sorted(by_kind.items())
+        },
     }
     with open(os.path.join(args.out, "summary.json"), "w") as f:
         json.dump(summary, f, indent=2)

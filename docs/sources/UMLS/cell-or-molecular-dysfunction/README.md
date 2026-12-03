@@ -28,8 +28,11 @@ The output here was produced from:
 
 ## Results
 
-[`output/summary.json`](output/summary.json) has the counts, and
-[`output/retyped_cliques.tsv`](output/retyped_cliques.tsv) every clique whose type changes.
+[`output/summary.json`](output/summary.json) has the counts, including the retyped cliques counted
+by kind: whether the name looks like a variant, the clique's size, and the prefix of its new leader.
+[`output/retyped_cliques_sample.tsv`](output/retyped_cliques_sample.tsv) lists every clique whose
+preferred identifier changes and up to five examples of each kind. Pass the script
+`--full-tsv data/t049/retyped_cliques.tsv` for all 5,332, which are too many to commit.
 
 - **5,519 CUIs** change from Disease to PhenotypicFeature: those whose first mapped semantic type in
   `MRSTY.RRF` is T049. Every one is in a 2026jul22 clique.
@@ -43,8 +46,8 @@ The output here was produced from:
   `NCIT:C8326`. The other 27 are led by an HP term, such as `UMLS:C0969675` "Uniparental
   Heterodisomy", which becomes `HP:0032383`. None of the 27 HP terms is in the build's `ids/HP`, so
   `classify_disease_clique()` gets no type from them and falls through to the members' vote; 26 of
-  the 27 cliques are just the HP term and the retyped CUI. The `new_clique_leader` column lists all
-  70. No clique loses a member: PhenotypicFeature registers every prefix these cliques hold.
+  the 27 cliques are just the HP term and the retyped CUI. The sample lists all 70. No clique loses
+  a member: PhenotypicFeature registers every prefix these cliques hold.
 - **About 4,200 of the 5,332 have names that look like sequence variants or genetic alterations**
   ("EGFR NM_005228.3:c.2239_2247del9", "PMS1 Gene Mutation", "t(9;11)(p21.3;q23.3)"), by the
   name-only heuristic `VARIANT_LIKE` in the script. They are not diseases, but they are not

@@ -18,5 +18,17 @@
     "HP": 27,
     "NCIT": 43
   },
-  "retyped_cliques_that_drop_a_member": 0
+  "retyped_cliques_that_drop_a_member": 0,
+  "retyped_cliques_by_kind": {
+    "variant_like_name=False, size=1, new_leader=UMLS": 735,
+    "variant_like_name=False, size=2, new_leader=HP": 26,
+    "variant_like_name=False, size=2, new_leader=NCIT": 4,
+    "variant_like_name=False, size=2, new_leader=UMLS": 307,
+    "variant_like_name=False, size=3+, new_leader=HP": 1,
+    "variant_like_name=False, size=3+, new_leader=NCIT": 39,
+    "variant_like_name=False, size=3+, new_leader=UMLS": 15,
+    "variant_like_name=True, size=1, new_leader=UMLS": 3819,
+    "variant_like_name=True, size=2, new_leader=UMLS": 357,
+    "variant_like_name=True, size=3+, new_leader=UMLS": 29
+  }
 }
