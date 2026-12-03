@@ -109,9 +109,10 @@ descriptor a pipeline owns used to fall to the leftover compendium (`umls.txt`) 
 separated from the descriptor it stands for; now it joins that descriptor's clique. Against
 2026jul22 this adds about 4,900 such CUIs to chemicals (T121 "Pharmacologic Substance" and T123
 "Biologically Active Substance" CUIs of chemical descriptors) and 178 to disease, of which 150 are
-T033 "Finding" CUIs of C-tree descriptors. The disease pipeline still does not map T033 by
-semantic type (see the comment in `diseasephenotype.write_umls_ids()` and issue #569): only a
-Finding CUI that *is* a disease descriptor's own concept joins it.
+T033 "Finding" CUIs of C-tree descriptors. The disease pipeline still does not map T033 by semantic
+type (see the comment in `diseasephenotype.write_umls_ids()` and issue
+[#569](https://github.com/NCATSTranslator/Babel/issues/569)): only a Finding CUI that *is* a disease
+descriptor's own concept joins it.
 
 ## What it changes, measured before a build
 

@@ -251,8 +251,9 @@ snapshot adjudicated:
   query just spills the rest to disk.
 
 The **definitive** fix is for the cluster to raise `vm.max_map_count` (it is the old default of
-65530; 262144+ is typical for data-heavy mmap workloads — tracking issue #846). The `memory_limit`
-cap keeps the rule running until then. `mem` stays at 512G (the cgroup was never the constraint).
+65530; 262144+ is typical for data-heavy mmap workloads — tracking issue
+[#846](https://github.com/NCATSTranslator/Babel/issues/846)). The `memory_limit` cap keeps the rule
+running until then. `mem` stays at 512G (the cgroup was never the constraint).
 
 The memory snapshot is built to tell these shapes apart. `connect_duckdb()` logs a connect-time
 `DuckDB memory headroom: memory_limit=…, cgroup hard limit=…` line (the only memory record that
