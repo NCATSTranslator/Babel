@@ -1,0 +1,15 @@
+{
+  "mrsty": "MRSTY.RRF",
+  "t049_cuis_retyped": 5519,
+  "retyped_cuis_in_a_clique": 5519,
+  "retyped_cuis_in_no_clique": 0,
+  "cliques_replayed": 440951,
+  "replay_agrees_with_build": 440951,
+  "cliques_with_a_retyped_cui": 5515,
+  "clique_type_transitions": {
+    "biolink:Disease -> biolink:Disease": 66,
+    "biolink:Disease -> biolink:PhenotypicFeature": 5332,
+    "biolink:PhenotypicFeature -> biolink:PhenotypicFeature": 117
+  },
+  "retyped_cliques_with_a_variant_like_name": 4205
+}
