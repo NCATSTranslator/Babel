@@ -64,7 +64,7 @@ For example, to assert that two CURIEs resolve to the same clique:
 Use a fenced code block with the language tag `yaml` and a top-level property `babel_tests`:
 
 ````text
-This can be inserted anywhere in the issue.
+This can be inserted anywhere in the issue description.
 
 ```yaml
 babel_tests:
