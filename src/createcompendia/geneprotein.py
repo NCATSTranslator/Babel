@@ -8,7 +8,7 @@ from src.categories import GENE
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import read_concord_pairs, read_concords
 from src.prefixes import NCBIGENE, UNIPROTKB
-from src.util import LoggingUtil
+from src.util import LoggingUtil, Text
 
 logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
@@ -67,7 +67,7 @@ kl = {"NCBIGene": 0, "UniProtKB": 1}
 
 def gpkey(curie):
     """There are only NCBIGene and UniProtKB.  I want all the NCBI first and UniProt second, and after that, lexically sorted"""
-    pref = curie.split(":")[0]
+    pref = Text.get_prefix(curie)
     return (kl[pref], curie)
 
 

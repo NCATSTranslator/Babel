@@ -6,7 +6,7 @@ from datetime import datetime
 import yaml
 
 from src.model.intermediates import read_concords
-from src.util import ensure_parent_dir
+from src.util import Text, ensure_parent_dir
 
 
 def write_download_metadata(filename, *, name, url="", description="", sources=None, counts=None):
@@ -43,7 +43,7 @@ def write_concord_metadata(filename, *, name, concord_filename, url="", descript
         distinct_curies.add(curie1)
         distinct_curies.add(curie2)
 
-        prefixes = [curie1.split(":")[0], curie2.split(":")[0]]
+        prefixes = [Text.get_prefix(curie1), Text.get_prefix(curie2)]
         sorted_prefixes = sorted(prefixes)
         curie_prefix_counts[f"{predicate}({sorted_prefixes[0]}, {sorted_prefixes[1]})"] += 1
 
