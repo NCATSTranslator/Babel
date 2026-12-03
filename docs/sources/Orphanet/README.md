@@ -20,6 +20,14 @@ Only `Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_<year>.xml` is read. It
 with the year, so `find_nomenclature_xml()` matches it by pattern and raises unless exactly one
 member matches.
 
+Since the URL does not name a release, `get_orphanet_labels_and_synonyms` records which one it
+read in `babel_downloads/Orphanet/metadata.yaml`: the XML's name, which carries the year, and the
+`ExtractionDate` and `version` from its root `JDBOR` element, with the number of codes of each
+status. `disease_compendia` folds that file into the disease compendia's metadata
+(`babel_outputs/metadata/<Type>.yaml`, under `combined_from`), so a build says which Orphanet
+release it used. Babel does not pin a year in `config.yaml`, because the pack for a given year
+moves from the current URL to `previous_versions/` once the next year's pack is published.
+
 ## Which codes are ingested
 
 Each `Disorder` record has a `Totalstatus`. The nomenclature keeps codes Orphanet has retired, so

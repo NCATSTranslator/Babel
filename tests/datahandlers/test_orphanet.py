@@ -1,8 +1,10 @@
 """Unit tests for src/datahandlers/orphanet.py: finding the nomenclature XML in the pack and parsing it."""
 
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 import pytest
+import yaml
 
 from src.datahandlers.orphanet import (
     ACTIVE_STATUSES,
@@ -70,6 +72,10 @@ def test_find_nomenclature_xml_raises_when_ambiguous():
 # PARSING THE NOMENCLATURE XML
 
 
+def _parse(xml_bytes):
+    return parse_nomenclature(ET.fromstring(xml_bytes))
+
+
 def _edited(*edits):
     """The excerpt with each ``(old, new, count)`` edit applied, failing unless ``old`` occurs ``count`` times.
 
@@ -87,7 +93,7 @@ def _edited(*edits):
 @pytest.mark.unit
 def test_parse_nomenclature_reads_every_record_of_the_excerpt():
     """Each Disorder should yield its OrphaCode, Totalstatus, Name and synonyms, in file order, inactive ones included."""
-    records = parse_nomenclature(EXCERPT_2026.read_bytes())
+    records = _parse(EXCERPT_2026.read_bytes())
     assert [(r.orphacode, r.status) for r in records] == [
         ("166024", "Active"),
         ("166038", "Active: Historical Entity"),
@@ -111,7 +117,7 @@ def test_parse_nomenclature_reads_only_the_disorders_own_names():
     166068 was "Moved to" 166063, whose Name sits inside 166068's record; DisorderType and
     ClassificationLevel have Names too ("Malformation syndrome", "Disorder").
     """
-    records = {r.orphacode: r for r in parse_nomenclature(EXCERPT_2026.read_bytes())}
+    records = {r.orphacode: r for r in _parse(EXCERPT_2026.read_bytes())}
     assert records["166068"].name == "Pontocerebellar hypoplasia type 5"
     assert records["166068"].synonyms == ["PCH5", "Fetal-onset olivopontocerebellar hypoplasia"]
 
@@ -119,7 +125,7 @@ def test_parse_nomenclature_reads_only_the_disorders_own_names():
 @pytest.mark.unit
 def test_every_status_in_the_excerpt_is_classified_once():
     """The excerpt holds one record per Totalstatus Orphanet uses, and each is either active or inactive."""
-    statuses = {r.status for r in parse_nomenclature(EXCERPT_2026.read_bytes())}
+    statuses = {r.status for r in _parse(EXCERPT_2026.read_bytes())}
     assert statuses == ACTIVE_STATUSES | INACTIVE_STATUSES
     assert not ACTIVE_STATUSES & INACTIVE_STATUSES
 
@@ -178,7 +184,7 @@ def test_parse_nomenclature_raises_on_an_unrecognized_structure(edits):
     so skipping the record would silently drop the code.
     """
     with pytest.raises(ValueError):
-        parse_nomenclature(_edited(*edits))
+        _parse(_edited(*edits))
 
 
 # CLEANING NAMES AND SYNONYMS
@@ -212,7 +218,7 @@ def test_clean_text_raises_on_a_tab_or_line_break_inside(text):
 def test_parse_nomenclature_skips_a_blank_synonym():
     """An empty Synonym should be left out, not written as the string "None" (as the old parser did)."""
     xml = _edited(('<Synonym lang="en">PCH5</Synonym>', '<Synonym lang="en"/>', 1))
-    records = {r.orphacode: r.synonyms for r in parse_nomenclature(xml)}
+    records = {r.orphacode: r.synonyms for r in _parse(xml)}
     assert records["166068"] == ["Fetal-onset olivopontocerebellar hypoplasia"]
 
 
@@ -231,7 +237,7 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
         zf.writestr("Orphanet_Nomenclature_Pack_EN/", "")
         zf.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml", EXCERPT_2026.read_bytes())
     labelfile, synonymfile = tmp_path / "labels", tmp_path / "synonyms"
-    pull_orphanet_labels_and_synonyms(str(pack), str(labelfile), str(synonymfile))
+    pull_orphanet_labels_and_synonyms(str(pack), str(labelfile), str(synonymfile), str(tmp_path / "metadata.yaml"))
 
     labels = dict(assert_labels_file_valid(str(labelfile)))
     assert labels == {
@@ -244,3 +250,38 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
         ["orphanet:166024", exact, "Multiple epiphyseal dysplasia, Al-Gazali type"],
         ["orphanet:166038", exact, "Metaphyseal chondrodysplasia, Kaitila type"],
     ]
+
+
+@pytest.mark.unit
+def test_pull_orphanet_labels_and_synonyms_records_the_release(tmp_path):
+    """The metadata YAML should name the XML read, its ExtractionDate and version, and the counts by status.
+
+    The pack's URL always serves the current release, so this is the only record of which one a
+    build used.
+    """
+    pack = tmp_path / "Orphanet_Nomenclature_Pack_EN.zip"
+    with ZipFile(pack, "w") as zf:
+        zf.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml", EXCERPT_2026.read_bytes())
+    metadata_yaml = tmp_path / "metadata.yaml"
+    pull_orphanet_labels_and_synonyms(
+        str(pack), str(tmp_path / "labels"), str(tmp_path / "synonyms"), str(metadata_yaml)
+    )
+
+    metadata = yaml.safe_load(metadata_yaml.read_text())
+    (source,) = metadata["sources"]
+    assert source["url"] == "https://www.orphacode.org/data/packs/Orphanet_Nomenclature_Pack_EN.zip"
+    assert source["file"] == "Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml"
+    # Copied from the excerpt's JDBOR element, which is the 2026 pack's verbatim.
+    assert source["extraction_date"] == "2026-06-23 07:28:38"
+    assert source["version"] == "1.3.42 / 4.1.8 [2025-03-03]"
+    assert metadata["counts"] == {
+        "disorders_by_status": {
+            "Active": 1,
+            "Active: Historical Entity": 1,
+            "Inactive: Deprecated": 1,
+            "Inactive: Non rare disease in Europe": 1,
+            "Inactive: Obsolete": 1,
+        },
+        "labels": 2,
+        "synonyms": 3,
+    }
