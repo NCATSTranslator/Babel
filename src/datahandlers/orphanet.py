@@ -2,6 +2,7 @@
 
 import re
 import xml.etree.ElementTree as ET
+from typing import NamedTuple
 from zipfile import ZipFile
 
 from src.babel_utils import pull_via_urllib
@@ -19,6 +20,19 @@ ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
 NOMENCLATURE_XML_PATTERN = re.compile(
     r"^Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en(?:_\d{4})?\.xml$", re.IGNORECASE
 )
+
+
+# Each Disorder's Totalstatus. Only codes with an active status are written to the labels file, and
+# so to ids/Orphanet. Orphanet keeps retired codes in the nomenclature, named "OBSOLETE: ..." or
+# "NON RARE IN EUROPE: ...", and typing them all as biolink:Disease made each its own clique in the
+# disease compendium: 1,472 of the 2026 pack's 1,544 inactive codes were singletons in the released
+# build (docs/sources/Orphanet/README.md, with the script that counts them). A deprecated code was
+# "Moved to" an active one, which is ingested in its place; a "non rare in Europe" code is one
+# Orphanet no longer curates as a rare disease (Orphanet:206 "NON RARE IN EUROPE: Crohn disease"). "Historical Entity"
+# codes are still active, and 342 of 344 share a MONDO clique. A code MONDO or another source still
+# maps to keeps its clique through that concord; it only loses its Orphanet label and synonyms.
+ACTIVE_STATUSES = frozenset({"Active", "Active: Historical Entity"})
+INACTIVE_STATUSES = frozenset({"Inactive: Obsolete", "Inactive: Deprecated", "Inactive: Non rare disease in Europe"})
 
 
 def pull_orphanet():
@@ -50,8 +64,8 @@ def _clean_text(text, what):
 
     Raises ValueError on a tab or line break inside the text: either would split or shift the row of
     the tab-separated labels or synonyms file it is written to. The 2026 pack has none of these, and
-    no blank or padded names or synonyms either, so this guards future releases rather than cleaning
-    the current one.
+    no blank or padded names or synonyms either (docs/sources/Orphanet/nomenclature-2026.md), so this
+    guards future releases rather than cleaning the current one.
     """
     if text is None:
         return None
@@ -96,11 +110,22 @@ def read_disorders(root):
     return disorders
 
 
+class OrphanetDisorder(NamedTuple):
+    """One Disorder record of the nomenclature."""
+
+    orphacode: str
+    status: str
+    name: str
+    synonyms: list[str]
+
+
 def parse_nomenclature(xml_bytes):
-    """Parse the nomenclature XML into a list of ``(orphacode, name, synonyms)`` tuples, one per Disorder.
+    """Parse the nomenclature XML into a list of OrphanetDisorder, one per Disorder, in file order.
 
     Raises ValueError on a structure read_disorders() doesn't recognize, on a Disorder without an
-    OrphaCode or a Name, and on an OrphaCode that isn't a number. A Disorder without a name is an
+    OrphaCode, Totalstatus or Name, on an OrphaCode that isn't a number, and on a Totalstatus in
+    neither ACTIVE_STATUSES nor INACTIVE_STATUSES: whether a new status means a live code is a
+    decision for whoever updates those sets, not one to default. A Disorder without a name is an
     error rather than skipped because ``ids/Orphanet`` is made from the labels file, so skipping the
     name would silently drop the code from the disease compendium. Blank synonyms are skipped.
     """
@@ -109,27 +134,32 @@ def parse_nomenclature(xml_bytes):
         orphacode = _required_text(disorder, "OrphaCode")
         if not orphacode.isdigit():
             raise ValueError(f"Orphanet OrphaCode is not a number: {orphacode!r}")
+        status = _required_text(disorder, "Totalstatus", orphacode)
+        if status not in ACTIVE_STATUSES | INACTIVE_STATUSES:
+            raise ValueError(f"Orphanet:{orphacode} has an unrecognized Totalstatus {status!r}")
         name = _required_text(disorder, "Name", orphacode)
         synonyms = []
         for synonym in disorder.findall("SynonymList/Synonym"):
             text = _clean_text(synonym.text, f"synonym of Orphanet:{orphacode}")
             if text is not None:
                 synonyms.append(text)
-        records.append((orphacode, name, synonyms))
+        records.append(OrphanetDisorder(orphacode, status, name, synonyms))
     return records
 
 
 def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
-    """Write the labels and synonyms of the Orphanet nomenclature in the pack ``infile``.
+    """Write the labels and synonyms of the active codes of the Orphanet nomenclature in the pack ``infile``.
 
-    Every code is written; ``disease_orphanet_ids`` then types each one in the labels file as a
-    biolink:Disease.
+    Inactive codes are left out (see ACTIVE_STATUSES). ``disease_orphanet_ids`` then types every code
+    in the labels file as a biolink:Disease.
     """
     with ZipFile(infile, "r") as myzip:
         xml_bytes = myzip.read(find_nomenclature_xml(myzip.namelist()))
     records = parse_nomenclature(xml_bytes)
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
-        for orphacode, name, synonyms in records:
+        for orphacode, status, name, synonyms in records:
+            if status not in ACTIVE_STATUSES:
+                continue
             curie = f"{ORPHANET}:{orphacode}"
             labels.write(f"{curie}\t{name}\n")
             syns.write(f"{curie}\t{OIO}:hasExactSynonym\t{name}\n")

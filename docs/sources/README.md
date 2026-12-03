@@ -89,6 +89,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
   replay that measures this over a finished build.
+- **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack
+  from orphacode.org: which `Totalstatus` values are ingested and why the 1,544 inactive codes
+  (obsolete, deprecated, non-rare) are left out, with Orphanet's definitions, the counting script
+  and a list of every skipped code. Also lists the layout checks that stop the build instead of
+  writing empty labels.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that

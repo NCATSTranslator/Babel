@@ -5,6 +5,9 @@ from zipfile import ZipFile
 import pytest
 
 from src.datahandlers.orphanet import (
+    ACTIVE_STATUSES,
+    INACTIVE_STATUSES,
+    OrphanetDisorder,
     _clean_text,
     find_nomenclature_xml,
     parse_nomenclature,
@@ -83,15 +86,22 @@ def _edited(*edits):
 
 @pytest.mark.unit
 def test_parse_nomenclature_reads_every_record_of_the_excerpt():
-    """Each Disorder should yield its OrphaCode, its Name and its synonyms, in file order."""
+    """Each Disorder should yield its OrphaCode, Totalstatus, Name and synonyms, in file order, inactive ones included."""
     records = parse_nomenclature(EXCERPT_2026.read_bytes())
-    assert [code for code, _, _ in records] == ["166024", "166038", "166305", "166068", "206"]
-    assert records[0] == (
+    assert [(r.orphacode, r.status) for r in records] == [
+        ("166024", "Active"),
+        ("166038", "Active: Historical Entity"),
+        ("166305", "Inactive: Obsolete"),
+        ("166068", "Inactive: Deprecated"),
+        ("206", "Inactive: Non rare disease in Europe"),
+    ]
+    assert records[0] == OrphanetDisorder(
         "166024",
+        "Active",
         "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome",
         ["Multiple epiphyseal dysplasia, Al-Gazali type"],
     )
-    assert records[1] == ("166038", "Metaphyseal chondrodysplasia, Kaitila type", [])
+    assert records[1].synonyms == []
 
 
 @pytest.mark.unit
@@ -101,11 +111,17 @@ def test_parse_nomenclature_reads_only_the_disorders_own_names():
     166068 was "Moved to" 166063, whose Name sits inside 166068's record; DisorderType and
     ClassificationLevel have Names too ("Malformation syndrome", "Disorder").
     """
-    records = {code: (name, synonyms) for code, name, synonyms in parse_nomenclature(EXCERPT_2026.read_bytes())}
-    assert records["166068"] == (
-        "Pontocerebellar hypoplasia type 5",
-        ["PCH5", "Fetal-onset olivopontocerebellar hypoplasia"],
-    )
+    records = {r.orphacode: r for r in parse_nomenclature(EXCERPT_2026.read_bytes())}
+    assert records["166068"].name == "Pontocerebellar hypoplasia type 5"
+    assert records["166068"].synonyms == ["PCH5", "Fetal-onset olivopontocerebellar hypoplasia"]
+
+
+@pytest.mark.unit
+def test_every_status_in_the_excerpt_is_classified_once():
+    """The excerpt holds one record per Totalstatus Orphanet uses, and each is either active or inactive."""
+    statuses = {r.status for r in parse_nomenclature(EXCERPT_2026.read_bytes())}
+    assert statuses == ACTIVE_STATUSES | INACTIVE_STATUSES
+    assert not ACTIVE_STATUSES & INACTIVE_STATUSES
 
 
 @pytest.mark.unit
@@ -141,6 +157,17 @@ def test_parse_nomenclature_reads_only_the_disorders_own_names():
             [('<Name lang="en">NON RARE IN EUROPE: Crohn disease</Name>', '<Name lang="en"> </Name>', 1)],
             id="Name-blank",
         ),
+        pytest.param(
+            [
+                (
+                    '<Totalstatus lang="en">Active</Totalstatus>',
+                    '<Totalstatus lang="en">Active: Provisional</Totalstatus>',
+                    1,
+                )
+            ],
+            id="Totalstatus-unrecognized",
+        ),
+        pytest.param([('<Totalstatus lang="en">Active</Totalstatus>', "", 1)], id="Totalstatus-missing"),
     ],
 )
 def test_parse_nomenclature_raises_on_an_unrecognized_structure(edits):
@@ -185,7 +212,7 @@ def test_clean_text_raises_on_a_tab_or_line_break_inside(text):
 def test_parse_nomenclature_skips_a_blank_synonym():
     """An empty Synonym should be left out, not written as the string "None" (as the old parser did)."""
     xml = _edited(('<Synonym lang="en">PCH5</Synonym>', '<Synonym lang="en"/>', 1))
-    records = {code: synonyms for code, _, synonyms in parse_nomenclature(xml)}
+    records = {r.orphacode: r.synonyms for r in parse_nomenclature(xml)}
     assert records["166068"] == ["Fetal-onset olivopontocerebellar hypoplasia"]
 
 
@@ -194,7 +221,11 @@ def test_parse_nomenclature_skips_a_blank_synonym():
 
 @pytest.mark.unit
 def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
-    """The labels and synonyms files should be well-formed and carry each code's name and synonyms."""
+    """The labels and synonyms files should hold the active codes only, with their names and synonyms.
+
+    The three inactive records (obsolete 166305, deprecated 166068, non-rare 206) were each a
+    biolink:Disease clique of their own in the released build, labelled e.g. "OBSOLETE: ...".
+    """
     pack = tmp_path / "Orphanet_Nomenclature_Pack_EN.zip"
     with ZipFile(pack, "w") as zf:
         zf.writestr("Orphanet_Nomenclature_Pack_EN/", "")
@@ -203,8 +234,13 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
     pull_orphanet_labels_and_synonyms(str(pack), str(labelfile), str(synonymfile))
 
     labels = dict(assert_labels_file_valid(str(labelfile)))
-    assert labels["orphanet:166024"] == "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome"
-    synonyms = assert_synonyms_file_valid(str(synonymfile))
+    assert labels == {
+        "orphanet:166024": "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome",
+        "orphanet:166038": "Metaphyseal chondrodysplasia, Kaitila type",
+    }
     exact = f"{OIO}:hasExactSynonym"
-    assert ["orphanet:166068", exact, "PCH5"] in synonyms
-    assert ["orphanet:166024", exact, labels["orphanet:166024"]] in synonyms
+    assert assert_synonyms_file_valid(str(synonymfile)) == [
+        ["orphanet:166024", exact, "Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome"],
+        ["orphanet:166024", exact, "Multiple epiphyseal dysplasia, Al-Gazali type"],
+        ["orphanet:166038", exact, "Metaphyseal chondrodysplasia, Kaitila type"],
+    ]
