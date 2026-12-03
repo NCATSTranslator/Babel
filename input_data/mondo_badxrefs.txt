@@ -17,6 +17,6 @@ MONDO:0003425 SNOMEDCT:78097002
 # SNOMEDCT:61960001 is "Lordosis deformity of spine", where "Swayback" is only an inactive
 # synonym. UMLS:C0024003 "Lordosis" holds that SNOMED code and HP:0003307 "Hyperlordosis", so the
 # xref glommed the sheep disease with human hyperlordosis. This xref is the only link between the
-# two (checked against a 2026-11-30 local disease build), so dropping it separates them. Remove
-# once MONDO drops the mapping.
+# two (checked by replaying 2026jul22's disease intermediates), so dropping it separates them.
+# Remove once MONDO drops the mapping.
 MONDO:0003280 SNOMEDCT:61960001

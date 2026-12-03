@@ -231,7 +231,7 @@ def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
 
 # MONDO:0003280 "swayback" (copper-deficiency ataxia of sheep) asserts skos:exactMatch to
 # SNOMEDCT:61960001 "Lordosis deformity of spine"; UMLS:C0024003 "Lordosis" holds that code and
-# HP:0003307 "Hyperlordosis". Rows copied verbatim from a 2026-11-30 local disease build's
+# HP:0003307 "Hyperlordosis". Rows copied verbatim from 2026jul22's
 # intermediate/disease/{concords,ids}/ files; regenerate with e.g.
 # `grep -P '^MONDO:0003280\t' intermediate/disease/concords/MONDO`.
 _SWAYBACK_CONCORDS = {
