@@ -156,7 +156,7 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   `curie_format_problem()` (`src/util.py`) rejects (whitespace, `|`, control characters, missing
   prefix or local ID), then raises once, listing them all. Fix the source that produced them; never
   catch the error. The check runs on the output because a concord alone can put a CURIE into a
-  compendium (#1109).
+  compendium ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)).
 - **`SynonymFilter`** (`src/synonyms/filter.py`) checks every label/synonym against
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
   `action` field and the `should_suppress()` contract.
@@ -168,10 +168,11 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   skips concord pairs naming a CUI another pipeline owns. Gene's and process's CUIs have no owner
   (neither concords UMLS to MeSH). The same file gives taxon every MeSH record with an NCBI Taxon
   registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
-  those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
-  pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
-  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
-  CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
+  those records out of every other `ids/MESH`
+  ([#1240](https://github.com/NCATSTranslator/Babel/issues/1240)). Decide ownership in that one
+  place: a pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree
+  assignment (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore
+  moves CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
   also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags
   `umls_version` (`docs/sources/MeSH/Ingestion.md`, "Source data").
@@ -343,23 +344,24 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
   constant there first.
 
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
-  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
-  for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
+  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
+  one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
   `get_biolink_prefix_map()`, the `Text` CURIE helpers. `src/babel_utils.py` holds the
-  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`).
-  When you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
+  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`). When
+  you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
   several modules, promote it to a module in the `src/utils/` package and route the existing call
   sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
   hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
-  same latent bug.) New helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`:
-  those are to move into `src/utils/` and `src/model/` (#1223). Likewise, a pipeline rule or
+  same latent bug.) New helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`: those
+  are to move into `src/utils/` and `src/model/`
+  ([#1223](https://github.com/NCATSTranslator/Babel/issues/1223)). Likewise, a pipeline rule or
   developer tool opens its DuckDB connection with `with connect_duckdb(...) as db:` from
-  `src/utils/duckdb_setup.py`, not `duckdb.connect()`: it applies `config.yaml`'s
-  `duckdb_config`, gives the connection its own spill directory and deletes it on close, and logs
-  the settings and memory headroom that a DuckDB out-of-memory failure otherwise leaves no record
-  of. Plain `duckdb.connect()` is right for an in-memory test fixture, a read-only look at a
-  finished database, or a small analysis script under `docs/` — none of which needs build
-  settings or a spill directory.
+  `src/utils/duckdb_setup.py`, not `duckdb.connect()`: it applies `config.yaml`'s `duckdb_config`,
+  gives the connection its own spill directory and deletes it on close, and logs the settings and
+  memory headroom that a DuckDB out-of-memory failure otherwise leaves no record of. Plain
+  `duckdb.connect()` is right for an in-memory test fixture, a read-only look at a finished
+  database, or a small analysis script under `docs/` — none of which needs build settings or a spill
+  directory.
 
 - **Error handling** — raise exceptions (`RuntimeError`, `ValueError`) rather than
   `print(...) + exit(1)`, which bypasses Python's exception machinery and breaks unit testing.
@@ -367,13 +369,15 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **A log warning is not a control.** When you ship a deliberate simplification whose risk you can
   name, decide whether its detection needs to *block* something. A `logger.warning` in a rule that
   runs for hours and emits thousands of lines will not be read; if the condition means the output is
-  wrong, raise, or make the fix unnecessary. PR #918 is the cautionary case: it shipped a coarse
-  clique-level retype, wrote a comment saying the retype "must never fire in a real build; if it
-  does, the forced type should become a vote instead", added a warning to detect exactly that, filed
-  the issue (#935) *and* drafted the fix (#936) — then shipped the override anyway. The warning
-  fired seven times in `babel-1.18` and nobody saw it until the bad output was noticed downstream.
-  If you have already written the safer version, prefer shipping it over shipping a detector for the
-  version you know is wrong.
+  wrong, raise, or make the fix unnecessary. PR
+  [#918](https://github.com/NCATSTranslator/Babel/pull/918) is the cautionary case: it shipped a
+  coarse clique-level retype, wrote a comment saying the retype "must never fire in a real build; if
+  it does, the forced type should become a vote instead", added a warning to detect exactly that,
+  filed the issue ([#935](https://github.com/NCATSTranslator/Babel/issues/935)) *and* drafted the
+  fix ([#936](https://github.com/NCATSTranslator/Babel/pull/936)) — then shipped the override
+  anyway. The warning fired seven times in `babel-1.18` and nobody saw it until the bad output was
+  noticed downstream. If you have already written the safer version, prefer shipping it over
+  shipping a detector for the version you know is wrong.
 
 - **Docstrings** — give modules, classes, and non-trivial functions a docstring covering what they
   do and any non-obvious behavior. Name functions for what they do — `fetch_*` (not `get_*`) when
@@ -395,24 +399,26 @@ synonyms. Commit the analysis script and its output so the finding stays reprodu
 `docs/sources/NCBIGene/quoting/`.
 
 Do not reason about source data from a derived artifact — a hand-written test fixture, a scratch
-script, an earlier summary. Go to the downloaded file. Both errors in the #744 investigation came
-from this: a fixture invented a row shape that `gene_info.gz` never contains, and a one-off shell
-scan produced a count that was wrong in a way nobody could see until the check was committed. A
-fixture standing in for a real record must be copied **verbatim** from the source file, with the
-record's ID in a comment so the next person can re-derive it; and any claim about the data that
-justifies a parsing decision belongs in a committed script that regenerates it, not in a PR
-description.
+script, an earlier summary. Go to the downloaded file. Both errors in the
+[#744](https://github.com/NCATSTranslator/Babel/issues/744) investigation came from this: a fixture
+invented a row shape that `gene_info.gz` never contains, and a one-off shell scan produced a count
+that was wrong in a way nobody could see until the check was committed. A fixture standing in for a
+real record must be copied **verbatim** from the source file, with the record's ID in a comment so
+the next person can re-derive it; and any claim about the data that justifies a parsing decision
+belongs in a committed script that regenerates it, not in a PR description.
 
 The same rule applies one level up, to **clique structure**: concords are a derived artifact
 relative to cliques, so they cannot answer "what else is in this clique?". `glom()` merges
 *transitively* — two identifiers with no concord edge between them still share a clique via a third.
-PR #918 justified a coarse clique-level retype with "every concord partner of these 685 cliques is
-typed `ChemicalEntity`, so there is nothing to clobber", which was true of the concords and false of
-the build: `DRUGBANK:DB09341` "Dextrose, unspecified form" reaches the D-glucose clique through
-`RXCUI`/`UMLS`, and the retype shipped glucose, tocopherol and five others as `biolink:Food`
-(#935/#948). Answer clique-membership questions from a finished build —
-`partials/untyped_compendium` and the compendia themselves, the DuckDB `Edge` table, or Node
-Normalization — never from the concords that fed it.
+PR [#918](https://github.com/NCATSTranslator/Babel/pull/918) justified a coarse clique-level retype
+with "every concord partner of these 685 cliques is typed `ChemicalEntity`, so there is nothing to
+clobber", which was true of the concords and false of the build: `DRUGBANK:DB09341` "Dextrose,
+unspecified form" reaches the D-glucose clique through `RXCUI`/`UMLS`, and the retype shipped
+glucose, tocopherol and five others as `biolink:Food`
+([#935](https://github.com/NCATSTranslator/Babel/issues/935)/[#948](https://github.com/NCATSTranslator/Babel/pull/948)).
+Answer clique-membership questions from a finished build — `partials/untyped_compendium` and the
+compendia themselves, the DuckDB `Edge` table, or Node Normalization — never from the concords that
+fed it.
 
 To measure a change to a compendium-building function, replaying it over a finished build's
 `intermediate/` is seconds where a rebuild is hours — see `docs/sources/AGENTS.md` ("Replaying a
@@ -461,7 +467,8 @@ hand. Write them as links, keeping the reference as the link text:
 
 Use `/pull/` for a pull request. An `/issues/` URL redirects to the pull request if the number turns
 out to be one, so it is the safe default when unsure. PR and issue bodies keep bare references,
-which GitHub links, and which closing keywords need.
+which GitHub links, and which closing keywords need. In a report a script writes, put the link in
+the script, or the next run takes it out again.
 
 ### GitHub pull requests and issues
 
@@ -491,6 +498,7 @@ must not break. An open issue is one strict expected failure, so pytest reports 
 that the block is broken, so don't weaken its assertions to make it go away. A closed issue's
 assertions become regression tests. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
-babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker
-in prose that only explains the syntax: the harness runs it wherever it appears. #1109 and #1111
-are worked examples.
+babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
+prose that only explains the syntax: the harness runs it wherever it appears.
+[#1109](https://github.com/NCATSTranslator/Babel/issues/1109) and
+[#1111](https://github.com/NCATSTranslator/Babel/issues/1111) are worked examples.

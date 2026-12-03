@@ -70,10 +70,11 @@ exact synonym. Name Resolver would need a label rewrite rule before it could fin
 ## Why Babel does not ingest it
 
 - **They are types, not things.** Each Biolink-mapped term heads a subtree of narrower types, and
-  `antisense_lncRNA_gene` is a kind of gene, not a gene. Under the most permissive policy #1273
-  could adopt (emit ontology classes typed by branch), about 140 "kind of gene" cliques would land
-  in `Gene.txt` beside NCBIGene records. Consumers that treat a `Gene` node as one gene (gene-set
-  tools, GeneProtein conflation, taxon assignment) would mishandle them.
+  `antisense_lncRNA_gene` is a kind of gene, not a gene. Under the most permissive policy
+  [#1273](https://github.com/NCATSTranslator/Babel/issues/1273) could adopt (emit ontology classes
+  typed by branch), about 140 "kind of gene" cliques would land in `Gene.txt` beside NCBIGene
+  records. Consumers that treat a `Gene` node as one gene (gene-set tools, GeneProtein conflation,
+  taxon assignment) would mishandle them.
 - **Biolink already covers how Translator uses SO.** The common terms are classes, and the common
   variant consequences are predicates. A KG that needs "this gene is a lncRNA gene" needs a Biolink
   slot or subclass, not a Babel clique.
@@ -97,7 +98,8 @@ there is no mapping to join SO terms to those cliques.
   the likeliest case. Neither ROBOKOP nor NodeNorm had any SO nodes in November 2026.
 - **Biolink registers `SO`** in a class's `id_prefixes`, which would be Biolink saying SO terms are
   entities of that class.
-- **#1273 settles on emitting general ontology classes** for classes like `Gene`.
+- **[#1273](https://github.com/NCATSTranslator/Babel/issues/1273) settles on emitting general
+  ontology classes** for classes like `Gene`.
 
 If any of these happens, the analysis here is the starting point. Ingesting the terms is a plain
 UberGraph walk from [`SO:0000110`](http://purl.obolibrary.org/obo/SO_0000110) "sequence_feature"
@@ -124,4 +126,5 @@ repository and 404, so a commit is the only versioned URL. To check a newer rele
 
 The script reads Biolink's SO mappings from the version in `config.yaml`, so a Biolink release that
 fixes or adds a mapping changes both tables. The committed tables were generated with Biolink 4.4.3,
-before #1863 merged, so they still show the `self_cleaving_ribozyme` mapping.
+before [biolink/biolink-model#1863](https://github.com/biolink/biolink-model/pull/1863) merged, so
+they still show the `self_cleaving_ribozyme` mapping.

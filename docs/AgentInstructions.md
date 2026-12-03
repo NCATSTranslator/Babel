@@ -10,9 +10,10 @@ them.
 
 Codex, Cursor and Copilot read `AGENTS.md` natively. Claude Code reads a directory's `AGENTS.md`
 only when that directory has no `CLAUDE.md`, so a `CLAUDE.md` added anywhere silently hides the
-`AGENTS.md` beside it from Claude Code (#1238). One file name therefore serves every agent, and
-`tests/test_agent_files.py` fails if any `CLAUDE.md` or `CLAUDE.local.md` is tracked, in any
-directory (`.claude/` included) or letter case.
+`AGENTS.md` beside it from Claude Code
+([#1238](https://github.com/NCATSTranslator/Babel/issues/1238)). One file name therefore serves
+every agent, and `tests/test_agent_files.py` fails if any `CLAUDE.md` or `CLAUDE.local.md` is
+tracked, in any directory (`.claude/` included) or letter case.
 
 If `/init` or anything else creates a `CLAUDE.md`, merge what it says into the `AGENTS.md` beside it
 (creating one if needed) and delete it. Don't fall back on a one-line `@AGENTS.md` `CLAUDE.md` shim:

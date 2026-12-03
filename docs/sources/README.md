@@ -23,12 +23,13 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 
 ## Sources documented so far
 
-- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from
-  the [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
+- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from the
+  [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
   `config.yaml: pubmed2db_version` (check for a newer export whenever you touch the PubMed code):
   the export layout and record contract Babel relies on, the per-shard record-count check, how
   titles become labels, how a DOI shared by several PMIDs is resolved, and why Babel keeps writing
-  `PMC:` while the `PMC:` vs `PMCID:` question (#1044) is open.
+  `PMC:` while the `PMC:` vs `PMCID:` question
+  ([#1044](https://github.com/NCATSTranslator/Babel/issues/1044)) is open.
 - **COMPLEXPORTAL** ([COMPLEXPORTAL/Ingestion.md](./COMPLEXPORTAL/Ingestion.md)) — the
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
@@ -115,8 +116,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   misses or new concepts, the scripts behind every count, and what would change the decision.
 - **NCBIGene** ([NCBIGene/quoting/README.md](./NCBIGene/quoting/README.md)) — an investigation into
   how the two free-text synonym columns (`Synonyms`/`otheraliases`, `Other_designations`/
-  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue #744's `''…''` fragments and
-  the discovery that a trailing `''` is legitimate "double-prime" gene nomenclature.
+  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue
+  [#744](https://github.com/NCATSTranslator/Babel/issues/744)'s `''…''` fragments and the discovery
+  that a trailing `''` is legitimate "double-prime" gene nomenclature.
 
 ## Cross-cutting patterns
 

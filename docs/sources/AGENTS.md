@@ -13,10 +13,11 @@ in the repo, next to the per-source doc, as a script that regenerates its own ou
 recorded only in prose (a PR description, a paragraph here) cannot be re-run against next month's
 download, and cannot be checked by a reviewer who doubts it.
 
-This is not pedantry. In the #744 NCBIGene work, a count computed in a throwaway shell one-liner had
-the wrong denominator, and nobody could see it until the same check was written into a committed
-script — where it immediately disagreed with the prose. Two claims, both stated confidently, both
-wrong, both caught only by making them reproducible.
+This is not pedantry. In the [#744](https://github.com/NCATSTranslator/Babel/issues/744) NCBIGene
+work, a count computed in a throwaway shell one-liner had the wrong denominator, and nobody could
+see it until the same check was written into a committed script — where it immediately disagreed
+with the prose. Two claims, both stated confidently, both wrong, both caught only by making them
+reproducible.
 
 So: keep the analysis script and its generated output under `docs/sources/<PREFIX>/`, have the
 script import the production predicate it is reasoning about (rather than re-implementing it, which
@@ -292,9 +293,11 @@ compendia*. Use it to iterate cheaply, then confirm with a real build-vs-build d
 ## Writing the PR for a new source
 
 The PR description for a source addition is read by a **subject-matter expert**, not primarily by a
-code reviewer. An SME wants to know two things: *what does this do to the cliques that already
-exist*, and *how will this source be represented in Babel*. Everything else is supporting evidence
-or belongs in the commits. #781 (EMAPA) is the worked example.
+code reviewer. An SME wants to know two things:
+*what does this do to the cliques that already exist*, and
+*how will this source be represented in Babel*. Everything else is supporting evidence or belongs in
+the commits. [#781](https://github.com/NCATSTranslator/Babel/pull/781) (EMAPA) is the worked
+example.
 
 Lead with the effect, not the implementation. This order works:
 
@@ -332,6 +335,6 @@ These accrete over a long review and are worth deleting before asking for sign-o
 - **Internal mechanics that no longer affect the outcome.** A latent bug the work surfaced deserves
   one bullet, not a section, once the final configuration means it decides nothing here.
 
-Two failure modes to check for after trimming: a **number that drifts between sections** (#781 had
-both 8,078 and 8,098 for the same count — the ids file settled it), and a **forward reference to a
-section that was cut**.
+Two failure modes to check for after trimming: a **number that drifts between sections**
+([#781](https://github.com/NCATSTranslator/Babel/pull/781) had both 8,078 and 8,098 for the same
+count — the ids file settled it), and a **forward reference to a section that was cut**.
