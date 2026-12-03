@@ -461,7 +461,12 @@ hand. Write them as links, keeping the reference as the link text:
 
 Use `/pull/` for a pull request. An `/issues/` URL redirects to the pull request if the number turns
 out to be one, so it is the safe default when unsure. PR and issue bodies keep bare references,
-which GitHub links, and which closing keywords need.
+which GitHub links, and which closing keywords need. In a report a script writes, put the link in
+the script, or the next run takes it out again.
+
+`AGENTS.md` files are the exception, at the root and in every subdirectory: keep their references
+bare (`#1240`). They are written to be read as plain text, where a bare number reads more easily
+than a link, and an agent that needs the issue or PR can look it up (`gh issue view 1240`).
 
 ### GitHub pull requests and issues
 
