@@ -123,9 +123,15 @@ BANNED_LINKS = [
 
 
 def anchors_for(markdown_text):
-    """The anchor slugs GitHub generates for a document's headings."""
+    """The anchor slugs GitHub generates for a document's headings.
+
+    GitHub slugs a heading's rendered text, so a link in it counts only by its link text: "PR
+    [#1176](https://...) against 2026jul22" is `#pr-1176-against-2026jul22`. Headings carry links
+    because AGENTS.md asks for issue references in Markdown files to be written as links.
+    """
     slugs = set()
     for heading in HEADING.findall(markdown_text):
+        heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
         slug = re.sub(r"[`*]", "", heading.strip().lower())
         slug = re.sub(r"[^a-z0-9 _-]", "", slug)
         slugs.add(slug.replace(" ", "-"))
