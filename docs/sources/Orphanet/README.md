@@ -112,12 +112,29 @@ codes were single-identifier cliques. Two examples:
 seizures associated with mild gastroenteritis", and
 [`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
 disease", which sat apart from the MONDO clique for Crohn disease (the released build spelled them
-`orphanet:166305` and `orphanet:206`). The 65 inactive codes that MONDO or
-another source still maps keep their clique through that concord, because a concord alone puts an
-identifier into a clique; only their Orphanet label and synonyms go.
+`orphanet:166305` and `orphanet:206`). The 2026jul22 build shipped those cliques without labels,
+because Orphanet's labels did not load on the cluster (see "Download directory: `ORDO/`" above);
+once they load, each would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
+([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)).
 
-A status in neither `ACTIVE_STATUSES` nor `INACTIVE_STATUSES` stops the build. Deciding whether a
-new status is live is a change to those sets, not something to default.
+An inactive code that MONDO, HP or DOID still cross-references keeps its place in that clique,
+because a concord alone puts an identifier into a clique; only its Orphanet label and synonyms go.
+Keeping retired codes as secondary identifiers of the codes that replace them is
+[#913](https://github.com/NCATSTranslator/Babel/issues/913).
+
+Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
+from the same downloads, one ingesting every code and one only the active ones (run for
+[#1324](https://github.com/NCATSTranslator/Babel/pull/1324), whose filter writes byte-identical
+labels and synonyms from the 2026 pack): `Disease.txt` lost 1,390 cliques, every one a singleton of
+an inactive code, and no other clique gained or lost a member or changed its leader.
+`PhenotypicFeature.txt` was unchanged. The other 154 inactive codes stayed in MONDO (152) or DOID
+(2) cliques, unlabelled. These counts differ from the released build's (1,472 and 65) because the
+local downloads were newer.
+
+The filter reads `Totalstatus`, never the name. A name containing "obsolete" can be a real one,
+such as NCIT's "Germ Cell Tumor by Obsolete Classification". A status in neither `ACTIVE_STATUSES`
+nor `INACTIVE_STATUSES` stops the build. Deciding whether a new status is live is a change to those
+sets, not something to default.
 
 [`nomenclature-2026.md`](nomenclature-2026.md) has the counts. It also splits them by
 `DisorderType`, gives the status of every code a retired code points to, records where the
