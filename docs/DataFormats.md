@@ -271,7 +271,8 @@ HTTP has no directory globbing, so list the files you want before passing them t
 (`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. Timings on 2026jul22: a filtered scan
 of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of every compendium's
 `Edge.parquet` takes about 4 minutes, as does a join against the attached 20 GB Protein
-`compendium.duckdb`. This is how the #1109 malformed-CURIE survey was measured.
+`compendium.duckdb`. This is how the [#1109](https://github.com/NCATSTranslator/Babel/issues/1109)
+malformed-CURIE survey was measured.
 
 ### Compendium tables (`filename={Type}/Node.parquet`, `Clique.parquet`, `Edge.parquet`)
 

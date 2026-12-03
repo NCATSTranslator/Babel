@@ -23,12 +23,13 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 
 ## Sources documented so far
 
-- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from
-  the [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
+- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from the
+  [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
   `config.yaml: pubmed2db_version` (check for a newer export whenever you touch the PubMed code):
   the export layout and record contract Babel relies on, the per-shard record-count check, how
   titles become labels, how a DOI shared by several PMIDs is resolved, and why Babel keeps writing
-  `PMC:` while the `PMC:` vs `PMCID:` question (#1044) is open.
+  `PMC:` while the `PMC:` vs `PMCID:` question
+  ([#1044](https://github.com/NCATSTranslator/Babel/issues/1044)) is open.
 - **COMPLEXPORTAL** ([COMPLEXPORTAL/Ingestion.md](./COMPLEXPORTAL/Ingestion.md)) — the
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
@@ -108,10 +109,16 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
+- **VO** ([VO/README.md](./VO/README.md)) — why the Vaccine Ontology is *not* ingested: only about
+  1,000 of its ~14,000 terms join existing cliques. Most of the rest are obsolete RxNorm and OHDSI
+  RxNorm Extension formulations, or pathogen genes and proteins with no identifiers, and VO is not
+  in the Biolink Model. Includes a sampled check of whether the would-be singletons are clique
+  misses or new concepts, the scripts behind every count, and what would change the decision.
 - **NCBIGene** ([NCBIGene/quoting/README.md](./NCBIGene/quoting/README.md)) — an investigation into
   how the two free-text synonym columns (`Synonyms`/`otheraliases`, `Other_designations`/
-  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue #744's `''…''` fragments and
-  the discovery that a trailing `''` is legitimate "double-prime" gene nomenclature.
+  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue
+  [#744](https://github.com/NCATSTranslator/Babel/issues/744)'s `''…''` fragments and the discovery
+  that a trailing `''` is legitimate "double-prime" gene nomenclature.
 
 ## Cross-cutting patterns
 
