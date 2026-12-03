@@ -50,7 +50,7 @@ class OverrideRow:
     pipeline: str
 
 
-def _display_path(path):
+def display_path(path):
     """Return `path` relative to the repository root if it is inside it, else as given.
 
     Snakemake passes ``input_data/...`` paths and the source-impact report CLI passes absolute
@@ -93,7 +93,7 @@ class BadXrefRows:
     @classmethod
     def from_file(cls, path, *, directional):
         """Load an ``input_data/*badxrefs.txt`` file with :func:`read_badxrefs`."""
-        return cls(read_badxrefs(path), source=_display_path(path), directional=directional)
+        return cls(read_badxrefs(path), source=display_path(path), directional=directional)
 
     def _key(self, subject, obj):
         return (subject, obj) if self.directional else frozenset((subject, obj))
