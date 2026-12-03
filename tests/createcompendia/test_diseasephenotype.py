@@ -32,7 +32,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.babel_utils import glom, norm, remove_overused_xrefs, unique_prefixes_from_config
+from src.babel_utils import glom, norm, read_badxrefs, remove_overused_xrefs, unique_prefixes_from_config
 from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
@@ -225,6 +225,64 @@ def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
         badxrefs={},
     )
     assert set(dicts.keys()) == {"HP:0000001"}
+
+
+# --- Shipped MONDO bad-xrefs file ---
+
+# MONDO:0003280 "swayback" (copper-deficiency ataxia of sheep) asserts skos:exactMatch to
+# SNOMEDCT:61960001 "Lordosis deformity of spine"; UMLS:C0024003 "Lordosis" holds that code and
+# HP:0003307 "Hyperlordosis". Rows copied verbatim from a 2026-11-30 local disease build's
+# intermediate/disease/{concords,ids}/ files; regenerate with e.g.
+# `grep -P '^MONDO:0003280\t' intermediate/disease/concords/MONDO`.
+_SWAYBACK_CONCORDS = {
+    "MONDO": ["MONDO:0003280\toio:exactMatch\tSNOMEDCT:61960001"],
+    "UMLS": ["UMLS:C0024003\teq\tHP:0003307", "UMLS:C0024003\teq\tSNOMEDCT:61960001"],
+    "HP": ["HP:0003307\txref\tUMLS:C0024003"],
+}
+_SWAYBACK_IDS = {
+    "MONDO": ["MONDO:0003280\tbiolink:Disease"],
+    "HP": ["HP:0003307\tbiolink:PhenotypicFeature"],
+    "UMLS": ["UMLS:C0024003\tbiolink:Disease"],
+}
+
+
+@pytest.mark.unit
+def test_shipped_mondo_badxrefs_file_lists_the_swayback_pair_in_concord_order():
+    """input_data/mondo_badxrefs.txt should parse and list the swayback -> lordosis pair as
+    (MONDO, SNOMEDCT).
+
+    The disease build matches bad xrefs directionally against (subject, object) concord rows, so
+    the pair written the other way round would parse but filter nothing.
+    """
+    pairs = read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["MONDO"])
+
+    assert ("MONDO:0003280", "SNOMEDCT:61960001") in pairs
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("use_shipped_badxrefs", [False, True])
+def test_shipped_mondo_badxrefs_separates_swayback_from_hyperlordosis(tmp_path, use_shipped_badxrefs):
+    """Without the shipped MONDO bad-xrefs file, swayback should glom with HP:0003307
+    "Hyperlordosis" through SNOMEDCT:61960001 and UMLS:C0024003; with it, the two should land in
+    separate cliques.
+
+    The unfiltered case shows the fixture still reproduces the merge, so the filtered case is
+    evidence the entry does the work rather than the fixture never merging at all.
+    """
+    concord_dir = tmp_path / "concords"
+    ids_dir = tmp_path / "ids"
+    concord_dir.mkdir()
+    ids_dir.mkdir()
+    concords = [_write_lines(concord_dir / name, rows) for name, rows in _SWAYBACK_CONCORDS.items()]
+    ids = [_write_lines(ids_dir / name, rows) for name, rows in _SWAYBACK_IDS.items()]
+    badxrefs = {"MONDO": diseasephenotype.DEFAULT_BAD_XREFS["MONDO"]} if use_shipped_badxrefs else {}
+
+    dicts, _types = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=concords, identifiers=ids, badxrefs=badxrefs
+    )
+
+    merged = "HP:0003307" in dicts["MONDO:0003280"]
+    assert merged is not use_shipped_badxrefs
 
 
 # --- classify_disease_clique ---
