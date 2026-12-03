@@ -343,6 +343,8 @@ rule disease_compendia:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["disease_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["disease_outputs"])),
         expand("{od}/metadata/{ap}.yaml", od=config["output_directory"], ap=config["disease_outputs"]),
+        # Which bad-xref pairs matched a concord row this build (src/utils/manual_overrides.py).
+        override_report=config["output_directory"] + "/reports/manual_overrides/disease.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_compendia.tsv"
     params:
@@ -365,6 +367,7 @@ rule disease_compendia:
             },
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
+            override_report=output.override_report,
         )
 
 

@@ -10,7 +10,6 @@ import src.datahandlers.umls as umls
 from src.babel_utils import (
     get_prefixes,
     glom,
-    read_badxrefs,
     read_identifier_file,
     remove_overused_xrefs,
     unique_prefixes_from_config,
@@ -41,6 +40,7 @@ from src.prefixes import (
 )
 from src.ubergraph import build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
+from src.utils.manual_overrides import BadXrefRows, write_override_report
 
 logger = get_logger(__name__)
 
@@ -652,6 +652,7 @@ def compute_cliques_for_impact_report(
     mondoclose=None,
     badxrefs=None,
     mesh_ownership=None,
+    badxref_rows=None,
 ):
     """Load disease/phenotype identifier and concord files and return the union-find
     clique state without writing compendia.
@@ -680,6 +681,9 @@ def compute_cliques_for_impact_report(
     :param badxrefs: explicit basename->path dict; otherwise DEFAULT_BAD_XREFS
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param badxref_rows: if given, a list this appends one ``BadXrefRows`` to per bad-xrefs file
+        applied, after counting which of its pairs matched a concord row; ``build_compendium`` writes
+        them to the manual-overrides report. A file whose concord is excluded is not applied.
     :returns: ``(dicts, types)`` — glom dict-of-sets and the CURIE->biolink-type map
     """
     excluded = set(excluded_sources)
@@ -777,14 +781,28 @@ def compute_cliques_for_impact_report(
         pref = path.basename(infile)
         if pref in badxrefs:
             logger.info("Reading bad xrefs for %s", pref)
-            bad_pairs = read_badxrefs(badxrefs[pref])
+            # Directional: each file lists a pair in the order its concord writes it.
+            bad_pairs = BadXrefRows.from_file(badxrefs[pref], directional=True)
+            if badxref_rows is not None:
+                badxref_rows.append(bad_pairs)
         else:
             logger.info("No bad xrefs configured for %s", pref)
-            bad_pairs = set()
+            bad_pairs = BadXrefRows([], source=pref, directional=True)
         for subject, _predicate, obj in read_concords(infile):
-            x = (subject, obj)
-            if x not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
-                pairs.append(x)
+            # Bad pairs are tested before the owned-elsewhere skip, so a listed pair is counted as
+            # matched even when it also names a CUI another pipeline owns; otherwise the report would
+            # call it unmatched while the concord still writes it.
+            if not bad_pairs.drops(subject, obj) and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
+                pairs.append((subject, obj))
+        unmatched = bad_pairs.unmatched()
+        if unmatched:
+            logger.warning(
+                "%d bad xref pair(s) in %s matched no row of %s: %s",
+                len(unmatched),
+                bad_pairs.source,
+                infile,
+                unmatched,
+            )
         if pref in OVERUSE_FILTERED_CONCORDS:
             newpairs = remove_overused_xrefs(pairs, target_prefixes=OVERUSE_FILTERED_CONCORDS[pref])
         else:
@@ -867,18 +885,31 @@ def split_mutually_exclusive_cliques(dicts, exclusive_prefix_groups=None):
 
 
 def build_compendium(
-    concordances, metadata_yamls, identifiers, mondoclose, badxrefs, icrdf_filename, mesh_ownership=None
+    concordances,
+    metadata_yamls,
+    identifiers,
+    mondoclose,
+    badxrefs,
+    icrdf_filename,
+    mesh_ownership=None,
+    override_report=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
-    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)"""
+    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :override_report: if given, where to write which bad-xref pairs matched a concord row this build
+        (src.utils.manual_overrides)"""
+    badxref_rows = []
     dicts, types = compute_cliques_for_impact_report(
         concordances,
         identifiers,
         mondoclose=mondoclose,
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
+        badxref_rows=badxref_rows,
     )
+    if override_report is not None:
+        write_override_report(override_report, [row for rows in badxref_rows for row in rows.report_rows("disease")])
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     # Prefixes Biolink does not register for a clique's class but that we ship anyway; without this
     # write_compendium() drops them silently, after they have already merged cliques in glom(). See
