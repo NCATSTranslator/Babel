@@ -87,6 +87,12 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   term as `biolink:PhenotypicFeature`, tagging each with the taxon
   [`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia", exporting xref
   concords, and routing them into the disease compendia.
+- **NCBITaxon** ([NCBITaxon/README.md](./NCBITaxon/README.md)) — how MeSH and UMLS link to NCBI
+  Taxonomy in the `OrganismTaxon` compendium: UMLS's `NCBI` source abbreviation, replacing merged
+  and dropping deleted taxon IDs (and when a merge is not followed: into a broader taxon, against a
+  direct link, or among competing records), settling records and taxa linked more than once, with a
+  build-vs-build clique diff and the scripts that tabulate those decisions and measure partner
+  changes and remaining disagreements.
 - **NCIT** ([NCIT/anatomy-exclusions/README.md](./NCIT/anatomy-exclusions/README.md)) — the
   NCIT branches the anatomy pipeline leaves out of `ids/NCIT` (genomic locations, chromosome
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
