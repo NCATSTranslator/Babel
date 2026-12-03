@@ -3,8 +3,7 @@
 Agent notes for ingesting DrugBank. The data handler is `src/datahandlers/drugbank.py`; DrugBank
 CURIEs are typed in the chemical pipeline (`src/createcompendia/chemicals.py`). Task narratives live
 in subdirectories — see [`food-and-extracts/README.md`](food-and-extracts/README.md) for the
-Food/extract retype ([#828](https://github.com/NCATSTranslator/Babel/issues/828), with follow-ups
-[#929](https://github.com/NCATSTranslator/Babel/issues/929)/[#926](https://github.com/NCATSTranslator/Babel/issues/926)/[#930](https://github.com/NCATSTranslator/Babel/issues/930)).
+Food/extract retype (#828, with follow-ups #929/#926/#930).
 
 ## Only the CC-0 vocabulary CSV is usable
 
@@ -53,7 +52,7 @@ DrugBank row itself; it says nothing about the clique that row later gloms into.
 `babel-1.18` that shipped D-glucose, ergocalciferol and tocopherol as `biolink:Food` — a
 structureless food row and a real small molecule had reached the same clique through UMLS/RxNorm.
 The evidence is now a **vote** ranked by `config.yaml: chemical_type_order`, where `biolink:Food`
-sits below every structure-bearing type, so a clique that votes `SmallMolecule` keeps it (issue
-[#935](https://github.com/NCATSTranslator/Babel/issues/935)). When reasoning about which cliques a
-retype will touch, remember that glom is transitive: two identifiers with no direct concord edge
-still share a clique via a third, so the concords cannot answer the question — a finished build can.
+sits below every structure-bearing type, so a clique that votes `SmallMolecule` keeps it
+(issue #935). When reasoning about which cliques a retype will touch, remember that glom is
+transitive: two identifiers with no direct concord edge still share a clique via a third, so the
+concords cannot answer the question — a finished build can.

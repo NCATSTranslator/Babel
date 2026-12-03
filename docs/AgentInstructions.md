@@ -29,6 +29,8 @@ the test rejects that too, and the Claude Code versions below don't need one.
    mentioned in a description doesn't count as listed.
 3. A file covers its directory and everything below it: Claude Code loads `src/tools/AGENTS.md` for
    a file in `src/tools/memory/`, which has no file of its own.
+4. Write issue and pull request references in it bare (`#1238`), not as the links the rest of the
+   repository's Markdown uses: see "Documentation" in root `AGENTS.md`.
 
 ## Which Claude Code versions read these files
 
