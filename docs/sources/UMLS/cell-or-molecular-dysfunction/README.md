@@ -50,10 +50,14 @@ It reads `MRSTY.RRF`, `MRCONSO.RRF` and `MRHIER.RRF` from the same UMLS 2026AA r
 
 - **The semantic types can't.** Every T049 CUI has T049 as its only semantic type, and T049 has no
   children in the semantic network.
-- **NCIt's hierarchy mostly can.** 4,053 of the 5,519 CUIs have an NCIt path. Under NCIT:C97926
-  "Molecular Sequence Variation", 3,370 names look like variants and 101 do not; under NCIT:C6825
-  "Numerical Chromosomal Abnormality", 35 do and 181 do not; and under "Finding", "Pathologic
-  Process" and "Biological Process" almost none do.
+- **NCIt's hierarchy mostly can.** 4,053 of the 5,519 CUIs have an NCIt path. Under
+  [`NCIT:C97926`](http://purl.obolibrary.org/obo/NCIT_C97926) "Molecular Sequence Variation", 3,370
+  names look like variants and 101 do not; under
+  [`NCIT:C6825`](http://purl.obolibrary.org/obo/NCIT_C6825) "Numerical Chromosomal Abnormality", 35
+  do and 181 do not; and under [`NCIT:C3367`](http://purl.obolibrary.org/obo/NCIT_C3367) "Finding",
+  [`NCIT:C16956`](http://purl.obolibrary.org/obo/NCIT_C16956) "Pathologic Process" and
+  [`NCIT:C17828`](http://purl.obolibrary.org/obo/NCIT_C17828) "Biological Process" almost none do.
+  The labels are NCIt's preferred names in UMLS, as `output/ncit_ancestors.tsv` lists them.
 - **But not cleanly.** The 101 exceptions under "Molecular Sequence Variation" include
   `UMLS:C0919532` "Genomic Instability", one of #1328's examples, and expression or function
   states such as "Loss of MSH2 Expression". 1,466 CUIs have no NCIt path at all.
