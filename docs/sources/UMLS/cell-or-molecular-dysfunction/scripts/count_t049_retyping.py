@@ -10,6 +10,12 @@ Two measurements, neither of which needs a rebuild:
    PhenotypicFeature compendia, typing each member from that build's disease ``ids/`` files, with the
    UMLS types swapped for each of the two maps. A clique holding a MONDO or HP term keeps that term's
    type, so only cliques without one can change.
+3. **Preferred identifiers.** Rebuilds each retyped clique's node with ``NodeFactory.create_node()``
+   under its old and its new type, with the extra prefixes ``write_compendium()`` passes for each.
+   The leader is the first member in the type's Biolink ``id_prefixes`` order, and Disease ranks
+   UMLS above NCIT where PhenotypicFeature ranks NCIT above UMLS, so a retyped clique holding an
+   NCIt term changes leader. The old-type rebuild is checked against the build's own leader, and any
+   member the new type's prefixes would drop is counted.
 
 Not modelled: ``umls_mesh_ownership`` (it moves a few CUIs between pipelines; see
 docs/sources/UMLS/CuiFollowsMesh.md), and CUIs new in this MRSTY that the build never saw, which are
@@ -33,6 +39,8 @@ from unittest import mock
 from src.categories import DISEASE
 from src.createcompendia import diseasephenotype
 from src.datahandlers import umls
+from src.node import NodeFactory
+from src.util import Text, get_config
 
 T049_TREE = "B2.2.1.2.2"
 
@@ -83,6 +91,25 @@ def read_ids_types(ids_dir):
     return types
 
 
+class NodeRebuilder:
+    """Orders a clique's members as write_compendium() would for a given Biolink type.
+
+    Calls the production ``NodeFactory.create_node()`` with labels switched off, since labels decide
+    nothing about order and loading them needs every label file of a build.
+    """
+
+    def __init__(self):
+        config = get_config()
+        self.factory = NodeFactory(None, config["biolink_version"])
+        self.extra_prefixes = config["disease_extra_prefixes_by_biolink_class"]
+
+    def members(self, ids, biolink_type):
+        """The CURIEs create_node() keeps for this type, preferred identifier first."""
+        with mock.patch.object(self.factory, "apply_labels", lambda identifiers, labels, node_types=None: identifiers):
+            node = self.factory.create_node(ids, biolink_type, extra_prefixes=self.extra_prefixes.get(biolink_type, []))
+        return [m["identifier"] for m in node["identifiers"]] if node else []
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--mrsty", required=True)
@@ -103,6 +130,7 @@ def main():
     types_old = {**base, **old_umls}
     types_new = {**base, **new_umls}
 
+    rebuilder = NodeRebuilder()
     retyped_set = set(retyped)
     in_cliques = set()
     transitions = Counter()
@@ -124,12 +152,31 @@ def main():
                 transitions[(old, new)] += 1
                 if old != new:
                     name = clique.get("preferred_name", "")
-                    changed_rows.append((ids[0], name, old, new, len(ids), bool(VARIANT_LIKE.search(name))))
+                    old_members = rebuilder.members(ids, old)
+                    new_members = rebuilder.members(ids, new)
+                    changed_rows.append(
+                        (
+                            ids[0],
+                            name,
+                            old,
+                            new,
+                            len(ids),
+                            bool(VARIANT_LIKE.search(name)),
+                            new_members[0] if new_members else "",
+                            len(ids) - len(new_members),
+                            bool(old_members) and old_members[0] == ids[0],
+                        )
+                    )
 
     with open(os.path.join(args.out, "retyped_cliques.tsv"), "w") as f:
-        f.write("clique_leader\tpreferred_name\told_type\tnew_type\tsize\tvariant_like_name\n")
+        f.write(
+            "clique_leader\tpreferred_name\told_type\tnew_type\tsize\tvariant_like_name"
+            "\tnew_clique_leader\tmembers_dropped\n"
+        )
         for row in sorted(changed_rows):
-            f.write("\t".join(str(x) for x in row) + "\n")
+            f.write("\t".join(str(x) for x in row[:8]) + "\n")
+
+    leader_changes = [row for row in changed_rows if row[6] != row[0]]
 
     summary = {
         "mrsty": os.path.basename(args.mrsty),
@@ -141,6 +188,12 @@ def main():
         "cliques_with_a_retyped_cui": sum(transitions.values()),
         "clique_type_transitions": {f"{o} -> {n}": c for (o, n), c in sorted(transitions.items(), key=str)},
         "retyped_cliques_with_a_variant_like_name": sum(row[5] for row in changed_rows),
+        "retyped_cliques_whose_old_leader_the_rebuild_reproduces": sum(row[8] for row in changed_rows),
+        "retyped_cliques_that_change_leader": len(leader_changes),
+        "new_leader_prefixes_of_those": dict(
+            sorted(Counter(Text.get_prefix(row[6]) if row[6] else "(no member kept)" for row in leader_changes).items())
+        ),
+        "retyped_cliques_that_drop_a_member": sum(row[7] > 0 for row in changed_rows),
     }
     with open(os.path.join(args.out, "summary.json"), "w") as f:
         json.dump(summary, f, indent=2)

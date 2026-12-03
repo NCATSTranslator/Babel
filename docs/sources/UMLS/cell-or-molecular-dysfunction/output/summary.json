@@ -11,5 +11,12 @@
     "biolink:Disease -> biolink:PhenotypicFeature": 5332,
     "biolink:PhenotypicFeature -> biolink:PhenotypicFeature": 117
   },
-  "retyped_cliques_with_a_variant_like_name": 4205
+  "retyped_cliques_with_a_variant_like_name": 4205,
+  "retyped_cliques_whose_old_leader_the_rebuild_reproduces": 5332,
+  "retyped_cliques_that_change_leader": 70,
+  "new_leader_prefixes_of_those": {
+    "HP": 27,
+    "NCIT": 43
+  },
+  "retyped_cliques_that_drop_a_member": 0
 }

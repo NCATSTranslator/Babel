@@ -12,8 +12,10 @@ This directory measures that change without a rebuild.
 
 [`count_t049_retyping.py`](scripts/count_t049_retyping.py) runs the pipeline's UMLS map through
 `umls.write_umls_ids()` with T049 as each type, then replays `classify_disease_clique()` over a
-finished build's Disease and PhenotypicFeature compendia with each set of UMLS types. Its docstring
-has the command, and what it does not model: `umls_mesh_ownership`, and CUIs new since the build.
+finished build's Disease and PhenotypicFeature compendia with each set of UMLS types. For each
+clique whose type changes, it rebuilds the node with `NodeFactory.create_node()` under the old and
+the new type, to see which member leads it and whether any is dropped. Its docstring has the
+command, and what it does not model: `umls_mesh_ownership`, and CUIs new since the build.
 
 The output here was produced from:
 
@@ -34,6 +36,15 @@ The output here was produced from:
 - **5,332 cliques** change from Disease to PhenotypicFeature, about 4,550 of them a CUI alone.
   66 cliques holding a retyped CUI stay Disease, because a MONDO or HP term or a majority of their
   members says so, and 117 were PhenotypicFeature already.
+- **70 of the 5,332 get a new preferred identifier**, because the two classes rank prefixes
+  differently. All 5,332 are led by their UMLS CUI as Disease, and the rebuild reproduces each of
+  those leaders. As PhenotypicFeature, 43 are led by an NCIt term instead, since PhenotypicFeature
+  ranks `NCIT` above `UMLS` and Disease ranks it below: `UMLS:C0333865` "Cytologic atypia" becomes
+  `NCIT:C8326`. The other 27 are led by an HP term, such as `UMLS:C0969675` "Uniparental
+  Heterodisomy", which becomes `HP:0032383`. None of the 27 HP terms is in the build's `ids/HP`, so
+  `classify_disease_clique()` gets no type from them and falls through to the members' vote; 26 of
+  the 27 cliques are just the HP term and the retyped CUI. The `new_clique_leader` column lists all
+  70. No clique loses a member: PhenotypicFeature registers every prefix these cliques hold.
 - **About 4,200 of the 5,332 have names that look like sequence variants or genetic alterations**
   ("EGFR NM_005228.3:c.2239_2247del9", "PMS1 Gene Mutation", "t(9;11)(p21.3;q23.3)"), by the
   name-only heuristic `VARIANT_LIKE` in the script. They are not diseases, but they are not
