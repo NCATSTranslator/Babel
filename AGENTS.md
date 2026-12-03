@@ -449,6 +449,25 @@ PURL and include the preferred label in double-quotes:
 Resolve CURIEs with `get_biolink_prefix_map()` (see Biolink Model Usage above). Preferred labels
 come from `babel_downloads/<PREFIX>/labels` (tab-separated `CURIE\tlabel`).
 
+Link issue and pull request references in a Markdown file. GitHub turns `#123` and
+`owner/repo#123` into links only in issues, pull requests, comments and commit messages, not in a
+file it renders from the repository, where they stay plain text that a reader has to look up by
+hand. Write them as links, keeping the reference as the link text:
+
+```markdown
+[#1328](https://github.com/NCATSTranslator/Babel/issues/1328)
+[biolink/biolink-model#1563](https://github.com/biolink/biolink-model/issues/1563)
+```
+
+Use `/pull/` for a pull request. An `/issues/` URL redirects to the pull request if the number turns
+out to be one, so it is the safe default when unsure. PR and issue bodies keep bare references,
+which GitHub links, and which closing keywords need. In a report a script writes, put the link in
+the script, or the next run takes it out again.
+
+`AGENTS.md` files are the exception, at the root and in every subdirectory: keep their references
+bare (`#1240`). They are written to be read as plain text, where a bare number reads more easily
+than a link, and an agent that needs the issue or PR can look it up (`gh issue view 1240`).
+
 ### GitHub pull requests and issues
 
 **Do not hard-wrap the body of a pull request or issue.** The 100-column rule is for Markdown files
@@ -468,15 +487,20 @@ code that would have to change to undo it, and let the description point there.
 
 **Add or update BabelTests whenever you file or edit a Babel issue about output data** — a CURIE's
 clique, type, label, or whether it normalizes at all. The
-[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans this repo's
-issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them against live
-NodeNorm and NameRes; its README documents the assertion types. Assert the state the fix should
-produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix
-must not break. An open issue is one strict expected failure, so pytest reports it as FAILED
-`[XPASS(strict)]` once *every* assertion passes. That red result means the issue can be closed, not
-that the block is broken, so don't weaken its assertions to make it go away. A closed issue's
-assertions become regression tests. Check a new block with
+[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
+of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
+against live NodeNorm and NameRes; its README documents the assertion types. It never reads
+comments, so add or fix a block by editing the issue description, not by commenting. Assert the
+state the fix should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves`
+guards for what the fix must not break. Leave out an interim state that the final fix will undo
+(#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the fix lands it fails, and the
+issue never reads as closeable. An open issue is one strict expected failure, so pytest
+reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red result means the
+issue can be closed, not that the block is broken, so don't weaken its assertions to make it go
+away. A closed issue's assertions become regression tests, whatever it was closed as, so move them
+into the issue that stays open, or delete them, before closing one as a duplicate or not planned.
+Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
-babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker
-in prose that only explains the syntax: the harness runs it wherever it appears. #1109 and #1111
-are worked examples.
+babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
+prose that only explains the syntax: the harness runs it wherever it appears in the
+description. #1109 and #1111 are worked examples.

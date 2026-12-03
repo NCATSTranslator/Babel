@@ -57,7 +57,8 @@ number of tests in each.
 Check with `gh run view <id> --json event,headSha`. The fix is to merge `main` into the branch, at
 which point local runs collect what CI does — worth doing as soon as the two disagree rather than
 diagnosing each failure in turn. A branch that is behind sees none of `main`'s new guards, which is
-how `tests/test_docs_links.py` first ran against PR #983's new files only on the merge.
+how `tests/test_docs_links.py` first ran against PR
+[#983](https://github.com/NCATSTranslator/Babel/pull/983)'s new files only on the merge.
 
 ## Recommended cadence by environment
 
