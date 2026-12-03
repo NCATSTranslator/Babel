@@ -37,5 +37,26 @@ The output here was produced from:
 - **About 4,200 of the 5,332 have names that look like sequence variants or genetic alterations**
   ("EGFR NM_005228.3:c.2239_2247del9", "PMS1 Gene Mutation", "t(9;11)(p21.3;q23.3)"), by the
   name-only heuristic `VARIANT_LIKE` in the script. They are not diseases, but they are not
-  phenotypic features either. The disease/phenotype pipeline cannot emit a variant type, so they
-  become PhenotypicFeature with the rest; giving them a type of their own is a separate change.
+  phenotypic features either. They become PhenotypicFeature with the rest until #1339 gives them
+  `biolink:SequenceVariant`; the next section is why that is a change of its own.
+
+## Telling variants from phenotypes
+
+[`ncit_breakdown.py`](ncit_breakdown.py) looks for something in UMLS that separates the two, and
+writes [`output/ncit_summary.json`](output/ncit_summary.json),
+[`output/ncit_ancestors.tsv`](output/ncit_ancestors.tsv) and
+[`output/sequence_variation_not_variant_like.tsv`](output/sequence_variation_not_variant_like.tsv).
+It reads `MRSTY.RRF`, `MRCONSO.RRF` and `MRHIER.RRF` from the same UMLS 2026AA release.
+
+- **The semantic types can't.** Every T049 CUI has T049 as its only semantic type, and T049 has no
+  children in the semantic network.
+- **NCIt's hierarchy mostly can.** 4,053 of the 5,519 CUIs have an NCIt path. Under NCIT:C97926
+  "Molecular Sequence Variation", 3,370 names look like variants and 101 do not; under NCIT:C6825
+  "Numerical Chromosomal Abnormality", 35 do and 181 do not; and under "Finding", "Pathologic
+  Process" and "Biological Process" almost none do.
+- **But not cleanly.** The 101 exceptions under "Molecular Sequence Variation" include
+  `UMLS:C0919532` "Genomic Instability", one of #1328's examples, and expression or function
+  states such as "Loss of MSH2 Expression". 1,466 CUIs have no NCIt path at all.
+
+A split would also need a SequenceVariant output, which no compendium has, and `extra_prefixes`,
+since Biolink 4.4.3's SequenceVariant registers neither `UMLS` nor `NCIT`. #1339 tracks it.
