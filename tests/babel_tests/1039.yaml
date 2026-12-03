@@ -1,0 +1,24 @@
+# Orphanet codes Orphanet has retired (Totalstatus "Inactive: Obsolete", "Inactive: Deprecated" or
+# "Inactive: Non rare disease in Europe") shipped as singleton cliques, which would be named
+# "OBSOLETE: ..." or "NON RARE IN EUROPE: ..." once their labels load (#1309). They should stop
+# normalizing in both the orphanet:<n> spelling of
+# builds before Biolink 4.4.6 and the ORDO:Orphanet_<n> spelling after it (#1309). The guards use
+# the ORDO:Orphanet_<n> spelling, as on the issue: #1309 merges directly after this pull request, so
+# no build will hold this one without it.
+issue: 1039
+pull_request: 1306
+babel_tests:
+  DoesNotResolve:
+    - "orphanet:295185"  # Inactive: Obsolete, "OBSOLETE: Central polydactyly of toes, bilateral"
+    - "ORDO:Orphanet_295185"
+    - "orphanet:965"  # Inactive: Deprecated, moved to 1517 "Cantú syndrome"
+    - "ORDO:Orphanet_965"
+    - "orphanet:206"  # Inactive: Non rare disease in Europe, "NON RARE IN EUROPE: Crohn disease"
+    - "ORDO:Orphanet_206"
+  # Guards: a retired code a MONDO xref names stays in that MONDO clique, and active codes
+  # (including "Active: Historical Entity", 166038) still normalize.
+  ResolvesWith:
+    - ["ORDO:Orphanet_157769", "MONDO:0018677"]  # Inactive: Obsolete, in "visceral heterotaxy"
+  Resolves:
+    - "ORDO:Orphanet_166024"
+    - "ORDO:Orphanet_166038"
