@@ -10,7 +10,7 @@ This directory measures that change without a rebuild.
 
 ## How it was measured
 
-[`count_t049_retyping.py`](count_t049_retyping.py) runs the pipeline's UMLS map through
+[`count_t049_retyping.py`](scripts/count_t049_retyping.py) runs the pipeline's UMLS map through
 `umls.write_umls_ids()` with T049 as each type, then replays `classify_disease_clique()` over a
 finished build's Disease and PhenotypicFeature compendia with each set of UMLS types. Its docstring
 has the command, and what it does not model: `umls_mesh_ownership`, and CUIs new since the build.
@@ -42,8 +42,8 @@ The output here was produced from:
 
 ## Telling variants from phenotypes
 
-[`ncit_breakdown.py`](ncit_breakdown.py) looks for something in UMLS that separates the two, and
-writes [`output/ncit_summary.json`](output/ncit_summary.json),
+[`ncit_breakdown.py`](scripts/ncit_breakdown.py) looks for something in UMLS that separates the two,
+and writes [`output/ncit_summary.json`](output/ncit_summary.json),
 [`output/ncit_ancestors.tsv`](output/ncit_ancestors.tsv) and
 [`output/sequence_variation_not_variant_like.tsv`](output/sequence_variation_not_variant_like.tsv).
 It reads `MRSTY.RRF`, `MRCONSO.RRF` and `MRHIER.RRF` from the same UMLS 2026AA release.

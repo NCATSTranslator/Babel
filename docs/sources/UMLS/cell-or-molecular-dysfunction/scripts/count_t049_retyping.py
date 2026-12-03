@@ -15,7 +15,7 @@ Not modelled: ``umls_mesh_ownership`` (it moves a few CUIs between pipelines; se
 docs/sources/UMLS/CuiFollowsMesh.md), and CUIs new in this MRSTY that the build never saw, which are
 counted but not placed in a clique.
 
-    uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/count_t049_retyping.py \\
+    uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/scripts/count_t049_retyping.py \\
         --mrsty babel_downloads/UMLS/MRSTY.RRF --badumls input_data/badumls \\
         --ids-dir <build>/intermediate/disease/ids \\
         --compendium <build>/compendia/Disease.txt --compendium <build>/compendia/PhenotypicFeature.txt \\

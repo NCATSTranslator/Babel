@@ -11,7 +11,7 @@ first could be typed ``biolink:SequenceVariant``. It reports:
 - every CUI under NCIt C97926 "Molecular Sequence Variation" whose name is not variant-like, which
   is where a rule keyed on that branch would go wrong.
 
-    uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/ncit_breakdown.py \\
+    uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/scripts/ncit_breakdown.py \\
         --umls-meta <UMLS release>/META --out docs/sources/UMLS/cell-or-molecular-dysfunction/output
 
 ``--umls-meta`` is a directory holding MRSTY.RRF, MRCONSO.RRF and MRHIER.RRF.
