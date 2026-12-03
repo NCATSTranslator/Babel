@@ -899,6 +899,44 @@ def chembl_pipeline_outputs(chembl_ttl_files, regenerate):
 
 
 # ---------------------------------------------------------------------------
+# Orphanet download + processing fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def orphanet_pack():
+    """Download babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip, or fail if unavailable."""
+    from src.datahandlers.orphanet import pull_orphanet  # deferred
+
+    return _download_or_fail(
+        "Orphanet nomenclature pack",
+        pull_orphanet,
+        make_local_name("Orphanet_Nomenclature_Pack_EN.zip", subpath="ORDO"),
+    )
+
+
+@pytest.fixture(scope="session")
+def orphanet_pipeline_outputs(orphanet_pack, regenerate):
+    """Run pull_orphanet_labels_and_synonyms on the pack; returns {pack, labels, synonyms, metadata} paths.
+
+    Output files go to babel_downloads/ORDO/, where get_orphanet_labels_and_synonyms writes them.
+    Reused unless --regenerate is passed or the pack is newer.
+    """
+    from src.datahandlers.orphanet import pull_orphanet_labels_and_synonyms  # deferred
+
+    labels = make_local_name("labels", subpath="ORDO")
+    synonyms = make_local_name("synonyms", subpath="ORDO")
+    metadata = make_local_name("metadata.yaml", subpath="ORDO")
+    _maybe_run(
+        [labels, synonyms, metadata],
+        lambda: pull_orphanet_labels_and_synonyms(orphanet_pack, labels, synonyms, metadata),
+        regenerate,
+        inputs=[orphanet_pack],
+    )
+    return {"pack": orphanet_pack, "labels": labels, "synonyms": synonyms, "metadata": metadata}
+
+
+# ---------------------------------------------------------------------------
 # CLO download + processing fixtures
 # ---------------------------------------------------------------------------
 
