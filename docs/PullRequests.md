@@ -151,8 +151,10 @@ description or the labels change. It passes when any of these is true:
 For each BabelTest file it adds or changes, it also checks that `pull_request` names this pull
 request and that `releases/unreleased/<this pull request>.md` names the file's issue, and for a new
 file that the description closes that issue. A new file in `releases/unreleased/` has to be named
-for this pull request, or for an issue the description mentions. The lists of paths and the reasons
-for them are constants in `src/tools/output_tracking/check.py`.
+for this pull request, or for an issue the description mentions. Any other file in
+`tests/babel_tests/`, such as a `.yml` or one in a subdirectory, fails the check whatever else the
+pull request changes: nothing reads it, so it would assert nothing. The lists of paths and the
+reasons for them are constants in `src/tools/output_tracking/check.py`.
 
 A pull request that copies in the BabelTests of pull requests that merged earlier names none of
 them as its own, so it takes the label.

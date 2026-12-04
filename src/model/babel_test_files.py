@@ -192,6 +192,25 @@ def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
     return BabelTestFile(path=path, issue=issue, pull_requests=pull_requests, assertions=assertions)
 
 
+def is_babel_test_path(path: str) -> bool:
+    """True for a repository-relative path that is a ``*.yaml`` directly in ``BABEL_TESTS_DIR``.
+
+    These are the files ``find_babel_test_files()`` reads. A ``*.yaml`` whose name isn't a number
+    is still one: reading it is what reports that it is misnamed.
+    """
+    directory, _, name = path.rpartition("/")
+    return directory == BABEL_TESTS_DIR and name.endswith(".yaml")
+
+
+def is_stray_babel_test_path(path: str) -> bool:
+    """True for a file under ``BABEL_TESTS_DIR`` that nothing reads: a ``.yml``, a note, a subdirectory.
+
+    Every file there is meant to be a BabelTest file, and one that isn't read asserts nothing while
+    looking as if it does, so the checks reject it rather than skip it.
+    """
+    return path.startswith(BABEL_TESTS_DIR + "/") and not is_babel_test_path(path)
+
+
 def find_babel_test_files(repo_root: Path) -> list[Path]:
     """Every ``*.yaml`` in the BabelTest directory under ``repo_root``, sorted by issue number."""
     directory = Path(repo_root) / BABEL_TESTS_DIR

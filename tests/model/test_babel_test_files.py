@@ -9,6 +9,8 @@ import pytest
 from src.model.babel_test_files import (
     BABEL_TESTS_DIR,
     find_babel_test_files,
+    is_babel_test_path,
+    is_stray_babel_test_path,
     load_babel_test_file,
     load_babel_test_files,
 )
@@ -166,7 +168,28 @@ def test_committed_babel_test_files_are_valid():
     assert files, f"no BabelTest files in {BABEL_TESTS_DIR}"
 
 
-def test_babel_tests_directory_holds_only_yaml_files():
-    """Should find nothing but `<issue>.yaml` files, so a `.yml` or a stray note isn't silently skipped."""
-    others = [path.name for path in tracked_files(BABEL_TESTS_DIR) if path.suffix != ".yaml"]
-    assert others == []
+@pytest.mark.parametrize(
+    "path, read, stray",
+    [
+        ("tests/babel_tests/1109.yaml", True, False),
+        ("tests/babel_tests/notes.yaml", True, False),  # read, and then rejected for its name
+        ("tests/babel_tests/1109.yml", False, True),
+        ("tests/babel_tests/old/1109.yaml", False, True),
+        ("tests/babel_tests/README.md", False, True),
+        ("tests/test_babel_tests.yaml", False, False),
+    ],
+)
+def test_which_paths_are_read_and_which_are_stray(path, read, stray):
+    """Should read only a `*.yaml` directly in the directory, and call anything else under it stray."""
+    assert is_babel_test_path(path) is read
+    assert is_stray_babel_test_path(path) is stray
+
+
+def test_babel_tests_directory_holds_only_files_that_are_read():
+    """Should find nothing but `<issue>.yaml` files directly in it, so a `.yml`, a subdirectory or a note isn't silently skipped."""
+    stray = [
+        relative
+        for relative in (path.relative_to(REPO_ROOT).as_posix() for path in tracked_files(BABEL_TESTS_DIR))
+        if is_stray_babel_test_path(relative)
+    ]
+    assert stray == []

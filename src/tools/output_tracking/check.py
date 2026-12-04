@@ -11,7 +11,12 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from src.model.babel_test_files import BABEL_TESTS_DIR, parse_babel_test_file
+from src.model.babel_test_files import (
+    BABEL_TESTS_DIR,
+    is_babel_test_path,
+    is_stray_babel_test_path,
+    parse_babel_test_file,
+)
 
 # Where the rule is written down; every failure message ends by pointing here.
 DOCS = "docs/PullRequests.md"
@@ -89,11 +94,6 @@ def can_change_output(path: str) -> bool:
     return any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in OUTPUT_PATHS)
 
 
-def is_babel_test_file(path: str) -> bool:
-    """True for a ``tests/babel_tests/*.yaml`` path."""
-    return path.startswith(BABEL_TESTS_DIR + "/") and path.endswith(".yaml")
-
-
 def unreleased_number(path: str) -> int | None:
     """The number a ``releases/unreleased/<number>.md`` path is named for, or None for any other path."""
     match = re.fullmatch(re.escape(UNRELEASED_DIR) + r"/(\d+)\.md", path)
@@ -122,19 +122,28 @@ def check_pull_request(
     if pull_request.author in EXEMPT_AUTHORS or NO_OUTPUT_CHANGE_LABEL in pull_request.labels:
         return []
 
-    output_paths = sorted(file.path for file in changed if can_change_output(file.path))
-    if not output_paths:
-        return []
-
     # Only a file the pull request adds or changes records anything. A deleted test file belongs to
     # an issue that was reopened, and a deleted unreleased file to a release that shipped: neither
     # says what this pull request does to the output.
     present = [file for file in changed if not file.status.startswith("D")]
-    test_files = [file for file in present if is_babel_test_file(file.path)]
+
+    # Reported whatever else the pull request changes: a `.yml` or a file in a subdirectory is never
+    # read, by this check or by the unit test over the directory, so it would pass asserting nothing.
+    problems = [
+        f"{file.path} isn't read as a BabelTest file: each one is {BABEL_TESTS_DIR}/<issue>.yaml, "
+        f"directly in that directory."
+        for file in present
+        if is_stray_babel_test_path(file.path)
+    ]
+
+    output_paths = sorted(file.path for file in changed if can_change_output(file.path))
+    if not output_paths:
+        return problems + [f"See {DOCS}."] if problems else []
+
+    test_files = [file for file in present if is_babel_test_path(file.path)]
     unreleased_files = [file for file in present if unreleased_number(file.path) is not None]
     own_unreleased = f"{UNRELEASED_DIR}/{pull_request.number}.md"
 
-    problems = []
     # An unreleased file records this pull request's effect only if it is named for this pull
     # request, or for an issue the description mentions (a check that no pull request owns). Editing
     # another pull request's file, to fix a typo say, records nothing. A new file named for anything

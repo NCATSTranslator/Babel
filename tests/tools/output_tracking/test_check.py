@@ -268,6 +268,18 @@ def test_file_naming_another_pull_request_gets_one_message_that_offers_the_label
     assert NO_OUTPUT_CHANGE_LABEL in problems[0]
 
 
+@pytest.mark.parametrize("path", ["tests/babel_tests/1285.yml", "tests/babel_tests/old/1285.yaml"])
+def test_babel_test_file_that_would_not_be_read_fails(tmp_path, path):
+    """Should reject a `.yml` or a file in a subdirectory, which nothing reads, even beside a valid record."""
+    changed = [SOURCE_CHANGE, ChangedFile("A", path), ChangedFile("A", UNRELEASED_FILE)]
+    (problem, see) = check_pull_request(_pull_request(body=""), changed, _files(_checkout(tmp_path, test_file=None)))
+    assert f"{path} isn't read as a BabelTest file" in problem
+    assert see == "See docs/PullRequests.md."
+
+    (problem, _) = check_pull_request(_pull_request(body=""), [ChangedFile("A", path)], _files(tmp_path))
+    assert "isn't read as a BabelTest file" in problem
+
+
 def test_malformed_test_file_fails_with_the_readers_message(tmp_path):
     """Should surface load_babel_test_file()'s error, not a traceback, for a file that doesn't parse."""
     checkout = _checkout(tmp_path, test_file="issue: 1285\n")
