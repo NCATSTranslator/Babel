@@ -89,7 +89,9 @@ the next sizing pass to replace, while a guard stays at the estimate itself.
 
 Ruff (`check` and `format`), `snakefmt`, and `rumdl`. The local check and auto-fix command for
 each is in [`CONTRIBUTING.md`](CONTRIBUTING.md) ("Contributing source code"); `uv run rumdl fmt .`
-rewraps Markdown to fit.
+rewraps Markdown to fit. A rewrap that moves a bare `#1234` to the start of a line turns it into a
+heading, and `rumdl check` passes it (#950), so write issue references in prose as links, or check
+the reflowed paragraph.
 
 ### Configuration
 
