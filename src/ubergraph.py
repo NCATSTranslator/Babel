@@ -91,7 +91,8 @@ class UberGraph:
         Babel uses this to keep a deprecated term's label, synonyms and description out of the download files (see
         obo.pull_uber_deprecated()). Most ontologies write the flag as an ``xsd:boolean``; a few (CLAO among them)
         write it as a plain string, "true" or "TRUE", so the value is compared case-insensitively as a string. A
-        deprecated IRI that has no CURIE form is skipped: it can't match a label row's CURIE anyway.
+        deprecated IRI that opt_to_curie() can't convert is kept as the IRI, because get_all_labels(),
+        get_all_synonyms() and get_all_descriptions() keep such an IRI as-is too, and the two have to match.
         """
         where = """
                   prefix owl: <http://www.w3.org/2002/07/owl#>
@@ -125,7 +126,7 @@ class UberGraph:
                 try:
                     curies.add(Text.opt_to_curie(row["thing"]))
                 except ValueError:
-                    continue
+                    curies.add(row["thing"])
         return curies
 
     def get_all_labels(self):
