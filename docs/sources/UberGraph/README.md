@@ -28,6 +28,12 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
 - **Both labels files at once.** `NodeFactory` falls back from `<PREFIX>/labels` to
   `common/ubergraph/labels`, and `pull_uber_labels()` writes both from the same filtered list, so
   the fallback can't bring a dropped label back.
+- **At download, not when compendia are written.** Some rules read the labels files directly, never
+  going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names against
+  `<PREFIX>/labels` (`config.yaml: disease_gard_label_match_prefixes`), and `NodeFactory` reads
+  `common/ubergraph/labels`. A deprecation flag checked only by `write_compendium()` would leave
+  "obsolete …" names in both. Recording retirement as a property that later steps can read
+  (#913) would add to this filter, not replace it.
 
 `scripts/count_deprecated_labels.py` measures what this does to a build: how many members lose a
 label, and which cliques' preferred names change. Run it against a build whose ids came from the
