@@ -21,6 +21,10 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
   Tumor by Obsolete Classification", and some deprecated terms have ordinary names. Most ontologies
   write the flag as an `xsd:boolean`, but a few, CLAO among them, write the string "true" or
   "TRUE", so `UberGraph.get_deprecated_curies()` compares it case-insensitively.
+- **A short list fails the download.** If the query stops matching how ontologies write the flag,
+  an empty deprecated file would filter nothing and the "obsolete …" names would ship with no error.
+  So `pull_uber_deprecated()` raises when UberGraph returns fewer than `MIN_DEPRECATED_CURIES`
+  (`src/datahandlers/obo.py`), and the labels, synonyms and descriptions rules refuse an empty file.
 - **Ids files are not filtered.** A subclass walk rarely reaches a deprecated term, because
   ontologies remove a retired term's `rdfs:subClassOf` axioms. Builds from current downloads have
   one, [`CL:4023083`](http://purl.obolibrary.org/obo/CL_4023083) "chandelier cell", which UberGraph

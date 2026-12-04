@@ -30,8 +30,11 @@ class _FakeUberGraph:
         return self._deprecated
 
 
-def _deprecated_file(tmp_path, curies=()):
-    """Write a deprecated-CURIEs file the way obo.pull_uber_deprecated() does, and return its path."""
+def _deprecated_file(tmp_path, curies=("GO:0000005",)):
+    """Write a deprecated-CURIEs file the way obo.pull_uber_deprecated() does, and return its path.
+
+    The default lists a deprecated GO term no fixture uses, since obo.read_deprecated() refuses an empty file.
+    """
     path = tmp_path / "deprecated"
     path.write_text("".join(f"{curie}\n" for curie in curies))
     return str(path)
@@ -123,10 +126,31 @@ _LIVE_HP = "HP:0000478"  # "Abnormality of the eye"
 @pytest.mark.unit
 def test_pull_uber_deprecated_writes_sorted_curies(tmp_path, monkeypatch):
     """The deprecated file is one CURIE per line, sorted, so a rerun diffs cleanly."""
+    monkeypatch.setattr(obo, "MIN_DEPRECATED_CURIES", 2)
     monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(deprecated={"HP:0007757", "GO:0000005"}))
     out = tmp_path / "deprecated"
     obo.pull_uber_deprecated(str(out))
     assert out.read_text() == "GO:0000005\nHP:0007757\n"
+
+
+@pytest.mark.unit
+def test_pull_uber_deprecated_raises_below_floor(tmp_path, monkeypatch):
+    """A short answer from UberGraph fails the download instead of writing a file that would filter nothing."""
+    monkeypatch.setattr(obo, "MIN_DEPRECATED_CURIES", 2)
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(deprecated={"HP:0007757"}))
+    out = tmp_path / "deprecated"
+    with pytest.raises(RuntimeError, match="MIN_DEPRECATED_CURIES"):
+        obo.pull_uber_deprecated(str(out))
+    assert not out.exists()
+
+
+@pytest.mark.unit
+def test_read_deprecated_raises_on_empty_file(tmp_path):
+    """An empty deprecated file is refused rather than read as "nothing is deprecated"."""
+    path = tmp_path / "deprecated"
+    path.write_text("")
+    with pytest.raises(ValueError, match="no deprecated CURIEs"):
+        obo.read_deprecated(str(path))
 
 
 @pytest.mark.unit

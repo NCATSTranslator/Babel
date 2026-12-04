@@ -6,6 +6,13 @@ from pathlib import Path
 from src.ubergraph import UberGraph
 from src.util import Text
 
+# The fewest deprecated CURIEs pull_uber_deprecated() accepts from UberGraph before it fails the download. UberGraph
+# flagged about 61,000 in December 2026, a third of them ChEBI. A result far below that means the query stopped
+# matching how most ontologies write the flag (a renamed graph, a changed datatype), and an empty or near-empty
+# deprecated file would let every "obsolete ..." label back into the build without any error. The floor sits well
+# below the real count so that an ontology leaving UberGraph, even ChEBI, doesn't trip it.
+MIN_DEPRECATED_CURIES = 10_000
+
 
 def pull_uber_icRDF(icrdf_filename):
     """
@@ -24,17 +31,33 @@ def pull_uber_deprecated(outputfile):
     clique's preferred name (#1039). The member stays; only its label, synonyms and description go. Filtering on the
     flag rather than on "obsolete" in the text also leaves real names alone, such as NCIT's "Germ Cell Tumor by
     Obsolete Classification".
+
+    Raises rather than writing a short file when UberGraph returns fewer than MIN_DEPRECATED_CURIES, since the
+    filter would then silently do nothing.
     """
     deprecated = UberGraph().get_deprecated_curies()
+    if len(deprecated) < MIN_DEPRECATED_CURIES:
+        raise RuntimeError(
+            f"UberGraph returned {len(deprecated):,} deprecated CURIEs, fewer than MIN_DEPRECATED_CURIES "
+            f"({MIN_DEPRECATED_CURIES:,}): the owl:deprecated query in UberGraph.get_deprecated_curies() has probably "
+            "stopped matching, and without it deprecated terms' labels would ship."
+        )
     with open(outputfile, "w") as outf:
         for curie in sorted(deprecated):
             outf.write(f"{curie}\n")
 
 
 def read_deprecated(deprecated_file):
-    """Read the set of deprecated CURIEs pull_uber_deprecated() wrote."""
+    """Read the set of deprecated CURIEs pull_uber_deprecated() wrote.
+
+    Raises on an empty file, which pull_uber_deprecated() never writes: filtering on it would leave every deprecated
+    term's label in.
+    """
     with open(deprecated_file) as inf:
-        return {line.rstrip("\n") for line in inf if line.strip()}
+        deprecated = {line.rstrip("\n") for line in inf if line.strip()}
+    if not deprecated:
+        raise ValueError(f"{deprecated_file} lists no deprecated CURIEs; rerun rule get_ubergraph_deprecated.")
+    return deprecated
 
 
 def pull_uber_labels(outputfile, prefix_labels_files_to_generate, deprecated_file):
