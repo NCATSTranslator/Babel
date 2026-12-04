@@ -490,7 +490,9 @@ clique, type, label, or whether it normalizes at all. The
 [babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
 of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
 against live NodeNorm and NameRes; its README documents the assertion types. It never reads
-comments, so add or fix a block by editing the issue description, not by commenting. Assert the
+comments, so add or fix a block by editing the issue description, not by commenting. Nor does it
+read `tests/babel_tests/N.yaml`, this repository's copy of a fixed issue's block (below): fix a
+block in both places. Assert the
 state the fix should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves`
 guards for what the fix must not break. Leave out an interim state that the final fix will undo
 (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the fix lands it fails, and the
