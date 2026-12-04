@@ -27,7 +27,7 @@ rather than hand-maintaining it — see `diseasephenotype.write_phenotype_taxa`.
 
 - **IRI parsing helpers** — functions extracting IDs from external-format strings (pyoxigraph IRIs,
   SPARQL results) must validate the format and raise `ValueError` on mismatch, using a named prefix
-  constant shared by the check and the extraction. See `mesh.py:get_mesh_id_from_iri()`.
+  constant shared by the check and the extraction. See `mesh/__init__.py:get_mesh_id_from_iri()`.
 
 - **pyoxigraph literal stripping** — use `parse_rdf_literal()` from `src/babel_utils.py` to strip
   plain/language-tagged literal quoting; don't inline the regex. Pass `base_iri` to

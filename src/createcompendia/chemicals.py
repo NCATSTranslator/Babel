@@ -20,7 +20,6 @@ from src.babel_utils import (
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
-    COMPLEX_MOLECULAR_MIXTURE,
     DRUG,
     MOLECULAR_MIXTURE,
     POLYPEPTIDE,
@@ -357,93 +356,14 @@ def write_mesh_ids(outfile, mesh_registry):
     """Write the chemical ids/MESH from MeSH trees D01-D26 and the SCR_Chemical records, leaving out every record
     with an NCBI Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
 
-    Those are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID, e.g. MESH:C000626778
-    "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
+    Which D-trees chemicals takes, and which subtrees it leaves to protein, is declared in the chemicals and
+    protein sections of src/datahandlers/mesh/tree_numbers.py. Chemicals' exclusions are derived from what
+    protein owns, so the two can't drift (#735).
+
+    The registry-number records are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID,
+    e.g. MESH:C000626778 "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
     """
-    # MeSH D tree — chemical-related subtrees.
-    # Included as CHEMICAL_ENTITY (via the D01–D26 base range):
-    #   D01  Inorganic Chemicals
-    #   D02  Organic Chemicals
-    #   D03  Heterocyclic Compounds
-    #   D04  Polycyclic Compounds
-    #   D06  Hormones, Hormone Substitutes, and Hormone Antagonists
-    #   D07  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D08.211  Coenzymes (e.g. NAD, Coenzyme A, FAD) — non-protein small molecules
-    #   D09  Carbohydrates
-    #   D10  Lipids
-    #   D11  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D12  Amino Acids, Peptides, and Proteins (partially — see POLYPEPTIDE below)
-    #   D14–D19  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D21–D22  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D23  Biological Factors
-    #   D24  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D25  Biomedical and Dental Materials
-    #   D26  Pharmaceutical Preparations
-    #
-    # Included as POLYPEPTIDE:
-    #   D12.125  Amino Acids
-    #   D12.644  Peptides
-    #
-    # Included as CHEMICAL_ENTITY (via D01–D26 base range, no override needed):
-    #   D13  Nucleic Acids, Nucleotides, and Nucleosides — nucleotides such as NAD also
-    #        appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the correct type for both.
-    #
-    # Included as COMPLEX_MOLECULAR_MIXTURE:
-    #   D20  Complex Mixtures
-    #
-    # EXCLUDED — protein subtrees (handled by protein.write_mesh_ids instead):
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   D08.244  Cytochromes
-    #   D08.622  Enzyme Precursors
-    #   D08.811  Enzymes
-    #   D12.776  Proteins
-    #
-    # INCLUDED as CHEMICAL_ENTITY for now — TODO: assign a more specific Biolink type
-    # when the Biolink Model gains a suitable type for non-protein macromolecules:
-    #   D05.374  Micelles
-    #   D05.750  Polymers
-    #   D05.937  Smart Materials
-    #
-    # D27 (Chemical Actions and Uses) is implicitly excluded by the range D01–D26.
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated module)
-    # so both compendia are derived from the same source of truth. This would also make it
-    # easier to handle edge cases like SCR_Chemical terms mapped to non-protein descriptors
-    # that are nonetheless proteins (e.g. scorpion venom toxins under D23 Biological Factors).
-    meshmap = {f"D{str(i).zfill(2)}": CHEMICAL_ENTITY for i in range(1, 27)}
-    # D05 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D05.500"] = "EXCLUDE"
-    meshmap["D05.875"] = "EXCLUDE"
-    # D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials inherit CHEMICAL_ENTITY
-    # TODO: assign a more specific Biolink type for these non-protein macromolecules
-    # D08 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D08.811"] = "EXCLUDE"
-    meshmap["D08.622"] = "EXCLUDE"
-    meshmap["D08.244"] = "EXCLUDE"
-    # D08.211 Coenzymes inherits CHEMICAL_ENTITY from the D01–D26 base range above
-    meshmap["D12.776"] = "EXCLUDE"
-    meshmap["D12.125"] = POLYPEPTIDE
-    meshmap["D12.644"] = POLYPEPTIDE
-    # D13 (Nucleic Acids, Nucleotides, and Nucleosides) inherits CHEMICAL_ENTITY from the
-    # D01–D26 base range. No override needed — nucleotides like NAD (D009243) appear in
-    # both D08.211 (Coenzymes) and D13; both correctly map to CHEMICAL_ENTITY.
-    meshmap["D20"] = COMPLEX_MOLECULAR_MIXTURE
-    # Also add anything from SCR_Chemical, if it doesn't have a tree map.
-    # SCR terms don't have tree numbers, so we need to separately exclude SCRs
-    # mapped to descriptors under excluded trees (proteins, macromolecules, enzymes).
-    excluded_trees = [treenum for treenum, category in meshmap.items() if category == "EXCLUDE"]
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=["EXCLUDE", POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY],
-        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
-        scr_exclude_trees=excluded_trees,
-        pipeline="chemicals",
-        mesh_registry=mesh_registry,
-    )
+    mesh.write_pipeline_ids("chemicals", outfile, mesh_registry)
 
 
 # def write_obo_ids(irisandtypes,outfile,exclude=[]):

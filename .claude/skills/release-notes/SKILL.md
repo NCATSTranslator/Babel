@@ -195,9 +195,10 @@ reading pass rather than a re-derivation.
    ```
 
    A hit is not automatically a deletion — an old PR is legitimately cited as *context* for new work
-   ("the design in #506 gave bad results, so #626 replaced it"). Distinguish the two by reading how
-   the bullet uses it, and say which is which. Note that `v1.11` never deployed, so a PR appearing
-   only there may never have reached a shipped note.
+   ("the design in [#506](https://github.com/NCATSTranslator/Babel/pull/506) gave bad results, so
+   [#626](https://github.com/NCATSTranslator/Babel/pull/626) replaced it"). Distinguish the two by
+   reading how the bullet uses it, and say which is which. Note that `v1.11` never deployed, so a PR
+   appearing only there may never have reached a shipped note.
 3. **Duplication across sections.** The same change often appears as a headline under
    `## Areas that changed substantially` and as a paragraph in the per-repository notes below it.
    That is deliberate — the two serve
