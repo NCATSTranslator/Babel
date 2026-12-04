@@ -103,6 +103,8 @@ def test_check_imports_only_what_the_ci_job_installs():
         ("input_data/manual_concords/drugchemical.tsv", True),
         ("Snakefile", True),
         ("src/tools/clique_diff/cli.py", False),
+        ("src/datahandlers/AGENTS.md", False),
+        ("input_data/manual_concords/README.md", False),
         ("docs/sources/UMLS/GO.md", False),
         ("tests/createcompendia/test_protein.py", False),
         ("releases/unreleased/1131.md", False),
@@ -111,7 +113,7 @@ def test_check_imports_only_what_the_ci_job_installs():
     ],
 )
 def test_can_change_output(path, expected):
-    """Should count pipeline code, config and input data, and nothing else, as able to change a build."""
+    """Should count pipeline code, config and input data, but not the docs kept beside them, as able to change a build."""
     assert can_change_output(path) is expected
 
 

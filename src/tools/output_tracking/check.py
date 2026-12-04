@@ -38,6 +38,11 @@ OUTPUT_PATHS = ("src/", "config.yaml", "input_data/", "Snakefile")
 # Under `src/` but not part of the pipeline: developer tools read a build, they don't make one.
 NOT_OUTPUT_PATHS = ("src/tools/",)
 
+# Documentation kept beside the code it describes (src/datahandlers/AGENTS.md,
+# input_data/manual_concords/README.md). No rule reads a Markdown file from these directories; the
+# `.md` files the pipeline names are reports it writes into the build directory.
+NOT_OUTPUT_SUFFIXES = (".md",)
+
 # Bots whose pull requests are dependency upgrades. See the note on OUTPUT_PATHS.
 EXEMPT_AUTHORS = frozenset({"dependabot[bot]"})
 
@@ -77,7 +82,7 @@ class ChangedFile:
 
 def can_change_output(path: str) -> bool:
     """True if a change to ``path`` could change what a build produces."""
-    if path.startswith(NOT_OUTPUT_PATHS):
+    if path.startswith(NOT_OUTPUT_PATHS) or path.endswith(NOT_OUTPUT_SUFFIXES):
         return False
     # An entry ending in "/" is a directory and matches everything under it; any other entry is one
     # file and matches only itself, so `Snakefile` doesn't also claim a `Snakefile.md`.

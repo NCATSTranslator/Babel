@@ -142,7 +142,7 @@ The `check-output-tracking` workflow runs it on every pull request, and again wh
 description or the labels change. It passes when any of these is true:
 
 - the pull request touches nothing that decides the output: nothing under `src/` (apart from
-  `src/tools/`) or `input_data/`, and neither `config.yaml` nor `Snakefile`;
+  `src/tools/`) or `input_data/` but Markdown files, and neither `config.yaml` nor `Snakefile`;
 - it has the `no-output-change` label, or is a Dependabot upgrade;
 - it adds or changes a file in `tests/babel_tests/`, or a file in `releases/unreleased/` named for
   this pull request or for an issue its description mentions. Deleting a file there, or editing one
