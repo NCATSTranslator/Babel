@@ -53,6 +53,7 @@ source-impact-report = "src.tools.source_impact_report.cli:main"
 babel-overused-xrefs = "src.tools.overused_xrefs.cli:main"
 babel-inchikey-audit = "src.tools.inchikey_audit.cli:main"
 babel-check-concords = "src.tools.check_concords.cli:main"
+babel-check-pr = "src.tools.output_tracking.cli:main"
 
 [tool.uv]
 package = true
@@ -136,7 +137,11 @@ disable = [
 # must not be reflowed or held to line-length/heading rules. `releases/*/reports/` is the same case
 # one step further: those files are copied byte-for-byte out of a build (see releases/ARTIFACTS.md),
 # and reflowing one would make the archive disagree with the build it claims to be a subset of.
-exclude = ["docs/tools/examples/", "releases/*/reports/"]
+#
+# The pull request template is the start of a description, not a document: GitHub flows a
+# description into a variable-width column, so it is written one line per paragraph (AGENTS.md,
+# "GitHub pull requests and issues"), and it opens with a comment, not a heading.
+exclude = ["docs/tools/examples/", "releases/*/reports/", ".github/pull_request_template.md"]
 
 [tool.rumdl.MD013]
 line-length = 100

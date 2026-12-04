@@ -49,6 +49,12 @@ instances that are triggered by issues. You can embed tests directly in an issue
 using two syntaxes. A test in a comment never runs: the harness searches and parses the description
 only, so add or correct a test by editing the description.
 
+The pull request that fixes an issue copies its assertions into `tests/babel_tests/<issue>.yaml`,
+so that the next build can be checked against them too: see [PullRequests.md](PullRequests.md).
+That file is this repository's copy, which `babel-check-pr` checks and babel-validation never reads.
+So correct a test in the issue's description, which is the copy that runs, and in the file as well
+if one exists.
+
 #### Wiki syntax (single assertion)
 
 ```text

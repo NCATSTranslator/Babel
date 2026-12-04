@@ -69,6 +69,9 @@ how `tests/test_docs_links.py` first ran against PR
 - Formatting (`ruff`, `snakefmt`, `rumdl`).
 - `pytest --collect-only -q`.
 - `pytest -m unit --no-cov -q`.
+- `babel-check-pr`: a pull request that can change the output has recorded what it expects of the
+  next build ([PullRequests.md](PullRequests.md)). This is the one per-PR check about the *output*;
+  it checks that a prediction was written down, not that it is true.
 
 These are the only checks that are cheap enough to run on every push and that give meaningful
 signal in under a minute. Anything that needs network or pipeline state should not run on every

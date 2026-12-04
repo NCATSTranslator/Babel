@@ -16,6 +16,12 @@ PRs are collected with ``gh api .../compare/BASE...HEAD``, which asks GitHub for
 from HEAD but not from BASE. That is the only correct way to do this: NameRes v1.5.2 was cut *after*
 v1.6.2 as a maintenance release on the v1.5 line, so neither a version sort nor a date sort produces
 the right set. The compare endpoint follows the actual history.
+
+Between releases, pull requests record what the next note has to say and what has to be checked on
+the next build as one small file each under ``releases/unreleased/`` (``docs/PullRequests.md``). The
+draft of the newest release starts from them, and this prints them in one place at any time::
+
+    uv run python releases/scripts/draft_release_notes.py --unreleased
 """
 
 from __future__ import annotations
@@ -141,6 +147,96 @@ class PullRequest:
 
     def as_markdown(self) -> str:
         return f"- [ ] [{self.repo_key} #{self.number}]({self.url}) — {self.title} (@{self.author})"
+
+
+# Where pull requests leave what the next release note needs, one file each, named for the pull
+# request (or, for a check no pull request owns, the issue): releases/unreleased/1110.md. One file
+# per pull request and not one shared list, because every output-changing pull request adds an
+# entry and GitHub's merge reports a conflict when two of them append to the same file. It does not
+# honour `merge=union` in .gitattributes, which git itself does: tested against GitHub's merge API
+# on 2026-11-30, where two appends that git merged cleanly by union came back 409 Conflict.
+UNRELEASED_DIR = "unreleased"
+
+# The only two headings a file there may have, and the field each one fills.
+UNRELEASED_SECTIONS = {"Changes consumers will notice": "changes", "To check on the next build": "checks"}
+
+_CHECKBOX_RE = re.compile(r"^\[[ xX]\] ")
+
+
+@dataclass(frozen=True)
+class UnreleasedEntry:
+    """One ``releases/unreleased/<number>.md``: what a pull request (or issue) asks of the next release.
+
+    ``changes`` are sentences for the note; ``checks`` are things to confirm on the build, each kept
+    with its ``[ ]`` or ``[x]`` so a check ticked off while the build is being verified stays ticked.
+    """
+
+    number: int
+    changes: tuple[str, ...]
+    checks: tuple[str, ...]
+
+
+def read_unreleased_file(path: Path) -> UnreleasedEntry:
+    """Parse one unreleased-changes file, raising ``ValueError`` naming the line that doesn't fit.
+
+    The format is deliberately narrow, so that every file can be read by this function and by a
+    person skimming twenty of them: a title line, then either or both of the two sections, each a
+    flat list whose items may wrap onto indented lines. Anything else is an error, not ignored: a
+    paragraph of explanation under a heading would otherwise vanish from the drafted note.
+    """
+    if not path.stem.isdigit():
+        raise ValueError(f"{path}: must be named for its pull request or issue number, like 1110.md")
+    items: dict[str, list[str]] = {"changes": [], "checks": []}
+    section = None
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or not lines[0].startswith("# "):
+        raise ValueError(f"{path}:1: must start with a title line, like '# Pull request {path.stem}'")
+    for line_number, line in enumerate(lines[1:], start=2):
+        if not line.strip():
+            continue
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            if heading not in UNRELEASED_SECTIONS:
+                raise ValueError(
+                    f"{path}:{line_number}: the only sections are {list(UNRELEASED_SECTIONS)}, not {heading!r}"
+                )
+            section = UNRELEASED_SECTIONS[heading]
+        elif line.startswith("- ") and section:
+            items[section].append(line[2:].strip())
+        elif line.startswith("  ") and section and items[section]:
+            items[section][-1] += " " + line.strip()
+        else:
+            raise ValueError(f"{path}:{line_number}: expected a section heading or a list item, not {line!r}")
+    if not items["changes"] and not items["checks"]:
+        raise ValueError(f"{path}: has no entries under either of {list(UNRELEASED_SECTIONS)}")
+    unboxed = [check for check in items["checks"] if not _CHECKBOX_RE.match(check)]
+    if unboxed:
+        raise ValueError(f"{path}: a check is a checkbox item ('- [ ] ...'), unlike {unboxed[0]!r}")
+    return UnreleasedEntry(int(path.stem), tuple(items["changes"]), tuple(items["checks"]))
+
+
+def read_unreleased(releases_dir: Path) -> list[UnreleasedEntry]:
+    """Every unreleased-changes file under ``releases_dir``, in number order; none is not an error.
+
+    Right after a release the directory is empty, or absent, since git keeps no empty directories.
+    """
+    paths = (releases_dir / UNRELEASED_DIR).glob("*.md")
+    return sorted((read_unreleased_file(path) for path in paths), key=lambda entry: entry.number)
+
+
+def unreleased_checks(unreleased: list[UnreleasedEntry]) -> list[str]:
+    """The checks as checklist lines, each prefixed with the pull request or issue that asked for it."""
+    lines = []
+    for entry in unreleased:
+        for check in entry.checks:
+            box, text = check[:3], check[4:]
+            lines.append(f"- {box} #{entry.number}: {text}")
+    return lines
+
+
+def unreleased_changes(unreleased: list[UnreleasedEntry]) -> list[str]:
+    """The consumer-visible changes as list items, each prefixed with its pull request."""
+    return [f"- #{entry.number}: {change}" for entry in unreleased for change in entry.changes]
 
 
 def load_manifest(path: Path) -> list[dict]:
@@ -644,12 +740,34 @@ def draft(
     repo_root: Path,
     nodenorm_url: str | None = None,
     nameres_url: str | None = None,
+    unreleased: list[UnreleasedEntry] | None = None,
 ) -> str:
+    """Assemble the draft note.
+
+    ``unreleased`` is what ``releases/unreleased/`` held when the draft was made; pass it only for
+    the release those files are waiting for, which is the newest one in the manifest.
+    """
     release_id = entry["id"]
     nodenorm = fetch_status(nodenorm_url) if nodenorm_url else None
     nameres = fetch_status(nameres_url) if nameres_url else None
     lines = [f"# {entry['title']}", ""]
     lines += provenance_block(entry, previous, repo_root)
+
+    # Above everything else, because it is scaffolding with a deadline: each line is something a
+    # merged pull request could not verify without this build. The note is not finished while any
+    # is unticked, and the section is deleted before it is published.
+    checks = unreleased_checks(unreleased or [])
+    if checks:
+        lines += [
+            "",
+            "## To check before this note is finished",
+            "",
+            "<!-- From `releases/unreleased/`: what merged pull requests asked to have checked on this",
+            "     build. Tick each as it is confirmed; one that fails is a bug in this build. Delete",
+            "     this section, and the files it came from, before publishing. -->",
+            "",
+            *checks,
+        ]
 
     # A reason string (rather than an absent key) for a repository whose PR range can't be worked
     # out, so the checklist says so instead of quietly omitting the section -- an omitted section
@@ -697,8 +815,20 @@ def draft(
         '     behaviour you want." Promote items here during triage, or delete the whole section if',
         "     this release has none. -->",
         "",
-        "- _TODO_.",
     ]
+    # What each pull request said, when it merged, a consumer would notice. Listed here because the
+    # bugfixes are the likeliest home, but they are to triage like the checklist below: most belong
+    # under "Improvements to Babel's output".
+    changes = unreleased_changes(unreleased or [])
+    if changes:
+        lines += [
+            "<!-- From `releases/unreleased/`, written by each pull request as it merged. Keep here",
+            "     what a consumer must act on and move the rest to the sections below. -->",
+            "",
+            *changes,
+        ]
+    else:
+        lines += ["- _TODO_."]
 
     # `## Areas that changed substantially` sits directly under the bugfixes, above the Babel notes:
     # after "what must I act on", "what moved" is what a consumer reads next. It is deliberately far
@@ -779,7 +909,16 @@ def _range_for(repo_key: str, entry: dict, previous: dict) -> tuple[str | None, 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("release", help="Release id to draft, as listed in releases/releases.yaml (e.g. 2026jul22).")
+    parser.add_argument(
+        "release",
+        nargs="?",
+        help="Release id to draft, as listed in releases/releases.yaml (e.g. 2026jul22).",
+    )
+    parser.add_argument(
+        "--unreleased",
+        action="store_true",
+        help="Print what releases/unreleased/ holds, in one place, and exit. Needs no release id.",
+    )
     parser.add_argument(
         "--build-dir",
         type=Path,
@@ -812,7 +951,21 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_root = REPO_ROOT
     manifest_path = args.manifest or repo_root / "releases" / "releases.yaml"
-    entry, previous = find_release(load_manifest(manifest_path), args.release)
+    if args.unreleased:
+        unreleased = read_unreleased(manifest_path.parent)
+        print("## Changes consumers will notice\n")
+        print("\n".join(unreleased_changes(unreleased)) or "None recorded.")
+        print("\n## To check on the next build\n")
+        print("\n".join(unreleased_checks(unreleased)) or "None recorded.")
+        return 0
+    if not args.release:
+        parser.error("a release id is required unless --unreleased is given")
+    manifest = load_manifest(manifest_path)
+    entry, previous = find_release(manifest, args.release)
+    # The files describe what has merged since the last release, so they belong to the newest entry
+    # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
+    # are read only for the newest, so a malformed file can't stop an older note from drafting.
+    unreleased = read_unreleased(manifest_path.parent) if entry["id"] == manifest[0]["id"] else []
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):
@@ -831,6 +984,7 @@ def main(argv: list[str] | None = None) -> int:
             repo_root,
             nodenorm_url=None if args.offline else args.nodenorm_status,
             nameres_url=None if args.offline else args.nameres_status,
+            unreleased=unreleased,
         ),
         end="",
     )
