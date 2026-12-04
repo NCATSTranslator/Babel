@@ -6,6 +6,13 @@ from pathlib import Path
 from src.ubergraph import UberGraph
 from src.util import Text
 
+# The fewest deprecated CURIEs pull_uber_deprecated() accepts from UberGraph before it fails the download. UberGraph
+# flagged about 61,000 in December 2026, a third of them ChEBI. A result far below that means the query stopped
+# matching how most ontologies write the flag (a renamed graph, a changed datatype), and an empty or near-empty
+# deprecated file would let every "obsolete ..." label back into the build without any error. The floor sits well
+# below the real count so that an ontology leaving UberGraph, even ChEBI, doesn't trip it.
+MIN_DEPRECATED_CURIES = 10_000
+
 
 def pull_uber_icRDF(icrdf_filename):
     """
@@ -15,7 +22,45 @@ def pull_uber_icRDF(icrdf_filename):
     _ = uber.write_normalized_information_content(icrdf_filename)
 
 
-def pull_uber_labels(outputfile, prefix_labels_files_to_generate):
+def pull_uber_deprecated(outputfile):
+    """Write every CURIE UberGraph marks ``owl:deprecated true`` to ``outputfile``, one per line, sorted.
+
+    pull_uber_labels(), pull_uber_synonyms() and pull_uber_descriptions() leave these CURIEs out. Ontologies keep a
+    retired term under a name saying so ("obsolete Hypoplasia of choroid", HP:0007757); a deprecated term can still
+    reach a clique through another source's xref, and there its name would ship as the member's label, or even the
+    clique's preferred name (#1039). The member stays; only its label, synonyms and description go. Filtering on the
+    flag rather than on "obsolete" in the text also leaves real names alone, such as NCIT's "Germ Cell Tumor by
+    Obsolete Classification".
+
+    Raises rather than writing a short file when UberGraph returns fewer than MIN_DEPRECATED_CURIES, since the
+    filter would then silently do nothing.
+    """
+    deprecated = UberGraph().get_deprecated_curies()
+    if len(deprecated) < MIN_DEPRECATED_CURIES:
+        raise RuntimeError(
+            f"UberGraph returned {len(deprecated):,} deprecated CURIEs, fewer than MIN_DEPRECATED_CURIES "
+            f"({MIN_DEPRECATED_CURIES:,}): the owl:deprecated query in UberGraph.get_deprecated_curies() has probably "
+            "stopped matching, and without it deprecated terms' labels would ship."
+        )
+    with open(outputfile, "w") as outf:
+        for curie in sorted(deprecated):
+            outf.write(f"{curie}\n")
+
+
+def read_deprecated(deprecated_file):
+    """Read the set of deprecated CURIEs pull_uber_deprecated() wrote.
+
+    Raises on an empty file, which pull_uber_deprecated() never writes: filtering on it would leave every deprecated
+    term's label in.
+    """
+    with open(deprecated_file) as inf:
+        deprecated = {line.rstrip("\n") for line in inf if line.strip()}
+    if not deprecated:
+        raise ValueError(f"{deprecated_file} lists no deprecated CURIEs; rerun rule get_ubergraph_deprecated.")
+    return deprecated
+
+
+def pull_uber_labels(outputfile, prefix_labels_files_to_generate, deprecated_file):
     """
     Pulls all labels from an UberGraph, organizes them by their IRI prefixes, and writes
     them into a single output file. Note that ALL IRI prefixes will be included in this
@@ -34,15 +79,20 @@ def pull_uber_labels(outputfile, prefix_labels_files_to_generate):
     :type outputfile: str
     :param prefix_labels_files_to_generate: Prefixes we need to create directories for in babel_downloads.
     :type prefix_labels_files_to_generate: list[str]
+    :param deprecated_file: pull_uber_deprecated()'s output; these CURIEs' labels are left out of both files.
+    :type deprecated_file: str
     :return: None
     """
 
     # Load all the labels from UberGraph.
+    deprecated = read_deprecated(deprecated_file)
     uber = UberGraph()
     labels = uber.get_all_labels()
     ldict = defaultdict(set)
     for unit in labels:
         iri = unit["iri"]
+        if iri in deprecated:
+            continue
         p = iri.split(":")[0]
         ldict[p].add((unit["iri"], unit["label"]))
 
@@ -65,11 +115,16 @@ def pull_uber_labels(outputfile, prefix_labels_files_to_generate):
                 outf.write(f"{unit[0]}\t{unit[1]}\n")
 
 
-def pull_uber_descriptions(jsonloutputfile):
+def pull_uber_descriptions(jsonloutputfile, deprecated_file):
+    """Write every UberGraph term's descriptions to ``jsonloutputfile``, except those of the deprecated CURIEs in
+    ``deprecated_file`` (see pull_uber_deprecated())."""
+    deprecated = read_deprecated(deprecated_file)
     uber = UberGraph()
     descriptions = uber.get_all_descriptions()
     descriptions_by_curie = defaultdict(list)
     for unit in descriptions:
+        if unit["iri"] in deprecated:
+            continue
         descriptions_by_curie[unit["iri"]].append(unit["description"])
 
     with open(jsonloutputfile, "w") as outf:
@@ -83,7 +138,7 @@ def pull_uber_descriptions(jsonloutputfile):
                 continue
 
 
-def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate):
+def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate, deprecated_file):
     """
     Extracts synonyms from the UberGraph, groups them by CURIE prefix, and writes them in JSON
     Lines format to the specified output file. The function filters synonyms based on certain
@@ -93,14 +148,19 @@ def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate):
     :type jsonloutputfile: str
     :param prefix_synonyms_files_to_generate: A list of synonyms files to generate for certain prefixes.
     :type prefix_synonyms_files_to_generate: list[str]
+    :param deprecated_file: pull_uber_deprecated()'s output; these CURIEs' synonyms are left out of every file.
+    :type deprecated_file: str
     :return: None
     """
     # Load all the synonyms from UberGraph, grouped by CURIE prefix -- not by CURIE, which would
     # make every `prefix in ldict` check below false and silently produce empty per-prefix files.
+    deprecated = read_deprecated(deprecated_file)
     uber = UberGraph()
     synonyms = uber.get_all_synonyms()
     ldict = defaultdict(list)
     for curie, predicate, synonym in synonyms:
+        if curie in deprecated:
+            continue
         try:
             prefix = Text.get_prefix(curie)
         except ValueError:
