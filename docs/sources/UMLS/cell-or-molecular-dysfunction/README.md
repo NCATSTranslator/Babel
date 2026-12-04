@@ -26,6 +26,12 @@ The output here was produced from:
   in later; the replay types every one of the build's 440,951 disease and phenotype cliques as the
   build did, which it could not if they were far out of step.
 
+The UMLS files come from the pipeline's own download, which needs `UMLS_API_KEY` set:
+`uv run snakemake babel_downloads/UMLS/MRSTY.RRF --cores 1` writes `MRSTY.RRF` and `MRCONSO.RRF`
+to `babel_downloads/UMLS/`, and leaves the unzipped release, `MRHIER.RRF` included, in
+`babel_downloads/UMLS/<umls_version>/META/`, the directory `ncit_breakdown.py` takes as
+`--umls-meta`.
+
 ## Results
 
 [`output/summary.json`](output/summary.json) has the counts, including the retyped cliques counted
