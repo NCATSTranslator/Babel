@@ -52,9 +52,13 @@ MARKER_RE = re.compile(r"^([A-Z][A-Z ]+):")
 
 
 def table(header, rows):
-    """Render a Markdown table."""
-    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
-    lines += ["| " + " | ".join(str(cell) for cell in row) + " |" for row in rows]
+    """Render a Markdown table, escaping any ``|`` in a cell so an Orphanet name can't split its row."""
+
+    def cell(value):
+        return str(value).replace("|", "\\|")
+
+    lines = ["| " + " | ".join(cell(h) for h in header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    lines += ["| " + " | ".join(cell(value) for value in row) + " |" for row in rows]
     return "\n".join(lines)
 
 

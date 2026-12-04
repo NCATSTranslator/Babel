@@ -33,7 +33,7 @@ def nomenclature_records(orphanet_pipeline_outputs):
         associations = [
             (a.findtext("DisorderDisorderAssociationType/Name"), f"orphanet:{a.findtext('TargetDisorder/OrphaCode')}")
             for a in disorder.findall("DisorderDisorderAssociationList/DisorderDisorderAssociation")
-            if a.find("RootDisorder").get("cycle")
+            if a.find("RootDisorder") is not None and a.find("RootDisorder").get("cycle")
         ]
         records.append((f"orphanet:{disorder.findtext('OrphaCode')}", disorder.findtext("Totalstatus"), associations))
     return records
@@ -65,14 +65,12 @@ def test_orphanet_replacements_of_deprecated_codes_are_ingested(orphanet_pipelin
     code to another inactive one, that would no longer hold.
     """
     labels = dict(assert_labels_file_valid(orphanet_pipeline_outputs["labels"]))
-    moved_to = [
-        (curie, target)
+    moved_to = {
+        curie: [target for kind, target in associations if kind == "Moved to"]
         for curie, status, associations in nomenclature_records
         if status == "Inactive: Deprecated"
-        for kind, target in associations
-        if kind == "Moved to"
-    ]
-    deprecated = sum(1 for _, status, _ in nomenclature_records if status == "Inactive: Deprecated")
-    assert len(moved_to) == deprecated, "every deprecated code should be Moved to exactly one other code"
-    missing = [(curie, target) for curie, target in moved_to if target not in labels]
+    }
+    not_one = {curie: targets for curie, targets in moved_to.items() if len(targets) != 1}
+    assert not not_one, f"deprecated codes not Moved to exactly one other code: {sorted(not_one.items())[:10]}"
+    missing = [(curie, targets[0]) for curie, targets in moved_to.items() if targets[0] not in labels]
     assert not missing, f"deprecated codes moved to a code that isn't ingested: {missing[:10]}"
