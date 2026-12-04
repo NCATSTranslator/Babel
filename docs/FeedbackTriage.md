@@ -100,6 +100,17 @@ T check draft.md --target ci --target dev
 repositories' dependencies never meet. That is deliberate while babel-validation is not yet a
 dependency here (#1296 adds it, pinned to a commit).
 
+Until TranslatorSRI/babel-validation#225 merges, the tool is only on that pull request's branch, so
+`BV` has to be a checkout on it. If the main babel-validation checkout is on another branch,
+`uv run` fails with `No module named babel_validation.tools.feedback_triage`. Point `BV` at a
+worktree of the branch instead, rather than switching a checkout someone may be working in:
+
+```bash
+git -C ../babel-validation worktree add --detach ../babel-validation-triage \
+  origin/file-triage-issues-through-the-tool
+BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation-triage"
+```
+
 ## Running a session
 
 Everything a session needs is pushed: the queue by the tool, the stopgaps to their pull request's
