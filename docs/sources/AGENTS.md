@@ -208,6 +208,13 @@ the clique's preferred name (#1039). Two rules:
   `exactMatch` `EFO:0003063`, which EFO says MONDO replaced), and keeping it as a secondary
   identifier is #913. A term the source's own ingest would make into a clique of its own is
   different: leave it out of the ids file, as `orphanet.py` does.
+- **Filter at ingest, not when compendia are written.** Some rules read the labels files directly,
+  never going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names
+  against `<PREFIX>/labels`, and `NodeFactory` falls back to `common/ubergraph/labels`. A flag
+  checked only by `write_compendium()` would leave the obsolete names in both. #913 plans for each
+  source to also record its retired identifiers as a property, for later steps to read (leader
+  choice, secondary identifiers, a flag in the output); that would add to the ingest filter, not
+  replace it.
 
 ## Keeping two prefixes disjoint
 
