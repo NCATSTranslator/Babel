@@ -41,7 +41,7 @@ def main():
     args = parser.parse_args()
 
     with open(args.deprecated) as inf:
-        deprecated = [line.strip() for line in inf if line.strip()]
+        deprecated = {line.strip() for line in inf if line.strip()}
 
     total_lost = Counter()
     total_renamed = 0
@@ -51,12 +51,17 @@ def main():
     unreadable = []
     duckdb_paths = sorted(Path(args.build).glob("filename=*/compendium.duckdb"))
     if duckdb_paths:
-        compendia = [(path.parent.name.removeprefix("filename="), path, measure) for path in duckdb_paths]
+        compendia = [
+            (path.parent.name.removeprefix("filename="), path, lambda p: measure(p, args.deprecated))
+            for path in duckdb_paths
+        ]
     else:
-        compendia = [(path.stem, path, measure_jsonl) for path in sorted(Path(args.build).glob("*.txt"))]
+        compendia = [
+            (path.stem, path, lambda p: measure_jsonl(p, deprecated)) for path in sorted(Path(args.build).glob("*.txt"))
+        ]
     for compendium, path, measure_one in compendia:
         try:
-            lost, renamed = measure_one(path, deprecated)
+            lost, renamed = measure_one(path)
         except (duckdb.Error, OSError, ValueError) as err:
             unreadable.append(f"{compendium} ({err})")
             continue
@@ -77,8 +82,10 @@ def main():
 
 
 def measure_jsonl(path, deprecated):
-    """measure() for a compendium JSONL file: one clique per line, members under "identifiers"."""
-    deprecated = set(deprecated)
+    """measure() for a compendium JSONL file: one clique per line, members under "identifiers".
+
+    ``deprecated`` is the set of deprecated CURIEs, read once by main().
+    """
     lost = Counter()
     renamed = []
     with open(path) as inf:
@@ -97,15 +104,19 @@ def measure_jsonl(path, deprecated):
     return lost, renamed
 
 
-def measure(path, deprecated):
+def measure(path, deprecated_file):
     """Return (members losing a label, by prefix; the cliques whose preferred name would change) for one compendium.
 
     Each changing clique is (leader, preferred name, number of live members with a label); 0 means the clique would
-    be left with no label at all.
+    be left with no label at all. The deprecated CURIEs are loaded with read_csv(), which reads the ~61,000-line file
+    in one pass, where executemany() would insert it a row at a time for every compendium.
     """
     with duckdb.connect(str(path), read_only=True) as db:
-        db.execute("CREATE TEMP TABLE deprecated (curie VARCHAR)")
-        db.executemany("INSERT INTO deprecated VALUES (?)", [(curie,) for curie in deprecated])
+        db.execute(
+            """CREATE TEMP TABLE deprecated AS
+               SELECT DISTINCT curie FROM read_csv(?, header = false, delim = '\t', columns = {'curie': 'VARCHAR'})""",
+            [str(deprecated_file)],
+        )
         lost = Counter(
             dict(
                 db.sql(
