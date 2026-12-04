@@ -112,38 +112,46 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
     if not output_paths:
         return []
 
-    # A deleted test file belongs to an issue that was reopened; it has nothing left to check, but
-    # it is still this pull request saying something about the output.
-    test_files = [file for file in changed if is_babel_test_file(file.path)]
-    unreleased_files = [file for file in changed if unreleased_number(file.path) is not None]
+    # Only a file the pull request adds or changes records anything. A deleted test file belongs to
+    # an issue that was reopened, and a deleted unreleased file to a release that shipped: neither
+    # says what this pull request does to the output.
+    present = [file for file in changed if not file.status.startswith("D")]
+    test_files = [file for file in present if is_babel_test_file(file.path)]
+    unreleased_files = [file for file in present if unreleased_number(file.path) is not None]
     own_unreleased = f"{UNRELEASED_DIR}/{pull_request.number}.md"
-    if not test_files and not unreleased_files:
-        shown = ", ".join(output_paths[:5]) + (f" and {len(output_paths) - 5} more" if len(output_paths) > 5 else "")
-        return [
-            f"This pull request changes files that decide Babel's output ({shown}) but records no effect on it. "
-            f"Add {BABEL_TESTS_DIR}/<issue>.yaml for the issue it closes and {own_unreleased}; "
-            f"or, if BabelTests can't express the change, {own_unreleased} alone; "
-            f"or, if the output doesn't change, ask for the `{NO_OUTPUT_CHANGE_LABEL}` label. See {DOCS}."
-        ]
 
     problems = []
-    # A new file there is named for this pull request. One named for anything else is either a
-    # mistyped number, which would credit the change to another pull request in the release note,
-    # or a check that belongs to an issue, which the description then has to mention.
+    # An unreleased file records this pull request's effect only if it is named for this pull
+    # request, or for an issue the description mentions (a check that no pull request owns). Editing
+    # another pull request's file, to fix a typo say, records nothing. A new file named for anything
+    # else is either a mistyped number, which would credit the change to another pull request in the
+    # release note, or an issue's check that the description doesn't mention.
+    recording_unreleased = []
     for file in unreleased_files:
         number = unreleased_number(file.path)
-        if file.status.startswith("A") and number != pull_request.number and not mentions(pull_request.body, number):
+        if number == pull_request.number or mentions(pull_request.body, number):
+            recording_unreleased.append(file)
+        elif file.status.startswith("A"):
             problems.append(
                 f"{file.path} is named for #{number}, which is neither this pull request (#{pull_request.number}) "
                 f"nor an issue its description mentions. Name it {pull_request.number}.md."
             )
 
+    if not test_files and not recording_unreleased:
+        shown = ", ".join(output_paths[:5]) + (f" and {len(output_paths) - 5} more" if len(output_paths) > 5 else "")
+        problems.insert(
+            0,
+            f"This pull request changes files that decide Babel's output ({shown}) but records no effect on it. "
+            f"Add {BABEL_TESTS_DIR}/<issue>.yaml for the issue it closes and {own_unreleased}; "
+            f"or, if BabelTests can't express the change, {own_unreleased} alone; "
+            f"or, if the output doesn't change, ask for the `{NO_OUTPUT_CHANGE_LABEL}` label. See {DOCS}.",
+        )
+        return problems
+
     own_path = Path(repo_root) / own_unreleased
     own_text = own_path.read_text(encoding="utf-8") if own_path.is_file() else ""
     closes = closed_issues(pull_request.body)
     for file in test_files:
-        if file.status.startswith("D"):
-            continue
         try:
             test_file = load_babel_test_file(Path(repo_root) / file.path)
         except ValueError as err:

@@ -144,7 +144,9 @@ description or the labels change. It passes when any of these is true:
 - the pull request touches nothing that decides the output: nothing under `src/` (apart from
   `src/tools/`) or `input_data/`, and neither `config.yaml` nor `Snakefile`;
 - it has the `no-output-change` label, or is a Dependabot upgrade;
-- it adds or changes a file in `releases/unreleased/` or in `tests/babel_tests/`.
+- it adds or changes a file in `tests/babel_tests/`, or a file in `releases/unreleased/` named for
+  this pull request or for an issue its description mentions. Deleting a file there, or editing one
+  that belongs to another pull request, records nothing.
 
 For each BabelTest file it adds or changes, it also checks that `pull_request` names this pull
 request and that `releases/unreleased/<this pull request>.md` names the file's issue, and for a new

@@ -155,17 +155,36 @@ def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_
     """Should reject a file named for another number, which would credit the change to it in the release note.
 
     A file named for an issue is how a check no pull request owns is recorded, so it passes when
-    the description mentions that issue, and an existing file being edited or deleted is not judged.
+    the description mentions that issue.
     """
     wrong = "releases/unreleased/1113.md"
-    (problem, see) = check_pull_request(_pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path)
-    assert "is named for #1113" in problem and "Name it 1131.md" in problem
+    (nothing_recorded, misnamed) = check_pull_request(
+        _pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path
+    )
+    assert "records no effect" in nothing_recorded
+    assert "is named for #1113" in misnamed and "Name it 1131.md" in misnamed
 
     assert (
         check_pull_request(_pull_request(body="Sets up #1113."), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path)
         == []
     )
-    assert check_pull_request(_pull_request(body=""), [SOURCE_CHANGE, ChangedFile("D", wrong)], tmp_path) == []
+
+
+@pytest.mark.parametrize("status", ["M", "D"])
+def test_editing_or_deleting_another_pull_requests_unreleased_file_records_nothing(tmp_path, status):
+    """Should not count a typo fix to, or the removal of, another pull request's file as this one's record.
+
+    Neither is judged for its name either: editing another file is fine, it just isn't a record.
+    """
+    changed = [SOURCE_CHANGE, ChangedFile(status, "releases/unreleased/1110.md")]
+    (problem,) = check_pull_request(_pull_request(body=""), changed, tmp_path)
+    assert "records no effect" in problem
+
+
+def test_editing_an_issues_unreleased_file_the_description_mentions_is_a_record(tmp_path):
+    """Should count a change to a file named for an issue the description mentions, as amending that check."""
+    changed = [SOURCE_CHANGE, ChangedFile("M", "releases/unreleased/1113.md")]
+    assert check_pull_request(_pull_request(body="Updates the check for #1113."), changed, tmp_path) == []
 
 
 def test_label_and_dependabot_are_exempt(tmp_path):
@@ -174,10 +193,19 @@ def test_label_and_dependabot_are_exempt(tmp_path):
     assert check_pull_request(_pull_request(author="dependabot[bot]"), [SOURCE_CHANGE], tmp_path) == []
 
 
-def test_deleted_test_file_is_not_read(tmp_path):
-    """Should pass a pull request that removes a reopened issue's test file, without looking for it."""
+def test_deleting_a_test_file_records_nothing(tmp_path):
+    """Should not read a deleted test file, nor count it as a record of a source change made beside it.
+
+    Deleting a reopened issue's test file is done in a commit that changes no pipeline code
+    (docs/PullRequests.md, "After the merge"), which passes because it touches nothing that decides
+    the output.
+    """
     changed = [SOURCE_CHANGE, ChangedFile("D", TEST_FILE)]
-    assert check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None)) == []
+    (problem,) = check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None))
+    assert "records no effect" in problem
+
+    deletion_only = [ChangedFile("D", TEST_FILE), ChangedFile("M", "releases/unreleased/1110.md")]
+    assert check_pull_request(_pull_request(body=""), deletion_only, _checkout(tmp_path, test_file=None)) == []
 
 
 def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
