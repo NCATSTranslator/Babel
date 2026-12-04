@@ -53,13 +53,28 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     YAML keeps only the last of two equal keys, so a file with two ``ResolvesWith:`` blocks would
     run the second and silently drop the first: the assertions a reviewer read would not be the
     ones the build checks.
+
+    Only the keys written in the mapping itself are compared. A merge key (``<<: *anchor``) is
+    skipped, both because it has no constructor of its own (``SafeConstructor`` resolves it when it
+    flattens the mapping, after this check) and because a key written beside one is YAML's way to
+    override what was merged in, not a repeat.
     """
 
     def construct_mapping(self, node, deep=False):
         seen = set()
         for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
             key = self.construct_object(key_node, deep=deep)
-            if key in seen:
+            try:
+                repeated = key in seen
+            except TypeError as err:
+                # A key such as `? [a, b]` is a list, which can't be compared this way; raising a
+                # YAMLError makes it a reported problem in the file, not a traceback.
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"the key {key!r} is not a string or a number", key_node.start_mark
+                ) from err
+            if repeated:
                 raise yaml.constructor.ConstructorError(
                     None, None, f"the key {key!r} appears twice", key_node.start_mark
                 )

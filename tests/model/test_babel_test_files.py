@@ -90,6 +90,7 @@ def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
         (lambda t: t + "  Resolves: []\n", "`Resolves` has no entries"),
         (lambda t: t + "  Resolves:\n    - ''\n", "empty parameter"),
         (lambda t: t + "  DoesNotResolve:\n    - CHEBI:1\n", "appears twice"),
+        (lambda t: t + "  ? [CHEBI:1, CHEBI:2]\n  : x\n", "is not a string or a number"),
         (lambda t: "- just\n- a list\n", "must be a mapping"),
         (lambda t: "issue: [unclosed\n", "not valid YAML"),
     ],
@@ -99,6 +100,32 @@ def test_malformed_file_is_rejected(tmp_path, change, expected):
     with pytest.raises(ValueError, match="1109.yaml") as excinfo:
         load_babel_test_file(_write(tmp_path, change(VALID)))
     assert expected in str(excinfo.value)
+
+
+def test_merge_keys_are_read_and_may_be_overridden(tmp_path):
+    """Should resolve `<<: *anchor` as YAML does, with a key written beside it overriding the merged one."""
+    text = """\
+common: &common
+  issue: 1109
+  pull_request: 1000
+<<: *common
+pull_request: 1110
+babel_tests:
+  Resolves:
+    - "NCIT:C16375"
+"""
+    with pytest.raises(ValueError) as excinfo:
+        load_babel_test_file(_write(tmp_path, text))
+    # `common` is not one of the allowed keys; the merged and overridden keys are read without error.
+    assert "unknown keys ['common']" in str(excinfo.value)
+    assert "appears twice" not in str(excinfo.value)
+    assert "could not determine a constructor" not in str(excinfo.value)
+
+    text = text.replace("common: &common\n  issue: 1109\n  pull_request: 1000\n<<: *common\n", "issue: 1109\n")
+    text = text.replace("babel_tests:\n", "babel_tests:\n  <<: {Resolves: ['CHEBI:1']}\n")
+    test_file = load_babel_test_file(_write(tmp_path, text))
+    assert test_file.pull_requests == (1110,)
+    assert test_file.assertions == {"Resolves": [["NCIT:C16375"]]}
 
 
 def test_every_problem_in_a_file_is_reported_at_once(tmp_path):
