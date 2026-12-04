@@ -124,13 +124,17 @@ def test_can_change_output(path, expected):
         ("Closes #1285.", {1285}),
         ("fixes: #12 and Resolved NCATSTranslator/Babel#34", {12, 34}),
         ("Fixes https://github.com/NCATSTranslator/Babel/issues/1109", {1109}),
+        ("closes ncatstranslator/babel#5", {5}),
+        ("Closes TranslatorSRI/babel-validation#1206", set()),
+        ("Fixes https://github.com/TranslatorSRI/babel-validation/issues/1206", set()),
+        ("Closes NCATSTranslator/Babel-old#1206", set()),
         ("See #1285, which this doesn't close.", set()),
         ("Encloses #7", set()),
         ("", set()),
     ],
 )
 def test_closed_issues(body, expected):
-    """Should find only the issues named after one of GitHub's closing keywords."""
+    """Should find only this repository's issues named after one of GitHub's closing keywords."""
     assert closed_issues(body) == expected
 
 

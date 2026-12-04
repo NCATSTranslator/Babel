@@ -41,12 +41,18 @@ NOT_OUTPUT_PATHS = ("src/tools/",)
 # Bots whose pull requests are dependency upgrades. See the note on OUTPUT_PATHS.
 EXEMPT_AUTHORS = frozenset({"dependabot[bot]"})
 
+# The repository whose issues a BabelTest file is numbered for. A closing reference written in the
+# `owner/repo#N` or URL form counts only if it names this one: `Closes TranslatorSRI/babel-validation#1206`
+# closes nothing here, so it mustn't stand in for `Closes #1206`. GitHub ignores case in both names.
+REPOSITORY = "NCATSTranslator/Babel"
+
 # GitHub's closing keywords (https://docs.github.com/en/issues/tracking-your-work-with-issues/
-# using-issues/linking-a-pull-request-to-an-issue), followed by `#N`, `owner/repo#N` or an issue
-# URL. Only a keyword makes GitHub close the issue at merge, which is the point: "see #N" doesn't.
+# using-issues/linking-a-pull-request-to-an-issue), followed by `#N`, `NCATSTranslator/Babel#N` or
+# this repository's issue URL. Only a keyword makes GitHub close the issue at merge, which is the
+# point: "see #N" doesn't.
 _CLOSES = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+"
-    r"(?:(?:[\w.-]+/[\w.-]+)?#|https://github\.com/[\w.-]+/[\w.-]+/issues/)(\d+)\b",
+    rf"(?:(?:{re.escape(REPOSITORY)})?#|https://github\.com/{re.escape(REPOSITORY)}/issues/)(\d+)\b",
     re.IGNORECASE,
 )
 
