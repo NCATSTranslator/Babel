@@ -62,6 +62,7 @@ would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
 An inactive code that MONDO, HP or DOID still cross-references keeps its place in that clique,
 because a concord alone puts an identifier into a clique; only its Orphanet label and synonyms go.
 Keeping retired codes as secondary identifiers of the codes that replace them is
+[#1334](https://github.com/NCATSTranslator/Babel/issues/1334), the Orphanet and EFO part of
 [#913](https://github.com/NCATSTranslator/Babel/issues/913).
 
 Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
