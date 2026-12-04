@@ -124,16 +124,23 @@ def _params_lists(name: str, value, problems: list[str]) -> list[list[str]]:
 
 
 def load_babel_test_file(path: Path) -> BabelTestFile:
-    """Read one BabelTest file, raising ``ValueError`` that lists everything wrong with it.
+    """Read one BabelTest file from disk; see ``parse_babel_test_file()``."""
+    path = Path(path)
+    return parse_babel_test_file(path.read_text(encoding="utf-8"), path)
 
-    All the problems are reported at once, so a file with three mistakes needs one round trip
-    through CI and not three.
+
+def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
+    """Check the text of the BabelTest file at ``path``, raising ``ValueError`` that lists everything wrong.
+
+    ``path`` names the file in messages and decides the issue number it must hold; the text need
+    not come from disk (the pull request check reads it from a commit). All the problems are
+    reported at once, so a file with three mistakes needs one round trip through CI and not three.
     """
     path = Path(path)
     try:
         # Not yaml.safe_load(), which can't reject a repeated key; _UniqueKeyLoader is a SafeLoader
         # subclass, so it constructs the same plain types and no Python objects.
-        content = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
+        content = yaml.load(text, Loader=_UniqueKeyLoader)
     except yaml.YAMLError as err:
         raise ValueError(f"{path}: not valid YAML: {err}") from err
     if not isinstance(content, dict):

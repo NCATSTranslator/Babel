@@ -39,6 +39,16 @@ UNRELEASED_TEXT = "# Pull request 1131\n\n## To check on the next build\n\n- [ ]
 SOURCE_CHANGE = ChangedFile("M", "src/createcompendia/processactivitypathway.py")
 
 
+def _files(root):
+    """A ``read_file`` for check_pull_request() that reads paths under ``root``, None if absent."""
+
+    def read_file(path):
+        file = root / path
+        return file.read_text() if file.is_file() else None
+
+    return read_file
+
+
 def _checkout(tmp_path, test_file=TEST_FILE_TEXT, unreleased=UNRELEASED_TEXT):
     """Write the two files the check reads from the pull request's head into tmp_path."""
     if test_file is not None:
@@ -136,19 +146,19 @@ def test_mentions_does_not_match_a_longer_number():
 def test_pull_request_with_test_file_entry_and_closing_keyword_passes(tmp_path):
     """Should pass a pull request that adds its test file, names the issue in its unreleased file and closes it."""
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE), ChangedFile("A", UNRELEASED_FILE)]
-    assert check_pull_request(_pull_request(), changed, _checkout(tmp_path)) == []
+    assert check_pull_request(_pull_request(), changed, _files(_checkout(tmp_path))) == []
 
 
 def test_pull_request_touching_nothing_that_builds_output_passes(tmp_path):
     """Should pass a docs-and-tests pull request without a label, a test file or an entry."""
     changed = [ChangedFile("M", "docs/Triage.md"), ChangedFile("A", "tests/test_x.py")]
-    assert check_pull_request(_pull_request(body=""), changed, tmp_path) == []
+    assert check_pull_request(_pull_request(body=""), changed, _files(tmp_path)) == []
 
 
 def test_unreleased_file_alone_is_enough(tmp_path):
     """Should pass a change BabelTests can't express (a benchmark, a format) on its unreleased file alone."""
     changed = [SOURCE_CHANGE, ChangedFile("A", UNRELEASED_FILE)]
-    assert check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None)) == []
+    assert check_pull_request(_pull_request(body=""), changed, _files(_checkout(tmp_path, test_file=None))) == []
 
 
 def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_issue(tmp_path):
@@ -159,13 +169,15 @@ def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_
     """
     wrong = "releases/unreleased/1113.md"
     (nothing_recorded, misnamed) = check_pull_request(
-        _pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path
+        _pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], _files(tmp_path)
     )
     assert "records no effect" in nothing_recorded
     assert "is named for #1113" in misnamed and "Name it 1131.md" in misnamed
 
     assert (
-        check_pull_request(_pull_request(body="Sets up #1113."), [SOURCE_CHANGE, ChangedFile("A", wrong)], tmp_path)
+        check_pull_request(
+            _pull_request(body="Sets up #1113."), [SOURCE_CHANGE, ChangedFile("A", wrong)], _files(tmp_path)
+        )
         == []
     )
 
@@ -177,20 +189,20 @@ def test_editing_or_deleting_another_pull_requests_unreleased_file_records_nothi
     Neither is judged for its name either: editing another file is fine, it just isn't a record.
     """
     changed = [SOURCE_CHANGE, ChangedFile(status, "releases/unreleased/1110.md")]
-    (problem,) = check_pull_request(_pull_request(body=""), changed, tmp_path)
+    (problem,) = check_pull_request(_pull_request(body=""), changed, _files(tmp_path))
     assert "records no effect" in problem
 
 
 def test_editing_an_issues_unreleased_file_the_description_mentions_is_a_record(tmp_path):
     """Should count a change to a file named for an issue the description mentions, as amending that check."""
     changed = [SOURCE_CHANGE, ChangedFile("M", "releases/unreleased/1113.md")]
-    assert check_pull_request(_pull_request(body="Updates the check for #1113."), changed, tmp_path) == []
+    assert check_pull_request(_pull_request(body="Updates the check for #1113."), changed, _files(tmp_path)) == []
 
 
 def test_label_and_dependabot_are_exempt(tmp_path):
     """Should pass a labelled pull request and a Dependabot one whatever they change."""
-    assert check_pull_request(_pull_request(labels=[NO_OUTPUT_CHANGE_LABEL]), [SOURCE_CHANGE], tmp_path) == []
-    assert check_pull_request(_pull_request(author="dependabot[bot]"), [SOURCE_CHANGE], tmp_path) == []
+    assert check_pull_request(_pull_request(labels=[NO_OUTPUT_CHANGE_LABEL]), [SOURCE_CHANGE], _files(tmp_path)) == []
+    assert check_pull_request(_pull_request(author="dependabot[bot]"), [SOURCE_CHANGE], _files(tmp_path)) == []
 
 
 def test_deleting_a_test_file_records_nothing(tmp_path):
@@ -201,11 +213,11 @@ def test_deleting_a_test_file_records_nothing(tmp_path):
     the output.
     """
     changed = [SOURCE_CHANGE, ChangedFile("D", TEST_FILE)]
-    (problem,) = check_pull_request(_pull_request(body=""), changed, _checkout(tmp_path, test_file=None))
+    (problem,) = check_pull_request(_pull_request(body=""), changed, _files(_checkout(tmp_path, test_file=None)))
     assert "records no effect" in problem
 
     deletion_only = [ChangedFile("D", TEST_FILE), ChangedFile("M", "releases/unreleased/1110.md")]
-    assert check_pull_request(_pull_request(body=""), deletion_only, _checkout(tmp_path, test_file=None)) == []
+    assert check_pull_request(_pull_request(body=""), deletion_only, _files(_checkout(tmp_path, test_file=None))) == []
 
 
 def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
@@ -213,7 +225,7 @@ def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
     checkout = _checkout(tmp_path, test_file=TEST_FILE_TEXT.replace("1131", "[1131, 1300]"))
     (checkout / "releases" / "unreleased" / "1300.md").write_text(UNRELEASED_TEXT.replace("1131", "1300"))
     changed = [SOURCE_CHANGE, ChangedFile("M", TEST_FILE), ChangedFile("A", "releases/unreleased/1300.md")]
-    assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, checkout) == []
+    assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, _files(checkout)) == []
 
 
 # PULL REQUESTS THAT FAIL
@@ -221,7 +233,7 @@ def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
 
 def test_output_change_with_nothing_recorded_fails_with_all_three_ways_out(tmp_path):
     """Should name the changed file and offer the test file, the entry and the label."""
-    (problem,) = check_pull_request(_pull_request(), [SOURCE_CHANGE], tmp_path)
+    (problem,) = check_pull_request(_pull_request(), [SOURCE_CHANGE], _files(tmp_path))
     assert SOURCE_CHANGE.path in problem
     assert "tests/babel_tests/<issue>.yaml" in problem
     assert "releases/unreleased/1131.md" in problem
@@ -233,7 +245,7 @@ def test_each_missing_piece_of_a_new_test_file_is_named(tmp_path):
     """Should report the missing entry and the missing closing keyword together."""
     checkout = _checkout(tmp_path, unreleased="# Pull request 1131\n\n## To check on the next build\n")
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
-    problems = check_pull_request(_pull_request(body="Related to #1285."), changed, checkout)
+    problems = check_pull_request(_pull_request(body="Related to #1285."), changed, _files(checkout))
     assert len(problems) == 3
     assert "releases/unreleased/1131.md has no entry naming #1285" in problems[0]
     assert "Closes #1285" in problems[1]
@@ -244,7 +256,7 @@ def test_file_naming_another_pull_request_gets_one_message_that_offers_the_label
     """Should say the number is wrong, or the file is a backfill, and ask nothing more about that file."""
     checkout = _checkout(tmp_path, unreleased=None)
     changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)]
-    problems = check_pull_request(_pull_request(body="", number=1400), changed, checkout)
+    problems = check_pull_request(_pull_request(body="", number=1400), changed, _files(checkout))
     assert len(problems) == 2
     assert "doesn't include this pull request (#1400)" in problems[0]
     assert NO_OUTPUT_CHANGE_LABEL in problems[0]
@@ -253,7 +265,7 @@ def test_file_naming_another_pull_request_gets_one_message_that_offers_the_label
 def test_malformed_test_file_fails_with_the_readers_message(tmp_path):
     """Should surface load_babel_test_file()'s error, not a traceback, for a file that doesn't parse."""
     checkout = _checkout(tmp_path, test_file="issue: 1285\n")
-    problems = check_pull_request(_pull_request(), [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)], checkout)
+    problems = check_pull_request(_pull_request(), [SOURCE_CHANGE, ChangedFile("A", TEST_FILE)], _files(checkout))
     assert "`babel_tests` must be a mapping" in problems[0]
 
 
@@ -304,6 +316,24 @@ def test_cli_fails_then_passes_as_the_pull_request_is_completed(repo, tmp_path, 
     _git(repo, "commit", "-q", "--amend", "-m", "change the output, and record it")
     assert _run(repo, _event(tmp_path, "Closes #1285.")) == 0
     assert "#1131 records its effect" in capsys.readouterr().out
+
+
+def test_cli_reads_files_from_the_commit_not_the_working_tree(repo, tmp_path, capsys):
+    """Should judge the committed files, as CI will, and not a file written but never committed.
+
+    A committed source change with the record only on disk fails here as it would once pushed; the
+    reverse, a bad committed file fixed only on disk, fails for the same reason.
+    """
+    (repo / "src" / "pipeline.py").write_text("x = 2\n")
+    _git(repo, "commit", "-q", "-am", "change the output")
+    _checkout(repo, test_file=None)  # releases/unreleased/1131.md, uncommitted
+    assert _run(repo, _event(tmp_path, "")) == 1
+
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "--amend", "-m", "change the output, and record it")
+    _checkout(repo)  # tests/babel_tests/1285.yaml, uncommitted: not yet part of the pull request
+    (repo / UNRELEASED_FILE).write_text("not a valid unreleased file, and not committed\n")
+    assert _run(repo, _event(tmp_path, "")) == 0
 
 
 def test_cli_reads_a_null_body_and_labels_from_the_event(repo, tmp_path):
@@ -386,3 +416,12 @@ def test_cli_without_an_event_diffs_from_where_the_branch_left_its_base(repo, mo
     _git(repo, "commit", "-q", "-am", "change the output")
     assert cli.main(["--repo-root", str(repo)]) == 1
     assert "src/pipeline.py" in capsys.readouterr().out
+
+
+def test_cli_without_an_event_warns_about_uncommitted_changes(repo, monkeypatch, capsys):
+    """Should say that uncommitted changes aren't checked, when run locally over a dirty tree."""
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _fake_gh(monkeypatch, {**GH_PAYLOAD, "labels": []})
+    (repo / "notes.txt").write_text("untracked\n")
+    assert cli.main(["--repo-root", str(repo)]) == 0
+    assert "uncommitted changes aren't included" in capsys.readouterr().err

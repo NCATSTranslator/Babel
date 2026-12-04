@@ -5,7 +5,9 @@ Run it on the branch of an open pull request before pushing::
     uv run babel-check-pr
 
 That reads the pull request's number, description, labels and base branch from ``gh pr view``, and
-compares the checkout with where it left that base branch. In GitHub Actions the same facts come
+compares the last commit with where it left that base branch. It reads every file from that commit,
+as CI will see it once pushed, so uncommitted changes are not checked; it says so when there are
+some. In GitHub Actions the same facts come
 from the event file instead, so the job needs no token and makes no API call::
 
     python -m src.tools.output_tracking.cli --event-path "$GITHUB_EVENT_PATH" --base HEAD^1
@@ -40,6 +42,27 @@ def changed_files(repo_root: Path, base: str, head: str) -> list[ChangedFile]:
     listing = _git(repo_root, "diff", "--name-status", "--no-renames", "-z", base, head)
     fields = [field for field in listing.split("\0") if field]
     return [ChangedFile(status=status, path=path) for status, path in zip(fields[::2], fields[1::2])]
+
+
+def commit_reader(repo_root: Path, commit: str):
+    """A ``read_file`` for ``check_pull_request()`` that reads paths as they are at ``commit``.
+
+    Not the working tree: the changed files come from ``git diff base commit``, so reading their
+    contents from disk would judge a file that was never committed, or miss a fix to one that was.
+    """
+
+    def read_file(path: str) -> str | None:
+        result = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{commit}:{path}"], capture_output=True, text=True
+        )
+        return result.stdout if result.returncode == 0 else None
+
+    return read_file
+
+
+def has_uncommitted_changes(repo_root: Path) -> bool:
+    """True if the working tree has changes, or untracked files, that no commit holds."""
+    return bool(_git(repo_root, "status", "--porcelain").strip())
 
 
 def pull_request_from_event(event_path: Path) -> PullRequest:
@@ -85,7 +108,11 @@ def main(argv=None) -> int:
     parser.add_argument("pull_request", nargs="?", help="Pull request number or URL; default: the current branch's.")
     parser.add_argument("--event-path", type=Path, help="A GitHub Actions pull_request event file; `gh` is not used.")
     parser.add_argument("--base", help="Commit to diff from. Default: where HEAD left origin/<base branch>.")
-    parser.add_argument("--head", default="HEAD", help="Commit to diff to (default: HEAD).")
+    parser.add_argument(
+        "--head",
+        default="HEAD",
+        help="Commit to diff to and read files from (default: HEAD). Uncommitted changes are ignored.",
+    )
     parser.add_argument("--repo-root", type=Path, default=Path.cwd(), help="The checkout to read (default: here).")
     args = parser.parse_args(argv)
 
@@ -97,8 +124,14 @@ def main(argv=None) -> int:
     else:
         pull_request, base_branch = pull_request_from_gh(repo_root, args.pull_request)
         base = args.base or _git(repo_root, "merge-base", f"origin/{base_branch}", args.head).strip()
+        if has_uncommitted_changes(repo_root):
+            print(
+                f"Checking the commits up to {args.head}; uncommitted changes aren't included, as they won't be in CI.\n",
+                file=sys.stderr,
+            )
 
-    problems = check_pull_request(pull_request, changed_files(repo_root, base, args.head), repo_root)
+    changed = changed_files(repo_root, base, args.head)
+    problems = check_pull_request(pull_request, changed, commit_reader(repo_root, args.head))
     if problems:
         print(f"Pull request #{pull_request.number} doesn't yet record its effect on Babel's output:\n")
         for problem in problems:

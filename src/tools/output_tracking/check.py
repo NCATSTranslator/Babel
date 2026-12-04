@@ -1,17 +1,17 @@
 """Decide whether a pull request has recorded its effect on Babel's output.
 
-``check_pull_request()`` is a pure function of the pull request and its changed files; the CLI
-supplies both. See ``docs/PullRequests.md`` for the rule this enforces and why.
+``check_pull_request()`` is a pure function of the pull request, its changed files and a way to read
+a file at the pull request's head; the CLI supplies all three. See ``docs/PullRequests.md`` for the rule this enforces and why.
 
 Standard library and PyYAML only (through ``src.model.babel_test_files``), so the GitHub Actions job
 can run it without installing the pipeline's dependencies.
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 
-from src.model.babel_test_files import BABEL_TESTS_DIR, load_babel_test_file
+from src.model.babel_test_files import BABEL_TESTS_DIR, parse_babel_test_file
 
 # Where the rule is written down; every failure message ends by pointing here.
 DOCS = "docs/PullRequests.md"
@@ -99,11 +99,14 @@ def mentions(text: str, number: int) -> bool:
     return re.search(rf"#{number}(?!\d)", text) is not None
 
 
-def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], repo_root: Path) -> list[str]:
+def check_pull_request(
+    pull_request: PullRequest, changed: list[ChangedFile], read_file: Callable[[str], str | None]
+) -> list[str]:
     """Return what the pull request is missing, as messages; an empty list means it passes.
 
-    ``repo_root`` is a checkout of the pull request's head, where the BabelTest files it adds and
-    its file under ``releases/unreleased/`` are read from.
+    ``read_file`` returns the text of a repository path at the same commit ``changed`` was diffed
+    to, or None if it has no such file. It is how the BabelTest files the pull request adds and its
+    file under ``releases/unreleased/`` are read, so the files judged are the ones the diff named.
     """
     if pull_request.author in EXEMPT_AUTHORS or NO_OUTPUT_CHANGE_LABEL in pull_request.labels:
         return []
@@ -148,12 +151,15 @@ def check_pull_request(pull_request: PullRequest, changed: list[ChangedFile], re
         )
         return problems
 
-    own_path = Path(repo_root) / own_unreleased
-    own_text = own_path.read_text(encoding="utf-8") if own_path.is_file() else ""
+    own_text = read_file(own_unreleased) or ""
     closes = closed_issues(pull_request.body)
     for file in test_files:
+        text = read_file(file.path)
+        if text is None:
+            problems.append(f"{file.path} is listed as changed but can't be read at the pull request's head.")
+            continue
         try:
-            test_file = load_babel_test_file(Path(repo_root) / file.path)
+            test_file = parse_babel_test_file(text, file.path)
         except ValueError as err:
             problems.append(str(err))
             continue
