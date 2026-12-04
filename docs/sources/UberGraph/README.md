@@ -37,7 +37,8 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
   `<PREFIX>/labels` (`config.yaml: disease_gard_label_match_prefixes`), and `NodeFactory` reads
   `common/ubergraph/labels`. A deprecation flag checked only by `write_compendium()` would leave
   "obsolete …" names in both. Recording retirement as a property that later steps can read
-  (#913) would add to this filter, not replace it.
+  ([#913](https://github.com/NCATSTranslator/Babel/issues/913)) would add to this filter, not
+  replace it.
 
 `scripts/count_deprecated_labels.py` measures what this does to a build: how many members lose a
 label, and which cliques' preferred names change. Run it against a build whose ids came from the
