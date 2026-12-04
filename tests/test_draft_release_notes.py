@@ -211,6 +211,27 @@ def test_a_note_drafts_from_the_archive_with_no_build_dir(monkeypatch, capsys):
 
 
 @pytest.mark.unit
+def test_an_older_note_drafts_despite_a_malformed_unreleased_file(tmp_path, monkeypatch, capsys):
+    """Should not read releases/unreleased/ for any release but the newest, which is the only one that uses it.
+
+    The newest release still reads it, and so fails on the malformed file rather than drafting
+    without it.
+    """
+    (tmp_path / "unreleased").mkdir()
+    (tmp_path / "unreleased" / "1300.md").write_text(
+        "# Pull request 1300\n\n## Changes consumers will notice\n\nA paragraph.\n"
+    )
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text("releases:\n  - id: new\n    title: Babel new\n  - id: old\n    title: Babel old\n")
+    monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
+
+    assert drn.main(["old", "--offline", "--manifest", str(manifest)]) == 0
+    assert "Babel old" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="1300.md"):
+        drn.main(["new", "--offline", "--manifest", str(manifest)])
+
+
+@pytest.mark.unit
 def test_summary_of_changes_is_none_without_a_report(tmp_path):
     assert drn.summary_of_changes(tmp_path, "2025sep1", "2026jul22") is None
 

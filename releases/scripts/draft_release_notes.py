@@ -951,8 +951,8 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_root = REPO_ROOT
     manifest_path = args.manifest or repo_root / "releases" / "releases.yaml"
-    unreleased = read_unreleased(manifest_path.parent)
     if args.unreleased:
+        unreleased = read_unreleased(manifest_path.parent)
         print("## Changes consumers will notice\n")
         print("\n".join(unreleased_changes(unreleased)) or "None recorded.")
         print("\n## To check on the next build\n")
@@ -963,9 +963,9 @@ def main(argv: list[str] | None = None) -> int:
     manifest = load_manifest(manifest_path)
     entry, previous = find_release(manifest, args.release)
     # The files describe what has merged since the last release, so they belong to the newest entry
-    # and to no other: re-drafting an older note must not pick up changes made after it shipped.
-    if entry["id"] != manifest[0]["id"]:
-        unreleased = []
+    # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
+    # are read only for the newest, so a malformed file can't stop an older note from drafting.
+    unreleased = read_unreleased(manifest_path.parent) if entry["id"] == manifest[0]["id"] else []
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):
