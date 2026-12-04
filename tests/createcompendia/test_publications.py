@@ -769,6 +769,10 @@ def babel_config(tmp_path):
     src.util.config_yaml = original
 
 
+# network, although the module is unit: write_compendium()'s NodeFactory downloads the Biolink prefix
+# map from GitHub (get_biolink_prefix_map(), for the information-content file), so offline, or without
+# a CA bundle, this fails while every other test here passes.
+@pytest.mark.network
 def test_compendium_streams_one_clique_per_record(parsed, babel_config, tmp_path):
     """generate_compendium() should write one Publication clique per record, with the title as the PMID's
     label, PubMed Central ids kept, and a shared DOI present only in its winning clique."""
