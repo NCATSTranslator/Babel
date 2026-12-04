@@ -258,6 +258,16 @@ third in the UI, and what keeps it from first is then the other cliques that car
 synonym (#1186), not NameRes's ranking. Work out the order the reporter saw before deciding which
 of the two to blame, and which fix, a Babel stopgap or a NameRes issue, would change it.
 
+## Wrong-type reports: find every member that votes
+
+A clique's type is decided by its members: in the disease/phenotype pipeline,
+`classify_disease_clique()` trusts MONDO, then HP, then a majority of the members' types, with ties
+going to Disease. So before blaming one identifier's mapping, look up the type every member gets
+from its own `ids/` file. In #1328, "Genomic Instability" was Disease because its UMLS semantic type
+said Disease *and* won a tie against its MeSH descriptor's PhenotypicFeature. Then check where an
+identifier would go if its mapping were dropped rather than changed: an unclaimed UMLS CUI falls to
+leftover UMLS, which types it from the Biolink Model's own semantic-type mapping.
+
 ## Rules that come with the reports
 
 A session here does not load babel-validation's `AGENTS.md` or its `feedback-triage` skill, so
