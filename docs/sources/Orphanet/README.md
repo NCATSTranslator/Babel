@@ -48,15 +48,14 @@ codes "OBSOLETE: …" and non-rare ones "NON RARE IN EUROPE: …". Every depreca
 to" an active code, and 977 of the obsolete ones are "Referred to" one, so the code Orphanet
 recommends instead is ingested.
 
-Until December 2026 every code was ingested. Unless another source mapped it, each inactive code
-became a `biolink:Disease` clique of its own: in the released build, 1,472 of the 1,544 inactive
-codes were single-identifier cliques. Two examples:
+Inactive codes are left out because, unless another source maps one, each becomes a
+`biolink:Disease` clique of its own. The released build (2026jul22) ingested every code, and 1,472
+of its 1,544 inactive codes were single-identifier cliques. Two examples:
 [`orphanet:166305`](http://www.orpha.net/ORDO/Orphanet_166305) "OBSOLETE: Benign infantile seizures
 associated with mild gastroenteritis", and
 [`orphanet:206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn disease",
-which sat apart from the MONDO clique for Crohn disease. The 2026jul22 build shipped those cliques
-without labels, because Orphanet's labels did not load on the cluster
-([#1309](https://github.com/NCATSTranslator/Babel/pull/1309) fixes that); once they load, each
+which sat apart from the MONDO clique for Crohn disease. That build shipped those cliques without
+labels, because Orphanet's labels did not load on the cluster; in a build where they load, each
 would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
 ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)).
 
@@ -66,9 +65,10 @@ Keeping retired codes as secondary identifiers of the codes that replace them is
 [#913](https://github.com/NCATSTranslator/Babel/issues/913).
 
 Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
-from the same downloads, one ingesting every code and one only the active ones (run for
-[#1324](https://github.com/NCATSTranslator/Babel/pull/1324), whose filter writes byte-identical
-labels and synonyms from the 2026 pack): `Disease.txt` lost 1,390 cliques, every one a singleton of
+from the same downloads, one ingesting every code and one only the active ones (the second used
+the filter of [#1324](https://github.com/NCATSTranslator/Babel/pull/1324), a closed pull request
+whose labels and synonyms files are byte-identical to this parser's for the 2026 pack):
+`Disease.txt` lost 1,390 cliques, every one a singleton of
 an inactive code, and no other clique gained or lost a member or changed its leader.
 `PhenotypicFeature.txt` was unchanged. The other 154 inactive codes stayed in MONDO (152) or DOID
 (2) cliques, unlabelled. These counts differ from the released build's (1,472 and 65) because the
@@ -90,9 +90,9 @@ against the full download.
 
 ## What stops the build
 
-The parser used to loop over whatever it found under the XML's root, so a release that renamed
-or re-nested an element wrote empty labels without an error, and `ids/Orphanet` with them. It now
-raises `ValueError` for any of these:
+The parser raises `ValueError` rather than reading whatever it finds under the XML's root, because
+a release that renamed or re-nested an element would otherwise write empty labels without an
+error, and `ids/Orphanet` with them. It raises for any of these:
 
 - the root is not `JDBOR`;
 - the root does not hold exactly one `DisorderList`;
@@ -101,5 +101,5 @@ raises `ValueError` for any of these:
 - a record has no `OrphaCode`, `Totalstatus` or `Name`, or its `OrphaCode` is not a number;
 - a name or synonym holds a tab or line break, which would break its row of the TSV.
 
-A blank synonym is skipped. Before this change it was written as the string "None". The 2026
-pack has no blank, padded or tab-bearing names or synonyms.
+A blank synonym is skipped rather than written as the string "None". The 2026 pack has no blank,
+padded or tab-bearing names or synonyms.

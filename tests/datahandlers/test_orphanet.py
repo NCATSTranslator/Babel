@@ -179,9 +179,9 @@ def test_every_status_in_the_excerpt_is_classified_once():
 def test_parse_nomenclature_raises_on_an_unrecognized_structure(edits):
     """A renamed, re-nested or miscounted element should stop the build, not produce empty or partial labels.
 
-    The old parser looped over whatever it found under the root, so each of these wrote fewer labels
-    (or none) without an error. A missing Name raises too: ids/Orphanet is made from the labels file,
-    so skipping the record would silently drop the code.
+    Reading whatever is found under the root would write fewer labels (or none) for each of these
+    without an error. A missing Name raises too: ids/Orphanet is made from the labels file, so
+    skipping the record would silently drop the code.
     """
     with pytest.raises(ValueError):
         _parse(_edited(*edits))
@@ -216,7 +216,7 @@ def test_clean_text_raises_on_a_tab_or_line_break_inside(text):
 
 @pytest.mark.unit
 def test_parse_nomenclature_skips_a_blank_synonym():
-    """An empty Synonym should be left out, not written as the string "None" (as the old parser did)."""
+    """An empty Synonym should be left out, not written as the string "None"."""
     xml = _edited(('<Synonym lang="en">PCH5</Synonym>', '<Synonym lang="en"/>', 1))
     records = {r.orphacode: r.synonyms for r in _parse(xml)}
     assert records["166068"] == ["Fetal-onset olivopontocerebellar hypoplasia"]

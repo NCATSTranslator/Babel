@@ -101,11 +101,12 @@ def _required_text(disorder, tag, orphacode="?"):
 def read_disorders(root):
     """Return the Disorder elements of a parsed nomenclature XML, checking the structure the parser relies on.
 
-    The parser reads ``JDBOR/DisorderList/Disorder``. If a release renames or re-nests any of those, the
-    old loop found nothing and wrote empty labels and synonyms without complaint, which emptied
-    ``ids/Orphanet`` and dropped every Orphanet CURIE from the disease compendium. So this raises
-    ValueError unless the root is JDBOR, it holds exactly one DisorderList, and that list holds exactly
-    as many Disorder elements as its ``count`` attribute says (and nothing else).
+    The parser reads ``JDBOR/DisorderList/Disorder``. This raises ValueError rather than reading whatever
+    it finds, because a release that renamed or re-nested any of those would otherwise yield no records:
+    the labels and synonyms files would be written empty without complaint, emptying ``ids/Orphanet`` and
+    dropping every Orphanet CURIE from the disease compendium. It raises unless the root is JDBOR, it
+    holds exactly one DisorderList, and that list holds exactly as many Disorder elements as its
+    ``count`` attribute says (and nothing else).
     """
     if root.tag != "JDBOR":
         raise ValueError(f"Expected the Orphanet nomenclature XML's root to be JDBOR, found {root.tag}")
