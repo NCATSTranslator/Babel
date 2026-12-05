@@ -167,7 +167,8 @@ rather than a bare set and write its rows to the pipeline's
 "Matched" means a concord still writes the pair, not that dropping it changed a clique: a pair
 `glom()` would refuse anyway still counts as matched. #1210 tracks the other override files the
 report doesn't cover yet. For a build made before the report existed,
-`docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py` replays the disease and anatomy
+`docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py` replays the matching of every
+pipeline the report covers
 matching over its `intermediate/` and writes the same TSV;
 [`2026jul22.tsv`](bad-xref-matches/2026jul22.tsv) is its output for that build.
 
