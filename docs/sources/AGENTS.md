@@ -272,13 +272,13 @@ state, not a gap.
 A test is still welcome where it saves a rerun: a script that spends minutes replaying a pipeline
 before a step that can fail is worth a test of that step. Put it in a `tests/` directory beside the
 script (`docs/sources/MONDO/scripts/tests/test_replay_bad_xref.py`), import the script by path, and
-mark it `unit`; `pyproject.toml` lists `docs` in `testpaths`, so CI runs it. Keep it offline and
-self-contained: `tests/conftest.py`'s pytest fixtures never reach a test under `docs/` (its helpers
-still import, `from tests.conftest import ...`), and its options and mark handling load only when
-the run includes `tests/`: plain `pytest` does, while `pytest docs/...` alone rejects `--network`
-and skips nothing by mark. Whoever rewrites the script can delete its tests along with it. A test
-that belongs in the top-level `tests/` instead, because code outside the script depends on what it
-checks, is a sign the script has become production code: consider moving it into `src/` first.
+mark it `unit`; `pyproject.toml` lists `docs` in `testpaths`, so CI runs it. Keep it self-contained:
+`tests/conftest.py`'s pytest fixtures never reach a test under `docs/` (its helpers still import,
+`from tests.conftest import ...`). The `--network`/`--pipeline` options, mark-based skipping and
+per-mark timeouts live in the top-level `conftest.py`, so they apply there as anywhere. Whoever
+rewrites the script can delete its tests along with it. A test that belongs in the top-level
+`tests/` instead, because code outside the script depends on what it checks, is a sign the script
+has become production code: consider moving it into `src/` first.
 
 What *is* worth asserting is the finding itself, where it constrains real output — as a
 `pipeline`-marked test over the full downloaded file (see "Investigating a source" above), not as a
