@@ -45,6 +45,9 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
   → `tests/model/test_glom_diff.py`). See [Developer tools](../docs/tools/README.md).
+- **An analysis script under `docs/`** → usually no test at all; if one is worth having, a `unit`
+  test in a `tests/` directory beside the script, not here. See "Tests for these scripts are
+  optional, and live beside them" in [`docs/sources/AGENTS.md`](../docs/sources/AGENTS.md).
 
 **Touching a data source that has no pipeline test? Consider writing one.** It is more work up
 front, but it pays off three ways and is worth biting the bullet for:
