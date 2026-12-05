@@ -504,3 +504,19 @@ Check a new block with
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**Draft a report to another project as a Babel issue; don't file it there yourself.** When work here
+turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the Biolink
+Model doesn't register) or in another project's tool, don't open an issue, pull request or comment
+in that project's repository mid-session. The maintainer reviews these between coding sessions and
+sends them on later, usually through a coding agent with none of this session's context. So file an
+issue in this repository on the `Upstream` milestone, titled "Report to <project>: …", holding:
+
+- the draft report, quoted and ready to paste, with the URL of the tracker it goes to;
+- what a later agent needs to check it: the source release and where it was read, each identifier
+  with its label, and what the record says;
+- the Babel issues and PRs that found or work around it, and the workaround to remove once upstream
+  fixes it (a bad-xref row, an override, a skipped test), by file.
+
+Issue #1335 is a worked example. Once the report is sent, link it from the Babel issue and from
+the workaround's comment, so whoever removes the workaround can check the upstream fix first.
