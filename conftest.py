@@ -2,10 +2,10 @@
 per-mark timeouts, the min_memory_gb guard, and xdist handling.
 
 They live at the repository root rather than in tests/conftest.py because pytest loads a conftest.py
-only for runs that reach its directory, and always loads the rootdir's. In tests/conftest.py they
-applied to tests beside the analysis scripts under docs/ only when the run also included tests/:
-`pytest docs/...` rejected --network and skipped nothing by mark. Fixtures and assertion helpers for
-the tests/ suite stay in tests/conftest.py. Markers are registered in pyproject.toml, not here.
+only for runs on a path inside its directory (unless --confcutdir points lower). One under tests/
+would miss a run of only the tests beside the analysis scripts under docs/: `pytest docs/...` would
+reject --network and skip nothing by mark. Fixtures and assertion helpers for the tests/ suite stay
+in tests/conftest.py. Markers are registered in pyproject.toml, not here.
 """
 
 import os

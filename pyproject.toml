@@ -109,7 +109,7 @@ testpaths = ["tests", "docs"]
 pythonpath = ["."]
 addopts = "--dist=loadgroup"  # required for xdist_group marks to route pipeline tests to one worker
 timeout = 30          # global fallback (seconds); overridden per mark in the top-level conftest.py
-# Canonical marker definitions — conftest.py intentionally does NOT re-register these.
+# Canonical marker definitions — no conftest.py re-registers these.
 markers = [
     "unit: fast offline tests with no external dependencies",
     "network: requires live internet access (use --network to run)",

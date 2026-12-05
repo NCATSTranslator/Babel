@@ -91,7 +91,8 @@ pipeline test that really does need an hour asks for one — the plain `pipeline
 download is already cached and the test itself finishes well inside 15 minutes. Add `slow` when it
 won't. You can adjust the per-mark timeouts in the top-level [`conftest.py`](../conftest.py), and
 disable the timeout entirely for a run with `pytest --timeout=0` (pytest-timeout treats 0 as "no
-limit"); a single test can opt out with `@pytest.mark.timeout(0)`, which conftest leaves alone.
+limit"); a single test can opt out with `@pytest.mark.timeout(0)`, which the top-level `conftest.py`
+leaves alone.
 
 There is also a parametrized guard marker, `min_memory_gb(n)`, that combines with the marks
 above rather than replacing them. A test tagged `@pytest.mark.min_memory_gb(n)` is auto-skipped
