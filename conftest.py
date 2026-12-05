@@ -93,6 +93,7 @@ def pytest_collection_modifyitems(config, items):
     # Check the marks themselves, not `name in item.keywords`: pytest also puts directory, module and
     # class names in keywords, so a keyword test would skip every test under tests/pipeline/ (or any
     # docs/ folder named `network` or `pipeline`) whatever its mark, unit tests included.
+    # tests/test_conftest_hooks.py checks this.
     for item in items:
         if item.get_closest_marker("network") and not run_all and not config.getoption("--network"):
             item.add_marker(skip_network)
