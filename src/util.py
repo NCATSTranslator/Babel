@@ -421,8 +421,8 @@ def get_biolink_model_toolkit(biolink_version):
     """
     Return a BMT Toolkit object for the specified Biolink Model version.
 
-    Cached per version: constructing a Toolkit fetches ``biolink-model.yaml`` over the network and
-    parses it through linkml, and callers construct one far more often than the handful of distinct
+    Cached per version: constructing a Toolkit reads ``biolink-model.yaml`` (from GitHub, for a version
+    that isn't vendored) and parses it through linkml, and callers construct one far more often than the handful of distinct
     versions in play would suggest. ``write_compendium`` builds a ``NodeFactory`` -- and therefore a
     Toolkit -- on every call, and the chemical build calls it once per entry in
     ``config.yaml: chemical_outputs``, so an uncached Toolkit meant eight fetches and eight full
@@ -432,10 +432,16 @@ def get_biolink_model_toolkit(biolink_version):
     Every caller in the process gets the same Toolkit, so treat it as read-only: anything set on it is
     seen by every later caller. BMT offers no read-only view to enforce that; nothing in Babel sets
     state on it today. Unlike icRDF (see ``write_compendium``'s ``ic_factory``), keeping it for the
-    life of the process is cheap next to a network fetch per caller.
+    life of the process is cheap next to a full model parse per caller.
 
-    The model YAML is fetched from GitHub on first use. Pass the version string from
-    config.yaml (``biolink_version`` key, e.g. ``"4.3.6"`` or a Git commit SHA).
+    For the version vendored in ``input_data/biolink_model/`` -- always ``config.yaml: biolink_version``,
+    which a unit test enforces -- the Toolkit is built from the committed ``biolink-model.yaml`` and
+    ``predicate_mapping.yaml``, with no network access (see ``src/utils/biolink_model.py``). Any other
+    version is fetched from GitHub, both files at that version's tag or commit. The predicate map is
+    always passed explicitly: left to itself, bmt downloads it from the Biolink release bmt was written
+    for (its ``LATEST_BIOLINK_RELEASE``), whichever model the Toolkit is built from.
+
+    Pass the version string from config.yaml (``biolink_version`` key, e.g. ``"4.3.6"`` or a Git commit SHA).
     Do not include the leading ``v`` for version numbers; it is prepended automatically.
     Always use mapped class URIs from the returned toolkit
     (e.g. ``get_element(x)["class_uri"]`` → ``"biolink:ChemicalEntity"``), not raw
@@ -444,19 +450,37 @@ def get_biolink_model_toolkit(biolink_version):
     :param biolink_version: The Biolink Model version to use (e.g. ``"4.3.6"`` or a commit SHA).
     :return: A Toolkit instance from the bmt library using the specified Biolink version.
     """
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import raw_github_url, vendored_biolink_file  # noqa: PLC0415
+
+    schema = vendored_biolink_file("biolink-model.yaml", biolink_version)
+    predicate_map = vendored_biolink_file("predicate_mapping.yaml", biolink_version)
+    if schema is not None and predicate_map is not None:
+        return Toolkit(str(schema), predicate_map=str(predicate_map))
     ref = _biolink_ref(biolink_version)
-    return Toolkit(f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/biolink-model.yaml")
+    return Toolkit(
+        raw_github_url(ref, "biolink-model.yaml"), predicate_map=raw_github_url(ref, "predicate_mapping.yaml")
+    )
 
 
 def get_biolink_prefix_map():
     """
-    Get the prefix map for the BioLink Model.
+    Get the prefix map for the BioLink Model, for ``config.yaml: biolink_version``.
+
+    Read from the copy vendored in ``input_data/biolink_model/`` when that is the configured version, which
+    a unit test enforces, and otherwise fetched from GitHub (see ``src/utils/biolink_model.py``).
 
     :return: The prefix map for the BioLink Model.
     :raises RuntimeError: If the BioLink version is not supported.
     """
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import vendored_biolink_file  # noqa: PLC0415
+
     config = get_config()
     biolink_version = config["biolink_version"]
+    vendored = vendored_biolink_file("biolink_model_prefix_map.json", biolink_version)
+    if vendored is not None:
+        return curies.Converter.from_prefix_map(vendored)
     if biolink_version.startswith("1.") or biolink_version.startswith("2."):
         raise RuntimeError(f"Biolink version {biolink_version} is not supported.")
     ref = _biolink_ref(biolink_version)
