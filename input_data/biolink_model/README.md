@@ -8,8 +8,8 @@ version `config.yaml: biolink_version` names, copied byte for byte from that rel
 - `predicate_mapping.yaml`: loaded by the Toolkit too.
 - `biolink_model_prefix_map.json`: the prefix map that turns IRIs into CURIEs
   (`get_biolink_prefix_map()`).
-- `manifest.yaml`: the release, the commit its tag pointed to, each file's path in the
-  biolink-model repository, and each file's SHA-256.
+- `manifest.yaml`: the release and when it was published, the commit its tag pointed to and when
+  it was made, each file's path in the biolink-model repository, and each file's SHA-256.
 
 With these here, a build and the unit tests need no access to GitHub for the Biolink Model.
 `src/utils/biolink_model.py` explains why they are vendored rather than taken from the

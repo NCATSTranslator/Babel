@@ -18,6 +18,7 @@ its command line (``docs/tools/BiolinkModel.md``).
 """
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -52,7 +53,6 @@ VENDORED_FILES = {
 
 GITHUB_REPOSITORY = "biolink/biolink-model"
 RAW_BASE_URL = f"https://raw.githubusercontent.com/{GITHUB_REPOSITORY}"
-GIT_URL = f"https://github.com/{GITHUB_REPOSITORY}.git"
 _GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 # Seconds before a stalled request to GitHub gives up. The largest file is ~520 KB.
@@ -98,28 +98,64 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def fetch_commit_for_ref(ref: str) -> str:
-    """The commit SHA that ``ref`` (a tag such as ``v4.4.3``, or a commit SHA) names in biolink-model.
+def fetch_github_api(path: str) -> dict | None:
+    """``gh api <path>`` for the biolink-model repository, parsed; ``None`` if GitHub answers 404.
 
-    Uses ``git ls-remote`` rather than GitHub's REST API, whose unauthenticated limit of 60 requests an hour
-    is shared by everyone behind the same address and is easily used up on a cluster. A commit SHA is
-    returned as it is: ls-remote lists only refs, and a SHA that names no commit fails the downloads instead.
+    Goes through the ``gh`` CLI so the request is authenticated: GitHub's REST API allows 60 unauthenticated
+    requests an hour per address, which a shared address (a cluster, a CI runner) uses up quickly, and an
+    authenticated user 5,000. CI's network-tests job passes ``GH_TOKEN`` for the same reason.
+
+    :raises RuntimeError: if ``gh`` is not installed, or the request fails other than with a 404.
     """
-    if _GIT_SHA.match(ref):
-        return ref
-    # An annotated tag lists twice: the tag object, and the commit it points to as "<tag>^{}".
-    result = subprocess.run(
-        ["git", "ls-remote", GIT_URL, f"refs/tags/{ref}", f"refs/tags/{ref}^{{}}"],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=HTTP_TIMEOUT_SECONDS,
-    )
-    shas = dict(reversed(line.split("\t")) for line in result.stdout.splitlines())
-    commit = shas.get(f"refs/tags/{ref}^{{}}") or shas.get(f"refs/tags/{ref}")
+    try:
+        result = subprocess.run(
+            ["gh", "api", f"repos/{GITHUB_REPOSITORY}/{path}"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+    except FileNotFoundError as error:
+        raise RuntimeError(
+            "The `gh` CLI is required to look up Biolink Model releases; install it from https://cli.github.com/ "
+            "and run `gh auth login`."
+        ) from error
+    except subprocess.CalledProcessError as error:
+        if "HTTP 404" in (error.stderr or ""):
+            return None
+        # capture_output hides gh's diagnosis (an expired token, a rate limit), which is the whole answer.
+        raise RuntimeError(f"`gh api {path}` failed: {(error.stderr or '').strip()}") from error
+    return json.loads(result.stdout)
+
+
+def fetch_commit_for_ref(ref: str) -> tuple[str, str]:
+    """The commit that ``ref`` (a tag such as ``v4.4.3``, or a commit SHA) names, and its commit date.
+
+    :raises RuntimeError: if biolink-model has no such tag or commit.
+    """
+    commit = fetch_github_api(f"commits/{ref}")
     if commit is None:
-        raise RuntimeError(f"{GIT_URL} has no tag {ref}")
-    return commit
+        raise RuntimeError(f"{GITHUB_REPOSITORY} has no tag or commit {ref}")
+    return commit["sha"], commit["commit"]["committer"]["date"]
+
+
+def fetch_release_date(ref: str) -> str | None:
+    """When the GitHub release for tag ``ref`` was published, or ``None`` for a commit or an unreleased tag."""
+    if _GIT_SHA.match(ref):
+        return None
+    release = fetch_github_api(f"releases/tags/{ref}")
+    return release["published_at"] if release else None
+
+
+def fetch_latest_release() -> tuple[str, str]:
+    """The newest published Biolink Model release, as its version without the ``v`` and its publication date.
+
+    GitHub's ``releases/latest`` skips drafts and pre-releases.
+    """
+    release = fetch_github_api("releases/latest")
+    if release is None:
+        raise RuntimeError(f"{GITHUB_REPOSITORY} has no published release")
+    return release["tag_name"].removeprefix("v"), release["published_at"]
 
 
 def fetch_biolink_model_files(biolink_version: str, directory: Path | None = None) -> dict:
@@ -135,8 +171,9 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
     directory = directory or vendored_directory()
     directory.mkdir(parents=True, exist_ok=True)
     ref = _biolink_ref(biolink_version)
-    commit = fetch_commit_for_ref(ref)
-    logger.info("Biolink Model %s is commit %s", ref, commit)
+    commit, committed_at = fetch_commit_for_ref(ref)
+    released_at = fetch_release_date(ref)
+    logger.info("Biolink Model %s is commit %s (committed %s, released %s)", ref, commit, committed_at, released_at)
 
     files = {}
     for filename, repository_path in VENDORED_FILES.items():
@@ -157,7 +194,15 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
             "there, so that a Toolkit built from the vendored copy can resolve them without the network."
         )
 
-    manifest = {"biolink_version": biolink_version, "ref": ref, "commit": commit, "files": files}
+    manifest = {
+        "biolink_version": biolink_version,
+        "ref": ref,
+        # When the GitHub release was published; null for a commit, or for a tag with no release.
+        "released_at": released_at,
+        "commit": commit,
+        "committed_at": committed_at,
+        "files": files,
+    }
     with open(directory / MANIFEST_FILENAME, "w") as f:
         f.write(
             "# The Biolink Model files in this directory, written by `uv run babel-refresh-biolink-model`.\n"

@@ -9,7 +9,6 @@ message says how (``docs/tools/BiolinkModel.md``).
 import hashlib
 import importlib.metadata
 import re
-import subprocess
 
 import pytest
 import requests
@@ -18,11 +17,11 @@ from packaging.version import Version
 from src.categories import PUBLICATION
 from src.util import get_biolink_model_toolkit, get_biolink_prefix_map, get_config
 from src.utils.biolink_model import (
-    GIT_URL,
     HTTP_TIMEOUT_SECONDS,
     VENDORED_FILES,
     fetch_biolink_model_files,
     fetch_commit_for_ref,
+    fetch_latest_release,
     raw_github_url,
     read_manifest,
     set_config_biolink_version,
@@ -131,35 +130,37 @@ def test_refresh_refuses_pre_4_releases(tmp_path):
 def test_vendored_files_match_github():
     """The vendored files are what the release's tag serves, and the tag still names the recorded commit."""
     ref = MANIFEST["ref"]
-    assert fetch_commit_for_ref(ref) == MANIFEST["commit"], f"Biolink Model's {ref} tag has moved; `{REFRESH_HINT}`."
+    commit, _ = fetch_commit_for_ref(ref)
+    assert commit == MANIFEST["commit"], f"Biolink Model's {ref} tag has moved; `{REFRESH_HINT}`."
     for filename, entry in MANIFEST["files"].items():
         response = requests.get(raw_github_url(ref, entry["path"]), timeout=HTTP_TIMEOUT_SECONDS)
         response.raise_for_status()
         assert sha256_of(vendored_directory() / filename) == hashlib.sha256(response.content).hexdigest()
 
 
-def _latest_biolink_release() -> Version:
-    """The highest ``vX.Y.Z`` tag in biolink-model, read with ``git ls-remote`` (no API rate limit)."""
-    result = subprocess.run(
-        ["git", "ls-remote", "--tags", "--refs", GIT_URL],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=HTTP_TIMEOUT_SECONDS,
-    )
-    tags = re.findall(r"refs/tags/v(\d+\.\d+\.\d+)$", result.stdout, re.MULTILINE)
-    return max(Version(tag) for tag in tags)
+def _day(timestamp: str | None) -> str:
+    """The date part of a GitHub or PyPI ISO-8601 timestamp, for a failure message."""
+    return timestamp[:10] if timestamp else "unknown"
 
 
 @pytest.mark.network
 def test_vendored_biolink_model_is_latest_release():
-    """Fails as soon as Biolink publishes a release newer than the vendored one, so Babel keeps up."""
-    if re.fullmatch(r"[0-9a-f]{40}", MANIFEST["biolink_version"]):
-        pytest.skip("biolink_version is a commit, which has no release number to compare.")
-    latest = _latest_biolink_release()
-    assert Version(MANIFEST["biolink_version"]) >= latest, (
-        f"Biolink Model {latest} is out, and Babel vendors {MANIFEST['biolink_version']}. Move to it with "
-        f"`uv run babel-refresh-biolink-model {latest}`, then fix what the unit tests report."
+    """Fails as soon as Biolink publishes a release newer than the vendored one, so Babel keeps up.
+
+    A vendored commit has no release number, so it counts as current if it was committed no earlier than the
+    latest release was published.
+    """
+    latest, latest_released_at = fetch_latest_release()
+    vendored = MANIFEST["biolink_version"]
+    if re.fullmatch(r"[0-9a-f]{40}", vendored):
+        current = MANIFEST["committed_at"] >= latest_released_at
+        vendored_description = f"commit {vendored[:7]} (committed {_day(MANIFEST['committed_at'])})"
+    else:
+        current = Version(vendored) >= Version(latest)
+        vendored_description = f"{vendored} (released {_day(MANIFEST.get('released_at'))})"
+    assert current, (
+        f"Biolink Model {latest} was released on {_day(latest_released_at)}, and Babel vendors {vendored_description}. "
+        f"Move to it with `uv run babel-refresh-biolink-model {latest}`, then fix what the unit tests report."
     )
 
 
@@ -168,9 +169,16 @@ def test_bmt_is_latest_release():
     """Fails as soon as bmt publishes a release newer than the locked one; bmt follows the Biolink Model."""
     response = requests.get("https://pypi.org/pypi/bmt/json", timeout=HTTP_TIMEOUT_SECONDS)
     response.raise_for_status()
-    latest = Version(response.json()["info"]["version"])
+    info = response.json()
+    latest = Version(info["info"]["version"])
     installed = Version(importlib.metadata.version("bmt"))
+
+    def uploaded(version):
+        files = info["releases"].get(str(version)) or [{}]
+        return _day(files[0].get("upload_time_iso_8601"))
+
     assert installed >= latest, (
-        f"bmt {latest} is out, and uv.lock has {installed}. Upgrade with `uv lock --upgrade-package bmt`, then run "
+        f"bmt {latest} was released on {uploaded(latest)}, and uv.lock has {installed} (released "
+        f"{uploaded(installed)}). Upgrade with `uv lock --upgrade-package bmt`, then run "
         "the unit tests (test_installed_bmt_reads_vendored_model_offline checks it reads the vendored model)."
     )

@@ -3,7 +3,9 @@
 # SHA-256 against this manifest, and biolink_version against config.yaml's.
 biolink_version: 4.4.3
 ref: v4.4.3
+released_at: '2026-06-27T00:42:52Z'
 commit: 0d30e5c6db9899bc6fa7f9321a744fda09a28bca
+committed_at: '2026-06-27T00:42:13Z'
 files:
   biolink-model.yaml:
     path: biolink-model.yaml
