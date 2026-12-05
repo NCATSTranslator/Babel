@@ -159,14 +159,17 @@ build's own copy, `intermediate/chemicals/partials/applied_badxrefs.txt`, as `--
 
 Every build reports, for each bad-xref row, whether any concord row matched it, in
 `reports/manual_overrides.tsv` (`src/utils/manual_overrides.py`), and the release process reviews
-the `unmatched` ones (`releases/README.md`). So a row meant to be removed once the source fixes
-the error needs no reminder issue of its own: cite the upstream report beside the row, and the
-build will say when it stops matching. When adding a new bad-xref list, filter through
-`BadXrefRows` rather than a bare set and write its rows to the pipeline's
-`reports/manual_overrides/<pipeline>.tsv`; `OVERRIDE_REPORT_PIPELINES` lists the pipelines that
-do. "Matched" means a concord still writes the pair, not that dropping it changed a clique: a pair
+the `unmatched` ones (`releases/README.md`). So a row meant to be removed once the source fixes the
+error needs no reminder issue of its own: cite the upstream report beside the row, and the build
+will say when it stops matching. When adding a new bad-xref list, filter through `BadXrefRows`
+rather than a bare set and write its rows to the pipeline's
+`reports/manual_overrides/<pipeline>.tsv`; `OVERRIDE_REPORT_PIPELINES` lists the pipelines that do.
+"Matched" means a concord still writes the pair, not that dropping it changed a clique: a pair
 `glom()` would refuse anyway still counts as matched. #1210 tracks the other override files the
-report doesn't cover yet.
+report doesn't cover yet. For a build made before the report existed,
+`docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py` replays the disease and anatomy
+matching over its `intermediate/` and writes the same TSV;
+[`2026jul22.tsv`](bad-xref-matches/2026jul22.tsv) is its output for that build.
 
 ## Where an identifier ends up is a claim about it — check that claim
 
