@@ -86,3 +86,51 @@ def test_tabs_and_newlines_in_labels_become_spaces(monkeypatch, replay):
     """A label with a tab or line break should come back with each run of them as one space."""
     _fake_nodenorm(monkeypatch, replay, {"MONDO:0000001": "first\tsecond\r\nthird"})
     assert replay.fetch_labels({"MONDO:0000001"}, "https://nodenorm.example") == {"MONDO:0000001": "first second third"}
+
+
+# WRITING THE TSV
+
+_RUNS = [("without_row", [frozenset({"MONDO:0000001", "UMLS:C0000001"})]), ("with_row", [frozenset({"MONDO:0000001"})])]
+
+
+@pytest.mark.unit
+def test_tsv_written_with_labels(monkeypatch, replay, tmp_path):
+    """A successful lookup should write one labelled row per member and report no error."""
+    _fake_nodenorm(monkeypatch, replay, {"MONDO:0000001": "disease"})
+    output = tmp_path / "replay.tsv"
+    assert replay.write_tsv(output, _RUNS, "https://nodenorm.example") is None
+    assert output.read_text().splitlines() == [
+        "run\tclique\tclique_size\tcurie\tlabel",
+        "without_row\t1\t2\tMONDO:0000001\tdisease",
+        "without_row\t1\t2\tUMLS:C0000001\t",
+        "with_row\t1\t1\tMONDO:0000001\tdisease",
+    ]
+
+
+@pytest.mark.unit
+def test_failed_lookup_still_writes_tsv(monkeypatch, replay, tmp_path):
+    """A lookup that fails should still write every row, with blank labels, and return the error."""
+    failure = replay.urllib.error.URLError("NodeNorm is down")
+
+    def urlopen(request, timeout):
+        raise failure
+
+    monkeypatch.setattr(replay.urllib.request, "urlopen", urlopen)
+    output = tmp_path / "replay.tsv"
+    assert replay.write_tsv(output, _RUNS, "https://nodenorm.example") is failure
+    assert output.read_text().splitlines() == [
+        "run\tclique\tclique_size\tcurie\tlabel",
+        "without_row\t1\t2\tMONDO:0000001\t",
+        "without_row\t1\t2\tUMLS:C0000001\t",
+        "with_row\t1\t1\tMONDO:0000001\t",
+    ]
+
+
+@pytest.mark.unit
+def test_no_lookup_without_nodenorm(monkeypatch, replay, tmp_path):
+    """A `nodenorm` of None (--no-labels) should send no request and leave every label blank."""
+    requests = _fake_nodenorm(monkeypatch, replay, {"MONDO:0000001": "disease"})
+    output = tmp_path / "replay.tsv"
+    assert replay.write_tsv(output, _RUNS, None) is None
+    assert requests == []
+    assert all(line.endswith("\t") for line in output.read_text().splitlines()[1:])

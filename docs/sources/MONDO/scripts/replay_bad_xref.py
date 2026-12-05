@@ -12,7 +12,8 @@ Normalization (``--nodenorm``, dev by default) with conflation off, so the label
 own rather than its clique's. The labels therefore come from whatever release that NodeNorm serves,
 which need not be the build replayed. Babel has no labels for some prefixes (MEDDRA, SNOMEDCT and
 medgen among them), and an identifier NodeNorm doesn't know has none either; those rows leave the
-label blank. ``--no-labels`` skips the lookup.
+label blank. ``--no-labels`` skips the lookup. If the lookup fails, the TSV is still written, with
+every label blank, before the script raises.
 
 Three things make the replay an approximation of the next build rather than of the old one:
 
@@ -135,6 +136,31 @@ def cliques(concords, ids, mondoclose, badxrefs, mesh_ownership):
     return {frozenset(c) for c in dicts.values()}
 
 
+def write_tsv(output, runs, nodenorm):
+    """Write each member of each differing clique in `runs` as one row, labelled from `nodenorm`.
+
+    `nodenorm` of None leaves every label blank without a lookup. Returns the error a failed lookup
+    raised, or None: the replays that produced `runs` take minutes, so a failed lookup still writes
+    them, unlabelled, and leaves the caller to raise once the TSV is safe.
+    """
+    labels, lookup_error = {}, None
+    if nodenorm is not None:
+        members = {curie for _, differing in runs for clique in differing for curie in clique}
+        try:
+            labels = fetch_labels(members, nodenorm)
+        # OSError covers URLError, HTTPError and timeouts; ValueError, a response that isn't JSON.
+        except (OSError, ValueError) as error:
+            lookup_error = error
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w") as outf:
+        outf.write("run\tclique\tclique_size\tcurie\tlabel\n")
+        for run, differing in runs:
+            for number, clique in enumerate(differing, start=1):
+                for curie in sorted(clique):
+                    outf.write(f"{run}\t{number}\t{len(clique)}\t{curie}\t{labels.get(curie, '')}\n")
+    return lookup_error
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("intermediate", type=Path, help="a build's intermediate/ directory")
@@ -171,19 +197,16 @@ def main():
         after = cliques(concords, ids, mondoclose, badxrefs, mesh_ownership)
 
     runs = [("without_row", sorted(before - after, key=sorted)), ("with_row", sorted(after - before, key=sorted))]
-    members = {curie for _, differing in runs for clique in differing for curie in clique}
-    labels = {} if args.no_labels else fetch_labels(members, args.nodenorm)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w") as outf:
-        outf.write("run\tclique\tclique_size\tcurie\tlabel\n")
-        for run, differing in runs:
-            for number, clique in enumerate(differing, start=1):
-                for curie in sorted(clique):
-                    outf.write(f"{run}\t{number}\t{len(clique)}\t{curie}\t{labels.get(curie, '')}\n")
+    lookup_error = write_tsv(args.output, runs, None if args.no_labels else args.nodenorm)
     print(f"concord rows renamed: {renamed}")
     print(f"cliques without the row: {len(before):,}")
     print(f"cliques with the row:    {len(after):,}")
     print(args.output.read_text(), end="")
+    if lookup_error is not None:
+        raise RuntimeError(
+            f"label lookup in {args.nodenorm} failed, so every label in {args.output} is blank; the "
+            "clique differences in it are complete"
+        ) from lookup_error
 
 
 if __name__ == "__main__":
