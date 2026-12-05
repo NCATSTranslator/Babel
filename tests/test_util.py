@@ -4,6 +4,7 @@ import duckdb
 import pytest
 import yaml
 
+import src.util
 from src.util import (
     Text,
     _biolink_ref,
@@ -51,43 +52,39 @@ class TestBiolinkRef:
         assert _biolink_ref(uppercase_sha) == f"v{uppercase_sha}"
 
 
+# GET_BIOLINK_MODEL_TOOLKIT
+# Which files a Toolkit is built from, vendored or fetched, is unit-tested in tests/test_biolink_model_vendoring.py.
+
+
+@pytest.mark.unit
+def test_toolkit_is_cached_per_version(monkeypatch):
+    """Two calls for the same version should return the same Toolkit, and different versions should not share one.
+
+    Building a Toolkit parses biolink-model.yaml through linkml, after fetching it from GitHub for a version that
+    isn't vendored. write_compendium() builds a NodeFactory -- and so a Toolkit -- on every call, and the chemical
+    build calls write_compendium once per entry in config.yaml: chemical_outputs, so without the cache that is eight
+    parses in one rule. The Toolkit is stubbed, and the versions are ones no other test asks for, since the cache
+    outlives the test.
+    """
+    from src.util import get_biolink_model_toolkit
+
+    monkeypatch.setattr(src.util, "Toolkit", lambda schema, predicate_map: object())
+    assert get_biolink_model_toolkit("0.0.1") is get_biolink_model_toolkit("0.0.1")
+    assert get_biolink_model_toolkit("0.0.1") is not get_biolink_model_toolkit("0.0.2")
+
+
 @pytest.mark.network
-class TestGetBiolinkModelToolkitNetwork:
-    """Toolkit loading for version strings and SHAs other than the vendored one, which come from GitHub."""
+def test_toolkit_loads_unvendored_commit_from_github():
+    """get_biolink_model_toolkit() should build a working Toolkit from GitHub for a commit SHA that isn't vendored.
 
-    def test_toolkit_loads_with_version_number(self):
-        """get_biolink_model_toolkit() should succeed with a normal version string."""
-        from src.util import get_biolink_model_toolkit
+    The one real fetch of the fallback path: biolink-model.yaml, the attributes.yaml it imports and
+    predicate_mapping.yaml, all at that commit.
+    """
+    from src.util import get_biolink_model_toolkit
 
-        toolkit = get_biolink_model_toolkit("4.4.2")
-        assert toolkit is not None
-        # Spot-check that the toolkit has a known class.
-        element = toolkit.get_element("chemical entity")
-        assert element is not None
-
-    def test_toolkit_loads_with_commit_sha(self):
-        """get_biolink_model_toolkit() should succeed with a 40-char commit SHA (no leading v)."""
-        from src.util import get_biolink_model_toolkit
-
-        # This is the SHA set in config.yaml for the 1.17 build (post-4.4.2 commit).
-        sha = "b0d9ef6494af9b3ab931e9505d446ca8c212f50f"
-        toolkit = get_biolink_model_toolkit(sha)
-        assert toolkit is not None
-        element = toolkit.get_element("chemical entity")
-        assert element is not None
-
-    def test_toolkit_is_cached_per_version(self):
-        """Two calls for the same version must return the same Toolkit, and different versions must not share one.
-
-        Constructing a Toolkit reads biolink-model.yaml (from GitHub, for these versions, which aren't
-        vendored) and parses it through linkml. write_compendium() builds a NodeFactory -- and so a Toolkit -- on every call, and
-        the chemical build calls write_compendium once per entry in config.yaml: chemical_outputs,
-        so without the cache that is eight fetches and eight parses in one rule.
-        """
-        from src.util import get_biolink_model_toolkit
-
-        assert get_biolink_model_toolkit("4.4.2") is get_biolink_model_toolkit("4.4.2")
-        assert get_biolink_model_toolkit("4.4.2") is not get_biolink_model_toolkit("4.4.1")
+    # The SHA set in config.yaml for the 1.17 build (a post-4.4.2 commit).
+    toolkit = get_biolink_model_toolkit("b0d9ef6494af9b3ab931e9505d446ca8c212f50f")
+    assert toolkit.get_element("chemical entity") is not None
 
 
 @pytest.mark.unit
