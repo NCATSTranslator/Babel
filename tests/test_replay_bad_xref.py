@@ -76,3 +76,13 @@ def test_unknown_curie_gets_blank_label(monkeypatch, replay):
         "MONDO:0000001": "disease",
         "MEDDRA:10000001": "",
     }
+
+
+# LABEL CLEANING
+
+
+@pytest.mark.unit
+def test_tabs_and_newlines_in_labels_become_spaces(monkeypatch, replay):
+    """A label with a tab or line break should come back with each run of them as one space."""
+    _fake_nodenorm(monkeypatch, replay, {"MONDO:0000001": "first\tsecond\r\nthird"})
+    assert replay.fetch_labels({"MONDO:0000001"}, "https://nodenorm.example") == {"MONDO:0000001": "first second third"}

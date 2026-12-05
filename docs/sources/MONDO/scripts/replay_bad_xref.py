@@ -39,6 +39,7 @@ where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 import urllib.request
@@ -116,7 +117,10 @@ def fetch_labels(curies, nodenorm, batch_size=NODENORM_BATCH_SIZE):
         result = results.get(curie) or {}
         # NodeNorm may spell a prefix differently from the concords (medgen: for MEDGEN:).
         own = [e for e in result.get("equivalent_identifiers", []) if e["identifier"].lower() == curie.lower()]
-        labels[curie] = own[0].get("label", "") if own else ""
+        # A tab or line break in a label would shift the TSV's columns or split its row, so each run
+        # of them becomes one space. Quoting the field (csv.writer) would keep the label whole, but
+        # only for readers that unquote, and would wrap every label containing a double quote too.
+        labels[curie] = re.sub(r"[\t\r\n]+", " ", own[0].get("label", "")) if own else ""
     return labels
 
 
