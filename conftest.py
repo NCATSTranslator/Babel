@@ -90,10 +90,13 @@ def pytest_collection_modifyitems(config, items):
     run_all = config.getoption("--all")
     skip_network = pytest.mark.skip(reason="pass --network (or --all) to run")
     skip_pipeline = pytest.mark.skip(reason="pass --pipeline (or --all) to run (and ensure babel_downloads/ exists)")
+    # Check the marks themselves, not `name in item.keywords`: pytest also puts directory, module and
+    # class names in keywords, so a keyword test would skip every test under tests/pipeline/ (or any
+    # docs/ folder named `network` or `pipeline`) whatever its mark, unit tests included.
     for item in items:
-        if "network" in item.keywords and not run_all and not config.getoption("--network"):
+        if item.get_closest_marker("network") and not run_all and not config.getoption("--network"):
             item.add_marker(skip_network)
-        if "pipeline" in item.keywords and not run_all and not config.getoption("--pipeline"):
+        if item.get_closest_marker("pipeline") and not run_all and not config.getoption("--pipeline"):
             item.add_marker(skip_pipeline)
 
     # Skip tests that declare a minimum RAM requirement (@pytest.mark.min_memory_gb(n))
