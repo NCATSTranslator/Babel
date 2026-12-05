@@ -54,11 +54,15 @@ While the archive is open, go through the `unmatched` rows of `reports/manual_ov
 (`draft_release_notes.py` lists them in a comment under "Known issues and caveats"): rows of the
 hand-maintained override files, such as `input_data/*badxrefs.txt`, that matched nothing in this
 build. A bad-xref row usually goes unmatched because the source fixed the error upstream, so it can
-be removed. Before removing one, check that the source didn't rename an identifier instead, which
-brings the xref back under the new name: for chemicals, a `babel-inchikey-audit` run on the build
-shows it ([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). A row kept on purpose,
-as a guard against a source restoring the error, should say so beside it. #1210 tracks the override
-files the report doesn't cover yet.
+be removed. It can also go unmatched because Babel stopped putting one of its identifiers in that
+pipeline's concord: a UMLS CUI whose semantic type or MeSH owner changed, say, as with
+`UMLS:C0877035 MESH:D004967` in [#1345](https://github.com/NCATSTranslator/Babel/pull/1345). That
+row can go too, though only Babel's own filter now keeps the xref out. Before removing one, check
+that the source didn't rename an identifier instead, which brings the xref back under the new name:
+for chemicals, a `babel-inchikey-audit` run on the build shows it
+([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). A row kept on purpose, as a guard
+against a source restoring the error, should say so beside it. #1210 tracks the override files the
+report doesn't cover yet.
 
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in
