@@ -7,13 +7,14 @@ would skip a `unit` test just for where it lives.
 """
 
 import re
-from pathlib import Path
 
 import pytest
 
+from src.util import get_repo_root
+
 pytest_plugins = ["pytester"]
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = get_repo_root()
 
 # The markers the sandbox suite uses; the real ones are registered in pyproject.toml, which the
 # sandbox doesn't see. --strict-markers below makes a typo here fail rather than pass silently.

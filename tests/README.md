@@ -15,6 +15,7 @@ Tests are organized along two independent axes:
 | `tests/datahandlers/pyoxigraph/` | Smoke tests for the pyoxigraph API surface itself (bulk_load formats, SPARQL row access). Future subdirectories will follow the same pattern for UberGraph, ENSEMBL, etc. |
 | `tests/pipeline/` | Full pipeline integration tests that call `write_*_ids()` functions and check the resulting intermediate files; source data is auto-downloaded or skipped per vocabulary (see [Pipeline Tests](pipeline/README.md)) |
 | `tests/pipeline/checks/` | Per-compendium regression assertions tied to specific GitHub issues, designed for test-driven development |
+| `tests/meta/` | Tests of the test harness itself: which tests the top-level `conftest.py`'s `--network`, `--pipeline` and `--all` run |
 
 **CI** runs only `unit` tests (`uv run pytest -m unit -q`). Keep unit tests fast, offline, and
 dependency-free so they remain cheap to run on every PR.
@@ -45,6 +46,9 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
   → `tests/model/test_glom_diff.py`). See [Developer tools](../docs/tools/README.md).
+- **The test harness itself** — the top-level `conftest.py`'s options, mark skipping and timeouts
+  → `unit` test in `tests/meta/`. pytest's `pytester` fixture runs a sandbox suite against a copy of
+  the hooks; see `tests/meta/test_conftest_hooks.py`.
 - **An analysis script under `docs/`** → usually no test at all; if one is worth having, a `unit`
   test in a `tests/` directory beside the script, not here. See "Tests for these scripts are
   optional, and live beside them" in [`docs/sources/AGENTS.md`](../docs/sources/AGENTS.md).
