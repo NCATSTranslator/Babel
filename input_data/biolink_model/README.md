@@ -20,6 +20,13 @@ With these here, a build and the unit tests need no access to GitHub for the Bio
 The Biolink Model is licensed under the Apache License 2.0. `LICENSE` is the model's own licence
 notice, and `LICENSE-2.0.txt` is the licence's full text. The files are unmodified.
 
+The model's repository is not consistent about this: its `pyproject.toml`, and so the PyPI package,
+says MIT, and `biolink-model.yaml`'s own `license:` field says CC0. `LICENSE` is Apache-2.0, as
+[biolink/biolink-model#920](https://github.com/biolink/biolink-model/issues/920) decided, and it is
+what this directory follows.
+[biolink/biolink-model#1875](https://github.com/biolink/biolink-model/issues/1875) reports the
+discrepancy; once it is resolved, refresh these files and update this section.
+
 ## Updating
 
 Don't edit these files by hand. To move to another release, or to a commit:
