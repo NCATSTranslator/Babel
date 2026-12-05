@@ -1,7 +1,9 @@
 """Unit tests for the Node Normalization label lookup in docs/sources/MONDO/scripts/replay_bad_xref.py.
 
 The lookup runs after two full replays of the disease pipeline, so a crash there throws the replay
-away; these tests stand in a fake `urlopen` for NodeNorm and never touch the network.
+away; these tests stand in a fake `urlopen` for NodeNorm and never touch the network. They sit beside
+the script rather than in the top-level tests/ (docs/sources/AGENTS.md, "Tests for these scripts are
+optional, and live beside them").
 """
 
 import importlib.util
