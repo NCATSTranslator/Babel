@@ -1,0 +1,9 @@
+run	clique	clique_size	curie	label
+without_row	1	4	DOID:5112	copper deficiency myelopathy
+without_row	1	4	MESH:D013540	Swayback
+without_row	1	4	MONDO:0003280	swayback
+without_row	1	4	UMLS:C0038981	Swayback
+with_row	1	1	DOID:5112	copper deficiency myelopathy
+with_row	2	3	MESH:D013540	Swayback
+with_row	2	3	MONDO:0003280	swayback
+with_row	2	3	UMLS:C0038981	Swayback
