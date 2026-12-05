@@ -8,12 +8,16 @@ message says how (``docs/tools/BiolinkModel.md``).
 
 import hashlib
 import importlib.metadata
+import json
 import re
+import subprocess
 
 import pytest
 import requests
 from packaging.version import Version
 
+import src.util
+import src.utils.biolink_model as biolink_model
 from src.categories import PUBLICATION
 from src.util import get_biolink_model_toolkit, get_biolink_prefix_map, get_config
 from src.utils.biolink_model import (
@@ -21,7 +25,9 @@ from src.utils.biolink_model import (
     VENDORED_FILES,
     fetch_biolink_model_files,
     fetch_commit_for_ref,
+    fetch_github_api,
     fetch_latest_release,
+    fetch_release_date,
     raw_github_url,
     read_manifest,
     set_config_biolink_version,
@@ -121,6 +127,146 @@ def test_unvendored_imports_finds_a_missing_import(tmp_path):
 def test_refresh_refuses_pre_4_releases(tmp_path):
     with pytest.raises(ValueError, match="predates 4.0.0"):
         fetch_biolink_model_files("3.6.0", tmp_path)
+
+
+# GITHUB LOOKUPS AND THE DOWNLOAD, WITH GH AND REQUESTS STUBBED
+
+FAKE_COMMIT = "a" * 40
+
+
+@pytest.fixture
+def fake_gh(monkeypatch):
+    """Answer ``gh api repos/biolink/biolink-model/<path>`` from a dict; a missing path is gh's 404."""
+    answers = {}
+    calls = []
+
+    def run(args, **kwargs):
+        assert args[:2] == ["gh", "api"]
+        path = args[2].removeprefix(f"repos/{biolink_model.GITHUB_REPOSITORY}/")
+        calls.append(path)
+        if path not in answers:
+            raise subprocess.CalledProcessError(1, args, stderr="gh: Not Found (HTTP 404)\n")
+        return subprocess.CompletedProcess(args, 0, stdout=json.dumps(answers[path]), stderr="")
+
+    monkeypatch.setattr(biolink_model.subprocess, "run", run)
+    return answers, calls
+
+
+@pytest.mark.unit
+def test_fetch_github_api_reads_404_as_none(fake_gh):
+    answers, _ = fake_gh
+    answers["releases/latest"] = {"tag_name": "v9.9.9"}
+    assert fetch_github_api("releases/latest") == {"tag_name": "v9.9.9"}
+    assert fetch_github_api("releases/tags/v0.0.0") is None
+
+
+@pytest.mark.unit
+def test_fetch_github_api_surfaces_other_failures(monkeypatch):
+    def rate_limited(args, **kwargs):
+        raise subprocess.CalledProcessError(1, args, stderr="gh: API rate limit exceeded (HTTP 403)\n")
+
+    monkeypatch.setattr(biolink_model.subprocess, "run", rate_limited)
+    with pytest.raises(RuntimeError, match="rate limit exceeded"):
+        fetch_github_api("releases/latest")
+
+    def not_installed(args, **kwargs):
+        raise FileNotFoundError("gh")
+
+    monkeypatch.setattr(biolink_model.subprocess, "run", not_installed)
+    with pytest.raises(RuntimeError, match="gh auth login"):
+        fetch_github_api("releases/latest")
+
+
+@pytest.mark.unit
+def test_release_lookups(fake_gh):
+    answers, calls = fake_gh
+    answers["releases/latest"] = {"tag_name": "v9.9.9", "published_at": "2030-01-02T03:04:05Z"}
+    answers["releases/tags/v9.9.9"] = {"published_at": "2030-01-02T03:04:05Z"}
+    assert fetch_latest_release() == ("9.9.9", "2030-01-02T03:04:05Z")
+    assert fetch_release_date("v9.9.9") == "2030-01-02T03:04:05Z"
+    assert fetch_release_date("v9.9.8") is None  # a tag with no release
+    calls.clear()
+    assert fetch_release_date(FAKE_COMMIT) is None  # a commit has no release, so GitHub isn't asked
+    assert calls == []
+    with pytest.raises(RuntimeError, match="no tag or commit v0.0.0"):
+        fetch_commit_for_ref("v0.0.0")
+
+
+@pytest.fixture
+def fake_downloads(monkeypatch, fake_gh):
+    """Serve each vendored file from a dict keyed by its biolink-model path, recording the URLs asked for."""
+    answers, _ = fake_gh
+    answers["commits/v9.9.9"] = {"sha": FAKE_COMMIT, "commit": {"committer": {"date": "2030-01-01T00:00:00Z"}}}
+    answers["releases/tags/v9.9.9"] = {"published_at": "2030-01-02T03:04:05Z"}
+    contents = {path: f"{path}\n".encode() for path in VENDORED_FILES.values()}
+    contents["biolink-model.yaml"] = b"imports:\n  - linkml:types\n  - attributes\n"
+    contents["attributes.yaml"] = b"imports:\n  - linkml:types\n"
+    urls = []
+
+    class Response:
+        def __init__(self, content):
+            self.content = content
+
+        def raise_for_status(self):
+            pass
+
+    def get(url, timeout):
+        urls.append(url)
+        return Response(contents[url.removeprefix(f"{biolink_model.RAW_BASE_URL}/{FAKE_COMMIT}/")])
+
+    monkeypatch.setattr(biolink_model.requests, "get", get)
+    return contents, urls
+
+
+@pytest.mark.unit
+def test_refresh_downloads_from_the_tags_commit_and_writes_the_manifest(fake_downloads, tmp_path):
+    contents, urls = fake_downloads
+    manifest = fetch_biolink_model_files("9.9.9", tmp_path)
+
+    assert all(url.startswith(f"{biolink_model.RAW_BASE_URL}/{FAKE_COMMIT}/") for url in urls)
+    for filename, repository_path in VENDORED_FILES.items():
+        assert (tmp_path / filename).read_bytes() == contents[repository_path]
+    assert manifest == read_manifest(tmp_path)
+    assert manifest["biolink_version"] == "9.9.9"
+    assert manifest["ref"] == "v9.9.9"
+    assert manifest["released_at"] == "2030-01-02T03:04:05Z"
+    assert manifest["commit"] == FAKE_COMMIT
+    assert manifest["committed_at"] == "2030-01-01T00:00:00Z"
+    assert manifest["files"]["attributes.yaml"] == {
+        "path": "attributes.yaml",
+        "sha256": hashlib.sha256(contents["attributes.yaml"]).hexdigest(),
+    }
+
+
+@pytest.mark.unit
+def test_refresh_fails_on_an_unvendored_import_without_writing_a_manifest(fake_downloads, tmp_path):
+    contents, _ = fake_downloads
+    contents["biolink-model.yaml"] = b"imports:\n  - linkml:types\n  - attributes\n  - extras\n"
+    with pytest.raises(RuntimeError, match=r"imports \['extras'\]"):
+        fetch_biolink_model_files("9.9.9", tmp_path)
+    assert read_manifest(tmp_path) is None
+
+
+@pytest.mark.unit
+def test_unvendored_version_fetches_schema_and_predicate_map_at_its_own_tag(monkeypatch):
+    """A version other than the vendored one comes from GitHub, its predicate map included: otherwise bmt
+    would fetch that from its own LATEST_BIOLINK_RELEASE, whatever model the Toolkit is built from."""
+    built = []
+    monkeypatch.setattr(src.util, "Toolkit", lambda schema, predicate_map: built.append((schema, predicate_map)))
+    get_biolink_model_toolkit.__wrapped__("0.0.1")
+    assert built == [
+        (raw_github_url("v0.0.1", "biolink-model.yaml"), raw_github_url("v0.0.1", "predicate_mapping.yaml"))
+    ]
+
+
+@pytest.mark.unit
+def test_vendored_version_builds_toolkit_from_the_vendored_files(monkeypatch):
+    built = []
+    monkeypatch.setattr(src.util, "Toolkit", lambda schema, predicate_map: built.append((schema, predicate_map)))
+    get_biolink_model_toolkit.__wrapped__(MANIFEST["biolink_version"])
+    assert built == [
+        (str(vendored_directory() / "biolink-model.yaml"), str(vendored_directory() / "predicate_mapping.yaml"))
+    ]
 
 
 # AGAINST GITHUB AND PYPI
