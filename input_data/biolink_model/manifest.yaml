@@ -1,0 +1,22 @@
+# The Biolink Model files in this directory, written by `uv run babel-refresh-biolink-model`.
+# Don't edit this or the files by hand: tests/test_biolink_model_vendoring.py checks each file's
+# SHA-256 against this manifest, and biolink_version against config.yaml's.
+biolink_version: 4.4.3
+ref: v4.4.3
+commit: 0d30e5c6db9899bc6fa7f9321a744fda09a28bca
+files:
+  biolink-model.yaml:
+    path: biolink-model.yaml
+    sha256: 10ce4b983c1720b8bfa2466e094820da013f5ff7dfa9528f6c7b63fb1b6848f4
+  attributes.yaml:
+    path: attributes.yaml
+    sha256: 7bc9e8a415341f940537d0f0c42d2b9aef2005bdddfac5bac5cbaa4fa981fba2
+  predicate_mapping.yaml:
+    path: predicate_mapping.yaml
+    sha256: b532220b1d33f0e51794566fa33a736905b5a41ed1fe38839f9e949cb58c796c
+  biolink_model_prefix_map.json:
+    path: project/prefixmap/biolink_model_prefix_map.json
+    sha256: 1361c5481f1aa0441fd04fcdcaf28efd9b89d73e970ba1d40521359aa9a0d5f1
+  LICENSE:
+    path: LICENSE
+    sha256: 8cf88c8c0e912fee74bea0fb2bac7065beb251be971e896cc974fdb91ca7b6d9
