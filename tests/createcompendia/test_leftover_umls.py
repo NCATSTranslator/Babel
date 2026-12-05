@@ -2,8 +2,8 @@
 Tests for the manual UMLS semantic-type overrides used when building the leftover UMLS compendium
 (src/createcompendia/leftover_umls.py).
 
-These are marked ``network`` because they build a Biolink Model Toolkit, which fetches
-``biolink-model.yaml`` from GitHub on first use (for the biolink_version pinned in config.yaml).
+They build a Biolink Model Toolkit, which reads the copy of the model vendored in ``input_data/biolink_model/``
+(for the biolink_version pinned in config.yaml), so they run offline.
 """
 
 import pytest
@@ -51,14 +51,14 @@ RECORDED_STY_BASELINE: dict[str, str | None] = {
 INTENTIONAL_BIOLINK_PINS: frozenset[str] = frozenset({"T072", "T073"})
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_recorded_baseline_covers_all_overrides():
     """Every STY override must record a baseline, otherwise drift cannot be detected for it."""
     missing = set(STY_OVERRIDES) - set(RECORDED_STY_BASELINE)
     assert not missing, f"STY_OVERRIDES entries missing from RECORDED_STY_BASELINE: {sorted(missing)}"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_sty_overrides_have_not_drifted():
     """
     Hard-fail when the live Biolink STY mapping no longer matches the recorded baseline (Biolink
@@ -95,7 +95,7 @@ def test_sty_overrides_have_not_drifted():
             )
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_type_combo_overrides_reference_real_biolink_classes():
     """Every Biolink type named in TYPE_COMBO_OVERRIDES must be a real class in the pinned model."""
     toolkit = get_biolink_model_toolkit(BIOLINK_VERSION)
@@ -128,7 +128,7 @@ def test_generic_types_demotion(input_types, expected):
     assert apply_generic_demotion(input_types) == expected
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_all_override_target_types_are_writable():
     """
     Reproduces the production failure in seconds: every Biolink type the leftover UMLS rule can emit

@@ -53,7 +53,7 @@ class TestBiolinkRef:
 
 @pytest.mark.network
 class TestGetBiolinkModelToolkitNetwork:
-    """Network tests verifying that toolkit loading works for both version strings and SHAs."""
+    """Toolkit loading for version strings and SHAs other than the vendored one, which come from GitHub."""
 
     def test_toolkit_loads_with_version_number(self):
         """get_biolink_model_toolkit() should succeed with a normal version string."""
@@ -79,8 +79,8 @@ class TestGetBiolinkModelToolkitNetwork:
     def test_toolkit_is_cached_per_version(self):
         """Two calls for the same version must return the same Toolkit, and different versions must not share one.
 
-        Constructing a Toolkit fetches biolink-model.yaml over the network and parses it through
-        linkml. write_compendium() builds a NodeFactory -- and so a Toolkit -- on every call, and
+        Constructing a Toolkit reads biolink-model.yaml (from GitHub, for these versions, which aren't
+        vendored) and parses it through linkml. write_compendium() builds a NodeFactory -- and so a Toolkit -- on every call, and
         the chemical build calls write_compendium once per entry in config.yaml: chemical_outputs,
         so without the cache that is eight fetches and eight parses in one rule.
         """
