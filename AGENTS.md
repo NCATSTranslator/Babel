@@ -125,6 +125,12 @@ than an `x.y.z` tag. To check whether a prefix is registered for a Biolink class
 decides whether `NodeFactory.create_node()` keeps or silently drops a CURIE — use
 `get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
 
+The model files for that version are vendored in `input_data/biolink_model/`, and both helpers read
+them, so a build and the unit tests never fetch the Biolink Model. Never edit them, or
+`biolink_version`, by hand: `uv run babel-refresh-biolink-model <version>` replaces both together
+(`docs/tools/BiolinkModel.md`). Weekly network tests fail as soon as Biolink or bmt publishes a
+newer release, so upgrades happen between builds rather than just before one.
+
 Always use the mapped `biolink:`-prefixed class URI (`biolink:ChemicalEntity`), never the raw
 element name (`chemical entity`); `get_element()` (no `.get()` method — see `get_prefixes()`'s
 comment in `src/node.py`) and `get_ancestors()` return the mapped form. `src/prefixes.py` is the
