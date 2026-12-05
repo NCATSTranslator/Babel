@@ -271,7 +271,7 @@ def test_write_ids_exclude_flag_suppresses_term_from_output(mock_cls, tmp_path):
 @patch("src.datahandlers.mesh.Mesh")
 def test_write_ids_leaves_ncbitaxon_records_to_taxon(mock_cls, tmp_path, pipeline):
     """A record with an NCBI Taxon registry number should be left out of every pipeline's ids/MESH but taxon's,
-    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all five."""
+    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all six."""
     mock_cls.return_value = _make_mock_mesh(tree_map={"A01": ["MESH:D000001", "MESH:D000002"]}, scr_chemical_terms=[])
     outfile = tmp_path / "out.txt"
     registry = _registry_file(tmp_path, ["MESH:D000002\ttxid9606", "MESH:D000001\t8A1O1M485B"])
@@ -345,6 +345,15 @@ def test_get_scr_terms_mapped_to_trees_multiple_top_treenums(mesh_with_test_stor
 @pytest.mark.unit
 def test_get_scr_terms_mapped_to_trees_no_match(mesh_with_test_store):
     assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D01"]) == set()
+
+
+@pytest.mark.unit
+def test_tree_numbers_with_two_dots_are_queried_as_full_iris(mesh_with_test_store):
+    """A top tree number with two dots should be found, by get_terms_in_tree() and get_scr_terms_mapped_to_trees()
+    alike. pyoxigraph fails to parse a prefixed name like mesh:D05.500.123, which broke the first claims of such
+    trees (lifestage cedes B05.500.675 and two siblings to anatomy), so both queries write full IRIs."""
+    assert mesh_with_test_store.get_terms_in_tree("D05.500.123") == ["MESH:D05678"]
+    assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D05.500.123"]) == {"MESH:C000002"}
 
 
 # ---------------------------------------------------------------------------

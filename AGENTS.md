@@ -161,7 +161,7 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
   `action` field and the `should_suppress()` contract.
 - **A UMLS CUI follows its MeSH descriptor** — `rule umls_mesh_ownership` reads the `ids/MESH` of
-  the five pipelines that write both `ids/MESH` and `ids/UMLS`
+  the six pipelines that write both `ids/MESH` and `ids/UMLS`
   (`config.yaml: umls_mesh_owning_pipelines`) and gives each CUI whose descriptors exactly one of
   them claims to that pipeline (`umls.compute_mesh_owners()`); each of those pipelines' `*_umls_ids`
   rule then adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule
@@ -170,7 +170,7 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
   those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
   pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
-  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
+  (all six pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
   CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
   also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags

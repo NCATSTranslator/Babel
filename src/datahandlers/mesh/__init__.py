@@ -363,13 +363,18 @@ class Mesh:
             Mesh._active_instances = max(0, Mesh._active_instances - 1)
 
     def get_terms_in_tree(self, top_treenum):
+        """Return every descriptor CURIE at or below MeSH tree number ``top_treenum``, sorted.
+
+        Tree numbers are written as full IRIs, not ``mesh:`` prefixed names: pyoxigraph fails to parse a prefixed
+        name whose local part has two dots (``mesh:B05.500.675``), though one dot (``mesh:D12.776``) works.
+        """
         s = f"""   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
                 PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
                 SELECT DISTINCT ?term
                 WHERE {{ ?term meshv:treeNumber ?treenum .
-                         ?treenum meshv:parentTreeNumber* mesh:{top_treenum}
+                         ?treenum meshv:parentTreeNumber* <{MESH_IRI_PREFIX}{top_treenum}>
                 }}
                 ORDER BY ?term
         """
@@ -389,7 +394,8 @@ class Mesh:
         Returns an empty set if top_treenums is empty."""
         if not top_treenums:
             return set()
-        values_clause = " ".join(f"mesh:{t}" for t in top_treenums)
+        # Full IRIs, not mesh: prefixed names: see get_terms_in_tree().
+        values_clause = " ".join(f"<{MESH_IRI_PREFIX}{t}>" for t in top_treenums)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
@@ -718,7 +724,7 @@ def write_ids(
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
     whatever its tree or record class, and left out of every other pipeline's ids/MESH, whatever selected it
-    (#1240). Deciding that here, for all five pipelines, means a MeSH release that gives a txid to a record in
+    (#1240). Deciding that here, for all six pipelines, means a MeSH release that gives a txid to a record in
     another pipeline's trees moves it to taxon rather than putting it in two compendia."""
     if scr_exclude_trees is not None and scr_include_trees is not None:
         raise ValueError("scr_exclude_trees and scr_include_trees cannot both be set")

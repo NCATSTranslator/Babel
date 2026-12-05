@@ -35,6 +35,7 @@ PIPELINE_KEYS = {
     "disease_unique_prefixes",
     "drugchemical_unique_prefixes",
     "gene_unique_prefixes",
+    "lifestage_unique_prefixes",
     "process_unique_prefixes",
     "protein_unique_prefixes",
     "taxon_unique_prefixes",

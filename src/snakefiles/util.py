@@ -102,6 +102,7 @@ def get_all_compendia(config):
         + config["cell_line_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
+        + config["lifestage_outputs"]
         + config["publications"]["outputs"]
     )
 
@@ -128,6 +129,7 @@ def get_all_synonyms(config):
         + config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
+        + config["lifestage_outputs"]
         +
         # Publication.txt is empty, but it's still created, so it needs to be here.
         config["publications"]["outputs"]
@@ -156,6 +158,7 @@ def get_all_synonyms_except_drugchemicalconflated(config):
         config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
+        + config["lifestage_outputs"]
     )
 
 
@@ -181,6 +184,7 @@ def get_all_synonyms_with_drugchemicalconflated(config):
         + config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
+        + config["lifestage_outputs"]
     )
 
 
@@ -204,6 +208,7 @@ ID_PREFIX_LISTS = {
     "disease_ids": "disease",
     "gene_ids": "gene",
     "genefamily_ids": "genefamily",
+    "lifestage_ids": "lifestage",
     "process_ids": "process",
     "protein_ids": "protein",
     "taxon_ids": "taxon",
