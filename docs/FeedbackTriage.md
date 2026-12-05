@@ -103,11 +103,14 @@ dependency here (#1296 adds it, pinned to a commit).
 Until TranslatorSRI/babel-validation#225 merges, the tool is only on that pull request's branch, so
 `BV` has to be a checkout on it. If the main babel-validation checkout is on another branch,
 `uv run` fails with `No module named babel_validation.tools.feedback_triage`. Point `BV` at a
-worktree of the branch instead, rather than switching a checkout someone may be working in:
+worktree of the branch instead, rather than switching a checkout someone may be working in, and
+pull it before each session. `sync` checks every entry in the queue, so a tool older than the
+entries refuses a key added since, such as `actions`:
 
 ```bash
-git -C ../babel-validation worktree add --detach ../babel-validation-triage \
-  origin/file-triage-issues-through-the-tool
+git -C ../babel-validation worktree add ../babel-validation-triage \
+  file-triage-issues-through-the-tool          # once per computer
+git -C ../babel-validation-triage pull         # each session
 BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation-triage"
 ```
 
@@ -139,6 +142,13 @@ branch. So a session can start on any computer set up as above, and pick up wher
   entry is discussed and revised, and refresh them to read the latest text before approving it. The
   links work once `sync` has pushed the entry. A tool that automates triage should print all three
   in the same two places.
+- **Log each follow-up in the entry's `actions` when you take it**, with the day and its link: a
+  pull request opened, a component issue edited, a comment upstream (on the Biolink Model or an
+  ontology's tracker), a stopgap pushed. Keep `next` saying what is left and what it waits on, and
+  `sync`. Then anyone can carry on from the entry later, the queue's history dates each step, and
+  the retrospective in "Learning from each batch" can count what each report led to. Keep `check`
+  for what the maintainer should look at; babel-validation's `docs/feedback-triage.md` gives the
+  format, which `sync` enforces.
 - **Every entry carries a `url`**: the report's, beside `feedback:`, and each issue's, beside
   `issue:` under `babel_issues:`. `claim` and `file-issue` write them, and `sync` refuses an entry
   missing one, so an issue row added by hand needs its `url` too.
@@ -308,5 +318,8 @@ lesson goes to where the next session will meet it:
 - a mistake a check could catch (a missed duplicate, a test that passes, text from the report)
   becomes a refusal in `feedback_triage`;
 - a mistake in how a reply is written goes into babel-validation's runbook.
+
+Each entry's `actions` log, dated by the triage repository's history, adds what each report led
+to: the issues, pull requests and upstream comments, and how long each took to land.
 
 Lessons go in restated, without any report's text, because both repositories are public.
