@@ -7,6 +7,13 @@ the shipped bad-xrefs files, and once with the given row taken out of one of the
 clique that differs between the two runs, so a row that only splits the clique it was added for
 shows exactly two cliques on one side and one on the other.
 
+Each member of a differing clique is written on its own row with its label, looked up in Node
+Normalization (``--nodenorm``, dev by default) with conflation off, so the label is the identifier's
+own rather than its clique's. The labels therefore come from whatever release that NodeNorm serves,
+which need not be the build replayed. Babel has no labels for some prefixes (MEDDRA, SNOMEDCT and
+medgen among them), and an identifier NodeNorm doesn't know has none either; those rows leave the
+label blank. ``--no-labels`` skips the lookup.
+
 Three things make the replay an approximation of the next build rather than of the old one:
 
 * Concord rows are read with each column stripped, since builds before ``read_concords()``
@@ -31,8 +38,10 @@ where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is
 """
 
 import argparse
+import json
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 # Allow running this script directly from a checkout without installing the package.
@@ -77,6 +86,26 @@ def copy_concords(disease_dir, workdir, as_built):
     return paths, mondoclose, renamed
 
 
+DEV_NODENORM = "https://nodenormalization-sri.renci.org"
+
+
+def fetch_labels(curies, nodenorm):
+    """Map each of `curies` to its own label in `nodenorm`'s get_normalized_nodes, or "" if it has none."""
+    body = json.dumps({"curies": sorted(curies), "conflate": False, "drug_chemical_conflate": False}).encode()
+    request = urllib.request.Request(
+        f"{nodenorm.rstrip('/')}/get_normalized_nodes", body, {"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        results = json.load(response)
+    labels = {}
+    for curie in curies:
+        result = results.get(curie) or {}
+        # NodeNorm may spell a prefix differently from the concords (medgen: for MEDGEN:).
+        own = [e for e in result.get("equivalent_identifiers", []) if e["identifier"].lower() == curie.lower()]
+        labels[curie] = own[0].get("label", "") if own else ""
+    return labels
+
+
 def cliques(concords, ids, mondoclose, badxrefs, mesh_ownership):
     dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
         [str(p) for p in concords],
@@ -96,6 +125,10 @@ def main():
     parser.add_argument("object")
     parser.add_argument("--output", type=Path, required=True, help="TSV of the cliques that differ")
     parser.add_argument("--as-built", action="store_true", help="don't rename release-stamped prefixes")
+    parser.add_argument(
+        "--nodenorm", default=DEV_NODENORM, help=f"NodeNorm to label members from (default {DEV_NODENORM})"
+    )
+    parser.add_argument("--no-labels", action="store_true", help="leave the label column blank, without a lookup")
     args = parser.parse_args()
 
     disease_dir = args.intermediate / "disease"
@@ -119,12 +152,16 @@ def main():
         before = cliques(concords, ids, mondoclose, {**badxrefs, args.badxrefs_file: str(without_row)}, mesh_ownership)
         after = cliques(concords, ids, mondoclose, badxrefs, mesh_ownership)
 
+    runs = [("without_row", sorted(before - after, key=sorted)), ("with_row", sorted(after - before, key=sorted))]
+    members = {curie for _, differing in runs for clique in differing for curie in clique}
+    labels = {} if args.no_labels else fetch_labels(members, args.nodenorm)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w") as outf:
-        outf.write("run\tclique_size\tmembers\n")
-        for label, differing in (("without_row", before - after), ("with_row", after - before)):
-            for clique in sorted(differing, key=sorted):
-                outf.write(f"{label}\t{len(clique)}\t{' '.join(sorted(clique))}\n")
+        outf.write("run\tclique\tclique_size\tcurie\tlabel\n")
+        for run, differing in runs:
+            for number, clique in enumerate(differing, start=1):
+                for curie in sorted(clique):
+                    outf.write(f"{run}\t{number}\t{len(clique)}\t{curie}\t{labels.get(curie, '')}\n")
     print(f"concord rows renamed: {renamed}")
     print(f"cliques without the row: {len(before):,}")
     print(f"cliques with the row:    {len(after):,}")
