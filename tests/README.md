@@ -89,9 +89,9 @@ Tests are tagged with marks to control which subset runs in a given context:
 A test carrying more than one mark gets the **longest** of their timeouts, so `slow` is how a
 pipeline test that really does need an hour asks for one — the plain `pipeline` budget assumes the
 download is already cached and the test itself finishes well inside 15 minutes. Add `slow` when it
-won't. You can adjust the per-mark timeouts in [conftest.py](conftest.py), and disable the timeout
-entirely for a run with `pytest --timeout=0` (pytest-timeout treats 0 as "no limit"); a single test
-can opt out with `@pytest.mark.timeout(0)`, which conftest leaves alone.
+won't. You can adjust the per-mark timeouts in the top-level [`conftest.py`](../conftest.py), and
+disable the timeout entirely for a run with `pytest --timeout=0` (pytest-timeout treats 0 as "no
+limit"); a single test can opt out with `@pytest.mark.timeout(0)`, which conftest leaves alone.
 
 There is also a parametrized guard marker, `min_memory_gb(n)`, that combines with the marks
 above rather than replacing them. A test tagged `@pytest.mark.min_memory_gb(n)` is auto-skipped
@@ -131,7 +131,7 @@ uv run pytest -n auto --pipeline --no-cov         # safe: pipeline tests run in 
 **Parallel execution and pipeline tests** — pytest-xdist gives each worker its own Python
 session, so session-scoped fixtures like `Mesh` (which loads `mesh.nt` into an in-memory
 store) are not shared: N workers would each load `mesh.nt` simultaneously and exhaust
-available RAM. To prevent this, the root `conftest.py` automatically assigns
+available RAM. To prevent this, the top-level [`conftest.py`](../conftest.py) automatically assigns
 `xdist_group("pipeline")` to every pipeline-marked test when `-n` is active, ensuring all
 pipeline tests run in a single worker while unit/slow/network tests still parallelize freely.
 
@@ -176,7 +176,7 @@ For handlers that produce label/synonym files, add a module-scoped `*_output` fi
 `tmp_path_factory` that calls the extraction method once and stores the file contents as a dict.
 Individual tests then receive the pre-computed output rather than re-running the extraction.
 
-The **root** `tests/conftest.py` exports format-validation helpers shared by both datahandler and
+`tests/conftest.py` exports format-validation helpers shared by both datahandler and
 pipeline tests: `assert_labels_file_valid`, `assert_synonyms_file_valid`, `assert_ids_file_valid`,
 `assert_concordance_file_valid`, `assert_taxa_file_valid`, and `assert_descriptions_file_valid`.
 Each asserts the file is non-empty and column-shaped correctly and returns the parsed rows. Use
