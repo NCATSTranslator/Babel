@@ -261,13 +261,24 @@ committed artifact cannot drift from the pipeline. Worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/generate_csvs.py`, which regenerates the two
 DrugBank retype CSVs from the same `classify_food_or_extract` the build uses.
 
-### Do not write unit tests for these scripts
+### Tests for these scripts are optional, and live beside them
 
 They are documentation, not production code. Their job is to show how a committed artifact was
 derived and to be *rewritten* — possibly from scratch, possibly quite differently — by whoever next
-needs to redo that analysis. Tests pinning their internals only make that rewrite more expensive,
-and they are not on any code path a build depends on. This applies to `/wrap` and any other
-coverage sweep: a source script with no tests is the intended state, not a gap.
+needs to redo that analysis, and they are not on any code path a build depends on. So they need no
+tests: for `/wrap` and any other coverage sweep, a source script with no tests is the intended
+state, not a gap.
+
+A test is still welcome where it saves a rerun: a script that spends minutes replaying a pipeline
+before a step that can fail is worth a test of that step. Put it in a `tests/` directory beside the
+script (`docs/sources/MONDO/scripts/tests/test_replay_bad_xref.py`), import the script by path, and
+mark it `unit`; `pyproject.toml` lists `docs` in `testpaths`, so CI runs it. Keep it offline and
+self-contained: `tests/conftest.py`'s pytest fixtures never reach a test under `docs/` (its helpers
+still import, `from tests.conftest import ...`), and its options and mark handling load only when
+the run includes `tests/`: plain `pytest` does, while `pytest docs/...` alone rejects `--network`
+and skips nothing by mark. Whoever rewrites the script can delete its tests along with it. A test
+that belongs in the top-level `tests/` instead, because code outside the script depends on what it
+checks, is a sign the script has become production code: consider moving it into `src/` first.
 
 What *is* worth asserting is the finding itself, where it constrains real output — as a
 `pipeline`-marked test over the full downloaded file (see "Investigating a source" above), not as a

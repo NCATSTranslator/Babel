@@ -7,6 +7,14 @@ the shipped bad-xrefs files, and once with the given row taken out of one of the
 clique that differs between the two runs, so a row that only splits the clique it was added for
 shows exactly two cliques on one side and one on the other.
 
+Each member of a differing clique is written on its own row with its label, looked up in Node
+Normalization (``--nodenorm``, dev by default) with conflation off, so the label is the identifier's
+own rather than its clique's. The labels therefore come from whatever release that NodeNorm serves,
+which need not be the build replayed. Babel has no labels for some prefixes (MEDDRA, SNOMEDCT and
+medgen among them), and an identifier NodeNorm doesn't know has none either; those rows leave the
+label blank. ``--no-labels`` skips the lookup. If the lookup fails, the TSV is still written, with
+every label blank, before the script raises.
+
 Three things make the replay an approximation of the next build rather than of the old one:
 
 * Concord rows are read with each column stripped, since builds before ``read_concords()``
@@ -31,8 +39,11 @@ where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is
 """
 
 import argparse
+import json
+import re
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 # Allow running this script directly from a checkout without installing the package.
@@ -77,6 +88,43 @@ def copy_concords(disease_dir, workdir, as_built):
     return paths, mondoclose, renamed
 
 
+DEV_NODENORM = "https://nodenormalization-sri.renci.org"
+
+# CURIEs per get_normalized_nodes request. A row that restructures a hub clique can leave thousands
+# of members differing, and one request carrying them all risks the 60-second timeout or the
+# server's request-size limit; 500 keeps each request small without making many of them.
+NODENORM_BATCH_SIZE = 500
+
+
+def fetch_labels(curies, nodenorm, batch_size=NODENORM_BATCH_SIZE):
+    """Map each of `curies` to its own label in `nodenorm`'s get_normalized_nodes, or "" if it has none.
+
+    Sends the CURIEs in batches of `batch_size`, and sends nothing when `curies` is empty, because
+    NodeNorm answers an empty ``curies`` list with HTTP 422 rather than an empty result.
+    """
+    curies = sorted(curies)
+    results = {}
+    for start in range(0, len(curies), batch_size):
+        body = json.dumps(
+            {"curies": curies[start : start + batch_size], "conflate": False, "drug_chemical_conflate": False}
+        ).encode()
+        request = urllib.request.Request(
+            f"{nodenorm.rstrip('/')}/get_normalized_nodes", body, {"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:
+            results.update(json.load(response))
+    labels = {}
+    for curie in curies:
+        result = results.get(curie) or {}
+        # NodeNorm may spell a prefix differently from the concords (medgen: for MEDGEN:).
+        own = [e for e in result.get("equivalent_identifiers", []) if e["identifier"].lower() == curie.lower()]
+        # A tab or line break in a label would shift the TSV's columns or split its row, so each run
+        # of them becomes one space. Quoting the field (csv.writer) would keep the label whole, but
+        # only for readers that unquote, and would wrap every label containing a double quote too.
+        labels[curie] = re.sub(r"[\t\r\n]+", " ", own[0].get("label", "")) if own else ""
+    return labels
+
+
 def cliques(concords, ids, mondoclose, badxrefs, mesh_ownership):
     dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
         [str(p) for p in concords],
@@ -88,6 +136,31 @@ def cliques(concords, ids, mondoclose, badxrefs, mesh_ownership):
     return {frozenset(c) for c in dicts.values()}
 
 
+def write_tsv(output, runs, nodenorm):
+    """Write each member of each differing clique in `runs` as one row, labelled from `nodenorm`.
+
+    `nodenorm` of None leaves every label blank without a lookup. Returns the error a failed lookup
+    raised, or None: the replays that produced `runs` take minutes, so a failed lookup still writes
+    them, unlabelled, and leaves the caller to raise once the TSV is safe.
+    """
+    labels, lookup_error = {}, None
+    if nodenorm is not None:
+        members = {curie for _, differing in runs for clique in differing for curie in clique}
+        try:
+            labels = fetch_labels(members, nodenorm)
+        # OSError covers URLError, HTTPError and timeouts; ValueError, a response that isn't JSON.
+        except (OSError, ValueError) as error:
+            lookup_error = error
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w") as outf:
+        outf.write("run\tclique\tclique_size\tcurie\tlabel\n")
+        for run, differing in runs:
+            for number, clique in enumerate(differing, start=1):
+                for curie in sorted(clique):
+                    outf.write(f"{run}\t{number}\t{len(clique)}\t{curie}\t{labels.get(curie, '')}\n")
+    return lookup_error
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("intermediate", type=Path, help="a build's intermediate/ directory")
@@ -96,6 +169,10 @@ def main():
     parser.add_argument("object")
     parser.add_argument("--output", type=Path, required=True, help="TSV of the cliques that differ")
     parser.add_argument("--as-built", action="store_true", help="don't rename release-stamped prefixes")
+    parser.add_argument(
+        "--nodenorm", default=DEV_NODENORM, help=f"NodeNorm to label members from (default {DEV_NODENORM})"
+    )
+    parser.add_argument("--no-labels", action="store_true", help="leave the label column blank, without a lookup")
     args = parser.parse_args()
 
     disease_dir = args.intermediate / "disease"
@@ -119,16 +196,17 @@ def main():
         before = cliques(concords, ids, mondoclose, {**badxrefs, args.badxrefs_file: str(without_row)}, mesh_ownership)
         after = cliques(concords, ids, mondoclose, badxrefs, mesh_ownership)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w") as outf:
-        outf.write("run\tclique_size\tmembers\n")
-        for label, differing in (("without_row", before - after), ("with_row", after - before)):
-            for clique in sorted(differing, key=sorted):
-                outf.write(f"{label}\t{len(clique)}\t{' '.join(sorted(clique))}\n")
+    runs = [("without_row", sorted(before - after, key=sorted)), ("with_row", sorted(after - before, key=sorted))]
+    lookup_error = write_tsv(args.output, runs, None if args.no_labels else args.nodenorm)
     print(f"concord rows renamed: {renamed}")
     print(f"cliques without the row: {len(before):,}")
     print(f"cliques with the row:    {len(after):,}")
     print(args.output.read_text(), end="")
+    if lookup_error is not None:
+        raise RuntimeError(
+            f"label lookup in {args.nodenorm} failed, so every label in {args.output} is blank; the "
+            "clique differences in it are complete"
+        ) from lookup_error
 
 
 if __name__ == "__main__":

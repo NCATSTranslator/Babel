@@ -147,11 +147,12 @@ uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate
     --output docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv
 ```
 
-It replays the production disease clique building with and without the row, and writes every clique
-that differs. Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the build
-has one) is needed, from `https://stars.renci.org/var/babel_outputs/<build>/intermediate/`. The same
-script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the replay
-brings an older build's concords up to what the next build will read.
+It replays the production disease clique building with and without the row, and writes every member
+of every clique that differs, one per row, with its label from Node Normalization (`--no-labels` to
+skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
+build has one) is needed, from `https://stars.renci.org/var/babel_outputs/<build>/intermediate/`.
+The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
+replay brings an older build's concords up to what the next build will read.
 
 [`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
 [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
