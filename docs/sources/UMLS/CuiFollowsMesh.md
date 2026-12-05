@@ -39,8 +39,17 @@ descriptor that decided it (`umls.compute_mesh_owners()`). It also has a row for
 with an NCBI Taxon registry number, owned by taxon and keyed by the MeSH ID itself, so that the
 concord filter below keeps those records out of every other compendium
 ([`MeSH/Ingestion.md`](../MeSH/Ingestion.md#a-record-with-an-ncbi-taxon-registry-number-is-taxons)).
-The five MeSH-owning pipelines read that one file twice. `umls.apply_mesh_ownership()` runs inside
-`write_umls_ids()` after the semantic-type blocklist, and the compendium build filters its concords:
+And it has a row for each of chemical role's ChEBI roles, MeSH D27 descriptors and UMLS CUIs, owned
+*outright* by chemical role (`umls.ids_owned_outright()`): other vocabularies' cross-references name
+them (Wikidata pairs `MESH:D000928` "Antidepressive Agents" with `CHEBI:35469` "antidepressant"),
+and without the row they would enter chemical cliques as concord-only members
+([`CHEBI/README.md`](../CHEBI/README.md#roles)).
+Chemical role is not in that list: it chooses its CUIs itself, as those whose MeSH atoms, entry
+terms included, are all on its descriptors and whose semantic types are a substance's and not a
+protein's (`chemical_role.write_umls_ids()`), and the outright rows make every other pipeline drop
+them. The five listed pipelines read the ownership file twice. `umls.apply_mesh_ownership()` runs
+inside `write_umls_ids()` after the semantic-type blocklist, and the compendium build filters its
+concords:
 
 1. A CUI is **owned** by a pipeline when that pipeline's `ids/MESH` is the only one that claims any
    of the CUI's descriptors, the pipeline does not refuse the CUI (disease's `badumls`), and
@@ -89,9 +98,10 @@ whose term type is in `umls.MESH_CONCORD_TTYS` (`MH`, `NM`, `HT`, `QAB`). Both f
 constant, so a CUI moves exactly when its descriptor would be dragged; a CUI with only entry-term
 atoms (`C0000005` → `D012711` via `PEP`/`ET`) is neither concorded nor moved.
 
-`rule umls_mesh_ownership` parses `MRCONSO.RRF` once for every pipeline. It depends on all five
-`ids/MESH` files, which depend only on `mesh.nt`, and on gene's and process's `ids/UMLS`, which
-depend only on the UMLS download, so nothing waits on another pipeline's compendium. But a
+`rule umls_mesh_ownership` parses `MRCONSO.RRF` once for every pipeline. It depends on all six
+`ids/MESH` files, which depend only on `mesh.nt`, on gene's, process's and chemical role's
+`ids/UMLS`, which depend only on the UMLS download (and chemical role's `ids/MESH`), and on chemical
+role's `ids/CHEBI` from UberGraph, so nothing waits on another pipeline's compendium. But a
 single-target run of a MeSH-owning pipeline (`snakemake anatomy`) now builds all of those (see
 "Per-target sizing" in [`docs/RunningBabel.md`](../../RunningBabel.md)).
 

@@ -29,8 +29,9 @@ for prefix, pipelines in by.items():
 
 | Prefix    | Pipelines                                                  | Split by                                                                 | Details                                                                                  |
 |-----------|------------------------------------------------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `UMLS`    | anatomy, chemical, disease, gene, process, protein, taxon  | Semantic type, then the CUI's MeSH descriptor; leftovers to `umls.txt`   | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
-| `MESH`    | anatomy, chemical, disease, protein, taxon                 | Tree number; any record with an NCBI Taxon registry number goes to taxon | [`MeSH/Ingestion.md`](MeSH/Ingestion.md#how-mesh-is-split-across-compendia)              |
+| `UMLS`    | anatomy, chemical, chemical_role, disease, gene, process, protein, taxon | Semantic type, then the CUI's MeSH descriptor; leftovers to `umls.txt` | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
+| `MESH`    | anatomy, chemical, chemical_role, disease, protein, taxon  | Tree number; any record with an NCBI Taxon registry number goes to taxon | [`MeSH/Ingestion.md`](MeSH/Ingestion.md#how-mesh-is-split-across-compendia)              |
+| `CHEBI`   | chemical, chemical_role                                    | Root term: `CHEBI:24431` "chemical entity" vs `CHEBI:50906` "role"       | [`CHEBI/README.md`](CHEBI/README.md#roles)                                               |
 | `GO`      | anatomy, process                                           | GO aspect (root term)                                                    | below                                                                                    |
 | `NCIT`    | anatomy, disease                                           | Root term, with excluded branches                                        | below                                                                                    |
 | `OMIM`    | disease, gene                                              | `mim2gene.txt` entry type                                                | below                                                                                    |
@@ -126,11 +127,11 @@ In rough order of preference:
    ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are two filters:
    - `acceptable_identifiers` limits one concord's partners for a prefix to this pipeline's ids
      (disease's UMLS concord, above).
-   - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that
-     names a UMLS CUI, or a MeSH record with an NCBI Taxon registry number, that the ownership
-     file gives to another pipeline, whichever concord it came from. Only the compendium builds
-     of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene and process
-     don't, so a new concord there that can name an owned CUI needs a filter of its own.
+   - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that names
+     a UMLS CUI, a MeSH record with an NCBI Taxon registry number, or a ChEBI or MeSH chemical role,
+     that the ownership file gives to another pipeline, whichever concord it came from. Only the
+     compendium builds of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene
+     and process don't, so a new concord there that can name an owned CUI needs a filter of its own.
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.

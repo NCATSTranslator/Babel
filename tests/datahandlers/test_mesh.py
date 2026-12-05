@@ -271,7 +271,7 @@ def test_write_ids_exclude_flag_suppresses_term_from_output(mock_cls, tmp_path):
 @patch("src.datahandlers.mesh.Mesh")
 def test_write_ids_leaves_ncbitaxon_records_to_taxon(mock_cls, tmp_path, pipeline):
     """A record with an NCBI Taxon registry number should be left out of every pipeline's ids/MESH but taxon's,
-    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all five."""
+    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all six."""
     mock_cls.return_value = _make_mock_mesh(tree_map={"A01": ["MESH:D000001", "MESH:D000002"]}, scr_chemical_terms=[])
     outfile = tmp_path / "out.txt"
     registry = _registry_file(tmp_path, ["MESH:D000002\ttxid9606", "MESH:D000001\t8A1O1M485B"])

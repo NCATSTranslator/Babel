@@ -77,6 +77,31 @@ def read_cui_to_mesh_descriptors(mrconso, prefix=UMLS):
     return dict(cui_to_mesh)
 
 
+def get_cuis_mapped_only_to_mesh(mrconso, mesh_curies):
+    """Return the CUIs whose MeSH atoms all point at identifiers in ``mesh_curies``.
+
+    This is how MeSH decides which CUIs are chemical roles (chemical_role.write_umls_ids(),
+    chemicals.write_umls_ids()): a CUI with at least one MSH atom, every one of which is in ``mesh_curies``,
+    belongs wherever MeSH puts those identifiers. Every English, unsuppressed MSH atom counts, entry terms
+    included, unlike read_cui_to_mesh_descriptors(): UMLS often makes an entry term a CUI of its own
+    ("Acetylcholinesterase Inhibitors" under D002800 "Cholinesterase Inhibitors"), and its semantic types alone
+    can't tell that it is a role rather than a substance. A CUI with no MSH atoms is never returned.
+
+    :param mrconso: Path to MRCONSO.RRF.
+    :param mesh_curies: A set of MeSH CURIEs (e.g. ``{"MESH:D000928"}``).
+    :return: A set of bare CUIs (e.g. ``{"C0003289"}``).
+    """
+    cui_to_mesh = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.split("|")
+            if x[11] == "MSH":
+                cui_to_mesh[x[0]].add(f"{MESH}:{x[13]}")
+    return {cui for cui, mesh_ids in cui_to_mesh.items() if mesh_ids <= mesh_curies}
+
+
 def read_mesh_ids_types(mesh_ids_files):
     """Read one or more ``ids/MESH`` files (``CURIE<tab>biolink:Type``) into a dict of CURIE -> type.
 
@@ -213,6 +238,45 @@ def mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline):
     return {meshid: (owner, meshid, ORGANISM_TAXON) for meshid in with_ncbitaxon}
 
 
+def ids_owned_outright(owned_ids_files_by_pipeline, mesh_ids_files_by_pipeline):
+    """Return ownership rows for every identifier in some pipelines' ids files, each owned by that pipeline.
+
+    For a pipeline whose identifiers no other pipeline may have at all, not even as concord partners: chemical
+    role's ChEBI roles, MeSH D27 descriptors and the UMLS CUIs on them (chemical_role.write_umls_ids()). A CUI row
+    also makes every other MeSH-owning pipeline drop that CUI from its ids/UMLS (apply_mesh_ownership()). Other vocabularies' cross-references name them -- Wikidata pairs
+    ``MESH:D000928`` "Antidepressive Agents" with ``CHEBI:35469`` "antidepressant", PubChem gives ``CHEBI:33229``
+    "vitamin (role)" an InChIKey -- and glom() would then put a role into a chemical clique as a concord-only
+    member. As rows of the ownership file they reach read_cuis_owned_elsewhere(), so every other pipeline's
+    compendium build skips a concord pair that names one, as it does for a CUI another pipeline owns.
+
+    Each row is keyed by the identifier itself: ``CHEBI:35469 -> (chemical_role, CHEBI:35469, ChemicalRole)``.
+
+    :param owned_ids_files_by_pipeline: pipeline -> list of its ids files (``CURIE<tab>biolink:Type``).
+    :param mesh_ids_files_by_pipeline: pipeline -> its ``ids/MESH``, as for write_mesh_ownership().
+    :raises ValueError: if a MeSH identifier owned outright is in another pipeline's ``ids/MESH``, or an
+        identifier is owned outright by two pipelines. Either would put it in two compendia.
+    """
+    rows = {}
+    for pipeline, paths in sorted(owned_ids_files_by_pipeline.items()):
+        for path in paths:
+            for curie, biolink_type in read_mesh_ids_types([path]).items():
+                previous = rows.setdefault(curie, (pipeline, curie, biolink_type))
+                if previous[0] != pipeline:
+                    raise ValueError(f"{curie} is owned outright by both {previous[0]} and {pipeline}")
+    problems = []
+    for pipeline, path in sorted(mesh_ids_files_by_pipeline.items()):
+        claimed = sorted(c for c in read_mesh_ids_types([path]) if c in rows and rows[c][0] != pipeline)
+        if claimed:
+            problems.append(f"{pipeline}'s {path} claims {len(claimed)} (e.g. {', '.join(claimed[:10])})")
+    if problems:
+        raise ValueError(
+            "MeSH identifiers owned outright by another pipeline are in an ids/MESH: "
+            + "; ".join(problems)
+            + ". tree_numbers.py's yield_shared should make this impossible; rerun the *_mesh_ids rules."
+        )
+    return rows
+
+
 def write_mesh_ownership(
     mrconso,
     mesh_ids_files_by_pipeline,
@@ -221,6 +285,7 @@ def write_mesh_ownership(
     blocklist_files_by_pipeline=None,
     non_mesh_umls_ids_files=(),
     mesh_registry=None,
+    owned_ids_files_by_pipeline=None,
 ):
     """Write the identifier -> owning pipeline map that every MeSH-owning pipeline reads.
 
@@ -239,6 +304,8 @@ def write_mesh_ownership(
         process); their CUIs are compute_mesh_owners()'s ``unownable``.
     :param mesh_registry: rule get_mesh_registry's TSV, for mesh_records_owned_by_taxon(). Rule
         umls_mesh_ownership always passes it; None writes CUI rows only.
+    :param owned_ids_files_by_pipeline: pipeline -> ids files whose every identifier that pipeline owns outright
+        (ids_owned_outright()); rule umls_mesh_ownership passes chemical role's ids/MESH and ids/CHEBI.
     """
     never_add = {
         pipeline: {f"{UMLS}:{cui}" for cui in read_cui_blocklist(path)}
@@ -256,7 +323,11 @@ def write_mesh_ownership(
     mesh_rows = {}
     if mesh_registry is not None:
         mesh_rows = mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline)
-    rows = owners | mesh_rows
+    outright_rows = ids_owned_outright(owned_ids_files_by_pipeline or {}, mesh_ids_files_by_pipeline)
+    collisions = sorted((mesh_rows.keys() | owners.keys()) & outright_rows.keys())
+    if collisions:
+        raise ValueError(f"Identifiers both owned outright and owned by another rule: {collisions[:10]}")
+    rows = owners | mesh_rows | outright_rows
     with open(outfile, "w") as outf:
         for curie in sorted(rows):
             outf.write("\t".join((curie,) + rows[curie]) + "\n")
@@ -265,15 +336,16 @@ def write_mesh_ownership(
         counts[pipeline] += 1
     logger.info(
         f"MeSH ownership: {len(owners)} CUIs have an owning pipeline ({dict(sorted(counts.items()))}), and "
-        f"{len(mesh_rows)} MeSH records with an NCBI Taxon registry number are owned by taxon."
+        f"{len(mesh_rows)} MeSH records with an NCBI Taxon registry number are owned by taxon, and "
+        f"{len(outright_rows)} identifiers are owned outright by the pipeline whose ids files list them."
     )
 
 
 def read_mesh_ownership(path):
     """Read a write_mesh_ownership() file back into compute_mesh_owners()'s dict.
 
-    The keys are CUIs and, from mesh_records_owned_by_taxon(), MeSH IDs; apply_mesh_ownership() ignores the
-    MeSH rows, and read_cuis_owned_elsewhere() returns both."""
+    The keys are CUIs and, from mesh_records_owned_by_taxon() and ids_owned_outright(), other identifiers;
+    apply_mesh_ownership() ignores the non-UMLS rows, and read_cuis_owned_elsewhere() returns all of them."""
     owners = {}
     with open(path) as inf:
         for line in inf:
@@ -283,8 +355,9 @@ def read_mesh_ownership(path):
 
 
 def read_cuis_owned_elsewhere(mesh_ownership, pipeline):
-    """The identifiers a write_mesh_ownership() file gives to a pipeline other than ``pipeline``: CUIs and, for
-    every pipeline but taxon, the MeSH records with an NCBI Taxon registry number (mesh_records_owned_by_taxon()).
+    """The identifiers a write_mesh_ownership() file gives to a pipeline other than ``pipeline``: CUIs; for every
+    pipeline but taxon, the MeSH records with an NCBI Taxon registry number (mesh_records_owned_by_taxon()); and
+    for every pipeline but chemical role, its ChEBI and MeSH roles (ids_owned_outright()).
 
     A MeSH-owning pipeline's compendium build skips every concord pair that names one of these.
     apply_mesh_ownership() takes such a CUI out of the pipeline's ``ids/UMLS``, and so out of every concord
@@ -347,9 +420,9 @@ def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozense
     dropped = {}
     added = {}
     for cui, (owner, descriptor, biolink_type) in mesh_owners.items():
-        if cui.startswith(f"{MESH}:"):
-            # A MeSH record's own row (mesh_records_owned_by_taxon()): it is in its owner's ids/MESH already, and
-            # never in an ids/UMLS.
+        if not cui.startswith(f"{UMLS}:"):
+            # A row keyed by a non-UMLS identifier (mesh_records_owned_by_taxon(), ids_owned_outright()): it is in
+            # its owner's ids files already, and never in an ids/UMLS.
             continue
         if owner == pipeline:
             if cui not in output_lines:

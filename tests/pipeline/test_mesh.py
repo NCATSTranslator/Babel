@@ -1,6 +1,6 @@
 """MeSH-specific pipeline tests (issue #675).
 
-The generic non-empty and mutual-exclusivity tests for all five MeSH compendia
+The generic non-empty and mutual-exclusivity tests for all six MeSH-owning pipelines
 (chemicals, protein, anatomy, disease/phenotype, taxon) are in
 test_vocabulary_partitioning.py.  This file contains only the MeSH-specific
 targeted tests that have no generic equivalent.
@@ -80,3 +80,15 @@ def test_every_mesh_tree_left_unclaimed_for_being_empty_is_still_empty(mesh_tree
     instead, and the tree should be given to the pipeline that ought to own it."""
     populated = {tree: len(mesh_tree_terms[tree]) for tree in UNCLAIMED_EMPTY_TREES if mesh_tree_terms[tree]}
     assert not populated, f"MeSH trees no pipeline claims now hold terms (tree: count): {populated}"
+
+
+@pytest.mark.pipeline
+def test_chemical_role_takes_d27_descriptors_no_other_pipeline_has(mesh_pipeline_outputs, mesh_tree_terms):
+    """Chemical role's ids/MESH should be D27 descriptors only, and none that another pipeline's ids/MESH has:
+    D000928 "Antidepressive Agents" (D27 only) is a role, while D005938 "Glucocorticoids" (D06 and D27) stays a
+    chemical. test_vocabulary_partitioning checks the pairwise overlaps; this checks the tree and the examples."""
+    role_ids = get_curies_from_ids_file(mesh_pipeline_outputs["chemical_role"])
+    assert role_ids <= mesh_tree_terms["D27"]
+    assert "MESH:D000928" in role_ids
+    assert "MESH:D005938" not in role_ids
+    assert "MESH:D005938" in get_curies_from_ids_file(mesh_pipeline_outputs["chemicals"])

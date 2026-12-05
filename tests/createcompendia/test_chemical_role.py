@@ -1,0 +1,56 @@
+"""Tests for src/createcompendia/chemical_role.py.
+
+The UMLS selection (MeSH ownership) and the clique build's owned-elsewhere skip are tested with the other
+MeSH-owning pipelines in tests/datahandlers/test_umls.py; the MeSH tree split in
+tests/datahandlers/test_mesh_tree_numbers.py.
+"""
+
+import pytest
+
+from src.categories import CHEMICAL_ROLE
+from src.createcompendia import chemical_role
+from tests.conftest import assert_ids_file_valid
+
+
+@pytest.mark.network
+def test_write_chebi_ids(tmp_path):
+    """ChEBI ids should include the role root and its descendants, and no chemical entity."""
+    outfile = tmp_path / "CHEBI"
+    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"))
+    assert_ids_file_valid(outfile)
+    rows = [line.split("\t") for line in outfile.read_text().splitlines()]
+    ids = [curie for curie, _ in rows]
+    assert ids == sorted(ids)
+    assert {t for _, t in rows} == {CHEMICAL_ROLE}
+    # role, chemical role, antidepressant, vitamin (role)
+    assert {"CHEBI:50906", "CHEBI:51086", "CHEBI:35469", "CHEBI:33229"} <= set(ids)
+    assert "CHEBI:15377" not in ids  # water
+
+
+@pytest.mark.network
+def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
+    """Only Wikidata MeSH<->ChEBI pairs with both sides in the chemical role id lists should be written."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
+    outfile = tmp_path / "wikidata_mesh_chebi"
+    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    assert outfile.read_text() == "MESH:D000928\txref\tCHEBI:35469\n"
+
+
+@pytest.mark.unit
+def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp_path):
+    """A Wikidata pair should join a MeSH role to its ChEBI role, and a MeSH role with no ChEBI partner should
+    stay a clique of its own rather than being dropped."""
+    (tmp_path / "MESH").write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\nMESH:D007004\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "wikidata_mesh_chebi").write_text("MESH:D000928\txref\tCHEBI:35469\n")
+    dicts, types = chemical_role.compute_cliques_for_impact_report(
+        [str(tmp_path / "wikidata_mesh_chebi")], [str(tmp_path / "CHEBI"), str(tmp_path / "MESH")]
+    )
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"MESH:D000928", "CHEBI:35469"}),
+        frozenset({"MESH:D007004"}),
+    }
+    assert set(types.values()) == {CHEMICAL_ROLE}
