@@ -1,0 +1,16 @@
+# DOID xrefs (from DOID's OBO file, in intermediate/disease/concords/DOID) that assert an
+# equivalence that isn't one. Hand maintained. Space-separated `subject object` pairs, matched in
+# the direction written; `#` starts a comment. Objects are written as the concord writes them after
+# norm(), e.g. SNOMEDCT:, not DOID's release-stamped SNOMEDCT_US_<date>:.
+#
+# https://github.com/NCATSTranslator/Babel/issues/1352 (not yet reported upstream to DOID)
+# DOID:5112 "copper deficiency myelopathy" is the human disease (synonym "human swayback"), but all
+# three of its xrefs name swayback of lambs: MESH:D013540 "Swayback" (congenital locomotor ataxia
+# of lambs), UMLS:C0038981 "Swayback", and SNOMEDCT:78714004 "Swayback of sheep (disorder)". Each
+# would put the human disease in MONDO:0003280 "swayback"'s clique, or a sheep code in the human
+# disease's, so all three go. MONDO's exact match to DOID:5112 is dropped in mondo_badxrefs.txt.
+# docs/sources/MONDO/bad-xref-replays/ has each row's replay over 2026jul22. Remove once DOID
+# drops the xrefs.
+DOID:5112 MESH:D013540
+DOID:5112 SNOMEDCT:78714004
+DOID:5112 UMLS:C0038981
