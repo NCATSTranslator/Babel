@@ -44,22 +44,17 @@ malformed DOIs above are real rows (or real absences) in it.
 of 2026nov08's; ``metadata.json``'s hashes are the real SHA-256s of the three fixture shards, so rebuilding
 a shard means updating them.
 
-Every test here runs offline. The one that builds the compendium stubs write_compendium()'s Biolink Model
-fetches with the ``offline_biolink`` fixture.
+Every test here runs offline: write_compendium() reads the Biolink Model from the copy vendored in
+``input_data/biolink_model/``, and the test that calls it refuses the network to prove it.
 """
 
 import gzip
 import json
 import os
 import shutil
-import socket
-from importlib.resources import files
 
-import curies
 import pytest
-from bmt import Toolkit
 
-import src.node
 import src.util
 from src.categories import JOURNAL_ARTICLE, PUBLICATION
 from src.createcompendia import publications
@@ -777,34 +772,7 @@ def babel_config(tmp_path):
     src.util.config_yaml = original
 
 
-@pytest.fixture
-def offline_biolink(monkeypatch):
-    """Serve write_compendium() the Biolink Model without the network, and fail any test that reaches it.
-
-    write_compendium() makes three fetches from GitHub: NodeFactory's Toolkit downloads
-    ``biolink-model.yaml`` and bmt's ``predicate_mapping.yaml`` (get_biolink_model_toolkit()), and
-    InformationContentFactory downloads the Biolink prefix map (get_biolink_prefix_map()). The Toolkit is
-    rebuilt from the copy of the model that the ``biolink-model`` package (a dependency of bmt) installs,
-    with an empty predicate map, since NodeFactory never asks for predicates. That copy is whatever version
-    the lock file pins rather than ``config.yaml: biolink_version``; the test relies only on
-    biolink:Publication's id_prefixes (``PMID``, ``PMC``, ``doi``, ...), which the two share. The prefix map
-    can be empty because the test's icRDF.tsv is.
-
-    Socket connections are refused for the test's duration, so a fetch added later fails here, naming
-    itself, rather than quietly turning a unit test into a network one.
-    """
-    schema = files("biolink_model.schema") / "biolink_model.yaml"
-    toolkit = Toolkit(str(schema), predicate_map={"predicate mappings": []})
-    monkeypatch.setattr(src.node, "get_biolink_model_toolkit", lambda biolink_version: toolkit)
-    monkeypatch.setattr(src.node, "get_biolink_prefix_map", lambda: curies.Converter.from_prefix_map({}))
-
-    def refuse(sock, address, *args, **kwargs):
-        raise RuntimeError(f"Test tried to connect to {address}; stub that fetch in offline_biolink.")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-
-
-def test_compendium_streams_one_clique_per_record(parsed, babel_config, offline_biolink, tmp_path):
+def test_compendium_streams_one_clique_per_record(parsed, babel_config, no_network, tmp_path):
     """generate_compendium() should write one Publication clique per record, with the title as the PMID's
     label, PubMed Central ids kept, and a shared DOI present only in its winning clique."""
     icrdf = tmp_path / "icRDF.tsv"
