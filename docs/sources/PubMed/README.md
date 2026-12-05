@@ -426,8 +426,9 @@ settled Babel stays on `PMC:`:
   `biolink:JournalArticle`. `PMC:` therefore needs no `extra_prefixes`, which a `PMCID:` would need
   to avoid being silently dropped by `create_node()`.
 
-Neither spelling expands to a working URL with Biolink's prefix map (#1044 shows both), so that
-doesn't decide it either way.
+Neither spelling expands to a working URL with Biolink's prefix map
+([#1044](https://github.com/NCATSTranslator/Babel/issues/1044) shows both), so that doesn't decide
+it either way.
 
 If the answer is `PMCID:`, pubmed2db will change the export with a **major** data model bump, which
 Babel refuses until someone raises `PUBMED2DB_DATA_MODEL_MAJOR`. The change to make with it is in
@@ -438,7 +439,7 @@ that constant's comment: pass `extra_prefixes=["PMCID"]` to `write_compendium()`
 
 The XML parser also wrote `babel_downloads/PubMed/statuses.jsonl.gz`, every `PubStatus` a PMID had
 ever carried, as a placeholder for one day exposing whether a publication had been retracted
-(#155). Nothing ever read it and pubmed2db does not export statuses, so it is gone. The idea — a
-per-version status such as "Retracted" or "Updated" — is tracked as
-[Babel#1049](https://github.com/NCATSTranslator/Babel/issues/1049) and
+([#155](https://github.com/NCATSTranslator/Babel/issues/155)). Nothing ever read it and pubmed2db
+does not export statuses, so it is gone. The idea — a per-version status such as "Retracted" or
+"Updated" — is tracked as [Babel#1049](https://github.com/NCATSTranslator/Babel/issues/1049) and
 [pubmed2db#45](https://github.com/TranslatorSRI/pubmed2db/issues/45), which links the old code.
