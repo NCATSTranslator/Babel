@@ -1,0 +1,4 @@
+run	clique	clique_size	curie	label
+without_row	1	2	DOID:5112	copper deficiency myelopathy
+without_row	1	2	SNOMEDCT:78714004	
+with_row	1	1	DOID:5112	copper deficiency myelopathy

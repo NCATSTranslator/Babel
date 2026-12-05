@@ -630,6 +630,18 @@ def test_read_badxrefs_skips_comments_and_parses_shipped_mondo_file():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("prefix", sorted(diseasephenotype.DEFAULT_BAD_XREFS))
+def test_shipped_disease_badxrefs_files_parse(prefix):
+    """Every shipped disease bad-xrefs file must parse and list at least one pair.
+
+    read_badxrefs() raises on a malformed line (a tab-separated pair, a third token), which would
+    otherwise first surface when disease_compendia runs, hours into a build. A file that parses to
+    nothing has lost its pairs, e.g. to an editor commenting every line out.
+    """
+    assert diseasephenotype.read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS[prefix])
+
+
+@pytest.mark.unit
 def test_mp_badxrefs_is_wired_up_and_drops_the_bifid_scrotum_xref():
     """The MP concord must be filtered through input_data/mp_badxrefs.txt, which must still drop
     MP:0009203 -> UMLS:C0341787. MP:0009203 is "external male genitalia hypoplasia" (a broad
