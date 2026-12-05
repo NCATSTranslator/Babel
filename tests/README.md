@@ -150,13 +150,21 @@ pipeline tests run in a single worker while unit/slow/network tests still parall
   `build_compendium` with gene and protein compendia plus a concordance file from
   `data/` and verifies output is produced.
 
-- **`test_node_factory.py`** (`network`) — Tests `NodeFactory`, the central class for building
+- **`test_node_factory.py`** (`unit`) — Tests `NodeFactory`, the central class for building
   normalized nodes. Covers ancestor retrieval, prefix ordering, identifier
   normalization (selecting the best CURIE from an equivalence set), label
   application, UMLS filtering, PubChem disambiguation, and deduplication of
-  `LabeledID` objects. Marked `network` because the `node_factory` fixture calls
-  `bmt.Toolkit`, which fetches `biolink-model.yaml` and `predicate_mapping.yaml`
-  from GitHub on first use.
+  `LabeledID` objects. The `node_factory` fixture's bmt Toolkit reads the Biolink Model
+  vendored in `input_data/biolink_model/`, so these run offline. Several assert facts
+  about the configured model version, and are meant to fail on a pull request that
+  changes it.
+
+- **`test_biolink_model_vendoring.py`** (`unit`, three `network`) — Keeps the vendored
+  Biolink Model consistent with `config.yaml` and readable by the installed bmt, offline.
+  The `network` tests check the copy against its GitHub tag, and fail when Biolink or bmt
+  publishes a newer release (see `docs/tools/BiolinkModel.md`). A test that must stay
+  offline can request the `no_network` fixture from `conftest.py`, which refuses every
+  socket connection.
 
 ### Data Handlers
 
@@ -295,10 +303,6 @@ The `tests/data` directory contains fixture files used by several tests:
 
 ### Test infrastructure improvements
 
-- **Bundle the Biolink Model locally** — The `node_factory` fixture calls `bmt.Toolkit`, which
-  fetches `biolink-model.yaml` and `predicate_mapping.yaml` from GitHub on first use. Shipping a
-  pinned copy of those files with the repo (or using VCR cassettes) would let all 13 tests in
-  `test_node_factory.py` run offline and be re-marked `unit`.
 - **`babel_config` conftest fixture** — A session fixture that patches `get_config()` to redirect
   `download_directory` and `output_directory` to `tmp_path`. Tests that exercise `create_node()`
   or other path-dependent code could use this instead of manually setting `common_labels = {}`.

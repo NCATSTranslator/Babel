@@ -220,6 +220,23 @@ def node_factory():
     return fac
 
 
+@pytest.fixture
+def no_network(monkeypatch):
+    """Refuse every socket connection for the test's duration.
+
+    A test that needs to stay offline can request this, so that a download added somewhere beneath it
+    fails the test, naming the address, rather than quietly making it a network test. It covers only
+    what the test itself does: a session fixture such as `node_factory` is built before this
+    function-scoped fixture is applied.
+    """
+    import socket
+
+    def refuse(sock, address, *args, **kwargs):
+        raise RuntimeError(f"This test must not use the network, but tried to connect to {address}.")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+
+
 @pytest.fixture(scope="session")
 def ubergraph():
     """Session-scoped UberGraph instance shared across all ubergraph tests.

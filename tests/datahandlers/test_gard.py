@@ -250,12 +250,12 @@ def test_pull_gard_labels_and_synonyms_raises_when_no_terms_parsed(tmp_path):
 # These two tests lock that linchpin in: the first asserts the precondition that makes the escape
 # hatch necessary (and flips to prompt removing the line once GARD is registered upstream); the
 # second asserts NodeFactory tolerates extra_prefixes=[GARD] for biolink:Disease without raising
-# (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). Both are
-# network-marked because building the Biolink Model Toolkit fetches biolink-model.yaml on first
-# use (for the biolink_version pinned in config.yaml).
+# (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). Both read the
+# Biolink Model vendored in input_data/biolink_model/ (for the biolink_version pinned in
+# config.yaml), so both run offline.
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_gard_not_in_biolink_disease_id_prefixes():
     """GARD is not in the Biolink Model's `disease` `id_prefixes` for the pinned biolink_version.
 
@@ -266,7 +266,7 @@ def test_gard_not_in_biolink_disease_id_prefixes():
     assert GARD not in tk.get_element(DISEASE).id_prefixes
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_disease_node_factory_keeps_gard_only_with_extra_prefixes():
     """A GARD CURIE survives NodeFactory.create_node() for biolink:Disease only when the build's
     extra_prefixes=[GARD] escape hatch is passed; without it the identifier is dropped and the
