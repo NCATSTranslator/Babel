@@ -305,8 +305,8 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # registers a prefix, its entry becomes a no-op that still suppresses the CURIE from leading its
 # clique (extra prefixes are appended *after* the registered ones, so they can never win the
 # preferred-CURIE contest) -- a stale entry is worse than dead config. Adding a prefix here without
-# an issue link leaves nothing to close the loop. https://github.com/NCATSTranslator/Babel/issues/1061
-# tracks the test that will fail when an entry goes stale.
+# an issue link leaves nothing to close the loop. tests/test_extra_prefixes_allowlists.py fails
+# when an entry goes stale, for this map and every other *_extra_prefixes_by_biolink_class one.
 #
 # ICD0 is deliberately NOT here under any class: ICD-O codes are tumour *morphology* codes and may
 # not be disease equivalents at all, so emitting them would assert something we have not decided.
