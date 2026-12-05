@@ -179,8 +179,8 @@ Registering GARD with the Biolink team is the long-term fix; once registered, bo
 of `config.yaml`. This is the same situation GTDB is in for `biolink:OrganismTaxon` (PR
 [#978](https://github.com/NCATSTranslator/Babel/pull/978) ships GTDB under the same escape hatch).
 It is tracked as [#1051](https://github.com/NCATSTranslator/Babel/issues/1051), and
-[#1061](https://github.com/NCATSTranslator/Babel/issues/1061) tracks the test that will fail once
-Biolink registers it, so the entries are deleted rather than left to rot.
+`tests/test_extra_prefixes_allowlists.py` fails once Biolink registers it, so the entries are
+deleted rather than left to rot.
 
 ## Download
 
