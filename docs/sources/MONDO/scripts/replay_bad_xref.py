@@ -88,15 +88,29 @@ def copy_concords(disease_dir, workdir, as_built):
 
 DEV_NODENORM = "https://nodenormalization-sri.renci.org"
 
+# CURIEs per get_normalized_nodes request. A row that restructures a hub clique can leave thousands
+# of members differing, and one request carrying them all risks the 60-second timeout or the
+# server's request-size limit; 500 keeps each request small without making many of them.
+NODENORM_BATCH_SIZE = 500
 
-def fetch_labels(curies, nodenorm):
-    """Map each of `curies` to its own label in `nodenorm`'s get_normalized_nodes, or "" if it has none."""
-    body = json.dumps({"curies": sorted(curies), "conflate": False, "drug_chemical_conflate": False}).encode()
-    request = urllib.request.Request(
-        f"{nodenorm.rstrip('/')}/get_normalized_nodes", body, {"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        results = json.load(response)
+
+def fetch_labels(curies, nodenorm, batch_size=NODENORM_BATCH_SIZE):
+    """Map each of `curies` to its own label in `nodenorm`'s get_normalized_nodes, or "" if it has none.
+
+    Sends the CURIEs in batches of `batch_size`, and sends nothing when `curies` is empty, because
+    NodeNorm answers an empty ``curies`` list with HTTP 422 rather than an empty result.
+    """
+    curies = sorted(curies)
+    results = {}
+    for start in range(0, len(curies), batch_size):
+        body = json.dumps(
+            {"curies": curies[start : start + batch_size], "conflate": False, "drug_chemical_conflate": False}
+        ).encode()
+        request = urllib.request.Request(
+            f"{nodenorm.rstrip('/')}/get_normalized_nodes", body, {"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:
+            results.update(json.load(response))
     labels = {}
     for curie in curies:
         result = results.get(curie) or {}
