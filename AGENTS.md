@@ -203,6 +203,20 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   for chemical compendium types; adding a subtype needs an entry there *and* a matching hardcoded
   `check_*` report rule in `chemical.snakefile` or `rule chemical`'s DAG breaks. Full note in
   [`docs/Architecture.md`](docs/Architecture.md#chemical-compendium-output-types).
+- **Two builds per release: full UMLS and UMLS Level 0** — the Level 0 build is `config.yaml` plus
+  the overlay `config/level-0.yaml`, named in the `BABEL_CONFIG_OVERLAY` environment variable, which
+  both the Snakefile and `get_config()` read (`src/utils/config_overlay.py`). Never move a directory
+  with `snakemake --config`: Python code reads `config.yaml` for itself, so `write_compendium()`
+  would keep the old ones (`check_config_matches_python()` fails the workflow on it), and never add
+  a `configfile:` to an included snakefile, which lays `config.yaml` back over the overlay. Never
+  switch `umls.subset` in place either: nothing downstream filters MRCONSO by source, and
+  `SNOMEDCT/labels` is written from it, so rule `check_umls_subset` fails a build whose UMLS
+  download is not the configured release and subset. A new rule that reads MRCONSO, MRSTY or MRREL
+  outside the UMLS pipelines needs `umls_subset_checked_path(config)` as an input.
+  `babel-seed-variant` starts the Level 0 build from a finished full build, leaving out what
+  Snakemake says is downstream of `download_umls`; Snakemake does not rebuild an output whose input
+  is merely missing, so a variant seeded with everything rebuilds nothing. `docs/RunningBabel.md`
+  ("Building the UMLS Level 0 variant"), `docs/sources/UMLS/Level0.md`.
 - **`threads:` alone gets one CPU on SLURM** — `slurm/config.yaml` defaults `cpus_per_task` to 1,
   and the SLURM executor allocates `cpus_per_task` over `threads`, so a multi-process rule must set
   both, equal (see `generate_pubmed_concords`). A local run never shows the difference.
