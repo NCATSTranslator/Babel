@@ -68,6 +68,9 @@ def main():
     rules, consumers = fetch_rulegraph(get_repo_root())
     rebuilt = rules_downstream_of(args.rerun_from, consumers)
     reused = rules - rebuilt
+    # Rules that take another rule's output. A reused rule that doesn't is a download: its files are kept by
+    # anything that reuses the download directory, so they are counted apart from what seeding outputs adds.
+    has_producer = {consumer for rule_consumers in consumers.values() for consumer in rule_consumers}
     forced = ", ".join(f"`{rule}`" for rule in args.rerun_from)
 
     lines = [
@@ -96,10 +99,15 @@ def main():
             if rule is None:
                 unmatched.append((stem, benchmark.seconds))
                 continue
-            side = "rebuilt" if rule in rebuilt else "reused"
+            if rule in rebuilt:
+                side = "rebuilt"
+            elif rule in has_producer:
+                side = "reused"
+            else:
+                side = "downloaded"
             totals[side] += benchmark.seconds
             jobs[side].append((benchmark.seconds, stem, benchmark.max_rss_mb))
-        matched_total = totals["rebuilt"] + totals["reused"]
+        matched_total = sum(totals.values())
         build = f"the {args.build_name} build" if args.build_name else "the benchmarked build"
         lines += [
             f"## Job time in {build}",
@@ -109,11 +117,21 @@ def main():
             "| | Jobs | Hours | Share |",
             "|---|---:|---:|---:|",
         ]
-        for side, label in (("reused", "Reused (not downstream)"), ("rebuilt", "Rebuilt (downstream)")):
+        sides = (
+            ("downloaded", "Reused: rules with no input (downloads)"),
+            ("reused", "Reused: built from those downloads"),
+            ("rebuilt", "Rebuilt (downstream of the UMLS download)"),
+        )
+        for side, label in sides:
             share = 100 * totals[side] / matched_total if matched_total else 0
             lines.append(f"| {label} | {len(jobs[side])} | {hours(totals[side])} | {share:.0f}% |")
-        lines.append("")
-        for side, label in (("reused", "reused"), ("rebuilt", "rebuilt")):
+        lines += [
+            "",
+            "The first row is what any second build keeps by reusing the download directory, with or",
+            "without `babel-seed-variant`. The second row is what seeding the output directory adds.",
+            "",
+        ]
+        for side, label in (("reused", "reused, non-download"), ("rebuilt", "rebuilt")):
             lines += [
                 f"### Longest {label} jobs",
                 "",

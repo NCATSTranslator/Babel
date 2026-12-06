@@ -17,28 +17,32 @@ Wall-clock time summed over jobs: the compute a build costs, not its elapsed tim
 
 | | Jobs | Hours | Share |
 |---|---:|---:|---:|
-| Reused (not downstream) | 157 | 26.0 | 31% |
-| Rebuilt (downstream) | 181 | 57.2 | 69% |
+| Reused: rules with no input (downloads) | 55 | 2.6 | 3% |
+| Reused: built from those downloads | 102 | 23.4 | 28% |
+| Rebuilt (downstream of the UMLS download) | 181 | 57.2 | 69% |
 
-### Longest reused jobs
+The first row is what any second build keeps by reusing the download directory, with or
+without `babel-seed-variant`. The second row is what seeding the output directory adds.
+
+### Longest reused, non-download jobs
 
 | Job | Hours | Peak memory (GiB) |
 |---|---:|---:|
 | `generate_pubmed_concords` | 17.5 | 32 |
 | `generate_pubmed_compendia` | 1.8 | 122 |
 | `chemical_unichem_concordia` | 0.7 | 112 |
-| `download_unichem_structure` | 0.6 | 0 |
-| `get_uniprotkb_trembl` | 0.5 | 0 |
 | `chembl_labels_and_smiles` | 0.5 | 85 |
 | `geneprotein_uniprot_relationships` | 0.3 | 8 |
 | `get_protein_uniprotkb_ensembl_relationships` | 0.3 | 0 |
 | `extract_taxon_ids_from_uniprotkb` | 0.3 | 0 |
-| `get_uniprotkb_idmapping` | 0.3 | 0 |
-| `get_chembl` | 0.3 | 0 |
 | `get_chemical_unichem_relationships` | 0.3 | 21 |
 | `get_uniprotkb_labels` | 0.2 | 40 |
-| `get_obo_synonyms` | 0.2 | 2 |
-| `get_obo_labels` | 0.2 | 2 |
+| `hmdb_labels_and_synonyms` | 0.2 | 30 |
+| `get_ncbigene_labels_synonyms_and_taxa` | 0.2 | 0 |
+| `generate_content_report_for_compendium_Publication` | 0.1 | 0 |
+| `check_publications` | 0.1 | 0 |
+| `chemical_pubchem_ids` | 0.1 | 0 |
+| `check_publications_completeness` | 0.1 | 5 |
 
 ### Longest rebuilt jobs
 
