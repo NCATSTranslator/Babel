@@ -127,6 +127,10 @@ rule process_compendia:
     input:
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["process_labels"]),
         #synonyms=expand("{dd}/{ap}/synonyms",dd=config['download_directory'],ap=config['process_labelsandsynonyms']),
+        # Not passed to build_compendia(): write_compendium() reads a prefix's synonyms file for itself whenever
+        # it exists. UMLS's is written from MRCONSO.RRF by the same rule as its labels file above, and is declared
+        # so that this rule reruns when the UMLS download (or its subset) changes.
+        umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
         concords=expand(
             "{dd}/process/concords/{ap}", dd=config["intermediate_directory"], ap=config["process_concords"]
         ),

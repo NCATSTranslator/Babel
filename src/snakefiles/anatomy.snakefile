@@ -130,6 +130,16 @@ rule anatomy_compendia:
     input:
         labels=os.path.join(config["download_directory"], "common", config["common"]["labels"][0]),
         synonyms=os.path.join(config["download_directory"], "common", config["common"]["synonyms"][0]),
+        # Not passed to build_compendia(): write_compendium() reads a prefix's labels and synonyms files for itself
+        # whenever they exist. Anatomy's cliques hold UMLS and SNOMEDCT identifiers, and both prefixes' files are
+        # written from MRCONSO.RRF by rule get_umls_labels_and_synonyms, so they are declared here to make this
+        # rule wait for them, and rerun when the UMLS download (or its subset) changes.
+        umls_derived_labels=expand(
+            "{dd}/{prefix}/{kind}",
+            dd=config["download_directory"],
+            prefix=["UMLS", "SNOMEDCT"],
+            kind=["labels", "synonyms"],
+        ),
         concords=expand(
             "{dd}/anatomy/concords/{ap}", dd=config["intermediate_directory"], ap=config["anatomy_concords"]
         ),
