@@ -19,9 +19,6 @@ import src.snakefiles.util as util
 ##
 
 
-configfile: "config.yaml"
-
-
 rule leftover_umls:
     input:
         # Listed only to force these files to be generated; write_leftover_umls() reads labels

@@ -141,12 +141,10 @@ rule get_gene_umls_relationships:
 rule get_umls_gene_protein_mappings:
     output:
         umls_uniprotkb_filename=config["download_directory"] + "/UMLS_UniProtKB/UMLS_UniProtKB.tsv",
-        umls_gene_concords=config["output_directory"] + "/intermediate/gene/concords/UMLS_NCBIGene",
-        umls_ncbigene_metadata_yaml=config["output_directory"]
-        + "/intermediate/gene/concords/metadata-UMLS_NCBIGene.yaml",
-        umls_protein_concords=config["output_directory"] + "/intermediate/protein/concords/UMLS_UniProtKB",
-        umls_protein_metadata_yaml=config["output_directory"]
-        + "/intermediate/protein/concords/metadata-UMLS_UniProtKB.yaml",
+        umls_gene_concords=config["intermediate_directory"] + "/gene/concords/UMLS_NCBIGene",
+        umls_ncbigene_metadata_yaml=config["intermediate_directory"] + "/gene/concords/metadata-UMLS_NCBIGene.yaml",
+        umls_protein_concords=config["intermediate_directory"] + "/protein/concords/UMLS_UniProtKB",
+        umls_protein_metadata_yaml=config["intermediate_directory"] + "/protein/concords/metadata-UMLS_UniProtKB.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_umls_gene_protein_mappings.tsv"
     run:

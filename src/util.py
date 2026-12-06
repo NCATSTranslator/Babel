@@ -387,7 +387,11 @@ def safe_load_yaml_unique_keys(stream):
 
 def get_config():
     """
-    Retrieve the configuration data from the 'config.yaml' file.
+    Retrieve the configuration data from the 'config.yaml' file, with the overlay named by the
+    ``BABEL_CONFIG_OVERLAY`` environment variable (if any) merged over it. See ``src/utils/config_overlay.py`` for
+    what an overlay is for and why it is an environment variable.
+
+    The result is cached for the life of the process, so the variable must be set before the first call.
 
     :return: The configuration data loaded from the 'config.yaml' file.
     """
@@ -395,9 +399,12 @@ def get_config():
     if config_yaml is not None:
         return config_yaml
 
+    # Imported here because src/utils/ modules import this one.
+    from src.utils.config_overlay import deep_merge, load_config_overlay
+
     cname = get_repo_root() / "config.yaml"
     with open(cname) as yaml_file:
-        config_yaml = yaml.safe_load(yaml_file)
+        config_yaml = deep_merge(yaml.safe_load(yaml_file), load_config_overlay())
     return config_yaml
 
 

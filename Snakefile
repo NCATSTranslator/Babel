@@ -1,4 +1,18 @@
+import os
+
+from src.utils.config_overlay import CONFIG_OVERLAY_ENV
+
+
 configfile: "config.yaml"
+
+
+# A variant build (config/level-0.yaml is the UMLS Level 0 build) lays a second file over config.yaml, named in
+# the BABEL_CONFIG_OVERLAY environment variable so that src.util.get_config() merges the same file for the Python
+# code: see src/utils/config_overlay.py. No snakefile included below may declare a `configfile:` of its own, which
+# would lay config.yaml back over the overlay; check_config_matches_python() at the end of this file catches that.
+if os.environ.get(CONFIG_OVERLAY_ENV):
+
+    configfile: os.environ[CONFIG_OVERLAY_ENV]
 
 
 include: "src/snakefiles/datacollect.snakefile"
@@ -24,11 +38,10 @@ include: "src/snakefiles/exports.snakefile"
 
 # Some general imports.
 import shutil
-from src.snakefiles.util import check_id_prefix_rules, write_done
+import yaml
+from src.snakefiles.util import check_config_matches_python, check_id_prefix_rules, write_done
 
 # Some global settings.
-import os
-
 os.environ["TMPDIR"] = config["tmp_directory"]
 
 
@@ -59,8 +72,14 @@ rule all:
     output:
         x=config["output_directory"] + "/reports/all_done",
         output_config_file=config["output_directory"] + "/config.yaml",
+        # config.yaml as this run actually used it: with the BABEL_CONFIG_OVERLAY file and any `--config` values
+        # merged in, neither of which the verbatim copy above shows. It is how to tell a UMLS Level 0 build's
+        # output directory from a full build's (umls.subset).
+        effective_config_file=config["output_directory"] + "/config.effective.yaml",
     run:
         shutil.copyfile(input.config_file, output.output_config_file)
+        with open(output.effective_config_file, "w") as f:
+            yaml.safe_dump(dict(config), f, sort_keys=False)
         write_done(output.x)
 
 
@@ -112,6 +131,10 @@ rule uncompress_synonym_file:
     shell:
         "gunzip {input} -c > {output}"
 
+
+# Check that the directories the rules above were given are the ones the Python code reads from config.yaml for
+# itself. After every include, so that it sees the config as they left it.
+check_config_matches_python(config)
 
 # Check that every prefix in config.yaml's *_ids lists has a rule that writes its ids file. This must stay at the
 # end of this file, after every include and rule, because it can only see rules that have already been defined.
