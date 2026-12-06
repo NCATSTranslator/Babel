@@ -1,6 +1,7 @@
 from src.createcompendia.leftover_umls import write_leftover_umls
 from src.snakefiles.util import get_all_compendia
 import src.snakefiles.util as util
+from src.snakefiles.util import umls_subset_checked_path
 
 ##
 ## This Snakefile implements the algorithm proposed in
@@ -19,9 +20,6 @@ import src.snakefiles.util as util
 ##
 
 
-configfile: "config.yaml"
-
-
 rule leftover_umls:
     input:
         # Listed only to force these files to be generated; write_leftover_umls() reads labels
@@ -37,6 +35,8 @@ rule leftover_umls:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         umls_metadata_yaml=config["download_directory"] + "/UMLS/UMLS.metadata.yaml",
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         umls_compendium=config["output_directory"] + "/compendia/umls.txt",
         umls_synonyms=temp(config["output_directory"] + "/synonyms/umls.txt"),

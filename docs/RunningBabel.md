@@ -259,6 +259,77 @@ with a `COUNT` then `OFFSET`/`LIMIT`, used by `get_all_labels`, `get_all_descrip
 `get_all_synonyms` and `write_normalized_information_content`); reach for it only if a query is
 still too large *after* filtering.
 
+## Building the UMLS Level 0 variant
+
+Babel is built twice for a release: once with the whole UMLS Metathesaurus, for consumers who hold a
+UMLS licence, and once with only NLM's Level 0 subset, for those who don't.
+[sources/UMLS/Level0.md](sources/UMLS/Level0.md) says what the subset is and what it takes out of
+the output. The two builds differ in one setting, `umls.subset`, which only rule `download_umls`
+reads, so everything that is not downstream of the UMLS download is identical in both and the second
+build can start from the first one's files.
+
+A variant build is `config.yaml` with an overlay file laid over it, named in the
+`BABEL_CONFIG_OVERLAY` environment variable. [`config/level-0.yaml`](../config/level-0.yaml) is the
+Level 0 overlay: it sets `umls.subset: level-0` and gives the build its own directories,
+`babel_downloads_level0/` and `babel_outputs_level0/`.
+
+1. **Build the full-UMLS output as usual**, and let it finish.
+2. **Seed the Level 0 directories from it.** See what would be done first:
+
+   ```bash
+   uv run babel-seed-variant --overlay config/level-0.yaml --dry-run
+   uv run babel-seed-variant --overlay config/level-0.yaml
+   ```
+
+   This fills the two `_level0` directories with the full build's files, hard-linking the large
+   ones, and leaves out everything Snakemake reports as downstream of `download_umls`, along with
+   the `UMLS/` and `SNOMEDCT/` download directories. [tools/SeedVariant.md](tools/SeedVariant.md)
+   has the details, including when to use `--copy`.
+3. **Check what the Level 0 build will run**, then run it, with the overlay named in the
+   environment:
+
+   ```bash
+   BABEL_CONFIG_OVERLAY=config/level-0.yaml uv run snakemake -n
+   BABEL_CONFIG_OVERLAY=config/level-0.yaml uv run snakemake --cores N
+   # or, on SLURM:
+   BABEL_CONFIG_OVERLAY=config/level-0.yaml BABEL_VERSION=<build>-level0 bash slurm/run-babel-on-slurm.sh
+   ```
+
+   The dry run should list `download_umls`, every UMLS pipeline's rules and the reports and exports
+   built from them, and none of the other downloads.
+
+The finished `babel_outputs_level0/config.effective.yaml` records `umls.subset: level-0`, which is
+how to tell the two output directories apart afterwards.
+
+[sources/UMLS/level-0/rule-reuse.md](sources/UMLS/level-0/rule-reuse.md) measures what this saves:
+when it was measured, 175 of the workflow's 300 rules were reused, including every download but
+UMLS. Every UMLS pipeline's compendium, both conflations and the build-wide DuckDB reports are
+rebuilt, and those are most of a build's compute, so expect the second build to cost well over half
+of the first.
+
+Things to know:
+
+* **Set directories in the overlay, never with `--config`.** The Python code reads `config.yaml`
+  for itself, so `snakemake --config output_directory=…` moves the rules' paths while
+  `write_compendium()` goes on writing to `babel_outputs/` and reading labels from
+  `babel_downloads/`. The workflow fails at load with "These directories differ between Snakemake's
+  config and the config.yaml that Python code reads" rather than build that.
+* **Never switch `umls.subset` in place.** `download_umls` writes the same paths for either subset,
+  and `SNOMEDCT/labels` is written from `MRCONSO.RRF` too, so a download directory that has held a
+  full download still holds restricted content after the setting changes. Rule `check_umls_subset`
+  fails the build when `UMLS/UMLS.metadata.yaml` records a different release or subset from the one
+  configured; the fix it names is a fresh `UMLS/` and `SNOMEDCT/`, or a separate download
+  directory, which is what the overlay gives.
+* **Do not seed by copying the whole output directory.** Snakemake does not rebuild an output
+  because one of its inputs is missing, so a Level 0 directory that already holds the full build's
+  compendia is "up to date" and stays the full build. `babel-seed-variant` leaves those files out
+  for that reason.
+* **Run the two builds one after the other.** The seed is taken from a finished build
+  (`babel-seed-variant` refuses a base build with no `reports/all_done` unless told otherwise), and
+  running both at once in one checkout has not been tried.
+* **Without a full build to start from**, the same command builds Level 0 from scratch:
+  `BABEL_CONFIG_OVERLAY=config/level-0.yaml uv run snakemake --cores N`.
+
 ## Analyzing and tuning a SLURM run
 
 When running on the RENCI Hatteras cluster via SLURM, the `src/tools/slurm` package analyzes a

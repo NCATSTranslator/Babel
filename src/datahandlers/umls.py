@@ -6,6 +6,7 @@ from types import MappingProxyType
 from zipfile import ZipFile
 
 import requests
+import yaml
 
 from src.categories import CHEMICAL_ENTITY, DRUG, MOLECULAR_MIXTURE, ORGANISM_TAXON
 from src.datahandlers import mesh
@@ -773,6 +774,49 @@ def download_umls(umls_version, umls_subset, download_dir):
             }
         ],
     )
+
+
+# The directories under download_directory whose contents are written from the UMLS download: UMLS/ itself (rule
+# download_umls), and SNOMEDCT/, whose labels and synonyms rule get_umls_labels_and_synonyms writes from MRCONSO.RRF's
+# SNOMEDCT_US rows. A build of another UMLS subset must not inherit either, so babel-seed-variant leaves them out
+# when it starts one build from another's files. tests/tools/seed_variant/test_cli.py checks this list against the
+# outputs those two rules declare.
+UMLS_DERIVED_DOWNLOAD_DIRECTORIES = ("UMLS", "SNOMEDCT")
+
+
+def check_umls_download(metadata_yaml, expected_version, expected_subset, checked_file):
+    """Raise unless the UMLS download recorded in ``metadata_yaml`` is the release and subset the build asks for,
+    then write ``checked_file``.
+
+    rule download_umls writes the same paths (``UMLS/MRCONSO.RRF`` and so on) whichever subset it fetched, so the
+    files of a full download satisfy a build configured for ``level-0``. Nothing downstream filters MRCONSO by
+    source, so that build would publish restricted vocabularies (SNOMED CT, MedDRA) as a Level 0 output without a
+    single error. The download's own metadata file is the only record of what the RRF files are, so this compares
+    it with ``umls_version`` and ``umls.subset`` and raises on any difference -- including a file that records no
+    subset, which cannot be shown to be Level 0.
+
+    :param metadata_yaml: ``UMLS/UMLS.metadata.yaml``, as written by ``download_umls()``.
+    :param expected_version: config.yaml's ``umls_version``.
+    :param expected_subset: config.yaml's ``umls.subset``.
+    :param checked_file: Written once the check passes.
+    """
+    with open(metadata_yaml) as f:
+        metadata = yaml.safe_load(f) or {}
+    sources = metadata.get("sources") or []
+    if len(sources) != 1:
+        raise RuntimeError(f"Expected exactly one source in {metadata_yaml}, but found {len(sources)}: {sources!r}")
+    found_version = sources[0].get("version")
+    found_subset = sources[0].get("subset")
+    if (found_version, found_subset) != (expected_version, expected_subset):
+        raise RuntimeError(
+            f"The UMLS download recorded in {metadata_yaml} is release {found_version!r}, subset {found_subset!r}, "
+            f"but this build is configured for release {expected_version!r}, subset {expected_subset!r}. "
+            f"Delete {os.path.dirname(metadata_yaml) or '.'} (and the SNOMEDCT/ directory beside it, whose labels "
+            "are written from MRCONSO.RRF) so that UMLS is downloaded again, or give this build its own download "
+            "directory: see docs/RunningBabel.md, 'Building the UMLS Level 0 variant'."
+        )
+    with open(checked_file, "w") as f:
+        f.write(f"UMLS {found_version} ({found_subset} subset) matches the configuration.\n")
 
 
 def download_rxnorm(rxnorm_version, download_dir):

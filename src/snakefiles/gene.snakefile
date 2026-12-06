@@ -1,6 +1,7 @@
 import src.createcompendia.gene as gene
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+from src.snakefiles.util import umls_subset_checked_path
 from src.datahandlers import uniprotkb
 from src.metadata.provenance import write_concord_metadata
 
@@ -65,6 +66,8 @@ rule gene_umls_ids:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         outfile=config["intermediate_directory"] + "/gene/ids/UMLS",
     benchmark:
@@ -141,12 +144,10 @@ rule get_gene_umls_relationships:
 rule get_umls_gene_protein_mappings:
     output:
         umls_uniprotkb_filename=config["download_directory"] + "/UMLS_UniProtKB/UMLS_UniProtKB.tsv",
-        umls_gene_concords=config["output_directory"] + "/intermediate/gene/concords/UMLS_NCBIGene",
-        umls_ncbigene_metadata_yaml=config["output_directory"]
-        + "/intermediate/gene/concords/metadata-UMLS_NCBIGene.yaml",
-        umls_protein_concords=config["output_directory"] + "/intermediate/protein/concords/UMLS_UniProtKB",
-        umls_protein_metadata_yaml=config["output_directory"]
-        + "/intermediate/protein/concords/metadata-UMLS_UniProtKB.yaml",
+        umls_gene_concords=config["intermediate_directory"] + "/gene/concords/UMLS_NCBIGene",
+        umls_ncbigene_metadata_yaml=config["intermediate_directory"] + "/gene/concords/metadata-UMLS_NCBIGene.yaml",
+        umls_protein_concords=config["intermediate_directory"] + "/protein/concords/UMLS_UniProtKB",
+        umls_protein_metadata_yaml=config["intermediate_directory"] + "/protein/concords/metadata-UMLS_UniProtKB.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_umls_gene_protein_mappings.tsv"
     run:

@@ -1,6 +1,7 @@
 import src.createcompendia.processactivitypathway as pap
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+from src.snakefiles.util import umls_subset_checked_path
 
 ### Process / Activity / Pathway
 
@@ -75,6 +76,8 @@ rule process_panther_ids:
 rule process_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         outfile=config["intermediate_directory"] + "/process/ids/UMLS",
     benchmark:
@@ -127,6 +130,10 @@ rule process_compendia:
     input:
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["process_labels"]),
         #synonyms=expand("{dd}/{ap}/synonyms",dd=config['download_directory'],ap=config['process_labelsandsynonyms']),
+        # Not passed to build_compendia(): write_compendium() reads a prefix's synonyms file for itself whenever
+        # it exists. UMLS's is written from MRCONSO.RRF by the same rule as its labels file above, and is declared
+        # so that this rule reruns when the UMLS download (or its subset) changes.
+        umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
         concords=expand(
             "{dd}/process/concords/{ap}", dd=config["intermediate_directory"], ap=config["process_concords"]
         ),

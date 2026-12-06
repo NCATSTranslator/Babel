@@ -1,0 +1,26 @@
+# Overlay for the UMLS Level 0 build: the Babel output for consumers who may not use the whole of UMLS.
+#
+# Use it by naming it in the BABEL_CONFIG_OVERLAY environment variable, which lays it over config.yaml
+# for both Snakemake and the Python code (src/utils/config_overlay.py):
+#
+#   BABEL_CONFIG_OVERLAY=config/level-0.yaml uv run snakemake --cores N
+#
+# docs/RunningBabel.md ("Building the UMLS Level 0 variant") is the whole procedure, including how to
+# start this build from a finished full build's files so that only the UMLS-dependent rules rerun.
+# Only the keys that differ from config.yaml belong here.
+
+umls:
+  # NLM's "Level 0" Metathesaurus subset: only the source vocabularies whose licence adds no
+  # restriction beyond the UMLS licence itself. It drops, among others, SNOMED CT and MedDRA.
+  subset: "level-0"
+
+# This build's own directories, so that it can sit beside the full build without either reading the
+# other's UMLS files. Never point a Level 0 build at the full build's download_directory:
+# UMLS/ and SNOMEDCT/ there hold restricted content, and write_compendium() reads a prefix's label
+# file whenever it exists. The names are config.yaml's with a `_level0` suffix; babel-seed-variant
+# fills them from the full build's directories.
+download_directory: babel_downloads_level0
+intermediate_directory: babel_outputs_level0/intermediate
+output_directory: babel_outputs_level0
+# Under this build's download_directory, as config.yaml's is under its own.
+tmp_directory: babel_downloads_level0/tmp

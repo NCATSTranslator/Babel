@@ -198,6 +198,76 @@ def get_all_gzipped(file_list):
 # ids file per prefix. The compendium rules read `<intermediate_directory>/<dir>/ids/<prefix>` for every prefix in
 # the list, so each one needs a rule that writes it. The directory names differ from the config key in places
 # (chemical_ids → chemicals); see also compendium_directories in config.yaml.
+def umls_subset_checked_path(config):
+    """The marker file rule check_umls_subset writes once the UMLS download on disk is the release and subset this
+    build is configured for.
+
+    Both are in the file name, so that a marker left by a build of another subset (or copied in with that build's
+    other files, as babel-seed-variant copies a full build to start a Level 0 one) can never satisfy this build.
+
+    Every rule that first turns the UMLS download into something a compendium is built from takes this file as an
+    input: get_umls_labels_and_synonyms, umls_mesh_ownership (which the five MeSH-owning pipelines wait for),
+    gene_umls_ids and process_umls_ids (the two UMLS pipelines that don't), and leftover_umls. So no compendium,
+    and no single-pipeline target, is built on the wrong subset. A new rule that reads MRCONSO, MRSTY or MRREL
+    outside those pipelines needs it too.
+    """
+    return (
+        f"{config['output_directory']}/reports/umls_subset_{config['umls_version']}_{config['umls']['subset']}.checked"
+    )
+
+
+# The config.yaml directories that Python code reads through src.util.get_config() rather than being handed by a
+# rule: make_local_name() and the label, synonym and description lookups in write_compendium() use
+# download_directory, write_compendium() writes under output_directory, and SynonymFilter reads input_directory.
+# intermediate_directory and tmp_directory are here because a build with some directories moved and others not
+# is never what was meant.
+PYTHON_READ_DIRECTORY_KEYS = [
+    "input_directory",
+    "download_directory",
+    "intermediate_directory",
+    "output_directory",
+    "tmp_directory",
+]
+
+
+def find_config_mismatches(snakemake_config, python_config, keys=PYTHON_READ_DIRECTORY_KEYS):
+    """The ``keys`` whose value in Snakemake's config differs from the one the Python code will read.
+
+    :return: A list of ``(key, snakemake_value, python_value)``, empty when they agree.
+    """
+    return [
+        (key, snakemake_config.get(key), python_config.get(key))
+        for key in keys
+        if snakemake_config.get(key) != python_config.get(key)
+    ]
+
+
+def check_config_matches_python(config):
+    """Raise a WorkflowError if a directory in Snakemake's config is not the one ``get_config()`` returns.
+
+    Rules take their paths from Snakemake's ``config``, but ``write_compendium()`` and the label lookups read
+    ``config.yaml`` again through ``src.util.get_config()``. The two differ when a directory is set with
+    ``snakemake --config`` or ``--configfile``, which Python never sees, and the build that follows reads labels
+    from one download directory while its rules read another, and writes compendia where no rule expects them.
+    That is a wrong output with no error, so it stops the workflow here instead. Set directories in a
+    ``BABEL_CONFIG_OVERLAY`` file, which both sides read (``src/utils/config_overlay.py``).
+    """
+    mismatches = find_config_mismatches(config, src.util.get_config())
+    if mismatches:
+        details = "\n".join(
+            f"  - {key}: Snakemake has {snakemake_value!r}, Python code reads {python_value!r}"
+            for key, snakemake_value, python_value in mismatches
+        )
+        raise WorkflowError(
+            "These directories differ between Snakemake's config and the config.yaml that Python code reads "
+            "through get_config():\n"
+            f"{details}\n"
+            "A directory given with `--config` or `--configfile` moves the rules' paths but not "
+            "write_compendium()'s. Put it in an overlay file and name that in the "
+            "BABEL_CONFIG_OVERLAY environment variable instead (see config/level-0.yaml)."
+        )
+
+
 ID_PREFIX_LISTS = {
     "anatomy_ids": "anatomy",
     "chemical_ids": "chemicals",
