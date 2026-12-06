@@ -24,7 +24,7 @@ Toolkit built from the copy couldn't resolve that file without the network.
 
 Then run the unit tests. Several of them assert facts about the configured model, such as a class's
 ancestors or `id_prefixes` (`tests/node/test_node_factory.py`), or that a prefix is still
-unregistered for a class (`test_gard_not_in_biolink_disease_id_prefixes`). They fail on the pull
+unregistered for a class (`tests/test_extra_prefixes_allowlists.py`). They fail on the pull
 request that changes the version, which is the place to deal with a change in the model. Their
 failure messages say what to update.
 

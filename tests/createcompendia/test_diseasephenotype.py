@@ -1286,8 +1286,8 @@ def test_extra_prefixes_allowlist_is_keyed_by_biolink_class():
     dropped from whichever compendium its clique lands in unless that class names it. Listing it
     only under Disease is what made build_gard_label_concord() refuse five correct links.
 
-    Every entry is temporary; https://github.com/NCATSTranslator/Babel/issues/1061 tracks the test
-    that will fail once Biolink registers one, so the entry is deleted rather than left to rot.
+    Every entry is temporary; tests/test_extra_prefixes_allowlists.py fails once Biolink registers one,
+    so the entry is deleted rather than left to rot.
     """
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 

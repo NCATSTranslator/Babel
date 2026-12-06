@@ -159,6 +159,11 @@ pipeline tests run in a single worker while unit/slow/network tests still parall
   about the configured model version, and are meant to fail on a pull request that
   changes it.
 
+- **`test_extra_prefixes_allowlists.py`** (`unit`) — Every `*_extra_prefixes_by_biolink_class`
+  map in `config.yaml` lists prefixes shipped for a class Biolink doesn't register them for. Fails
+  when the configured model registers one, so the stale entry is deleted, and when a key isn't a
+  Biolink class.
+
 - **`test_biolink_model_vendoring.py`** (`unit`, three `network`) — Keeps the vendored
   Biolink Model consistent with `config.yaml` and readable by the installed bmt, offline.
   The `network` tests check the copy against its GitHub tag, and fail when Biolink or bmt
