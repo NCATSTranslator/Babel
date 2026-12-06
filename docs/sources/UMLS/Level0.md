@@ -44,9 +44,12 @@ awk -F'|' '$22=="Y"{print $4, $14}' MRSAB.RRF      # each current source and its
 So a Level 0 build is expected to differ from the full build in these ways:
 
 - **No `MEDDRA` identifiers.** The disease UMLS concord is their only source.
-- **No `SNOMEDCT` identifiers from UMLS, and no `SNOMEDCT` labels or synonyms.** `SNOMEDCT`
-  identifiers that ontologies cross-reference (DOID and HP, through `disease_xref_prefixes`) still
-  arrive, without labels.
+- **No `SNOMEDCT` identifiers from UMLS.** `SNOMEDCT` identifiers that ontologies cross-reference
+  (DOID and HP, through `disease_xref_prefixes`) still arrive. They have no labels, but neither do
+  the full build's: `pull_umls()` writes every `SNOMEDCT_US` name under the one identifier
+  `SNOMEDCT:9`, so no SNOMED CT identifier is labelled in either build
+  ([#1353](https://github.com/NCATSTranslator/Babel/issues/1353)). The full build's
+  `SNOMEDCT/labels` still holds those names, which is why a Level 0 build must not inherit the file.
 - **Fewer UMLS concepts.** A CUI whose atoms all come from restricted sources is absent from the
   subset, so it is in no pipeline's `ids/UMLS` and not in the leftover `umls.txt`.
 - **Different labels and fewer synonyms for some CUIs**, where a restricted source supplied the
