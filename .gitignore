@@ -18,6 +18,9 @@ dist/
 # fixture with the same name deeper down (say under tests/data/) is still tracked.
 /babel_downloads
 /babel_outputs
+# A variant build's own directories (config/level-0.yaml: babel_downloads_level0, babel_outputs_level0).
+/babel_downloads_*
+/babel_outputs_*
 .snakemake/
 .env
 .idea
