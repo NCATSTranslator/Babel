@@ -17,6 +17,7 @@ from src.snakefiles.util import (
     duckdb_memory_limit_mb,
     get_shared_synonym_audit_filenames,
     get_shared_synonym_audit_parquet_files,
+    umls_subset_checked_path,
 )
 from src.util import get_repo_root
 
@@ -230,3 +231,15 @@ def test_top_level_snakefile_runs_check_after_every_rule():
         if line.strip() and not line.lstrip().startswith("#")
     ]
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
+
+
+@pytest.mark.unit
+def test_umls_subset_checked_path_names_the_release_and_subset():
+    # A marker written by a full build must not have the name a Level 0 build waits for, since a Level 0 build
+    # can start from a copy of a full build's output directory.
+    def config(subset, version="2026AA"):
+        return {"output_directory": "out", "umls_version": version, "umls": {"subset": subset}}
+
+    assert umls_subset_checked_path(config("level-0")) == "out/reports/umls_subset_2026AA_level-0.checked"
+    assert umls_subset_checked_path(config("full")) != umls_subset_checked_path(config("level-0"))
+    assert umls_subset_checked_path(config("full", "2026AB")) != umls_subset_checked_path(config("full"))

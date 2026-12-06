@@ -1,6 +1,7 @@
 import src.createcompendia.processactivitypathway as pap
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+from src.snakefiles.util import umls_subset_checked_path
 
 ### Process / Activity / Pathway
 
@@ -75,6 +76,8 @@ rule process_panther_ids:
 rule process_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         outfile=config["intermediate_directory"] + "/process/ids/UMLS",
     benchmark:

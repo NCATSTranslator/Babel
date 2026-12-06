@@ -1,4 +1,5 @@
 import src.datahandlers.umls as umls
+from src.snakefiles.util import umls_subset_checked_path
 
 
 rule umls_mesh_ownership:
@@ -26,6 +27,9 @@ rule umls_mesh_ownership:
         # Not read: a gate. Every MeSH-owning pipeline waits for this rule, so requiring the UMLS/MeSH skew check
         # here stops all five before they build compendia on a MeSH dump that is behind UMLS.
         mesh_skew_checked=config["output_directory"] + "/reports/umls_mesh_skew.checked",
+        # Not read: a gate, as above. Stops the same five pipelines when the UMLS download is not the subset
+        # (or release) this build is configured for.
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         outfile=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     benchmark:

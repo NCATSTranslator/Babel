@@ -683,3 +683,55 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# --- check_umls_download(): the control behind config.yaml's umls.subset ---
+
+
+def write_umls_download_metadata(path, **source):
+    """Write a UMLS.metadata.yaml through the function download_umls() uses, with one source of the given fields."""
+    umls.write_download_metadata(path, name="UMLS Metathesaurus", sources=[{"name": "UMLS", **source}])
+    return path
+
+
+@pytest.mark.unit
+def test_check_umls_download_passes_when_release_and_subset_match(tmp_path):
+    metadata = write_umls_download_metadata(tmp_path / "UMLS.metadata.yaml", version="2026AA", subset="level-0")
+    checked = tmp_path / "checked"
+
+    umls.check_umls_download(metadata, "2026AA", "level-0", checked)
+
+    assert "2026AA (level-0 subset)" in checked.read_text()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        # A full download left in the directory of a build configured for Level 0: the case the check exists for.
+        ({"version": "2026AA", "subset": "full"}, ("2026AA", "level-0")),
+        # The reverse, which would quietly shrink a full build.
+        ({"version": "2026AA", "subset": "level-0"}, ("2026AA", "full")),
+        # An older release's files kept from an earlier run.
+        ({"version": "2025AB", "subset": "level-0"}, ("2026AA", "level-0")),
+        # No subset recorded, so the files cannot be shown to be Level 0.
+        ({"version": "2026AA"}, ("2026AA", "level-0")),
+    ],
+)
+def test_check_umls_download_raises_on_any_difference(tmp_path, source, expected):
+    metadata = write_umls_download_metadata(tmp_path / "UMLS.metadata.yaml", **source)
+    checked = tmp_path / "checked"
+
+    with pytest.raises(RuntimeError, match="but this build is configured for"):
+        umls.check_umls_download(metadata, *expected, checked)
+
+    assert not checked.exists()
+
+
+@pytest.mark.unit
+def test_check_umls_download_raises_without_exactly_one_source(tmp_path):
+    metadata = tmp_path / "UMLS.metadata.yaml"
+    umls.write_download_metadata(metadata, name="UMLS Metathesaurus", sources=[])
+
+    with pytest.raises(RuntimeError, match="exactly one source"):
+        umls.check_umls_download(metadata, "2026AA", "full", tmp_path / "checked")

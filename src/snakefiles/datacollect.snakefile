@@ -34,6 +34,7 @@ import src.datahandlers.pantherfamily as pantherfamily
 import src.datahandlers.complexportal as complexportal
 import src.datahandlers.drugbank as drugbank
 from src.babel_utils import pull_via_wget
+from src.snakefiles.util import umls_subset_checked_path
 
 
 # No-op placeholder rules run locally and don't need a SLURM slot.
@@ -329,9 +330,27 @@ rule download_umls:
         umls.download_umls(config["umls_version"], config["umls"]["subset"], config["download_directory"] + "/UMLS")
 
 
+# The control behind config.yaml's umls.subset: fails the build when the UMLS files on disk are not the subset it
+# names (see src.datahandlers.umls.check_umls_download). A Level 0 build that found a full download in its download
+# directory would otherwise ship restricted vocabularies without any error.
+rule check_umls_subset:
+    input:
+        metadata_yaml=config["download_directory"] + "/UMLS/UMLS.metadata.yaml",
+    output:
+        checked=umls_subset_checked_path(config),
+    localrule: True
+    params:
+        umls_version=config["umls_version"],
+        umls_subset=config["umls"]["subset"],
+    run:
+        umls.check_umls_download(input.metadata_yaml, params.umls_version, params.umls_subset, output.checked)
+
+
 rule get_umls_labels_and_synonyms:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         umls_labels=config["download_directory"] + "/UMLS/labels",
         umls_synonyms=config["download_directory"] + "/UMLS/synonyms",

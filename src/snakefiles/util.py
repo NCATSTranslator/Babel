@@ -198,6 +198,24 @@ def get_all_gzipped(file_list):
 # ids file per prefix. The compendium rules read `<intermediate_directory>/<dir>/ids/<prefix>` for every prefix in
 # the list, so each one needs a rule that writes it. The directory names differ from the config key in places
 # (chemical_ids → chemicals); see also compendium_directories in config.yaml.
+def umls_subset_checked_path(config):
+    """The marker file rule check_umls_subset writes once the UMLS download on disk is the release and subset this
+    build is configured for.
+
+    Both are in the file name, so that a marker left by a build of another subset (or copied in with that build's
+    other files, as babel-seed-variant copies a full build to start a Level 0 one) can never satisfy this build.
+
+    Every rule that first turns the UMLS download into something a compendium is built from takes this file as an
+    input: get_umls_labels_and_synonyms, umls_mesh_ownership (which the five MeSH-owning pipelines wait for),
+    gene_umls_ids and process_umls_ids (the two UMLS pipelines that don't), and leftover_umls. So no compendium,
+    and no single-pipeline target, is built on the wrong subset. A new rule that reads MRCONSO, MRSTY or MRREL
+    outside those pipelines needs it too.
+    """
+    return (
+        f"{config['output_directory']}/reports/umls_subset_{config['umls_version']}_{config['umls']['subset']}.checked"
+    )
+
+
 # The config.yaml directories that Python code reads through src.util.get_config() rather than being handed by a
 # rule: make_local_name() and the label, synonym and description lookups in write_compendium() use
 # download_directory, write_compendium() writes under output_directory, and SynonymFilter reads input_directory.

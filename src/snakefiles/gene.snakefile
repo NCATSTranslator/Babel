@@ -1,6 +1,7 @@
 import src.createcompendia.gene as gene
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+from src.snakefiles.util import umls_subset_checked_path
 from src.datahandlers import uniprotkb
 from src.metadata.provenance import write_concord_metadata
 
@@ -65,6 +66,8 @@ rule gene_umls_ids:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        # Not read: a gate. Fails when the UMLS download is not the configured subset (rule check_umls_subset).
+        umls_subset_checked=umls_subset_checked_path(config),
     output:
         outfile=config["intermediate_directory"] + "/gene/ids/UMLS",
     benchmark:
