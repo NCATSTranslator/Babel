@@ -25,7 +25,7 @@ Example (two to three minutes and 12 GB of scratch on a 32 GB laptop):
 
     uv run python docs/conflation/geneprotein-sapbert-pairs/scripts/analyze_cross_pairs.py \\
         --build-dir data/2026jul22 --workdir data/geneprotein-sapbert-pairs \\
-        --filtered-pairs data/gene-protein-conflation-from-hong-2026jul22-2026aug17/GeneProteinConflated.txt \\
+        --filtered-pairs data/hong/2026jul22_gene_protein_conflated/GeneProteinConflated.txt \\
         --output docs/conflation/geneprotein-sapbert-pairs/2026jul22.md
 """
 
