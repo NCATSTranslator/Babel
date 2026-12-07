@@ -49,6 +49,9 @@ def clean_pipes(name):
     Return a name with runs of '|' collapsed to one and whitespace and '|' stripped from both ends,
     so it can sit between '||' delimiters (see PIPE_RUN). May return an empty string.
 
+    normalized() in docs/conflation/geneprotein-sapbert-pairs/scripts/analyze_cross_pairs.py repeats
+    this cleaning in SQL, so that its counts are of names as exported; change it with this.
+
     :param name: A name or preferred name from a synonym record.
     :return: The cleaned name, in its original case.
     """

@@ -78,6 +78,10 @@ three minutes and left a 12 GB DuckDB file in `--workdir`. `--reuse` rebuilds th
 file without rebuilding its name tables. The examples section resolves its CURIEs with
 `get_biolink_prefix_map()`, which fetches the Biolink prefix map.
 
+`uv run pytest docs/conflation/geneprotein-sapbert-pairs/` checks the script's pair counts against
+a brute-force listing of every pair, on small random builds, in a few seconds. Run it after
+changing how the script counts.
+
 The script relies on every conflation ID leading its own clique, which
 [`../split-cliques/`](../split-cliques/README.md) checked for 2026jul22. Its first section counts
 the conflation IDs with no synonym record, which is zero while that holds.
