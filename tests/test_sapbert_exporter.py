@@ -278,3 +278,15 @@ def test_sample_name_pairs_gives_up_when_almost_every_pair_is_written():
     name_pairs = sapbert.sample_name_pairs(names, 50, "Disease", seen_pairs)
 
     assert len(name_pairs) < 50
+
+
+@pytest.mark.unit
+def test_remove_excluded_training_files_deletes_only_excluded_leftovers(tmp_path):
+    """An excluded file left by an earlier export should be deleted, and every other file kept."""
+    for filename in ("Gene.txt.gz", "GeneProteinConflated.txt.gz", "done"):
+        (tmp_path / filename).write_text("x")
+
+    removed = sapbert.remove_excluded_training_files(str(tmp_path), ["GeneProteinConflated.txt", "Missing.txt"])
+
+    assert removed == [str(tmp_path / "GeneProteinConflated.txt.gz")]
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Gene.txt.gz", "done"]

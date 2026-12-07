@@ -11,6 +11,7 @@ import gzip
 import itertools
 import json
 import logging
+import os
 import random
 import re
 
@@ -218,3 +219,27 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
         f"Converted {synonym_filename_gz} to SAPBERT training file {sapbert_filename_gzipped}: "
         + f"read {count_entry} entries and wrote out {count_training_rows} training rows."
     )
+
+
+def remove_excluded_training_files(sapbert_dir, excluded_synonym_files):
+    """
+    Delete the training files that config.yaml's sapbert_excluded_synonym_outputs leaves out, if an
+    earlier export into the same output directory left them there.
+
+    Snakemake stops asking for an excluded file but does not delete one already written, so a run
+    into a reused output directory would otherwise publish an old GeneProteinConflated.txt.gz beside
+    Gene.txt.gz and Protein.txt.gz, the overlap the exclusion exists to avoid. Only the excluded files
+    are deleted: any other file in the directory is left alone.
+
+    :param sapbert_dir: The sapbert-training-data/ output directory.
+    :param excluded_synonym_files: Synonym filenames not exported, such as "GeneProteinConflated.txt".
+    :return: The paths deleted, in the order of excluded_synonym_files.
+    """
+    removed = []
+    for filename in excluded_synonym_files:
+        path = os.path.join(sapbert_dir, f"{filename}.gz")
+        if os.path.exists(path):
+            logger.warning(f"Deleting {path}: sapbert_excluded_synonym_outputs leaves {filename} out of the export.")
+            os.remove(path)
+            removed.append(path)
+    return removed

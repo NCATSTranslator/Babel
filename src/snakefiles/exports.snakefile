@@ -48,7 +48,8 @@ rule generate_kgx:
 
 
 # Export the synonym files to SAPBERT export, then create `babel_outputs/sapbert-training-data/done` to signal that we're done.
-# config.yaml's sapbert_excluded_synonym_outputs leaves GeneProteinConflated out.
+# config.yaml's sapbert_excluded_synonym_outputs leaves GeneProteinConflated out, and this rule deletes an excluded
+# file that an earlier export into the same output directory left behind.
 rule export_all_to_sapbert_training:
     input:
         sapbert_training_file=expand(
@@ -58,8 +59,12 @@ rule export_all_to_sapbert_training:
         ),
     output:
         x=config["output_directory"] + "/sapbert-training-data/done",
-    shell:
-        "echo 'done' >> {output.x}"
+    run:
+        sapbert.remove_excluded_training_files(
+            os.path.dirname(output.x), config["sapbert_excluded_synonym_outputs"]
+        )
+        with open(output.x, "a") as done_file:
+            done_file.write("done\n")
 
 
 # Generic rule for generating the SAPBERT training file for a particular synonym file.
