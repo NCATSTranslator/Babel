@@ -30,12 +30,40 @@ MAX_SYNONYM_PAIRS = 50
 SYNONYM_PAIR_DRAWS_PER_PAIR = 8
 # Should we lowercase all the names?
 LOWERCASE_ALL_NAMES = True
+# Columns are separated by '||', so a name must never contain '||' or start or end with '|': 'x|'
+# followed by the '||' delimiter reads 'x|||y', which splits as 'x' and '|y'. clean_name() collapses
+# runs of pipes to one and strips pipes, along with whitespace, from both ends.
+PIPE_RUN = re.compile(r"\|\|+")
+EDGE_PIPES_AND_WHITESPACE = re.compile(r"^[\s|]+|[\s|]+$")
 # There was once a GENERATE_DRUG_CHEMICAL_SMALLER_FILE option here, which wrote a second, smaller
 # DrugChemicalConflatedSmaller.txt alongside the full training file by keeping only the shortest
 # labels; it was disabled before it was ever used, because both files drew from the one seen_pairs
 # set (see convert_synonyms_to_sapbert()) and so the smaller file lost every pair the full file had
 # already claimed. Removed in https://github.com/NCATSTranslator/Babel/pull/1084 (issue #1057);
 # reviving it means giving each output file its own seen_pairs.
+
+
+def clean_pipes(name):
+    """
+    Return a name with runs of '|' collapsed to one and whitespace and '|' stripped from both ends,
+    so it can sit between '||' delimiters (see PIPE_RUN). May return an empty string.
+
+    :param name: A name or preferred name from a synonym record.
+    :return: The cleaned name, in its original case.
+    """
+    return EDGE_PIPES_AND_WHITESPACE.sub("", PIPE_RUN.sub("|", name))
+
+
+def clean_name(name):
+    """
+    Return a name as it is written into the two name columns of a SAPBERT training row: cleaned by
+    clean_pipes(), then lower-cased if LOWERCASE_ALL_NAMES is set.
+
+    :param name: A name or preferred name from a synonym record.
+    :return: The cleaned name. May be empty, and the caller drops it then.
+    """
+    name = clean_pipes(name)
+    return name.lower() if LOWERCASE_ALL_NAMES else name
 
 
 def pair_key(biolink_type, name_pair):
@@ -140,29 +168,19 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
             count_entry += 1
             entry = json.loads(input_line)
 
-            # Read fields from the synonym.
+            # Read fields from the synonym. The preferred name is written out as its own column, so it
+            # needs the same pipe cleanup as the names, but keeps its original case.
             curie = entry["curie"]
-            preferred_name = entry.get("preferred_name", "").strip()
+            preferred_name = clean_pipes(entry.get("preferred_name", ""))
             if not preferred_name:
                 logging.warning(f"Unable to convert synonym entry for curie {curie}, skipping: {entry}")
                 continue
 
-            # Collect and process the list of names.
-            names = entry.get("names", [])
-            # Strip whitespace and drop empty strings if any
-            names = [name.strip() for name in names if name.strip()]
-
-            if LOWERCASE_ALL_NAMES:
-                names = [name.lower() for name in names]
-
-            # We use '||' as a delimiter, so any occurrences of more than one pipe character
-            # should be changed to a single pipe character in the SAPBERT output, so we don't
-            # confuse it up with our delimiter.
-            names = [re.sub(r"\|\|+", "|", name) for name in names]
-
-            # The preferred name is written out as its own column, so it needs the same pipe cleanup
-            # as the names, or a label containing '||' would split into extra columns.
-            preferred_name = re.sub(r"\|\|+", "|", preferred_name)
+            # Clean the names, then drop empty ones and the duplicates that cleaning and lower-casing
+            # create ('Foo' and 'foo'), keeping the first of each. The branch below depends on how
+            # many *distinct* names there are: a record whose names collapse to one value still has
+            # that one name to pair with its preferred name.
+            names = list(dict.fromkeys(name for name in map(clean_name, entry.get("names", [])) if name))
 
             # Figure out the Biolink type to report.
             types = entry["types"]
@@ -179,7 +197,7 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
                 # If we have less than two names, we don't have anything to randomize.
                 # Normalize the preferred name the same way the names were normalized above, so the
                 # identity check compares like with like whatever LOWERCASE_ALL_NAMES is set to.
-                preferred_name_normalized = preferred_name.lower() if LOWERCASE_ALL_NAMES else preferred_name
+                preferred_name_normalized = clean_name(preferred_name)
                 if preferred_name_normalized == names[0]:
                     # no need to write the synonym pair if they are identical
                     continue
@@ -188,7 +206,7 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
                 name_pairs = [] if pair_key(biolink_type, name_pair) in seen_pairs else [name_pair]
             else:
                 # sample_name_pairs() applies the same already-written check as it draws.
-                name_pairs = sample_name_pairs(sorted(set(names)), MAX_SYNONYM_PAIRS, biolink_type, seen_pairs)
+                name_pairs = sample_name_pairs(sorted(names), MAX_SYNONYM_PAIRS, biolink_type, seen_pairs)
 
             for name_pair in name_pairs:
                 seen_pairs.add(pair_key(biolink_type, name_pair))

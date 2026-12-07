@@ -141,6 +141,54 @@ def test_convert_synonyms_to_sapbert_cleans_pipes_in_preferred_name(tmp_path):
 
 
 @pytest.mark.unit
+def test_convert_synonyms_to_sapbert_strips_pipes_at_the_ends_of_names(tmp_path):
+    """A name or preferred name starting or ending with '|' would run into the '||' delimiter beside it
+    ('x|' then '||y' reads 'x|||y', which splits as 'x' and '|y'), so those pipes should be stripped, and a
+    name of only pipes and spaces dropped."""
+    synonym_file = tmp_path / "Example.txt.gz"
+    sapbert_file = tmp_path / "sapbert" / "Example.txt.gz"
+    _write_synonyms(
+        synonym_file,
+        [
+            {
+                "curie": "EXAMPLE:3",
+                "preferred_name": "| Gamma |",
+                "names": ["x|", "|y", " | "],
+                "types": ["NamedThing"],
+            }
+        ],
+    )
+
+    convert_synonyms_to_sapbert(str(synonym_file), str(sapbert_file))
+
+    rows = _read_sapbert_rows(sapbert_file)
+    assert rows == [["biolink:NamedThing", "EXAMPLE:3", "Gamma", "x", "y"]]
+
+
+@pytest.mark.unit
+def test_convert_synonyms_to_sapbert_pairs_names_that_collapse_to_one_with_preferred_name(tmp_path):
+    """Names that lower-case to a single value are one distinct name, so the record should be paired
+    with its preferred name like any other single-name record rather than yield nothing."""
+    synonym_file = tmp_path / "Example.txt.gz"
+    sapbert_file = tmp_path / "sapbert" / "Example.txt.gz"
+    _write_synonyms(
+        synonym_file,
+        [
+            {
+                "curie": "EXAMPLE:4",
+                "preferred_name": "Bar",
+                "names": ["Foo", "foo", " FOO "],
+                "types": ["NamedThing"],
+            }
+        ],
+    )
+
+    convert_synonyms_to_sapbert(str(synonym_file), str(sapbert_file))
+
+    assert _read_sapbert_rows(sapbert_file) == [["biolink:NamedThing", "EXAMPLE:4", "Bar", "bar", "foo"]]
+
+
+@pytest.mark.unit
 def test_convert_synonyms_to_sapbert_deduplicates_pairs_within_biolink_type(tmp_path):
     """The same normalized name pair should be written once per Biolink type across the output file."""
     synonym_file = tmp_path / "Mixed.txt.gz"

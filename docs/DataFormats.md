@@ -250,16 +250,19 @@ biolink:Gene||NCBIGene:10554||AGPAT1||1-acylglycerol-3-phosphate o-acyltransfera
 | 1      | `biolink:Gene`    | The record's first (narrowest) Biolink type, or `biolink:NamedThing` if it has none.     |
 | 2      | `NCBIGene:10554`  | The record's `curie`. The Babel-SAPBERT training code uses this as the pair's label.     |
 | 3      | `AGPAT1`          | The record's `preferred_name`, in its original case.                                     |
-| 4, 5   | two names         | Two different entries of the record's `names`, stripped and lower-cased.                 |
+| 4, 5   | two names         | Two different entries of the record's `names`, cleaned as below and lower-cased.         |
 
-The columns are separated by `||`, so a run of two or more `|` inside a name is written as one.
+The columns are separated by `||`, so every name, the preferred name included, is cleaned so it
+cannot be mistaken for the delimiter: a run of two or more `|` is written as one, and whitespace and
+`|` are stripped from both ends. A name left empty is dropped.
 
 How the pairs are chosen:
 
+- Names are counted after cleaning and lower-casing, so `Foo` and `foo` are one name.
 - A record with two or more distinct names yields pairs of those names, at most 50 per record
   (`MAX_SYNONYM_PAIRS`). A record with more than 50 possible pairs gets a random 50.
-- The preferred name is paired with a name only when the record has a single name that differs
-  from it. A record with no names, or whose only name is its preferred name, yields nothing.
+- The preferred name is paired with a name only when the record has a single distinct name that
+  differs from it. A record with no names, or whose only name is its preferred name, yields nothing.
 - The random draw is not seeded, so two exports of one build differ, and each file draws its own
   50 pairs for a record. Subtracting one file's rows from another's therefore leaves some pairs
   that both files could have drawn. To find the pairs only one file can contain, compare the names
