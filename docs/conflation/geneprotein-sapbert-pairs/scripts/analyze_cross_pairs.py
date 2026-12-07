@@ -59,38 +59,59 @@ EXAMPLE_GENES = ("NCBIGene:672", "NCBIGene:7157", "NCBIGene:3630")
 SHARED_BY_THRESHOLDS = (2, 10, 100, 1000)
 
 
+def sql_string(value):
+    """A SQL string literal for value, with any single quote doubled, so a path containing one still parses."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def parquet_path(build_dir, type_name, table):
     """Path of one Parquet export inside a local build directory."""
     return os.path.join(build_dir, "duckdb", "parquet", f"filename={type_name}", f"{table}.parquet")
 
 
+def read_parquet(build_dir, type_name, table):
+    """SQL that reads one Parquet export of a local build directory."""
+    return f"read_parquet({sql_string(parquet_path(build_dir, type_name, table))})"
+
+
+# What the SAPBERT exporter's clean_pipes() strips from both ends of a name: '|' and the characters for
+# which Python's str.isspace() is true. RE2's \s is only [\t\n\f\r ], so the rest are listed: vertical
+# tab, the information separators U+001C-U+001F, NEL and the Unicode separators (\p{Z}).
+NAME_EDGE_PATTERN = r"^[\s\x0b\x1c-\x1f\x85\p{Z}|]+|[\s\x0b\x1c-\x1f\x85\p{Z}|]+$"
+
+
 def normalized(column):
-    """SQL for a name as the SAPBERT exporter writes it: lower-cased, stripped, `||` runs collapsed."""
-    return f"regexp_replace(trim({column}), '\\|\\|+', '|', 'g')"
+    """
+    SQL for a name as the SAPBERT exporter writes it: `||` runs collapsed to one `|`, then whitespace and
+    `|` stripped from both ends (src/exporters/sapbert.py: clean_name()). The column must already be
+    lower-cased; the Parquet exports' label_lc is, by DuckDB's LOWER() rather than Python's str.lower(),
+    and the two can differ on a few characters (U+0130 "İ", for one), which this script does not correct.
+    """
+    return f"regexp_replace(regexp_replace({column}, '\\|\\|+', '|', 'g'), '{NAME_EDGE_PATTERN}', '', 'g')"
 
 
 def build_name_tables(db, build_dir):
-    """Create member, gene_name, protein_name, group_name, grp and name_use from the build's exports."""
-    conflation = parquet_path(build_dir, "GeneProtein", "Conflation")
+    """Create member, gene_name, protein_name, group_name, one_protein_pairs, grp and name_use from the build's exports."""
+    conflation = read_parquet(build_dir, "GeneProtein", "Conflation")
     db.execute(
         f"""CREATE OR REPLACE TABLE member AS
-        SELECT conflation_leader AS leader, curie, curie_prefix AS prefix FROM read_parquet('{conflation}')"""
+        SELECT conflation_leader AS leader, curie, curie_prefix AS prefix FROM {conflation}"""
     )
     # One row per (group, name) on the gene side, and per (group, protein, name) on the protein side:
     # which protein a name belongs to decides whether a protein-protein pair is already in Protein.txt.
     db.execute(
         f"""CREATE OR REPLACE TABLE gene_name AS
         SELECT DISTINCT m.leader, {normalized("s.label_lc")} AS name
-        FROM read_parquet('{parquet_path(build_dir, "Gene", "Synonyms")}') s
+        FROM {read_parquet(build_dir, "Gene", "Synonyms")} s
         JOIN member m ON s.clique_leader = m.curie
-        WHERE m.prefix = 'NCBIGene' AND trim(s.label_lc) <> ''"""
+        WHERE m.prefix = 'NCBIGene' AND {normalized("s.label_lc")} <> ''"""
     )
     db.execute(
         f"""CREATE OR REPLACE TABLE protein_name AS
         SELECT DISTINCT m.leader, m.curie AS protein, {normalized("s.label_lc")} AS name
-        FROM read_parquet('{parquet_path(build_dir, "Protein", "Synonyms")}') s
+        FROM {read_parquet(build_dir, "Protein", "Synonyms")} s
         JOIN member m ON s.clique_leader = m.curie
-        WHERE m.prefix = 'UniProtKB' AND trim(s.label_lc) <> ''"""
+        WHERE m.prefix = 'UniProtKB' AND {normalized("s.label_lc")} <> ''"""
     )
     db.execute(
         f"""CREATE OR REPLACE TABLE group_name AS
@@ -117,23 +138,40 @@ def build_name_tables(db, build_dir):
             CASE WHEN bool_or(curie_prefix = 'HGNC') THEN 'human'
                  WHEN bool_or(curie_prefix IN ({model_prefixes})) THEN 'model organism'
                  ELSE 'other' END AS bucket
-        FROM read_parquet('{parquet_path(build_dir, "Gene", "Edge")}')
+        FROM {read_parquet(build_dir, "Gene", "Edge")}
         WHERE clique_leader IN (SELECT leader FROM member) GROUP BY 1"""
     )
-    # Per protein: how many of its names the gene does not have, split into entry labels and real names.
+    # A pair of names in a group is one only the conflated record can produce unless Gene.txt or Protein.txt
+    # can produce it too: unless both are names of the gene, or some one protein has both. The pairs one
+    # protein has are counted here, once per group however many proteins share them, by the kind of pair
+    # they would otherwise be, so that grp can subtract them from the group's possible pairs.
     db.execute(
-        """CREATE OR REPLACE TABLE protein_stat AS
-        SELECT p.leader, p.protein,
-            count(*) FILTER (NOT n.in_gene) AS only_names,
-            count(*) FILTER (NOT n.in_gene AND n.kind <> 'name') AS only_labels
-        FROM protein_name p JOIN group_name n USING (leader, name) GROUP BY ALL"""
+        """CREATE OR REPLACE TABLE one_protein_pairs AS
+        WITH pair AS (
+            SELECT DISTINCT a.leader, a.name AS name1, b.name AS name2
+            FROM protein_name a JOIN protein_name b
+                ON b.leader = a.leader AND b.protein = a.protein AND b.name > a.name),
+        kinds AS (
+            SELECT pair.leader, n1.in_gene AS gene1, n2.in_gene AS gene2,
+                CASE WHEN n1.in_gene THEN n2.kind ELSE n1.kind END AS other_kind,
+                (n1.kind <> 'name')::INT + (n2.kind <> 'name')::INT AS entry_labels
+            FROM pair
+            JOIN group_name n1 ON n1.leader = pair.leader AND n1.name = pair.name1
+            JOIN group_name n2 ON n2.leader = pair.leader AND n2.name = pair.name2)
+        SELECT leader,
+            count(*) FILTER (gene1 <> gene2 AND other_kind = 'trembl') AS gene_trembl,
+            count(*) FILTER (gene1 <> gene2 AND other_kind = 'sprot') AS gene_sprot,
+            count(*) FILTER (gene1 <> gene2 AND other_kind = 'name') AS gene_real,
+            count(*) FILTER (NOT gene1 AND NOT gene2 AND entry_labels = 2) AS sibling_two_labels,
+            count(*) FILTER (NOT gene1 AND NOT gene2 AND entry_labels = 1) AS sibling_label_real,
+            count(*) FILTER (NOT gene1 AND NOT gene2 AND entry_labels = 0) AS sibling_two_real
+        FROM kinds GROUP BY leader"""
     )
     db.execute(
         """CREATE OR REPLACE TABLE grp AS
         WITH names AS (
             SELECT leader,
                 count(*) FILTER (in_gene) AS gene_names,
-                count(*) FILTER (in_gene AND proteins = 0) AS gene_only,
                 count(*) FILTER (in_gene AND proteins > 0) AS shared,
                 count(*) FILTER (proteins > 0) AS protein_names,
                 count(*) FILTER (proteins > 0 AND NOT in_gene) AS protein_only,
@@ -145,24 +183,31 @@ def build_name_tables(db, build_dir):
             SELECT leader, count(*) FILTER (prefix = 'NCBIGene') AS genes,
                 count(*) FILTER (prefix = 'UniProtKB') AS proteins
             FROM member GROUP BY leader),
-        within AS (
-            SELECT leader, sum(only_names * (only_names - 1) / 2)::BIGINT AS same_protein_pairs,
-                sum(only_labels * (only_labels - 1) / 2)::BIGINT AS same_protein_label_pairs
-            FROM protein_stat GROUP BY leader)
-        SELECT m.leader, coalesce(b.bucket, 'other') AS bucket, m.genes, m.proteins,
-            coalesce(n.gene_names, 0) AS gene_names, coalesce(n.gene_only, 0) AS gene_only,
-            coalesce(n.shared, 0) AS shared, coalesce(n.protein_names, 0) AS protein_names,
-            coalesce(n.protein_only, 0) AS protein_only, coalesce(n.only_trembl, 0) AS only_trembl,
-            coalesce(n.only_sprot, 0) AS only_sprot, coalesce(n.only_real, 0) AS only_real,
-            -- Pairs of protein-only names from two different proteins of the gene. A name two sibling
-            -- proteins share is counted once in protein_only and once per protein in `within`, so this
-            -- is a slight undercount for such groups; greatest() keeps it from going negative.
-            greatest(coalesce(n.protein_only * (n.protein_only - 1) / 2, 0)
-                     - coalesce(w.same_protein_pairs, 0), 0)::BIGINT AS sibling_pairs,
-            greatest(coalesce((n.only_trembl + n.only_sprot) * (n.only_trembl + n.only_sprot - 1) / 2, 0)
-                     - coalesce(w.same_protein_label_pairs, 0), 0)::BIGINT AS sibling_label_pairs
-        FROM members m LEFT JOIN names n USING (leader) LEFT JOIN bucket b USING (leader)
-        LEFT JOIN within w USING (leader)"""
+        counts AS (
+            SELECT m.leader, coalesce(b.bucket, 'other') AS bucket, m.genes, m.proteins,
+                coalesce(n.gene_names, 0) AS gene_names,
+                coalesce(n.shared, 0) AS shared, coalesce(n.protein_names, 0) AS protein_names,
+                coalesce(n.protein_only, 0) AS protein_only, coalesce(n.only_trembl, 0) AS only_trembl,
+                coalesce(n.only_sprot, 0) AS only_sprot, coalesce(n.only_real, 0) AS only_real,
+                coalesce(n.only_trembl + n.only_sprot, 0) AS only_labels,
+                coalesce(o.gene_trembl, 0) AS covered_gene_trembl, coalesce(o.gene_sprot, 0) AS covered_gene_sprot,
+                coalesce(o.gene_real, 0) AS covered_gene_real,
+                coalesce(o.sibling_two_labels, 0) AS covered_two_labels,
+                coalesce(o.sibling_label_real, 0) AS covered_label_real,
+                coalesce(o.sibling_two_real, 0) AS covered_two_real
+            FROM members m LEFT JOIN names n USING (leader) LEFT JOIN bucket b USING (leader)
+            LEFT JOIN one_protein_pairs o USING (leader))
+        -- The pairs only the conflated record can produce: every pair of a gene name with a name the gene
+        -- lacks, or of two names the gene lacks, less the ones one protein has (one_protein_pairs).
+        SELECT * EXCLUDE (covered_gene_trembl, covered_gene_sprot, covered_gene_real, covered_two_labels,
+                          covered_label_real, covered_two_real),
+            gene_names * only_trembl - covered_gene_trembl AS gene_trembl_pairs,
+            gene_names * only_sprot - covered_gene_sprot AS gene_sprot_pairs,
+            gene_names * only_real - covered_gene_real AS gene_real_pairs,
+            (only_labels * (only_labels - 1) // 2) - covered_two_labels AS sibling_two_label_pairs,
+            only_labels * only_real - covered_label_real AS sibling_label_real_pairs,
+            (only_real * (only_real - 1) // 2) - covered_two_real AS sibling_two_real_pairs
+        FROM counts"""
     )
     db.execute(
         """CREATE OR REPLACE TABLE name_use AS
@@ -340,10 +385,12 @@ def report_population(db, build_dir):
     out.append("\n## Pairs only the conflated record can produce\n")
     out.append(
         para(
-            """The whole population of pairs, before the exporter's cap of 50 per record. A gene-protein
-            pair is a name only the gene has with a name only a protein has. A sibling pair is two
-            protein-only names from two different proteins of one gene; that count is slightly low for
-            groups whose sibling proteins share a name."""
+            """The whole population of pairs, before the exporter's cap of 50 per record. Gene.txt can
+            pair any two names of the gene, and Protein.txt any two names of one protein; every other
+            pair of two names in a group needs the conflated record. A gene-protein pair is one of the
+            gene's names with a name the gene lacks, including a name the gene shares with one protein
+            paired with a name only a sibling protein has. A sibling pair is two names the gene lacks
+            that no one protein has together. Columns are split by the kind of name the gene lacks."""
         )
     )
     out.append("")
@@ -354,14 +401,37 @@ def report_population(db, build_dir):
                 "Gene × TrEMBL label",
                 "Gene × Swiss-Prot label",
                 "Gene × other protein name",
-                "Sibling labels",
-                "Other sibling pairs",
+                "Sibling: two entry labels",
+                "Sibling: entry label and other name",
+                "Sibling: two other names",
             ],
             by_bucket(
                 db,
-                "sum(gene_only * only_trembl)::BIGINT, sum(gene_only * only_sprot)::BIGINT, "
-                "sum(gene_only * only_real)::BIGINT, sum(sibling_label_pairs)::BIGINT, "
-                "sum(sibling_pairs - sibling_label_pairs)::BIGINT",
+                "sum(gene_trembl_pairs)::BIGINT, sum(gene_sprot_pairs)::BIGINT, sum(gene_real_pairs)::BIGINT, "
+                "sum(sibling_two_label_pairs)::BIGINT, sum(sibling_label_real_pairs)::BIGINT, "
+                "sum(sibling_two_real_pairs)::BIGINT",
+            ),
+        )
+    )
+    out.append("")
+    out.append(
+        para(
+            """The same pairs in total, and how many of them have an entry label among the names the
+            gene lacks:"""
+        )
+    )
+    out.append("")
+    gene_pairs = "gene_trembl_pairs + gene_sprot_pairs + gene_real_pairs"
+    sibling_pairs = "sibling_two_label_pairs + sibling_label_real_pairs + sibling_two_real_pairs"
+    labelled_pairs = "gene_trembl_pairs + gene_sprot_pairs + sibling_two_label_pairs + sibling_label_real_pairs"
+    out.append(
+        md_table(
+            ["Genes", "Pairs", "Gene-protein pairs", "Sibling pairs", "With an entry label", "Share with a label"],
+            by_bucket(
+                db,
+                f"sum({gene_pairs} + {sibling_pairs})::BIGINT, sum({gene_pairs})::BIGINT, "
+                f"sum({sibling_pairs})::BIGINT, sum({labelled_pairs})::BIGINT, "
+                f"100.0 * sum({labelled_pairs}) / nullif(sum({gene_pairs} + {sibling_pairs}), 0)",
             ),
         )
     )
@@ -394,7 +464,7 @@ def report_population(db, build_dir):
     preferred_names = dict(
         db.execute(
             f"""SELECT DISTINCT clique_leader, preferred_name
-            FROM read_parquet('{parquet_path(build_dir, "Gene", "Synonyms")}')
+            FROM {read_parquet(build_dir, "Gene", "Synonyms")}
             WHERE clique_leader IN ({example_curies})"""
         ).fetchall()
     )
@@ -447,7 +517,7 @@ def report_filtered_pairs(db, pairs_file):
         WITH raw AS (
             SELECT CASE WHEN line LIKE '"%"' THEN replace(line[2:-2], '""', '"') ELSE line END AS line,
                 line LIKE '"%"' AS was_quoted
-            FROM read_csv('{pairs_file}', delim='\x01', header=false, columns={{'line': 'VARCHAR'}},
+            FROM read_csv({sql_string(pairs_file)}, delim='\x01', header=false, columns={{'line': 'VARCHAR'}},
                           quote='', escape='', max_line_size=10000000))
         SELECT row_number() OVER () AS id, split_part(line, '||', 1) AS leader,
             split_part(line, '||', 2) AS name1, split_part(line, '||', 3) AS name2, was_quoted,
@@ -578,10 +648,10 @@ def main():
     # A small analysis script under docs/, so plain duckdb.connect() rather than connect_duckdb() (AGENTS.md).
     # The tables go in a file so the joins spill to disk and --reuse can skip rebuilding them.
     db = duckdb.connect(os.path.join(args.workdir, "cross_pairs.duckdb"))
-    db.execute(f"SET temp_directory = '{os.path.join(args.workdir, 'duckdb-tmp')}'")
+    db.execute(f"SET temp_directory = {sql_string(os.path.join(args.workdir, 'duckdb-tmp'))}")
     db.execute("SET preserve_insertion_order = false")
     if args.memory_limit:
-        db.execute(f"SET memory_limit = '{args.memory_limit}'")
+        db.execute(f"SET memory_limit = {sql_string(args.memory_limit)}")
 
     if not args.reuse:
         build_name_tables(db, args.build_dir)
