@@ -29,10 +29,12 @@ Full tables: [`2026jul22.md`](2026jul22.md). The build has 16,006,131 conflation
   a TrEMBL protein's only name. The names proteins have and their genes lack are 18,930,956 TrEMBL
   labels, 262,774 Swiss-Prot labels and 464,991 other names. The other names sit in 91,057
   groups, 0.6% of all groups.
-- **So nearly every new pair contains an entry label.** Conflation makes 62.2M new pairs possible:
-  50.1M of a gene name with a protein name, and 12.1M between two sibling proteins of one gene.
-  At least 94.6% contain an entry label. In 34.8% of TrEMBL labels the protein name inside the
-  label is already a name of the gene.
+- **So nearly every new pair contains an entry label.** Conflation makes 62.4M new pairs possible:
+  50.3M of a gene name with a protein name, and 12.1M between two sibling proteins of one gene.
+  95.1% have an entry label among the names the gene lacks. Human genes are the exception, at
+  25.4% of their 2.1M pairs, because their proteins have more names from PR and UMLS; the next
+  point covers them. In 34.8% of TrEMBL labels the protein name inside the label is already a name
+  of the gene.
 - **A gene with a well-named protein already shares a name with it.** Of the 91,057 groups with a
   protein-only name that is not an entry label, 88,750 also have a name the gene and a protein
   share. An identical string has one embedding, so the shared name already ties both sides
@@ -40,23 +42,22 @@ Full tables: [`2026jul22.md`](2026jul22.md). The build has 16,006,131 conflation
 - **Generic names are common.** `uncharacterized protein` is a name in 2,192,215 groups and
   `hypothetical protein` in 1,634,366. 44,002 names are used by 100 or more groups.
 
-The filtered file checked for #1263 agrees. Of its 52,803,002 rows, 87.3% pair a gene name with a
-protein name and 11.3% pair two sibling proteins. The other 1.4% could also have been drawn for
-`Gene.txt` or `Protein.txt`, because each export draws its own random 50 pairs per record. Of the
-gene and protein rows, 96.3% have a TrEMBL entry label as the protein name.
+The filtered file checked for [#1263](https://github.com/NCATSTranslator/Babel/issues/1263) agrees.
+Of its 52,803,002 rows, 87.3% pair a gene name with a protein name and 11.3% pair two sibling
+proteins. The other 1.4% could also have been drawn for `Gene.txt` or `Protein.txt`, because each
+export draws its own random 50 pairs per record. Of the gene and protein rows, 96.3% have a TrEMBL
+entry label as the protein name.
 
 These numbers favour training on `Gene` and `Protein` separately.
 
 ## What this does not show
 
 - Whether a model trained with these pairs links gene and protein mentions better. Only a model
-  evaluation can say; #1263 proposes one.
+  evaluation can say; [#1263](https://github.com/NCATSTranslator/Babel/issues/1263) proposes one.
 - Anything about a later build. The UniProtKB label code is unchanged on `main` since the
   `2026jul22` tag, but rerun the script before relying on these numbers for another build.
 - Pairs with the preferred name. The exporter pairs a record's `names`, and uses the preferred
-  name only for a record with a single name, so the script counts `names` alone.
-- An exact count of sibling-protein pairs. It is slightly low for a gene whose proteins share a
-  name with each other.
+  name only for a record with a single distinct name, so the script counts `names` alone.
 
 ## Rerunning
 
