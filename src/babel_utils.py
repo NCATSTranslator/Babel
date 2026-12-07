@@ -1,7 +1,6 @@
 import gzip
 import os
 import re
-import shutil
 import sqlite3
 import subprocess
 import time
@@ -26,7 +25,7 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.ftp import retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, retrieve_ftp_file
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -170,7 +169,7 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
-    Otherwise it will be written to the downloads directory, through src.utils.ftp.retrieve_ftp_file(), so the
+    Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
     a later run to mistake for a finished download."""
     ftp = FTP(ftpsite)
@@ -200,18 +199,19 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
         # Stream the compressed file to a temp file rather than buffering it all in
         # memory with BytesIO+gzip.decompress — the old approach needed ~2× the
         # uncompressed size in RAM (e.g. ~35+ GB for ChEMBL's 17 GB TTL).
+        # The decompressed bytes are copied as they are (they used to go through text mode, which also turned \r\n
+        # into \n and failed on any byte that was not valid UTF-8); atomic_hashed_write() keeps the result under a
+        # .part name until it is complete. Its SHA-1 of the decompressed file is not needed here.
         tmp_path = f"{ofilename}.download.gz"
-        part_path = f"{ofilename}.part"
         try:
             retrieve_ftp_file(ftp, ftpfile, tmp_path)
             ftp.quit()
-            with gzip.open(tmp_path, "rt") as gz_in, open(part_path, "w") as ofile:
-                shutil.copyfileobj(gz_in, ofile)
-            os.replace(part_path, ofilename)
+            with gzip.open(tmp_path, "rb") as gz_in, atomic_hashed_write(ofilename) as (write, _):
+                for chunk in iter(lambda: gz_in.read(1 << 20), b""):
+                    write(chunk)
         finally:
-            for path in (tmp_path, part_path):
-                if os.path.exists(path):
-                    os.unlink(path)
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
     return ofilename
 
 
@@ -1165,7 +1165,12 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
     belongs in config.yaml as ``<pipeline>_unique_prefixes``, read with unique_prefixes_from_config();
     pass ``()`` in code only where it cannot matter (a builder that loads ids files alone) or where
     restricting nothing is the design (the geneprotein conflation).
-    close, if given, maps a prefix to {identifier: identifiers it must not share a clique with}.
+    close, if given, maps a prefix to a mapping of {identifier: identifiers it must not share a
+    clique with}. A prefix is consulted only for members whose prefix (the part before the first
+    colon) equals it exactly, case-sensitively: close={"MONDO": ...} never looks up "MONDOX:1" or
+    "mondo:1". Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list
+    has no such partners, and glom() never modifies it. Each value must be a collection of
+    identifiers: a bare string raises ValueError, as it does for unique_prefixes.
 
     tests/test_glom.py pins this function's whole behavior, quirks included, and restates it as a
     short reference implementation (``reference_glom``) checked against this one over randomized
@@ -1282,15 +1287,28 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             # continue
         # Now check the 'close' dictionary to see if we've accidentally gotten to a close match becoming an exact match
         setok = True
-        for cpref, closedict in close.items():
-            idents = set([e if isinstance(e, str) else e.identifier for e in newset])
-            prefidents = [e for e in idents if e.startswith(cpref)]
-            for pident in prefidents:
-                for cd in closedict[pident]:
-                    if cd in newset:
-                        setok = False
-            if len(prefidents) == 0:
-                continue
+        if close:
+            idents = {e if isinstance(e, str) else e.identifier for e in newset}
+            for cpref, closedict in close.items():
+                for pident in idents:
+                    # Compares the whole prefix, as the unique_prefixes check does, so close={"MONDO": ...}
+                    # never consults MONDOX:1. partition() rather than split(), which would build a list
+                    # for every member of every merge.
+                    if pident.partition(":")[0] != cpref:
+                        continue
+                    # .get() rather than closedict[pident], so glom() never adds an entry to a caller's
+                    # defaultdict and doesn't raise KeyError on a plain dict that doesn't list the
+                    # member. A member with no entry has no partners.
+                    partners = closedict.get(pident, ())
+                    # A bare string would be iterated character by character and never match a partner.
+                    if isinstance(partners, str):
+                        raise ValueError(
+                            f"close partners of {pident} must be a collection, not the string {partners!r}"
+                        )
+                    # idents, not newset: a LabeledID never equals a plain-string partner.
+                    for cd in partners:
+                        if cd in idents:
+                            setok = False
         if not setok:
             continue
         # Now make all the elements point to this new set:

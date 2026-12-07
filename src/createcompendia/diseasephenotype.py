@@ -191,15 +191,15 @@ DEFAULT_BAD_XREFS = {
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [DISEASE, PHENOTYPIC_FEATURE]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
 def write_ncit_ids(outfile):
     disease_id = f"{NCIT}:C2991"
     phenotypic_feature_id = f"{NCIT}:C3367"
-    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile, exclude=[])
+    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile)
 
 
 def write_mondo_ids(outfile):
@@ -272,44 +272,12 @@ def write_omim_ids(infile, outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the disease ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
-    get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
+    """Write the disease ids/MESH. Which trees disease takes (and why C02 and C03 aren't among them) is declared
+    in its section of src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
     """
-    # NOTE: C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent
-    # below.  Before adding them, verify that MESH terms in those trees have adequate
-    # cross-references to MONDO (our primary disease source) and/or HPO (our primary
-    # phenotype source) so that the resulting cliques are well-connected.  Without those
-    # mappings the MESH IDs would appear as isolated singletons in the disease compendium.
-    dcodes = [
-        "C01",
-        "C04",
-        "C05",
-        "C06",
-        "C07",
-        "C08",
-        "C09",
-        "C10",
-        "C11",
-        "C12",
-        "C13",
-        "C14",
-        "C15",
-        "C16",
-        "C17",
-        "C18",
-        "C19",
-        "C20",
-        "C21",
-        "C22",
-        "C24",
-        "C25",
-        "C26",
-    ]
-    meshmap = {i: DISEASE for i in dcodes}
-    meshmap["C23"] = PHENOTYPIC_FEATURE
-    mesh.write_ids(
-        meshmap, outfile, order=[DISEASE, PHENOTYPIC_FEATURE], pipeline="disease", mesh_registry=mesh_registry
-    )
+    mesh.write_pipeline_ids("disease", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):
@@ -775,6 +743,22 @@ def compute_cliques_for_impact_report(
         # ubergraph.build_sets() exactly like the regular concords below, and read by the same
         # strict parser.
         for subject, predicate, _obj in read_concords(mondoclose):
+            # glom() consults close={MONDO: ...} only for members whose prefix is exactly MONDO,
+            # compared case-sensitively, so a key with any other prefix would be a guard that
+            # silently never fires. ubergraph.build_sets() writes only MONDO subjects, but it
+            # upper-cases a prefix before comparing it, so it would pass a "mondo:" subject that
+            # glom() would then never consult; this check is deliberately the stricter of the two.
+            # Every subject in 2025dec11's and 2026jul22's MONDO_close is a MONDO CURIE.
+            #
+            # While the map below is keyed on the predicate (see the NOTE), the guard is inert and
+            # this check protects nothing yet. It is here for once #888 keys the map on the object
+            # and activates the guard: from then on a non-MONDO subject is a close-match pair the
+            # build would silently stop guarding, which is worth failing the build for.
+            if subject.partition(":")[0] != MONDO:
+                raise ValueError(
+                    f"{mondoclose}: close-match subject {subject!r} is not a {MONDO} CURIE, so glom()'s "
+                    f"close={{{MONDO}: ...}} guard would never consult it."
+                )
             # NOTE: this intentionally preserves the long-standing behaviour from `main` of
             # keying on the predicate (e.g. "oio:closeMatch") rather than the object (the
             # close-match CURIE). Because no clique ever contains the literal predicate

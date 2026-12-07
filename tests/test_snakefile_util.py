@@ -5,6 +5,7 @@ than faking the workflow object, so that output matching is Snakemake's own: wil
 """
 
 import json
+import os
 
 import pytest
 from snakemake.api import SnakemakeApi
@@ -16,6 +17,8 @@ from src.snakefiles.util import (
     duckdb_memory_limit_mb,
     get_all_synonyms_with_drugchemicalconflated,
     get_sapbert_training_synonyms,
+    get_shared_synonym_audit_filenames,
+    get_shared_synonym_audit_parquet_files,
 )
 from src.util import get_config, get_repo_root
 
@@ -41,6 +44,55 @@ def test_duckdb_memory_limit_mb(mem_mb, expected):
     assert duckdb_memory_limit_mb(mem_mb) == expected
 
 
+@pytest.mark.unit
+def test_get_shared_synonym_audit_filenames():
+    """Should expand an audit group's config output lists into extensionless synonym file names."""
+    config = {
+        "shared_synonym_audit_groups": {"disease": ["disease_outputs"], "both": ["disease_outputs", "other_outputs"]},
+        "disease_outputs": ["Disease.txt", "PhenotypicFeature.txt"],
+        "other_outputs": ["DrugChemicalConflated.txt"],
+    }
+    assert get_shared_synonym_audit_filenames(config, "disease") == ["Disease", "PhenotypicFeature"]
+    assert get_shared_synonym_audit_filenames(config, "both") == [
+        "Disease",
+        "PhenotypicFeature",
+        "DrugChemicalConflated",
+    ]
+
+
+@pytest.mark.unit
+def test_get_shared_synonym_audit_parquet_files():
+    """Should read published synonym files in place and keep pre-conflation chemicals out of duckdb/parquet/."""
+    from src.util import get_config
+
+    config = get_config()
+    od = config["output_directory"]
+    assert get_shared_synonym_audit_parquet_files(config, "drugchemicalconflated") == [
+        f"{od}/duckdb/parquet/filename=DrugChemicalConflated/Synonyms.parquet"
+    ]
+    assert f"{od}/duckdb/parquet/filename=Disease/Synonyms.parquet" in get_shared_synonym_audit_parquet_files(
+        config, "disease"
+    )
+    chemical = get_shared_synonym_audit_parquet_files(config, "chemical")
+    assert f"{od}/duckdb/audit_parquet/filename=Drug/Synonyms.parquet" in chemical
+    assert not [path for path in chemical if "/duckdb/parquet/" in path]
+
+
+@pytest.mark.unit
+def test_shared_synonym_audit_groups_in_config():
+    """Should cover disease, pre- and post-conflation chemicals, each resolving to files the build writes."""
+    from src.util import get_config
+
+    config = get_config()
+    assert set(config["shared_synonym_audit_groups"]) == {"disease", "chemical", "drugchemicalconflated"}
+    assert get_shared_synonym_audit_filenames(config, "drugchemicalconflated") == ["DrugChemicalConflated"]
+    # Every pre-conflation chemical output, Food included, so the audit sees every file DrugChemicalConflated merges.
+    chemical = get_shared_synonym_audit_filenames(config, "chemical")
+    assert chemical == [os.path.splitext(filename)[0] for filename in config["chemical_outputs"]]
+    assert {"Drug", "SmallMolecule", "Food"} <= set(chemical)
+    assert "Disease" in get_shared_synonym_audit_filenames(config, "disease")
+
+
 def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
     """Write `snakefile_text` to tmp_path/Snakefile and have Snakemake parse it with `config`."""
     # Snakemake changes into the workdir while parsing; monkeypatch restores the original directory afterwards.
@@ -59,6 +111,7 @@ def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
 
 FIND_MISSING_SNAKEFILE = """
 import json
+import os
 from src.snakefiles.util import find_missing_id_prefixes
 
 rule literal_hgnc:

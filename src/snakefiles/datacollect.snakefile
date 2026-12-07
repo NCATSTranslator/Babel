@@ -236,7 +236,7 @@ rule get_mesh:
         rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
     benchmark:
         config["output_directory"] + "/benchmarks/get_mesh.tsv"
-    retries: 3  # MeSH FTP download occasionally fails transiently.
+    retries: 3  # MeSH download occasionally fails transiently.
     resources:
         mem="8G",
         cpus_per_task=1,
@@ -257,7 +257,7 @@ rule get_mesh_xml:
         xml_sources=config["download_directory"] + "/MESH/xml_sources.json",
     benchmark:
         config["output_directory"] + "/benchmarks/get_mesh_xml.tsv"
-    retries: 3  # MeSH FTP download occasionally fails transiently.
+    retries: 3  # MeSH download occasionally fails transiently.
     params:
         # A param, so that changing mesh_year reruns the download.
         mesh_year=config["mesh_year"],
@@ -333,14 +333,20 @@ rule get_umls_labels_and_synonyms:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
     output:
-        config["download_directory"] + "/UMLS/labels",
-        config["download_directory"] + "/UMLS/synonyms",
-        config["download_directory"] + "/SNOMEDCT/labels",
-        config["download_directory"] + "/SNOMEDCT/synonyms",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
+        umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
+        snomed_labels=config["download_directory"] + "/SNOMEDCT/labels",
+        snomed_synonyms=config["download_directory"] + "/SNOMEDCT/synonyms",
     benchmark:
         config["output_directory"] + "/benchmarks/get_umls_labels_and_synonyms.tsv"
     run:
-        umls.pull_umls(input.mrconso)
+        umls.pull_umls(
+            input.mrconso,
+            output.umls_labels,
+            output.umls_synonyms,
+            output.snomed_labels,
+            output.snomed_synonyms,
+        )
 
 
 ### OBO Ontologies
@@ -1038,6 +1044,9 @@ rule get_HMDB:
 
 
 rule hmdb_labels_and_synonyms:
+    # No mem override: streaming the XML peaks at ~0.1 GB (204 s on a laptop, 2026-11-23), well under
+    # the 16 GB default. Parsing the whole file at once peaked at ~30 GB on babel-1.17 (16 GB, 443 s on
+    # the same laptop) and needed 48G.
     input:
         infile=config["download_directory"] + "/HMDB/hmdb_metabolites.xml",
     output:
@@ -1046,9 +1055,6 @@ rule hmdb_labels_and_synonyms:
         smifile=config["download_directory"] + "/HMDB/smiles",
     benchmark:
         config["output_directory"] + "/benchmarks/hmdb_labels_and_synonyms.tsv"
-    resources:
-        # Peaks at ~30 GB on babel-1.17 (see docs/tools/Resources.md); over the 16 GB default.
-        mem="48G",
     run:
         hmdb.make_labels_and_synonyms_and_smiles(input.infile, output.labelfile, output.synfile, output.smifile)
 

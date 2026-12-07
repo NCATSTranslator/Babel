@@ -4,8 +4,10 @@ This document describes how Babel ingests Medical Subject Headings (MeSH) data: 
 hierarchy is split across Babel's compendia, how Supplementary Concept Records are typed, and
 which parts of MeSH we deliberately do not incorporate.
 
-The MeSH data handler is `src/datahandlers/mesh.py`; the per-compendium routing lives in each
-compendium's `write_mesh_ids()` function (in `src/createcompendia/`).
+The MeSH data handler is the `src/datahandlers/mesh/` package. Which MeSH trees each compendium
+takes is declared once, in `src/datahandlers/mesh/tree_numbers.py`, and each compendium's
+`write_mesh_ids()` (in `src/createcompendia/`) just calls `mesh.write_pipeline_ids()` with its
+pipeline name, which looks up that section's arguments and passes them to `mesh.write_ids()`.
 
 ## Source data
 
@@ -31,27 +33,35 @@ that has to run on a skewed MeSH, and record why under `build.workarounds`. The 
 archived with each release, and `releases/scripts/draft_release_notes.py` prints its count beside
 the version bumps.
 
-Two downloads come from `ftp.nlm.nih.gov`, both for the configured year. The same files are served
-under the same paths over HTTPS from <https://nlmpubs.nlm.nih.gov/projects/mesh/>, the site NLM's
-[MeSH download page](https://www.nlm.nih.gov/databases/download/mesh.html) links to; open
-<https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/> in a browser to see whether a newer year is out. We
-intend to download from it instead of FTP, which has been the less reliable of the two:
-[#1161](https://github.com/NCATSTranslator/Babel/pull/1161) makes that switch, so if the FTP
-downloads fail before it lands, that PR is the fix to reach for.
+Two downloads come from <https://nlmpubs.nlm.nih.gov/projects/mesh/>, the HTTPS site NLM's
+[MeSH download page](https://www.nlm.nih.gov/databases/download/mesh.html) links to, both for the
+configured year. To see whether NLM has published a newer year, open
+<https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/> in a browser. Babel used
+`ftp://ftp.nlm.nih.gov/online/mesh/` until 2026; it serves the same files under the same paths (the
+SHA-1s match), but HTTPS is the route NLM documents and has been the more reliable of the two. NLM
+answers a missing file with a redirect to an HTML error page that returns 200, not a 404, so
+`_open_mesh_url()` raises `MeshFileMissing` for any response not served from the URL asked for,
+including an HTTP error from the error page itself. It checks the request that downloads the file,
+so an error page is never saved in its place. A check that a file exists without downloading it
+(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request,
+which NLM redirects the same way. Every request times out after `MESH_HTTP_TIMEOUT` seconds, so a
+stalled one fails and Snakemake retries it.
 
-- **RDF**: `/online/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz`, checked against NLM's `.sha1` and
+- **RDF**: `rdf/{mesh_year}/mesh{mesh_year}.nt.gz`, checked against NLM's `.sha1` and
   decompressed to `babel_downloads/MESH/mesh.nt` (a few GB) by `fetch_mesh_nt()`, which hashes the
   file as it downloads. `mesh.nt` is written under a `.part` name and renamed only once it is
   complete, so an interrupted run never leaves a truncated dump for the next one to reuse.
   `babel_downloads/MESH/rdf_source.json` records the dump's URL, SHA-1 and year.
   `umls-mesh-skew/scripts/measure_skew.py` downloads through `fetch_mesh_nt()` too. The
   per-year directory also has `mesh{mesh_year}-dups.nt`, which is the same data before
-  deduplication, so we don't download it. Do not use the top-level `/online/mesh/rdf/mesh.nt.gz`:
-  NLM stopped updating it after MeSH 2024.
+  deduplication, so we don't download it. Do not use the top-level `rdf/mesh.nt.gz`: NLM stopped
+  updating it after MeSH 2024. NLM sends the `.gz` with `Content-Encoding: x-gzip`, so a client
+  that honours that header saves it decompressed and the SHA-1 check fails; urllib leaves the body
+  alone. Every download is also checked against the `Content-Length` NLM sends.
 - **XML**: `desc{mesh_year}.gz` and `supp{mesh_year}.gz`, saved as
   `babel_downloads/MESH/desc.xml.gz` and `supp.xml.gz`. These are used only for registry numbers
-  (see below). The current year is in `/online/mesh/MESH_FILES/xmlmesh/`; once a year is superseded
-  its final files are archived in `/online/mesh/{mesh_year}/xmlmesh/`. `fetch_mesh_xml_dir()`
+  (see below). The current year is in `MESH_FILES/xmlmesh/`; once a year is superseded its final
+  files are archived in `{mesh_year}/xmlmesh/`. `fetch_mesh_xml_dir()`
   prefers the archive whenever it exists, because archived files no longer change. NLM publishes
   no checksums for the XML, so `babel_downloads/MESH/xml_sources.json` records each file's URL,
   SHA-1, size and NLM timestamp for the registry concords' metadata: that is how to tell whether
@@ -74,7 +84,7 @@ create that file by hand to skip the download. To replace a dump that does have 
 
 The per-year dumps name records with the year in the IRI
 (`<http://id.nlm.nih.gov/mesh/2026/D002839>`), while the old top-level dump and everything in
-`src/datahandlers/mesh.py` use the unversioned form (`<http://id.nlm.nih.gov/mesh/D002839>`).
+`src/datahandlers/mesh/` use the unversioned form (`<http://id.nlm.nih.gov/mesh/D002839>`).
 `normalize_mesh_nt()` rewrites `<http://id.nlm.nih.gov/mesh/{mesh_year}/` to
 `<http://id.nlm.nih.gov/mesh/` during decompression (the `vocab#` namespace is unversioned and left
 alone). It raises if the dump has no IRIs with that prefix, which would mean the dump is for some
@@ -166,33 +176,58 @@ grep -E "mesh/C038967>" babel_downloads/MESH/mesh.nt \
 
 ## How MeSH is split across compendia
 
-MeSH is partitioned by its top-level tree letter. Each consuming compendium declares its own
-`meshmap` (tree-prefix → Biolink type) and calls `mesh.write_ids()`, which expands each tree
-prefix to all descriptors under it. The current routing:
+MeSH is one of several vocabularies more than one pipeline claims; the patterns they share are in
+[`CrossPipelineVocabularies.md`](../CrossPipelineVocabularies.md).
+
+MeSH is partitioned by tree number. `src/datahandlers/mesh/tree_numbers.py` has one section per
+pipeline listing the trees it owns, the Biolink type each gets and why; `pipeline_spec()` turns a
+section into the `meshmap` (tree → Biolink type) that `mesh.write_ids()` expands to every
+descriptor under each tree. The current routing:
 
 - **A01–A20 Anatomy** → anatomy (`ANATOMICAL_ENTITY`; `A11` Cells → `CELL`,
-  `A11.284` → `CELLULAR_COMPONENT`). See `anatomy.write_mesh_ids()`.
+  `A11.284` → `CELLULAR_COMPONENT`).
 - **B01–B05 Organisms** → taxon (`ORGANISM_TAXON`), plus every record with an NCBI Taxon registry
-  number (see above). See `taxon.write_mesh_ids()`.
-- **C Diseases** (C01, C04–C22, C24–C26) → disease (`DISEASE`); **C23** → `PHENOTYPIC_FEATURE`.
-  See `diseasephenotype.write_mesh_ids()`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases)
-  are intentionally absent pending verification of MONDO/HPO cross-references.
+  number (see above).
+- **C Diseases** (C01, C04–C12, C14–C22, C24–C26) → disease (`DISEASE`); **C23** →
+  `PHENOTYPIC_FEATURE`. Note C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally
+  absent pending verification of MONDO/HPO cross-references. C13 isn't claimed either: no descriptor
+  in MeSH 2026 has a C13 tree number, and its former descriptors (such as "Pregnancy Complications")
+  now sit in trees disease does claim. C13 is listed in `UNCLAIMED_EMPTY_TREES`, so the pipeline
+  test fails if NLM files descriptors under it again, rather than letting them drop out of every
+  compendium.
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
-  are split off to protein (`PROTEIN`). See `chemicals.write_mesh_ids()` and
-  `protein.write_mesh_ids()`.
+  are split off to protein (`PROTEIN`).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
 `EXCLUDE` sentinel.
 
-### Chemical and protein partition the same D-trees independently
+### A tree inside another pipeline's tree is ceded automatically
 
-`chemicals.write_mesh_ids()` and `protein.write_mesh_ids()` each declare their own view of the D
-subtrees (chemicals marks the protein subtrees `EXCLUDE`; protein claims them as `PROTEIN`). These
-two lists are maintained separately (there is a `TODO` in `chemicals.write_mesh_ids()` about
-unifying them). When changing a D-tree assignment in one, check the other so an identifier does
-not end up in both compendia or in neither.
+Chemicals owns the whole D01–D26 range, and protein owns six subtrees inside it. Only protein's
+section lists those subtrees. `tree_numbers.ceded_trees()` finds every tree one pipeline owns inside
+another's, and `pipeline_spec()` marks each one `EXCLUDE` for the outer pipeline and, for chemicals,
+also leaves out the SCRs mapped to it (`scr_exclude_trees`). Protein takes only the SCRs mapped to
+its own trees (`scr_include_trees`). So moving a D subtree between chemicals and protein is a
+one-line change to protein's section, and the two can't drift
+([#735](https://github.com/NCATSTranslator/Babel/issues/735)). `validate_partition()` rejects the
+two layouts this can't resolve: the same tree in two sections, and a pipeline owning a tree inside a
+tree it cedes (three levels of nesting, such as chemicals claiming `D12.776.100` inside protein's
+`D12.776`), whose terms would be excluded from both.
+
+To change the split:
+
+- Edit the pipeline's section in `tree_numbers.py`, with a comment saying why. A tree listed again
+  after a range overrides the range's type for that subtree but keeps its position: `write_ids()`
+  writes terms in the order the trees first reach them, and ids-file order matters to `glom()`.
+- Set `expect_terms=False` on a tree that is empty in MeSH today. Every other tree must hold at
+  least one term, which `tests/pipeline/test_mesh.py` checks over the real download, so a branch NLM
+  renames or empties fails the test rather than shrinking an `ids/MESH`.
+- A tree you leave unclaimed because it is empty goes in `UNCLAIMED_EMPTY_TREES`, which the same
+  test checks is still empty. A tree left out for a reason that holds whatever it contains (C02,
+  C03, D27) doesn't.
+- Update the literal expectations in `tests/datahandlers/test_mesh_tree_numbers.py`.
 
 ### UMLS CUIs follow the descriptor's pipeline
 
@@ -226,19 +261,28 @@ assigned.
 
 ### SCR class coverage (as of 2026 dump)
 
-The approximate record counts and current handling:
+The approximate record counts and current handling. "Not in `ids/MESH`" does not always mean a
+record is missing from Babel: a concord can still bring it into a compendium, as it does for
+almost all `SCR_Disease` records (measured in
+[#1249](https://github.com/NCATSTranslator/Babel/issues/1249)).
 
 - **`SCR_Chemical`** (~250,000) — consumed by chemical and protein (split via
   `scr_include_trees` / `scr_exclude_trees` on the protein D subtrees).
 - **`SCR_Organism`** (~66,000) — consumed by taxon.
-- **`SCR_Disease`** (~6,800) — **not consumed.** Specific/rare diseases (OMIM-style), preferred-
-  mapped to C-tree descriptors. High-value gap for the disease compendium.
+- **`SCR_Disease`** (~6,500) — **not in `ids/MESH`.** Specific/rare diseases (OMIM-style),
+  preferred-mapped to C-tree descriptors. Nearly all reach the disease compendium through UMLS and
+  other concords anyway; claiming them would type them from MeSH and give their CUIs an owner
+  ([#1249](https://github.com/NCATSTranslator/Babel/issues/1249)).
 - **`SCR_Population`** (~1,800) — **not consumed.** Ethnic/national/tribal groups; tied to the
-  Population and Community Ontology (PCO) work, not chemicals/diseases.
+  Population and Community Ontology (PCO) work, not chemicals/diseases
+  ([#189](https://github.com/NCATSTranslator/Babel/issues/189)).
 - **`SCR_Protocol`** (~1,200) — **not consumed.** ~98% chemotherapy drug-combination regimens
   (preferred-mapped to `D000971` Antineoplastic Combined Chemotherapy Protocols); the rest are
-  questionnaires/diagnostic/vaccination protocols.
-- **`SCR_Anatomy`** (~24) — **not consumed.** Tiny anatomy tail.
+  questionnaires/diagnostic/vaccination protocols
+  ([#520](https://github.com/NCATSTranslator/Babel/issues/520)).
+- **`SCR_Anatomy`** (~23) — **not in `ids/MESH`.** Tiny anatomy tail, most of it reaching the
+  anatomy compendium through concords
+  ([#1249](https://github.com/NCATSTranslator/Babel/issues/1249)).
 
 ## Coverage audit
 
@@ -254,17 +298,22 @@ removing a MeSH branch.
 
 Code:
 
-- `src/datahandlers/mesh.py` — handler: `pull_mesh()` / `fetch_mesh_nt()`, `normalize_mesh_nt()`,
-  `pull_mesh_xml()` / `fetch_mesh_xml_dir()`, `pull_mesh_registry()` / `write_mesh_registry()` /
-  `read_mesh_registry()`, `read_mesh_downloads()` / `mesh_registry_sources()`, `Mesh` class,
-  `write_ids()` (and `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`,
-  `get_mesh_id_from_iri()`, `_mesh_id()`.
+- `src/datahandlers/mesh/__init__.py` — handler: `pull_mesh()` / `fetch_mesh_nt()`,
+  `normalize_mesh_nt()`, `pull_mesh_xml()` / `fetch_mesh_xml_dir()`, `pull_mesh_registry()` /
+  `write_mesh_registry()` / `read_mesh_registry()`, `read_mesh_downloads()` /
+  `mesh_registry_sources()`, `Mesh` class, `write_ids()` / `write_pipeline_ids()` (and
+  `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`, `get_mesh_id_from_iri()`,
+  `_mesh_id()`.
+- `src/utils/download.py` — `atomic_hashed_write()`, which every MeSH download is written through:
+  the body goes to a `.part` file that is renamed into place only once the download completes, and
+  its SHA-1 is computed during the transfer (checked against NLM's `.sha1` for the RDF dump,
+  recorded in `xml_sources.json` for the XML).
 - `src/reports/umls_mesh_skew.py` — the UMLS/MeSH version skew report and the check that fails the
   build on it.
-- `src/utils/ftp.py` — the FTP helpers the downloads use: `list_ftp_dir()` decides whether a
-  directory exists from its parents' listings, never from the server's error wording, and
-  `retrieve_ftp_file()` downloads under a `.part` name and records the SHA-1.
-- `src/createcompendia/{anatomy,taxon,diseasephenotype,chemicals,protein}.py` — `write_mesh_ids()`.
+- `src/datahandlers/mesh/tree_numbers.py` — the tree-number registry: `MESH_PARTITION`,
+  `pipeline_spec()`, `ceded_trees()`, `validate_partition()`.
+- `src/createcompendia/{anatomy,taxon,diseasephenotype,chemicals,protein}.py` — `write_mesh_ids()`,
+  one `mesh.write_pipeline_ids()` call each.
 
 Issues:
 
