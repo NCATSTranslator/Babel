@@ -2,22 +2,26 @@
 
 It rebuilds chemicals' ``ids/UMLS`` with the ownership rules (the build may predate them), runs the production
 concord builder against it and the build's ``chemicals/ids/UNII``, and classifies every pair it writes against
-the build's finished chemical cliques: already one clique, refused by glom()'s INCHIKEY guard (both cliques
-carry a structure), or a merge. The merges are then grouped transitively, so the report can say how large the
-resulting cliques are and whether any group strings together cliques with different structures -- the two
-ways a new concord over-gloms.
+the build's finished chemical cliques: already one clique, refused by chemicals.glom_without_joining_two() (both
+cliques already hold a UNII), refused by glom()'s INCHIKEY guard (both cliques carry a structure), or a merge.
+Pairs are applied in the concord's order and each merge is remembered, as build_untyped_compendia() applies
+them, so a pair can be refused because an earlier one gave its clique a UNII or a structure. The merges are then
+grouped transitively, so the report can say how many cliques each group joins and how large the result is.
 
 The clique membership comes from the build's ``duckdb/Edge.parquet`` files, not from its concords: glom() is
 transitive, so only finished cliques say what an edge joins. Two limits: ``Drug.txt`` and ``Food.txt`` carry
 no INCHIKEY CURIEs, so a clique in them counts as having no structure; and a pair is judged against cliques
 built without it, so confirm with babel-clique-diff after a build.
 
-Inputs: ``fetch_build_inputs.py`` (in ``../../cui-follows-mesh/scripts``) exports the ids files; the Edge
-parquet files are read from a local copy or over https; UMLS and the UNII records are local downloads.
+Inputs: ``fetch_build_inputs.py`` (in ``../../cui-follows-mesh/scripts``) exports the ids files. The Edge parquet
+files are those of the eight chemical compendia (``config.yaml: chemical_outputs``), the build's
+``duckdb/parquet/filename=<compendium>/Edge.parquet``, read from a local copy (about 5 GB; the example keeps them
+as ``data/umls-unii/edge/<compendium>/Edge.parquet``) or over https. UMLS and the UNII records are local
+downloads (``uv run snakemake --cores 1 get_unii``). About a minute:
 
     uv run python docs/sources/UMLS/umls-unii/scripts/replay_umls_unii.py \\
         --ids-dir data/duplicate-curies/ids \\
-        --edge-parquet '<build-url>/duckdb/*/Edge.parquet' \\
+        --edge-parquet 'data/umls-unii/edge/*/Edge.parquet' \\
         --output-dir docs/sources/UMLS/umls-unii --full-csv data/umls-unii/merges.csv
 
 It writes ``<build>.md`` and ``<build>-merges-top-200.csv``, the merging pairs ranked so that the ones most
@@ -42,7 +46,7 @@ import replay_mesh_ownership as mesh_replay  # noqa: E402
 from src.createcompendia import chemicals  # noqa: E402
 from src.datahandlers import umls  # noqa: E402
 from src.datahandlers.unii import read_unii_records  # noqa: E402
-from src.prefixes import INCHIKEY  # noqa: E402
+from src.prefixes import INCHIKEY, UNII  # noqa: E402
 from src.util import get_config  # noqa: E402
 
 # Rows of the ranked merge sample committed beside the report; --full-csv writes them all.
@@ -50,7 +54,8 @@ MERGES_CSV_ROWS = 200
 
 
 def load_cliques(edge_parquet, curies):
-    """For the cliques holding any of ``curies``: curie -> leader, and leader -> (size, has INCHIKEY, type)."""
+    """For the cliques holding any of ``curies``: curie -> leader, and leader -> (size, has INCHIKEY, type, the
+    UNIIs it holds)."""
     import duckdb
 
     con = duckdb.connect()
@@ -67,12 +72,13 @@ def load_cliques(edge_parquet, curies):
     for curie, leader in con.execute("SELECT curie, clique_leader FROM loc").fetchall():
         leader_of[curie].add(leader)
     cliques = {}
-    for leader, size, keyed, biolink_type in con.execute(
-        f"""SELECT clique_leader, count(DISTINCT curie), bool_or(curie LIKE '{INCHIKEY}:%'), any_value(biolink_type)
+    for leader, size, keyed, biolink_type, uniis in con.execute(
+        f"""SELECT clique_leader, count(DISTINCT curie), bool_or(curie LIKE '{INCHIKEY}:%'), any_value(biolink_type),
+                   list_sort(list(DISTINCT curie) FILTER (WHERE curie LIKE '{UNII}:%'))
             FROM read_parquet('{edge_parquet}')
             WHERE conflation = 'None' AND clique_leader IN (SELECT clique_leader FROM loc) GROUP BY 1"""
     ).fetchall():
-        cliques[leader] = (size, keyed, biolink_type)
+        cliques[leader] = (size, keyed, biolink_type, set(uniis or []))
     return leader_of, cliques
 
 
@@ -147,17 +153,45 @@ def main():
         """The curie's clique leader, or the curie itself standing for a new single-member clique."""
         leaders = leader_of.get(curie)
         if not leaders:
-            cliques.setdefault(curie, (1, False, "(not in the build's chemical compendia)"))
+            uniis = {curie} if curie.startswith(f"{UNII}:") else set()
+            cliques.setdefault(curie, (1, False, "(not in the build's chemical compendia)", uniis))
             return curie
         return sorted(leaders)[0]
 
+    # Union-find over the build's cliques, so a merge is remembered for the pairs after it: glom() applies the
+    # concord in order, and a clique an earlier pair joined holds that pair's UNII and structure too.
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    uniis_of = {}
+    keyed = {}
+
+    def group_uniis(root):
+        return uniis_of.setdefault(root, set(cliques[root][3]))
+
+    def group_keyed_flag(root):
+        return keyed.setdefault(root, cliques[root][1])
+
     verdicts = Counter()
     merges = []
+    # Pairs the UNII guard refuses: (cui, unii, the UNIIs the CUI's clique already holds, whether glom()'s
+    # INCHIKEY guard would have refused the pair anyway).
+    refused = []
     for cui, unii in pairs:
         a, b = clique_of(cui), clique_of(unii)
-        if a == b:
+        ra, rb = find(a), find(b)
+        if ra == rb:
             verdicts["already in one clique"] += 1
-        elif cliques[a][1] and cliques[b][1]:
+        elif group_uniis(ra) and group_uniis(rb):
+            verdicts["refused: both cliques already hold a UNII"] += 1
+            both_keyed = group_keyed_flag(ra) and group_keyed_flag(rb)
+            refused.append((cui, unii, sorted(group_uniis(ra)), both_keyed))
+        elif group_keyed_flag(ra) and group_keyed_flag(rb):
             verdicts["refused: both cliques have a structure"] += 1
         else:
             if cui not in leader_of:
@@ -167,18 +201,10 @@ def main():
             else:
                 verdicts["merge: joins two existing cliques"] += 1
             merges.append((cui, unii, a, b))
+            keyed[rb] = group_keyed_flag(ra) or group_keyed_flag(rb)
+            uniis_of[rb] = group_uniis(ra) | group_uniis(rb)
+            parent[ra] = rb
 
-    # Group the merges transitively.
-    parent = {}
-
-    def find(x):
-        while parent.setdefault(x, x) != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    for _, _, a, b in merges:
-        parent[find(a)] = find(b)
     groups = defaultdict(set)
     group_edges = defaultdict(list)
     for cui, unii, a, b in merges:
@@ -204,6 +230,23 @@ def main():
     for verdict, n in sorted(verdicts.items(), key=lambda kv: -kv[1]):
         lines.append(f"| {verdict} | {n:,} |")
 
+    only_unii = [r for r in refused if not r[3]]
+    lines += [
+        "",
+        "## What the UNII guard refuses",
+        "",
+        f"chemicals.glom_without_joining_two() refuses {len(refused):,} pairs whose CUI's clique already holds a "
+        f"different UNII. glom()'s INCHIKEY guard would have refused {len(refused) - len(only_unii):,} of them "
+        f"anyway; the other {len(only_unii):,} would have merged two FDA substances. Ten of those, spread across the "
+        "list:",
+        "",
+        "| CUI | UMLS name | UNII | FDA name | UNII already in the CUI's clique |",
+        "|---|---|---|---|---|",
+    ]
+    for cui, unii, held, _ in spread(sorted(only_unii), 10):
+        shown = "; ".join(f'{u} "{unii_name.get(u, "")}"' for u in held[:2]) + ("; ..." if len(held) > 2 else "")
+        lines.append(f"| {cui} | {cui_name.get(cui, '')} | {unii} | {unii_name.get(unii, '')} | {shown} |")
+
     by_cliques = Counter(len(m) for m in groups.values())
     by_keyed = Counter(group_keyed(m) for m in groups.values())
     lines += [
@@ -220,8 +263,9 @@ def main():
     lines += [f"| {k} | {n:,} |" for k, n in sorted(by_keyed.items())]
     lines += [
         "",
-        "A group with two or more structures cannot become one clique: glom() refuses whichever pair would put "
-        "a second INCHIKEY into a clique, so which side the structureless member joins depends on concord order.",
+        "Each group joins one clique that holds a UNII to cliques that hold none, and carries at most one "
+        "structure: a pair that would join two cliques both holding a UNII, or both carrying an INCHIKEY, is "
+        "refused above.",
         "",
         "The ten largest resulting cliques:",
         "",

@@ -1,6 +1,7 @@
 import ast
 import gzip
 import logging
+import os
 from collections import Counter, defaultdict
 
 import jsonlines
@@ -237,7 +238,9 @@ def build_umls_unii_relationships(mrconso, unii_records, umls_ids, unii_ids, out
     two forms FDA keeps apart (``UMLS:C0972333`` "vardenafil hydrochloride" reaches the trihydrate's UNII
     through SPL and the anhydrous UNII through NCIt), and writing both would join their cliques through the
     CUI. The count is taken over every CUI and every UNII in the two sources, before the ids-file filters
-    below, so an ambiguity involving a CUI or UNII outside this pipeline still counts.
+    below, so an ambiguity involving a CUI or UNII outside this pipeline still counts. A UNII the CUI's clique
+    holds through an older concord is out of this function's sight; build_untyped_compendia() refuses those
+    joins (CONCORDS_JOINING_ONE_PER_CLIQUE).
 
     :param mrconso: The file path of MRCONSO.RRF.
     :param unii_records: The file path of Latest_UNII_Records.txt.
@@ -304,6 +307,43 @@ def build_umls_unii_relationships(mrconso, unii_records, umls_ids, unii_ids, out
         concord_filename=outfile,
     )
     return counts
+
+
+# Concord basenames whose pairs build_untyped_compendia() applies through glom_without_joining_two(), mapped to
+# the prefix that guard keeps to one per joined clique. UMLS_UNII: build_umls_unii_relationships() can only check
+# that a pair is one-to-one within its own two routes. It cannot see a UNII the CUI's clique already holds
+# through an older concord (a MeSH descriptor's or DrugBank record's UNII), and glom()'s INCHIKEY guard does not
+# stop the join when either clique has no structure, so the pair would merge two FDA substances (a salt and its
+# base, "X" and "X, UNSPECIFIED FORM"). Only the build's own cliques can answer this: glom() is transitive.
+# UNII is not simply added to unique_prefixes for this file, because that would also refuse a CUI with no UNII
+# joining a clique that some older concord already gave two UNIIs.
+CONCORDS_JOINING_ONE_PER_CLIQUE = {"UMLS_UNII": UNII}
+
+
+def glom_without_joining_two(dicts, pairs, prefix, unique_prefixes):
+    """glom() each pair in turn, refusing one that would join two cliques that each hold a ``prefix`` CURIE.
+
+    Pairs are applied one at a time, so a pair earlier in the list counts: two pairs can no more join two
+    ``prefix`` CURIEs through one clique between them than one pair can. A CURIE in no clique yet stands for a
+    clique of itself. Cliques that are already one are left to glom(), which leaves them alone.
+
+    :param dicts: glom()'s clique state, updated in place.
+    :param pairs: The concord pairs, as two-CURIE sequences.
+    :param prefix: The prefix of which at most one clique in a join may hold any CURIEs.
+    :param unique_prefixes: Passed through to glom().
+    :return: The pairs refused, in order.
+    """
+    tag = f"{prefix}:"
+    refused = []
+    for a, b in pairs:
+        side_a = dicts.get(a, {a})
+        if b not in side_a:
+            side_b = dicts.get(b, {b})
+            if any(c.startswith(tag) for c in side_a) and any(c.startswith(tag) for c in side_b):
+                refused.append((a, b))
+                continue
+        glom(dicts, [{a, b}], unique_prefixes=unique_prefixes)
+    return refused
 
 
 def build_chemical_rxnorm_relationships(conso, idfile, outfile, metadata_yaml):
@@ -1224,7 +1264,15 @@ def build_untyped_compendia(
             for pair in newpairs:
                 if i in pair:
                     print(pair)
-        glom(dicts, setpairs, unique_prefixes=[INCHIKEY])
+        one_per_clique = CONCORDS_JOINING_ONE_PER_CLIQUE.get(os.path.basename(infile))
+        if one_per_clique is None:
+            glom(dicts, setpairs, unique_prefixes=[INCHIKEY])
+        else:
+            refused = glom_without_joining_two(dicts, newpairs, one_per_clique, unique_prefixes=[INCHIKEY])
+            logger.info(
+                f"{infile}: refused {len(refused)} of {len(newpairs)} pairs joining two cliques that each hold a "
+                f"{one_per_clique} CURIE"
+            )
         if p:
             print("after glomming:")
             print(dicts[i])

@@ -43,38 +43,57 @@ joining cliques that should stay apart:
    leaves out whole organisms, and a concord alone can put a CURIE into a compendium.
 3. **Last in `chemical_concords`.** glom() applies concords in order, so every older link is made
    first and a `UMLS_UNII` pair can only join what they left apart.
-4. **glom()'s INCHIKEY guard**, unchanged: a pair between two cliques that each carry a structure is
+4. **No join of two UNII-holding cliques.** Guard 1 sees only the two new routes, not a UNII the
+   CUI's clique already holds through an older concord (a MeSH descriptor's or DrugBank record's
+   UNII). `build_untyped_compendia()` therefore applies this file through
+   `chemicals.glom_without_joining_two()`, one pair at a time, refusing a pair whose two cliques
+   both already hold a UNII. Only the cliques glom() has built can answer that, since it is
+   transitive. A CUI whose clique holds no UNII may still join a clique an older concord gave two;
+   refusing those too (adding UNII to `unique_prefixes` for this file) would undo links the concord
+   exists to make.
+5. **glom()'s INCHIKEY guard**, unchanged: a pair between two cliques that each carry a structure is
    refused.
 
 ## Measured against 2026jul22
 
 [`umls-unii/2026jul22.md`](umls-unii/2026jul22.md), from `umls-unii/scripts/replay_umls_unii.py`,
-runs the production function and judges each pair against the build's finished cliques. Of 32,733
-candidate pairs, 20,453 are written; guard 1 drops 1,976 and guard 2 drops 10,304.
+runs the production function and judges each pair against the build's finished cliques, applying
+the pairs in order as the build does. Of 32,733 candidate pairs, 20,453 are written; guard 1 drops
+1,976 and guard 2 drops 10,304.
 
 | effect of a written pair | pairs |
 |---|---:|
 | already in one clique | 9,615 |
-| merges cliques | 10,357 |
-| refused by the INCHIKEY guard | 481 |
+| merges cliques | 10,314 |
+| refused: both cliques already hold a UNII (guard 4) | 231 |
+| refused by the INCHIKEY guard | 293 |
 
-The 10,357 merging pairs form 10,341 groups: 10,325 join two cliques and 16 join three. The largest
-resulting clique has 131 identifiers. 2,518 groups have no structure on either side, and 7,822
-attach a structureless clique to one with a structure. 9,197 of the merging pairs have the same name
+Guard 4 refuses 189 pairs the INCHIKEY guard would have refused anyway, and 42 that would have
+merged two FDA substances: an unspecified form and a specific one (`UNII:F94OW58Y8V` "AZITHROMYCIN,
+UNSPECIFIED FORM" into the clique of `UNII:J2KLZ20U1M` "AZITHROMYCIN ANHYDROUS"), a salt and its
+base ("SERACTIDE ACETATE" and "SERACTIDE"), a racemate and one enantiomer ("ARABINOSE, DL-" and
+"ARABINOSE, L-").
+
+The 10,314 merging pairs form 10,312 groups: 10,310 join two cliques and 2 join three. The largest
+resulting clique has 130 identifiers. 2,515 groups have no structure on either side, and 7,797
+attach a structureless clique to one with a structure. 9,173 of the merging pairs have the same name
 once case and punctuation are removed.
 
 [`umls-unii/2026jul22-merges-top-200.csv`](umls-unii/2026jul22-merges-top-200.csv) lists the pairs
-most likely to be wrong, ranked: the one group that touches two structures, the three-clique groups,
-then pairs whose names differ. What that review shows:
+most likely to be wrong, ranked: the three-clique groups, then pairs whose names differ. What that
+review shows:
 
-- The three-clique groups come from cliques that already hold two forms of a substance. The clique
-  of [`CHEBI:27594`](http://purl.obolibrary.org/obo/CHEBI_27594) "carbon atom" already contains the
-  CUIs for diamond and graphite, so their UNIIs join it. The concord extends an existing blur; it
-  does not start one.
-- The one group with two structures is an error already in the build: `UMLS:C0675992` "ginsenoside
-  compound K" is in the clique of `UNII:A9RLM212CY` "CHLORDANE". The concord's pair for that CUI is
-  refused by the INCHIKEY guard only if the chlordane pair is applied first, which sorted concord
-  order ensures.
+- Each of the two three-clique groups joins two CUIs that hold no UNII to one clique that already
+  holds two forms of a substance: "DEFIBROTIDE (BOVINE)" and "DEFIBROTIDE SODIUM" share a clique in
+  the build, as do the unspecified and anhydrous forms of dexamethasone acetate. The concord extends
+  an existing blur; it does not start one.
+- Guard 4 stops a blur from spreading. The clique of
+  [`CHEBI:27594`](http://purl.obolibrary.org/obo/CHEBI_27594) "carbon atom" already holds the CUIs
+  for diamond and graphite; the diamond pair joins `UNII:6GRV67N0U2` "DIAMOND" to it, and the
+  graphite pair is then refused, because the clique now holds a UNII. Which of the two joins depends
+  on concord order, which is sorted. `UMLS:C0675992` "ginsenoside compound K" sits in the clique of
+  `UNII:A9RLM212CY` "CHLORDANE" in the build, an error that predates the concord; its pair is
+  refused for the same reason.
 - Many name differences are unspecified against specific forms ("zinc sulfate" and "ZINC SULFATE,
   UNSPECIFIED FORM") or UMLS groupings looser than FDA's ("cellulose" and ".ALPHA.-CELLULOSE").
 

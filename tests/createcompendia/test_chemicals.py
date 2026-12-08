@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from src import categories
+from src.babel_utils import glom
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
@@ -29,6 +30,7 @@ from src.createcompendia.chemicals import (
     build_umls_unii_relationships,
     build_untyped_compendia,
     create_typed_sets,
+    glom_without_joining_two,
     make_chebi_relations,
     read_chebi_lookup_ids,
     split_chebi_sdf_values,
@@ -37,7 +39,7 @@ from src.createcompendia.chemicals import (
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
-from src.prefixes import CHEBI, KEGGCOMPOUND, PUBCHEMCOMPOUND
+from src.prefixes import CHEBI, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, UNII
 from src.util import get_config
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
@@ -650,6 +652,62 @@ def test_umls_unii_concord_is_limited_to_the_pipelines_ids(tmp_path):
     assert run_umls_unii(tmp_path, cuis=["UMLS:C0972333"]) == ""
 
 
+# THE UMLS-UNII JOIN GUARD
+# These CURIEs are placeholders: the guard reads only their prefixes and the cliques glom() built.
+
+
+def cliques_of(pairs):
+    """glom() state built from ``pairs``, as the older concords would leave it."""
+    dicts = {}
+    glom(dicts, [set(pair) for pair in pairs], unique_prefixes=[INCHIKEY])
+    return dicts
+
+
+@pytest.mark.unit
+def test_guard_refuses_a_cui_whose_clique_already_holds_another_unii():
+    """The CUI's MeSH descriptor already brought UNII:Y into its clique, so joining UNII:X would merge two FDA
+    substances, though neither clique has a structure for glom()'s INCHIKEY guard to catch."""
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:Y"), ("UNII:X", "CHEBI:1")])
+    refused = glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, unique_prefixes=[INCHIKEY])
+    assert refused == [("UMLS:C1", "UNII:X")]
+    assert dicts["UMLS:C1"] == {"UMLS:C1", "MESH:D1", "UNII:Y"}
+    assert dicts["UNII:X"] == {"UNII:X", "CHEBI:1"}
+
+
+@pytest.mark.unit
+def test_guard_counts_a_unii_in_no_clique_yet():
+    """A UNII no older file named still stands for a clique of its own, so it cannot join a clique holding
+    another UNII either."""
+    dicts = cliques_of([("UMLS:C1", "UNII:Y")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == [("UMLS:C1", "UNII:X")]
+    assert "UNII:X" not in dicts
+
+
+@pytest.mark.unit
+def test_guard_lets_a_cui_with_no_unii_join_a_clique_holding_two():
+    """Only a join of two UNII-holding cliques is refused: a clique an older concord gave two UNIIs can still
+    take a CUI that brings none."""
+    dicts = cliques_of([("UNII:X", "MESH:D1"), ("MESH:D1", "UNII:Z"), ("UMLS:C1", "MESH:D2")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == []
+    assert dicts["UMLS:C1"] == {"UMLS:C1", "MESH:D2", "UNII:X", "MESH:D1", "UNII:Z"}
+
+
+@pytest.mark.unit
+def test_guard_counts_a_pair_applied_earlier_in_the_same_file():
+    """Two one-to-one pairs whose CUIs already share a clique would join their two UNIIs through it: the second
+    is refused because the first has given the clique a UNII."""
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("UMLS:C2", "MESH:D1")])
+    pairs = [("UMLS:C1", "UNII:X"), ("UMLS:C2", "UNII:Y")]
+    assert glom_without_joining_two(dicts, pairs, UNII, [INCHIKEY]) == [("UMLS:C2", "UNII:Y")]
+    assert "UNII:Y" not in dicts
+
+
+@pytest.mark.unit
+def test_guard_passes_a_pair_already_in_one_clique():
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:X")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == []
+
+
 def run_untyped_compendia(tmp_path, concords):
     """Run build_untyped_compendia() over ``concords`` ({basename: [(a, b), ...]}) and return its cliques."""
     (tmp_path / "unichem.jsonl").write_text("")
@@ -668,6 +726,18 @@ def run_untyped_compendia(tmp_path, concords):
         [],
     )
     return sorted(sorted(ast.literal_eval(line)) for line in (tmp_path / "untyped").read_text().splitlines())
+
+
+@pytest.mark.unit
+def test_untyped_compendia_guards_the_umls_unii_concord(tmp_path):
+    """The UMLS_UNII file goes through the guard; the same pair in any other concord is glommed as before."""
+    older = [("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:Y")]
+    assert run_untyped_compendia(tmp_path, {"UMLS": older, "UMLS_UNII": [("UMLS:C1", "UNII:X")]}) == [
+        ["MESH:D1", "UMLS:C1", "UNII:Y"]
+    ]
+    assert run_untyped_compendia(tmp_path, {"UMLS": older, "OTHER": [("UMLS:C1", "UNII:X")]}) == [
+        ["MESH:D1", "UMLS:C1", "UNII:X", "UNII:Y"]
+    ]
 
 
 @pytest.mark.unit
