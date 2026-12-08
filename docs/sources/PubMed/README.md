@@ -131,8 +131,10 @@ Babel reads three things from the report, and nothing from its human-readable
 - `status` — an export whose validator reported `fail` is refused outright. `warn` is accepted.
   It is worth reading a new export's warnings anyway. 2026nov08 has one, `invalid_months`, which
   concerns a field Babel doesn't read; its sample of 240 records compared against Entrez found no
-  identifier or title mismatches. (2026sep26's found one record exported without the DOI Entrez
-  gives it, and titles whose punctuation and whitespace differ from Entrez's.)
+  identifier or title mismatches. 2026dec07's sample of 240 found two records exported without the
+  DOI Entrez gives them (`PMID:10884319` and `PMID:32329456`), so those publications' cliques lack
+  a DOI. (2026sep26's found one such record too, and titles whose punctuation and whitespace differ
+  from Entrez's.)
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
