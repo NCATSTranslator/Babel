@@ -45,7 +45,10 @@ When a new issue arrives, work through the following steps:
 The [babel-validation] project can run automated checks against live NodeNorm and NameRes
 instances that are triggered by issues. Embed tests in the issue's description, using either of
 two syntaxes. A test in a comment is not run: the harness reads only the description. To add a
-test to an issue you cannot edit, file a sub-issue that carries it.
+test to an issue you cannot edit, file a sub-issue that carries it, and close the sub-issue when
+you close its parent: the harness goes by the open or closed state of the issue that holds the
+test, so a sub-issue left open after its parent is fixed reports `[XPASS(strict)]` every run, and
+its assertions never become regression tests.
 
 #### Wiki syntax (single assertion)
 
