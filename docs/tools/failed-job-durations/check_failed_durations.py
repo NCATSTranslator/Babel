@@ -45,6 +45,7 @@ def parse_last_wins(err_file):
             if snakemake_id in current:
                 out.append(current[snakemake_id])
             current[snakemake_id] = {
+                "snakemake_jobid": snakemake_id,
                 "rule": log_relative(m.group(4)).split("/")[0][len("rule_") :],
                 "submitted_at": _parse_ts(m.group(1)),
                 "finished_at": None,
@@ -67,12 +68,14 @@ def main():
     total, overstated, deltas = 0, 0, []
     worst = (0.0, "")
     for err in logs:
-        # An attempt is identified by its rule and submit time; the fix cannot change either.
-        fixed = {(j.rule_name, j.submitted_at): j for j in parse_job_events(err) if j.failed and j.finished_at}
+        # Within one log an attempt is identified by Snakemake's job id and its submit time: the
+        # job id alone repeats across retries, and the rule name is not unique either, because a
+        # rule with wildcards (`export_synonyms_to_duckdb`) submits several jobs in the same second.
+        fixed = {(j.snakemake_jobid, j.submitted_at): j for j in parse_job_events(err) if j.failed and j.finished_at}
         for old in parse_last_wins(err):
             if not (old["failed"] and old["finished_at"]):
                 continue
-            new = fixed.get((old["rule"], old["submitted_at"]))
+            new = fixed.get((old["snakemake_jobid"], old["submitted_at"]))
             if new is None:
                 continue
             total += 1
