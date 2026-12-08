@@ -37,9 +37,7 @@ import textwrap
 
 import duckdb
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
-
-from src.util import get_biolink_prefix_map  # noqa: E402
+from src.util import get_biolink_prefix_map
 
 # A UniProtKB label as src/datahandlers/uniprotkb.py:readlabels() writes it, lower-cased by the SAPBERT
 # exporter: "<entry name> <protein name> (sprot|trembl)", e.g.
