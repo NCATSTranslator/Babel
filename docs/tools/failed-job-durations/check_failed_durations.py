@@ -13,9 +13,9 @@ committed beside it as `output.txt`; regenerate with:
         docs/tools/failed-job-durations/output.txt
 
 Run it from the repository root. It needs the two archived runs under `data/` (gitignored, ~GBs)
--- `data/2026jul22/logs/` and `data/babel-1.17/logs/`, both pulled from
-<https://stars.renci.org/var/babel/>. Only the `sbatch-*.err` logs are read, so those two
-directories alone are enough. `data/babel-1.18/` is deliberately *not* included: it holds a second
+-- `data/2026jul22/logs/` and `data/babel-1.17/logs/`, each a copy of that build's `logs/`
+directory, which a Babel maintainer can provide. Only the `sbatch-*.err` logs are read, so those
+two directories alone are enough. `data/babel-1.18/` is deliberately *not* included: it holds a second
 copy of the 2026jul22 sbatch logs, and counting them twice inflates every figure here.
 """
 
