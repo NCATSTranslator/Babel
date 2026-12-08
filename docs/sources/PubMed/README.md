@@ -36,6 +36,10 @@ export a build reads:
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
 
+This README describes the pinned export in three places, so update them in the same change as the
+pin: the record count and file names under "Layout", the report's warnings under "The validation
+report", and the export and check dates under "Malformed DOIs" (with the regenerated table).
+
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
 `generate_pubmed_concords` and `generate_pubmed_compendia` read the shards from there. Because every
