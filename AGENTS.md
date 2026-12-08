@@ -505,12 +505,13 @@ babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put 
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
 
-**Draft a report to another project as a Babel issue; don't file it there yourself.** When work here
-turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the Biolink
-Model doesn't register) or in another project's tool, don't open an issue, pull request or comment
-in that project's repository mid-session. The maintainer reviews these between coding sessions and
-sends them on later, usually through a coding agent with none of this session's context. So file an
-issue in this repository on the `Upstream` milestone, titled "Report to <project>: …", holding:
+**Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
+here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the
+Biolink Model doesn't register) or in another project's tool, don't open an issue, pull request or
+comment in that project's repository mid-session. The maintainer reviews these between coding
+sessions and sends them on later, usually through a coding agent with none of this session's
+context. So suggest filing an issue in this repository on the `Upstream` milestone, titled "Report
+to <project>: …". Write it only once the maintainer asks you to file it, and include:
 
 - the draft report, quoted and ready to paste, with the URL of the tracker it goes to;
 - what a later agent needs to check it: the source release and where it was read, each identifier
