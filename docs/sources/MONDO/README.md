@@ -2,7 +2,8 @@
 
 MONDO is the backbone of Babel's `disease` pipeline: it supplies identifiers, labels and synonyms,
 it is first in the type-precedence order used by `create_typed_sets`, and it is one of the three
-prefixes in `DISEASE_UNIQUE_PREFIXES`, so a clique may hold at most one MONDO identifier.
+prefixes in `disease_unique_prefixes` (`config.yaml`), so a clique may hold at most one MONDO
+identifier.
 
 This page is about the part that is easy to get wrong: **which of MONDO's mappings Babel reads.**
 
@@ -23,7 +24,7 @@ concords from UberGraph with `build_sets(..., set_type="exact")` and `set_type="
 MONDO also carries **145,433 `hasDbXref` rows across 39 namespaces** on its non-deprecated terms,
 and with one exception Babel reads none of them. That is deliberate: an OBO `hasDbXref` often means
 "this term is *about* that thing" rather than "this term *is* that thing" (see
-[`docs/sources/CLAUDE.md`](../CLAUDE.md), "An OBO `hasDbXref` is not an equivalence"). Ingesting
+[`docs/sources/AGENTS.md`](../AGENTS.md), "An OBO `hasDbXref` is not an equivalence"). Ingesting
 them wholesale would merge on ICD family codes exactly the way DOID's did before
 [#1031](https://github.com/NCATSTranslator/Babel/issues/1031).
 
@@ -134,3 +135,28 @@ on purpose — but two of them are worth revisiting rather than assuming:
 What to check on each MONDO release: whether any "not read" namespace has gained a Babel prefix,
 and whether GARD has gained exactMatch mappings — in which case `MONDO_GARD` becomes redundant and
 should be removed rather than left to duplicate them.
+
+## Measuring a row of `mondo_badxrefs.txt`
+
+`input_data/mondo_badxrefs.txt` drops individual MONDO exact matches that would merge two
+different things. Before adding a row, measure what it does to a finished build's cliques:
+
+```bash
+uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate \
+    MONDO MONDO:0003280 SNOMEDCT:61960001 \
+    --output docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv
+```
+
+It replays the production disease clique building with and without the row, and writes every member
+of every clique that differs, one per row, with its label from Node Normalization (`--no-labels` to
+skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
+build has one) is needed, from `https://stars.renci.org/var/babel_outputs/<build>/intermediate/`.
+The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
+replay brings an older build's concords up to what the next build will read.
+
+[`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
+[`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
+([monarch-initiative/mondo#10945](https://github.com/monarch-initiative/mondo/issues/10945)) over
+2026jul22, the row splits one 15-member clique into swayback's five identifiers and the ten of
+[`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
+clique.

@@ -2,8 +2,10 @@
 
 Covers write_unichem_concords()'s handling of UniChem compound IDs that already embed their source
 prefix (e.g. the CHEBI source stores "CHEBI:12345" rather than a bare "12345"), which previously
-produced invalid "CHEBI:CHEBI:12345" CURIEs across the chemical compendia; and make_chebi_relations()'s
-reading of the ChEBI SDF, whose tags ChEBI renames between releases.
+produced invalid "CHEBI:CHEBI:12345" CURIEs across the chemical compendia; make_chebi_relations()'s
+reading of the ChEBI SDF, whose tags ChEBI renames between releases; and combine_unichem()'s
+one-prefix-per-file guards, which decide whether remove_overused_xrefs() runs for a given source;
+and build_untyped_compendia()'s handling of a concord that leaves no pairs to glom.
 """
 
 import ast
@@ -13,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import src.createcompendia.chemicals as chemicals
+import src.model.compendia as compendia
 from src import categories
 from src.babel_utils import glom
 from src.categories import (
@@ -29,18 +33,22 @@ from src.createcompendia.chemicals import (
     CHEBI_DBX_SOURCE_NAMES,
     build_umls_unii_relationships,
     build_untyped_compendia,
+    combine_unichem,
     create_typed_sets,
     glom_without_joining_two,
     make_chebi_relations,
+    make_gtopdb_relations,
     read_chebi_lookup_ids,
+    read_untyped_compendium,
     split_chebi_sdf_values,
     write_unichem_concords,
+    write_untyped_compendium,
 )
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
-from src.prefixes import CHEBI, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, UNII
-from src.util import get_config
+from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, UNII
+from src.util import get_config, get_repo_root
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
 CHEBI_SRC_ID = next(k for k, v in unichem_data_sources.items() if v == CHEBI)
@@ -108,6 +116,21 @@ def test_write_unichem_concords_raises_when_source_produces_no_entries(tmp_path)
     _write_ref(ref, rows)
 
     with pytest.raises(RuntimeError, match="no entries for the following sources"):
+        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+
+
+@pytest.mark.unit
+def test_write_unichem_concords_raises_on_a_source_it_does_not_know(tmp_path):
+    """A reference.filtered.tsv filtered for an older source list (here, one still carrying
+    GtoPdb's source "4", dropped in #1206) should fail with a message saying how to fix it,
+    not with a bare KeyError."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.filtered.tsv"
+    _write_struct(struct)
+    assert "4" not in unichem_data_sources
+    _write_ref(ref, [*_bare_rows_for_other_sources(), ("1", CHEBI_SRC_ID, "100"), ("1", "4", "5688")])
+
+    with pytest.raises(RuntimeError, match="re-run rule filter_unichem"):
         write_unichem_concords(str(struct), str(ref), str(tmp_path))
 
 
@@ -274,7 +297,7 @@ def test_create_typed_sets_leaves_a_clique_without_food_evidence_untouched():
 # that motivated this fix, and it happens to carry every tag make_chebi_relations() reads, so one
 # entry exercises all of CHEBI_SDF_KEYS. Re-derive it by extracting the chunk whose "> <ChEBI ID>"
 # tag holds CHEBI:421707.
-ABACAVIR_SDF = Path(__file__).parent.parent / "data" / "chebi_abacavir.sdf"
+ABACAVIR_SDF = get_repo_root() / "tests" / "data" / "chebi_abacavir.sdf"
 
 # The header of database_accession.tsv, copied verbatim from
 # https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/database_accession.tsv.gz (fetched 2026-07-21).
@@ -746,3 +769,533 @@ def test_untyped_compendia_accepts_an_empty_concord(tmp_path):
     assert run_untyped_compendia(tmp_path, {"UMLS_UNII": [], "UMLS": [("UMLS:C1", "MESH:D1")]}) == [
         ["MESH:D1", "UMLS:C1"]
     ]
+
+
+# GTOPDB STRUCTURES COME FROM GTOPDB, NOT UNICHEM (issue #1206)
+
+# The first two lines of GtoPdb's ligands.tsv (release 2026.3.1) and three of its rows, verbatim.
+GTOPDB_LIGANDS_VERSION_LINE = '"# GtoPdb Version: 2026.3.1 - published: 2026-10-12"\n'
+GTOPDB_LIGANDS_HEADER = '"Ligand ID"\t"Name"\t"Species"\t"Type"\t"Approved"\t"Withdrawn"\t"Labelled"\t"Radioactive"\t"PubChem SID"\t"PubChem CID"\t"UniProt ID"\t"Ensembl ID"\t"ChEMBL ID"\t"Ligand Subunit IDs"\t"Ligand Subunit Name"\t"Ligand Subunit UniProt IDs"\t"Ligand Subunit Ensembl IDs"\t"IUPAC name"\t"INN"\t"Synonyms"\t"SMILES"\t"InChIKey"\t"InChI"\t"GtoImmuPdb"\t"GtoMPdb"\t"Antibacterial"\n'
+# Ligand 5688, ruxolitinib: GtoPdb gives the stereo-specific key HFNKQEVNSGCOJV-OAHLLOKOSA-N.
+GTOPDB_RUXOLITINIB_ROW = '"5688"\t"ruxolitinib"\t""\t"Synthetic organic"\t"yes"\t""\t""\t""\t"178102315"\t"25126798"\t""\t""\t"CHEMBL1789941"\t""\t""\t""\t""\t"(3R)-3-cyclopentyl-3-(4-{7H-pyrrolo[2,3-d]pyrimidin-4-yl}-1H-pyrazol-1-yl)propanenitrile"\t"ruxolitinib"\t"<i>(R)</i>-ruxolitinib|INC424|INCB 18424|INCB018424|Jakafi&reg;|Jakavi&reg;"\t"N#CC[C@@H](n1ncc(c1)c1ncnc2c1cc[nH]2)C1CCCC1"\t"HFNKQEVNSGCOJV-OAHLLOKOSA-N"\t"InChI=1S/C17H18N6/c18-7-5-15(12-3-1-2-4-12)23-10-13(9-22-23)16-14-6-8-19-17(14)21-11-20-16/h6,8-12,15H,1-5H2,(H,19,20,21)/t15-/m1/s1"\t"yes"\t""\t""\n'
+# Ligands 1204 (histamine) and 1247 ([3H]histamine): GtoPdb gives both NTYJJOPFIAHURM-UHFFFAOYSA-N.
+GTOPDB_HISTAMINE_ROW = '"1204"\t"histamine"\t""\t"Metabolite"\t""\t""\t""\t""\t"135651493"\t"774"\t""\t""\t"CHEMBL90"\t""\t""\t""\t""\t"2-(3H-imidazol-4-yl)ethanamine"\t""\t""\t"NCCc1cnc[nH]1"\t"NTYJJOPFIAHURM-UHFFFAOYSA-N"\t"InChI=1S/C5H9N3/c6-2-1-5-3-7-4-8-5/h3-4H,1-2,6H2,(H,7,8)"\t"yes"\t""\t""\n'
+GTOPDB_LABELLED_HISTAMINE_ROW = '"1247"\t"[<sup>3</sup>H]histamine"\t""\t"Synthetic organic"\t""\t""\t"yes"\t"yes"\t"135651565"\t"774"\t""\t""\t"CHEMBL90"\t""\t""\t""\t""\t"2-(3H-imidazol-4-yl)ethanamine"\t""\t""\t"NCCc1cnc[nH]1"\t"NTYJJOPFIAHURM-UHFFFAOYSA-N"\t"InChI=1S/C5H9N3/c6-2-1-5-3-7-4-8-5/h3-4H,1-2,6H2,(H,7,8)"\t""\t""\t""\n'
+
+
+def _write_gtopdb_structure_concord(tmp_path, *rows):
+    """Run make_gtopdb_relations() over a ligands.tsv holding the given verbatim rows; return the concord."""
+    ligands = tmp_path / "ligands.tsv"
+    ligands.write_text(GTOPDB_LIGANDS_VERSION_LINE + GTOPDB_LIGANDS_HEADER + "".join(rows))
+    concord = tmp_path / "GTOPDB"
+    make_gtopdb_relations(str(ligands), str(concord), str(tmp_path / "metadata-GTOPDB.yaml"))
+    return concord
+
+
+def _read_partial(path):
+    """Read a combine_unichem() partial as a list of sets of CURIEs."""
+    return [set(json.loads(line)) for line in Path(path).read_text().splitlines()]
+
+
+@pytest.mark.unit
+def test_unichem_is_not_a_source_of_gtopdb_structures():
+    """GTOPDB should stay out of both UniChem source lists, and its own concord should be a structure concord.
+
+    UniChem's GtoPdb assignments lost their stereochemistry in 2026 (#1206). Re-adding the source
+    would put GtoPdb ligands back in the stereo-less cliques, because whichever InChIKey an
+    identifier is given first is the one it keeps.
+    """
+    config = get_config()
+    assert GTOPDB not in unichem_data_sources.values()
+    assert GTOPDB not in config["unichem_datasources"]
+    assert GTOPDB in config["chemical_structure_concords"]
+    assert set(config["chemical_structure_concords"]) <= set(config["chemical_concords"])
+
+
+@pytest.mark.unit
+def test_combine_unichem_puts_a_gtopdb_ligand_with_its_own_stereo_specific_structure(tmp_path):
+    """GTOPDB:5688 should join the clique holding GtoPdb's own key, not the stereo-less one.
+
+    The two UniChem rows are ruxolitinib's ChEBI records as 2026jul22 had them: CHEBI:66919 is the
+    drug and CHEBI:91405 the stereo-unspecified record, which is where UniChem put GTOPDB:5688.
+    """
+    unichem_chebi = tmp_path / "UNICHEM_CHEBI"
+    unichem_chebi.write_text(
+        "CHEBI:66919\toio:equivalent\tINCHIKEY:HFNKQEVNSGCOJV-OAHLLOKOSA-N\n"
+        "CHEBI:91405\toio:equivalent\tINCHIKEY:HFNKQEVNSGCOJV-UHFFFAOYSA-N\n"
+    )
+    gtopdb = _write_gtopdb_structure_concord(tmp_path, GTOPDB_RUXOLITINIB_ROW)
+    partial = tmp_path / "partial"
+
+    combine_unichem([str(unichem_chebi), str(gtopdb)], str(partial))
+
+    cliques = _read_partial(partial)
+    assert {"GTOPDB:5688", "CHEBI:66919", "INCHIKEY:HFNKQEVNSGCOJV-OAHLLOKOSA-N"} in cliques
+    assert {"CHEBI:91405", "INCHIKEY:HFNKQEVNSGCOJV-UHFFFAOYSA-N"} in cliques
+
+
+@pytest.mark.unit
+def test_combine_unichem_keeps_gtopdb_ligands_that_share_one_structure(tmp_path):
+    """Two GtoPdb ligands given the same InChIKey should both keep it and share a clique.
+
+    GtoPdb gives a radiolabelled ligand its unlabelled compound's key. UniChem's GtoPdb rows merged
+    such pairs before #1206, and build_untyped_compendia()'s remove_overused_xrefs() would instead
+    drop the key from both, so this pins that the structure concord is not filtered that way.
+    """
+    gtopdb = _write_gtopdb_structure_concord(tmp_path, GTOPDB_HISTAMINE_ROW, GTOPDB_LABELLED_HISTAMINE_ROW)
+    partial = tmp_path / "partial"
+
+    combine_unichem([str(gtopdb)], str(partial))
+
+    assert _read_partial(partial) == [{"GTOPDB:1204", "GTOPDB:1247", "INCHIKEY:NTYJJOPFIAHURM-UHFFFAOYSA-N"}]
+
+
+# ----
+# CHEMICAL BAD XREFS (input_data/chemical_badxrefs.txt)
+# ----
+
+# DrugCentral's identifier table gives DrugCentral:4951 (ofatumumab) PubChem CID 8254 (dimethyl ether); these rows
+# are copied from Babel 2026jul22's intermediate/chemicals/concords/DrugCentral (via its duckdb/Concord.parquet),
+# with the predicate the DrugCentral concord writes.
+_OFATUMUMAB_DRUGCENTRAL_ROWS = (
+    "DrugCentral:4951\toio:equivalent\tPUBCHEM.COMPOUND:8254\nDrugCentral:4951\toio:equivalent\tDRUGBANK:DB06650\n"
+)
+_DIMETHYL_ETHER_UNICHEM_SET = ["PUBCHEM.COMPOUND:8254", "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N"]
+
+
+def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
+    """Run build_untyped_compendia() over the ofatumumab rows with the given bad-xrefs file; return its sets.
+
+    ``kwargs`` go to build_untyped_compendia(); the metadata YAML is written to ``tmp_path / "metadata.yaml"``."""
+    from src.createcompendia.chemicals import build_untyped_compendia
+
+    partial = tmp_path / "UNICHEM"
+    partial.write_text(json.dumps(_DIMETHYL_ETHER_UNICHEM_SET) + "\n")
+    concord = tmp_path / "DrugCentral"
+    concord.write_text(_OFATUMUMAB_DRUGCENTRAL_ROWS)
+    badxrefs = tmp_path / "chemical_badxrefs.txt"
+    badxrefs.write_text(badxrefs_text)
+    untyped = tmp_path / "untyped_compendium"
+    build_untyped_compendia(
+        [str(concord)],
+        [],
+        str(partial),
+        str(untyped),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+        badxrefs=str(badxrefs),
+        **kwargs,
+    )
+    return list(read_untyped_compendium(untyped))
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_drops_a_listed_bad_xref_in_either_direction(tmp_path):
+    """A pair in the bad-xrefs file should not reach glom(), whichever way round it is listed, so ofatumumab's
+    records stay out of the dimethyl-ether set; the antibody's other xrefs are unaffected."""
+    sets = _untyped_sets(tmp_path, "# reason\nPUBCHEM.COMPOUND:8254 DrugCentral:4951\n")
+
+    assert {"PUBCHEM.COMPOUND:8254", "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N"} in sets
+    assert {"DrugCentral:4951", "DRUGBANK:DB06650"} in sets
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_without_the_entry_merges_them(tmp_path):
+    """The control: with an empty bad-xrefs file the DrugCentral row puts ofatumumab into the dimethyl-ether set."""
+    sets = _untyped_sets(tmp_path, "# nothing listed\n")
+
+    assert {
+        "PUBCHEM.COMPOUND:8254",
+        "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N",
+        "DrugCentral:4951",
+        "DRUGBANK:DB06650",
+    } in sets
+
+
+@pytest.mark.unit
+def test_the_checked_in_chemical_badxrefs_file_parses_and_lists_each_pair_once():
+    """input_data/chemical_badxrefs.txt should parse, be non-empty, and not list a pair twice in either order."""
+    from src.babel_utils import read_badxrefs
+    from src.createcompendia.chemicals import CHEMICAL_BAD_XREFS
+
+    pairs = read_badxrefs(CHEMICAL_BAD_XREFS)
+    unordered = [frozenset(p) for p in pairs]
+    assert pairs
+    assert len(unordered) == len(set(unordered))
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_writes_the_pairs_it_applied_for_the_audit(tmp_path):
+    """The build should write the pairs it applied, under a header read_applied_badxrefs() requires, so the audit can
+    model that build rather than whatever input_data/chemical_badxrefs.txt says by the time it runs."""
+    from src.createcompendia.chemicals import APPLIED_BADXREFS_HEADER, read_applied_badxrefs
+
+    applied = tmp_path / "partials" / "applied_badxrefs.txt"
+    _untyped_sets(tmp_path, "# reason\nPUBCHEM.COMPOUND:8254 DrugCentral:4951\n", applied_badxrefs=str(applied))
+
+    assert applied.read_text().splitlines()[0] == APPLIED_BADXREFS_HEADER
+    assert read_applied_badxrefs(str(applied)) == {("PUBCHEM.COMPOUND:8254", "DrugCentral:4951")}
+
+
+@pytest.mark.unit
+def test_read_applied_badxrefs_refuses_the_input_data_file():
+    """Handing the audit the repo's chemical_badxrefs.txt, which may list pairs a build never applied, should fail."""
+    from src.createcompendia.chemicals import CHEMICAL_BAD_XREFS, read_applied_badxrefs
+
+    with pytest.raises(ValueError, match="applied_badxrefs.txt"):
+        read_applied_badxrefs(CHEMICAL_BAD_XREFS)
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_records_unmatched_bad_pairs_in_its_metadata(tmp_path):
+    """A listed pair no concord row names should be counted and listed in the metadata YAML, which is nested into
+    every chemical compendium's metadata, rather than only logged."""
+    import yaml
+
+    _untyped_sets(tmp_path, "PUBCHEM.COMPOUND:8254 DrugCentral:4951\nDrugCentral:1 PUBCHEM.COMPOUND:2\n")
+    counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
+
+    assert counts == {"bad_xref_pairs": 2, "bad_xref_pairs_unmatched": ["DrugCentral:1 PUBCHEM.COMPOUND:2"]}
+
+
+@pytest.mark.unit
+def test_a_bad_pair_naming_a_cui_owned_elsewhere_still_counts_as_matched(tmp_path, monkeypatch):
+    """A listed pair that also names a CUI another pipeline owns is skipped either way, but it still matches a concord
+    row, so it should not be reported as unmatched (and so as safe to delete)."""
+    import yaml
+
+    from src.createcompendia import chemicals
+
+    # The build skips any pair naming a member of this set, whatever its prefix; the ofatumumab rows name no CUI, so
+    # CID 8254 stands in for one.
+    monkeypatch.setattr(chemicals.umls, "read_cuis_owned_elsewhere", lambda *_: frozenset({"PUBCHEM.COMPOUND:8254"}))
+    _untyped_sets(tmp_path, "PUBCHEM.COMPOUND:8254 DrugCentral:4951\n")
+    counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
+
+    assert counts["bad_xref_pairs_unmatched"] == []
+
+
+# COMBINING UNICHEM CONCORDS
+
+
+def _write_unichem_concord(path, pairs):
+    """Write a UniChem concord file: tab-separated `subject \t eq \t object` rows."""
+    path.write_text("".join(f"{subject}\teq\t{obj}\n" for subject, obj in pairs))
+    return path
+
+
+@pytest.mark.unit
+def test_combine_unichem_gloms_a_single_prefix_file_into_cliques(tmp_path):
+    """Pairs sharing an INCHIKEY should be glommed into one clique and written as a JSON array."""
+    concord = _write_unichem_concord(
+        tmp_path / f"UNICHEM_{CHEBI}",
+        [(f"{CHEBI}:15377", f"{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"), (f"{CHEBI}:16234", f"{INCHIKEY}:OTHERKEY-N")],
+    )
+    output = tmp_path / "UNICHEM"
+
+    combine_unichem([str(concord)], str(output))
+
+    cliques = {frozenset(json.loads(line)) for line in output.read_text().splitlines()}
+    assert cliques == {
+        frozenset({f"{CHEBI}:15377", f"{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"}),
+        frozenset({f"{CHEBI}:16234", f"{INCHIKEY}:OTHERKEY-N"}),
+    }
+
+
+@pytest.mark.unit
+def test_combine_unichem_raises_on_an_empty_concord(tmp_path):
+    """An empty UniChem concord means the upstream extract produced nothing, and must fail loudly.
+
+    This guard depends on how combine_unichem() finds the file's prefix: it parses it from the first
+    row read_concord_pairs() yields, and that yields no rows for an empty file, so the "no prefixes"
+    branch is what catches it. If read_concord_pairs() ever skips blank or malformed lines instead of
+    raising, a file of only such lines would land here too.
+    """
+    concord = _write_unichem_concord(tmp_path / f"UNICHEM_{CHEBI}", [])
+
+    with pytest.raises(RuntimeError, match="No prefixes found"):
+        combine_unichem([str(concord)], str(tmp_path / "UNICHEM"))
+
+
+@pytest.mark.unit
+def test_combine_unichem_raises_when_a_file_mixes_prefixes_in_column_1(tmp_path):
+    """Each UniChem concord covers exactly one source, so two prefixes in column 1 is a format change.
+
+    The subject prefix decides whether remove_overused_xrefs() runs for the file, so a mixed file
+    would silently apply one source's policy to another's rows.
+    """
+    concord = _write_unichem_concord(
+        tmp_path / f"UNICHEM_{CHEBI}",
+        [(f"{CHEBI}:15377", f"{INCHIKEY}:AAA-N"), (f"{DRUGBANK}:DB00898", f"{INCHIKEY}:BBB-N")],
+    )
+
+    with pytest.raises(RuntimeError, match="Multiple prefixes found"):
+        combine_unichem([str(concord)], str(tmp_path / "UNICHEM"))
+
+
+# BUILD_UNTYPED_COMPENDIA
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param([], id="empty-concord"),
+        pytest.param([("UMLS:C0000001", f"{CHEBI}:15377")], id="every-row-owned-elsewhere"),
+    ],
+)
+def test_build_untyped_compendia_survives_a_concord_with_no_pairs_left(tmp_path, rows):
+    """Should build the untyped compendium, not raise IndexError, when a concord leaves no pairs to glom.
+
+    A debug probe used to read ``pairs[0]`` unguarded, so an empty concord, or one whose every row
+    names a CUI another pipeline owns, crashed the untyped_compendium rule.
+    """
+    concord = _write_unichem_concord(tmp_path / "UMLS", rows)
+    unichem_partial = tmp_path / "unichem_partial.jsonl"
+    unichem_partial.write_text(json.dumps([f"{CHEBI}:15377", f"{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"]) + "\n")
+    # The umls_mesh_ownership rule's format: CUI, owning pipeline, descriptor, Biolink type.
+    mesh_ownership = tmp_path / "mesh_ownership.tsv"
+    mesh_ownership.write_text("UMLS:C0000001\tdisease\tMESH:D000001\tbiolink:Disease\n")
+    untyped_concord = tmp_path / "untyped_compendium"
+
+    build_untyped_compendia(
+        [str(concord)],
+        [],
+        str(unichem_partial),
+        str(untyped_concord),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+        mesh_ownership=str(mesh_ownership),
+    )
+
+    assert untyped_concord.read_text().count("\n") == 1
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_skips_a_pair_naming_a_taxon_owned_mesh_record(tmp_path):
+    """A PUBCHEM_MESH pair naming a MeSH record with an NCBI Taxon registry number should be skipped, so the
+    record stays in the taxon compendium alone (#1240). make_pubchem_mesh_concord() matches MeSH labels without
+    reading chemicals/ids/MESH, so leaving the record out of that file is not enough; the ownership file's row
+    for it is what keeps it out. Without an ownership file the pair is glommed, which is the failure."""
+    maize_virus = "MESH:C000626778"  # "maize chlorotic mottle virus": SCR_Chemical with txid12138 in supp2026.gz
+    concord = tmp_path / "PUBCHEM_MESH"
+    concord.write_text(f"{PUBCHEMCOMPOUND}:1\txref\t{maize_virus}\n")
+    unichem_partial = tmp_path / "unichem_partial.jsonl"
+    unichem_partial.write_text(json.dumps([f"{PUBCHEMCOMPOUND}:1", f"{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"]) + "\n")
+    mesh_ownership = tmp_path / "mesh_ownership.tsv"
+    mesh_ownership.write_text(f"{maize_virus}\ttaxon\t{maize_virus}\tbiolink:OrganismTaxon\n")
+
+    def members(ownership):
+        untyped = tmp_path / "untyped_compendium"
+        build_untyped_compendia(
+            [str(concord)],
+            [],
+            str(unichem_partial),
+            str(untyped),
+            str(tmp_path / "types"),
+            str(tmp_path / "metadata.yaml"),
+            [],
+            mesh_ownership=ownership,
+        )
+        return set().union(*read_untyped_compendium(untyped))
+
+    assert maize_virus not in members(str(mesh_ownership))
+    assert maize_virus in members(None)
+
+
+# THE UNTYPED-COMPENDIUM HANDOFF
+
+
+@pytest.mark.unit
+def test_untyped_compendium_round_trips(tmp_path):
+    """What build_untyped_compendia writes must be exactly what build_compendia reads back."""
+    path = tmp_path / "untyped_compendium"
+    cliques = {
+        frozenset({"CHEBI:15377", "PUBCHEM.COMPOUND:962", "INCHIKEY:XLYOFNOQVPJJNP-UHFFFAOYSA-N"}),
+        frozenset({"CHEBI:16234"}),
+    }
+
+    write_untyped_compendium(path, cliques)
+
+    assert read_untyped_compendium(path) == cliques
+
+
+@pytest.mark.unit
+def test_a_cliques_line_does_not_depend_on_member_insertion_order(tmp_path):
+    """A given clique must always serialise to the same text, so two builds' files can be compared
+    with `sort | diff` rather than re-parsed.
+
+    Only within-line order is stable. Line order still follows set iteration and is not reproducible
+    between runs -- sorting ~100M lines to fix that would cost more than the diffability is worth.
+    """
+    members = ["CHEBI:15377", "PUBCHEM.COMPOUND:962", "MESH:D005947"]
+    forwards, backwards = tmp_path / "a", tmp_path / "b"
+
+    write_untyped_compendium(forwards, [frozenset(members)])
+    write_untyped_compendium(backwards, [frozenset(reversed(members))])
+
+    assert forwards.read_text() == backwards.read_text()
+
+
+@pytest.mark.unit
+def test_reading_a_pre_jsonl_partial_says_to_delete_it(tmp_path):
+    """A partial left over from before the format switch must fail with an actionable message.
+
+    Snakemake will not rebuild a partial that is newer than its inputs, so a tree carried over from
+    an older checkout reaches build_compendia still holding repr(set) lines. Failing inside
+    json.loads would name neither the cause nor the fix.
+    """
+    path = tmp_path / "untyped_compendium"
+    path.write_text("{'CHEBI:15377', 'PUBCHEM.COMPOUND:962'}\n")
+
+    with pytest.raises(RuntimeError, match=r"pre-JSONL `repr\(set\)` format"):
+        read_untyped_compendium(path)
+
+
+@pytest.mark.unit
+def test_blank_lines_are_skipped(tmp_path):
+    """A trailing newline is not a clique."""
+    path = tmp_path / "untyped_compendium"
+    path.write_text('["CHEBI:15377"]\n\n')
+
+    assert read_untyped_compendium(path) == {frozenset({"CHEBI:15377"})}
+
+
+@pytest.mark.unit
+def test_build_compendia_loads_icrdf_once_for_every_output(tmp_path, monkeypatch):
+    """Every chemical output is written from one InformationContentFactory, not one per write.
+
+    The rule writes one compendium per config.yaml: chemical_outputs entry, and icRDF.tsv is ~3.9
+    million rows. build_compendia writes through write_typed_compendia(), which holds the factory for
+    the call rather than caching it in src/node.py, so it is freed when the rule's work is done; this
+    runs the real typing step and checks the sharing still happens.
+    """
+    type_file = tmp_path / "types"
+    type_file.write_text(f"CHEBI:15377\t{SMALL_MOLECULE}\nCHEBI:16234\t{MOLECULAR_MIXTURE}\n")
+    untyped = tmp_path / "untyped_compendium"
+    write_untyped_compendium(untyped, [frozenset({"CHEBI:15377"}), frozenset({"CHEBI:16234"})])
+    food_types = tmp_path / "food_types"
+    food_types.write_text("")
+    icrdf = str(tmp_path / "icRDF.tsv")
+
+    factories, writes = [], []
+
+    class RecordingFactory:
+        def __init__(self, ic_file):
+            self.ic_file = ic_file
+            factories.append(self)
+
+    monkeypatch.setattr(compendia, "InformationContentFactory", RecordingFactory)
+    monkeypatch.setattr(compendia, "write_compendium", lambda *args, **kwargs: writes.append(kwargs))
+
+    chemicals.build_compendia(str(type_file), str(untyped), [], [], icrdf, [str(food_types)])
+
+    assert len(factories) == 1
+    assert len(writes) == 2
+    assert factories[0].ic_file == icrdf
+    assert all(w["ic_factory"] is factories[0] and w["icrdf_filename"] == icrdf for w in writes)
+
+
+# ----
+# PARSE_SMIFILE (GtoPdb ligands)
+# ----
+
+
+@pytest.mark.unit
+def test_parse_smifile_raises_on_a_data_row_before_the_header(tmp_path):
+    """A ligands file whose first row is data, not the "Ligand ID" header, leaves the column indices unset, so
+    parse_smifile() should raise ValueError saying so, rather than exit the process or blame a missing column. The row
+    is synthetic: it only has to come before any header."""
+    from src.createcompendia.chemicals import write_gtopdb_ids
+
+    infile = tmp_path / "ligands.tsv"
+    infile.write_text('"1"\t"a ligand"\n')
+
+    with pytest.raises(ValueError, match="data row before"):
+        write_gtopdb_ids(str(infile), str(tmp_path / "ids"))
+
+
+@pytest.mark.unit
+def test_parse_smifile_raises_on_a_modified_header(tmp_path):
+    """A "Ligand ID" header that differs from the expected GtoPdb column list should raise ValueError (not an assert,
+    which `python -O` would skip). The header is synthetic: any deviation from the expected list will do."""
+    from src.createcompendia.chemicals import write_gtopdb_ids
+
+    infile = tmp_path / "ligands.tsv"
+    infile.write_text('"Ligand ID"\t"Name"\n')
+
+    with pytest.raises(ValueError, match="modified header"):
+        write_gtopdb_ids(str(infile), str(tmp_path / "ids"))
+
+
+@pytest.mark.unit
+def test_parse_smifile_raises_on_a_column_not_in_the_expected_header(tmp_path):
+    """A column name that GTOPDB_LIGANDS_COLUMNS doesn't list should raise ValueError naming the parameter, not a bare
+    `'"X"' is not in list` from index()."""
+    from src.createcompendia.chemicals import parse_smifile
+    from src.prefixes import GTOPDB
+
+    infile = tmp_path / "ligands.tsv"
+    infile.write_text("")
+
+    with pytest.raises(ValueError, match="smicol='\"Isomeric SMILES\"'"):
+        parse_smifile(str(infile), str(tmp_path / "ids"), '"Isomeric SMILES"', '"Ligand ID"', GTOPDB)
+
+
+# The version line, header and ethanol row (line 5302) copied verbatim from GtoPdb 2026.3.1's ligands.tsv.
+# Don't build the header from chemicals.GTOPDB_LIGANDS_COLUMNS: this copy is the only check that the constant still
+# matches the real file, and a header built from it would pass whatever the constant says.
+GTOPDB_LIGANDS_SAMPLE = (
+    '"# GtoPdb Version: 2026.3.1 - published: 2026-10-12"\n'
+    + "\t".join(
+        [
+            '"Ligand ID"',
+            '"Name"',
+            '"Species"',
+            '"Type"',
+            '"Approved"',
+            '"Withdrawn"',
+            '"Labelled"',
+            '"Radioactive"',
+            '"PubChem SID"',
+            '"PubChem CID"',
+            '"UniProt ID"',
+            '"Ensembl ID"',
+            '"ChEMBL ID"',
+            '"Ligand Subunit IDs"',
+            '"Ligand Subunit Name"',
+            '"Ligand Subunit UniProt IDs"',
+            '"Ligand Subunit Ensembl IDs"',
+            '"IUPAC name"',
+            '"INN"',
+            '"Synonyms"',
+            '"SMILES"',
+            '"InChIKey"',
+            '"InChI"',
+            '"GtoImmuPdb"',
+            '"GtoMPdb"',
+            '"Antibacterial"',
+        ]
+    )
+    + "\n"
+    + '"2299"\t"ethanol"\t""\t"Metabolite"\t""\t""\t""\t""\t"135651485"\t"702"\t""\t""\t"CHEMBL545"\t""\t""\t""\t""\t'
+    '"ethanol"\t""\t""\t"CCO"\t"LFQSCWFLJHTTHZ-UHFFFAOYSA-N"\t"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3"\t""\t""\t""\n'
+)
+
+
+@pytest.mark.unit
+def test_parse_smifile_skips_blank_lines(tmp_path):
+    """A blank line, such as a trailing one, should be skipped rather than raise IndexError, and the rows around it
+    still typed from their SMILES."""
+    from src.categories import SMALL_MOLECULE
+    from src.createcompendia.chemicals import write_gtopdb_ids
+
+    infile = tmp_path / "ligands.tsv"
+    infile.write_text(GTOPDB_LIGANDS_SAMPLE + "\n")
+    outfile = tmp_path / "ids"
+
+    write_gtopdb_ids(str(infile), str(outfile))
+
+    assert outfile.read_text() == f"GTOPDB:2299\t{SMALL_MOLECULE}\n"

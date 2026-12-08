@@ -1,0 +1,31 @@
+run	clique	clique_size	curie	label
+without_row	1	15	DOID:5112	copper deficiency myelopathy
+without_row	1	15	HP:0003307	Hyperlordosis
+without_row	1	15	MEDDRA:10024842	
+without_row	1	15	MEDDRA:10078028	
+without_row	1	15	MEDDRA:10078166	
+without_row	1	15	MESH:D008141	Lordosis
+without_row	1	15	MESH:D013540	Swayback
+without_row	1	15	MONDO:0003280	swayback
+without_row	1	15	NCIT:C34787	Lordosis
+without_row	1	15	SNOMEDCT:1187290008	
+without_row	1	15	SNOMEDCT:249710008	
+without_row	1	15	SNOMEDCT:61960001	
+without_row	1	15	SNOMEDCT:78714004	
+without_row	1	15	UMLS:C0024003	Lordosis
+without_row	1	15	UMLS:C0038981	Swayback
+with_row	1	5	DOID:5112	copper deficiency myelopathy
+with_row	1	5	MESH:D013540	Swayback
+with_row	1	5	MONDO:0003280	swayback
+with_row	1	5	SNOMEDCT:78714004	
+with_row	1	5	UMLS:C0038981	Swayback
+with_row	2	10	HP:0003307	Hyperlordosis
+with_row	2	10	MEDDRA:10024842	
+with_row	2	10	MEDDRA:10078028	
+with_row	2	10	MEDDRA:10078166	
+with_row	2	10	MESH:D008141	Lordosis
+with_row	2	10	NCIT:C34787	Lordosis
+with_row	2	10	SNOMEDCT:1187290008	
+with_row	2	10	SNOMEDCT:249710008	
+with_row	2	10	SNOMEDCT:61960001	
+with_row	2	10	UMLS:C0024003	Lordosis
