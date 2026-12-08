@@ -112,15 +112,17 @@ Finding CUI that *is* a disease descriptor's own concept joins it.
 `scripts/replay_mesh_ownership.py` in `cui-follows-mesh/` runs the production writers with and
 without the rule against a local UMLS download and a published build's ids files, and predicts which
 duplicate leaders the rule resolves by finding the `<pipeline>/concords/UMLS` edge that dragged each
-one. Its output for 2026jul22 is [`cui-follows-mesh/2026jul22.md`](cui-follows-mesh/2026jul22.md).
-In short:
+one. It writes the ownership file as the rule does, so its counts include the CUIs a DrugBank
+ingredient decides (see "A CUI follows its DrugBank ingredient" below): 156 of chemicals' additions,
+97 of them from protein. Its output for 2026jul22 is
+[`cui-follows-mesh/2026jul22.md`](cui-follows-mesh/2026jul22.md). In short:
 
 | pipeline  | dropped | added  | net     |
 |-----------|--------:|-------:|--------:|
 | anatomy   |      25 |    138 |    +113 |
-| chemicals |     963 | 20,682 | +19,719 |
+| chemicals |     963 | 20,838 | +19,875 |
 | disease   |      14 |    178 |    +164 |
-| protein   |  15,748 |  1,098 | -14,650 |
+| protein   |  15,845 |  1,098 | -14,747 |
 | taxon     |      53 |     15 |     -38 |
 
 Gene and process are unchanged. Rule 4 keeps 254 protein-owned CUIs out of chemicals' DrugCentral
