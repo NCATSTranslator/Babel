@@ -497,7 +497,9 @@ clique, type, label, or whether it normalizes at all. The
 [babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
 of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
 against live NodeNorm and NameRes; its README documents the assertion types. It never reads
-comments, so add or fix a block by editing the issue description, not by commenting. Assert the
+comments, so add or fix a block by editing the issue description, not by commenting. Nor does it
+read `tests/babel_tests/N.yaml`, this repository's copy of a fixed issue's block (below): fix a
+block in both places. Assert the
 state the fix should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves`
 guards for what the fix must not break. Leave out an interim state that the final fix will undo
 (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the fix lands it fails, and the
@@ -511,3 +513,17 @@ Check a new block with
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**A pull request that can change Babel's output records the effect where the next build can check
+it.** A pull request is tested alone, and the pipeline only runs whole at a full build, so a claim
+about the output stays unverified for months. Before opening or updating a pull request that
+touches `src/` (outside `src/tools/`), `config.yaml`, `input_data/` or `Snakefile`, give it all
+three of: `Closes #N` for an issue whose `babel_tests` block states the effect; the same assertions
+in `tests/babel_tests/N.yaml`; and `releases/unreleased/<pull request number>.md`, naming `#N`
+under "Changes consumers will notice" and "To check on the next build". A change BabelTests can't
+express (a benchmark, a report count, a file format) needs that file alone. One that leaves the
+output as it was needs the `no-output-change` label: say in the description why the output is
+unchanged and ask for it, never add it yourself. Run `uv run babel-check-pr` before pushing; CI
+runs it on every pull request. The issue closes at merge and is reopened, and its test file
+deleted, if a build doesn't deliver it. [`docs/PullRequests.md`](docs/PullRequests.md) has both
+file formats and what happens after the merge.

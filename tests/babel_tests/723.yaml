@@ -1,0 +1,6 @@
+# MONDO:0005578 was labelled "arthritis", a demoted synonym, instead of MONDO's own label.
+issue: 723
+pull_request: 725
+babel_tests:
+  HasLabel:
+    - ['MONDO:0005578', 'arthritic joint disease']

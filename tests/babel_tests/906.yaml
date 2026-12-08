@@ -1,0 +1,10 @@
+# MP:0009203 "external male genitalia hypoplasia" was merged into the HP "Bifid scrotum" clique.
+issue: 906
+pull_request: 886
+babel_tests:
+  DoesNotResolveWith:
+    - ['MP:0009203', 'HP:0000048']
+    - ['MP:0009203', 'UMLS:C0341787']
+  # A guard: splitting the MP term out must not also break HP from UMLS.
+  ResolvesWith:
+    - ['HP:0000048', 'UMLS:C0341787']

@@ -17,4 +17,11 @@ and `memory/estimate_rdf_load_memory.py` measures `pyoxigraph`'s RSS while it lo
 data, so neither has anything to hoist into `src/`: leave their logic where it is. `memory` has no
 `AGENTS.md` of its own, so this paragraph is the note for it.
 
+`output_tracking` (`babel-check-pr`, [`docs/PullRequests.md`](../../docs/PullRequests.md)) is the
+third: it reads a pull request, not Babel data. Its CI job runs it with `uv run --no-project`, so it
+and `src/model/babel_test_files.py` may import only the standard library and PyYAML. Importing
+`src.util` there (for `get_logger()`, say) breaks the check on every pull request, though it would
+run fine locally, where every dependency is installed.
+`test_check_imports_only_what_the_ci_job_installs` is what catches it.
+
 Bash invoked by path lives in `scripts/`, not here.

@@ -1,0 +1,15 @@
+# NCIt's multi-accession SwissProt mappings became single malformed UniProtKB CURIEs.
+issue: 1109
+pull_request: 1110
+babel_tests:
+  DoesNotResolve:
+    - "UniProtKB:P0DP24|P0DP23|P0DP25"
+    - "UniProtKB:P0DTC1|P0DTD1"
+    - "UniProtKB:P0DJD7|P0DJD9|P0DJD8"
+  Resolves:
+    - "NCIT:C16375"
+    - "NCIT:C184960"
+    - "NCIT:C225339"
+  DoesNotResolveWith:
+    - ["NCIT:C16375", "UniProtKB:P0DP24"]
+    - ["NCIT:C184960", "UniProtKB:P0DTC1"]
