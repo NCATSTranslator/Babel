@@ -127,10 +127,14 @@ branch. So a session can start on any computer set up as above, and pick up wher
 3. `T next` claims the next report nobody has claimed, with the reports grouped with it. To take
    a particular report, use `T claim N` instead. A claim is pushed at once, so a session on
    another computer sees it.
+   A group can include reports that are already answered and waiting on an issue. If nothing has
+   changed on one (no new comment, its issues still open), give it back with `T release N`.
 4. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
    earlier work"). Draft the Babel issue and check its BabelTests with `T check`, file it with
    `T file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
    each step and the entry's fields.
+   Take each target's NodeNorm and NameRes URLs from babel-validation's `tests/targets.ini` rather
+   than guessing them: CI's NodeNorm, for example, is `nodenorm-es.ci.transltr.io`.
 5. Commit any stopgap to its branch and push it. `T sync` checks every entry and pushes the queue.
 
 - **Give the maintainer three links for each report**, when it is claimed and again when its entry
