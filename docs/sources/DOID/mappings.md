@@ -5,7 +5,8 @@ to `glom()` as an equivalence assertion. An ICD code often names a disease *fami
 code merges every subtype that cites it. Babel drops exactly those: `remove_overused_xrefs` is
 scoped to DOID's ICD prefixes (`OVERUSE_FILTERED_CONCORDS` in
 `src/createcompendia/diseasephenotype.py`), so an ICD code claimed by two or more DOID terms is
-dropped and a code claimed by one is kept. See issue #1029.
+dropped and a code claimed by one is kept. See issue
+[#1029](https://github.com/NCATSTranslator/Babel/issues/1029).
 
 ## The mechanism
 

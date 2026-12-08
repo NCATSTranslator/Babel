@@ -12,3 +12,12 @@ MONDO:0045057 UMLS:C0029221
 # on concord line order rather than on which xref is right. Dropping the bad xref makes
 # HP:0000602 win deterministically. TODO: report upstream to MONDO.
 MONDO:0003425 SNOMEDCT:78097002
+#https://github.com/monarch-initiative/mondo/issues/10945
+# MONDO:0003280 "swayback" is copper-deficiency ataxia of sheep, but its skos:exactMatch
+# SNOMEDCT:61960001 is "Lordosis deformity of spine", where "Swayback" is only an inactive
+# synonym. UMLS:C0024003 "Lordosis" holds that SNOMED code and HP:0003307 "Hyperlordosis", so the
+# xref glommed the sheep disease with human hyperlordosis. This xref is the only link between the
+# two, so dropping it separates them: docs/sources/MONDO/bad-xref-replays/ has the replay over
+# 2026jul22 (docs/sources/MONDO/README.md, "Measuring a row of mondo_badxrefs.txt").
+# Remove once MONDO drops the mapping.
+MONDO:0003280 SNOMEDCT:61960001

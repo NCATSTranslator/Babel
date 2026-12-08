@@ -21,7 +21,9 @@ When a new issue arrives, work through the following steps:
 
 2. **Check for duplicates.** Search for existing issues that describe the same problem. If a
    duplicate exists, close the new issue with a reference to the original (or add the new issue
-   as a sub-issue of the original).
+   as a sub-issue of the original). Before closing it, move any automated tests in its description
+   into the original's description: a closed issue's tests are run as regression tests, so a
+   duplicate closed while the bug is still open fails on every run.
 
 3. **Set Priority, Impact and Size.** If the reporter has filled these in, review them and adjust
    if necessary. If they are blank, set them now based on your assessment. Don't be shy about
@@ -42,13 +44,13 @@ When a new issue arrives, work through the following steps:
 
 ### Adding automated tests to issues
 
-The [babel-validation] project can run automated checks against live NodeNorm and NameRes
-instances that are triggered by issues. Embed tests in the issue's description, using either of
-two syntaxes. A test in a comment is not run: the harness reads only the description. To add a
-test to an issue you cannot edit, file a sub-issue that carries it, and close the sub-issue when
-you close its parent: the harness goes by the open or closed state of the issue that holds the
-test, so a sub-issue left open after its parent is fixed reports `[XPASS(strict)]` every run, and
-its assertions never become regression tests.
+The [babel-validation] project can run automated checks against live NodeNorm and NameRes instances
+that are triggered by issues. You can embed tests directly in an issue's description using two
+syntaxes. A test in a comment never runs: the harness searches and parses the description only, so
+add or correct a test by editing the description. To add a test to an issue you cannot edit, file a
+sub-issue that carries it, and close the sub-issue when you close its parent: the harness goes by
+the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
+is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
 
 #### Wiki syntax (single assertion)
 
@@ -67,7 +69,7 @@ For example, to assert that two CURIEs resolve to the same clique:
 Use a fenced code block with the language tag `yaml` and a top-level property `babel_tests`:
 
 ````text
-This can be inserted anywhere in the issue's description.
+This can be inserted anywhere in the issue description.
 
 ```yaml
 babel_tests:
@@ -134,7 +136,9 @@ The issue's own state decides the expected outcome, so the two are not read the 
 - **Open issue whose assertions pass** — reported as a failure, because the `xfail` is strict.
   This is the signal that the bug is fixed and the issue can be closed. It is the main reason to
   add assertions to issues at all.
-- **Closed issue** — its assertions must pass. A failure here is a regression.
+- **Closed issue** — its assertions must pass. A failure here is a regression. The harness reads
+  only whether an issue is open or closed, not why it was closed, so this holds for an issue closed
+  as a duplicate or as not planned too: move or delete its assertions when you close it that way.
 - **`skipped`** — for one issue, the harness found no assertion in its body, usually a malformed
   `{{BabelTest|...}}` marker. If *every* issue is skipped, suspect a missing `GITHUB_TOKEN` first
   (see above); the skip reason that `-rs` prints tells the two apart.
