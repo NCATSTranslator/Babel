@@ -384,8 +384,8 @@ uv run python docs/sources/PubMed/dois/characterize_dois.py
 ```
 
 That takes about a minute for the two passes over the export, plus a second per lookup not yet
-cached in `data/pubmed-dois/` (about 1,500 to doi.org and 450 to Crossref from cold). Read any
-Crossref veto it prints: the title test has been tuned on one export only.
+cached in `babel_downloads/PubMed2DB/doi_lookups/` (about 1,500 to doi.org and 450 to Crossref from
+cold). Read any Crossref veto it prints: the title test has been tuned on one export only.
 `tests/pipeline/test_publications.py` fails when the pinned export's repaired and skipped counts
 differ from `counts.json`, which is the reminder.
 
