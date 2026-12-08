@@ -21,9 +21,11 @@ from pathlib import Path
 
 import pytest
 
+from src.util import get_repo_root
+
 pytestmark = pytest.mark.unit
 
-REPO_ROOT = Path(__file__).parent.parent
+REPO_ROOT = get_repo_root()
 
 
 def _tracked_files():
@@ -45,7 +47,20 @@ def _tracked_files():
     return sorted(p for p in (REPO_ROOT / name for name in listing.split("\0") if name) if p.is_file())
 
 
-TRACKED_FILES = _tracked_files()
+def _is_archived_build_report(path: Path) -> bool:
+    """Whether ``path`` is a build artifact copied verbatim into ``releases/<build>/``.
+
+    Those files are byte-for-byte copies of what a build wrote (see `releases/ARTIFACTS.md`), so a
+    URL inside one is a record of what the build recorded, not a link this repository is offering.
+    Two provenance YAMLs carry a `master`-pinned upstream URL for exactly that reason. Editing them
+    to satisfy this guard would make the archive disagree with the build it claims to be a subset
+    of, which is the one property the whole layout rests on.
+    """
+    parts = path.relative_to(REPO_ROOT).parts
+    return len(parts) > 2 and parts[0] == "releases" and parts[2] in {"reports", "metadata"}
+
+
+TRACKED_FILES = [p for p in _tracked_files() if not _is_archived_build_report(p)]
 
 MARKDOWN_FILES = [p for p in TRACKED_FILES if p.suffix == ".md"]
 
@@ -61,7 +76,8 @@ SOURCE_WITH_LINKS = [
     for p in TRACKED_FILES
     # This file quotes the banned forms as regex source; excluding it is more honest than relying on
     # the backslashes in those patterns to keep them from matching themselves.
-    if p != Path(__file__)
+    # Resolved, because TRACKED_FILES holds paths under get_repo_root(), which resolves symlinks.
+    if p != Path(__file__).resolve()
     and (p.suffix in LINK_BEARING_SUFFIXES or p.name.startswith("Dockerfile") or p.name == "Snakefile")
 ]
 
@@ -107,9 +123,21 @@ BANNED_LINKS = [
 
 
 def anchors_for(markdown_text):
-    """The anchor slugs GitHub generates for a document's headings."""
+    """The anchor slugs GitHub generates for a document's headings.
+
+    GitHub slugs a heading's rendered text, so a link in it counts only by its link text: "PR
+    [#1176](https://...) against 2026jul22" is `#pr-1176-against-2026jul22`. Headings carry links
+    because AGENTS.md asks for issue references in Markdown files to be written as links.
+    Reference-style links (`[#1176][pr]`, `[#1176][]`) count by their text too. Link syntax inside a
+    code span renders literally, so it is left for the punctuation filter below instead.
+    """
     slugs = set()
     for heading in HEADING.findall(markdown_text):
+        # The odd-numbered pieces of the split are code spans, kept as written.
+        pieces = re.split(r"(`[^`]*`)", heading)
+        for i in range(0, len(pieces), 2):
+            pieces[i] = re.sub(r"\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])", r"\1", pieces[i])
+        heading = "".join(pieces)
         slug = re.sub(r"[`*]", "", heading.strip().lower())
         slug = re.sub(r"[^a-z0-9 _-]", "", slug)
         slugs.add(slug.replace(" ", "-"))

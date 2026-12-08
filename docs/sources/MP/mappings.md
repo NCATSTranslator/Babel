@@ -96,8 +96,9 @@ survive the allowlist but assert an equivalence that isn't one. It is keyed by c
 
 ## SSSOM history and known failure modes
 
-A prior attempt to add MP (PR #300, branch `add-mammal-phenotype-ontology`, unmerged) combined
-the UberGraph xref path above with SSSOM mapping sets from the
+A prior attempt to add MP (PR [#300](https://github.com/NCATSTranslator/Babel/pull/300), branch
+`add-mammal-phenotype-ontology`, unmerged) combined the UberGraph xref path above with SSSOM mapping
+sets from the
 [Mouse-Human Ontology Mapping Initiative](https://github.com/mapping-commons/mh_mapping_initiative).
 Seven SSSOM files were loaded with a confidence filter of 0.8 and an allowlist of
 `skos:exactMatch`, `skos:closeMatch`, and `skos:relatedMatch`. That richer mapping set produced

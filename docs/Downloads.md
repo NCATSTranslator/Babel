@@ -1,9 +1,9 @@
 # Babel Downloads
 
-Babel downloads are available at <https://stars.renci.org/var/babel_outputs/> with subdirectories
-for each release. Significant releases are documented in the
-[Releases directory](../releases/README.md). This published copy is intended to be the permanent
-one — the working copies on Hatteras are pruned under the retention policy in
+Babel downloads are available at <https://stars.renci.org/var/babel/>, with a subdirectory for
+each build published there; `latest/` holds the most recent of them. Significant releases are
+documented in the [Releases directory](../releases/README.md). Published builds are intended to be
+the permanent copy — the working copies on Hatteras are pruned under the retention policy in
 [`slurm/README.md`](../slurm/README.md#storage-and-archiving-on-hatteras), which also records which
 older releases were published only partially, or not at all.
 
@@ -20,7 +20,8 @@ There are several different Babel outputs that we make available for download:
 * The `kgx/` directory contains the compendia files in the
   [Knowledge Graph Exchange (KGX) format](https://github.com/biolink/kgx).
 * The `sapbert-training-data/` directory contains the training data for the
-  [Babel-SAPBERT tool](https://github.com/renci-ner/sapbert).
+  [Babel-SAPBERT tool](https://github.com/renci-ner/sapbert), in the
+  [format described here](DataFormats.md#sapbert-training-data).
 * The `reports/` files are various reports generated to summarize the outputs.
   * `reports/content` directory contains JSON files summarizing the contents of the compendia files
     by prefix.
