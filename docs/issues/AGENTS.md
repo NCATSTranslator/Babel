@@ -66,6 +66,9 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 - **Check where the clique's label comes from.** A clique gets its preferred label from one member.
   In 2026jul22, a GtoPdb ligand in a stereo-unspecified clique lent it the drug's name, so a record
   nobody would otherwise have noticed showed up as a second copy of the drug.
+  HMDB does the same: many of its records have a stereo-unspecified structure and the drug's name,
+  so fixing GtoPdb (#1212) leaves those duplicates in place. Read every member's label, not just
+  the one shown.
 
 ### Causes seen so far
 
@@ -74,10 +77,11 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 | Same skeleton; one has no stereo layer | A stereo-unspecified record beside the stereo-specific drug. Babel keeps them apart on purpose; joining them is a conflation. | #1232 (rule 2 of #1173) |
 | The same, and the drug's GtoPdb ID is in the stereo-less clique | UniChem's stereo-stripped GtoPdb structures | #1206 (fix: #1212) |
 | A PubChem CID in a clique of its own, whose key differs from what PubChem publishes | UniChem's InChIKey for the CID is wrong | #1207 (fix: #1213) |
+| A PubChem CID in a clique of its own, whose key PubChem itself publishes, with a different first block from the drug's | A tautomer: PubChem and ChEBI draw the drug differently (tetracycline) | #1208 |
 | Same skeleton, different stereo layers, with the drug's MeSH and RxNorm IDs split between the cliques | Two sources give the drug two different specified structures | #1208 |
 | Same structure, different protonation; or a salt or hydrate | A charge state or a salt | #1173, #1214 (ChemicalParent conflation) |
 | No InChIKey, with the same name across GtoPdb, ChEMBL and UNII | A biologic with no structure, unlinked across sources | #1209 |
-| An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random | #308 |
+| An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random | #308 (fix for CUIs whose MeSH descriptor is in a chemical tree: #1124, merged after 2026jul22) |
 | A UMLS CUI alone in a `biolink:Drug` clique, beside the chemical clique holding the DrugBank ID that MRCONSO gives the CUI (a `DRUGBANK` `IN` atom) | The CUI's only semantic type is T121 "Pharmacologic Substance", which the chemical pipeline does not select, so it falls to leftover UMLS. Check its MRSTY and MRCONSO rows. | #1326, under #302 (fix: #1187) |
 
 ### Not duplicates
@@ -138,6 +142,10 @@ up:
   row, #1232, #1214) can't be tested yet. Say so with this exact sentence, so that every deferral
   can be found from that issue once it is fixed: "BabelTests can't cover this until
   TranslatorSRI/babel-validation#169 lets a test turn on conflation."
+  NameRes can sometimes stand in, since it indexes conflated cliques and `SearchByName` normalizes
+  the expected CURIE with DrugChemical on: search a name only one clique carries (a brand name,
+  "Ozempic") and expect the other clique's CURIE. That fails until the two are conflated. #1232's
+  tests are the example.
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a
