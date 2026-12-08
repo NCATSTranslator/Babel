@@ -315,28 +315,36 @@ Hatteras holds the **working copy** under `/projects/babel/runs/<version>/` — 
 `babel_outputs/` tree as the pipeline wrote it.
 
 RENCI Stars holds the **Stars copy**, written there by
-[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh) and shared with Translator users.
-That script copies all of `babel_outputs/` *except* `duckdb/duckdbs/`, so the `.duckdb` databases
-are the only current output it leaves out — and they can be rebuilt from the Parquet exports, which
-it copies. [`../docs/Downloads.md`](../docs/Downloads.md) describes what each directory in the tree
-holds; the public download directory it names carries only some builds, so it is not the Stars copy.
+[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh). Where it goes depends on the
+release: a Translator-only release goes to a directory shared with Translator users, and a public
+release to the public download directory named in [`../docs/Downloads.md`](../docs/Downloads.md),
+which also describes what each directory in the tree holds. So check both before deciding a run has
+no Stars copy. The script copies all of `babel_outputs/` *except* `duckdb/duckdbs/`, so the
+`.duckdb` databases are the only current output it leaves out — and they can be rebuilt from the
+Parquet exports, which it copies.
 
 ### Retention policy
 
 - Keep every run from the past 12 months.
 - Keep the most recent run of each earlier calendar year, so gross year-to-year comparisons stay
   possible.
-- Delete every other run from Hatteras. The Stars copy stays.
+- Delete every other run from Hatteras.
+
+Stars copies are deleted to save space too, after a time, so a Stars copy is not a permanent archive
+either. When one is, its release note keeps the build's name and says it was deleted (see
+[`../releases/README.md`](../releases/README.md)).
 
 ### Before deleting a run, check what Stars actually has for it
 
 The policy assumes deleting from Hatteras is safe because Stars holds a copy. **That assumption does
 not hold for every run** — check the specific run rather than trusting the assumption.
-Spot-checking the Stars copies on 2026-07-31 found both failure modes:
+Spot-checking the Stars copies on 2026-07-31 and 2026-12-08 found both failure modes:
 
-- **No copy at all.** `2024oct24` and `2025dec11-umls-level-0` both 404, even though `2024oct24` is
-  the build linked from [`releases/2024oct24/README.md`](../releases/2024oct24/README.md).
-  Deleting these from Hatteras would lose them outright.
+- **No copy at all.** `2024oct24` had none, and as of 2026-12-08 neither do the other 2024
+  releases (`2024mar24`, `2024jul13`, `2024aug18`): their Stars copies were deleted to save space.
+  Test builds and other runs that were never released may never have had one. Deleting any of these
+  from Hatteras would lose them outright. (`2025dec11-umls-level-0`, missing from the shared
+  directory on 2026-07-31, is in the public one.)
 - **A partial copy.** Older runs were copied more selectively than `rsync-to-server.sh` does
   today: `2023nov5` and `2022dec2-2` have `compendia/`, `conflation/` and `synonyms/` but no
   `intermediate/` or `metadata/`, whereas `2025sep1` has the full tree.
@@ -373,7 +381,8 @@ users and can only be removed by their owner, so expect to ask.
 
 Issue #454 weighed three, and only the first is in place today:
 
-1. **Delete**, keeping the Stars copy. This is the current policy.
+1. **Delete**, keeping the Stars copy for as long as there is room for it. This is the current
+   policy.
 2. **Low-cost archiving at RENCI** — not investigated.
 3. **Cloud cold storage** — e.g. Amazon S3 Glacier Deep Archive at ~$0.00099/GB/month (≈$1/TB/month,
    up to 12 hours to restore), which is roughly $0.60 per month per retained run. Not set up.
