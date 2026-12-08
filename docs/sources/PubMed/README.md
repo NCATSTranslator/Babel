@@ -82,18 +82,18 @@ holds the newest corpus.
 
 ### Layout
 
-As of 2026nov08, an export directory holds:
+As of 2026dec07, an export directory holds:
 
-- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,371,020
+- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,516,744
   records in all.
 - `metadata.json` — the export's description of itself: the data model version, the record count,
   the corpus cutoff, the pubmed2db version that made it, and each shard's size and SHA-256.
 - `SHA256SUMS` — the same hashes, for `sha256sum -c`. Babel reads them from `metadata.json`.
-- `manifests/validation_report-20261109.json` — pubmed2db's validation report.
-- `manifests/pmids-20261109.txt.gz`, `logs/` and `source_file.csv` — pubmed2db's own PMID manifest,
-  Slurm logs and list of the PubMed files it loaded. Babel ignores them, which is why it downloads
-  from a list of shards rather than crawling the directory (2026sep26 also held pubmed2db's ~76 GB
-  DuckDB database).
+- `manifests/validation_report-20261208.json` — pubmed2db's validation report.
+- `manifests/pmids-20261208.txt.gz`, `logs/`, `source_file.csv` and `pubmed.duckdb` — pubmed2db's
+  own PMID manifest, Slurm logs, list of the PubMed files it loaded and ~84 GB DuckDB database.
+  Babel ignores them, which is why it downloads from a list of shards rather than crawling the
+  directory. Not every export keeps the database: 2026sep26 did, 2026nov08 didn't.
 
 The data model version covers the records, not this layout, which has changed before. 2026aug5 had
 16 shards named `pubmed_metadata_00000` … `00015` and a gzipped `validation_report.json.gz` at the
@@ -129,12 +129,24 @@ Babel reads three things from the report, and nothing from its human-readable
 `checks_run[].observed` strings:
 
 - `status` — an export whose validator reported `fail` is refused outright. `warn` is accepted.
-  It is worth reading a new export's warnings anyway. 2026nov08 has one, `invalid_months`, which
-  concerns a field Babel doesn't read; its sample of 240 records compared against Entrez found no
-  identifier or title mismatches. 2026dec07's sample of 240 found two records exported without the
-  DOI Entrez gives them (`PMID:10884319` and `PMID:32329456`), so those publications' cliques lack
-  a DOI. (2026sep26's found one such record too, and titles whose punctuation and whitespace differ
-  from Entrez's.)
+  It is worth reading a new export's warnings anyway. 2026dec07's report is `warn`, with four:
+  - `invalid_months` (221,631 values), as in 2026nov08, about `pub_month`, which Babel doesn't
+    read. Babel reads only a record's `id`, `identifiers` and `article_title`.
+  - `field_mismatches` and `pub_date_mismatches`, from its sample of 240 records compared against
+    Entrez: a missing `issue` and spacing in a `pub_month` and `pub_date`, none of which Babel
+    reads.
+  - `identifier_mismatches`, from the same sample: two records exported without the DOI Entrez
+    gives them, [`PMID:10884319`](https://pubmed.ncbi.nlm.nih.gov/10884319/) (Entrez:
+    `doi:10.1523/JNEUROSCI.20-14-05346.2000`) and
+    [`PMID:32329456`](https://pubmed.ncbi.nlm.nih.gov/32329456/) (`doi:10.31729/jnma.4640`). In
+    the shards themselves both records' `identifiers` hold only the PMID and a PMCID
+    (`gzip -dc pubmed_metadata_*.ndjson.gz | grep -F '"PMID:10884319"'` in the export directory
+    finds each in seconds), and Babel takes DOIs from nowhere else, so those publications' cliques
+    lack a DOI.
+
+  2026nov08's only warning was `invalid_months`; its sample found no identifier or title
+  mismatches. 2026sep26's found one record missing its DOI too, and titles whose punctuation and
+  whitespace differ from Entrez's.
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
