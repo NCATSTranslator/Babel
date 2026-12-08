@@ -316,11 +316,10 @@ Hatteras holds the **working copy** under `/projects/babel/runs/<version>/` — 
 
 RENCI Stars holds the **Stars copy**, written there by
 [`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh) and shared with Translator users.
-That script copies all of
-`babel_outputs/` *except* `duckdb/duckdbs/`, so the `.duckdb` databases are the only current output
-it leaves out — and they can be rebuilt from the Parquet exports, which it copies.
-[`../docs/Downloads.md`](../docs/Downloads.md) describes what each directory in the tree holds; the
-public download directory it names carries only some builds, so it is not the Stars copy.
+That script copies all of `babel_outputs/` *except* `duckdb/duckdbs/`, so the `.duckdb` databases
+are the only current output it leaves out — and they can be rebuilt from the Parquet exports, which
+it copies. [`../docs/Downloads.md`](../docs/Downloads.md) describes what each directory in the tree
+holds; the public download directory it names carries only some builds, so it is not the Stars copy.
 
 ### Retention policy
 
