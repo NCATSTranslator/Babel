@@ -66,7 +66,7 @@ def main():
         raise SystemExit(f"No sbatch-*.err logs under {' or '.join(RUNS)} -- see this script's docstring.")
 
     total, overstated, deltas = 0, 0, []
-    worst = (0.0, "")
+    worst_delta, worst = 0.0, []
     for err in logs:
         # Within one log an attempt is identified by Snakemake's job id and its submit time: the
         # job id alone repeats across retries, and the rule name is not unique either, because a
@@ -84,16 +84,26 @@ def main():
             if old_sec <= new_sec:
                 continue
             overstated += 1
-            deltas.append(old_sec - new_sec)
-            if old_sec - new_sec > worst[0]:
-                worst = (old_sec - new_sec, f"{old['rule']} in {err.name}: {old_sec:,.0f}s -> {new_sec:,.0f}s")
+            delta = old_sec - new_sec
+            deltas.append(delta)
+            # Keep every attempt tied for the worst: jobs that died together are re-reported in the
+            # same end-of-run summary, so they share the largest overstatement exactly.
+            line = f"{old['rule']} in {err.name}: {old_sec:,.0f}s -> {new_sec:,.0f}s"
+            if delta > worst_delta:
+                worst_delta, worst = delta, [line]
+            elif delta == worst_delta:
+                worst.append(line)
 
     print(f"{len(logs)} sbatch .err logs across {', '.join(RUNS)}\n")
     print(f"failed attempts carrying a duration: {total}")
     print(f"  overstated by the pre-fix parse:   {overstated}")
+    if not deltas:
+        return
     print(f"  median overstatement:              {statistics.median(deltas) / 3600:.1f}h")
     print(f"  smallest / largest:                {min(deltas):,.0f}s / {max(deltas):,.0f}s")
-    print(f"  worst attempt:                     {worst[1]}")
+    print("  worst attempts:")
+    for line in worst:
+        print(f"    {line}")
 
 
 if __name__ == "__main__":
