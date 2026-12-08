@@ -98,7 +98,9 @@ from src.createcompendia.publications import (
     load_doi_repairs,
 )
 from src.prefixes import DOI
-from src.util import MALFORMED_CURIE_CHARS_RE, curie_format_problem, get_config, get_repo_root
+from src.util import MALFORMED_CURIE_CHARS_RE, curie_format_problem, get_config, get_logger, get_repo_root
+
+logger = get_logger(__name__)
 
 OUTPUT_DIR = Path(__file__).parent
 CACHE_FILE = get_repo_root() / "data/pubmed-dois/doi_org_cache.json"
@@ -108,6 +110,9 @@ DOI_ORG_HANDLE_API = "https://doi.org/api/handles/"
 # https://api.crossref.org/swagger-ui/index.html#/Works/get_works__doi_ -- 404 for a DOI Crossref doesn't hold.
 CROSSREF_WORKS_API = "https://api.crossref.org/works/"
 SECONDS_BETWEEN_LOOKUPS = 1.0
+# How many requests between progress lines while asking doi.org or Crossref: about a minute and a half apart, so
+# a cold run (~40 minutes of lookups) shows it is moving without flooding the log.
+LOOKUPS_PER_PROGRESS_LINE = 100
 # One well-formed DOI is sampled from each record whose PMID is a multiple of this (~200 records).
 BASELINE_PMID_MODULUS = 200003
 EXAMPLES_PER_SHAPE = 8
@@ -353,6 +358,36 @@ def find_carriers(args):
     return carriers, baseline
 
 
+class LookupProgress:
+    """Logs how far a run of lookups against one service has got, so a cold run doesn't sit silent for the
+    ~40 minutes it spends asking doi.org and Crossref. ``expect()`` logs how many of the DOIs about to be
+    asked about aren't cached (and so how long the lookups will take); ``asked()`` is called once per request
+    and logs every ``LOOKUPS_PER_PROGRESS_LINE`` of them."""
+
+    def __init__(self, service, cache, offline):
+        self.service = service
+        self.cache = cache
+        self.offline = offline
+        self.uncached = 0
+        self.requests = 0
+
+    def expect(self, dois):
+        dois = set(dois)
+        self.uncached = len(dois - self.cache.keys())
+        if self.offline:
+            logger.info(f"{self.service}: {len(dois):,} DOIs, {self.uncached:,} not cached; offline, so not asking.")
+        else:
+            logger.info(
+                f"{self.service}: {len(dois):,} DOIs, {self.uncached:,} not cached; asking about those, "
+                f"{SECONDS_BETWEEN_LOOKUPS:g}s apart (about {self.uncached * SECONDS_BETWEEN_LOOKUPS / 60:.0f} minutes)."
+            )
+
+    def asked(self):
+        self.requests += 1
+        if self.requests % LOOKUPS_PER_PROGRESS_LINE == 0:
+            logger.info(f"{self.service}: {self.requests:,} of {self.uncached:,} requests made.")
+
+
 class DoiOrg:
     """Asks doi.org's handle API whether a DOI is registered, politely and with an on-disk cache."""
 
@@ -361,12 +396,14 @@ class DoiOrg:
         self.cache = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "babel-doi-characterization"
+        self.progress = LookupProgress("doi.org", self.cache, offline)
 
     def registered(self, doi):
         """``"yes"``, ``"no"``, or ``""`` when offline or doi.org gave neither answer."""
         if doi not in self.cache:
             if self.offline:
                 return ""
+            self.progress.asked()
             time.sleep(SECONDS_BETWEEN_LOOKUPS)
             try:
                 response = self.session.get(DOI_ORG_HANDLE_API + quote(doi, safe="/"), timeout=60)
@@ -394,6 +431,7 @@ class Crossref:
         self.cache = json.loads(CROSSREF_CACHE_FILE.read_text()) if CROSSREF_CACHE_FILE.exists() else {}
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "babel-doi-characterization"
+        self.progress = LookupProgress("Crossref", self.cache, offline)
 
     def lookup(self, doi):
         """``{"found": bool, "titles": [...]}``, or None when offline or Crossref gave neither answer. Not found
@@ -401,6 +439,7 @@ class Crossref:
         if doi not in self.cache:
             if self.offline:
                 return None
+            self.progress.asked()
             time.sleep(SECONDS_BETWEEN_LOOKUPS)
             try:
                 response = self.session.get(CROSSREF_WORKS_API + quote(doi, safe="/"), timeout=60)
@@ -434,9 +473,15 @@ def main():
 
     shards = list(expected_shard_counts(args.export_dir))
     shard_paths = [os.path.join(args.export_dir, shard) for shard in shards]
+    logger.info(f"Pass 1 of 2: looking for malformed identifiers in {len(shards)} shards of {args.export_dir}.")
+    started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         found = list(pool.map(find_malformed, shard_paths))
     records = sum(count for count, _ in found)
+    logger.info(
+        f"Pass 1 of 2 done in {time.monotonic() - started:.0f}s: {records:,} records, "
+        f"{sum(len(rows) for _, rows in found):,} malformed identifiers."
+    )
     malformed = sorted((row for _, rows in found for row in rows), key=lambda row: (int(row[0].split(":")[1]), row[1]))
     non_dois = [(pmid, curie) for pmid, curie, *_ in malformed if not curie.startswith(DOI + ":")]
     malformed = [row for row in malformed if row[1].startswith(DOI + ":")]
@@ -445,8 +490,11 @@ def main():
     wanted = frozenset(
         f"{DOI}:{candidate}".lower() for found in proposals.values() for cs in found.values() for candidate in cs
     )
+    logger.info(f"Pass 2 of 2: looking for PMIDs that already carry one of {len(wanted):,} candidate repairs.")
+    started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         second = list(pool.map(find_carriers, [(path, wanted) for path in shard_paths]))
+    logger.info(f"Pass 2 of 2 done in {time.monotonic() - started:.0f}s.")
     carriers = defaultdict(set)
     for shard_carriers, _ in second:
         for doi, pmid in shard_carriers:
@@ -454,6 +502,9 @@ def main():
     baseline = sorted(doi for _, shard_baseline in second for doi in shard_baseline)
 
     doi_org = DoiOrg(args.offline)
+    doi_org.progress.expect(
+        [candidate for found in proposals.values() for cs in found.values() for candidate in cs] + baseline
+    )
     registered = {
         candidate: doi_org.registered(candidate)
         for found in proposals.values()
@@ -467,6 +518,7 @@ def main():
     titles = {pmid: title for pmid, _, _, title in malformed}
     unvetoed = choose_repairs(malformed, proposals, registered, carriers)
     crossref_client = Crossref(args.offline)
+    crossref_client.progress.expect([doi.split(":", 1)[1] for repaired in unvetoed.values() for doi in repaired])
     crossref = {
         doi.split(":", 1)[1]: crossref_client.lookup(doi.split(":", 1)[1])
         for repaired in unvetoed.values()
