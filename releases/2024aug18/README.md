@@ -1,6 +1,6 @@
 # Babel Translator "Guppy" August 2024 Release
 
-* Babel: [2024aug18](https://stars.renci.org/var/babel_outputs/2024aug18/) (approx
+* Babel: 2024aug18 (deleted from Stars to save space) (approx
   [Babel 1.8.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.8.0))
   * [CURIE summary](./reports/content/compendia_report.json)
 

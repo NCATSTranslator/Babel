@@ -366,7 +366,8 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked -- that URL is real.
+    # The build's own output directory is still linked: the drafter links every build, and a
+    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
     assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
 
 

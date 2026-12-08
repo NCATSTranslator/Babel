@@ -1,6 +1,6 @@
 # Babel Translator "Hammerhead" November 2024 Release
 
-- Babel: [2024oct24](https://stars.renci.org/var/babel_outputs/2024oct24/)
+- Babel: 2024oct24 (deleted from Stars to save space)
   ([tagged 2024oct24](https://github.com/NCATSTranslator/Babel/releases/tag/2024oct24),
   approx [Babel 1.8.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.8.0))
   - [CURIE summary](./reports/content/compendia_report.json)
