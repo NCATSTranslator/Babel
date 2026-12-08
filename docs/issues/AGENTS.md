@@ -78,6 +78,7 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 | Same structure, different protonation; or a salt or hydrate | A charge state or a salt | #1173, #1214 (ChemicalParent conflation) |
 | No InChIKey, with the same name across GtoPdb, ChEMBL and UNII | A biologic with no structure, unlinked across sources | #1209 |
 | An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random | #308 |
+| A UMLS CUI alone in a `biolink:Drug` clique, beside the chemical clique holding the DrugBank ID that MRCONSO gives the CUI (a `DRUGBANK` `IN` atom) | The CUI's only semantic type is T121 "Pharmacologic Substance", which the chemical pipeline does not select, so it falls to leftover UMLS. Check its MRSTY and MRCONSO rows. | #1326, under #302 (fix: #1187) |
 
 ### Not duplicates
 
