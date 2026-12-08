@@ -6,6 +6,7 @@ produced invalid "CHEBI:CHEBI:12345" CURIEs across the chemical compendia; and m
 reading of the ChEBI SDF, whose tags ChEBI renames between releases.
 """
 
+import ast
 import gzip
 import json
 from pathlib import Path
@@ -26,6 +27,7 @@ from src.categories import (
 from src.createcompendia.chemicals import (
     CHEBI_DBX_SOURCE_NAMES,
     build_umls_unii_relationships,
+    build_untyped_compendia,
     create_typed_sets,
     make_chebi_relations,
     read_chebi_lookup_ids,
@@ -646,3 +648,31 @@ def test_umls_unii_concord_is_limited_to_the_pipelines_ids(tmp_path):
     another pipeline claims."""
     assert run_umls_unii(tmp_path, uniis=["UNII:5M8S2CU0TS"]) == ""
     assert run_umls_unii(tmp_path, cuis=["UMLS:C0972333"]) == ""
+
+
+def run_untyped_compendia(tmp_path, concords):
+    """Run build_untyped_compendia() over ``concords`` ({basename: [(a, b), ...]}) and return its cliques."""
+    (tmp_path / "unichem.jsonl").write_text("")
+    (tmp_path / "ids").write_text("")
+    concord_files = []
+    for name, pairs in concords.items():
+        (tmp_path / name).write_text("".join(f"{a}\teq\t{b}\n" for a, b in pairs))
+        concord_files.append(str(tmp_path / name))
+    build_untyped_compendia(
+        concord_files,
+        [str(tmp_path / "ids")],
+        str(tmp_path / "unichem.jsonl"),
+        str(tmp_path / "untyped"),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+    return sorted(sorted(ast.literal_eval(line)) for line in (tmp_path / "untyped").read_text().splitlines())
+
+
+@pytest.mark.unit
+def test_untyped_compendia_accepts_an_empty_concord(tmp_path):
+    """UMLS_UNII can be empty on a small or partial input; an empty concord adds nothing rather than failing."""
+    assert run_untyped_compendia(tmp_path, {"UMLS_UNII": [], "UMLS": [("UMLS:C1", "MESH:D1")]}) == [
+        ["MESH:D1", "UMLS:C1"]
+    ]

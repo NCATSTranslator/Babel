@@ -1208,7 +1208,8 @@ def build_untyped_compendia(
                     continue
                 pairs.append([x[0], x[2]])
         p = False
-        if DRUGCENTRAL in [n.split(":")[0] for n in pairs[0]]:
+        # A concord can be empty (UMLS_UNII on a small or partial input), so check before reading its first pair.
+        if pairs and DRUGCENTRAL in [n.split(":")[0] for n in pairs[0]]:
             p = True
             i = "DrugCentral:4970"
         if p:
