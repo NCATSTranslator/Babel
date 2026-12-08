@@ -116,6 +116,8 @@ BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../bab
 
 ## Running a session
 
+Claude Code users can run `/triage-feedback`, which starts a session and follows the steps below.
+
 Everything a session needs is pushed: the queue by the tool, the stopgaps to their pull request's
 branch. So a session can start on any computer set up as above, and pick up where another left off.
 
