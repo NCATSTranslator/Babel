@@ -293,8 +293,9 @@ doubled. `tests/pipeline/test_publications.py` asserts the two-field shape over 
 
 ## Malformed DOIs
 
-2026nov08 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
-and one for a trailing `DEL` character. No PubMed Central id is malformed in that sense. Until
+2026dec07 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
+and one for a trailing `DEL` character. They are the same 655 that 2026nov08 had. No PubMed Central
+id is malformed in that sense. Until
 [Babel#1112](https://github.com/NCATSTranslator/Babel/issues/1112) all of them were skipped, so
 those PMIDs' cliques had no DOI. Now **436 are repaired and 219 are still skipped**, and both
 numbers are in `intermediate/publications/concords/metadata.yaml` as
@@ -311,7 +312,7 @@ as "delete the spaces", because no rule is reliable.
 malformed DOI a shape, generates what each repair strategy would make of it, asks doi.org's handle
 API whether the result is a registered DOI, and asks Crossref whether each repair names the same
 article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
-[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-11-12 and 2026-11-13:
+[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-12-08:
 
 | Shape | Example | DOIs | Deleting the whitespace gives a registered DOI | Repaired |
 | --- | --- | ---: | ---: | ---: |
@@ -325,7 +326,7 @@ article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
 | a control character | `10.6002/ect.mesot2016.p112` + `DEL` | 1 | 1 | 1 |
 | **all** | | **655** | **293** | **436** |
 
-For comparison, doi.org knew 163 of 163 well-formed DOIs sampled from the same export. So:
+For comparison, doi.org knew 164 of 164 well-formed DOIs sampled from the same export. So:
 
 - **Deleting the whitespace is right 71% of the time for the most regular shape and 13% for the
   next.** The misses are whole journal issues: 54 from *Acta Biomedica*

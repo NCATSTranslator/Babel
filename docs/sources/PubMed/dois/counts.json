@@ -1,5 +1,5 @@
 {
-  "export": "2026nov08",
+  "export": "2026dec07",
   "shards": [
     "pubmed_metadata_0.ndjson.gz",
     "pubmed_metadata_1.ndjson.gz",
@@ -10,10 +10,10 @@
     "pubmed_metadata_6.ndjson.gz",
     "pubmed_metadata_7.ndjson.gz"
   ],
-  "records": 41371020,
-  "doi_org_checked": "2026-11-12 to 2026-11-13",
+  "records": 41516744,
+  "doi_org_checked": "2026-12-08",
   "doi_org_unanswered": 0,
-  "crossref_checked": "2026-11-13",
+  "crossref_checked": "2026-12-08",
   "crossref_unanswered": 0,
   "crossref_vetoed": 0,
   "title_match_min_ratio": 0.8,
@@ -27,8 +27,8 @@
   "skipped": 219,
   "malformed_identifiers_that_are_not_dois": [],
   "baseline_well_formed_dois": {
-    "sampled": 163,
-    "yes": 163
+    "sampled": 164,
+    "yes": 164
   },
   "shapes": {
     "no_whitespace": {
