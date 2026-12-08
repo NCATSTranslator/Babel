@@ -7,6 +7,11 @@ most releases — an archive of that build's summary tables and provenance metad
 For the Translator-named releases the build name is not the release name (`TranslatorFuguJuly2024`
 was built as `2024jul13`); the note's own title still names the release.
 
+A build's outputs on Stars are deleted to save space after a time (see the retention policy in
+[`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
+its note but replace the link with "(deleted from Stars to save space)", so the note doesn't link to
+a 404.
+
 ## General releases
 
 - TODO
