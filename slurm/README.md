@@ -314,11 +314,13 @@ at the time?" — those have to be answered from `babel_outputs/intermediate/` i
 Hatteras holds the **working copy** under `/projects/babel/runs/<version>/` — the whole
 `babel_outputs/` tree as the pipeline wrote it.
 
-RENCI Stars holds the **published copy** at `https://stars.renci.org/var/babel_outputs/<version>/`,
-written by [`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh). That script copies all
-of `babel_outputs/` *except* `duckdb/duckdbs/`, so the `.duckdb` databases are the only current
-output not published — and they can be rebuilt from the Parquet exports, which are. See
-[`../docs/Downloads.md`](../docs/Downloads.md) for what the published tree contains.
+RENCI Stars holds the **Stars copy**, written there by
+[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh) and shared with Translator users.
+That script copies all of
+`babel_outputs/` *except* `duckdb/duckdbs/`, so the `.duckdb` databases are the only current output
+it leaves out — and they can be rebuilt from the Parquet exports, which it copies.
+[`../docs/Downloads.md`](../docs/Downloads.md) describes what each directory in the tree holds; the
+public download directory it names carries only some builds, so it is not the Stars copy.
 
 ### Retention policy
 
@@ -330,17 +332,17 @@ output not published — and they can be rebuilt from the Parquet exports, which
 ### Before deleting a run, check what Stars actually has for it
 
 The policy assumes deleting from Hatteras is safe because Stars holds a copy. **That assumption does
-not hold for every run** — check the specific run rather than trusting the assumption. Spot-checking
-`https://stars.renci.org/var/babel_outputs/` on 2026-07-31 found both failure modes:
+not hold for every run** — check the specific run rather than trusting the assumption.
+Spot-checking the Stars copies on 2026-07-31 found both failure modes:
 
 - **No copy at all.** `2024oct24` and `2025dec11-umls-level-0` both 404, even though `2024oct24` is
   the build linked from [`releases/2024oct24/README.md`](../releases/2024oct24/README.md).
   Deleting these from Hatteras would lose them outright.
-- **A partial copy.** Older runs were published more selectively than `rsync-to-server.sh` does
+- **A partial copy.** Older runs were copied more selectively than `rsync-to-server.sh` does
   today: `2023nov5` and `2022dec2-2` have `compendia/`, `conflation/` and `synonyms/` but no
   `intermediate/` or `metadata/`, whereas `2025sep1` has the full tree.
 
-So: list the run's Stars directory, diff it against the Hatteras copy, and re-publish anything
+So: list the run's Stars directory, diff it against the Hatteras copy, and copy over anything
 missing before removing anything.
 
 `intermediate/` is the part most likely to be wanted later, and the part most often absent from an
@@ -365,7 +367,7 @@ du -sh /projects/babel/runs/*
 ```
 
 Apply the policy above to the listing, verify the Stars copy of each run you plan to remove (and
-re-publish it if it is missing or partial), then delete. Some run directories are owned by other
+re-copy it if it is missing or partial), then delete. Some run directories are owned by other
 users and can only be removed by their owner, so expect to ask.
 
 ### Options if the policy stops being enough
