@@ -151,8 +151,8 @@ It replays the production disease clique building with and without the row, and 
 of every clique that differs, one per row, with its label from Node Normalization (`--no-labels` to
 skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
 build has one) is needed, from `https://stars.renci.org/var/babel_outputs/<build>/intermediate/`.
-The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
-replay brings an older build's concords up to what the next build will read.
+The same script works for a row of the DOID, HP, MP or UMLS bad-xref files. Its docstring lists how
+the replay brings an older build's concords up to what the next build will read.
 
 [`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
 [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
