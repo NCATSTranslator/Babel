@@ -35,7 +35,7 @@ Usage::
 
 where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is in. A build's
 ``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
-``https://stars.renci.org/var/babel_outputs/<build>/intermediate/``.
+``https://stars.renci.org/var/babel/<build>/intermediate/``.
 """
 
 import argparse
