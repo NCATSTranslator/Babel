@@ -317,7 +317,7 @@ def test_provenance_block_records_the_deployed_service_versions():
     entry, previous = drn.find_release(manifest, "2026jul22")
     block = "\n".join(drn.provenance_block(entry, previous))
 
-    assert "https://stars.renci.org/var/babel/2026jul22/" in block
+    assert "https://stars.renci.org/var/babel_outputs/2026jul22/" in block
     assert "branch `babel-1.18.1`" in block
     assert "Biolink Model v4.4.3" in block
     # Both NodeNorm versions deployed against this build are listed, not just the latest.
@@ -366,8 +366,8 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked: it names a build, not a tag.
-    assert "https://stars.renci.org/var/babel/2024aug18/" in block
+    # The build's own output directory is still linked -- that URL is real.
+    assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
 
 
 @pytest.mark.unit
