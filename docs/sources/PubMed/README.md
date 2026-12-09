@@ -146,7 +146,10 @@ Babel reads three things from the report, and nothing from its human-readable
     the shards themselves both records' `identifiers` hold only the PMID and a PMCID
     (`gzip -dc pubmed_metadata_*.ndjson.gz | grep -F '"PMID:10884319"'` in the export directory
     finds each in seconds), and Babel takes DOIs from nowhere else, so those publications' cliques
-    lack a DOI.
+    lack a DOI. pubmed2db isn't dropping them: neither record has a DOI in NCBI's 2026 baseline
+    XML (`pubmed26n0361`, `pubmed26n1030`), in `ArticleIdList` or `ELocationID`. efetch adds one
+    to the same version of each record, a pattern pubmed2db tracks in
+    [TranslatorSRI/pubmed2db#59](https://github.com/TranslatorSRI/pubmed2db/issues/59).
 
   2026nov08's only warning was `invalid_months`; its sample found no identifier or title
   mismatches. 2026sep26's found one record missing its DOI too, and titles whose punctuation and
