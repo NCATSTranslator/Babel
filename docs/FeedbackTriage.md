@@ -223,9 +223,11 @@ and `duckdb/parquet/filename=<Compendium>/` the `Node`, `Clique` and `Edge` tabl
 `docs/DataFormats.md`, one set per compendium and conflation.
 
 DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
-answer one question:
+answer one question (`docs/DataFormats.md`, "Querying a published build without downloading it",
+has more examples):
 
 ```sql
+INSTALL httpfs; LOAD httpfs;
 SELECT clique_leader, curie, biolink_type
 FROM 'https://stars.renci.org/var/babel/<build>/duckdb/parquet/filename=SmallMolecule/Edge.parquet'
 WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
