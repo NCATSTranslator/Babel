@@ -92,8 +92,8 @@ PUBMED2DB_DATA_MODEL_MAJOR = 1
 # contain a space or stray text (`doi:10.1126/science. 1134405`), and write_compendium() fails the build on
 # any CURIE with whitespace. They are repaired from this table rather than by a rule because no rule is
 # reliable: deleting the whitespace gives a DOI registered at doi.org for only about three quarters of even
-# the most regular shape, against 163 of 163 well-formed DOIs sampled from the same export (see "Malformed
-# DOIs" in docs/sources/PubMed/README.md for the numbers and the rules that were tried). So the table holds
+# the most regular shape, against every well-formed DOI sampled from the same export (see "Malformed DOIs" in
+# docs/sources/PubMed/README.md for the numbers and the rules that were tried). So the table holds
 # only repairs that doi.org confirms, that Crossref doesn't say name another article, and that no PMID
 # already carries unless it carries the malformed DOI too (a row applies to every PMID with that malformed
 # DOI); a malformed DOI not in it is skipped, as all of them were before, and counted in the concord metadata.

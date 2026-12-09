@@ -25,9 +25,9 @@ there is one.
 Three settings at the top of `config.yaml`, with the other values rechecked every release, pin the
 export a build reads:
 
-- `pubmed2db_version` — the export directory, e.g. `2026nov08`.
+- `pubmed2db_version` — the export directory, e.g. `2026dec07`.
 - `pubmed2db_validation_report` — the export's validation report, relative to that directory. It
-  can't be derived from the version (2026nov08's is `manifests/validation_report-20261109.json`,
+  can't be derived from the version (2026dec07's is `manifests/validation_report-20261208.json`,
   dated the day it was validated) and has moved before, so look it up each time you move
   `pubmed2db_version`.
 - `pubmed2db_data_model_version` — the data model the export follows, exactly as its
@@ -36,9 +36,10 @@ export a build reads:
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
 
-This README describes the pinned export in three places, so update them in the same change as the
-pin: the record count and file names under "Layout", the report's warnings under "The validation
-report", and the export and check dates under "Malformed DOIs" (with the regenerated table).
+This README describes the pinned export in four places, so update them in the same change as the
+pin: the examples in the list above, the record count and file names under "Layout", the report's
+warnings under "The validation report", and the export and check dates under "Malformed DOIs" (with
+the regenerated table).
 
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
