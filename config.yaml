@@ -36,9 +36,9 @@ drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are curre
 # pubmed2db_version to it. The export lives at <publications.pubmed2db_base_url><pubmed2db_version>/, and
 # Babel downloads its validation report (pubmed2db_validation_report, relative to that directory) and then
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
-# its corpus cutoff, its report for the day it was validated: 2026nov08's is dated 20261109) and has moved
+# its corpus cutoff, its report for the day it was validated: 2026dec07's is dated 20261208) and has moved
 # before (2026aug5 kept a gzipped one at the top level), so check it too. See docs/sources/PubMed/README.md.
-# Checked 2026-12-08: newest of 2026jun30, 2026aug5, 2026aug21, 2026sep26, 2026nov08, 2026nov25, 2026dec07.
+# Checked 2026-12-09: the newest of 7 exports, after 2026nov25, 2026nov08, ..., 2026jun30.
 pubmed2db_version: "2026dec07"
 pubmed2db_validation_report: "manifests/validation_report-20261208.json"
 # The pubmed2db data model version (https://github.com/TranslatorSRI/pubmed2db/blob/main/docs/data-model/README.md)
