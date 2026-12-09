@@ -290,12 +290,14 @@ of the two to blame, and which fix, a Babel stopgap or a NameRes issue, would ch
 ## Wrong-type reports: find every member that votes
 
 A clique's type is decided by its members: in the disease/phenotype pipeline,
-`classify_disease_clique()` trusts MONDO, then HP, then a majority of the members' types, with ties
-going to Disease. So before blaming one identifier's mapping, look up the type every member gets
-from its own `ids/` file. In #1328, "Genomic Instability" was Disease because its UMLS semantic type
-said Disease *and* won a tie against its MeSH descriptor's PhenotypicFeature. Then check where an
-identifier would go if its mapping were dropped rather than changed: an unclaimed UMLS CUI falls to
-leftover UMLS, which types it from the Biolink Model's own semantic-type mapping.
+`classify_disease_clique()` trusts MONDO, then HP, then MP (always PhenotypicFeature), and only then
+a majority of the members' types, with ties going to Disease. A clique with a typed member from any
+of those three takes that member's type, and the other members' votes never count. So before blaming
+one identifier's mapping, look up the type every member gets from its own `ids/` file. In #1328,
+"Genomic Instability" was Disease because its UMLS semantic type said Disease *and* won a tie
+against its MeSH descriptor's PhenotypicFeature. Then check where an identifier would go if its
+mapping were dropped rather than changed: an unclaimed UMLS CUI falls to leftover UMLS, which types
+it from the Biolink Model's own semantic-type mapping.
 
 ## Rules that come with the reports
 
