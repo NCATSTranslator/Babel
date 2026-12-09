@@ -50,7 +50,9 @@ repository root, `input_data/`, or `docs/`.
 for pipeline downloads and partial builds. Local runs reuse existing downloads so testing a change
 doesn't re-fetch every source; full runs on the HPC start from scratch to pick up the latest
 upstream files. So don't copy pipeline downloads into `data/` — use `babel_downloads/` — and don't
-assume a local download is current.
+assume a local download is current. A developer tool's cache of upstream lookups that outlives one
+build can live there too, beside the download it is about (`PubMed2DB/doi_lookups/`), so it is not
+lost when `data/` is cleared.
 
 ## Key Commands
 

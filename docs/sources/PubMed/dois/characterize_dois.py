@@ -430,7 +430,8 @@ class Crossref:
 
 def main():
     config = get_config()
-    default_export_dir = os.path.join(config["download_directory"], "PubMed2DB", config["pubmed2db_version"])
+    # Anchored at the repo root like DOI_LOOKUP_CACHE_DIR, so both name the same babel_downloads/ wherever this runs.
+    default_export_dir = get_repo_root() / config["download_directory"] / "PubMed2DB" / config["pubmed2db_version"]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--export-dir", default=default_export_dir, help="A downloaded pubmed2db export.")
     parser.add_argument("--workers", type=int, default=os.cpu_count())

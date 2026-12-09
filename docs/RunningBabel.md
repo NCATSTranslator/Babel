@@ -116,7 +116,9 @@ The `downloaded` marker can come along too. Each export has its own directory, s
 `pubmed2db_version` still names the same export the marker is right and the download is skipped; if
 it names a newer one, every path changes, Snakemake sees the new marker missing, and the new export
 is downloaded beside the old. Delete old `PubMed2DB/<version>/` directories once you no longer need
-them.
+them, but keep `PubMed2DB/doi_lookups/`: it is not an export but the doi.org and Crossref answers
+cached by `docs/sources/PubMed/dois/characterize_dois.py`, which every export reuses, and rebuilding
+it takes about 40 minutes of lookups.
 
 `download_pubmed2db` fetches each shard with `wget --continue`. That is safe only because an
 export's files never change: a shard left half-downloaded by an interrupted run is a true prefix of
