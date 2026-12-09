@@ -6,52 +6,63 @@ Many of those reports are about normalization or name lookup, so they are Babel'
 page describes how to triage them in a coding-agent session that runs **in this repository**,
 while the queue of drafted replies, and the tool that manages it, stay where they are.
 
-This is a working design, written while the pieces it depends on are still open pull requests:
+The page builds on these pieces:
 
-- TranslatorSRI/babel-validation#223 and #225 add the triage tool
-  (`babel_validation.tools.feedback_triage`) and its runbook, `docs/feedback-triage.md` in that
-  repository. They describe the queue, the claims, the reply drafts and the checks on filing an
-  issue, so this page does not repeat them.
-- #1233 adds [`docs/issues/AGENTS.md`](https://github.com/NCATSTranslator/Babel/pull/1233), the
+- [TranslatorSRI/babel-validation#223](https://github.com/TranslatorSRI/babel-validation/pull/223)
+  and
+  [TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225)
+  add the triage tool (`babel_validation.tools.feedback_triage`) and its runbook,
+  `docs/feedback-triage.md` in that repository. They describe the queue, the claims, the reply
+  drafts and the checks on filing an issue, so this page does not repeat them.
+- [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) adds `docs/issues/AGENTS.md`, the
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
-- #1294 sets the rules and CI check for `tests/babel_tests/`, the BabelTests a fix records (its
-  first file, `1285.yaml`, is already on `main`), and #1296 adds `babel-tests`, which runs them
+- [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) sets the rules and CI check for
+  `tests/babel_tests/`, the BabelTests a fix records, and
+  [#1296](https://github.com/NCATSTranslator/Babel/pull/1296) adds `babel-tests`, which runs them
   against a build's own exports.
-- TranslatorSRI/babel-explorer#88 plans how Babel Explorer helps file Babel issues with BabelTests,
-  for people and agents. Until it is built, the tool's `link` command makes the Explorer links an
-  entry and an issue carry.
+- [TranslatorSRI/babel-explorer#88](https://github.com/TranslatorSRI/babel-explorer/pull/88) plans
+  how Babel Explorer helps file Babel issues with BabelTests, for people and agents. The tool's
+  `link` command makes the Explorer links an entry and an issue carry.
 
-Until #1233 merges, a session reads its guide from the branch and runs its tool from a worktree:
+If your checkout has no `docs/issues/AGENTS.md`, read the guide from
+[#1233](https://github.com/NCATSTranslator/Babel/pull/1233) and run its tool from a worktree of it.
+A pull request's `pull/<N>/head` ref outlives its branch:
 
 ```bash
-git show origin/respond-to-issues:docs/issues/AGENTS.md
-git worktree add ../babel-respond-to-issues origin/respond-to-issues   # then, there:
+git fetch origin pull/1233/head:refs/remotes/origin/pr/1233
+git show origin/pr/1233:docs/issues/AGENTS.md
+git worktree add --detach ../babel-respond-to-issues origin/pr/1233   # then, there:
 uv run babel-compare-resolution --help
 ```
 
 ## Why the session runs here
 
-The triage tool lives in babel-validation, and a session there can show *that* something is wrong
-on NodeNorm or NameRes. It cannot show *why*, because the why is in this repository. A six-report
-trial run from babel-validation found this: twice the entry it drafted listed a cause as not
-checked, because checking needed Babel's downloads or a build report. In the first, it did not look
-at why a UMLS concept was left in a clique of its own (#1326); in the second, it did not confirm
-that a set of UMLS concepts were in the build's duplicate-identifier report (#1327).
+The triage tool lives in babel-validation, and a session there can show *that* something is wrong on
+NodeNorm or NameRes. It cannot show *why*, because the why is in this repository. A six-report trial
+run from babel-validation found this: twice the entry it drafted listed a cause as not checked,
+because checking needed Babel's downloads or a build report. In the first, it did not look at why a
+UMLS concept was left in a clique of its own
+([#1326](https://github.com/NCATSTranslator/Babel/issues/1326)); in the second, it did not confirm
+that a set of UMLS concepts were in the build's duplicate-identifier report
+([#1327](https://github.com/NCATSTranslator/Babel/issues/1327)).
 
 A session in a Babel checkout has what triage needs and babel-validation does not:
 
 - **The code and the data.** The mapping from a source's types to Biolink classes, the concords, the
   files in `babel_downloads/`, and the DuckDB tables of a build.
-- **The diagnosis guide.** `docs/issues/AGENTS.md` (#1233) lists the causes seen so far and where
-  each is tracked, what is not a duplicate, and how to check a source's own record. Each report
-  triaged should leave that table better than it found it.
+- **The diagnosis guide.** `docs/issues/AGENTS.md`
+  ([#1233](https://github.com/NCATSTranslator/Babel/pull/1233)) lists the causes seen so far and
+  where each is tracked, what is not a duplicate, and how to check a source's own record. Each
+  report triaged should leave that table better than it found it.
 - **The rules for Babel's issues.** Root `AGENTS.md` ("GitHub pull requests and issues") loads
   into the session, and [`Triage.md`](./Triage.md) and the issue forms are in the same checkout.
 - **The fix.** When a cause is small and clear (a manual concord row, a type mapping), the same
-  session can open the pull request, as a draft, with the BabelTests file #1294 asks for.
-- **A check against a build nobody serves yet.** `babel-tests run` (#1296) runs a draft's
-  BabelTests against a local build's Parquet exports. That turns "fixed in the next build, not yet
-  deployed" into a verdict with evidence, instead of a guess from which pull requests have merged.
+  session can open the pull request, as a draft, with the BabelTests file
+  [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) asks for.
+- **A check against a build nobody serves yet.** `babel-tests run`
+  ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296)) runs a draft's BabelTests against a
+  local build's Parquet exports. That turns "fixed in the next build, not yet deployed" into a
+  verdict with evidence, instead of a guess from which pull requests have merged.
 
 ## What stays where
 
@@ -61,7 +72,7 @@ A session in a Babel checkout has what triage needs and babel-validation does no
 | Claiming, filing, syncing (`next`, `file-issue`, `sync`) and their checks | babel-validation, `feedback_triage` | One tool decides what is safe to file, from whichever checkout the session runs in |
 | Running BabelTests on live NodeNorm and NameRes | babel-validation's harness | It is what every deployment is judged by |
 | Finding the cause | This repository: `docs/issues/AGENTS.md`, `babel-compare-resolution`, the build | It needs the code and the data |
-| The fix, and the copy of its BabelTests | This repository: a pull request with `tests/babel_tests/<issue>.yaml` (#1294) | The tests are reviewed in the same diff as the change |
+| The fix, and the copy of its BabelTests | This repository: a pull request with `tests/babel_tests/<issue>.yaml` ([#1294](https://github.com/NCATSTranslator/Babel/pull/1294)) | The tests are reviewed in the same diff as the change |
 | The session | A Babel checkout or worktree | Everything above it is reachable from here |
 
 ## Setting up
@@ -98,19 +109,20 @@ T check draft.md --target ci --target dev
 
 `uv run --project` runs the tool in babel-validation's environment, not this one, so the two
 repositories' dependencies never meet. That is deliberate while babel-validation is not yet a
-dependency here (#1296 adds it, pinned to a commit).
+dependency here ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296) adds it, pinned to a
+commit).
 
-Until TranslatorSRI/babel-validation#225 merges, the tool is only on that pull request's branch, so
-`BV` has to be a checkout on it. If the main babel-validation checkout is on another branch,
-`uv run` fails with `No module named babel_validation.tools.feedback_triage`. Point `BV` at a
-worktree of the branch instead, rather than switching a checkout someone may be working in, and
-pull it before each session. `sync` checks every entry in the queue, so a tool older than the
-entries refuses a key added since, such as `actions`:
+If the babel-validation checkout's branch does not have the tool yet, `uv run` fails with
+`No module named babel_validation.tools.feedback_triage`. Point `BV` at a worktree of
+[TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225)
+instead, rather than switching a checkout someone may be working in, and update it before each
+session. `sync` checks every entry in the queue, so a tool older than the entries refuses a key
+added since, such as `actions`:
 
 ```bash
-git -C ../babel-validation worktree add ../babel-validation-triage \
-  file-triage-issues-through-the-tool          # once per computer
-git -C ../babel-validation-triage pull         # each session
+git -C ../babel-validation worktree add --detach ../babel-validation-triage   # once per computer
+git -C ../babel-validation-triage fetch origin pull/225/head \
+  && git -C ../babel-validation-triage switch --detach FETCH_HEAD              # each session
 BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation-triage"
 ```
 
@@ -220,7 +232,8 @@ are published at `https://stars.renci.org/var/babel/<build>/`, with `latest/` ho
 recent (read its `VERSION.txt` to see which build that is): `intermediate/` holds each
 pipeline's ids files and concords, `reports/` the build reports (duplicate identifiers included),
 and `duckdb/parquet/filename=<Compendium>/` the `Node`, `Clique` and `Edge` tables of
-`docs/DataFormats.md`, one set per compendium and conflation.
+`docs/DataFormats.md`, one set per compendium. The conflation directories (`DrugChemical`,
+`GeneProtein`) hold the `Conflation` table instead, and have no `Edge.parquet`.
 
 DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
 answer one question (`docs/DataFormats.md`, "Querying a published build without downloading it",
@@ -252,17 +265,19 @@ There are two copies of an issue's BabelTests, written at different times:
    and runs them against every deployment. `file-issue` refuses a draft unless at least one test
    fails on `ci`, since an issue whose tests already pass is a "fixed" reply and not a new issue.
 2. **With the fix, in `tests/babel_tests/<issue>.yaml`.** The pull request that fixes the issue adds
-   this copy (#1294), and every later build is held to it (#1296).
+   this copy ([#1294](https://github.com/NCATSTranslator/Babel/pull/1294)), and every later build is
+   held to it ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296)).
 
-**Never add a `tests/babel_tests/` file at triage time.** Its assertions describe an unfixed bug,
-so they fail, and #1296 stops the build on a failing file.
+**Never add a `tests/babel_tests/` file at triage time.** Its assertions describe an unfixed bug, so
+they fail, and [#1296](https://github.com/NCATSTranslator/Babel/pull/1296) stops the build on a
+failing file.
 
 ## Stopgaps and investigation scripts
 
 Many reports can be answered by the next build with a manual fix long before their cause is fixed:
 a row in `input_data/manual_concords/`, an entry in `input_data/obsolete_synonyms.yaml`, a bad-xref
 line. These collect in one draft catch-all pull request, so a reviewer can read them together: it
-is #1337, on the `feedback-stopgaps` branch, stacked on this page's.
+is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback-stopgaps` branch.
 
 - **A fix that changes how a source is read or how cliques form gets its own pull request**, not a
   place in the catch-all, so it can go to someone who knows that part of the code.
@@ -285,11 +300,14 @@ is #1337, on the `feedback-stopgaps` branch, stacked on this page's.
 ## Name-lookup reports: reproduce the UI's order first
 
 Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
-showing them (NameResolution#314 describes how): a result with a synonym containing the search text
-comes first, closest first, and ties keep NameRes's order. So a clique NameRes ranks 16th can be
-third in the UI, and what keeps it from first is then the other cliques that carry the same
-synonym (#1186), not NameRes's ranking. Work out the order the reporter saw before deciding which
-of the two to blame, and which fix, a Babel stopgap or a NameRes issue, would change it.
+showing them
+([NCATSTranslator/NameResolution#314](https://github.com/NCATSTranslator/NameResolution/issues/314)
+describes how): a result with a synonym containing the search text comes first, closest first, and
+ties keep NameRes's order. So a clique NameRes ranks 16th can be third in the UI, and what keeps it
+from first is then the other cliques that carry the same synonym
+([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)), not NameRes's ranking. Work out the
+order the reporter saw before deciding which of the two to blame, and which fix, a Babel stopgap or
+a NameRes issue, would change it.
 
 ## Wrong-type reports: find every member that votes
 
@@ -297,11 +315,12 @@ A clique's type is decided by its members: in the disease/phenotype pipeline,
 `classify_disease_clique()` trusts MONDO, then HP, then MP (always PhenotypicFeature), and only then
 a majority of the members' types, with ties going to Disease. A clique with a typed member from any
 of those three takes that member's type, and the other members' votes never count. So before blaming
-one identifier's mapping, look up the type every member gets from its own `ids/` file. In #1328,
-"Genomic Instability" was Disease because its UMLS semantic type said Disease *and* won a tie
-against its MeSH descriptor's PhenotypicFeature. Then check where an identifier would go if its
-mapping were dropped rather than changed: an unclaimed UMLS CUI falls to leftover UMLS, which types
-it from the Biolink Model's own semantic-type mapping.
+one identifier's mapping, look up the type every member gets from its own `ids/` file. In
+[#1328](https://github.com/NCATSTranslator/Babel/issues/1328), "Genomic Instability" was Disease
+because its UMLS semantic type said Disease *and* won a tie against its MeSH descriptor's
+PhenotypicFeature. Then check where an identifier would go if its mapping were dropped rather than
+changed: an unclaimed UMLS CUI falls to leftover UMLS, which types it from the Biolink Model's own
+semantic-type mapping.
 
 ## Rules that come with the reports
 
