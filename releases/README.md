@@ -50,6 +50,10 @@ baseline the *next* release will be compared against:
 uv run python releases/scripts/archive_build.py 2026jul22 --build-dir /path/to/a/copy/of/the/build
 ```
 
+The note links the build's outputs under <https://stars.renci.org/var/babel/>, the public
+directory [`docs/Downloads.md`](../docs/Downloads.md) describes, so copy the build there (and point
+`latest/` at it) before the note goes out.
+
 While the archive is open, check `bad_xref_pairs_unmatched` in any chemical compendium's
 `metadata/*.yaml`: entries of `input_data/chemical_badxrefs.txt` that no concord row named in this
 build. Most were fixed upstream and can be removed. One whose source renamed an identifier has come
