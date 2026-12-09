@@ -25,9 +25,9 @@ there is one.
 Three settings at the top of `config.yaml`, with the other values rechecked every release, pin the
 export a build reads:
 
-- `pubmed2db_version` — the export directory, e.g. `2026nov08`.
+- `pubmed2db_version` — the export directory, e.g. `2026dec07`.
 - `pubmed2db_validation_report` — the export's validation report, relative to that directory. It
-  can't be derived from the version (2026nov08's is `manifests/validation_report-20261109.json`,
+  can't be derived from the version (2026dec07's is `manifests/validation_report-20261208.json`,
   dated the day it was validated) and has moved before, so look it up each time you move
   `pubmed2db_version`.
 - `pubmed2db_data_model_version` — the data model the export follows, exactly as its
@@ -35,6 +35,11 @@ export a build reads:
 
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
+
+This README describes the pinned export in four places, so update them in the same change as the
+pin: the examples in the list above, the record count and file names under "Layout", the report's
+warnings under "The validation report", and the export and check dates under "Malformed DOIs" (with
+the regenerated table).
 
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
@@ -82,18 +87,18 @@ holds the newest corpus.
 
 ### Layout
 
-As of 2026nov08, an export directory holds:
+As of 2026dec07, an export directory holds:
 
-- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,371,020
+- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,516,744
   records in all.
 - `metadata.json` — the export's description of itself: the data model version, the record count,
   the corpus cutoff, the pubmed2db version that made it, and each shard's size and SHA-256.
 - `SHA256SUMS` — the same hashes, for `sha256sum -c`. Babel reads them from `metadata.json`.
-- `manifests/validation_report-20261109.json` — pubmed2db's validation report.
-- `manifests/pmids-20261109.txt.gz`, `logs/` and `source_file.csv` — pubmed2db's own PMID manifest,
-  Slurm logs and list of the PubMed files it loaded. Babel ignores them, which is why it downloads
-  from a list of shards rather than crawling the directory (2026sep26 also held pubmed2db's ~76 GB
-  DuckDB database).
+- `manifests/validation_report-20261208.json` — pubmed2db's validation report.
+- `manifests/pmids-20261208.txt.gz`, `logs/`, `source_file.csv` and `pubmed.duckdb` — pubmed2db's
+  own PMID manifest, Slurm logs, list of the PubMed files it loaded and ~84 GB DuckDB database.
+  Babel ignores them, which is why it downloads from a list of shards rather than crawling the
+  directory. Not every export keeps the database: 2026sep26 did, 2026nov08 didn't.
 
 The data model version covers the records, not this layout, which has changed before. 2026aug5 had
 16 shards named `pubmed_metadata_00000` … `00015` and a gzipped `validation_report.json.gz` at the
@@ -129,10 +134,27 @@ Babel reads three things from the report, and nothing from its human-readable
 `checks_run[].observed` strings:
 
 - `status` — an export whose validator reported `fail` is refused outright. `warn` is accepted.
-  It is worth reading a new export's warnings anyway. 2026nov08 has one, `invalid_months`, which
-  concerns a field Babel doesn't read; its sample of 240 records compared against Entrez found no
-  identifier or title mismatches. (2026sep26's found one record exported without the DOI Entrez
-  gives it, and titles whose punctuation and whitespace differ from Entrez's.)
+  It is worth reading a new export's warnings anyway. 2026dec07's report is `warn`, with four:
+  - `invalid_months` (221,631 values), as in 2026nov08, about `pub_month`, which Babel doesn't
+    read. Babel reads only a record's `id`, `identifiers` and `article_title`.
+  - `field_mismatches` and `pub_date_mismatches`, from its sample of 240 records compared against
+    Entrez: a missing `issue` and spacing in a `pub_month` and `pub_date`, none of which Babel
+    reads.
+  - `identifier_mismatches`, from the same sample: two records exported without the DOI Entrez
+    gives them, [`PMID:10884319`](https://pubmed.ncbi.nlm.nih.gov/10884319/) (Entrez:
+    `doi:10.1523/JNEUROSCI.20-14-05346.2000`) and
+    [`PMID:32329456`](https://pubmed.ncbi.nlm.nih.gov/32329456/) (`doi:10.31729/jnma.4640`). In
+    the shards themselves both records' `identifiers` hold only the PMID and a PMCID
+    (`gzip -dc pubmed_metadata_*.ndjson.gz | grep -F '"PMID:10884319"'` in the export directory
+    finds each in seconds), and Babel takes DOIs from nowhere else, so those publications' cliques
+    lack a DOI. pubmed2db isn't dropping them: neither record has a DOI in NCBI's 2026 baseline
+    XML (`pubmed26n0361`, `pubmed26n1030`), in `ArticleIdList` or `ELocationID`. efetch adds one
+    to the same version of each record, a pattern pubmed2db tracks in
+    [TranslatorSRI/pubmed2db#59](https://github.com/TranslatorSRI/pubmed2db/issues/59).
+
+  2026nov08's only warning was `invalid_months`; its sample found no identifier or title
+  mismatches. 2026sep26's found one record missing its DOI too, and titles whose punctuation and
+  whitespace differ from Entrez's.
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
@@ -291,8 +313,9 @@ doubled. `tests/pipeline/test_publications.py` asserts the two-field shape over 
 
 ## Malformed DOIs
 
-2026nov08 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
-and one for a trailing `DEL` character. No PubMed Central id is malformed in that sense. Until
+2026dec07 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
+and one for a trailing `DEL` character. They are the same 655 that 2026nov08 had. No PubMed Central
+id is malformed in that sense. Until
 [Babel#1112](https://github.com/NCATSTranslator/Babel/issues/1112) all of them were skipped, so
 those PMIDs' cliques had no DOI. Now **436 are repaired and 219 are still skipped**, and both
 numbers are in `intermediate/publications/concords/metadata.yaml` as
@@ -309,7 +332,7 @@ as "delete the spaces", because no rule is reliable.
 malformed DOI a shape, generates what each repair strategy would make of it, asks doi.org's handle
 API whether the result is a registered DOI, and asks Crossref whether each repair names the same
 article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
-[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-11-12 and 2026-11-13:
+[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-12-08:
 
 | Shape | Example | DOIs | Deleting the whitespace gives a registered DOI | Repaired |
 | --- | --- | ---: | ---: | ---: |
@@ -323,7 +346,7 @@ article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
 | a control character | `10.6002/ect.mesot2016.p112` + `DEL` | 1 | 1 | 1 |
 | **all** | | **655** | **293** | **436** |
 
-For comparison, doi.org knew 163 of 163 well-formed DOIs sampled from the same export. So:
+For comparison, doi.org knew 164 of 164 well-formed DOIs sampled from the same export. So:
 
 - **Deleting the whitespace is right 71% of the time for the most regular shape and 13% for the
   next.** The misses are whole journal issues: 54 from *Acta Biomedica*
