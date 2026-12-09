@@ -210,8 +210,8 @@ What each kind of result means for the verdict:
 ### Checking a build
 
 A cause found in the code should be confirmed in the build that is deployed. Every build's outputs
-are at `https://stars.renci.org/var/babel_outputs/<build>/`, for example
-[`2026jul22`](https://stars.renci.org/var/babel_outputs/2026jul22/): `intermediate/` holds each
+are published at `https://stars.renci.org/var/babel/<build>/`, with `latest/` holding the most
+recent (read its `VERSION.txt` to see which build that is): `intermediate/` holds each
 pipeline's ids files and concords, `reports/` the build reports (duplicate identifiers included),
 and `duckdb/parquet/filename=<Compendium>/` the `Node`, `Clique` and `Edge` tables of
 `docs/DataFormats.md`, one set per compendium and conflation.
@@ -221,7 +221,7 @@ answer one question:
 
 ```sql
 SELECT clique_leader, curie, biolink_type
-FROM 'https://stars.renci.org/var/babel_outputs/2026jul22/duckdb/parquet/filename=SmallMolecule/Edge.parquet'
+FROM 'https://stars.renci.org/var/babel/<build>/duckdb/parquet/filename=SmallMolecule/Edge.parquet'
 WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
 ```
 
