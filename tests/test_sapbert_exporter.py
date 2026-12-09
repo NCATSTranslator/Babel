@@ -329,7 +329,11 @@ def test_convert_synonyms_to_sapbert_is_byte_identical_across_runs(tmp_path):
 
 @pytest.mark.unit
 def test_convert_synonyms_to_sapbert_draws_the_same_pairs_wherever_a_record_sits(tmp_path):
-    """A record's sampled pairs should not depend on which records come before it in the file."""
+    """
+    A record's sampled pairs should not depend on which records come before it in the file, as long as
+    none of them already wrote one of its pairs: the records here have different Biolink types, so their
+    seen_pairs digests never overlap. A record of the same type sharing names would change the draw.
+    """
     first, second = _sampled_entry("MONDO:1", "Disease", 40), _sampled_entry("HP:1", "PhenotypicFeature", 40)
     rows_by_order = []
     for order, entries in (("forward", [first, second]), ("reversed", [second, first])):

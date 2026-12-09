@@ -181,7 +181,9 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
     seen_pairs = set()
     with (
         gzip.open(synonym_filename_gz, "rt", encoding="utf-8") as synonymf,
-        # mtime=0 keeps the time of writing out of the gzip header, so a rerun is byte-identical.
+        # mtime=0 keeps the time of writing out of the gzip header, so a rerun on the same machine is
+        # byte-identical. The compressed bytes still depend on the zlib build and on the output's file
+        # name (stored in the header), so compare two machines' exports by their decompressed content.
         io.TextIOWrapper(gzip.GzipFile(sapbert_filename_gzipped, "wb", mtime=0), encoding="utf-8") as sapbertf,
     ):
         for input_line in synonymf:
@@ -226,10 +228,11 @@ def convert_synonyms_to_sapbert(synonym_filename_gz, sapbert_filename_gzipped):
                 name_pairs = [] if pair_key(biolink_type, name_pair) in seen_pairs else [name_pair]
             else:
                 # sample_name_pairs() applies the same already-written check as it draws.
-                # Seeded from the CURIE, so a rerun writes the same bytes and a record draws the same pairs
-                # wherever it sits in the file (issue #1266). A str seed goes through SHA-512, so unlike
-                # hash() it does not depend on PYTHONHASHSEED. The Rust port in PR #1091 also seeds per
-                # CURIE, from an FNV-1a digest.
+                # Seeded from the CURIE, so a rerun writes the same bytes (issue #1266), and a record draws
+                # the same pairs wherever it sits in the file unless an earlier record of the same Biolink
+                # type already wrote some of them: seen_pairs filters candidates before the draw, which
+                # shifts what is kept. A str seed goes through SHA-512, so unlike hash() it does not depend
+                # on PYTHONHASHSEED. The Rust port in PR #1091 also seeds per CURIE, from an FNV-1a digest.
                 name_pairs = sample_name_pairs(sorted(names), MAX_SYNONYM_PAIRS, biolink_type, seen_pairs, curie)
 
             for name_pair in name_pairs:
