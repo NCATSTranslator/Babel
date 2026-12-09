@@ -23,6 +23,7 @@ Writes a Markdown report to stdout.
 import os
 import re
 import sys
+import textwrap
 from collections import Counter, defaultdict
 
 from src.createcompendia.chemicals import (
@@ -138,11 +139,21 @@ def main():
     )
     print(f"- Data rows parsed: **{rows}**")
     print(f"- Rows accepted by make_chebi_relations(): **{sum(accepted.values())}**\n")
-    print(f"Only `{CHEBI_DBX_ACCESSION_TYPE}` rows carry the source's own accession. Rows of other")
-    print("types under the same source_id hold a different identifier entirely -- a CAS registry")
-    print("number, a citation -- and must not be read as accessions. Of those, only rows whose")
-    print(f"curation status is one of {sorted(CHEBI_DBX_ACCEPTED_STATUSES)} are taken; SUBMITTED rows")
-    print("are a depositor's unreviewed claim (issue #957).\n")
+    # Filled to the 100 columns rumdl wraps Markdown at, so the committed report passes the lint as
+    # written. The issue reference is a link because GitHub does not link a bare #957 in a file.
+    print(
+        textwrap.fill(
+            f"Only `{CHEBI_DBX_ACCESSION_TYPE}` rows carry the source's own accession. Rows of other types "
+            "under the same source_id hold a different identifier entirely -- a CAS registry number, a "
+            "citation -- and must not be read as accessions. Of those, only rows whose curation status is "
+            f"one of {sorted(CHEBI_DBX_ACCEPTED_STATUSES)} are taken; SUBMITTED rows are a depositor's "
+            "unreviewed claim (issue [#957](https://github.com/NCATSTranslator/Babel/issues/957)).",
+            width=100,
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+        + "\n"
+    )
 
     print("| Source | source_id | Prefix | Accepted | Rejected | Misshapen accessions |")
     print("| --- | --- | --- | --- | --- | --- |")
