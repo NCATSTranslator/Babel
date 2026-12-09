@@ -199,8 +199,12 @@ git grep -n "CHEBI:28939" origin/main -- input_data/          # a stopgap or bad
 What each kind of result means for the verdict:
 
 - **A pull request merged before the build a target serves** fixed it there, if it fixed it:
-  `git merge-base --is-ancestor <merge commit> <build tag>` (each build is tagged, e.g. `2026jul22`;
-  `/status` on each target names its build). The verdict is `fixed` where the build is deployed.
+  `git merge-base --is-ancestor <merge commit> <build tag>` (`/status` on each target names its
+  build). The verdict is `fixed` where the build is deployed. Not every build is tagged:
+  `git tag -l <build>` prints nothing for `2025dec11`, for one. For a build without a tag, use the
+  `babel` release that `releases/releases.yaml` says it was cut from (an `approx: true` entry means
+  only the nearest release). If the build is not listed there, compare the merge date with the
+  build's date, which its name gives, and say in `check` that the verdict depends on that date.
 - **Merged since the last build** means fixed in the next build. The issue it closed is the one to
   link, and needs a BabelTest if it lacks one. If it closed none, file one that names the pull
   request: its tests fail on `ci` until that build is deployed, then pass.
