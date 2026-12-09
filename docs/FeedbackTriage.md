@@ -192,7 +192,9 @@ and closed, by CURIE and by name, and search the code itself:
 
 ```bash
 gh search issues --repo NCATSTranslator/Babel --include-prs "CHEBI:28939"
-git fetch origin && git log --all --oneline -S "CHEBI:28939"   # commits on any branch, open PRs included
+git fetch origin                                                # branches pushed to origin
+git fetch origin '+refs/pull/*/head:refs/remotes/origin/pr/*'  # every pull request, forks' too
+git log --all --oneline -S "CHEBI:28939"                        # commits on any branch or pull request
 git grep -n "CHEBI:28939" origin/main -- input_data/          # a stopgap or bad-xref already on main
 ```
 
