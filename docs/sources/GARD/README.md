@@ -188,10 +188,12 @@ The GARD term list is the "GARD Rare Disease List \<Mon\>\<Year\>.csv" link on
 <https://rarediseases.info.nih.gov/about>, under "Which rare diseases are included in GARD?" — NCATS
 publishes no stable or documented data URL. The link is a Salesforce file-distribution URL
 (`https://ncats.file.force.com/sfc/dist/version/download/?...&ids=068...`) whose `ids` value is a
-ContentVersion id, which names **one uploaded version** of the file: the link pinned in
-`config.yaml` as `gard_download_url` is "GARD Rare Disease List Jun2026.csv". When NCATS uploads a
-new list the About page gets a new link, and the old one may stop resolving, so **re-check the About
-page before each release** and repoint `gard_download_url`. `uv run pytest
+ContentVersion id, which names **one uploaded version** of the file; the comment beside
+`gard_download_url` in `config.yaml` names the upload it pins. When NCATS uploads a new list the
+About page gets a new link, and the old one may stop resolving — or may not: the Jun2026 link still
+served its file in December 2026, three months and two uploads after the About page dropped it, so a
+build on a superseded link succeeds and quietly ingests an old list. **Re-check the About page
+before each release** and repoint `gard_download_url`. `uv run pytest
 tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network` does the check: it
 fails if the configured link has gone from the page, and warns if the page carries another
 distribution link (most likely a newer upload), naming it. `gard_download_url` therefore sits with

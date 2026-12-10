@@ -55,8 +55,8 @@ pubmed2db_data_model_version: "1.0.0"
 # this one may stop resolving. Re-check the About page before each release (the network test
 # tests/datahandlers/test_gard.py::test_gard_download_url_is_current does it for you) and repoint
 # it; get_gard fetches it via src.datahandlers.gard.pull_gard(), and an expired link fails the rule
-# rather than silently reusing the old file. Currently: "GARD Rare Disease List Jun2026.csv".
-gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001HZAaEYAX&d=%2Fa%2FSJ00000BC4Xl%2FUj7U9WuHII571Akz5AUBLe6WSCeelaMBynbjWybmhuA&asPdf=false"
+# rather than silently reusing the old file. Currently: "GARD Rare Disease List Dec2026.csv".
+gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001fNiYRYA0&d=%2Fa%2FSJ00000Ff4bh%2F4VdDryl7RNkcrbXGSnsTCok8Sg6qIyx2YwNlRBDatI8&asPdf=false"
 
 # Release naming and the previous-release comparison (see docs/RunningBabel.md).
 # release_name is the date-style name for THIS build; it becomes the "name" in the generated
