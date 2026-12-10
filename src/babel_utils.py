@@ -675,6 +675,11 @@ def _clique_sort_key(clique):
     Cliques in one compendium are disjoint -- a CURIE in two of them is a build failure of its own (see
     rule assert_no_unexpected_duplicate_clique_leaders) -- so the smallest CURIE identifies a clique, and
     computing it costs one pass over the identifiers rather than sorting each clique's members.
+
+    The key orders the lines of the file and nothing else. It doesn't reorder a clique's members, which
+    NodeFactory.create_node() lays out in the Biolink Model's id_prefixes order for the clique's type, nor
+    choose its preferred identifier: the smallest CURIE is often not the clique leader (PR:P0DP24 sorts
+    before UniProtKB:P0DP24, but a Protein clique's leader is the UniProtKB CURIE).
     """
     identifiers = clique.identifiers if isinstance(clique, TypedClique) else clique
     return min((Text.get_curie(identifier) for identifier in identifiers), default="")
@@ -823,7 +828,8 @@ def write_compendium(
         start_time = time.time_ns()
         count_slist = 0
         # A set of cliques iterates in hash order, which changes from run to run (#1303), so write it sorted.
-        # That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
+        # This sorts the cliques, not the CURIEs inside each one: create_node() below still puts each clique's
+        # members in Biolink prefix order, so every clique keeps its leader. That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
         # A list or a sized stream (publications' _PublicationCliques) keeps the caller's order: the caller
         # chose it, and sorting a stream would load all of it into memory.
         if isinstance(synonym_list, (set, frozenset)):

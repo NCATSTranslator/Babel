@@ -46,6 +46,21 @@ def test_a_set_of_cliques_is_written_in_order_of_smallest_curie(fake_write_compe
 
 
 @pytest.mark.unit
+def test_sorting_cliques_leaves_each_cliques_member_order_alone(fake_write_compendium_env):
+    """Should sort only the lines, keeping each clique's members in the order create_node() gives them.
+
+    The real create_node() puts members in Biolink id_prefixes order; the fake keeps its input order, so
+    tuples, whose order is fixed, show that the sort never reorders members -- the UniProtKB CURIE stays
+    first even though the PR CURIE is the clique's sort key.
+    """
+    cliques = {tuple(clique) for clique in CLIQUES}
+    _write_and_read(fake_write_compendium_env, cliques)
+    lines = (fake_write_compendium_env / "compendia" / "Protein.txt").read_text().splitlines()
+    written = [[i["i"] for i in json.loads(line)["identifiers"]] for line in lines]
+    assert written == sorted(CLIQUES, key=min)
+
+
+@pytest.mark.unit
 def test_a_list_of_cliques_keeps_the_callers_order(fake_write_compendium_env):
     """Should write a list in the order given: the caller chose it, and a stream can't be sorted cheaply."""
     _write_and_read(fake_write_compendium_env, list(reversed(CLIQUES)))
