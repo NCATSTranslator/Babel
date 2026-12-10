@@ -198,13 +198,13 @@ def _multi_component_chunks(inchi_pairs):
         yield chunk
 
 
-def _split_one_at_a_time(pool, lines, item_timeout):
+def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
     """Split a chunk that timed out one InChI per task, so a single hanging InChI costs only itself.
 
     Returns (rows, failures, timed-out InChIKeys).
     """
     futures = [
-        (inchikey, pool.schedule(_split_lines, args=[[(inchikey, inchi)]], timeout=item_timeout))
+        (inchikey, pool.schedule(split_lines, args=[[(inchikey, inchi)]], timeout=item_timeout))
         for inchikey, inchi in lines
     ]
     rows, failures, timed_out = [], [], []
@@ -226,6 +226,8 @@ def write_inchi_components(
     processes,
     chunk_timeout=CHUNK_TIMEOUT_SECONDS,
     item_timeout=ITEM_TIMEOUT_SECONDS,
+    *,
+    split_lines=_split_lines,
 ):
     """Write the components of every multi-component InChI in UniChem's ``structure.tsv.gz`` and GtoPdb's
     ``ligands.tsv`` to a TSV.
@@ -248,6 +250,10 @@ def write_inchi_components(
       CID 53389302) and grows ~150 MB a minute while it runs; being C++, it can't be interrupted from Python. pebble
       kills a worker whose chunk passes ``chunk_timeout``; that chunk is then re-run one InChI per task with
       ``item_timeout`` each, so only the hanging InChI is lost.
+
+    ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs: the workers are
+    started with ``spawn``, so a monkeypatch made in the calling process never reaches them, and a test can't rely
+    on RDKit hanging on any particular InChI.
     """
     ensure_parent_dir(outfile)
     counts = {
@@ -265,14 +271,14 @@ def write_inchi_components(
         inchis = chain(read_unichem_inchis(unichem_structure_gz), read_gtopdb_inchis(gtopdb_ligands_tsv))
         inchis = _standard_only(inchis, counts)
         for batch in chunked(_multi_component_chunks(inchis), processes * CHUNKS_IN_FLIGHT_PER_PROCESS):
-            futures = [(lines, pool.schedule(_split_lines, args=[lines], timeout=chunk_timeout)) for lines in batch]
+            futures = [(lines, pool.schedule(split_lines, args=[lines], timeout=chunk_timeout)) for lines in batch]
             for lines, future in futures:
                 try:
                     rows, failures = future.result()
                     timed_out = []
                 except TimeoutError:
                     logger.warning(f"A chunk of {len(lines):,} InChIs timed out; re-running it one InChI at a time")
-                    rows, failures, timed_out = _split_one_at_a_time(pool, lines, item_timeout)
+                    rows, failures, timed_out = _split_one_at_a_time(pool, lines, item_timeout, split_lines)
                 writer.writerows(rows)
                 counts["component_rows"] += len(rows)
                 counts["multi_component_inchis"] += len({row[0] for row in rows}) + len(failures) + len(timed_out)

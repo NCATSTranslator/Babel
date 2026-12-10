@@ -13,7 +13,9 @@ copied verbatim from those files (tests/data/chemicalparent/unichem-structure-ex
 reading put the PubChem InChIs above into UniChem's three-column layout with write_unichem().
 """
 
+import functools
 import gzip
+import time
 from pathlib import Path
 
 import pytest
@@ -24,6 +26,7 @@ from src.createcompendia.inchi_components import (
     EVERY_COMPONENT_DROPPED,
     INORGANIC_PARENT,
     RESOLVED,
+    _split_lines,
     has_carbon,
     is_multi_component,
     parent_key,
@@ -47,9 +50,6 @@ LITHIUM_HYDROXIDE = "InChI=1S/Li.H2O/h;1H2/q+1;/p-1"
 # CID 11194182 (a large fused polyaromatic tetrahydrochloride): its main fragment sanitizes but RDKit can't kekulize
 # it when generating the InChI, which crashed the first full run.
 UNKEKULIZABLE = "InChI=1S/C78H42N4O4.4ClH/c1-81(5-9-85-13-11-83-7-3-79)15-75-67-53-43-32-23-19-20-22-27-21(19)28-25-30(23)38(43)49-41-34(25)45-36(28)47-40(27)48-37-29(22)26-31-24(20)33(32)44-39(31)50-42-35(26)46(37)58-62-52(42)64(60(50)68(75)54(44)53)74-66-65-71-61(51(41)63(59(49)67)73(65)78(74,75)18-81)57(45)69-55(47)56(48)70(58)77(72(62)66)17-82(2,16-76(69,71)77)6-10-86-14-12-84-8-4-80;;;;/h3-18,79-80H2,1-2H3;4*1H/q+2;;;;/p-2"
-# CID 53389302, "Pentafoil knot": a five-iron molecular knot on which RDKit's InChI parser never returns. It stalled
-# the first full run.
-PENTAFOIL_KNOT = "InChI=1S/C160H170N30O10.5Fe/c1-11-131-31-51-151(181-101-131)152-52-32-132(102-182-152)12-2-122-22-42-142(172-92-122)112-163-63-73-193-83-84-194-74-64-164-114-144-44-24-124(94-174-144)5-15-135-35-55-155(185-105-135)156-56-36-136(106-186-156)16-6-126-26-46-146(176-96-126)116-167-67-77-197-87-88-198-78-68-168-118-148-48-28-128(98-178-148)9-19-139-39-59-159(189-109-139)160-60-40-140(110-190-160)20-10-130-30-50-150(180-100-130)120-170-70-80-200-90-89-199-79-69-169-119-149-49-29-129(99-179-149)8-18-138-38-58-158(188-108-138)157-57-37-137(107-187-157)17-7-127-27-47-147(177-97-127)117-166-66-76-196-86-85-195-75-65-165-115-145-45-25-125(95-175-145)4-14-134-34-54-154(184-104-134)153-53-33-133(103-183-153)13-3-123-23-43-143(173-93-123)113-162-62-72-192-82-81-191-71-61-161-111-141-41-21-121(1)91-171-141;;;;;/h21-60,91-120H,1-20,61-90H2;;;;;/q;5*+2"
 # UniChem UCI 1065244, magnesium sulfate, from structure.tsv.gz (downloaded 2026-11-13).
 MAGNESIUM_SULFATE = "InChI=1S/Mg.H2O4S/c;1-5(2,3)4/h;(H2,1,2,3,4)/q+2;/p-2"
 # CID 4058, pethidine itself: a single component.
@@ -97,6 +97,19 @@ def write_decisions(path, rows):
     lines = ["\t".join(DECISIONS_TSV_HEADER)] + [f"{key}\t{decision}\t\t\t\t" for key, decision in rows]
     path.write_text("\n".join(lines) + "\n")
     return str(path)
+
+
+def split_lines_hanging_on(hanging_inchikey, lines):
+    """A write_inchi_components() worker that never returns on ``hanging_inchikey``, and otherwise splits as usual.
+
+    It stands in for an InChI RDKit's parser hangs on, as RDKit 2026.9.1 did on the pentafoil knot (CID 53389302).
+    The test can't rely on RDKit to hang, because a later release may parse the same InChI; 2026.9.3 does. Sleeping
+    is a fair stand-in: a timed-out worker is killed with a signal, which stops it in Python or in RDKit's C++ alike.
+    It must be a module-level function so the spawned workers can unpickle it.
+    """
+    if any(inchikey == hanging_inchikey for inchikey, _ in lines):
+        time.sleep(600)
+    return _split_lines(lines)
 
 
 # SPLITTING
@@ -193,14 +206,21 @@ def test_write_inchi_components_from_unichem_and_gtopdb(tmp_path):
 
 @pytest.mark.unit
 def test_hanging_inchi_times_out_without_losing_its_chunk(tmp_path):
-    """The pentafoil knot hangs RDKit's parser: it should be counted as timed out, and its chunk-mates still split."""
+    """An InChI whose split never returns should be counted as timed out, and its chunk-mates still split."""
+    guanidine_hcl_key = "PJJJBBJSCAKJQF-UHFFFAOYSA-N"
     unichem = write_unichem(
         tmp_path,
-        [("1", PENTAFOIL_KNOT, "SAXWRJNZTZOAOQ-UHFFFAOYSA-N"), ("2", PETHIDINE_HCL, "WCNLCIJMFAJCPX-UHFFFAOYSA-N")],
+        [("1", GUANIDINE_HCL, guanidine_hcl_key), ("2", PETHIDINE_HCL, "WCNLCIJMFAJCPX-UHFFFAOYSA-N")],
     )
     out = tmp_path / "components.tsv"
     counts = write_inchi_components(
-        unichem, write_empty_gtopdb(tmp_path), str(out), processes=1, chunk_timeout=1, item_timeout=2
+        unichem,
+        write_empty_gtopdb(tmp_path),
+        str(out),
+        processes=1,
+        chunk_timeout=1,
+        item_timeout=2,
+        split_lines=functools.partial(split_lines_hanging_on, guanidine_hcl_key),
     )
     assert {line.split("\t")[0] for line in out.read_text().splitlines()[1:]} == {"WCNLCIJMFAJCPX-UHFFFAOYSA-N"}
     assert counts["timed_out_inchis"] == 1
