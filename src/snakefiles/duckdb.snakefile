@@ -428,6 +428,40 @@ rule generate_prefix_report:
         )
 
 
+# Each compendium's largest cliques, the by-size view the compendia themselves don't give (they are written in
+# order of smallest CURIE so builds diff cleanly; see _clique_sort_key() in src/babel_utils.py). Report only.
+rule generate_largest_cliques_report:
+    input:
+        config["output_directory"] + "/duckdb/compendia_done",
+    output:
+        duckdb_filename=temp(config["output_directory"] + "/duckdb/duckdbs/largest_cliques.duckdb"),
+        largest_cliques_json=config["output_directory"] + "/reports/duckdb/largest_cliques.json",
+    benchmark:
+        config["output_directory"] + "/benchmarks/generate_largest_cliques_report.tsv"
+    resources:
+        # Measured locally (macOS, /usr/bin/time -l) on 2026jul22's Parquet export: 37 s, 3.07 GB peak RSS with
+        # memory_limit 8G and 4 threads. One top-N query per compendium, so memory follows top_n, not the
+        # ~150M-clique compendia; mem only needs headroom above memory_limit. Re-check against the first
+        # cluster benchmark.
+        mem="16G",
+        runtime="1h",
+        # Equal to DuckDB's threads below: SLURM allocates cpus_per_task, not threads (AGENTS.md).
+        cpus_per_task=4,
+    params:
+        parquet_dir=config["output_directory"] + "/duckdb/parquet/",
+    run:
+        src.reports.duckdb_reports.generate_largest_cliques_report(
+            params.parquet_dir,
+            output.duckdb_filename,
+            output.largest_cliques_json,
+            duckdb_config={
+                "memory_limit": "8G",
+                "threads": 4,
+                "preserve_insertion_order": False,
+            },
+        )
+
+
 rule all_duckdb_reports:
     input:
         config["output_directory"] + "/duckdb/done",
@@ -441,6 +475,7 @@ rule all_duckdb_reports:
         duplicate_curies=config["output_directory"] + "/reports/duckdb/duplicate_curies.tsv",
         duplicate_clique_leaders_checked=config["output_directory"] + "/reports/duckdb/duplicate_clique_leaders.checked",
         prefix_report_json=config["output_directory"] + "/reports/duckdb/prefix_report.json",
+        largest_cliques_json=config["output_directory"] + "/reports/duckdb/largest_cliques.json",
     output:
         x=config["output_directory"] + "/reports/duckdb/done",
     shell:

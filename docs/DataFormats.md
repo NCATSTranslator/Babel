@@ -522,4 +522,39 @@ with DuckDB:
   string, each with up to 10 of its cliques (`clique_leader`, `filename`, `is_preferred_name`,
   `preferred_name`, `biolink_type`), preferred-name cliques first.
 
+## Largest-cliques report (`reports/duckdb/largest_cliques.json`)
+
+`rule generate_largest_cliques_report` lists each compendium's largest cliques from the DuckDB
+export's `Clique` tables. A giant clique is where an overmerge usually shows, and the compendia
+aren't ordered by size, so this is the place to look for them. It only reports; nothing fails the
+build.
+
+```json
+{
+  "top_n": 20,
+  "min_clique_size": 2,
+  "by_filename": {
+    "Disease": {
+      "cliques": 365483,
+      "identifiers": 639398,
+      "largest": [
+        {
+          "clique_leader": "MONDO:0005055",
+          "clique_identifier_count": 79,
+          "biolink_type": "biolink:Disease",
+          "preferred_name": "Kaposi's sarcoma"
+        }
+      ]
+    }
+  }
+}
+```
+
+- `by_filename` has one entry per compendium with a `Clique` table, in name order.
+- `cliques` and `identifiers` count all of the compendium's cliques and their identifiers.
+- `largest` lists up to `top_n` cliques with at least `min_clique_size` identifiers, largest first,
+  ties broken by clique leader. It is empty for a compendium whose cliques all have one identifier.
+- `clique_identifier_count` counts the identifiers written to the compendium, alternative IDs
+  included.
+
 [`normalizedInformationContent` from Ubergraph]: https://github.com/INCATools/ubergraph/#graph-organization
