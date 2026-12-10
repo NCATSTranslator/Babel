@@ -246,10 +246,10 @@ def write_inchi_components(
     - **Bounded queue.** The pool gets processes * CHUNKS_IN_FLIGHT_PER_PROCESS chunks at a time. Feeding it the
       reader directly (``Pool.imap()``) queued the whole file -- reading is far faster than RDKit -- and on
       2026-11-10 that exhausted a 36 GB laptop.
-    - **Timeouts that kill the worker.** RDKit's InChI parser never returns on some structures (the pentafoil knot,
-      CID 53389302) and grows ~150 MB a minute while it runs; being C++, it can't be interrupted from Python. pebble
-      kills a worker whose chunk passes ``chunk_timeout``; that chunk is then re-run one InChI per task with
-      ``item_timeout`` each, so only the hanging InChI is lost.
+    - **Timeouts that kill the worker.** RDKit's InChI parser can hang on a structure: up to 2026.9.1 it never
+      returned on the pentafoil knot (CID 53389302), growing ~150 MB a minute while it ran. Being C++, it can't be
+      interrupted from Python. pebble kills a worker whose chunk passes ``chunk_timeout``; that chunk is then
+      re-run one InChI per task with ``item_timeout`` each, so only the hanging InChI is lost.
 
     ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs: the workers are
     started with ``spawn``, so a monkeypatch made in the calling process never reaches them, and a test can't rely

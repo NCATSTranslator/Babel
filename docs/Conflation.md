@@ -48,7 +48,7 @@ This is rule 3 of #1173.
   clique InChIKeys come from, so every clique key's InChI is present and from the same release.
   (PubChem's `CID-InChI-Key.gz` lacked 1.6% of 2025dec11's clique keys.) SMILES aren't used: the
   InChI is the exact string a clique's key hashes, while a source's SMILES may describe a different
-  tautomer or charge. RDKit's InChI parser never returns on a few structures, so each chunk of work
+  tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of work
   runs under a timeout that kills its worker. InChIs that time out, or that RDKit can't split, are
   counted in the rule's metadata and keep their own keys.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
