@@ -23,6 +23,11 @@ from src.babel_utils import WgetRecursionOptions, pull_via_wget
 
 requires_wget = pytest.mark.skipif(shutil.which("wget") is None, reason="wget is not installed")
 
+# The directory the tests download, with its trailing slash. Without the slash, the test server
+# answers the first request with a 301 to `files/`, and wget's follow-up request occasionally gets
+# "No data received" when the suite runs in parallel; with `--tries=1` that fails the test.
+REMOTE_DIRECTORY = "files/"
+
 
 @pytest.fixture
 def http_server(tmp_path):
@@ -56,7 +61,7 @@ def test_recursive_wget_downloads_every_file_into_an_empty_directory(http_server
     local_dir = tmp_path / "local"
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
@@ -90,7 +95,7 @@ def test_recursive_wget_keeps_preloaded_files_and_downloads_only_the_new_ones(ht
 
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
@@ -127,7 +132,7 @@ def test_recursive_wget_redownloads_a_stale_preloaded_file_rather_than_resuming_
 
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
