@@ -15,6 +15,7 @@ from snakemake.settings.types import ConfigSettings, OutputSettings, ResourceSet
 from src.snakefiles.util import (
     ID_PREFIX_LISTS,
     duckdb_memory_limit_mb,
+    get_all_synonyms,
     get_all_synonyms_with_drugchemicalconflated,
     get_sapbert_training_synonyms,
     get_shared_synonym_audit_filenames,
@@ -232,6 +233,19 @@ def test_top_level_snakefile_runs_check_after_every_rule():
         if line.strip() and not line.lstrip().startswith("#")
     ]
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
+
+
+# SYNONYM FILE LISTS
+
+
+@pytest.mark.unit
+def test_chemicalparentconflated_is_built_but_not_loaded_into_nameres():
+    """ChemicalParentConflated.txt is built from the same per-type chemical files as DrugChemicalConflated.txt, so it
+    must be among the files the build checks for, but not among those NameRes loads (or SAPBERT exports) until
+    NameRes can use it without indexing every chemical twice."""
+    config = get_config()
+    assert "ChemicalParentConflated.txt" in get_all_synonyms(config)
+    assert "ChemicalParentConflated.txt" not in get_all_synonyms_with_drugchemicalconflated(config)
 
 
 # SAPBERT EXPORT FILE LIST

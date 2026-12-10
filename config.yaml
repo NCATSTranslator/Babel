@@ -620,6 +620,11 @@ drugchemical_unique_prefixes: [INCHIKEY]
 # DrugChemical so NodeNorm can turn it on independently; listed here so the DuckDB export and the conflation
 # file check pick it up.
 chemicalparent_outputs: [ChemicalParent.txt]
+# The chemical synonym files with ChemicalParent applied (rule chemicalparent_conflated_synonyms). Not yet in the
+# synonym files NameRes loads (get_all_synonyms_with_drugchemicalconflated() in src/snakefiles/util.py): NameRes
+# indexes DrugChemicalConflated.txt in place of the per-type chemical files, and this file is built from those same
+# per-type files, so loading both would index every chemical twice.
+chemicalparentconflated_synonym_outputs: [ChemicalParentConflated.txt]
 
 preferred_name_boost_prefixes:
   biolink:ChemicalEntity: [DRUGBANK, DrugCentral, CHEBI, MESH, GTOPDB]

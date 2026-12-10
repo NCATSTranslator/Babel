@@ -3,6 +3,7 @@ import src.createcompendia.inchi_components as inchi_components
 from src.createcompendia.drugchemical import chemical_conflation_prefix_sort_order
 from src.metadata.provenance import write_metadata
 import src.snakefiles.util as util
+import src.synonyms.synonymconflation as synonymconflation
 
 ### ChemicalParent: chemical cliques that are one parent compound in different forms (issue #1173)
 
@@ -100,9 +101,49 @@ rule chemicalparent_conflation:
         )
 
 
+# The chemical synonym files with ChemicalParent applied: one record per group, as DrugChemicalConflated is for
+# DrugChemical. Built from the per-type chemical synonym files, not from DrugChemicalConflated, so it applies
+# ChemicalParent alone (see chemicalparentconflated_synonym_outputs in config.yaml).
+rule chemicalparent_conflated_synonyms:
+    input:
+        chemicalparent_conflation=[config["output_directory"] + "/conflation/ChemicalParent.txt"],
+        chemical_compendia=expand("{do}/compendia/{co}", do=config["output_directory"], co=config["chemical_outputs"]),
+        chemical_synonyms_gz=expand(
+            "{do}/synonyms/{co}.gz", do=config["output_directory"], co=config["chemical_outputs"]
+        ),
+    output:
+        chemicalparent_conflated_gz=expand(
+            "{do}/synonyms/{fn}.gz",
+            do=config["output_directory"],
+            fn=config["chemicalparentconflated_synonym_outputs"],
+        ),
+    benchmark:
+        config["output_directory"] + "/benchmarks/chemicalparent_conflated_synonyms.tsv"
+    resources:
+        # mem estimate: conflate_synonyms() holds every synonym record of a conflated clique until it writes the
+        # merged records. ChemicalParent conflates ~2.7M cliques for charge states alone on 2025dec11, against
+        # DrugChemical's far smaller set, which runs in the 16G default. GeneProtein, at ~18M cliques, is given
+        # 512G. Replace this with the first cluster benchmark.
+        mem="128G",
+        # drugchemical_conflated_synonyms reads the same synonym files and took 2.7h on 2026jul22.
+        runtime="6h",
+    run:
+        synonymconflation.conflate_synonyms(
+            input.chemical_synonyms_gz,
+            input.chemical_compendia,
+            input.chemicalparent_conflation,
+            output.chemicalparent_conflated_gz[0],
+        )
+
+
 rule chemicalparent:
     input:
         config["output_directory"] + "/conflation/ChemicalParent.txt",
+        expand(
+            "{do}/synonyms/{fn}.gz",
+            do=config["output_directory"],
+            fn=config["chemicalparentconflated_synonym_outputs"],
+        ),
     output:
         done=config["output_directory"] + "/reports/chemicalparent_done",
     run:

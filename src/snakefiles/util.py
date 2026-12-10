@@ -108,8 +108,9 @@ def get_all_compendia(config):
 
 def get_all_synonyms(config):
     """
-    List of all the synonym files, including DrugChemicalConflated. Note that this duplicates synonyms: chemical output
-    synonyms will be in both the individual chemical outputs and the DrugChemicalConflated file.
+    List of all the synonym files, including DrugChemicalConflated and ChemicalParentConflated. Note that this
+    duplicates synonyms: chemical output synonyms will be in the individual chemical outputs and in both conflated
+    chemical files. check_synonyms_gzipped_files asserts that `synonyms/` holds exactly these files.
 
     :param config: The Babel config to use.
     :return: A list of filenames expected in the `synonyms/` directory.
@@ -125,6 +126,7 @@ def get_all_synonyms(config):
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
+        + config["chemicalparentconflated_synonym_outputs"]
         + config["geneproteinconflated_synonym_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
