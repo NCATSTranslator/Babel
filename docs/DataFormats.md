@@ -5,9 +5,14 @@ There are three custom formats used within Babel outputs.
 ## Compendia files
 
 Compendia files are JSON Lines (JSONL) files in the `compendia/` directory. Each line consists of a
-single "clique" -- a set of identifiers that Babel believes represents the same concept. Here is an
-example from `compendia/Gene.txt` for the
-[glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538) gene.
+single "clique" -- a set of identifiers that Babel believes represents the same concept. Cliques are
+written in the order of each clique's smallest CURIE (compared as strings), so their order doesn't
+vary between runs over the same inputs; `Publication.txt` and `umls.txt` instead keep the order in
+which they are built. That orders the lines only: within a line, the identifiers are in the order of
+the Biolink Model's `id_prefixes` for the clique's type, so the first identifier (the clique's
+preferred identifier) is often not its smallest CURIE. Here is an example from `compendia/Gene.txt`
+for the [glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538)
+gene.
 
 ```json
 {
@@ -76,7 +81,7 @@ Translator UI.
 ## Synonym files
 
 Synonym files are JSONL files, where each entry is a JSON document describing a concept and all its
-synonyms.
+synonyms. Entries are in the same order as the compendium's cliques.
 
 ```json
 {
@@ -133,7 +138,7 @@ This entry consists of the following fields:
 | clique_identifier_count | 5                                  | The number of identifiers in the corresponding clique (i.e. for `NCBIGene:2538`).                                                                                                                                                           |
 | curie                   | NCBIGene:2538                      | The CURIE for this entry. Note that the equivalent identifiers are not included.                                                                                                                                                            |
 | curie_suffix            | 2538                               | If the CURIE suffix is completely numerical, it will be stored in this field as a number. This is used to sort search results, with lower CURIE suffixes appearing first.                                                                   |
-| names                   | [ "GD1", "G6PC", ... ]"            | A list of synonyms for this concept. It is usually arranged from shortest to longest, except for conflated cliques, which has all the synonyms for the first identifier, followed by all the synonyms for the second identifier, and so on. |
+| names                   | [ "GD1", "G6PC", ... ]"            | A list of synonyms for this concept. It is usually arranged from shortest to longest, synonyms of equal length in string order, except for conflated cliques, which has all the synonyms for the first identifier, followed by all the synonyms for the second identifier, and so on. |
 | preferred_name          | G6PC1                              | The preferred name for this clique.                                                                                                                                                                                                         |
 | shortest_name_length    | 4                                  | The length of the shortest synonym in the `names` list, in order to sort results for the shortest name.                                                                                                                                     |
 | taxa                    | ["NCBITaxon:9606"]                 | The list of taxa that this concept is found in. This should be identical to the entry in the corresponding Compendia file.                                                                                                                  |

@@ -665,6 +665,45 @@ def get_numerical_curie_suffix(curie):
     return None
 
 
+def _clique_sort_key(clique):
+    """Return the key write_compendium() orders a set of cliques by: the clique's smallest CURIE.
+
+    Most callers hand write_compendium() a set of cliques (`set([frozenset(x) for x in dicts.values()])`,
+    or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
+    per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
+    a different order (#1303).
+    Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
+    smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
+    sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
+    sorted() is stable and would leave them in the set's hash order. Rule check_for_duplicate_curies reports a
+    CURIE in more than one clique, but only after the build, and without failing it.
+
+    The key orders the lines of the file and nothing else. It doesn't reorder a clique's members, which
+    NodeFactory.create_node() lays out in the Biolink Model's id_prefixes order for the clique's type, nor
+    choose its preferred identifier: the smallest CURIE is often not the clique leader (PR:P0DP24 sorts
+    before UniProtKB:P0DP24, but a Protein clique's leader is the UniProtKB CURIE).
+
+    The key is deliberately something that rarely changes from one build to the next, so a clique that
+    changes stays on the same line and a line diff of two builds shows it as one changed line. The smallest
+    CURIE moves only if the clique gains a smaller CURIE or loses that one. Keys that would be handier to
+    browse -- size (largest first, so `head` shows the giant cliques), preferred name, type, information
+    content -- change whenever a clique gains a member or a source revises a label. Every such clique
+    would then move elsewhere in the file and show up in a diff as a deletion in one place and an insertion
+    in another, which buries the real changes. To see cliques by size, query the DuckDB export's Clique
+    table (clique_identifier_count) rather than reordering the compendium.
+    """
+    identifiers = clique.identifiers if isinstance(clique, TypedClique) else clique
+    return min((Text.get_curie(identifier) for identifier in identifiers), default="")
+
+
+def _by_length_then_text(text):
+    """Sort key for synonyms and descriptions: shortest first, ties broken by the text itself.
+
+    Both come from sets, so sorting by length alone leaves equal-length strings in hash order (#1303).
+    """
+    return len(text), text
+
+
 def write_compendium(
     metadata_yamls,
     synonym_list,
@@ -799,6 +838,13 @@ def write_compendium(
         # Calculate an estimated time to completion.
         start_time = time.time_ns()
         count_slist = 0
+        # A set of cliques iterates in hash order, which changes from run to run (#1303), so write it sorted.
+        # This sorts the cliques, not the CURIEs inside each one: create_node() below still puts each clique's
+        # members in Biolink prefix order, so every clique keeps its leader. That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
+        # A list or a sized stream (publications' _PublicationCliques) keeps the caller's order: the caller
+        # chose it, and sorting a stream would load all of it into memory.
+        if isinstance(synonym_list, (set, frozenset)):
+            synonym_list = sorted(synonym_list, key=_clique_sort_key)
         total_slist = len(synonym_list)
 
         for slist in synonym_list:
@@ -933,8 +979,8 @@ def write_compendium(
                         id_info["l"] = ""
 
                     if id_info["i"] in descs:
-                        # Sort descriptions from the shortest to the longest.
-                        id_info["d"] = list(sorted(descs[id_info["i"]], key=lambda x: len(x)))
+                        # Sort descriptions from the shortest to the longest, ties by text.
+                        id_info["d"] = sorted(descs[id_info["i"]], key=_by_length_then_text)
                     else:
                         id_info["d"] = []
 
@@ -964,7 +1010,7 @@ def write_compendium(
                 synonyms = [
                     result[1] for result in synonym_factory.get_synonyms(identifier_list, node_types=types) if result[1]
                 ]
-                synonyms_list = sorted(set(synonyms), key=lambda x: len(x))
+                synonyms_list = sorted(set(synonyms), key=_by_length_then_text)
 
                 try:
                     document = {
