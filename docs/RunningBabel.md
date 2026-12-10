@@ -6,13 +6,17 @@ The [`../kubernetes`](../kubernetes) directory contains Kubernetes manifest file
 that can be used to set up a Pod to run Babel in. They'll give you an idea of the disk
 space and memory requirements needed to run this pipeline.
 
-Before running, read through `config.yaml` and make sure that the settings look correct.
-You will need to update the version numbers of some databases that need to be downloaded,
-or change the download and output directories. One download has no version number to bump but a
-link that goes stale instead: `gard_download_url` pins one uploaded version of the GARD list, so
-run `uv run pytest tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network`,
-which fails if the link has gone from <https://rarediseases.info.nih.gov/about> and warns if a newer
-one is there (see [`sources/GARD/README.md`](sources/GARD/README.md), "Download").
+Before running, read through `config.yaml` and make sure that the settings look correct. You will
+need to update the version numbers of some databases that need to be downloaded, or change the
+download and output directories. Keep `mesh_year` in step with `umls_version` (UMLS 2026AA goes with
+MeSH 2026); the build fails early if they are far apart, and
+`babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
+[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data"). One download has no
+version number to bump but a link that goes stale instead: `gard_download_url` pins one uploaded
+version of the GARD list, so run
+`uv run pytest tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network`, which
+fails if the link has gone from <https://rarediseases.info.nih.gov/about> and warns if a newer one
+is there (see [`sources/GARD/README.md`](sources/GARD/README.md), "Download").
 
 A UMLS API key is required in order to download UMLS and RxNorm databases. You will need
 to set the `UMLS_API_KEY` environmental variable to a UMLS API key, which you can obtain
@@ -112,16 +116,25 @@ The `downloaded` marker can come along too. Each export has its own directory, s
 `pubmed2db_version` still names the same export the marker is right and the download is skipped; if
 it names a newer one, every path changes, Snakemake sees the new marker missing, and the new export
 is downloaded beside the old. Delete old `PubMed2DB/<version>/` directories once you no longer need
-them.
+them, but keep `PubMed2DB/doi_lookups/`: it is not an export but the doi.org and Crossref answers
+cached by `docs/sources/PubMed/dois/characterize_dois.py`, which every export reuses, and rebuilding
+it takes about 40 minutes of lookups.
 
 `download_pubmed2db` fetches each shard with `wget --continue`. That is safe only because an
 export's files never change: a shard left half-downloaded by an interrupted run is a true prefix of
 the server's copy, so appending the rest is correct. (`pull_via_wget()` refuses `--continue` for a
 *recursive* download, where a preloaded file can have changed upstream; see its comments.) A
 truncated shard that slips through anyway fails the build, because each shard is a single gzip
-stream and a cut-off one fails decompression. `generate_pubmed_concords` also checks every shard
-against the record count in the export's validation report, which catches an intact shard from a
-different export.
+stream and a cut-off one fails decompression.
+
+What `wget --continue` cannot see is a complete shard that belongs to a different export, which it
+leaves alone. So `download_pubmed2db` hashes every shard against the SHA-256 in the export's
+`metadata.json` before it writes the `downloaded` marker, and fails naming any that differ: delete
+those and re-run. `generate_pubmed_concords` does not re-hash, but it does check that the export is
+in a pubmed2db data model Babel reads, and checks every shard against the record count in the
+export's validation report. A directory carried forward from a build that predates these checks has
+no `metadata.json`; delete its `downloaded` marker and the rule fetches it, verifies the shards
+already there, and downloads nothing else.
 
 `PubMed2DB/<version>/` is deliberately *not* declared as a `directory()` output of
 `download_pubmed2db`. Snakemake recursively deletes existing `directory()` outputs before running a

@@ -4,7 +4,7 @@ import pytest
 
 # These tests require a live connection to ubergraph.apps.renci.org.
 # They are only run when pytest is invoked with --network or --all
-# (see tests/conftest.py for CLI options).
+# (see the top-level conftest.py for CLI options).
 #
 # The shared `ubergraph` fixture (tests/conftest.py) handles three cases:
 #   - Network unreachable → all tests SKIP with the connection error

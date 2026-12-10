@@ -131,7 +131,28 @@ def pull_uber_synonyms(jsonloutputfile, prefix_synonyms_files_to_generate):
                 outf.write(f"{curie}\t{predicate}\t{synonym}\n")
 
 
-def write_obo_ids(irisandtypes, outfile, order, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, order, exclude=()):
+    """Write every UberGraph subclass of each root in ``irisandtypes`` to ``outfile`` with its type.
+
+    A term under several roots takes the type that comes first in ``order``. Every subclass of a
+    CURIE in ``exclude`` (the CURIE itself included) is left out. The per-pipeline wrappers
+    (``anatomy.write_obo_ids`` and its siblings) must forward ``exclude``: they used to pass
+    ``exclude=[]`` here, so the NCIT anatomy exclusions in ``anatomy.write_ncit_ids`` never applied.
+
+    Only descendants that share a prefix with one of the roots are written, since UberGraph's
+    subclass closure crosses into other ontologies (a CL term has UBERON superclasses, and so on).
+    This used to compare against the prefix of the *last* root only, with no ``:``, so a mixed-prefix
+    root list silently lost every other ontology's terms.
+    """
+    if not irisandtypes:
+        raise ValueError("write_obo_ids() needs at least one (root CURIE, type) pair.")
+    root_prefixes = set()
+    for iri, _ in irisandtypes:
+        root_prefix, sep, _local_id = iri.partition(":")
+        if not (root_prefix and sep):
+            raise ValueError(f"write_obo_ids() root {iri!r} is not a CURIE.")
+        root_prefixes.add(root_prefix)
+
     uber = UberGraph()
     iris_to_types = defaultdict(set)
     for iri, ntype in irisandtypes:
@@ -142,10 +163,9 @@ def write_obo_ids(irisandtypes, outfile, order, exclude=[]):
     for excluded_iri in exclude:
         excludes += uber.get_subclasses_of(excluded_iri)
     excluded_iris = set([k["descendent"] for k in excludes])
-    prefix = Text.get_prefix_or_none(iri)
     with open(outfile, "w") as idfile:
         for kd, typeset in iris_to_types.items():
-            if kd not in excluded_iris and kd.startswith(prefix):
+            if kd not in excluded_iris and kd.partition(":")[0] in root_prefixes:
                 list_typeset = list(typeset)
                 list_typeset.sort(key=lambda k: order.index(k))
                 idfile.write(f"{kd}\t{list_typeset[0]}\n")
