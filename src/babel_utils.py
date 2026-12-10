@@ -672,9 +672,11 @@ def _clique_sort_key(clique):
     or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
     per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
     a different order (#1303).
-    Cliques in one compendium are disjoint -- a CURIE in two of them is a build failure of its own (see
-    rule assert_no_unexpected_duplicate_clique_leaders) -- so the smallest CURIE identifies a clique, and
-    computing it costs one pass over the identifiers rather than sorting each clique's members.
+    Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
+    smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
+    sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
+    sorted() is stable and would leave them in the set's hash order. Rule check_for_duplicate_curies reports a
+    CURIE in more than one clique, but only after the build, and without failing it.
 
     The key orders the lines of the file and nothing else. It doesn't reorder a clique's members, which
     NodeFactory.create_node() lays out in the Biolink Model's id_prefixes order for the clique's type, nor
