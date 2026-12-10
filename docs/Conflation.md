@@ -83,7 +83,10 @@ ChemicalParent and DrugChemical can overlap. NodeNorm applies each conflation wi
 queried clique and does not follow one conflation into another. So with both turned on, two members
 of a ChemicalParent group may still get different DrugChemical members. How often this happens for
 charge states is measured in [`docs/conflation/chemical-parent/`](conflation/chemical-parent/).
-NameRes has no ChemicalParent-conflated synonym file yet.
+`synonyms/ChemicalParentConflated.txt.gz` holds the chemical synonyms with ChemicalParent applied,
+but NameRes doesn't load it yet: NameRes indexes `DrugChemicalConflated` in place of the per-type
+chemical files, and this file is built from those same files, so loading both would index every
+chemical twice.
 
 ## How are conflations generated in Babel and used in NodeNorm?
 
