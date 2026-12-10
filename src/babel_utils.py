@@ -680,6 +680,15 @@ def _clique_sort_key(clique):
     NodeFactory.create_node() lays out in the Biolink Model's id_prefixes order for the clique's type, nor
     choose its preferred identifier: the smallest CURIE is often not the clique leader (PR:P0DP24 sorts
     before UniProtKB:P0DP24, but a Protein clique's leader is the UniProtKB CURIE).
+
+    The key is deliberately something that rarely changes from one build to the next, so a clique that
+    changes stays on the same line and a line diff of two builds shows it as one changed line. The smallest
+    CURIE moves only if the clique gains a smaller CURIE or loses that one. Keys that would be handier to
+    browse -- size (largest first, so `head` shows the giant cliques), preferred name, type, information
+    content -- change whenever a clique gains a member or a source revises a label. Every such clique
+    would then move elsewhere in the file and show up in a diff as a deletion in one place and an insertion
+    in another, which buries the real changes. To see cliques by size, query the DuckDB export's Clique
+    table (clique_identifier_count) rather than reordering the compendium.
     """
     identifiers = clique.identifiers if isinstance(clique, TypedClique) else clique
     return min((Text.get_curie(identifier) for identifier in identifiers), default="")
