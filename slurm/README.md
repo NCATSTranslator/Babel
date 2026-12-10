@@ -138,6 +138,7 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `generate_kgx` | `exports.snakefile` | — | 4h | Slowest wildcard instance 2.7h |
 | `protein` | `protein.snakefile` | — | 4h | Gzips protein synonyms; `cpus_per_task=6` |
 | `drugchemical_conflated_synonyms` | `drugchemical.snakefile` | — | 4h | 2.7h on 2026jul22 |
+| `chemicalparent_conflated_synonyms` | `chemicalparent.snakefile` | 128G | 6h | Estimate, not yet benchmarked: conflates far more cliques than DrugChemical |
 
 The block below the divider was added when the default dropped from 64G to 16G: these rules ran on
 the old default with no explicit block and peak above 16G, so they need one now.
