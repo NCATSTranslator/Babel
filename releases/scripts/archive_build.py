@@ -55,6 +55,9 @@ OPTIONAL_FILES = [
     # Added by #1144: 2026jul22 and earlier lack it, and 2026jul22 is still re-archivable. Every later build
     # has it, because rule umls_mesh_ownership waits for rule check_umls_mesh_skew, which reads it.
     "reports/umls_mesh_skew.json",
+    # Each compendium's largest cliques (rule generate_largest_cliques_report), for comparing releases' giant
+    # cliques. Added after 2026jul22, which lacks it; ~85 KB on that build's data.
+    "reports/duckdb/largest_cliques.json",
 ]
 
 # Per-compendium files, globbed rather than listed: the set follows config.yaml's compendium list,
@@ -70,7 +73,8 @@ OPTIONAL_GLOB_PATTERNS = [
     "reports/duckdb/shared_synonyms/*.json",
 ]
 
-# The largest archived file today is ~50 KB. The cap is not tuned to that -- it is a backstop for a
+# The largest file in 2026jul22's archive is ~50 KB; reports/duckdb/largest_cliques.json is ~85 KB on that build's
+# data. The cap is not tuned to that -- it is a backstop for a
 # widened glob or an upstream format change: `reports/duckdb/identically_labeled_cliques.tsv.gz` is
 # 200 MB and sits one directory away from a manifest entry.
 MAX_FILE_MB = 5.0

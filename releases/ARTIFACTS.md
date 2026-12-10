@@ -117,6 +117,16 @@ Comparing the counts between releases shows whether wrong synonyms
 lists make these the biggest files in an archive. Builds before the audit (2026jul22 and earlier)
 don't have them.
 
+### `reports/duckdb/largest_cliques.json`
+
+Each compendium's clique and identifier counts and its largest cliques (up to 20 with at least two
+identifiers, largest first), with their leaders, types and preferred names. Written by
+`generate_largest_cliques_report` →
+`src/reports/duckdb_reports.py:generate_largest_cliques_report()`; the format is in
+[`docs/DataFormats.md`](../docs/DataFormats.md#largest-cliques-report-reportsduckdblargest_cliquesjson).
+A giant clique is where an overmerge usually shows, so comparing these lists between releases shows
+which cliques grew. Builds from 2026jul22 and earlier don't have it.
+
 ## These files are build output, not repository content
 
 Everything under `releases/<build>/reports/` and `releases/<build>/metadata/` is copied
