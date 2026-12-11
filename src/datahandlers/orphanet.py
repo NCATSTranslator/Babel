@@ -1,37 +1,211 @@
-# ugh XML
+"""Download Orphanet's nomenclature pack and extract the labels and synonyms of its disorders."""
+
+import re
 import xml.etree.ElementTree as ET
+from collections import Counter
+from typing import NamedTuple
 from zipfile import ZipFile
 
 from src.babel_utils import pull_via_urllib
+from src.metadata.provenance import write_metadata
 from src.prefixes import OIO, ORPHANET
+from src.util import get_logger
+
+logger = get_logger(__name__)
+
+# Orphanet has moved the nomenclature packs from orphadata.org/data/RD-CODE/Packs/ to orphacode.org;
+# the old host timed out on 2026-11-30. Download page: https://www.orphacode.org/pack-nomenclature/
+ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
+
+# The pack at that URL is always the current release; Orphanet replaces it yearly and moves the old
+# one to previous_versions/Orphanet_Nomenclature_Pack_EN_<year>.zip. Babel takes the current one, as
+# it does for most sources, and records which it read: the XML's name (which carries the year) and
+# its JDBOR ExtractionDate and version go in babel_downloads/Orphanet/metadata.yaml and from there
+# into the disease compendia's metadata. Pinning a year in config.yaml instead would mean finding
+# the pack under one of two URLs depending on whether it had been superseded yet.
+ORPHANET_PACK_FILENAME = "Orphanet_Nomenclature_Pack_EN.zip"
+
+# The nomenclature XML inside the pack. The pack Babel used to fetch from orphadata.org held
+# "Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml"; orphacode.org's packs (the 2025 and 2026
+# releases checked) hold "Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_<year>.xml". Matched rather
+# than hard-coded so the yearly rename doesn't break the build; find_nomenclature_xml() raises unless
+# exactly one member matches.
+NOMENCLATURE_XML_PATTERN = re.compile(
+    r"^Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en(?:_\d{4})?\.xml$", re.IGNORECASE
+)
+
+
+# Each Disorder's Totalstatus. Only codes with an active status are written to the labels file, and
+# so to ids/Orphanet. Orphanet keeps retired codes in the nomenclature, named "OBSOLETE: ..." or
+# "NON RARE IN EUROPE: ...", and typing them all as biolink:Disease made each its own clique in the
+# disease compendium: 1,472 of the 2026 pack's 1,544 inactive codes were singletons in the released
+# build (docs/sources/Orphanet/README.md, with the script that counts them). A deprecated code was
+# "Moved to" an active one, which is ingested in its place; a "non rare in Europe" code is one
+# Orphanet no longer curates as a rare disease (Orphanet:206 "NON RARE IN EUROPE: Crohn disease"). "Historical Entity"
+# codes are still active, and 342 of 344 share a MONDO clique. A code MONDO or another source still
+# maps to keeps its clique through that concord; it only loses its Orphanet label and synonyms.
+ACTIVE_STATUSES = frozenset({"Active", "Active: Historical Entity"})
+INACTIVE_STATUSES = frozenset({"Inactive: Obsolete", "Inactive: Deprecated", "Inactive: Non rare disease in Europe"})
 
 
 def pull_orphanet():
     pull_via_urllib(
-        "http://www.orphadata.org/data/RD-CODE/Packs/",
-        "Orphanet_Nomenclature_Pack_EN.zip",
+        ORPHANET_PACK_BASE_URL,
+        ORPHANET_PACK_FILENAME,
         subpath="Orphanet",
         decompress=False,
     )
 
 
-def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile):
-    # Everything in DOID is a disease.
+def find_nomenclature_xml(member_names):
+    """Return the one member of the pack that is the English nomenclature XML.
+
+    Raises ValueError if none or several match NOMENCLATURE_XML_PATTERN, rather than guessing: a
+    pack layout we don't recognize should stop the build, not silently produce empty labels.
+    """
+    matches = [name for name in member_names if NOMENCLATURE_XML_PATTERN.match(name)]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Expected exactly one Orphanet nomenclature XML matching {NOMENCLATURE_XML_PATTERN.pattern}, "
+            f"found {matches}"
+        )
+    return matches[0]
+
+
+def _clean_text(text, what):
+    """Return ``text`` stripped of surrounding whitespace, or None if it is missing or blank.
+
+    Raises ValueError on a tab or line break inside the text: either would split or shift the row of
+    the tab-separated labels or synonyms file it is written to. The 2026 pack has none of these, and
+    no blank or padded names or synonyms either (docs/sources/Orphanet/nomenclature-2026.md), so this
+    guards future releases rather than cleaning the current one.
+    """
+    if text is None:
+        return None
+    text = text.strip()
+    if not text:
+        return None
+    if any(c in text for c in "\t\r\n"):
+        raise ValueError(f"Orphanet {what} contains a tab or line break: {text!r}")
+    return text
+
+
+def _required_text(disorder, tag, orphacode="?"):
+    """Return the cleaned text of ``disorder``'s ``tag`` child, raising ValueError if it is missing or blank."""
+    text = _clean_text(disorder.findtext(tag), f"{tag} of Orphanet:{orphacode}")
+    if text is None:
+        raise ValueError(f"Orphanet disorder {orphacode} has no {tag}")
+    return text
+
+
+def read_disorders(root):
+    """Return the Disorder elements of a parsed nomenclature XML, checking the structure the parser relies on.
+
+    The parser reads ``JDBOR/DisorderList/Disorder``. This raises ValueError rather than reading whatever
+    it finds, because a release that renamed or re-nested any of those would otherwise yield no records:
+    the labels and synonyms files would be written empty without complaint, emptying ``ids/Orphanet`` and
+    dropping every Orphanet CURIE from the disease compendium. It raises unless the root is JDBOR, it
+    holds exactly one DisorderList, and that list holds exactly as many Disorder elements as its
+    ``count`` attribute says (and nothing else).
+    """
+    if root.tag != "JDBOR":
+        raise ValueError(f"Expected the Orphanet nomenclature XML's root to be JDBOR, found {root.tag}")
+    disorder_lists = root.findall("DisorderList")
+    if len(disorder_lists) != 1:
+        raise ValueError(f"Expected one DisorderList under JDBOR, found {len(disorder_lists)}")
+    disorder_list = disorder_lists[0]
+    disorders = disorder_list.findall("Disorder")
+    declared = disorder_list.get("count")
+    if not disorders or declared != str(len(disorders)) or len(disorder_list) != len(disorders):
+        raise ValueError(
+            f"Orphanet DisorderList declares count={declared!r} but holds {len(disorders)} Disorder elements "
+            f"among {len(disorder_list)} children"
+        )
+    return disorders
+
+
+class OrphanetDisorder(NamedTuple):
+    """One Disorder record of the nomenclature."""
+
+    orphacode: str
+    status: str
+    name: str
+    synonyms: list[str]
+
+
+def parse_nomenclature(root):
+    """Parse the nomenclature XML's root element into a list of OrphanetDisorder, one per Disorder, in file order.
+
+    Raises ValueError on a structure read_disorders() doesn't recognize, on a Disorder without an
+    OrphaCode, Totalstatus or Name, on an OrphaCode that isn't a number, and on a Totalstatus in
+    neither ACTIVE_STATUSES nor INACTIVE_STATUSES: whether a new status means a live code is a
+    decision for whoever updates those sets, not one to default. A Disorder without a name is an
+    error rather than skipped because ``ids/Orphanet`` is made from the labels file, so skipping the
+    name would silently drop the code from the disease compendium. Blank synonyms are skipped.
+    """
+    records = []
+    for disorder in read_disorders(root):
+        orphacode = _required_text(disorder, "OrphaCode")
+        if not orphacode.isdigit():
+            raise ValueError(f"Orphanet OrphaCode is not a number: {orphacode!r}")
+        status = _required_text(disorder, "Totalstatus", orphacode)
+        if status not in ACTIVE_STATUSES | INACTIVE_STATUSES:
+            raise ValueError(f"Orphanet:{orphacode} has an unrecognized Totalstatus {status!r}")
+        name = _required_text(disorder, "Name", orphacode)
+        synonyms = []
+        for synonym in disorder.findall("SynonymList/Synonym"):
+            text = _clean_text(synonym.text, f"synonym of Orphanet:{orphacode}")
+            if text is not None:
+                synonyms.append(text)
+        records.append(OrphanetDisorder(orphacode, status, name, synonyms))
+    return records
+
+
+def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, metadata_yaml):
+    """Write the labels and synonyms of the active codes of the Orphanet nomenclature in the pack ``infile``.
+
+    Inactive codes are left out (see ACTIVE_STATUSES). ``disease_orphanet_ids`` then types every code
+    in the labels file as a biolink:Disease. ``metadata_yaml`` records which release was read (see
+    ORPHANET_PACK_FILENAME) and how many codes of each status it held.
+    """
     with ZipFile(infile, "r") as myzip:
-        bytes = myzip.read("Orphanet_Nomenclature_Pack_en/ORPHAnomenclature_en.xml")
-        print(len(bytes))
-    root = ET.fromstring(bytes)
+        member = find_nomenclature_xml(myzip.namelist())
+        root = ET.fromstring(myzip.read(member))
+    records = parse_nomenclature(root)
+    label_count = synonym_count = 0
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
-        for dl in root:
-            if dl.tag == "DisorderList":
-                for disorder in dl:
-                    oc = disorder.find("OrphaCode").text
-                    curie = f"{ORPHANET}:{oc}"
-                    name = disorder.find("Name").text
-                    labels.write(f"{curie}\t{name}\n")
-                    syns.write(f"{curie}\t{OIO}:hasExactSynonym\t{name}\n")
-                    allsyns = disorder.find("SynonymList")
-                    if allsyns is None:
-                        continue
-                    for syn in allsyns:
-                        syns.write(f"{curie}\t{OIO}:hasExactSynonym\t{syn.text}\n")
+        for orphacode, status, name, synonyms in records:
+            if status not in ACTIVE_STATUSES:
+                continue
+            curie = f"{ORPHANET}:{orphacode}"
+            labels.write(f"{curie}\t{name}\n")
+            label_count += 1
+            for synonym in [name] + synonyms:
+                syns.write(f"{curie}\t{OIO}:hasExactSynonym\t{synonym}\n")
+                synonym_count += 1
+
+    release = {
+        "file": member,
+        "extraction_date": root.get("ExtractionDate"),
+        "version": root.get("version"),
+    }
+    logger.info("Read Orphanet nomenclature %s: %d labels, %d synonyms", release, label_count, synonym_count)
+    write_metadata(
+        metadata_yaml,
+        typ="transform",
+        name="Orphanet nomenclature",
+        description="Labels and synonyms of the active codes in the Orphanet nomenclature pack",
+        sources=[
+            {
+                "type": "download",
+                "name": "Orphanet nomenclature pack",
+                "url": ORPHANET_PACK_BASE_URL + ORPHANET_PACK_FILENAME,
+                **release,
+            }
+        ],
+        counts={
+            "disorders_by_status": dict(sorted(Counter(r.status for r in records).items())),
+            "labels": label_count,
+            "synonyms": synonym_count,
+        },
+    )

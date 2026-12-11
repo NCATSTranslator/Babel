@@ -1,0 +1,106 @@
+# Orphanet — the rare-disease nomenclature
+
+Babel reads Orphanet's codes, labels and synonyms from its **nomenclature pack**, a zip of XML and
+spreadsheet files, and types every code it keeps as `biolink:Disease` in the `disease`
+(`diseasephenotype`) pipeline. The code is in `src/datahandlers/orphanet.py`; the rules are
+`get_orphanet` and `get_orphanet_labels_and_synonyms` in `src/snakefiles/datacollect.snakefile`,
+and `disease_orphanet_ids` in `src/snakefiles/diseasephenotype.snakefile`. The pack carries no
+mappings that Babel reads: Orphanet codes join other cliques through MONDO's, DOID's, HP's and
+UMLS's cross-references to them.
+
+## Where the pack comes from
+
+`https://www.orphacode.org/data/packs/Orphanet_Nomenclature_Pack_EN.zip`, linked from
+<https://www.orphacode.org/pack-nomenclature/>. Orphanet moved the packs there from
+`orphadata.org/data/RD-CODE/Packs/`, which stopped answering in November 2026. That URL always
+serves the current release, which Orphanet replaces yearly; earlier years move to
+`previous_versions/Orphanet_Nomenclature_Pack_EN_<year>.zip`.
+
+Only `Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_<year>.xml` is read. Its name changes
+with the year, so `find_nomenclature_xml()` matches it by pattern and raises unless exactly one
+member matches.
+
+Since the URL does not name a release, `get_orphanet_labels_and_synonyms` records which one it
+read in `babel_downloads/Orphanet/metadata.yaml`: the XML's name, which carries the year, and the
+`ExtractionDate` and `version` from its root `JDBOR` element, with the number of codes of each
+status. `disease_compendia` folds that file into the disease compendia's metadata
+(`babel_outputs/metadata/<Type>.yaml`, under `combined_from`), so a build says which Orphanet
+release it used. Babel does not pin a year in `config.yaml`, because the pack for a given year
+moves from the current URL to `previous_versions/` once the next year's pack is published.
+
+## Which codes are ingested
+
+Each `Disorder` record has a `Totalstatus`. The nomenclature keeps codes Orphanet has retired, so
+the parser writes only those with an active status (`ACTIVE_STATUSES` in the handler). The
+definitions below are Orphanet's own, from the appendix of
+`OrphanetNomenclaturePackDescription_2026.pdf` in the pack (version 6, July 2026):
+
+| `Totalstatus` | 2026 pack | Ingested | Orphanet's definition, abridged |
+|---|---|---|---|
+| Active | 9,757 | yes | In use in the nomenclature. |
+| Active: Historical Entity | 344 | yes | In use, but nothing new published on it since the 1990s. |
+| Inactive: Deprecated | 337 | no | Now part of another diagnosis; "Moved to" the active code to use instead. |
+| Inactive: Obsolete | 1,058 | no | Removed: a duplicate, too unclear, a single published case, or a disused category. |
+| Inactive: Non rare disease in Europe | 149 | no | Removed for affecting 5 or more people per 10,000 in Europe. |
+
+Orphanet calls every inactive code "excluded from the Orphanet nomenclature". It names obsolete
+codes "OBSOLETE: …" and non-rare ones "NON RARE IN EUROPE: …". Every deprecated code was "Moved
+to" an active code, and 977 of the obsolete ones are "Referred to" one, so the code Orphanet
+recommends instead is ingested.
+
+Inactive codes are left out because, unless another source maps one, each becomes a
+`biolink:Disease` clique of its own. The released build (2026jul22) ingested every code, and 1,472
+of its 1,544 inactive codes were single-identifier cliques. Two examples:
+[`orphanet:166305`](http://www.orpha.net/ORDO/Orphanet_166305) "OBSOLETE: Benign infantile seizures
+associated with mild gastroenteritis", and
+[`orphanet:206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn disease",
+which sat apart from the MONDO clique for Crohn disease. That build shipped those cliques without
+labels, because Orphanet's labels did not load on the cluster; in a build where they load, each
+would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
+([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)).
+
+An inactive code that MONDO, HP or DOID still cross-references keeps its place in that clique,
+because a concord alone puts an identifier into a clique; only its Orphanet label and synonyms go.
+Keeping retired codes as secondary identifiers of the codes that replace them is
+[#1334](https://github.com/NCATSTranslator/Babel/issues/1334), the Orphanet and EFO part of
+[#913](https://github.com/NCATSTranslator/Babel/issues/913).
+
+Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
+from the same downloads, one ingesting every code and one only the active ones (the second used
+the filter of [#1324](https://github.com/NCATSTranslator/Babel/pull/1324), a closed pull request
+whose labels and synonyms files are byte-identical to this parser's for the 2026 pack):
+`Disease.txt` lost 1,390 cliques, every one a singleton of
+an inactive code, and no other clique gained or lost a member or changed its leader.
+`PhenotypicFeature.txt` was unchanged. The other 154 inactive codes stayed in MONDO (152) or DOID
+(2) cliques, unlabelled. These counts differ from the released build's (1,472 and 65) because the
+local downloads were newer.
+
+The filter reads `Totalstatus`, never the name. A name containing "obsolete" can be a real one,
+such as NCIT's "Germ Cell Tumor by Obsolete Classification". A status in neither `ACTIVE_STATUSES`
+nor `INACTIVE_STATUSES` stops the build. Deciding whether a new status is live is a change to those
+sets, not something to default.
+
+[`nomenclature-2026.md`](nomenclature-2026.md) has the counts. It also splits them by
+`DisorderType`, gives the status of every code a retired code points to, records where the
+released build put each code that is not plain "Active", and shows examples.
+[`skipped-codes-2026.csv`](skipped-codes-2026.csv) lists every skipped code, with what it points
+to and where the released build had it. To re-measure a new pack, run
+[`scripts/characterize_nomenclature.py`](scripts/characterize_nomenclature.py), whose docstring
+has the command; `tests/pipeline/test_orphanet.py` checks the findings the parser relies on
+against the full download.
+
+## What stops the build
+
+The parser raises `ValueError` rather than reading whatever it finds under the XML's root, because
+a release that renamed or re-nested an element would otherwise write empty labels without an
+error, and `ids/Orphanet` with them. It raises for any of these:
+
+- the root is not `JDBOR`;
+- the root does not hold exactly one `DisorderList`;
+- the `DisorderList` holds anything but `Disorder` records, or a different number of them than
+  its `count` attribute;
+- a record has no `OrphaCode`, `Totalstatus` or `Name`, or its `OrphaCode` is not a number;
+- a name or synonym holds a tab or line break, which would break its row of the TSV.
+
+A blank synonym is skipped rather than written as the string "None". The 2026 pack has no blank,
+padded or tab-bearing names or synonyms.
