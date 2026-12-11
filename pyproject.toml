@@ -6,7 +6,6 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "apybiomart",
     "beautifulsoup4>=4.14.2",
     "biopython>=1.85",
     "bmt>=1.4.6",

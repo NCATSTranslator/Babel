@@ -1,157 +1,287 @@
-# Tests for datahandlers/ensembl.py
-import csv
+"""Tests for src/datahandlers/ensembl.py: choosing genebuilds, downloading their GFF3s, and reading their IDs.
+
+The fixtures in tests/data/ensembl/ are copied verbatim from the files the handler reads:
+
+- ``species.json``: four entries of https://ftp.ebi.ac.uk/pub/ensemblorganisms/species.json (last_updated
+  2026-11-18), re-serialised but otherwise unchanged -- Acanthochromis_polyacanthus, Amphiprion_percula,
+  Saccharomyces_cerevisiae_S288C and Bos_mutus.
+- ``species_EnsemblVertebrates.txt``: the header and those species' rows (plus choloepus_hoffmanni, which has
+  no assembly accession) from https://ftp.ensembl.org/pub/release-116/species_EnsemblVertebrates.txt.
+- ``acanthochromis_polyacanthus.gff3``: every line of gene ENSAPOG00000024566 and its transcript, gene
+  ENSAPOG00000024072 (an ncRNA_gene) and its transcript, and pseudogene ENSAPOG00000002615, from
+  GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz.
+- ``saccharomyces_cerevisiae.gff3``: every line of ETS1-1 and YOR125C and their transcripts, from
+  GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.gz.
+"""
+
+import gzip
+import hashlib
 import json
-import logging
-import os
+import shutil
 
 import pytest
-import requests
-from apybiomart import find_datasets
 
-from src.datahandlers.ensembl import pull_ensembl
+from src.datahandlers import ensembl
+from src.util import get_config, get_repo_root
 
-logging.basicConfig(level=logging.INFO)
+FIXTURES = get_repo_root() / "tests" / "data" / "ensembl"
 
-
-def read_biomart_file(biomart_file):
-    """
-    Reads a BioMart output file (TSV) and yields each row as a dictionary.
-
-    :param biomart_file: An opened file object containing tab-delimited data, formatted
-                         as output from BioMart.
-    :type biomart_file: file-like object
-    :return: A generator yielding dictionaries representing each row from the input file.
-    :rtype: Iterator[Dict[str, str]]
-    """
-    reader = csv.DictReader(biomart_file, dialect="excel-tab")
-    yield from reader
+# The paths species.json gives the two genebuilds whose GFF3 lines are fixtures.
+APOL_GFF3_PATH = "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz"
+YEAST_GFF3_PATH = "GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.gz"
 
 
-def normalize_list_of_dictionaries(dict_list):
-    """
-    Sort and normalize a list of dictionaries by converting them into sorted JSON strings.
+def _legacy_species():
+    return ensembl.parse_legacy_species_list((FIXTURES / "species_EnsemblVertebrates.txt").read_text())
 
-    This function accepts a list of dictionaries, serializes each dictionary into its JSON
-    representation, and ensures keys are sorted so that the overall lists can be compared.
 
-    :param dict_list: A list containing dictionary objects to be normalized, with keys
-        sorted and represented as JSON strings.
-    :type dict_list: list[dict]
-    :return: A list of JSON strings where each string represents a dictionary input
-        with sorted keys.
-    :rtype: list[str]
-    """
-    return sorted(json.dumps(dictionary, sort_keys=True) for dictionary in dict_list)
+def _gzip_fixture(name, out_path):
+    """Write tests/data/ensembl/<name> gzipped to out_path, creating its directories; return its MD5."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(FIXTURES / name, "rb") as inf, gzip.open(out_path, "wb") as outf:
+        shutil.copyfileobj(inf, outf)
+    return hashlib.md5(out_path.read_bytes()).hexdigest()
+
+
+# LEGACY SPECIES LIST
+
+
+@pytest.mark.unit
+def test_parse_legacy_species_list_reads_rows_after_the_hash_header():
+    """Should read every species row under the '#name' header, keeping an empty assembly accession empty."""
+    rows = _legacy_species()
+    assert [r["species"] for r in rows] == [
+        "acanthochromis_polyacanthus",
+        "amphiprion_percula",
+        "bos_mutus",
+        "choloepus_hoffmanni",
+        "saccharomyces_cerevisiae",
+    ]
+    assert rows[0]["assembly_accession"] == "GCA_002109545.1"
+    assert rows[3]["assembly_accession"] == ""
+
+
+@pytest.mark.unit
+def test_parse_legacy_species_list_rejects_a_missing_header():
+    """Should raise rather than read the first species row as a header."""
+    text = (FIXTURES / "species_EnsemblVertebrates.txt").read_text()
+    with pytest.raises(ValueError, match="#name"):
+        ensembl.parse_legacy_species_list(text.split("\n", 1)[1])
+
+
+# GENEBUILD SELECTION
+
+
+@pytest.fixture
+def selection():
+    species_json = json.loads((FIXTURES / "species.json").read_text())
+    return ensembl.select_genebuilds(species_json, _legacy_species())
+
+
+@pytest.mark.unit
+def test_select_takes_the_ensembl_genebuild_of_the_legacy_assembly(selection):
+    """Acanthochromis polyacanthus has two assemblies in species.json; the legacy one should be chosen,
+    not the newer GCA_021347895.1, which is a different assembly."""
+    selected, _ = selection
+    assert selected[0] == ensembl.Genebuild(
+        "acanthochromis_polyacanthus", "GCA_002109545.1", "GCA_002109545.1", "ensembl", "2020_03", APOL_GFF3_PATH
+    )
+
+
+@pytest.mark.unit
+def test_select_takes_a_newer_version_of_the_legacy_accession(selection):
+    """The legacy list names GCA_003047355.1 for Amphiprion percula; species.json has only .2, which should
+    be taken as a revision of the same assembly."""
+    selected, _ = selection
+    assert selected[1] == ensembl.Genebuild(
+        "amphiprion_percula",
+        "GCA_003047355.1",
+        "GCA_003047355.2",
+        "ensembl",
+        "2023_06",
+        "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.gff3.gz",
+    )
+
+
+@pytest.mark.unit
+def test_select_falls_back_to_the_only_provider(selection):
+    """S. cerevisiae S288C has only a 'community' genebuild (SGD's annotation); it should be taken."""
+    selected, _ = selection
+    assert selected[2] == ensembl.Genebuild(
+        "saccharomyces_cerevisiae", "GCA_000146045.2", "GCA_000146045.2", "community", "2018_10", YEAST_GFF3_PATH
+    )
+    assert len(selected) == 3
+
+
+@pytest.mark.unit
+def test_select_reports_why_each_other_species_was_not_selected(selection):
+    """Bos mutus is in species.json only as a different assembly, and choloepus_hoffmanni has no accession;
+    neither should be selected, and each should say why."""
+    _, unselected = selection
+    assert unselected == [
+        {
+            "species": "bos_mutus",
+            "legacy_assembly": "GCA_000298355.1",
+            "reason": "assembly (or a newer version of it) not in species.json",
+        },
+        {
+            "species": "choloepus_hoffmanni",
+            "legacy_assembly": "",
+            "reason": "no assembly accession in the legacy species list",
+        },
+    ]
+
+
+# DOWNLOAD
+
+# Verbatim from GCA/002/109/545/1/ensembl/2020_03/geneset/md5sum.txt, fetched 2026-12-10.
+APOL_MD5SUM = """eb3ab962e965a33d6ac2399e750f29c3  cdna.fa.bgz
+e8459a8d0963ecf3f3e1bc71025dddb3  cdna.fa.bgz.fai
+0a2076b17256c059703736419c058cee  cdna.fa.bgz.gzi
+12485f7858d4f2f53783d9b96b04abb2  genes.embl.gz
+2eae8a2727d6e2eff18023dcb9eab6dd  genes.gff3.bgz
+f5ec3151959f477b4e624f30d58beeff  genes.gff3.bgz.csi
+05049cc155a3a52a95b444cf6eb6d312  genes.gff3.gz
+15008b25271a271f87f46d2dff6603df  genes.gtf.bgz
+5e9249fe75b96e8a69ceca5dd65e7902  genes.gtf.bgz.csi
+dab6a1b5562a63c184b9d56cd2561f70  genes.gtf.gz
+e1a280956736b48aa9ab396dd1a5778a  pep.fa.bgz
+844c3cfc0bfb1d9fe903119bfdb4aac5  pep.fa.bgz.fai
+1ccc7645939cff10bce96ef2e3fc407b  pep.fa.bgz.gzi
+824ab16cdf12f4c5c80e0a9621999ed3  xref.tsv.gz
+"""
+
+
+@pytest.mark.unit
+def test_parse_md5sum_finds_the_named_file():
+    """Should return genes.gff3.gz's hash, not that of genes.gff3.bgz or any other line."""
+    assert ensembl.parse_md5sum(APOL_MD5SUM, "genes.gff3.gz") == "05049cc155a3a52a95b444cf6eb6d312"
+
+
+@pytest.mark.unit
+def test_parse_md5sum_raises_for_a_missing_file():
+    """Should raise rather than skip the checksum when md5sum.txt doesn't list the file."""
+    with pytest.raises(ValueError, match="genes.gff3.gz"):
+        ensembl.parse_md5sum(APOL_MD5SUM.replace("genes.gff3.gz", "other.gz"), "genes.gff3.gz")
+
+
+def _fake_ftp(root, md5_override=None):
+    """Lay out the two fixture genebuilds under root like the FTP site, with md5sum.txt files; return its URL."""
+    for name, path in [
+        ("acanthochromis_polyacanthus.gff3", APOL_GFF3_PATH),
+        ("saccharomyces_cerevisiae.gff3", YEAST_GFF3_PATH),
+    ]:
+        md5 = _gzip_fixture(name, root / path)
+        (root / path).with_name("md5sum.txt").write_text(f"{md5_override or md5}  genes.gff3.gz\n")
+    return root.as_uri() + "/"
+
+
+@pytest.mark.unit
+def test_download_genebuild_verifies_and_keeps_the_gff3(tmp_path):
+    """Should download the GFF3 to the same relative path under the download directory."""
+    base_url = _fake_ftp(tmp_path / "ftp")
+    genebuild = ensembl.Genebuild("saccharomyces_cerevisiae", "", "", "community", "2018_10", YEAST_GFF3_PATH)
+    out = ensembl.download_genebuild(base_url, genebuild, str(tmp_path / "ENSEMBL"))
+    assert out == str(tmp_path / "ENSEMBL" / YEAST_GFF3_PATH)
+    assert gzip.open(out, "rt").read() == (FIXTURES / "saccharomyces_cerevisiae.gff3").read_text()
+
+
+@pytest.mark.unit
+def test_download_genebuild_rejects_a_checksum_mismatch(tmp_path):
+    """Should raise on an MD5 mismatch and leave no file behind, so a retry downloads it again."""
+    base_url = _fake_ftp(tmp_path / "ftp", md5_override="0" * 32)
+    genebuild = ensembl.Genebuild("saccharomyces_cerevisiae", "", "", "community", "2018_10", YEAST_GFF3_PATH)
+    with pytest.raises(RuntimeError, match="MD5"):
+        ensembl.download_genebuild(base_url, genebuild, str(tmp_path / "ENSEMBL"))
+    assert not list((tmp_path / "ENSEMBL").rglob("genes.gff3.gz*"))
+
+
+@pytest.fixture
+def pull_inputs(tmp_path, monkeypatch):
+    """A fake FTP site with species.json and the two fixture genebuilds, and a legacy list naming only those two."""
+    base_url = _fake_ftp(tmp_path / "ftp")
+    shutil.copy(FIXTURES / "species.json", tmp_path / "ftp" / "species.json")
+    lines = (FIXTURES / "species_EnsemblVertebrates.txt").read_text().splitlines(keepends=True)
+    legacy = tmp_path / "species_EnsemblVertebrates.txt"
+    legacy.write_text("".join(line for line in lines if "\tamphiprion" not in line and "\tbos_" not in line))
+    monkeypatch.setattr(ensembl, "REQUIRED_SPECIES", ("saccharomyces_cerevisiae",))
+    return base_url, legacy.as_uri()
+
+
+@pytest.mark.unit
+def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
+    """Should download both genebuilds and list them in the manifest, with the unselected species in the
+    selection report."""
+    base_url, legacy_url = pull_inputs
+    ensembl_dir = tmp_path / "ENSEMBL"
+    manifest, selection_file = ensembl_dir / "genesets.tsv", ensembl_dir / "selection.json"
+    ensembl.pull_ensembl(str(ensembl_dir), str(manifest), str(selection_file), base_url, legacy_url)
+    assert ensembl.read_manifest(str(manifest)) == [
+        ("acanthochromis_polyacanthus", str(ensembl_dir / APOL_GFF3_PATH)),
+        ("saccharomyces_cerevisiae", str(ensembl_dir / YEAST_GFF3_PATH)),
+    ]
+    report = json.loads(selection_file.read_text())
+    assert report["species_json_last_updated"] == "2026-11-18T14:12:09.833461"
+    assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
+
+
+@pytest.mark.unit
+def test_pull_ensembl_raises_when_a_required_species_is_unselected(tmp_path, pull_inputs, monkeypatch):
+    """Should refuse to write a manifest when a required species has no genebuild, rather than build without it."""
+    base_url, legacy_url = pull_inputs
+    monkeypatch.setattr(ensembl, "REQUIRED_SPECIES", ("saccharomyces_cerevisiae", "homo_sapiens"))
+    manifest = tmp_path / "ENSEMBL" / "genesets.tsv"
+    with pytest.raises(RuntimeError, match="homo_sapiens"):
+        ensembl.pull_ensembl(
+            str(tmp_path / "ENSEMBL"), str(manifest), str(manifest.parent / "s.json"), base_url, legacy_url
+        )
+    assert not manifest.exists()
+
+
+# GFF3 IDS
+
+
+@pytest.mark.unit
+def test_read_gff3_ids_takes_every_gene_feature_and_each_translation_once(tmp_path):
+    """Should take gene, ncRNA_gene and pseudogene IDs, and one protein ID despite 27 CDS lines."""
+    _gzip_fixture("acanthochromis_polyacanthus.gff3", tmp_path / "apol.gff3.gz")
+    genes, proteins = ensembl.read_gff3_ids(tmp_path / "apol.gff3.gz")
+    assert genes == ["ENSAPOG00000024566", "ENSAPOG00000024072", "ENSAPOG00000002615"]
+    assert proteins == ["ENSAPOP00000034950"]
+
+
+@pytest.mark.unit
+def test_read_gff3_ids_keeps_yeast_gene_ids_that_are_also_translation_ids(tmp_path):
+    """SGD's annotation names translation YOR125C after its gene; both lists should include it, and the
+    protein writer (not this reader) decides which pipeline gets it."""
+    _gzip_fixture("saccharomyces_cerevisiae.gff3", tmp_path / "yeast.gff3.gz")
+    genes, proteins = ensembl.read_gff3_ids(tmp_path / "yeast.gff3.gz")
+    assert genes == ["ETS1-1", "YOR125C"]
+    assert proteins == ["YOR125C"]
+
+
+# MANIFEST
+
+
+@pytest.mark.unit
+def test_read_manifest_rejects_unexpected_columns(tmp_path):
+    """Should raise on a manifest whose header isn't MANIFEST_COLUMNS, e.g. one from an older handler."""
+    manifest = tmp_path / "genesets.tsv"
+    manifest.write_text("species\tpath\nhomo_sapiens\tx.gff3.gz\n")
+    with pytest.raises(ValueError, match="columns"):
+        ensembl.read_manifest(str(manifest))
+
+
+# LIVE FTP
 
 
 @pytest.mark.network
-@pytest.mark.xfail(
-    reason="requires network access to the Ensembl BioMart service. "
-    "To fix: record a VCR cassette or use responses/pytest-httpserver to "
-    "replay the BioMart HTTP responses without a live connection.",
-    strict=False,
-)
-def test_pull_ensembl(tmp_path):
-    # Make a temporary directory for testing.
-    pull_ensembl_test_dir = tmp_path / "pull_ensembl_test"
-    output_dir = pull_ensembl_test_dir / "download"
-    os.makedirs(output_dir)
-
-    # Pull a single ENSEMBL file to that. This should trigger https://github.com/NCATSTranslator/Babel/issues/193
-    single_query_report = pull_ensembl(
-        output_dir, output_dir / "download_complete", ["choffmanni_gene_ensembl", "hgfemale_gene_ensembl"]
-    )
-
-    # uamericanus_gene_ensembl should be downloadable as a single file in the above example, but we're going to
-    # deliberately download it in multiple chunks so it's clearer.
-    download_as_splits = pull_ensembl_test_dir / "download_as_splits"
-    os.makedirs(download_as_splits)
-    split_query_report = pull_ensembl(
-        download_as_splits, download_as_splits / "download_complete", ["choffmanni_gene_ensembl"], max_attribute_count=4
-    )
-
-    # We need to check two things:
-    # 1. Whether the single/split reports make sense.
-    single_uamericanus = single_query_report["choffmanni_gene_ensembl"]
-    split_uamericanus = split_query_report["choffmanni_gene_ensembl"]
-
-    # No batches with the single query, two batches with the artificially lowered max_attribute_count limit.
-    assert len(single_uamericanus["batches"]) == 0
-    assert len(split_uamericanus["batches"]) == 2
-
-    # Make sure we have the right counts in the reports returned by pull_ensembl().
-    assert split_uamericanus["num_rows"] == single_uamericanus["num_rows"]
-    expected_attributes = set(single_uamericanus["attributes"])
-    assert set(split_uamericanus["attributes"]) == expected_attributes
-    batched_attributes = {"ensembl_gene_id"}
-    for batch in split_uamericanus["batches"]:
-        batched_attributes.update(batch["attributes"])
-    assert batched_attributes == expected_attributes
-
-    # 2. Whether the unsplit file is identical to the split file.
-    unsplit_tsv = output_dir / "choffmanni_gene_ensembl" / "BioMart.tsv"
-    split_tsv = download_as_splits / "choffmanni_gene_ensembl" / "BioMart.tsv"
-    assert unsplit_tsv.exists()
-    assert split_tsv.exists()
-    with open(unsplit_tsv) as unsplit_file, open(split_tsv) as split_file:
-        # So we can't compare these files directly, because rows with the same ensembl_gene_id shows up in an
-        # undetermined order. So we need to load them, group them by ENSEMBL gene ID, and then compare those sets.
-        unsplit_rows = list(read_biomart_file(unsplit_file))
-        split_rows = list(read_biomart_file(split_file))
-        assert len(unsplit_rows) == len(split_rows)
-        assert unsplit_rows[0].keys() == split_rows[0].keys()
-
-        # Confirm that the normalized lists of data dictionaries are the same.
-        unsplit_rows_normalized = normalize_list_of_dictionaries(unsplit_rows)
-        split_rows_normalized = normalize_list_of_dictionaries(split_rows)
-        assert unsplit_rows_normalized == split_rows_normalized
-
-
-@pytest.mark.network
-@pytest.mark.timeout(120)
-def test_biomart_find_datasets_response_format():
-    """
-    Diagnose the 'Too many columns specified: expected 9 and found 1' error from
-    apybiomart.find_datasets().  That call parses the BioMart ?type=datasets response
-    as a 9-column TSV; if the API is returning an error page (HTML/JSON) instead of
-    tab-separated text the parse will fail.
-
-    This test hits the live BioMart HTTPS endpoint, prints the raw response so we can
-    see what the server actually returns, and then checks that the response looks like
-    the tab-separated text that apybiomart expects.
-
-    apybiomart uses http:// internally; Ensembl now redirects / blocks HTTP, so we
-    probe https:// here to see the actual current server response.
-    """
-    url = "https://www.ensembl.org/biomart/martservice"
-    try:
-        resp = requests.get(url, params={"type": "datasets", "mart": "ENSEMBL_MART_ENSEMBL"}, timeout=90)
-    except requests.exceptions.Timeout:
-        pytest.skip("BioMart endpoint timed out — service may be down or unreachable from this host")
-
-    raw = resp.text
-    first_500 = raw[:500]
-    print(f"\n--- BioMart find_datasets raw response (first 500 chars) ---\n{first_500}\n---")
-    print(f"HTTP status: {resp.status_code}")
-    print(f"Content-Type: {resp.headers.get('Content-Type', '(none)')}")
-
-    # Count tab-separated columns in the first non-empty line.
-    first_line = next((ln for ln in raw.splitlines() if ln.strip()), "")
-    tab_count = first_line.count("\t")
-    print(f"First non-empty line tab count: {tab_count}")
-    print(f"First line: {first_line[:200]!r}")
-
-    # apybiomart expects 9 tab-separated columns per row.
-    assert tab_count == 8, (
-        f"BioMart ?type=datasets response has changed: expected 8 tabs (9 columns) per row "
-        f"but found {tab_count} tabs in the first line.\n"
-        f"Content-Type: {resp.headers.get('Content-Type', '(none)')!r}\n"
-        f"First line: {first_line[:200]!r}\n"
-        f"Full response prefix: {first_500!r}"
-    )
-
-    # Also confirm apybiomart.find_datasets() itself can parse without raising.
-    df = find_datasets()
-    print(f"\nfind_datasets() returned {len(df)} rows with columns: {list(df.columns)}")
-    assert "Dataset_ID" in df.columns, f"Expected 'Dataset_ID' column, got: {list(df.columns)}"
-    assert len(df) > 0, "find_datasets() returned an empty dataframe"
+def test_live_selection_covers_the_required_species():
+    """species.json and the legacy species list should still parse, and the selection should find a genebuild
+    for every required species and nearly all legacy species (342 of 359 on 2026-12-10)."""
+    config = get_config()
+    species_json = ensembl.fetch_species_json(config["ensembl_organisms_url"] + "species.json")
+    legacy = ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"])
+    selected, unselected = ensembl.select_genebuilds(species_json, legacy)
+    assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
+    assert len(selected) >= 330, f"Only {len(selected)} genebuilds selected; unselected: {unselected}"

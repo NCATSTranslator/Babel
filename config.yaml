@@ -618,13 +618,17 @@ drugchemical_unique_prefixes: [INCHIKEY]
 preferred_name_boost_prefixes:
   biolink:ChemicalEntity: [DRUGBANK, DrugCentral, CHEBI, MESH, GTOPDB]
 
-ensembl_datasets_to_skip:
-#  - elucius_gene_ensembl
-#  - hgfemale_gene_ensembl
-#  - charengus_gene_ensembl
-#  - otshawytscha_gene_ensembl
-#  - aocellaris_gene_ensembl
-  - omykiss_gene_ensembl        # 2026jun5: keeps getting stuck with this dataset for some reason.
+# Ensembl gene and translation ids come from the new Ensembl platform's FTP site, which holds every
+# genebuild by assembly accession and indexes them all in species.json (src/datahandlers/ensembl.py,
+# docs/sources/ENSEMBL/Download.md). Legacy Ensembl ended with release 116 and its BioMart is frozen
+# there, so this is the only place new genebuilds appear. There is no release to pin: rule get_ensembl
+# takes each chosen genome's latest genebuild and records which in ENSEMBL/selection.json.
+ensembl_organisms_url: "https://ftp.ebi.ac.uk/pub/ensemblorganisms/"
+# Which genomes to take: the species legacy Ensembl (and so BioMart) covered, from its final release's
+# species list, each matched to a new-platform genebuild by assembly accession (select_genebuilds()).
+# Frozen at release 116 on purpose: it is a list of genomes, not of data. #1381 asks whether
+# species.json can be filtered to roughly the same set instead.
+ensembl_legacy_species_list_url: "https://ftp.ensembl.org/pub/release-116/species_EnsemblVertebrates.txt"
 
 # Labels longer than this limit are demoted (not used as preferred label if a shorter alternative exists).
 # Keyed by Biolink type; types not listed here are never demoted. Uses ancestor traversal, so

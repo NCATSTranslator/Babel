@@ -41,13 +41,13 @@ rule gene_omim_ids:
 
 rule gene_ensembl_ids:
     input:
-        infile=config["download_directory"] + "/ENSEMBL/BioMartDownloadComplete",
+        manifest=config["download_directory"] + "/ENSEMBL/genesets.tsv",
     output:
         outfile=config["intermediate_directory"] + "/gene/ids/ENSEMBL",
     benchmark:
         config["output_directory"] + "/benchmarks/gene_ensembl_ids.tsv"
     run:
-        gene.write_ensembl_gene_ids(config["download_directory"] + "/ENSEMBL", output.outfile)
+        gene.write_ensembl_gene_ids(input.manifest, output.outfile)
 
 
 rule gene_hgnc_ids:
@@ -97,20 +97,6 @@ rule get_gene_ncbigene_relationships:
         config["output_directory"] + "/benchmarks/get_gene_ncbigene_relationships.tsv"
     run:
         gene.build_gene_ncbigene_xrefs(input.infile, input.idfile, output.outfile, output.metadata_yaml)
-
-
-rule get_gene_ensembl_relationships:
-    input:
-        infile=config["download_directory"] + "/ENSEMBL/BioMartDownloadComplete",
-    output:
-        outfile=config["intermediate_directory"] + "/gene/concords/ENSEMBL",
-        metadata_yaml=config["intermediate_directory"] + "/gene/concords/metadata-ENSEMBL.yaml",
-    benchmark:
-        config["output_directory"] + "/benchmarks/get_gene_ensembl_relationships.tsv"
-    run:
-        gene.build_gene_ensembl_relationships(
-            config["download_directory"] + "/ENSEMBL", output.outfile, output.metadata_yaml
-        )
 
 
 rule get_gene_medgen_relationships:
