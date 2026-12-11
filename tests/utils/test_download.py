@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 from src.babel_utils import pull_via_ftp
-from src.utils.download import retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, retrieve_ftp_file
 
 
 class _FakeFTP:
@@ -38,6 +38,20 @@ class _FakeFTP:
             if self.fail_after_bytes is not None and i >= self.fail_after_bytes:
                 raise EOFError("connection dropped")
             callback(data[i : i + 4])
+
+
+# atomic_hashed_write()
+
+
+@pytest.mark.unit
+def test_atomic_hashed_write_hashes_with_the_requested_algorithm(tmp_path):
+    """Should hash with SHA-1 by default and with any hashlib algorithm named, e.g. MD5 for Ensembl's checksums."""
+    out = tmp_path / "out"
+    for algorithm, expected in [(None, hashlib.sha1(b"abc")), ("md5", hashlib.md5(b"abc"))]:
+        with atomic_hashed_write(out, *([algorithm] if algorithm else [])) as (write, digest):
+            write(b"abc")
+        assert digest.hexdigest() == expected.hexdigest()
+        assert out.read_bytes() == b"abc"
 
 
 # retrieve_ftp_file()

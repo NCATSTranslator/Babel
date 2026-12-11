@@ -38,7 +38,7 @@ for prefix, pipelines in by.items():
 
 `tests/pipeline/conftest.py`'s `VOCABULARY_REGISTRY` lists the vocabularies the partitioning test
 checks (see "Checks" below). ENSEMBL isn't in it, so its split is tested only on fixture rows
-(`tests/createcompendia/test_protein.py`), not on real BioMart data
+(`tests/createcompendia/test_protein.py`), not on real Ensembl data
 ([#1248](https://github.com/NCATSTranslator/Babel/issues/1248)).
 
 ### GO
@@ -95,10 +95,10 @@ argument to `umls.build_sets()` in `diseasephenotype.build_disease_umls_relation
 
 ### ENSEMBL
 
-Gene takes each BioMart row's gene stable ID (`ENSG…` in human) and protein takes its protein
-stable ID (`ENSP…`). Ensembl's yeast annotation reuses one systematic name as gene and protein ID,
-so `protein.write_ensembl_protein_ids()` skips a protein ID equal to its gene ID and leaves it to
-gene. Its docstring explains why gene wins.
+Gene takes every gene stable ID in a genebuild's GFF3 (`ENSG…` in human) and protein takes every
+translation stable ID (`ENSP…`). Ensembl's yeast annotation reuses one systematic name as gene and
+protein ID, so `protein.write_ensembl_protein_ids()` skips a protein ID that is also a gene ID and
+leaves it to gene. Its docstring explains why gene wins.
 
 ## How to keep a shared vocabulary disjoint
 

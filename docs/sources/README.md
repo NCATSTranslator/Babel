@@ -52,10 +52,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   an anatomy source: extracting identifiers from UberGraph via a `part_of` traversal, exporting
   xref concords, and how its terms are typed and routed into the anatomy compendia. The worked
   example for an OBO-from-UberGraph source, with an auto-generated source-impact report.
-- **ENSEMBL** ([ENSEMBL/Download.md](./ENSEMBL/Download.md)) — how Ensembl identifiers are
-  downloaded via the BioMart API: per-dataset retry logic, permanently broken datasets and how to
-  skip them, the attribute-batching workaround, how partial progress is preserved across
-  failed runs, and why yeast protein IDs are not protein ids.
+- **ENSEMBL** ([ENSEMBL/Download.md](./ENSEMBL/Download.md)) — how Ensembl gene and protein
+  identifiers are downloaded from the new Ensembl platform's FTP site: which genomes are chosen
+  (and which legacy ones are missed), why the GFF3 rather than the xref table is the ID list, how a
+  failed run resumes, and why yeast protein IDs are not protein ids.
 - **GARD** ([GARD/README.md](./GARD/README.md)) — the NCATS Genetic and Rare Diseases registry as
   a `biolink:Disease` source: a flat CSV of rare-disease terms (labels + pipe-separated synonyms,
   no cross-references), typed Disease and kept via `extra_prefixes=[GARD]` because GARD is not yet

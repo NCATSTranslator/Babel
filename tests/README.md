@@ -86,7 +86,7 @@ Tests are tagged with marks to control which subset runs in a given context:
 | Mark       | What it covers                                                           | Network?  | Typical duration | Timeout |
 |------------|--------------------------------------------------------------------------|-----------|------------------|---------|
 | `unit`     | Pure functions, in-memory logic, small fixtures in `tests/data/`         | No        | Seconds          | 30 s    |
-| `network`  | Requires live internet (FTP, SPARQL, BioMart, external APIs)             | Yes       | Seconds–minutes  | 600 s   |
+| `network`  | Requires live internet (FTP, SPARQL, external APIs)                      | Yes       | Seconds–minutes  | 600 s   |
 | `slow`     | Genuinely long-running — a scan of a full 70M-row pipeline output, a multi-GB RDF load | Sometimes | Many minutes–hours | 3600 s |
 | `pipeline` | Calls `write_*_ids()` directly; source data is auto-downloaded or the test skips — no manual setup required for most vocabularies | Sometimes | Minutes          | 900 s   |
 
@@ -208,10 +208,10 @@ a private one in the test file.
   reflected in the fixtures automatically. The single `network` test hits the live EBI listing
   and asserts it returns at least one sorted `.tsv` file.
 
-- **`datahandlers/test_ensembl.py`** (`network`, `xfail`) — Integration test for the Ensembl
-  BioMart data handler. Pulls real data from BioMart, verifies that batched downloads
-  (splitting attribute lists across multiple queries) produce the same results as
-  single-query downloads, and checks TSV output correctness. Uses `tmp_path`.
+- **`datahandlers/test_ensembl.py`** (`unit`, one `network`) — The Ensembl data handler:
+  genebuild selection over verbatim `species.json` entries, MD5-checked downloads from a fake
+  FTP tree of `file://` URLs, and GFF3 ID extraction. The `network` test runs the selection
+  against the live `species.json`.
 
 - **`datahandlers/pyoxigraph/test_pyoxigraph_api.py`** (`unit`) — Smoke tests for the
   pyoxigraph API used by all RDF-based handlers: `Store.bulk_load()` for RDF/XML, Turtle,
@@ -310,10 +310,9 @@ The `tests/data` directory contains fixture files used by several tests:
 - **`babel_config` conftest fixture** — A session fixture that patches `get_config()` to redirect
   `download_directory` and `output_directory` to `tmp_path`. Tests that exercise `create_node()`
   or other path-dependent code could use this instead of manually setting `common_labels = {}`.
-- **VCR cassettes** — Record real HTTP/FTP responses for BioMart and UberGraph once, commit the
-  cassette files, and replay them in CI. This would let `datahandlers/test_ensembl.py`,
-  `test_chemicals.py`, and `test_uber.py` run offline and be promoted from `network + xfail` to
-  `unit`.
+- **VCR cassettes** — Record real HTTP responses for UberGraph once, commit the cassette files,
+  and replay them in CI. This would let `test_chemicals.py` and `test_uber.py` run offline and be
+  promoted from `network + xfail` to `unit`.
 
 ### New `unit` test files (parsing transforms)
 
@@ -338,8 +337,6 @@ then add offline parsing tests:
 
 - **`tests/compendium/test_chemicals_ids.py`** — `write_umls_ids`, `write_unii_ids`,
   `get_type_from_smiles`
-- **`tests/compendium/test_gene_ids.py`** — `build_gene_ensembl_relationships` with a fixture
-  BioMart TSV
 - **`tests/compendium/test_make_cliques.py`** — `get_conflation_ids` parsing logic
 
 See [`tests/pipeline/README.md`](pipeline/README.md#future-plans) for planned pipeline and ETL

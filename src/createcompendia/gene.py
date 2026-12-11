@@ -1,9 +1,9 @@
 import gzip
 import json
 import logging
-import os
 import re
 
+import src.datahandlers.ensembl as ensembl
 import src.datahandlers.umls as umls
 from src.babel_utils import glom, read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import GENE
@@ -21,74 +21,6 @@ def write_mods_ids(dd, id, modlist):
             for line in inf:
                 x = line.split("\t")[0]
                 outf.write(f"{x}\n")
-
-
-def build_gene_ensembl_relationships(ensembl_dir, outfile, metadata_yaml):
-    """Loop over all the ensembl species.  Find any protein-coding gene"""
-    # Identifiers to extract.
-    column_to_prefix = {
-        "NCBI gene (formerly Entrezgene) ID": {NCBIGENE},
-        "ZFIN ID": {ZFIN},
-        "SGD gene name ID": {SGD},
-        "WormBase Gene ID": {WORMBASE},
-        "FlyBase ID": {FLYBASE},
-        "MGI ID": {MGI},
-        "RGD ID": {RGD},
-    }
-
-    with open(outfile, "w") as outf:
-        # find all the ensembl directories
-        dirlisting = os.listdir(ensembl_dir)
-        for dl in dirlisting:
-            dlpath = os.path.join(ensembl_dir, dl)
-            if os.path.isdir(dlpath):
-                infname = os.path.join(dlpath, "BioMart.tsv")
-                if os.path.exists(infname):
-                    # open each ensembl file, find the id column, and put it in the output
-                    with open(infname) as inf:
-                        # wrote = set()
-                        h = inf.readline()
-                        x = h[:-1].split("\t")
-                        gene_column = x.index("Gene stable ID")
-                        # protein_column = x.index("Protein stable ID")
-                        columnno_to_prefix = {}
-                        for i, v in enumerate(x):
-                            if v in column_to_prefix:
-                                columnno_to_prefix[i] = column_to_prefix[v]
-                        for line in inf:
-                            x = line[:-1].split("\t")
-                            # Is it protein coding?
-                            # Protein coding is not actually relevant.
-                            # if x[protein_column] == '':
-                            #    continue
-                            gene_id = x[gene_column]
-                            gid = f"{ENSEMBL}:{gene_id}"
-                            for cno, pref in columnno_to_prefix.items():
-                                value = x[cno]
-                                if len(value) > 0:
-                                    outf.write(f"{gid}\teq\t{pref}:{value}\n")
-
-                                    # If the ENSEMBL ID is a version string (e.g. ENSEMBL:ENSP00000263368.3),
-                                    # then we should indicate that this is identical to the non-versioned string
-                                    # as well.
-                                    # See https://github.com/NCATSTranslator/Babel/issues/72 for details.
-                                    res = re.match(r"^([A-Z]+\d+)\.\d+", gene_id)
-                                    if res:
-                                        ensembl_id_without_version = res.group(1)
-                                        outf.write(f"{ENSEMBL}:{ensembl_id_without_version}\teq\t{gid}\n")
-
-    write_concord_metadata(
-        metadata_yaml,
-        name="build_gene_ensembl_relationships()",
-        description=f"Extracts gene-ensembl relationships from the ensembl files ({ensembl_dir}) for prefixes: {column_to_prefix.values()}",
-        sources=[
-            {
-                "name": "ENSEMBL",
-                "filename": ensembl_dir,
-            }
-        ],
-        concord_filename=outfile,
-    )
 
 
 def write_zfin_ids(infile, outfile):
@@ -297,34 +229,23 @@ def build_gene_medgen_relationships(infile, outfile, metadata_yaml):
     )
 
 
-def write_ensembl_gene_ids(ensembl_dir, outfile):
-    """Loop over all the ensembl species.  Find any protein-coding gene"""
+def write_ensembl_gene_ids(manifest_file, outfile):
+    """Write every Ensembl gene stable ID in the downloaded genebuilds as an ENSEMBL gene id.
+
+    ``manifest_file`` is the genebuild manifest ``rule get_ensembl`` writes
+    (``src.datahandlers.ensembl.pull_ensembl``); each genebuild's IDs come from its genes.gff3.gz, via
+    ``ensembl.read_gff3_ids``, and cover every gene feature, protein-coding or not. Each CURIE is
+    written once, the first time it is seen.
+    """
+    written = set()
     with open(outfile, "w") as outf:
-        # find all the ensembl directories
-        dirlisting = os.listdir(ensembl_dir)
-        for dl in dirlisting:
-            dlpath = os.path.join(ensembl_dir, dl)
-            if os.path.isdir(dlpath):
-                infname = os.path.join(dlpath, "BioMart.tsv")
-                if os.path.exists(infname):
-                    # open each ensembl file, find the id column, and put it in the output
-                    with open(infname) as inf:
-                        wrote = set()
-                        h = inf.readline()
-                        x = h[:-1].split("\t")
-                        gene_column = x.index("Gene stable ID")
-                        # protein_column = x.index("Protein stable ID")
-                        for line in inf:
-                            x = line[:-1].split("\t")
-                            # Is it protein coding?
-                            # if x[protein_column] == '':
-                            #    continue
-                            gid = f"{ENSEMBL}:{x[gene_column]}"
-                            # The gid is not unique, so don't write the same one over again
-                            if gid in wrote:
-                                continue
-                            wrote.add(gid)
-                            outf.write(f"{gid}\n")
+        for _species, gff3_file in ensembl.read_manifest(manifest_file):
+            gene_ids, _protein_ids = ensembl.read_gff3_ids(gff3_file)
+            for gene_id in gene_ids:
+                gid = f"{ENSEMBL}:{gene_id}"
+                if gid not in written:
+                    written.add(gid)
+                    outf.write(f"{gid}\n")
 
 
 def build_gene_umls_hgnc_relationships(mrconso, umls_idfile, outfile, metadata_yaml):

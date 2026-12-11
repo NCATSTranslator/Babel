@@ -1,0 +1,6 @@
+#name	species	division	taxonomy_id	assembly	assembly_accession	genebuild	variation	microarray	pan_compara	peptide_compara	genome_alignments	other_alignments	core_db	species_id
+Spiny chromis	acanthochromis_polyacanthus	EnsemblVertebrates	80966	ASM210954v1	GCA_002109545.1	2018-05-Ensembl/2020-03	N	N	N	Y	Y	Y	acanthochromis_polyacanthus_core_116_1	1	
+Orange clownfish	amphiprion_percula	EnsemblVertebrates	161767	Nemo_v1	GCA_003047355.1	2018-05-Ensembl/2018-07	N	N	N	Y	Y	Y	amphiprion_percula_core_116_1	1	
+Wild yak	bos_mutus	EnsemblVertebrates	72004	BosGru_v2.0	GCA_000298355.1	2018-11-Ensembl/2018-12	N	N	N	Y	Y	Y	bos_mutus_core_116_2	1	
+Sloth	choloepus_hoffmanni	EnsemblVertebrates	9358	choHof1		2008-11-Ensembl/2010-05	N	N	N	Y	Y	Y	choloepus_hoffmanni_core_116_1	1	
+Saccharomyces cerevisiae	saccharomyces_cerevisiae	EnsemblVertebrates	559292	R64-1-1	GCA_000146045.2	2018-08-SGD	Y	N	N	Y	N	Y	saccharomyces_cerevisiae_core_116_4	1	
