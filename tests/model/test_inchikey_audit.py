@@ -5,7 +5,7 @@ miniature build of the ofatumumab -> dimethyl ether clique.
 import duckdb
 import pytest
 
-from src.createcompendia.chemicals import UNICHEM_OVERUSED_XREF_PREFIXES
+from src.createcompendia.chemicals import CONCORDS_JOINING_ONE_PER_CLIQUE, UNICHEM_OVERUSED_XREF_PREFIXES
 from src.model.glom_edges import classify_chemical_glom_edges
 from src.model.inchikey_audit import (
     BELONGS,
@@ -175,6 +175,7 @@ def run_audit(tmp_path, concords, cliques, labels, structures):
         get_config()["chemical_concords"],
         UNICHEM_OVERUSED_XREF_PREFIXES,
         structure_concords=get_config()["chemical_structure_concords"],
+        one_per_clique_concords=CONCORDS_JOINING_ONE_PER_CLIQUE,
     )
     work = tmp_path / "work"
     work.mkdir()

@@ -205,6 +205,15 @@ and `docs/sources/MP/disjointness.md`. A split can strand an identifier that is 
 ids file (an out-of-date mapping); `create_typed_sets` drops such an untypeable clique with a
 warning rather than aborting the build.
 
+`unique_prefixes` is also too strict for a new concord whose job is to *attach* an identifier, not
+merge two: it refuses any join whose result holds two CURIEs of the prefix, including a join to a
+clique that older concords already gave two. When a concord must not join two cliques that each
+already hold the prefix, apply its pairs through `chemicals.glom_without_joining_two()` (registered
+in `CONCORDS_JOINING_ONE_PER_CLIQUE`), which checks each pair against glom()'s clique state, one
+pair at a time. A check in the concord builder cannot do this: it sees only the concord's own pairs,
+not what older concords already joined. `docs/sources/UMLS/UmlsUnii.md` (guard 4) is the worked
+case.
+
 ## Leftover UMLS
 
 `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and sweeps up every valid

@@ -1,17 +1,22 @@
 """Replay "a CUI follows its MeSH descriptor" (umls.compute_mesh_owners) over a published build's ids files.
 
 It runs gene's and process's production ``write_umls_ids`` (which MeSH ownership never changes), writes the
-umls_mesh_ownership rule's file from those and the build's ``ids/MESH`` files and a local UMLS download, then
-runs every MeSH-owning pipeline's ``write_umls_ids`` twice -- by semantic type alone, and with MeSH ownership --
-and reports what the rule drops and adds, and that every dropped CUI lands in exactly one other pipeline. It
-counts the CUIs another pipeline owns that a pipeline's other concords still name, which its compendium build
-now skips (umls.read_cuis_owned_elsewhere). It then predicts which of the build's duplicate clique leaders the
-rule resolves: a MESH leader is resolved when no CUI that a ``<pipeline>/concords/UMLS`` concord links to it
-is still claimed by a pipeline other than the descriptor's owner. glom() is transitive, so this is a
-prediction; confirm it with babel-clique-diff after a build.
+umls_mesh_ownership rule's file from those, the build's ``ids/MESH`` files, the DrugBank-owning pipelines'
+``ids/DRUGBANK`` and a local UMLS download, then runs every MeSH-owning pipeline's ``write_umls_ids`` twice -- by
+semantic type alone, and with the ownership file -- and reports what the rule drops and adds, and that every
+dropped CUI lands in exactly one other pipeline. It counts the CUIs another pipeline owns that a pipeline's other
+concords still name, which its compendium build now skips (umls.read_cuis_owned_elsewhere). It then predicts
+which of the build's duplicate clique leaders the rule resolves: a MESH leader is resolved when no CUI that a
+``<pipeline>/concords/UMLS`` concord links to it is still claimed by a pipeline other than the descriptor's
+owner. glom() is transitive, so this is a prediction; confirm it with babel-clique-diff after a build.
 
-Inputs: the build's ids files (``<ids-dir>/<pipeline>/{MESH,UMLS}``) and its ``duplicate_clique_leaders.tsv``
-and ``duplicate_curies.tsv``, all of which ``fetch_build_inputs.py`` (beside this script) exports from a
+The ownership file is written exactly as the rule writes it, so it also holds the CUIs that
+``umls.compute_drugbank_owners()`` gives to chemicals where no pipeline claims their descriptors. A MeSH change
+can move a CUI into or out of that set, so a replay of MeSH ownership alone would not match the build.
+``../../cui-follows-drugbank/scripts/replay_drugbank_ownership.py`` reports the DrugBank rule's share alone.
+
+Inputs: the build's ids files (``<ids-dir>/<pipeline>/{MESH,UMLS}`` and ``<ids-dir>/chemicals/DRUGBANK``) and
+its ``duplicate_clique_leaders.tsv`` and ``duplicate_curies.tsv``, all of which ``fetch_build_inputs.py`` (beside this script) exports from a
 published build; its Concord.parquet (path or https URL); and a local UMLS download. Example (about a minute,
 mostly the two MRCONSO passes; ``<build-url>`` is the published build's root, e.g. ``.../var/babel/<build>``):
 
@@ -184,6 +189,9 @@ def main():
             ownership,
             blocklist_files_by_pipeline={"disease": os.path.join(get_config()["input_directory"], "badumls")},
             non_mesh_umls_ids_files=list(non_mesh.values()),
+            drugbank_ids_files_by_pipeline={
+                p: os.path.join(args.ids_dir, p, "DRUGBANK") for p in get_config()["umls_drugbank_owning_pipelines"]
+            },
         )
         mesh_owners = umls.read_mesh_ownership(ownership)
         for p in pipelines:
@@ -201,11 +209,12 @@ def main():
             )
     lines += [
         "",
-        "Dropped CUIs go to the pipeline that owns their descriptor; the table below says which. A dropped CUI "
+        "Dropped CUIs go to the pipeline that owns their descriptor, or to chemicals when no pipeline claims "
+        "their descriptors and chemicals lists their DrugBank ingredient; the table below says which. A dropped CUI "
         "that no pipeline claims afterwards would be listed as going to (nobody); there should be none.",
         "",
     ]
-    lines.append("| from | to (descriptor owner) | CUIs | most common semantic types |")
+    lines.append("| from | to (owner) | CUIs | most common semantic types |")
     lines.append("|---|---|---:|---|")
     # A CUI dropped from P is claimed by the pipeline(s) whose ids/UMLS list it after the rule.
     for p in pipelines:
@@ -215,7 +224,11 @@ def main():
         for dest, cuis in sorted(by_dest.items(), key=lambda kv: -len(kv[1])):
             types = Counter(t for c in cuis for t in stn[c]).most_common(3)
             lines.append(f"| {p} | {dest} | {len(cuis):,} | {'; '.join(f'{t} ({n:,})' for t, n in types)} |")
-    lines += ["", "Added CUIs by pipeline and the type they get (from the owned descriptor):", ""]
+    lines += [
+        "",
+        "Added CUIs by pipeline and the type they get (from the owned descriptor or DrugBank ingredient):",
+        "",
+    ]
     lines.append("| pipeline | type | CUIs | most common semantic types | examples |")
     lines.append("|---|---|---:|---|---|")
     for p in pipelines:

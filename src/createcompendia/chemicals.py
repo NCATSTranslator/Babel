@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 import json
+import os
 from collections import Counter, defaultdict
 
 import jsonlines
@@ -40,6 +41,7 @@ from src.prefixes import (
     INCHIKEY,
     KEGGCOMPOUND,
     MESH,
+    NCIT,
     PUBCHEMCOMPOUND,
     RXCUI,
     UMLS,
@@ -304,6 +306,139 @@ def build_chemical_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
         {"MSH": MESH, "DRUGBANK": DRUGBANK, "RXNORM": RXCUI},
         provenance_metadata_yaml=metadata_yaml,
     )
+
+
+# The UMLS atoms that tie a CUI to one FDA substance, as MRCONSO SAB -> term types:
+# - MTHSPL "SU" (substance) atoms, whose code is the substance's UNII. The other MTHSPL term types (DP,
+#   MTH_RXN_DP) are drug products whose codes are SPL set ids, and 518 SU atoms carry the code NOCODE.
+# - NCI "PT" (preferred term) atoms, whose code is an NCIt concept that the FDA UNII record of the same
+#   substance also names. Every NCIt code has exactly one PT atom. The other NCI term types must not be used:
+#   SY and BN atoms put one code on many CUIs (NCIt C422 "Dexamethasone" reaches 62 CUIs through brand names
+#   such as Decadron and Baycadron).
+# Measured against UMLS 2026AA; see docs/sources/UMLS/UmlsUnii.md.
+UMLS_UNII_MTHSPL_TTYS = frozenset({"SU"})
+UMLS_UNII_NCI_TTYS = frozenset({"PT"})
+
+
+def build_umls_unii_relationships(mrconso, unii_records, umls_ids, unii_ids, outfile, metadata_yaml):
+    """Concord UMLS CUIs to UNIIs, by the CUI's SPL substance code and by the NCIt concept its UNII record names.
+
+    Neither UniChem (structures only) nor the UMLS concord (MeSH, DrugBank, RxNorm) links a UNII with no
+    structure -- a biologic, polymer, oligonucleotide or mixture -- to its CUI, so the two sat in separate
+    cliques under the same name. UMLS and FDA both assert the link: MTHSPL substance atoms carry the UNII,
+    and the FDA UNII record carries the NCIt concept that UMLS gives the CUI.
+
+    A pair is written only when it is **one-to-one over both routes together**: the CUI reaches exactly one
+    UNII and the UNII is reached by exactly one CUI. A CUI with two UNIIs is usually one concept standing for
+    two forms FDA keeps apart (``UMLS:C0972333`` "vardenafil hydrochloride" reaches the trihydrate's UNII
+    through SPL and the anhydrous UNII through NCIt), and writing both would join their cliques through the
+    CUI. The count is taken over every CUI and every UNII in the two sources, before the ids-file filters
+    below, so an ambiguity involving a CUI or UNII outside this pipeline still counts. A UNII the CUI's clique
+    holds through an older concord is out of this function's sight; build_untyped_compendia() refuses those
+    joins (CONCORDS_JOINING_ONE_PER_CLIQUE).
+
+    :param mrconso: The file path of MRCONSO.RRF.
+    :param unii_records: The file path of Latest_UNII_Records.txt.
+    :param umls_ids: This pipeline's ``ids/UMLS``; only its CUIs are concorded.
+    :param unii_ids: This pipeline's ``ids/UNII``; only its UNIIs are concorded. write_unii_ids() leaves out
+        whole organisms, and a concord alone would otherwise bring one into a chemical clique.
+    :param outfile: The concord to write, ``CUI<tab>eq<tab>UNII``, sorted.
+    :param metadata_yaml: Where to write the concord's provenance.
+    :return: A Counter of candidate pairs by outcome ("written", or "dropped: <reason>").
+    """
+    known_uniis = set()
+    ncit_to_uniis = defaultdict(set)
+    for row in read_unii_records(unii_records):
+        unii = f"{UNII}:{row['UNII']}"
+        known_uniis.add(unii)
+        ncit = (row.get("NCIT") or "").strip()
+        if ncit:
+            ncit_to_uniis[ncit].add(unii)
+    atoms = umls.read_cui_to_source_ids(
+        mrconso, {"MTHSPL": (UNII, UMLS_UNII_MTHSPL_TTYS), "NCI": (NCIT, UMLS_UNII_NCI_TTYS)}
+    )
+    cui_to_uniis = defaultdict(set)
+    for cui, codes in atoms["MTHSPL"].items():
+        # Drops NOCODE and the few SU codes that are not UNIIs.
+        cui_to_uniis[cui] |= codes & known_uniis
+    for cui, codes in atoms["NCI"].items():
+        for code in codes:
+            cui_to_uniis[cui] |= ncit_to_uniis.get(code.split(":", 1)[1], set())
+    unii_to_cuis = defaultdict(set)
+    for cui, uniis in cui_to_uniis.items():
+        for unii in uniis:
+            unii_to_cuis[unii].add(cui)
+
+    wanted_cuis = umls.read_umls_ids(umls_ids)
+    wanted_uniis = umls.read_umls_ids(unii_ids)
+    counts = Counter()
+    pairs = []
+    for cui, uniis in cui_to_uniis.items():
+        for unii in uniis:
+            if len(uniis) > 1:
+                counts["dropped: CUI has several UNIIs"] += 1
+            elif len(unii_to_cuis[unii]) > 1:
+                counts["dropped: UNII has several CUIs"] += 1
+            elif cui not in wanted_cuis:
+                counts["dropped: CUI not in ids/UMLS"] += 1
+            elif unii not in wanted_uniis:
+                counts["dropped: UNII not in ids/UNII"] += 1
+            else:
+                counts["written"] += 1
+                pairs.append((cui, unii))
+    with open(outfile, "w") as outf:
+        for cui, unii in sorted(pairs):
+            outf.write(f"{cui}\teq\t{unii}\n")
+    logger.info(f"UMLS-UNII concord: {dict(sorted(counts.items()))}")
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_umls_unii_relationships()",
+        sources=[{"type": "UMLS", "name": "MRCONSO"}, {"type": "UNII", "name": "Latest_UNII_Records.txt"}],
+        description=(
+            "One-to-one CUI-UNII pairs from UMLS MTHSPL substance atoms and from NCI preferred-term atoms joined "
+            f"to the NCIT column of {unii_records}, restricted to {umls_ids} and {unii_ids}."
+        ),
+        concord_filename=outfile,
+    )
+    return counts
+
+
+# Concord basenames whose pairs build_untyped_compendia() applies through glom_without_joining_two(), mapped to
+# the prefix that guard keeps to one per joined clique. UMLS_UNII: build_umls_unii_relationships() can only check
+# that a pair is one-to-one within its own two routes. It cannot see a UNII the CUI's clique already holds
+# through an older concord (a MeSH descriptor's or DrugBank record's UNII), and glom()'s INCHIKEY guard does not
+# stop the join when either clique has no structure, so the pair would merge two FDA substances (a salt and its
+# base, "X" and "X, UNSPECIFIED FORM"). Only the build's own cliques can answer this: glom() is transitive.
+# UNII is not simply added to unique_prefixes for this file, because that would also refuse a CUI with no UNII
+# joining a clique that some older concord already gave two UNIIs.
+CONCORDS_JOINING_ONE_PER_CLIQUE = {"UMLS_UNII": UNII}
+
+
+def glom_without_joining_two(dicts, pairs, prefix, unique_prefixes):
+    """glom() each pair in turn, refusing one that would join two cliques that each hold a ``prefix`` CURIE.
+
+    Pairs are applied one at a time, so a pair earlier in the list counts: two pairs can no more join two
+    ``prefix`` CURIEs through one clique between them than one pair can. A CURIE in no clique yet stands for a
+    clique of itself. Cliques that are already one are left to glom(), which leaves them alone.
+
+    :param dicts: glom()'s clique state, updated in place.
+    :param pairs: The concord pairs, as two-CURIE sequences.
+    :param prefix: The prefix of which at most one clique in a join may hold any CURIEs.
+    :param unique_prefixes: Passed through to glom().
+    :return: The pairs refused, in order.
+    """
+    tag = f"{prefix}:"
+    refused = []
+    for a, b in pairs:
+        side_a = dicts.get(a, {a})
+        if b not in side_a:
+            side_b = dicts.get(b, {b})
+            if any(c.startswith(tag) for c in side_a) and any(c.startswith(tag) for c in side_b):
+                refused.append((a, b))
+                continue
+        glom(dicts, [(a, b)], unique_prefixes=unique_prefixes)
+    return refused
 
 
 def build_chemical_rxnorm_relationships(conso, idfile, outfile, metadata_yaml):
@@ -1216,7 +1351,15 @@ def build_untyped_compendia(
         pairs = list(umls.skip_pairs_owned_elsewhere(skip_bad_pairs(read_concord_pairs(infile)), owned_elsewhere))
         newpairs = remove_overused_xrefs(pairs)
         del pairs  # Free the unfiltered list before glom() runs.
-        glom(dicts, newpairs, unique_prefixes=unique_prefixes)
+        one_per_clique = CONCORDS_JOINING_ONE_PER_CLIQUE.get(os.path.basename(infile))
+        if one_per_clique is None:
+            glom(dicts, newpairs, unique_prefixes=unique_prefixes)
+        else:
+            refused = glom_without_joining_two(dicts, newpairs, one_per_clique, unique_prefixes=unique_prefixes)
+            logger.info(
+                f"{infile}: refused {len(refused)} of {len(newpairs)} pairs joining two cliques that each hold a "
+                f"{one_per_clique} CURIE"
+            )
     # Not raised: a pair goes unmatched every time a source fixes the error upstream, and failing the build for that
     # would make every upstream fix a build break. It is recorded in the metadata YAML (below), which is nested in
     # every chemical compendium's metadata and so reaches the release's metadata/ for review.
