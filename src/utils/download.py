@@ -1,5 +1,5 @@
-"""Atomic, hashed downloads, shared by pull_via_ftp() in src.babel_utils (including its decompressed output) and the
-MeSH HTTPS downloader."""
+"""Atomic, hashed downloads, shared by pull_via_ftp() in src.babel_utils (including its decompressed output), the
+MeSH HTTPS downloader and the Ensembl geneset downloader."""
 
 import hashlib
 import os
@@ -7,24 +7,24 @@ from contextlib import contextmanager
 
 
 @contextmanager
-def atomic_hashed_write(out_path):
-    """Yield ``(write, sha1)`` for saving a download to out_path.
+def atomic_hashed_write(out_path, algorithm="sha1"):
+    """Yield ``(write, digest)`` for saving a download to out_path.
 
-    write(chunk) appends chunk to out_path.part and adds it to sha1, so a caller that verifies or records the SHA-1
-    need not read the file again. out_path.part is renamed to out_path only if the with block exits cleanly, and is
+    write(chunk) appends chunk to out_path.part and adds it to digest, a hashlib object for ``algorithm`` (SHA-1 by
+    default; Ensembl publishes MD5s), so a caller that verifies or records the checksum need not read the file again. out_path.part is renamed to out_path only if the with block exits cleanly, and is
     removed otherwise, so an interrupted or rejected download (raise inside the block to reject one) never leaves a
     partial file under the name a later run, or a Snakemake rerun, checks for.
     """
     part_path = f"{out_path}.part"
-    sha1 = hashlib.sha1()
+    digest = hashlib.new(algorithm)
     try:
         with open(part_path, "wb") as outf:
 
             def write(chunk):
-                sha1.update(chunk)
+                digest.update(chunk)
                 outf.write(chunk)
 
-            yield write, sha1
+            yield write, digest
         os.replace(part_path, out_path)
     finally:
         if os.path.exists(part_path):
