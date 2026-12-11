@@ -67,7 +67,9 @@ REQUIRED_SPECIES = (
 
 # A genebuild download that fails (network error, checksum mismatch) is retried this many times,
 # this many seconds apart, before pull_ensembl() moves on to the next one and fails at the end. A run
-# downloads hundreds of files, so aborting at the first transient error would waste the rest.
+# downloads hundreds of files, so aborting at the first transient error would waste the rest, and
+# ftp.ebi.ac.uk does refuse connections now and then ("Connection refused", Errno 61/111): in December
+# 2026 a few of each run's downloads needed a second or third attempt.
 DOWNLOAD_MAX_ATTEMPTS = 5
 DOWNLOAD_RETRY_DELAY_SECS = 30
 
