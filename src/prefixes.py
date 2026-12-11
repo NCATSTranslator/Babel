@@ -90,6 +90,12 @@ NCBITAXON = "NCBITaxon"
 HGNCFAMILY = "HGNC.FAMILY"
 PANTHERFAMILY = "PANTHER.FAMILY"
 COMPLEXPORTAL = "ComplexPortal"
+# Species-specific life-stage ontologies, spelled as biolink:LifeStage's id_prefixes spell them.
+HSAPDV = "HsapDv"  # Human Developmental Stages
+MMUSDV = "MmusDv"  # Mouse Developmental Stages
+ZFS = "ZFS"  # Zebrafish Developmental Stages
+FBDV = "FBdv"  # Drosophila Development
+WBLS = "WBls"  # C. elegans Development (WormBase life stage)
 ICD11FOUNDATION = "icd11.foundation"
 
 PMID = "PMID"
