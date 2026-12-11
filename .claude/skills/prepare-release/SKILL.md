@@ -123,11 +123,14 @@ update the "Currently:" note in its comment (`docs/sources/GARD/README.md`, "Dow
 
 ```bash
 uv run pytest -m unit -q
-uv run pytest --network -q tests/createcompendia/test_publications_export.py tests/datahandlers/test_gard.py
+uv run pytest --network -m network --no-cov -q   # every network test, not only step 3's
 uv run snakemake -n --scheduler greedy   # the whole DAG resolves with the new pins
 ```
 
-Fix anything that fails before the build starts.
+Every network test must pass before a build (`docs/RunningBabel.md`, "Configuration"): between them
+they check every live source the build downloads from, including pins that step 3 has no subsection
+for yet. A failure there is usually a pin to move or a source whose format has changed. Fix anything
+that fails before the build starts.
 
 ## 5. Commit, push, report
 
