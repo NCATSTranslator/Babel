@@ -45,29 +45,56 @@ rule get_taxon_umls_relationships:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
         infile=config["intermediate_directory"] + "/taxon/ids/UMLS",
     output:
-        outfile=config["intermediate_directory"] + "/taxon/concords/UMLS",
-        metadata_yaml=config["intermediate_directory"] + "/taxon/concords/metadata-UMLS.yaml",
+        outfile=config["intermediate_directory"] + "/taxon/raw_concords/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/get_taxon_umls_relationships.tsv"
     run:
-        taxon.build_taxon_umls_relationships(input.mrconso, input.infile, output.outfile, output.metadata_yaml)
+        taxon.build_taxon_umls_relationships(input.mrconso, input.infile, output.outfile)
 
 
 rule get_taxon_relationships:
     input:
         mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
-        mesh_rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
-        mesh_xml_sources=config["download_directory"] + "/MESH/xml_sources.json",
     output:
-        outfile=config["intermediate_directory"] + "/taxon/concords/NCBI_MESH",
-        metadata_yaml=config["intermediate_directory"] + "/taxon/concords/metadata-NCBI_MESH.yaml",
+        outfile=config["intermediate_directory"] + "/taxon/raw_concords/NCBI_MESH",
     benchmark:
         config["output_directory"] + "/benchmarks/get_taxon_relationships.tsv"
     run:
-        taxon.build_relationships(
-            output.outfile,
-            output.metadata_yaml,
-            mesh_registry=input.mesh_registry,
+        taxon.build_relationships(output.outfile, mesh_registry=input.mesh_registry)
+
+
+# Both taxon concords are finished in one rule because deciding what to do with a merged NCBITaxon ID in
+# one of them can depend on the other: a MeSH record can link to a taxon through its UMLS CUI, and vice
+# versa. See taxon.update_obsolete_ncbitaxon_ids().
+rule taxon_update_obsolete_ncbitaxon_ids:
+    input:
+        umls=config["intermediate_directory"] + "/taxon/raw_concords/UMLS",
+        ncbi_mesh=config["intermediate_directory"] + "/taxon/raw_concords/NCBI_MESH",
+        taxdump=config["download_directory"] + "/NCBITaxon/taxdump.tar",
+        mesh_labels=config["download_directory"] + "/MESH/labels",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
+        umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
+        # For the NCBI_MESH metadata's sources (mesh.mesh_registry_sources()).
+        mesh_rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
+        mesh_xml_sources=config["download_directory"] + "/MESH/xml_sources.json",
+    output:
+        umls=config["intermediate_directory"] + "/taxon/concords/UMLS",
+        umls_metadata=config["intermediate_directory"] + "/taxon/concords/metadata-UMLS.yaml",
+        ncbi_mesh=config["intermediate_directory"] + "/taxon/concords/NCBI_MESH",
+        ncbi_mesh_metadata=config["intermediate_directory"] + "/taxon/concords/metadata-NCBI_MESH.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/taxon_update_obsolete_ncbitaxon_ids.tsv"
+    run:
+        taxon.write_taxon_concords(
+            {
+                "UMLS": (input.umls, output.umls, output.umls_metadata),
+                "NCBI_MESH": (input.ncbi_mesh, output.ncbi_mesh, output.ncbi_mesh_metadata),
+            },
+            input.taxdump,
+            label_files=[input.mesh_labels, input.umls_labels],
+            # No MESH/synonyms: get_mesh_synonyms writes an empty file. A MeSH record's entry terms reach
+            # update_obsolete_ncbitaxon_ids() as the synonyms of its UMLS partner instead.
+            synonym_files=[input.umls_synonyms],
             mesh_rdf_source=input.mesh_rdf_source,
             mesh_xml_sources=input.mesh_xml_sources,
         )
@@ -82,6 +109,7 @@ rule taxon_compendia:
             "{dd}/taxon/concords/metadata-{ap}.yaml", dd=config["intermediate_directory"], ap=config["taxon_concords"]
         ),
         idlists=expand("{dd}/taxon/ids/{ap}", dd=config["intermediate_directory"], ap=config["taxon_ids"]),
+        common_files=util.common_download_files(config),
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:

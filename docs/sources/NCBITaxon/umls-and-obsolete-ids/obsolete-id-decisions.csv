@@ -1,0 +1,370 @@
+decision,concord,identifier,label,obsolete,current,current_scientific_name
+dropped_current_ambiguous,UMLS,UMLS:C0999736,Ctenophora <Eumetazoa>,,NCBITaxon:1003038,Ctenophora
+dropped_current_ambiguous,UMLS,UMLS:C1270304,Mustelinae,,NCBITaxon:1008263,Taxidiinae
+dropped_current_ambiguous,UMLS,UMLS:C0999736,Ctenophora <Eumetazoa>,,NCBITaxon:10197,Ctenophora
+dropped_current_ambiguous,UMLS,UMLS:C0000881,Acanthocephala,,NCBITaxon:10232,Acanthocephala
+dropped_current_ambiguous,UMLS,UMLS:C3981770,Gloeocapsa polydermatica,,NCBITaxon:1034627,Sporotetras polydermatica
+dropped_current_ambiguous,UMLS,UMLS:C0327602,Lampetra pacifica,,NCBITaxon:104635,Lampetra richardsoni
+dropped_current_ambiguous,UMLS,UMLS:C0330563,Euphorbia peplus,,NCBITaxon:1046496,Euphorbia peplis
+dropped_current_ambiguous,UMLS,UMLS:C0085467,Acinetobacter calcoaceticus,,NCBITaxon:107673,Acinetobacter calcoaceticus subsp. anitratus
+dropped_current_ambiguous,UMLS,UMLS:C0697112,Helianthemum canadense,,NCBITaxon:1085672,Crocanthemum canadense
+dropped_current_ambiguous,UMLS,UMLS:C0327517,Agkistrodon bilineatus,,NCBITaxon:109980,Agkistrodon russeolus
+dropped_current_ambiguous,UMLS,UMLS:C2652209,Cuphophyllus lacmus,,NCBITaxon:1112007,Cuphophyllus subviolaceus
+dropped_current_ambiguous,UMLS,UMLS:C1053178,Callilepis,,NCBITaxon:112344,Callilepis
+dropped_current_ambiguous,UMLS,UMLS:C2275479,Schistura breviceps,,NCBITaxon:1136798,Schistura bucculenta
+dropped_current_ambiguous,UMLS,UMLS:C1005288,Callionymus,,NCBITaxon:1147766,Callionymus
+dropped_current_ambiguous,UMLS,UMLS:C0331704,Romulea longifolia,,NCBITaxon:1150688,Romulea bulbocodium
+dropped_current_ambiguous,UMLS,UMLS:C3437635,Acipenser baerii x Acipenser schrenckii,,NCBITaxon:1150732,Acipenser schrenckii x Acipenser baerii
+dropped_current_ambiguous,UMLS,UMLS:C0331704,Romulea longifolia,,NCBITaxon:1155792,Romulea rosea
+dropped_current_ambiguous,UMLS,UMLS:C1056281,Aloe ammophila,,NCBITaxon:117792,Aloe zebrina
+dropped_current_ambiguous,UMLS,UMLS:C1020185,Rhizosphaera,,NCBITaxon:1191179,Rhizosphaera
+dropped_current_ambiguous,UMLS,UMLS:C2802559,Cacosterninae,,NCBITaxon:1191377,Pyxicephalinae
+dropped_current_ambiguous,UMLS,UMLS:C1225339,Bangana ariza,,NCBITaxon:1217998,Cirrhinus reba
+dropped_current_ambiguous,UMLS,UMLS:C0751985,Proteobacteria,,NCBITaxon:1224,Pseudomonadota
+dropped_current_ambiguous,UMLS,UMLS:C1228780,Annulariidae,,NCBITaxon:1233870,Pomatiidae
+dropped_current_ambiguous,UMLS,UMLS:C0329291,Scarus vetula,,NCBITaxon:1236079,Scarus trispinosus
+dropped_current_ambiguous,UMLS,UMLS:C1060081,Molossus rufus (organism),,NCBITaxon:124751,Molossus rufus
+dropped_current_ambiguous,UMLS,UMLS:C0010239,Coxiella,,NCBITaxon:1260513,Coxiella
+dropped_current_ambiguous,UMLS,UMLS:C1034725,Aulopus,,NCBITaxon:1266827,Hime
+dropped_current_ambiguous,UMLS,UMLS:C0997448,Monascus,,NCBITaxon:1274499,Monascus
+dropped_current_ambiguous,UMLS,UMLS:C0328055,Gila robusta,,NCBITaxon:1276903,Gila minacae
+dropped_current_ambiguous,UMLS,UMLS:C0329942,Ancylopsetta quadrocellata,,NCBITaxon:1286116,Ancylopsetta ommata
+dropped_current_ambiguous,UMLS,UMLS:C1270024,Galerella,,NCBITaxon:1286182,Galerella
+dropped_current_ambiguous,UMLS,UMLS:C1014494,Salvia pyrenaica,,NCBITaxon:1298553,Salvia virgata
+dropped_current_ambiguous,UMLS,UMLS:C1062890,Echinomastus,,NCBITaxon:130167,Sclerocactus
+dropped_current_ambiguous,UMLS,UMLS:C1010292,Tetragonopterus,,NCBITaxon:1310384,Tetra
+dropped_current_ambiguous,UMLS,UMLS:C1084588,Nautilocalyx,,NCBITaxon:13169,Nematanthus
+dropped_current_ambiguous,UMLS,UMLS:C0327697,Narcine brasiliensis,,NCBITaxon:1343680,Narcine bancroftii
+dropped_current_ambiguous,UMLS,UMLS:C1638216,Oreochromis mossambicus x Oreochromis urolepis,,NCBITaxon:1344355,Oreochromis urolepis x Oreochromis mossambicus
+dropped_current_ambiguous,UMLS,UMLS:C1000631,Akebia,,NCBITaxon:1351823,Akebia x pentaphylla
+dropped_current_ambiguous,UMLS,UMLS:C0330794,Tephrosia,,NCBITaxon:1368159,Tephrosia
+dropped_current_ambiguous,UMLS,UMLS:C3714872,Bida radiosella,,NCBITaxon:1368959,Bida
+dropped_current_ambiguous,UMLS,UMLS:C1084464,Dendrolycopodium obscurum,,NCBITaxon:13840,Spinulum annotinum
+dropped_current_ambiguous,UMLS,UMLS:C0085475,Thermus thermophilus,,NCBITaxon:1414643,[Flavobacterium] thermophilum
+dropped_current_ambiguous,UMLS,UMLS:C3789762,Idaea mediaria,,NCBITaxon:1441545,Idaea metohiensis
+dropped_current_ambiguous,UMLS,UMLS:C2989403,Sargassum swartzii,,NCBITaxon:1442163,Sargassum wightii
+dropped_current_ambiguous,UMLS,UMLS:C0996014,Thermosipho,,NCBITaxon:1445919,Thermosipho
+dropped_current_ambiguous,UMLS,UMLS:C1720634,Pinales,,NCBITaxon:1446378,Araucariales
+dropped_current_ambiguous,UMLS,UMLS:C1720634,Pinales,,NCBITaxon:1446379,Cupressales
+dropped_current_ambiguous,UMLS,UMLS:C1233069,Yaniella,,NCBITaxon:1450008,Yania
+dropped_current_ambiguous,UMLS,UMLS:C1909323,Caprimulgus indicus,,NCBITaxon:1463618,Caprimulgus jotaka
+dropped_current_ambiguous,UMLS,UMLS:C0446062,Chrysosporium evolceanui,,NCBITaxon:147832,Keratinophyton evolceanui
+dropped_current_ambiguous,UMLS,UMLS:C1053178,Callilepis,,NCBITaxon:1479705,Callilepis
+dropped_current_ambiguous,UMLS,UMLS:C3767173,Trissolcus japonicus,,NCBITaxon:1485197,Trissolcus plautiae
+dropped_current_ambiguous,UMLS,UMLS:C1642934,Rhynchophorus ferrugineus,,NCBITaxon:1486342,Rhynchophorus vulneratus
+dropped_current_ambiguous,UMLS,UMLS:C0004595,Bacillus subtilis,,NCBITaxon:1496303,Bacillus subtilis subsp. globigii
+dropped_current_ambiguous,UMLS,UMLS:C1054272,Procnias albus,,NCBITaxon:1506509,Procnias averano
+dropped_current_ambiguous,UMLS,UMLS:C1006178,Monticola,,NCBITaxon:1508190,Monticola
+dropped_current_ambiguous,UMLS,UMLS:C1188027,Diaporthe kyushuensis,,NCBITaxon:151278,Diaporthe vitimegaspora
+dropped_current_ambiguous,UMLS,UMLS:C1092796,Family Polypodiidae,,NCBITaxon:1521262,Polypodiidae
+dropped_current_ambiguous,UMLS,UMLS:C0331414,Xanthium italicum,,NCBITaxon:1534735,Xanthium strumarium subsp. italicum
+dropped_current_ambiguous,UMLS,UMLS:C0330905,Oxalis acetosella,,NCBITaxon:1539866,Oxalis montana
+dropped_current_ambiguous,UMLS,UMLS:C0322535,Anthrenus verbasci,,NCBITaxon:1553085,Anthrenus museorum
+dropped_current_ambiguous,UMLS,UMLS:C3980395,Elomya lateralis,,NCBITaxon:1562793,Elomyia lateralis
+dropped_current_ambiguous,UMLS,UMLS:C0997979,Family Filariidae,,NCBITaxon:1562942,Filariidae
+dropped_current_ambiguous,UMLS,UMLS:C1025638,Digitaria,,NCBITaxon:1582144,Digitaria
+dropped_current_ambiguous,UMLS,UMLS:C0317602,Lactobacillus homohiochii,,NCBITaxon:1614,Fructilactobacillus fructivorans
+dropped_current_ambiguous,UMLS,UMLS:C0544153,Lactobacillus heterohiochii,,NCBITaxon:1614,Fructilactobacillus fructivorans
+dropped_current_ambiguous,UMLS,UMLS:C4105986,Psilolemma,,NCBITaxon:1629733,Psilolemma jaegeri
+dropped_current_ambiguous,UMLS,UMLS:C0330839,Lotus <Loteae>,,NCBITaxon:163747,Loteae
+dropped_current_ambiguous,UMLS,UMLS:C1301015,Carduelis,,NCBITaxon:1647189,Spinus
+dropped_current_ambiguous,UMLS,UMLS:C1092796,Family Polypodiidae,,NCBITaxon:168711,Polypodiidae
+dropped_current_ambiguous,UMLS,UMLS:C0314977,Bifidobacterium longum,,NCBITaxon:1695,Bifidobacterium longum subsp. suis
+dropped_current_ambiguous,UMLS,UMLS:C0329025,Hemicaranx amblyrhynchus,,NCBITaxon:173308,Hemicaranx leucurus
+dropped_current_ambiguous,UMLS,UMLS:C2960317,Black francolin,,NCBITaxon:1756206,Melanoperdix niger
+dropped_current_ambiguous,UMLS,UMLS:C0322095,Tracheophilus,,NCBITaxon:1775853,Typhlocoelum
+dropped_current_ambiguous,UMLS,UMLS:C0331661,Gloriosa superba (organism),,NCBITaxon:1792146,Gloriosa simplex
+dropped_current_ambiguous,UMLS,UMLS:C1053048,Arthrinium,,NCBITaxon:1811811,Apiospora
+dropped_current_ambiguous,UMLS,UMLS:C0327821,Facciolella gilberti,,NCBITaxon:182429,Facciolella gilbertii
+dropped_current_ambiguous,UMLS,UMLS:C1035375,Notholirion bulbuliferum,,NCBITaxon:1843188,Notholirion campanulatum
+dropped_current_ambiguous,UMLS,UMLS:C0038035,Sporothrix,,NCBITaxon:184471,Sporotrichum
+dropped_current_ambiguous,UMLS,UMLS:C0522393,Mycobacterium fortuitum complex,,NCBITaxon:1866885,Mycobacterium (subgen. Mycolicibacterium)
+dropped_current_ambiguous,UMLS,UMLS:C4760621,Genus Mycolicibacterium,,NCBITaxon:1866885,Mycobacterium (subgen. Mycolicibacterium)
+dropped_current_ambiguous,UMLS,UMLS:C1036800,Verrucosispora,,NCBITaxon:1873,Micromonospora
+dropped_current_ambiguous,UMLS,UMLS:C0999839,Budgerigar fledgling disease polyomavirus,,NCBITaxon:1891747,Gammapolyomavirus avis
+dropped_current_ambiguous,UMLS,UMLS:C5703429,Gammapolyomavirus avis,,NCBITaxon:1891747,Gammapolyomavirus avis
+dropped_current_ambiguous,UMLS,UMLS:C1013997,Burmanniaceae,,NCBITaxon:1898023,Thismiaceae
+dropped_current_ambiguous,UMLS,UMLS:C0950073,Brazilwood,,NCBITaxon:1905007,Tara vesicaria
+dropped_current_ambiguous,UMLS,UMLS:C1214782,Anaxyrus americanus x Anaxyrus fowleri,,NCBITaxon:192202,Anaxyrus fowleri x Anaxyrus americanus
+dropped_current_ambiguous,UMLS,UMLS:C0324710,Bennett's wallaby,,NCBITaxon:1960649,Notamacropus
+dropped_current_ambiguous,UMLS,UMLS:C0324710,Bennett's wallaby,,NCBITaxon:1960652,Notamacropus rufogriseus
+dropped_current_ambiguous,UMLS,UMLS:C0006764,Callithrix,,NCBITaxon:1965096,Callithrix
+dropped_current_ambiguous,UMLS,UMLS:C0010831,Cytophagales,,NCBITaxon:200666,Sphingobacteriales
+dropped_current_ambiguous,UMLS,UMLS:C1018810,Bataguridae,,NCBITaxon:202961,Batagurinae
+dropped_current_ambiguous,UMLS,UMLS:C2632067,Family Dioctophymatidae,,NCBITaxon:2044726,Dioctophymatida
+dropped_current_ambiguous,UMLS,UMLS:C0697112,Helianthemum canadense,,NCBITaxon:2078719,Crocanthemum corymbosum
+dropped_current_ambiguous,UMLS,UMLS:C0320117,Scedosporium,,NCBITaxon:2081241,Monosporium
+dropped_current_ambiguous,UMLS,UMLS:C4641622,Ochroconis podocarpi,,NCBITaxon:2093392,Scolecobasidium podocarpi
+dropped_current_ambiguous,UMLS,UMLS:C0330599,Synadenium grantii,,NCBITaxon:212327,Euphorbia pseudograntii
+dropped_current_ambiguous,UMLS,UMLS:C0005145,Besnoitia,,NCBITaxon:2127042,Globidium
+dropped_current_ambiguous,UMLS,UMLS:C0330599,Synadenium grantii,,NCBITaxon:213049,Euphorbia grantii
+dropped_current_ambiguous,UMLS,UMLS:C1828253,Leucosticte arctoa (organism),,NCBITaxon:217134,Leucosticte tephrocotis
+dropped_current_ambiguous,UMLS,UMLS:C1485185,Microryzomys altissimus,,NCBITaxon:218796,Neacomys minutus
+dropped_current_ambiguous,UMLS,UMLS:C0995890,Methanocorpusculum aggregans,,NCBITaxon:2193,Methanocorpusculum parvum
+dropped_current_ambiguous,UMLS,UMLS:C1011102,Hazenia basiliensis,,NCBITaxon:2202518,Hazenia capsulata
+dropped_current_ambiguous,UMLS,UMLS:C1011102,Hazenia basiliensis,,NCBITaxon:2202519,Hazenia broadyi
+dropped_current_ambiguous,UMLS,UMLS:C1459932,Pooecetes gramineus,,NCBITaxon:221970,Emberizoides
+dropped_current_ambiguous,UMLS,UMLS:C1917947,Acropoma japonicum,,NCBITaxon:223805,Synagrops japonicus
+dropped_current_ambiguous,UMLS,UMLS:C0012563,Diphyllobothrium <Diphyllobothriidae>,,NCBITaxon:2267273,Dibothriocephalus
+dropped_current_ambiguous,UMLS,UMLS:C0000881,Acanthocephala,,NCBITaxon:2316800,Acanthocephala
+dropped_current_ambiguous,UMLS,UMLS:C1491912,Longidorus aetnaeus,,NCBITaxon:241690,Longidorus africanus
+dropped_current_ambiguous,UMLS,UMLS:C0996014,Thermosipho,,NCBITaxon:2420,Thermosipho
+dropped_current_ambiguous,UMLS,UMLS:C0326834,Amandava,,NCBITaxon:247729,Amandava amandava
+dropped_current_ambiguous,UMLS,UMLS:C0321401,Aelurostrongylus,,NCBITaxon:2486202,Perostrongylus
+dropped_current_ambiguous,UMLS,UMLS:C0327821,Facciolella gilberti,,NCBITaxon:2488690,Facciolella equatorialis
+dropped_current_ambiguous,UMLS,UMLS:C2287618,Geodia gibberosa,,NCBITaxon:2496565,Geodia tumulosa
+dropped_current_ambiguous,UMLS,UMLS:C1028082,Xenocypris argentea,,NCBITaxon:2497120,Xenocypris macrolepis
+dropped_current_ambiguous,UMLS,UMLS:C1045774,Genus Prosthodendrium,,NCBITaxon:2498715,Prosthodendrium
+dropped_current_ambiguous,UMLS,UMLS:C5250459,Micarea aeruginoprasina,,NCBITaxon:2528845,Micarea minuta
+dropped_current_ambiguous,UMLS,UMLS:C0006836,Candida,,NCBITaxon:254394,Monilia
+dropped_current_ambiguous,UMLS,UMLS:C2313703,Arthrinium arundinis,,NCBITaxon:255776,Apiospora montagnei
+dropped_current_ambiguous,UMLS,UMLS:C1001632,Myotis leibii,,NCBITaxon:257884,Myotis ciliolabrum
+dropped_current_ambiguous,UMLS,UMLS:C1219274,Ichthyophonida,,NCBITaxon:2586436,Ichthyophonidae
+dropped_current_ambiguous,UMLS,UMLS:C1687604,Anthoxanthum nitens,,NCBITaxon:2592077,Hierochloe odorata
+dropped_current_ambiguous,UMLS,UMLS:C1090510,Afgekia,,NCBITaxon:2599076,Whitfordiodendron
+dropped_current_ambiguous,UMLS,UMLS:C1135858,Feijoa,,NCBITaxon:260129,Acca
+dropped_current_ambiguous,UMLS,UMLS:C2303436,Nanos,,NCBITaxon:2605937,Nanos
+dropped_current_ambiguous,UMLS,UMLS:C4082860,LYCOPUS VIRGINICUS,,NCBITaxon:260602,Lycopus
+dropped_current_ambiguous,UMLS,UMLS:C0446034,Magnusiomyces ingens,,NCBITaxon:2606893,Magnusiomyces paraingens
+dropped_current_ambiguous,UMLS,UMLS:C0996291,Haptophyta,,NCBITaxon:2608131,Prymnesiophyceae
+dropped_current_ambiguous,UMLS,UMLS:C0949887,Acorus,,NCBITaxon:263995,Acorus calamus var. americanus
+dropped_current_ambiguous,UMLS,UMLS:C1687992,Chlamydomonas sphagnophila,,NCBITaxon:264984,Chlorococcum elkhartiense
+dropped_current_ambiguous,UMLS,UMLS:C5260114,Scolecobasidium podocarpi,,NCBITaxon:2654161,Scolecobasidium podocarpicola
+dropped_current_ambiguous,UMLS,UMLS:C0321579,Acuaria,,NCBITaxon:2660636,Cheilospirura
+dropped_current_ambiguous,UMLS,UMLS:C1060081,Molossus rufus (organism),,NCBITaxon:270771,Molossus ater
+dropped_current_ambiguous,UMLS,UMLS:C0206381,Podoviridae,,NCBITaxon:2731619,Caudoviricetes
+dropped_current_ambiguous,UMLS,UMLS:C5799887,phages with contractile tails,,NCBITaxon:2731619,Caudoviricetes
+dropped_current_ambiguous,UMLS,UMLS:C5813354,phages with long non-contractile tails,,NCBITaxon:2731619,Caudoviricetes
+dropped_current_ambiguous,UMLS,UMLS:C1187693,Magnolia dandyi,,NCBITaxon:2732320,Magnolia megaphylla
+dropped_current_ambiguous,UMLS,UMLS:C0561932,Spirometra erinaceieuropaei,,NCBITaxon:2803738,Spirometra mansoni
+dropped_current_ambiguous,UMLS,UMLS:C0995710,Frankia alni,,NCBITaxon:2815723,Nocardia alni
+dropped_current_ambiguous,UMLS,UMLS:C1022975,Ommastrephes bartramii,,NCBITaxon:2821780,Ommastrephes cylindraceus
+dropped_current_ambiguous,UMLS,UMLS:C5467721,Clevelandella parapanesthidae,,NCBITaxon:2827505,Clevelandella triparapanesthiae
+dropped_current_ambiguous,UMLS,UMLS:C1666953,Bridelia fordii,,NCBITaxon:283087,Bridelia retusa
+dropped_current_ambiguous,UMLS,UMLS:C0522432,Nitzschia,,NCBITaxon:2857,Nitzschia
+dropped_current_ambiguous,UMLS,UMLS:C1006408,Dermabacter hominis,,NCBITaxon:2884263,Dermatobacter hominis
+dropped_current_ambiguous,UMLS,UMLS:C0012563,Diphyllobothrium <Diphyllobothriidae>,,NCBITaxon:28844,Diphyllobothrium
+dropped_current_ambiguous,UMLS,UMLS:C1025391,Actinoalloteichus cyanogriseus,,NCBITaxon:2893586,Actinoalloteichus caeruleus
+dropped_current_ambiguous,UMLS,UMLS:C1271540,Genus Eptesicus,,NCBITaxon:29077,Cnephaeus
+dropped_current_ambiguous,UMLS,UMLS:C0315209,Desulfotomaculum guttoideum,,NCBITaxon:29370,Lacrimispora sphenoides
+dropped_current_ambiguous,NCBI_MESH,MESH:C000638665,Staphylococcus saprophyticus subsp. bovis,,NCBITaxon:29385,Staphylococcus saprophyticus
+dropped_current_ambiguous,UMLS,UMLS:C1260937,Lactobacillus leichmannii,,NCBITaxon:29397,Lactobacillus delbrueckii subsp. lactis
+dropped_current_ambiguous,UMLS,UMLS:C1024757,Farfantepenaeus duorarum,,NCBITaxon:298721,Pandalus eous
+dropped_current_ambiguous,UMLS,UMLS:C1038054,Order Helioporacea,,NCBITaxon:3028851,Scleralcyonacea
+dropped_current_ambiguous,UMLS,UMLS:C1001866,Bifidobacterium animalis,,NCBITaxon:302912,Bifidobacterium animalis subsp. animalis
+dropped_current_ambiguous,UMLS,UMLS:C0999344,Epimachus albertisi,,NCBITaxon:304638,Eutoxeres condamini
+dropped_current_ambiguous,UMLS,UMLS:C0600480,Entomophaga,,NCBITaxon:3081880,Entomophaga
+dropped_current_ambiguous,UMLS,UMLS:C4042780,Erythrina verna,,NCBITaxon:3086802,Erythrina mulungu
+dropped_current_ambiguous,UMLS,UMLS:C1015789,Sarcoscypha emarginata,,NCBITaxon:3132014,Sarcoscypha jurana
+dropped_current_ambiguous,UMLS,UMLS:C1006171,Bradypterus tacsanowskius,,NCBITaxon:3150080,Locustella tacsanowskia
+dropped_current_ambiguous,UMLS,UMLS:C0446075,Penicillium glabrum,,NCBITaxon:3151616,Penicillium frequentans
+dropped_current_ambiguous,UMLS,UMLS:C0949992,Commiphora erythraea,,NCBITaxon:318976,Commiphora kataf
+dropped_current_ambiguous,UMLS,UMLS:C1003859,Rhodobacteraceae,,NCBITaxon:31989,Paracoccaceae
+dropped_current_ambiguous,UMLS,UMLS:C2283347,Haplopteris,,NCBITaxon:32184,Haplopteris flexuosa
+dropped_current_ambiguous,UMLS,UMLS:C0020410,Hylobates,,NCBITaxon:325165,Nomascus
+dropped_current_ambiguous,UMLS,UMLS:C1018810,Bataguridae,,NCBITaxon:328320,Geoemydidae
+dropped_current_ambiguous,UMLS,UMLS:C0330704,Crotalaria burkeana,,NCBITaxon:330174,Ludwigia alternifolia
+dropped_current_ambiguous,UMLS,UMLS:C0003062,Animals,,NCBITaxon:33208,Metazoa
+dropped_current_ambiguous,UMLS,UMLS:C0325391,Pelecanidae,,NCBITaxon:33582,Balaenicipitidae
+dropped_current_ambiguous,UMLS,UMLS:C2313703,Arthrinium arundinis,,NCBITaxon:335852,Apiospora arundinis
+dropped_current_ambiguous,UMLS,UMLS:C1271540,Genus Eptesicus,,NCBITaxon:3371007,Eptesicus
+dropped_current_ambiguous,UMLS,UMLS:C1062320,Cortinarius pseudosalor,,NCBITaxon:3376627,Cortinarius orientisalor
+dropped_current_ambiguous,UMLS,UMLS:C3557116,Planchonella howeana,,NCBITaxon:346587,Planchonella reticulata
+dropped_current_ambiguous,UMLS,UMLS:C1005288,Callionymus,,NCBITaxon:34784,Callionymus
+dropped_current_ambiguous,UMLS,UMLS:C1081922,Cyclarhis,,NCBITaxon:34941,Cyclarhinae
+dropped_current_ambiguous,UMLS,UMLS:C1005372,Vireolanius,,NCBITaxon:34944,Vireoninae
+dropped_current_ambiguous,UMLS,UMLS:C1828253,Leucosticte arctoa (organism),,NCBITaxon:357699,Leucosticte arctoa
+dropped_current_ambiguous,UMLS,UMLS:C1006154,Cuculus optatus,,NCBITaxon:36246,Cuculus saturatus
+dropped_current_ambiguous,UMLS,UMLS:C1463207,Luscinia cyane,,NCBITaxon:36251,Emberiza variabilis
+dropped_current_ambiguous,UMLS,UMLS:C1006171,Bradypterus tacsanowskius,,NCBITaxon:36272,Horornis diphone
+dropped_current_ambiguous,UMLS,UMLS:C1006178,Monticola,,NCBITaxon:36285,Monticola
+dropped_current_ambiguous,UMLS,UMLS:C0315089,Clostridium aurantibutyricum,,NCBITaxon:36839,Clostridium felsineum
+dropped_current_ambiguous,UMLS,UMLS:C0315157,Clostridium roseum,,NCBITaxon:36839,Clostridium felsineum
+dropped_current_ambiguous,UMLS,UMLS:C1320142,Genus Cardinalis (organism),,NCBITaxon:371910,Cardinalis sinuatus
+dropped_current_ambiguous,UMLS,UMLS:C0950073,Brazilwood,,NCBITaxon:372551,Paubrasilia echinata
+dropped_current_ambiguous,UMLS,UMLS:C1301015,Carduelis,,NCBITaxon:37604,Acanthis
+dropped_current_ambiguous,UMLS,UMLS:C0330839,Lotus <Loteae>,,NCBITaxon:3867,Lotus
+dropped_current_ambiguous,UMLS,UMLS:C1081175,Francolinus,,NCBITaxon:388983,Peliperdix
+dropped_current_ambiguous,UMLS,UMLS:C1008031,Monarda,,NCBITaxon:39171,Monarda
+dropped_current_ambiguous,UMLS,UMLS:C0600480,Entomophaga,,NCBITaxon:39186,Entomophaga
+dropped_current_ambiguous,UMLS,UMLS:C0325991,Strigops habroptila,,NCBITaxon:407982,Pezoporus occidentalis
+dropped_current_ambiguous,UMLS,UMLS:C0322545,Lytta,,NCBITaxon:41098,Cantharis
+dropped_current_ambiguous,UMLS,UMLS:C0331661,Gloriosa superba (organism),,NCBITaxon:41220,Gloriosa superba
+dropped_current_ambiguous,UMLS,UMLS:C1892630,Coffea leroyi,,NCBITaxon:413821,Coffea neoleroyi
+dropped_current_ambiguous,UMLS,UMLS:C2615762,Oxynoemacheilus banarescui,,NCBITaxon:417299,Oxynoemacheilus bureschi
+dropped_current_ambiguous,UMLS,UMLS:C0999122,Laticauda,,NCBITaxon:42169,Laticaudinae
+dropped_current_ambiguous,UMLS,UMLS:C0012518,Dipetalonema perstans (eukaryote),,NCBITaxon:42231,Mansonella perstans
+dropped_current_ambiguous,UMLS,UMLS:C0324973,Genus Sphiggurus,,NCBITaxon:43319,Coendou
+dropped_current_ambiguous,UMLS,UMLS:C1271419,Genus Echinoprocta,,NCBITaxon:43319,Coendou
+dropped_current_ambiguous,UMLS,UMLS:C1052106,Butorides virescens,,NCBITaxon:433628,Butorides striata
+dropped_current_ambiguous,NCBI_MESH,MESH:C000639876,Rhodococcus hoagii,,NCBITaxon:43767,Rhodococcus (subgen. Prescottella) equi
+dropped_current_ambiguous,NCBI_MESH,MESH:D016929,Rhodococcus equi,,NCBITaxon:43767,Rhodococcus (subgen. Prescottella) equi
+dropped_current_ambiguous,UMLS,UMLS:C1035538,Apaturinae,,NCBITaxon:442319,Apaturina
+dropped_current_ambiguous,UMLS,UMLS:C1011949,Family Chirodropidae,,NCBITaxon:45394,Chirodropidae
+dropped_current_ambiguous,UMLS,UMLS:C0326200,Tockus erythrorhynchus,,NCBITaxon:458195,Lophoceros camurus
+dropped_current_ambiguous,UMLS,UMLS:C1923999,Ogataea thermophila,,NCBITaxon:460523,Ogataea polymorpha
+dropped_current_ambiguous,UMLS,UMLS:C0330794,Tephrosia,,NCBITaxon:47097,Tephrosia
+dropped_current_ambiguous,UMLS,UMLS:C1001229,Filipendula,,NCBITaxon:473049,Spiraea tomentosa
+dropped_current_ambiguous,UMLS,UMLS:C1093444,Armillaria solidipes,,NCBITaxon:47428,Armillaria ostoyae
+dropped_current_ambiguous,UMLS,UMLS:C0327038,Southern toad,,NCBITaxon:47559,Anaxyrus terrestris
+dropped_current_ambiguous,UMLS,UMLS:C0599017,Achlya,,NCBITaxon:4765,Achlya
+dropped_current_ambiguous,UMLS,UMLS:C1026808,Streptomyces glomeroaurantiacus,,NCBITaxon:47760,Streptomyces aurantiacus
+dropped_current_ambiguous,UMLS,UMLS:C2303436,Nanos,,NCBITaxon:490857,Nanos
+dropped_current_ambiguous,UMLS,UMLS:C1015008,Gentiana prolata,,NCBITaxon:49951,Gentiana prostrata
+dropped_current_ambiguous,UMLS,UMLS:C0997448,Monascus,,NCBITaxon:5097,Monascus
+dropped_current_ambiguous,UMLS,UMLS:C2632067,Family Dioctophymatidae,,NCBITaxon:513040,Dioctophymatidae
+dropped_current_ambiguous,UMLS,UMLS:C1008031,Monarda,,NCBITaxon:523210,Monarda
+dropped_current_ambiguous,UMLS,UMLS:C1201263,Chloropsis,,NCBITaxon:540892,Chlorops
+dropped_current_ambiguous,UMLS,UMLS:C1270024,Galerella,,NCBITaxon:55051,Galerella
+dropped_current_ambiguous,UMLS,UMLS:C0331414,Xanthium italicum,,NCBITaxon:552636,Xanthium strumarium var. canadense
+dropped_current_ambiguous,UMLS,UMLS:C2822220,Chlorella pituita,,NCBITaxon:554067,Hindakia tetrachotoma
+dropped_current_ambiguous,UMLS,UMLS:C1320142,Genus Cardinalis (organism),,NCBITaxon:56326,Cardinalis
+dropped_current_ambiguous,UMLS,UMLS:C2619444,Ceratogonia,,NCBITaxon:565922,Sibovia
+dropped_current_ambiguous,UMLS,UMLS:C0326198,Bucerotidae,,NCBITaxon:57379,Bucerotiformes
+dropped_current_ambiguous,UMLS,UMLS:C1020185,Rhizosphaera,,NCBITaxon:57484,Rhizosphaera
+dropped_current_ambiguous,UMLS,UMLS:C2663135,Hypocolius ampelinus,,NCBITaxon:583365,Hypocolius
+dropped_current_ambiguous,UMLS,UMLS:C0320175,Fusarium scirpi,,NCBITaxon:61235,Fusarium equiseti
+dropped_current_ambiguous,UMLS,UMLS:C1004233,Gorgonacea,,NCBITaxon:6132,Octocorallia
+dropped_current_ambiguous,UMLS,UMLS:C1009004,Order Alcyonacea,,NCBITaxon:6132,Octocorallia
+dropped_current_ambiguous,UMLS,UMLS:C1041044,Order Telestacea,,NCBITaxon:6132,Octocorallia
+dropped_current_ambiguous,NCBI_MESH,MESH:C000635110,Serratia marcescens subsp. sakuensis,,NCBITaxon:615,Serratia marcescens
+dropped_current_ambiguous,UMLS,UMLS:C0322189,Cysticercus fasciolaris,,NCBITaxon:6205,Hydatigera taeniaeformis
+dropped_current_ambiguous,UMLS,UMLS:C0322407,Echinorhynchus gadi,,NCBITaxon:6217,Nemertea
+dropped_current_ambiguous,UMLS,UMLS:C0997979,Family Filariidae,,NCBITaxon:6296,Onchocercidae
+dropped_current_ambiguous,UMLS,UMLS:C1024757,Farfantepenaeus duorarum,,NCBITaxon:64466,Penaeus duorarum
+dropped_current_ambiguous,UMLS,UMLS:C0522432,Nitzschia,,NCBITaxon:651811,Nitzschia
+dropped_current_ambiguous,UMLS,UMLS:C1011949,Family Chirodropidae,,NCBITaxon:655440,Chirodropida
+dropped_current_ambiguous,UMLS,UMLS:C1025638,Digitaria,,NCBITaxon:66017,Digitaria
+dropped_current_ambiguous,UMLS,UMLS:C1083570,Stachys,,NCBITaxon:694344,Betonica
+dropped_current_ambiguous,UMLS,UMLS:C0997438,Penicillium janthinellum,,NCBITaxon:69488,Penicillium simplicissimum
+dropped_current_ambiguous,UMLS,UMLS:C0327038,Southern toad,,NCBITaxon:752686,Rhinella rubescens
+dropped_current_ambiguous,UMLS,UMLS:C0599017,Achlya,,NCBITaxon:753482,Achlya
+dropped_current_ambiguous,UMLS,UMLS:C0328640,Plectrypops retrospinis,,NCBITaxon:753651,Plectrypops lima
+dropped_current_ambiguous,UMLS,UMLS:C0322685,Bovicola,,NCBITaxon:762543,Damalinia
+dropped_current_ambiguous,UMLS,UMLS:C1923795,Arabis kamelinii,,NCBITaxon:762865,Rhammatophyllum kamelinii
+dropped_current_ambiguous,UMLS,UMLS:C0327748,Hydrolagus colliei,,NCBITaxon:765186,Harriotta raleighana
+dropped_current_ambiguous,UMLS,UMLS:C0010239,Coxiella,,NCBITaxon:776,Coxiella
+dropped_current_ambiguous,UMLS,UMLS:C0327886,Clupea harengus harengus (organism),,NCBITaxon:7950,Clupea harengus
+dropped_current_ambiguous,UMLS,UMLS:C0327949,Salmo salar,,NCBITaxon:8028,Salmo
+dropped_current_ambiguous,UMLS,UMLS:C0328661,Trachipterus arcticus,,NCBITaxon:81395,Trachipterus jacksonensis
+dropped_current_ambiguous,UMLS,UMLS:C0327110,Genus Graptemys,,NCBITaxon:8480,Graptemys
+dropped_current_ambiguous,UMLS,UMLS:C0327110,Genus Graptemys,,NCBITaxon:8481,Graptemys geographica
+dropped_current_ambiguous,UMLS,UMLS:C0327335,Genus Masticophis,,NCBITaxon:8590,Coluber constrictor
+dropped_current_ambiguous,UMLS,UMLS:C1033211,Gymnascella aurantiaca,,NCBITaxon:880179,Sporendonema aurantiacum
+dropped_current_ambiguous,UMLS,UMLS:C0999273,Penelope jacquacu,,NCBITaxon:8986,Penelope jacucaca
+dropped_current_ambiguous,UMLS,UMLS:C2960317,Black francolin,,NCBITaxon:9023,Francolinus francolinus
+dropped_current_ambiguous,UMLS,UMLS:C0042447,Veillonellaceae,,NCBITaxon:909930,Acidaminococcaceae
+dropped_current_ambiguous,UMLS,UMLS:C0329362,Emblemaria pandionis,,NCBITaxon:914118,Microlipophrys velifer
+dropped_current_ambiguous,UMLS,UMLS:C0999344,Epimachus albertisi,,NCBITaxon:9151,Drepanornis albertisi
+dropped_current_ambiguous,UMLS,UMLS:C1019327,Sagittarius,,NCBITaxon:9232,Aptenodytes
+dropped_current_ambiguous,UMLS,UMLS:C0319765,Craterellus fallax,,NCBITaxon:94199,Craterellus cornucopioides
+dropped_current_ambiguous,UMLS,UMLS:C3108666,Pringleophaga,,NCBITaxon:947984,Pringleophaga marioni
+dropped_current_ambiguous,UMLS,UMLS:C0006764,Callithrix,,NCBITaxon:9481,Callithrix
+dropped_current_ambiguous,UMLS,UMLS:C0327335,Genus Masticophis,,NCBITaxon:94898,Masticophis
+dropped_current_ambiguous,UMLS,UMLS:C1280551,Dog family,,NCBITaxon:9615,Canis lupus familiaris
+dropped_current_ambiguous,UMLS,UMLS:C0524553,Delphinus,,NCBITaxon:9728,Delphinus delphis
+dropped_current_ambiguous,UMLS,UMLS:C5754148,Equus asinus africanus,,NCBITaxon:9793,Equus asinus
+dropped_current_ambiguous,UMLS,UMLS:C1044770,Dimorphocarpa wislizeni,,NCBITaxon:980117,Dithyrea californica
+dropped_current_ambiguous,UMLS,UMLS:C0004693,Balantidium,,NCBITaxon:990188,Balantidion
+dropped_current_ambiguous,UMLS,UMLS:C0325249,Bos frontalis,,NCBITaxon:9904,Bos gaurus
+dropped_current_ambiguous,UMLS,UMLS:C1123019,Domestic Sheep,,NCBITaxon:9938,Ovis aries musimon
+dropped_current_ambiguous,UMLS,UMLS:C1045774,Genus Prosthodendrium,,NCBITaxon:99684,Paralecithodendrium
+dropped_current_ambiguous,UMLS,UMLS:C3714806,Japanese White Rabbit,,NCBITaxon:9986,Oryctolagus cuniculus
+dropped_merged_ambiguous,UMLS,UMLS:C1008062,Dalyellioida,NCBITaxon:39220,NCBITaxon:3092782,Dalytyphloplanida
+dropped_merged_ambiguous,UMLS,UMLS:C1016577,Typhloplanoida,NCBITaxon:52314,NCBITaxon:3092782,Dalytyphloplanida
+dropped_merged_ambiguous,UMLS,UMLS:C5949938,Stenopsocus brevicapitus,NCBITaxon:3074938,NCBITaxon:3457878,Neostenopsocus maculosus
+dropped_merged_ambiguous,UMLS,UMLS:C5949940,Stenopsocus dactylinus,NCBITaxon:3074940,NCBITaxon:3457878,Neostenopsocus maculosus
+dropped_merged_ambiguous,UMLS,UMLS:C5251354,Tanytarsus churamarinus,NCBITaxon:2562930,NCBITaxon:3569709,Yaetanytarsus iriomeneus
+dropped_merged_ambiguous,UMLS,UMLS:C5740547,Tanytarsus iriomeneus,NCBITaxon:2940456,NCBITaxon:3569709,Yaetanytarsus iriomeneus
+dropped_merged_ambiguous,UMLS,UMLS:C4776447,Yaetanytarsus iriomotensis,NCBITaxon:2050747,NCBITaxon:3569711,Yaetanytarsus magnihamatus
+dropped_merged_ambiguous,UMLS,UMLS:C5251356,Tanytarsus magnihamatus,NCBITaxon:2562932,NCBITaxon:3569711,Yaetanytarsus magnihamatus
+dropped_merged_ambiguous,UMLS,UMLS:C1076325,Ernoporus caucasicus,NCBITaxon:159918,NCBITaxon:3716124,Eidophelus caucasicus
+dropped_merged_ambiguous,UMLS,UMLS:C4571274,Ernoporicus caucasicus,NCBITaxon:1971807,NCBITaxon:3716124,Eidophelus caucasicus
+dropped_merged_ambiguous,UMLS,UMLS:C2993230,Austrolebias luzardoi,NCBITaxon:653298,NCBITaxon:3738836,Matilebias periodicus
+dropped_merged_ambiguous,UMLS,UMLS:C2993234,Austrolebias periodicus,NCBITaxon:653302,NCBITaxon:3738836,Matilebias periodicus
+dropped_merged_ambiguous,UMLS,UMLS:C1190016,Austrolebias cinereus,NCBITaxon:135332,NCBITaxon:3740832,Cypholebias cinereus
+dropped_merged_ambiguous,UMLS,UMLS:C1190018,Austrolebias nioni,NCBITaxon:135387,NCBITaxon:3740832,Cypholebias cinereus
+dropped_merged_ambiguous,UMLS,UMLS:C1190018,Austrolebias nioni,NCBITaxon:2496534,NCBITaxon:3740832,Cypholebias cinereus
+dropped_merged_ambiguous,UMLS,UMLS:C2627771,Thomomys fulvus,NCBITaxon:496468,NCBITaxon:3774382,Megascapheus fulvus
+dropped_merged_ambiguous,UMLS,UMLS:C5753211,Thomomys bottae fulvus,NCBITaxon:50921,NCBITaxon:3774382,Megascapheus fulvus
+dropped_merged_ambiguous,UMLS,UMLS:C2305387,Thomomys anitae,NCBITaxon:496431,NCBITaxon:3774384,Megascapheus nigricans
+dropped_merged_ambiguous,UMLS,UMLS:C3766676,Thomomys nigricans,NCBITaxon:1387314,NCBITaxon:3774384,Megascapheus nigricans
+dropped_merged_ambiguous,UMLS,UMLS:C2627770,Thomomys chihuahue,NCBITaxon:496466,NCBITaxon:3780037,Megascapheus sheldoni
+dropped_merged_ambiguous,UMLS,UMLS:C3736441,Thomomys sheldoni,NCBITaxon:1321242,NCBITaxon:3780037,Megascapheus sheldoni
+dropped_merged_ambiguous,UMLS,UMLS:C4429873,Neoplagioporus zacconis,NCBITaxon:1903917,NCBITaxon:3903437,Urorchis zacconis
+dropped_merged_ambiguous,UMLS,UMLS:C4809152,Neoplagioporus kajika,NCBITaxon:2175157,NCBITaxon:3903437,Urorchis zacconis
+dropped_merged_ambiguous,UMLS,UMLS:C2286129,Planiliza tade,NCBITaxon:455471,NCBITaxon:3915946,Moolgarda tade
+dropped_merged_ambiguous,UMLS,UMLS:C4107229,Moolgarda pedaraki,NCBITaxon:3419122,NCBITaxon:3915946,Moolgarda tade
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:C000692128,Fusarium fuckelii,NCBITaxon:1053133,NCBITaxon:1053132,Fusarium cicatricum
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:D000164,Acremonium,NCBITaxon:5043,NCBITaxon:159075,Acremonium
+dropped_merged_conflicts_with_direct,UMLS,UMLS:C1683789,Sibangea,NCBITaxon:300957,NCBITaxon:20145,Drypetes
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:C000659638,Agaricus annae,NCBITaxon:2507606,NCBITaxon:2507607,Alnicola paludosa
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:C000682721,Polyporus leptocephalus,NCBITaxon:507467,NCBITaxon:2922229,Boletus leptocephalus (nom. illeg.)
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:C000649335,Beijerinckia fluminensis,NCBITaxon:513651,NCBITaxon:358,Agrobacterium tumefaciens
+dropped_merged_conflicts_with_direct,UMLS,UMLS:C0997376,Williopsis,NCBITaxon:604195,NCBITaxon:3713381,Petasospora
+dropped_merged_conflicts_with_direct,UMLS,UMLS:C2637085,Oryzomys melanotis,NCBITaxon:1499497,NCBITaxon:3774378,Casiomys melanotis
+dropped_merged_conflicts_with_direct,NCBI_MESH,MESH:C000677081,Nectria haematococca,NCBITaxon:140110,NCBITaxon:984957,Fusarium haematococcum
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5756795,Amicia micrantha var. micrantha,NCBITaxon:762973,NCBITaxon:1219488,Amicia micrantha subsp. micrantha
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000638712,Staphylococcus aureus subsp. aureus,NCBITaxon:46170,NCBITaxon:1280,Staphylococcus aureus
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1079002,Mediofusata,NCBITaxon:166233,NCBITaxon:1312376,Fecampiida
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5719093,Acer nipponicum var. nipponicum,NCBITaxon:1590837,NCBITaxon:1424748,Acer nipponicum subsp. nipponicum
+dropped_merged_into_broader_taxon,UMLS,UMLS:C0997940,Lecithoepitheliata,NCBITaxon:6169,NCBITaxon:147100,Rhabditophora
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1078983,Seriata,NCBITaxon:166126,NCBITaxon:147100,Rhabditophora
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5752595,Bulinus nasutus productus,NCBITaxon:487507,NCBITaxon:157968,Bulinus nasutus
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000645405,Lactobacillus aviarius subsp. aviarius,NCBITaxon:147810,NCBITaxon:1606,Ligilactobacillus aviarius
+dropped_merged_into_broader_taxon,UMLS,UMLS:C4460777,Caesalpinia clade,NCBITaxon:1963084,NCBITaxon:163090,Caesalpinieae
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000642349,Mycobacterium fortuitum subsp. pseudoperegrinum,NCBITaxon:146498,NCBITaxon:1796,Mycolicibacterium senegalense
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000635734,Streptomyces cacaoi subsp. cacaoi,NCBITaxon:66857,NCBITaxon:1898,Streptomyces cacaoi
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5722920,Acantholimon acerosum var. acerosum,NCBITaxon:1935212,NCBITaxon:1935210,Acantholimon acerosum subsp. acerosum
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D003445,Crustacea,NCBITaxon:6657,NCBITaxon:197562,Pancrustacea
+dropped_merged_into_broader_taxon,UMLS,UMLS:C0010395,Subphylum Crustacea,NCBITaxon:6657,NCBITaxon:197562,Pancrustacea
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000675779,Torrendiella madsenii,NCBITaxon:296785,NCBITaxon:2259769,Hymenotorrendiella madsenii
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D018109,Avulavirus,NCBITaxon:260963,NCBITaxon:2560069,Avulavirinae
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D019213,Rubulavirus,NCBITaxon:39744,NCBITaxon:2560080,Rubulavirinae
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810213,Miconia sect. Calycodomatia,NCBITaxon:3026374,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810214,Miconia sect. Calycopteris,NCBITaxon:3026375,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810215,Miconia sect. Chaenanthera,NCBITaxon:3026376,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810216,Miconia sect. Chaenopleura,NCBITaxon:3026377,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810217,Miconia sect. Echinata,NCBITaxon:3026378,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810219,Miconia sect. Krugiophytum,NCBITaxon:3026379,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810220,Miconia sect. Lima,NCBITaxon:3026380,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810221,Miconia sect. Miconiastrum,NCBITaxon:3026381,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810223,Miconia sect. Sagraea,NCBITaxon:3026382,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5810224,Miconia sect. Sagraeoides,NCBITaxon:3026383,NCBITaxon:263288,Miconia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5757854,Carex microchaeta var. microchaeta,NCBITaxon:912474,NCBITaxon:2714922,Carex microchaeta subsp. microchaeta
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D017899,Caudovirales,NCBITaxon:28883,NCBITaxon:2731619,Caudoviricetes
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D017900,Myoviridae,NCBITaxon:10662,NCBITaxon:2731619,Caudoviricetes
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D017902,Podoviridae,NCBITaxon:10744,NCBITaxon:2731619,Caudoviricetes
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D017906,Siphoviridae,NCBITaxon:10699,NCBITaxon:2731619,Caudoviricetes
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D052679,Luteoviridae,NCBITaxon:119163,NCBITaxon:2732548,Tolivirales
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:C000671445,Pleistophora mulleri,NCBITaxon:249366,NCBITaxon:279532,Dictyocoela muelleri
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1470508,Pleistophora mulleri,NCBITaxon:249366,NCBITaxon:279532,Dictyocoela muelleri
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5748827,Pereskia horrida var. horrida,NCBITaxon:308220,NCBITaxon:307713,Pereskia horrida subsp. horrida
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5723630,Olearia passerinoides var. passerinoides,NCBITaxon:199267,NCBITaxon:3109272,Olearia passerinoides subsp. passerinoides
+dropped_merged_into_broader_taxon,UMLS,UMLS:C2772953,Colubraria reticulata,NCBITaxon:604273,NCBITaxon:3181444,Cumia intertexta
+dropped_merged_into_broader_taxon,UMLS,UMLS:C4444065,Stillabothrium cambelli,NCBITaxon:1930085,NCBITaxon:3323339,Stillabothrium campbelli
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1066610,Rumex subgen. Emex,NCBITaxon:137676,NCBITaxon:3618,Rumex
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5267691,Rumex subgen. Acetosa,NCBITaxon:2732585,NCBITaxon:3618,Rumex
+dropped_merged_into_broader_taxon,UMLS,UMLS:C6026881,Hamaparvovirinae,NCBITaxon:2732887,NCBITaxon:3697952,Hamavirinae
+dropped_merged_into_broader_taxon,UMLS,UMLS:C4807902,Multicrustacea,NCBITaxon:2172821,NCBITaxon:3701028,Altocrustacea
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5125278,Hexanauplia,NCBITaxon:72037,NCBITaxon:3701028,Altocrustacea
+dropped_merged_into_broader_taxon,UMLS,UMLS:C0998215,Superorder Eucarida,NCBITaxon:6682,NCBITaxon:3701045,Stomatocarida
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1029102,Syncarida,NCBITaxon:72042,NCBITaxon:3701045,Stomatocarida
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5752876,Thomomys chihuahue chihuahue,NCBITaxon:496467,NCBITaxon:3780037,Megascapheus sheldoni
+dropped_merged_into_broader_taxon,UMLS,UMLS:C2766903,Poa sect. Tovarochloa,NCBITaxon:568981,NCBITaxon:4544,Poa
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5065096,Poa subgen. Pseudopoa,NCBITaxon:2495925,NCBITaxon:4544,Poa
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5065491,Poa sect. Speluncarae,NCBITaxon:2496433,NCBITaxon:4544,Poa
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5263768,Poa subgen. Stenopoa,NCBITaxon:2703953,NCBITaxon:4544,Poa
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5759767,Poa subgen. Secundae,NCBITaxon:2974725,NCBITaxon:4544,Poa
+dropped_merged_into_broader_taxon,UMLS,UMLS:C2782413,Stomatia obscura,NCBITaxon:648585,NCBITaxon:479610,Stomatia phymotis
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5752240,Xanthomonas citri pv. desmodiilaxiflori,NCBITaxon:473420,NCBITaxon:487829,Xanthomonas axonopodis pv. desmodiilaxiflori
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D056952,Hypermastigia,NCBITaxon:285691,NCBITaxon:5719,Parabasalia
+dropped_merged_into_broader_taxon,NCBI_MESH,MESH:D014419,Turbellaria,NCBITaxon:166384,NCBITaxon:6157,Platyhelminthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C3323250,Bolitocharini,NCBITaxon:878117,NCBITaxon:619365,Homalotini
+dropped_merged_into_broader_taxon,UMLS,UMLS:C1088975,Zephyranthes subgen. Habranthus,NCBITaxon:2807747,NCBITaxon:82256,Zephyranthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C2775651,Zephyranthes subgen. Eithea,NCBITaxon:2807746,NCBITaxon:82256,Zephyranthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5476833,Zephyranthes subgen. Myostemma,NCBITaxon:2807748,NCBITaxon:82256,Zephyranthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5476834,Zephyranthes subgen. Neorhodophiala,NCBITaxon:2807749,NCBITaxon:82256,Zephyranthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5529131,Zephyranthes subgen. Zephyranthes,NCBITaxon:2807750,NCBITaxon:82256,Zephyranthes
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5716070,Acacia longifolia var. longifolia,NCBITaxon:1378384,NCBITaxon:866010,Acacia longifolia subsp. longifolia
+dropped_merged_into_broader_taxon,UMLS,UMLS:C5750781,Sorex thompsoni thompsoni,NCBITaxon:395348,NCBITaxon:9384,Sorex hoyi
