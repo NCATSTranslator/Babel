@@ -25,8 +25,12 @@ requires_wget = pytest.mark.skipif(shutil.which("wget") is None, reason="wget is
 
 # The directory the tests download, with its trailing slash. Without the slash, the test server
 # answers the first request with a 301 to `files/`, and wget's follow-up request occasionally gets
-# "No data received" when the suite runs in parallel; with `--tries=1` that fails the test.
+# "No data received" when the suite runs in parallel.
 REMOTE_DIRECTORY = "files/"
+
+# The downloads still make several requests each (robots.txt, the directory listing, every file), and
+# pull_via_wget()'s default of a single try would fail a test on any one of them going unanswered.
+RETRIES = 3
 
 
 @pytest.fixture
@@ -66,6 +70,7 @@ def test_recursive_wget_downloads_every_file_into_an_empty_directory(http_server
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     assert (local_dir / "one.txt").read_text() == "one"
@@ -100,6 +105,7 @@ def test_recursive_wget_keeps_preloaded_files_and_downloads_only_the_new_ones(ht
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     # The preloaded file was not re-downloaded: its (distinguishable) local content survives.
@@ -137,6 +143,7 @@ def test_recursive_wget_redownloads_a_stale_preloaded_file_rather_than_resuming_
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     assert revised.read_text() == "new remote content"
