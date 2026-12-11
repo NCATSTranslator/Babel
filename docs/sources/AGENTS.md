@@ -35,9 +35,9 @@ across the list, or take the most common of each shape, and say in the report wh
 
 Emit the exhaustive per-row record as a **CSV** beside the Markdown and commit it — that is what a
 reviewer greps and what a future run diffs against (`shredded_pieces.csv`, one row per dropped
-synonym). If the full record is big enough to be unwieldy in Git, leave it out and let the script
-regenerate it locally; say so in the report, and make sure the script's default output path is the
-one the report names.
+synonym). If the full record runs past the line counts in "Commit a ranked sample, not a huge
+derived table" below, commit a summary instead and let the script regenerate the full record
+locally; say so in the report, and name the command that writes it.
 
 ## An OBO `hasDbXref` is not an equivalence
 
@@ -216,6 +216,25 @@ itself. See [`docs/sources/UMLS/Leftover.md`](UMLS/Leftover.md) for the coverage
 drift test that keeps the tables honest.
 
 ## Commit a ranked sample, not a huge derived table
+
+Files under `docs/sources/` are mostly written by scripts rather than people, so nothing stops one
+growing to thousands of rows. Line counts set the bar for a generated or derived file:
+
+- **Over 500 lines**: consider committing a summary instead, either a ranked slice or an aggregate
+  (both below).
+- **Over 1,000 lines**: needs a really good justification, stated in the prose page beside the
+  file, such as a reviewer who has to grep every row or a test that reads it.
+
+The rule applies to files written or regenerated from now on. Larger files committed before it stay
+as they are: deleting them would not take them out of Git history, so it would save little.
+
+Scripts and prose pages are not counted; they are not output that a summary could stand in for. Keep
+the full version one command away: have the script write it only when asked
+(`--full-tsv data/<task>/...`), to a path outside `docs/`, and name that command in the prose page.
+A script that writes the full file into its committed output directory by default leaves it there,
+untracked, on every re-run, for the next commit to sweep in. Worked example:
+`docs/sources/UMLS/cell-or-molecular-dysfunction/`, which commits about a hundred sample rows and
+the counts per kind of the 5,332 cliques its replay retypes.
 
 A per-row artifact that runs to thousands of near-identical rows should be committed as a **ranked
 top-N slice**, not in full and not gitignored away. The full file is megabytes that no SME reads and

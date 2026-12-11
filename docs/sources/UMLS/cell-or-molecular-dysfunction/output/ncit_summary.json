@@ -1,0 +1,14 @@
+{
+  "t049_cuis": 5519,
+  "other_semantic_types_on_t049_cuis": {},
+  "variant_like_names": 4238,
+  "with_an_ncit_path": 4053,
+  "without_an_ncit_path": {
+    "variant_like_names": 633,
+    "other_names": 833
+  },
+  "under_ncit_molecular_sequence_variation": {
+    "variant_like_names": 3370,
+    "other_names": 101
+  }
+}

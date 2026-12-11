@@ -1,0 +1,70 @@
+depth	ncit	label	variant_like_names	other_names
+1	NCIT:C3910	Molecular Abnormality	3603	353
+1	NCIT:C7057	Disease, Disorder or Finding	0	49
+1	NCIT:C17828	Biological Process	2	39
+1	NCIT:C12913	Abnormal Cell	0	4
+1	NCIT:C20181	Conceptual Entity	0	2
+1	NCIT:C22187	Experimental Organism Diagnosis	1	0
+1	NCIT:C20189	Property or Attribute	0	1
+2	NCIT:C97926	Molecular Sequence Variation	3370	101
+2	NCIT:C2950	Cytogenetic Abnormality	826	237
+2	NCIT:C3367	Finding	0	46
+2	NCIT:C16956	Pathologic Process	1	31
+2	NCIT:C36340	Molecular Pathway Deregulation	1	14
+2	NCIT:C17710	Subcellular Process	1	5
+2	NCIT:C20480	Cellular Process	0	3
+2	NCIT:C2991	Disease or Disorder	0	3
+2	NCIT:C45594	Protein Sequence Abnormality	0	3
+2	NCIT:C19896	Miscellaneous Molecular Biology Terms	0	2
+2	NCIT:C8445	Atypical Cell of Undetermined Significance	0	2
+2	NCIT:C36745	Abnormal Epithelial Cell	0	2
+2	NCIT:C41009	Qualifier	0	1
+2	NCIT:C21124	Multicellular Process	0	1
+2	NCIT:C36987	Abnormal Hematopoietic and Lymphoid Cell	0	1
+2	NCIT:C134576	Non-Human or Experimental Organism Neoplasm	1	0
+3	NCIT:C36391	Molecular Genetic Variation	2547	88
+3	NCIT:C97928	Gene Product Sequence Variation	823	11
+3	NCIT:C36541	Chromosomal Rearrangement	784	13
+3	NCIT:C6825	Numerical Chromosomal Abnormality	35	181
+3	NCIT:C36386	Chromosome 1 Abnormality	68	13
+3	NCIT:C131912	11q Aberration	60	8
+3	NCIT:C129438	Chromosome 17 Abnormality	54	12
+3	NCIT:C171054	Chromosome 12 Abnormality	50	13
+3	NCIT:C185933	Chromosome 14 Abnormality	57	6
+3	NCIT:C180942	Chromosome 9 Abnormality	54	7
+3	NCIT:C159455	Chromosome 7 Abnormality	41	12
+3	NCIT:C159452	Chromosome 5 Abnormality	40	6
+3	NCIT:C219858	Chromosome 10 Abnormality	34	10
+3	NCIT:C77140	Clinical Test Result	0	43
+3	NCIT:C158849	3q Abnormality	36	4
+3	NCIT:C141237	Chromosome 13 Abnormality	23	7
+3	NCIT:C18264	Pathogenesis	0	19
+3	NCIT:C3897	Isochromosome	0	8
+3	NCIT:C28498	Biochemical Process	1	5
+3	NCIT:C36341	Signal Transduction Pathway Deregulation	0	6
+3	NCIT:C21065	Cell Stress Process	1	3
+3	NCIT:C92976	Mosaicism	1	2
+3	NCIT:C6830	Derivative Chromosome	0	3
+3	NCIT:C21188	Tumor-Associated Process	0	3
+3	NCIT:C3262	Neoplasm	0	2
+3	NCIT:C3360	Supernumerary Circular Chromosome	0	2
+3	NCIT:C36764	Abnormal Glandular Cell	0	2
+3	NCIT:C36343	Tumor-Suppressor Pathway Deregulation	0	2
+3	NCIT:C8325	Dicentric Chromosome	0	2
+3	NCIT:C36291	Finding by Cause	0	2
+3	NCIT:C8278	Cancer-Related Condition	0	2
+3	NCIT:C36914	Atypical Epithelial Cell	0	2
+3	NCIT:C36431	Apoptotic Pathway Deregulation	0	2
+3	NCIT:C27551	Disorder by Site	0	1
+3	NCIT:C134533	Non-Human or Experimental Organism Neoplasm by Organism	1	0
+3	NCIT:C168875	Abnormal Karyotype	0	1
+3	NCIT:C51040	Cell Defense Process	0	1
+3	NCIT:C53529	Non-Neoplastic Disorder	0	1
+3	NCIT:C18839	Host Defense Mechanism	0	1
+3	NCIT:C36278	Finding by Site or System	0	1
+3	NCIT:C17747	Disease Progression	0	1
+3	NCIT:C27993	General Qualifier	0	1
+3	NCIT:C36339	Cell Cycle Deregulation	0	1
+3	NCIT:C8435	Atypical Glandular Cell of Undetermined Significance	0	1
+3	NCIT:C17248	Genetic Variation	0	1
+3	NCIT:C40795	Cytoskeletal Process	0	1

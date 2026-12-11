@@ -102,6 +102,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [UMLS/CuiFollowsMesh.md](./UMLS/CuiFollowsMesh.md) — how a CUI is assigned to the pipeline that
   claims its MeSH descriptor when its semantic type says otherwise, the replay that measures the
   rule against a published build, and the duplicate-clique-leader control behind it.
+  [UMLS/cell-or-molecular-dysfunction/](./UMLS/cell-or-molecular-dysfunction/README.md) — why the
+  semantic type T049 is typed PhenotypicFeature rather than Disease, and a replay that counts the
+  CUIs and cliques it retypes.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a

@@ -1,0 +1,34 @@
+{
+  "mrsty": "MRSTY.RRF",
+  "t049_cuis_retyped": 5519,
+  "retyped_cuis_in_a_clique": 5519,
+  "retyped_cuis_in_no_clique": 0,
+  "cliques_replayed": 440951,
+  "replay_agrees_with_build": 440951,
+  "cliques_with_a_retyped_cui": 5515,
+  "clique_type_transitions": {
+    "biolink:Disease -> biolink:Disease": 66,
+    "biolink:Disease -> biolink:PhenotypicFeature": 5332,
+    "biolink:PhenotypicFeature -> biolink:PhenotypicFeature": 117
+  },
+  "retyped_cliques_with_a_variant_like_name": 4205,
+  "retyped_cliques_whose_old_leader_the_rebuild_reproduces": 5332,
+  "retyped_cliques_that_change_leader": 70,
+  "new_leader_prefixes_of_those": {
+    "HP": 27,
+    "NCIT": 43
+  },
+  "retyped_cliques_that_drop_a_member": 0,
+  "retyped_cliques_by_kind": {
+    "variant_like_name=False, size=1, new_leader=UMLS": 735,
+    "variant_like_name=False, size=2, new_leader=HP": 26,
+    "variant_like_name=False, size=2, new_leader=NCIT": 4,
+    "variant_like_name=False, size=2, new_leader=UMLS": 307,
+    "variant_like_name=False, size=3+, new_leader=HP": 1,
+    "variant_like_name=False, size=3+, new_leader=NCIT": 39,
+    "variant_like_name=False, size=3+, new_leader=UMLS": 15,
+    "variant_like_name=True, size=1, new_leader=UMLS": 3819,
+    "variant_like_name=True, size=2, new_leader=UMLS": 357,
+    "variant_like_name=True, size=3+, new_leader=UMLS": 29
+  }
+}
