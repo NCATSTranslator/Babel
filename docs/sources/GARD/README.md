@@ -192,14 +192,15 @@ ContentVersion id, which names **one uploaded version** of the file; the comment
 `gard_download_url` in `config.yaml` names the upload it pins. When NCATS uploads a new list the
 About page gets a new link, and the old one may stop resolving — or may not: the Jun2026 link still
 served its file in December 2026, three months and two uploads after the About page dropped it, so a
-build on a superseded link succeeds and quietly ingests an old list. **Re-check the About page
-before each release** and repoint `gard_download_url`. `uv run pytest
-tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network` does the check: it
-fails if the configured link has gone from the page, and warns if the page carries another
-distribution link (most likely a newer upload), naming it. `gard_download_url` therefore sits with
-the other per-release versions at the top of `config.yaml`. The URL is passed to the `get_gard`
-rule (in `src/snakefiles/datacollect.snakefile`) as a `params` value, so repointing it retriggers
-the download. It is a query-string URL with no stable filename on the server, so the rule calls
+build on a superseded link succeeds and quietly ingests an old list.
+`tests/datahandlers/test_gard.py::test_gard_download_url_is_current` catches this. It is one of the
+network tests that must pass before every build (`docs/RunningBabel.md`, "Configuration"). It fails
+if the configured link has gone from the page, and warns if the page carries another distribution
+link (most likely a newer upload), naming it. Either way, repoint `gard_download_url` to the newest
+list the page links. `gard_download_url` therefore sits with the other per-release versions at the
+top of `config.yaml`. The URL is passed to the `get_gard` rule (in
+`src/snakefiles/datacollect.snakefile`) as a `params` value, so repointing it retriggers the
+download. It is a query-string URL with no stable filename on the server, so the rule calls
 `src.datahandlers.gard.pull_gard()` directly rather than the shared `pull_via_urllib` helper.
 
 Three guards keep a broken distribution from producing a green build with rare diseases missing
