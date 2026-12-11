@@ -43,7 +43,7 @@ def pull_uber_labels(outputfile, prefix_labels_files_to_generate):
     ldict = defaultdict(set)
     for unit in labels:
         iri = unit["iri"]
-        p = iri.split(":")[0]
+        p = Text.get_prefix(iri)
         ldict[p].add((unit["iri"], unit["label"]))
 
     # Write out the common output file.
@@ -165,7 +165,7 @@ def write_obo_ids(irisandtypes, outfile, order, exclude=()):
     excluded_iris = set([k["descendent"] for k in excludes])
     with open(outfile, "w") as idfile:
         for kd, typeset in iris_to_types.items():
-            if kd not in excluded_iris and kd.partition(":")[0] in root_prefixes:
+            if kd not in excluded_iris and Text.get_prefix(kd) in root_prefixes:
                 list_typeset = list(typeset)
                 list_typeset.sort(key=lambda k: order.index(k))
                 idfile.write(f"{kd}\t{list_typeset[0]}\n")

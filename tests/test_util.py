@@ -4,6 +4,7 @@ import duckdb
 import pytest
 import yaml
 
+from src.LabeledID import LabeledID
 from src.util import (
     Text,
     _biolink_ref,
@@ -216,3 +217,27 @@ def test_sql_str_and_sql_list_survive_an_embedded_quote():
     con = duckdb.connect()
     assert con.sql(f"SELECT {sql_str(value)}").fetchone()[0] == value
     assert con.sql(f"SELECT {sql_list([value, 'plain'])}").fetchone()[0] == [value, "plain"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "curie, prefix",
+    [
+        ("NCBIGene:1017", "NCBIGene"),  # case is kept, so it compares equal to src/prefixes.py
+        ("orphanet:558", "orphanet"),
+        ("UMLS:C0012345", "UMLS"),
+        ("ex:a:b", "ex"),  # only the first colon splits
+        (":1", ""),
+        (LabeledID("MONDO:0005148", "type 2 diabetes mellitus"), "MONDO"),
+    ],
+)
+def test_get_prefix(curie, prefix):
+    """Should return the text before the first colon, case unchanged, from a string or a LabeledID."""
+    assert Text.get_prefix(curie) == prefix
+
+
+@pytest.mark.unit
+def test_get_prefix_raises_without_a_colon():
+    """Should raise rather than return a colonless string whole as its prefix."""
+    with pytest.raises(ValueError, match="no colons found"):
+        Text.get_prefix("MONDO0005148")
