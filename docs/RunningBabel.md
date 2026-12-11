@@ -407,6 +407,9 @@ cluster. You need to create three resources:
 
 ## Releasing a new Babel version
 
+Before starting a build, go through
+[`checklists/StartingNewBuild.md`](checklists/StartingNewBuild.md).
+
 A full production run happens on an HPC system over many hours, and it almost always
 surfaces problems that aren't visible from a local dry run: wrong memory settings,
 download endpoints that have moved or require an API key, format changes upstream, and
