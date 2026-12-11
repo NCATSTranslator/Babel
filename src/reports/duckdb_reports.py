@@ -525,6 +525,88 @@ def assert_no_unexpected_duplicate_clique_leaders(duplicate_clique_leaders_tsv, 
         outf.write(summary[0] + "\n")
 
 
+def generate_largest_cliques_report(
+    parquet_root, duckdb_filename, largest_cliques_json, top_n=20, min_clique_size=2, duckdb_config=None
+):
+    """
+    Write each compendium's largest cliques to a JSON summary, so the cliques an overmerge would most likely
+    show up in can be read without opening the compendia, and compared between releases.
+
+    The compendia themselves are ordered by smallest CURIE, not by size, so that a line diff of two builds
+    stays small (see _clique_sort_key() in src/babel_utils.py); this report is the by-size view instead.
+
+    The summary looks like::
+
+        {"top_n": 20, "min_clique_size": 2,
+         "by_filename": {"Protein": {"cliques": 153166914, "identifiers": 170218499, "largest": [
+             {"clique_leader": "UniProtKB:...", "clique_identifier_count": 656,
+              "biolink_type": "biolink:Protein", "preferred_name": "..."}, ...]}, ...}}
+
+    `by_filename` has every compendium with a Clique.parquet, in name order. `largest` lists up to `top_n`
+    cliques with at least `min_clique_size` identifiers, largest first; ties are broken by clique leader
+    rather than left to DuckDB, so the same build always gives the same list. Most compendia's largest
+    cliques are small (on 2026jul22 Drug's largest had 3 identifiers, while Protein's had 656), and without
+    the minimum a compendium of single-identifier cliques (CellLine, umls) would list `top_n` arbitrary ones.
+    `clique_identifier_count` counts the identifiers written to the compendium, alternative IDs included.
+
+    Each compendium's list is a separate `ORDER BY ... LIMIT` query, which DuckDB answers with a top-N heap
+    over one hive partition: memory stays proportional to `top_n`, not to the ~150M cliques of the largest
+    compendia. A single window function (`row_number() OVER (PARTITION BY filename ...)`) would sort every
+    clique instead.
+
+    :param parquet_root: The root directory for the Parquet files. We expect these to have subdirectories named
+        e.g. `filename=AnatomicalEntity/Clique.parquet`, etc.
+    :param duckdb_filename: A temporary DuckDB file to use.
+    :param largest_cliques_json: The summary output file.
+    :param top_n: How many cliques to list per compendium. 20 keeps the archived summary small (it is copied
+        into every release directory) while still reaching well past the handful of outliers a compendium has.
+    :param min_clique_size: The fewest identifiers a listed clique may have.
+    :param duckdb_config: DuckDB settings for this run.
+    """
+    with connect_duckdb(duckdb_filename, duckdb_config) as db:
+        cliques = db.read_parquet(os.path.join(parquet_root, "**/Clique.parquet"), hive_partitioning=True)
+
+        with log_duckdb_settings_on_error(db, "generate_largest_cliques_report (per-compendium totals)"):
+            totals = db.sql("""
+                SELECT filename, COUNT(*), SUM(clique_identifier_count)
+                FROM cliques GROUP BY filename ORDER BY filename
+            """).fetchall()
+
+        by_filename = {}
+        for filename, clique_count, identifier_count in totals:
+            with log_duckdb_settings_on_error(db, f"generate_largest_cliques_report (largest cliques in {filename})"):
+                rows = db.execute(
+                    """
+                    SELECT clique_leader, clique_identifier_count, biolink_type, preferred_name
+                    FROM cliques
+                    WHERE filename = ? AND clique_identifier_count >= ?
+                    ORDER BY clique_identifier_count DESC, clique_leader
+                    LIMIT ?
+                    """,
+                    [filename, min_clique_size, top_n],
+                ).fetchall()
+            by_filename[filename] = {
+                "cliques": clique_count,
+                "identifiers": int(identifier_count),
+                "largest": [
+                    {
+                        "clique_leader": leader,
+                        "clique_identifier_count": size,
+                        "biolink_type": biolink_type,
+                        "preferred_name": preferred_name,
+                    }
+                    for leader, size, biolink_type, preferred_name in rows
+                ],
+            }
+
+        log_memory_snapshot(db, "generate_largest_cliques_report complete")
+        with log_duckdb_settings_on_error(db, "generate_largest_cliques_report teardown"):
+            cliques.close()
+
+    with open(largest_cliques_json, "w") as f:
+        json.dump({"top_n": top_n, "min_clique_size": min_clique_size, "by_filename": by_filename}, f, indent=2)
+
+
 def generate_prefix_report(parquet_root, duckdb_filename, prefix_report_json, name, duckdb_config=None):
     """
     Generate the combined prefix report describing every CURIE and clique-leader prefix in the build.
