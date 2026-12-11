@@ -31,6 +31,7 @@ def use_config(monkeypatch, value):
 # ids files alone) pass () in code and have no entry.
 PIPELINE_KEYS = {
     "anatomy_unique_prefixes",
+    "chemical_role_unique_prefixes",
     "chemical_unique_prefixes",
     "disease_unique_prefixes",
     "drugchemical_unique_prefixes",

@@ -11,6 +11,34 @@ ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
   `source_id` and `status_id` into a database name and a curation state.
 
+## Roles
+
+ChEBI has two disjoint roots: [`CHEBI:24431`](http://purl.obolibrary.org/obo/CHEBI_24431) "chemical
+entity" (what a chemical *is*) and [`CHEBI:50906`](http://purl.obolibrary.org/obo/CHEBI_50906)
+"role" (what it *does*: "antidepressant", "vitamin (role)", "fluorescent dye"). Chemicals'
+`ids/CHEBI` takes the first; the ChemicalRole compendium (`src/createcompendia/chemical_role.py`)
+takes the second, typed `biolink:ChemicalRole`, together with MeSH's D27 Chemical Actions and Uses
+descriptors and the UMLS CUIs that follow them
+([`MeSH/Ingestion.md`](../MeSH/Ingestion.md#chemical-roles-d27-yields-to-every-other-pipeline)).
+
+Roles used to reach `ChemicalEntity.txt` without ever being in an ids file: a MeSH↔ChEBI or PubChem
+cross-reference pulled them into a chemical clique as concord-only members, so
+[`CHEBI:35482`](http://purl.obolibrary.org/obo/CHEBI_35482) "opioid analgesic" normalized as a
+chemical, and [`CHEBI:33229`](http://purl.obolibrary.org/obo/CHEBI_33229) "vitamin (role)" sat in
+the vitamin E clique. In the 2026 dev NodeNorm, 214 of the 1,649 roles were in chemical cliques,
+and 6 of those shared a clique with a specific compound's identifiers
+([#101](https://github.com/NCATSTranslator/Babel/issues/101),
+[#390](https://github.com/NCATSTranslator/Babel/issues/390)). Chemical role also takes the UMLS CUIs
+whose MeSH atoms, entry terms included, are all on its MeSH descriptors and whose semantic types are
+a substance's and not a protein's (`chemical_role.write_umls_ids()`); chemicals leaves out every CUI
+whose MeSH atoms are all on them. Chemical role owns its ChEBI, MeSH and UMLS ids outright
+(`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair naming one, and
+`chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the UniChem partial
+lists one.
+
+Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are `extra_prefixes`: a ChEBI
+role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS id.
+
 ## Reading `database_accession.tsv`
 
 The file has six columns:
