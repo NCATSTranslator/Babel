@@ -85,6 +85,50 @@ class UberGraph:
             return True
         return False
 
+    def get_deprecated_curies(self):
+        """Return the set of CURIEs UberGraph's ontology graph marks ``owl:deprecated true``.
+
+        Babel uses this to keep a deprecated term's label, synonyms and description out of the download files (see
+        obo.pull_uber_deprecated()). Most ontologies write the flag as an ``xsd:boolean``; a few (CLAO among them)
+        write it as a plain string, "true" or "TRUE", so the value is compared case-insensitively as a string. A
+        deprecated IRI that opt_to_curie() can't convert is kept as the IRI, because get_all_labels(),
+        get_all_synonyms() and get_all_descriptions() keep such an IRI as-is too, and the two have to match.
+        """
+        where = """
+                  prefix owl: <http://www.w3.org/2002/07/owl#>
+                  {select}
+                  from <http://reasoner.renci.org/ontology>
+                  where {{
+                    ?thing owl:deprecated ?value .
+                    FILTER(LCASE(STR(?value)) = "true")
+                  }}
+                  {suffix}
+                  """
+        rr = self.triplestore.query_template(
+            inputs={},
+            outputs=["count"],
+            template_text=where.format(select="select (count(distinct ?thing) as ?count)", suffix=""),
+        )
+        if len(rr) != 1:
+            raise RuntimeError(f"get_deprecated_curies() count failed: expected one count, got {rr}")
+        total_count = int(rr[0]["count"])
+
+        curies = set()
+        for start in tqdm(
+            range(0, total_count, UberGraph.QUERY_BATCH_SIZE), desc=f"{self}.get_deprecated_curies()", unit="batch"
+        ):
+            sleep(SLEEP_BETWEEN_UBERGRAPH_QUERIES)
+            text = where.format(
+                select="select distinct ?thing",
+                suffix=f"order by ?thing offset {start} limit {UberGraph.QUERY_BATCH_SIZE}",
+            )
+            for row in self.triplestore.query_template(inputs={}, outputs=["thing"], template_text=text):
+                try:
+                    curies.add(Text.opt_to_curie(row["thing"]))
+                except ValueError:
+                    curies.add(row["thing"])
+        return curies
+
     def get_all_labels(self):
         # Since this is a very large query, we do this in chunks.
         query_count = """
