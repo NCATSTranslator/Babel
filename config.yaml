@@ -14,6 +14,8 @@ build:
 # Versions that need to be updated on every release. Only values that are rechecked every build belong here,
 # flat; a pipeline's settings that don't change between releases go in its own mapping further down
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
+# Biolink Model release (without the "v") or commit SHA. Its files are vendored in input_data/biolink_model/, so
+# change it with `uv run babel-refresh-biolink-model <version>`, which refreshes them too (docs/tools/BiolinkModel.md).
 biolink_version: "4.4.3"
 umls_version: "2026AA"
 # MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.

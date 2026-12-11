@@ -157,7 +157,7 @@ def test_build_compendia_passes_extra_prefixes_per_biolink_class():
     assert by_type == {PATHWAY: [UMLS], BIOLOGICAL_PROCESS: [], MOLECULAR_ACTIVITY: []}
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_umls_not_in_biolink_pathway_id_prefixes():
     """UMLS should not be in the Biolink Model's `pathway` id_prefixes for the pinned biolink_version, which is why
     the Pathway exemption exists. When Biolink registers it (#1286) this fails: remove the biolink:Pathway entry
@@ -166,7 +166,7 @@ def test_umls_not_in_biolink_pathway_id_prefixes():
     assert UMLS not in tk.get_element(PATHWAY).id_prefixes
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_pathway_clique_keeps_its_cui_only_with_the_extra_prefix(node_factory):
     """A Pathway clique of a GO term and a CUI should keep both, GO leading, when UMLS is passed as an extra
     prefix, and should lose the CUI without it."""

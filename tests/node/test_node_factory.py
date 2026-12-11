@@ -15,7 +15,7 @@ BIOLINK_VERSION = get_config()["biolink_version"]
 # "type" is a single biolink type string, not a list of ancestors.
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_get_ancestors(node_factory):
     """ """
     ancestors = node_factory.get_ancestors("biolink:ChemicalEntity")
@@ -31,7 +31,7 @@ def test_get_ancestors(node_factory):
     assert "biolink:ChemicalEntityOrProteinOrPolypeptide" in ancestors
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_prefixes(node_factory):
     prefixes = node_factory.get_prefixes("biolink:SmallMolecule")
     # Prefix order and membership reflect biolink 4.3.6; update this list when the
@@ -65,7 +65,7 @@ def test_prefixes(node_factory):
     assert prefixes == expected_prefixes
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_taxon_prefixes(node_factory):
     """There was some churn in biolink around organism, so we had it specialcased for a while"""
     prefixes = node_factory.get_prefixes("biolink:OrganismTaxon")
@@ -73,7 +73,7 @@ def test_taxon_prefixes(node_factory):
     assert prefixes == expected_prefixes
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_biological_process_prefixes(node_factory):
     """Verify that the Biolink Model (version in config.yaml) natively includes UMLS as a
     valid prefix for biolink:BiologicalProcess.
@@ -96,7 +96,7 @@ def test_biological_process_prefixes(node_factory):
     )
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_normalization(node_factory):
     """Basic normalization - do we pick the right identifier?  Note that the identifiers are made up."""
     node = node_factory.create_node(["MESH:D012034", "CHEBI:1234"], "biolink:SmallMolecule")
@@ -109,7 +109,7 @@ def test_normalization(node_factory):
     assert node["type"] == "biolink:SmallMolecule"  # type is now a single string, not a list
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_normalization_bad_prefix(node_factory):
     """When we include the prefix CHEMBL, it does not get added to the list of prefixes (it should be CHEMBL.COMPOUND)"""
     node = node_factory.create_node(["MESH:D012034", "CHEBI:1234", "CHEMBL:CHEMBL123"], "biolink:SmallMolecule")
@@ -122,7 +122,7 @@ def test_normalization_bad_prefix(node_factory):
     assert node["type"] == "biolink:SmallMolecule"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_extra_prefix_does_not_duplicate_identifier(node_factory):
     """Make sure adding an extra prefix should not duplicate identifiers."""
     node = node_factory.create_node([f"{pref.UMLS}:C0000005"], "biolink:SmallMolecule", extra_prefixes=[pref.UMLS])
@@ -130,7 +130,7 @@ def test_extra_prefix_does_not_duplicate_identifier(node_factory):
     assert node["id"] == {"identifier": f"{pref.UMLS}:C0000005"}
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_extra_prefix_does_not_duplicate_identifier_multi(node_factory):
     """Passing multiple extra_prefixes that overlap standard Biolink prefixes must not
     duplicate any identifier, including the highest-priority one, in a multi-identifier clique."""
@@ -152,7 +152,7 @@ def test_extra_prefix_does_not_duplicate_identifier_multi(node_factory):
     assert node["id"]["identifier"] == f"{pref.CHEBI}:1234"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_normalization_labeled_id(node_factory):
     """Make sure that the node creator can handle labels passed as a dict"""
     labels = {"CHEBI:1234": "name"}
@@ -166,7 +166,7 @@ def test_normalization_labeled_id(node_factory):
     assert node["type"] == "biolink:SmallMolecule"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_labeling_2(node_factory):
     """Labels remain on the identifier that owns them; they are not promoted to the preferred node.
     Here only the dictyBase identifier has a label."""
@@ -186,7 +186,7 @@ def test_labeling_2(node_factory):
     assert node["type"] == "biolink:Gene"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_clean_list(node_factory):
     input_ids = frozenset(
         {
@@ -207,7 +207,7 @@ def test_clean_list(node_factory):
     assert lidfound
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_losing_umls(node_factory):
     input_ids = frozenset({"HP:0010804", "UMLS:C1839767", "UMLS:C1853383", "HP:0010804", "UMLS:C1850072"})
     node = node_factory.create_node(
@@ -221,7 +221,7 @@ def test_losing_umls(node_factory):
     assert node["type"] == "biolink:PhenotypicFeature"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_same_value_different_prefix(node_factory):
     input_ids = frozenset({"FB:FBgn0261954", "ENSEMBL:FBgn0261954", "NCBIGene:46006"})
     node = node_factory.create_node(input_ids, "biolink:Gene", {})
@@ -231,7 +231,7 @@ def test_same_value_different_prefix(node_factory):
     assert node["type"] == "biolink:Gene"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_pubchem_simple(node_factory):
     """When multiple PUBCHEM.COMPOUND identifiers exist, prefer the one whose label matches other
     identifiers in the clique.  In biolink 4.3.6 CHEBI ranks above PUBCHEM.COMPOUND, so CHEBI is
@@ -250,7 +250,7 @@ def test_pubchem_simple(node_factory):
     assert node["type"] == "biolink:SmallMolecule"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_pubchem_no_match(node_factory):
     """When no PUBCHEM label matches other identifiers, prefer the one with the shortest label."""
     node = node_factory.create_node(
@@ -267,7 +267,7 @@ def test_pubchem_no_match(node_factory):
     assert node["type"] == "biolink:SmallMolecule"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_pubchem_ignore_CID(node_factory):
     """When choosing the shortest PUBCHEM label, skip labels that start with 'CID'."""
     node = node_factory.create_node(
