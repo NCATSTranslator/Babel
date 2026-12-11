@@ -105,6 +105,18 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
 
+### `reports/manual_overrides.tsv`
+
+One row per row of each hand-maintained override file the build applies (so far the bad-xref lists:
+`input_data/badHPx.txt`, `mondo_badxrefs.txt`, `mp_badxrefs.txt`, `umls_badxrefs.txt`,
+`anatomy_badxrefs.txt`, `chemical_badxrefs.txt`, and process's in-code `BAD_CONCORDS`), saying
+whether it matched any concord row this build and how many. Written by rule
+`manual_overrides_report`, which combines each compendium rule's
+`reports/manual_overrides/<pipeline>.tsv`; the schema is in `src/utils/manual_overrides.py`. An
+`unmatched` row is a candidate for removal and never fails the build; the release process reviews
+them (`README.md`). Archived from 2026jul22's successor on; #1210 tracks the override files it
+doesn't cover yet.
+
 ### `reports/duckdb/shared_synonyms/<group>.json`
 
 One summary per audit group in `config.yaml`'s `shared_synonym_audit_groups`: how many strings more

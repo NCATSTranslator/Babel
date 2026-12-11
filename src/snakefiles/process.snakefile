@@ -141,13 +141,21 @@ rule process_compendia:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["process_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["process_outputs"])),
         expand("{od}/metadata/{ap}.yaml", od=config["output_directory"], ap=config["process_outputs"]),
+        # Which BAD_CONCORDS pairs matched a concord row this build (src/utils/manual_overrides.py).
+        override_report=config["output_directory"] + "/reports/manual_overrides/process.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/process_compendia.tsv"
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["process_unique_prefixes"],
     run:
-        pap.build_compendia(input.concords, input.metadata_yamls, input.idlists, input.icrdf_filename)
+        pap.build_compendia(
+            input.concords,
+            input.metadata_yamls,
+            input.idlists,
+            input.icrdf_filename,
+            override_report=output.override_report,
+        )
 
 
 rule check_process_completeness:
