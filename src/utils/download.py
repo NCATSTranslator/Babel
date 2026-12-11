@@ -1,8 +1,11 @@
-"""Atomic, hashed downloads, shared by pull_via_ftp() in src.babel_utils (including its decompressed output) and the
-MeSH HTTPS downloader."""
+"""Download helpers: atomic, hashed writes, shared by pull_via_ftp() in src.babel_utils (including its decompressed
+output) and the MeSH HTTPS downloader; and running wget for pull_via_wget() so that a failure can say what went
+wrong."""
 
 import hashlib
 import os
+import re
+import subprocess
 from contextlib import contextmanager
 
 
@@ -39,3 +42,67 @@ def retrieve_ftp_file(ftp, ftpfile, out_path) -> str:
     with atomic_hashed_write(out_path) as (write, sha1):
         ftp.retrbinary(f"RETR {ftpfile}", write)
     return sha1.hexdigest()
+
+
+def run_wget(command_line: list[str]) -> tuple[int, str]:
+    """Run a wget command line; return its exit status and everything it wrote to stderr.
+
+    wget writes its progress and every request it makes to stderr. That output is passed through to this process's
+    stderr as it arrives, so a long download still shows its progress in a Snakemake log, and is also kept, so that
+    describe_wget_redirect_failure() can read it if wget fails.
+    """
+    process = subprocess.Popen(command_line, stderr=subprocess.PIPE)
+    output = bytearray()
+    # read1() returns whatever is available rather than waiting for a full line: wget redraws its progress bar
+    # with carriage returns, so a line can take as long as the download.
+    for chunk in iter(lambda: process.stderr.read1(65536), b""):
+        os.write(2, chunk)
+        output += chunk
+    return process.wait(), output.decode("utf-8", errors="replace")
+
+
+# The line wget writes as it starts each request (`--2026-12-11 18:26:45--  (try: 2)  http://...`), and the line
+# that ends with the server's answer (`... awaiting response... 301 Moved Permanently`, or `... No data received.`).
+# These are wget's English messages: under a locale that translates them nothing matches, and
+# describe_wget_redirect_failure() finds no redirect to describe.
+WGET_REQUEST_LINE = re.compile(r"^--\d{4}-\d\d-\d\d \d\d:\d\d:\d\d--\s+(?:\(try:\s*\d+\)\s+)?(\S+)$")
+WGET_RESPONSE_LINE = re.compile(r"awaiting response\.\.\. (.+?)\.?$")
+
+
+def describe_wget_redirect_failure(wget_output: str, url: str) -> str | None:
+    """Describe the last request in wget's output that failed after being redirected to, or None if none was.
+
+    A redirect is easy to remove by asking for its target in the first place (a directory URL without its trailing
+    slash costs an extra request that some servers answer with a 301), so when the redirect came from `url`, the URL
+    wget was asked for, the description suggests that.
+    """
+    redirected_from = {}  # the URL a redirect led to -> (the URL redirected, its HTTP status line)
+    following = None  # the redirect wget has just announced it is following
+    current_url = last_response = None
+    failure = None  # (url, response) of the last request that failed
+    for line in wget_output.splitlines():
+        if match := WGET_REQUEST_LINE.match(line):
+            current_url = match.group(1)
+            if following:
+                redirected_from[current_url] = following
+                following = None
+        elif match := WGET_RESPONSE_LINE.search(line):
+            response = match.group(1)
+            if response[:1] not in ("2", "3"):
+                failure = (current_url, response)
+            last_response = response
+        elif line.startswith("Location: ") and line.endswith("[following]"):
+            following = (current_url, last_response)
+
+    if failure is None or failure[0] not in redirected_from:
+        return None
+    target, response = failure
+    source, redirect_status = redirected_from[target]
+    if response[:1].isdigit():
+        response = f"HTTP {response}"
+    description = (
+        f"Request {source} was redirected via HTTP {redirect_status} to {target}, which failed with {response}."
+    )
+    if source == url:
+        description += f" Changing the URL to {target} could prevent the redirect."
+    return description

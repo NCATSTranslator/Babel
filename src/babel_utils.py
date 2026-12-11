@@ -25,7 +25,7 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -527,9 +527,12 @@ def pull_via_wget(
 
     # Execute wget.
     logger.info(f"Downloading {dl_file_name} using wget: {wget_command_line}")
-    process = subprocess.run(wget_command_line)
-    if process.returncode != 0:
-        raise RuntimeError(f"Could not execute wget {wget_command_line}: {process.stderr}")
+    returncode, wget_output = run_wget(wget_command_line)
+    if returncode != 0:
+        message = f"wget exited with status {returncode}: {wget_command_line}"
+        if redirect_failure := describe_wget_redirect_failure(wget_output, url):
+            message += f"\n{redirect_failure}"
+        raise RuntimeError(message)
 
     # Decompress the downloaded file if needed.
     uncompressed_filename = None
