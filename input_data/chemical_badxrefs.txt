@@ -2,8 +2,8 @@
 #
 # Format: "SUBJECT OBJECT", space separated, one pair per line, "#" comments (src/babel_utils.py:read_badxrefs).
 #
-# Every pair here attaches a substance with no structure of its own (a biologic, polymer, mixture or conjugate) to
-# the clique of a structure that substance is not. glom() runs with unique_prefixes=[INCHIKEY], so a
+# Every pair in the first section attaches a substance with no structure of its own (a biologic, polymer, mixture or
+# conjugate) to the clique of a structure that substance is not. glom() runs with unique_prefixes=[INCHIKEY], so a
 # structure-less record has no key to protect it and one bad xref is enough. The pairs were found with
 # babel-inchikey-audit (docs/tools/InchikeyAudit.md) on Babel 2026jul22 and reviewed by hand: tier A components
 # triaged "likely misattached" or "review" and judged wrong. Each block lists every concord edge that attached the
@@ -250,3 +250,12 @@ DrugCentral:5367 PUBCHEM.COMPOUND:132508503
 # VELMANASE ALFA -- misattached: enzyme attached to zinc(2+). Clique CHEBI:29105 (INCHIKEY:PTFCDOFLOPIGGS-UHFFFAOYSA-N).
 #   DrugCentral: DrugCentral:5718 "velmanase" -> PUBCHEM.COMPOUND:32051 "Zinc(2+)"
 DrugCentral:5718 PUBCHEM.COMPOUND:32051
+
+# Pairs found outside the audit. Neither side has a structure, so babel-inchikey-audit cannot see them; each names
+# the issue that found it.
+
+# CHLORDANE -- wrong upstream registry number (#1368). MeSH 2026 (supp2026.gz) gives supplementary record C112772
+# "ginsenoside compound K" the registry number A9RLM212CY, FDA's UNII for chlordane; ginsenoside compound K's UNII
+# is G8D4792Q7K. Remove this row once MeSH corrects the record.
+#   mesh_unii: MESH:C112772 "ginsenoside compound K" -> UNII:A9RLM212CY "CHLORDANE"
+MESH:C112772 UNII:A9RLM212CY
