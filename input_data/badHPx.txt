@@ -320,3 +320,20 @@ HP:0005227 MEDDRA:10056981
 HP:0001067 UMLS:C0162678
 HP:0001067 SNOMEDCT:19133005
 HP:0001067 SNOMEDCT:81669005
+
+# https://github.com/NCATSTranslator/Babel/issues/1384
+# HP:0002099 "Asthma" has "Reactive airway disease" only as a related synonym, added so a search
+# would find the term (obophenotype/human-phenotype-ontology#266), but HP releases up to 2026-06-23
+# xref it to both codes for that concept. They glommed UMLS:C0004096 "Asthma",
+# SNOMEDCT:195967001 "Asthma" and HP:0002099 into MONDO:0100470 "reactive airway disease" instead
+# of MONDO:0004979 "asthma". Both rows must
+# go, and so must MONDO:0004979 SNOMEDCT:31387002 in mondo_badxrefs.txt: without that one, asthma's
+# UMLS and HP identifiers leave reactive airway disease but form a clique apart from MONDO's asthma.
+# UMLS:C3714497 -> HP:0002099 in the UMLS concord needs no row: MONDO claims C3714497 first, and
+# glom() refuses a clique with two MONDO identifiers.
+# Replayed over 2026jul22 in docs/sources/MONDO/bad-xref-replays/.
+# HP 2026-09-01 dropped these with nearly all its UMLS and SNOMED xrefs, so the rows match nothing
+# in a build that reads it. Keep them until #1203 settles where Babel gets those mappings: an older
+# HP has both, and the HP-UMLS file HP now points to has the UMLS one (#1386, not yet reported).
+HP:0002099 UMLS:C3714497
+HP:0002099 SNOMEDCT:991000119106

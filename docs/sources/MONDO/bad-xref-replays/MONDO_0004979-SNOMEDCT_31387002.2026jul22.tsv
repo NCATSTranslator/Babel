@@ -1,0 +1,85 @@
+run	clique	clique_size	curie	label
+without_row	1	20	DOID:2841	asthma
+without_row	1	20	GARD:10246	
+without_row	1	20	HP:0012652	Exercise-induced asthma
+without_row	1	20	ICD10CM:J45	
+without_row	1	20	ICD9:493	
+without_row	1	20	KEGG.DISEASE:05310	
+without_row	1	20	MEDDRA:10003557	
+without_row	1	20	MEDDRA:10015649	
+without_row	1	20	MEDDRA:10079895	
+without_row	1	20	MEDGEN:2109	
+without_row	1	20	MESH:D001249	Asthma
+without_row	1	20	MESH:D001250	Asthma, Exercise-Induced
+without_row	1	20	MIM:600807	
+without_row	1	20	MONDO:0004979	asthma
+without_row	1	20	NCIT:C28397	Asthma
+without_row	1	20	SNOMEDCT:187687003	
+without_row	1	20	SNOMEDCT:31387002	
+without_row	1	20	UMLS:C0004099	Asthma, Exercise-Induced
+without_row	1	20	http://id.who.int/icd/entity/1656445230	
+without_row	1	20	https://icd.who.int/browse10/2019/en#/J45	
+without_row	2	22	HP:0002099	Asthma
+without_row	2	22	MEDDRA:10003553	
+without_row	2	22	MEDDRA:10003555	
+without_row	2	22	MEDDRA:10003560	
+without_row	2	22	MEDDRA:10003561	
+without_row	2	22	MEDDRA:10003565	
+without_row	2	22	MEDDRA:10006450	
+without_row	2	22	MEDDRA:10037993	
+without_row	2	22	MEDDRA:10056285	
+without_row	2	22	MEDDRA:10066091	
+without_row	2	22	MEDDRA:10066863	
+without_row	2	22	MEDDRA:10082852	
+without_row	2	22	MEDGEN:811342	
+without_row	2	22	MESH:D016535	Bronchial Hyperreactivity
+without_row	2	22	MONDO:0100470	reactive airway disease
+without_row	2	22	NCIT:C113673	Reactive Airway Disease
+without_row	2	22	SNOMEDCT:195967001	
+without_row	2	22	SNOMEDCT:991000119106	
+without_row	2	22	UMLS:C0004096	Asthma
+without_row	2	22	UMLS:C0085129	Bronchial Hyperreactivity
+without_row	2	22	UMLS:C0340062	Hyperreactive airway disease
+without_row	2	22	UMLS:C3714497	Reactive airway disease
+with_row	1	29	DOID:2841	asthma
+with_row	1	29	GARD:10246	
+with_row	1	29	HP:0002099	Asthma
+with_row	1	29	ICD10CM:J45	
+with_row	1	29	ICD9:493	
+with_row	1	29	KEGG.DISEASE:05310	
+with_row	1	29	MEDDRA:10003553	
+with_row	1	29	MEDDRA:10003555	
+with_row	1	29	MEDDRA:10003560	
+with_row	1	29	MEDDRA:10003561	
+with_row	1	29	MEDDRA:10003565	
+with_row	1	29	MEDDRA:10006450	
+with_row	1	29	MEDDRA:10056285	
+with_row	1	29	MEDDRA:10066091	
+with_row	1	29	MEDDRA:10066863	
+with_row	1	29	MEDDRA:10082852	
+with_row	1	29	MEDGEN:2109	
+with_row	1	29	MESH:D001249	Asthma
+with_row	1	29	MESH:D016535	Bronchial Hyperreactivity
+with_row	1	29	MIM:600807	
+with_row	1	29	MONDO:0004979	asthma
+with_row	1	29	NCIT:C28397	Asthma
+with_row	1	29	SNOMEDCT:187687003	
+with_row	1	29	SNOMEDCT:195967001	
+with_row	1	29	UMLS:C0004096	Asthma
+with_row	1	29	UMLS:C0085129	Bronchial Hyperreactivity
+with_row	1	29	UMLS:C0340062	Hyperreactive airway disease
+with_row	1	29	http://id.who.int/icd/entity/1656445230	
+with_row	1	29	https://icd.who.int/browse10/2019/en#/J45	
+with_row	2	7	HP:0012652	Exercise-induced asthma
+with_row	2	7	MEDDRA:10003557	
+with_row	2	7	MEDDRA:10015649	
+with_row	2	7	MEDDRA:10079895	
+with_row	2	7	MESH:D001250	Asthma, Exercise-Induced
+with_row	2	7	SNOMEDCT:31387002	
+with_row	2	7	UMLS:C0004099	Asthma, Exercise-Induced
+with_row	3	6	MEDDRA:10037993	
+with_row	3	6	MEDGEN:811342	
+with_row	3	6	MONDO:0100470	reactive airway disease
+with_row	3	6	NCIT:C113673	Reactive Airway Disease
+with_row	3	6	SNOMEDCT:991000119106	
+with_row	3	6	UMLS:C3714497	Reactive airway disease
