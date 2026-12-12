@@ -324,8 +324,9 @@ HP:0001067 SNOMEDCT:81669005
 # https://github.com/NCATSTranslator/Babel/issues/1384
 # HP:0002099 "Asthma" has "Reactive airway disease" only as a related synonym, added so a search
 # would find the term (obophenotype/human-phenotype-ontology#266), but HP releases up to 2026-06-23
-# xref it to both codes for that concept. They glommed UMLS:C0004096 "Asthma", SNOMEDCT:195967001 "Asthma" and HP:0002099
-# into MONDO:0100470 "reactive airway disease" instead of MONDO:0004979 "asthma". Both rows must
+# xref it to both codes for that concept. They glommed UMLS:C0004096 "Asthma",
+# SNOMEDCT:195967001 "Asthma" and HP:0002099 into MONDO:0100470 "reactive airway disease" instead
+# of MONDO:0004979 "asthma". Both rows must
 # go, and so must MONDO:0004979 SNOMEDCT:31387002 in mondo_badxrefs.txt: without that one, asthma's
 # UMLS and HP identifiers leave reactive airway disease but form a clique apart from MONDO's asthma.
 # UMLS:C3714497 -> HP:0002099 in the UMLS concord needs no row: MONDO claims C3714497 first, and

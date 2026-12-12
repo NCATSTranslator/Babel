@@ -27,7 +27,8 @@ MONDO:0003280 SNOMEDCT:61960001
 # "Exercise-induced asthma" into the asthma clique, and since disease_unique_prefixes (config.yaml)
 # forbids two HPs in one clique, glom() then refused HP:0002099 "Asthma" and, with it,
 # UMLS:C0004096 "Asthma". Goes with the two HP:0002099 rows in badHPx.txt. With an HP release that
-# has no SNOMED xrefs (2026-09-01 on, #1203), all this row does is keep that code out of asthma.
+# has no SNOMED xrefs (2026-09-01 on, #1203), all this row does is keep that code out of asthma,
+# which leaves it in no clique, since nothing else Babel reads for diseases maps it.
 # Replayed over 2026jul22 in docs/sources/MONDO/bad-xref-replays/.
 # Remove once MONDO drops the mapping.
 MONDO:0004979 SNOMEDCT:31387002
