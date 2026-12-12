@@ -154,14 +154,14 @@ build has one) is needed, from `https://stars.renci.org/var/babel/<build>/interm
 The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
 replay brings an older build's concords up to what the next build will read.
 
-**Check that the source's current release still has the xref.** The replay shows what the row does to
-the build you give it, which may not be what it does to the next one. HP's 2026-09-01 release dropped
-nearly all its UMLS and SNOMED xrefs
-([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so over 2026jul22 the three rows for
-[#1384](https://github.com/NCATSTranslator/Babel/issues/1384) (asthma merged with reactive airway
-disease) turn two cliques into three, but with that release the two HP rows match nothing and the
-MONDO row only takes one SNOMED code out of the asthma clique. To measure that, replay over a copy of
-the build's `intermediate/` with those rows filtered out of HP's concord:
+**Check that the source's current release still has the xref.** The replay shows what the row does
+to the build you give it, which may not be what it does to the next one. HP's 2026-09-01 release
+dropped nearly all its UMLS and SNOMED xrefs
+([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so over 2026jul22 the three rows
+for [#1384](https://github.com/NCATSTranslator/Babel/issues/1384) (asthma merged with reactive
+airway disease) turn two cliques into three, but with that release the two HP rows match nothing and
+the MONDO row only takes one SNOMED code out of the asthma clique. To measure that, replay over a
+copy of the build's `intermediate/` with those rows filtered out of HP's concord:
 
 ```bash
 awk -F'\t' '$3 !~ /^(UMLS|SNOMEDCT):/' <build>/intermediate/disease/concords/HP \
