@@ -242,6 +242,36 @@ def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
 
 
 @pytest.mark.unit
+def test_retry_doubles_its_wait_and_returns_once_the_call_succeeds(monkeypatch):
+    """Should wait DOWNLOAD_RETRY_DELAY_SECS, then twice that, and return the first successful result."""
+    sleeps, calls = [], []
+    monkeypatch.setattr(ensembl.time, "sleep", sleeps.append)
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionRefusedError(61, "Connection refused")
+        return "ok"
+
+    assert ensembl._retry("flaky", flaky) == "ok"
+    assert sleeps == [ensembl.DOWNLOAD_RETRY_DELAY_SECS, 2 * ensembl.DOWNLOAD_RETRY_DELAY_SECS]
+
+
+@pytest.mark.unit
+def test_retry_reraises_the_last_error_after_the_last_attempt(monkeypatch):
+    """Should try DOWNLOAD_MAX_ATTEMPTS times, without sleeping after the last, then raise its error."""
+    sleeps = []
+    monkeypatch.setattr(ensembl.time, "sleep", sleeps.append)
+
+    def refused():
+        raise ConnectionRefusedError(61, f"attempt {len(sleeps) + 1}")
+
+    with pytest.raises(ConnectionRefusedError, match=f"attempt {ensembl.DOWNLOAD_MAX_ATTEMPTS}"):
+        ensembl._retry("refused", refused)
+    assert len(sleeps) == ensembl.DOWNLOAD_MAX_ATTEMPTS - 1
+
+
+@pytest.mark.unit
 def test_pull_ensembl_raises_when_a_required_species_is_unselected(tmp_path, pull_inputs, monkeypatch):
     """Should refuse to write a manifest when a required species has no genebuild, rather than build without it."""
     base_url, legacy_url = pull_inputs
