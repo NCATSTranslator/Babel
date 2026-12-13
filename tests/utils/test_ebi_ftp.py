@@ -1,0 +1,129 @@
+"""Tests for src/utils/ebi_ftp.py: retrying EBI's refused connections, its directory listings, and atomic downloads."""
+
+import hashlib
+import urllib.error
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from src.utils import ebi_ftp
+
+# See tests/datahandlers/test_complexportal.py for where this listing was copied from.
+COMPLEXTAB_LISTING = Path(__file__).parent.parent / "data" / "ebi_ftp" / "complextab_listing.html"
+
+REFUSED = urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+
+
+@pytest.fixture
+def sleeps(monkeypatch):
+    """Record the waits retry_ebi_request() asks for, without waiting."""
+    recorded = []
+    monkeypatch.setattr(ebi_ftp.time, "sleep", recorded.append)
+    return recorded
+
+
+def _failing_then(failures, result):
+    """Return a function that raises each exception in failures in turn, then returns result."""
+    remaining = list(failures)
+
+    def func():
+        if remaining:
+            raise remaining.pop(0)
+        return result
+
+    return func
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "exc, transient",
+    [
+        (REFUSED, True),
+        (TimeoutError("read timed out"), True),
+        (ConnectionResetError(104, "Connection reset by peer"), True),
+        (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 503, "Service Unavailable", {}, None), True),
+        (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 429, "Too Many Requests", {}, None), True),
+        (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 404, "Not Found", {}, None), False),
+        (ValueError("not a network error"), False),
+    ],
+)
+def test_is_transient_error(exc, transient):
+    assert ebi_ftp.is_transient_error(exc) is transient
+
+
+@pytest.mark.unit
+def test_retry_rides_out_refusals_with_doubling_waits(sleeps):
+    result = ebi_ftp.retry_ebi_request("x", _failing_then([REFUSED, REFUSED, REFUSED], "body"))
+    assert result == "body"
+    delay = ebi_ftp.EBI_RETRY_DELAY_SECS
+    assert sleeps == [delay, 2 * delay, 4 * delay]
+
+
+@pytest.mark.unit
+def test_retry_gives_up_after_the_last_attempt(sleeps):
+    with pytest.raises(urllib.error.URLError):
+        ebi_ftp.retry_ebi_request("x", _failing_then([REFUSED] * ebi_ftp.EBI_MAX_ATTEMPTS, "body"))
+    assert len(sleeps) == ebi_ftp.EBI_MAX_ATTEMPTS - 1
+
+
+@pytest.mark.unit
+def test_retry_does_not_retry_a_missing_file(sleeps):
+    not_found = urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 404, "Not Found", {}, None)
+    with pytest.raises(urllib.error.HTTPError):
+        ebi_ftp.retry_ebi_request("x", _failing_then([not_found], "body"))
+    assert sleeps == []
+
+
+@pytest.mark.unit
+def test_parse_directory_listing_returns_only_entries():
+    """The real ComplexTAB listing yields its 30 TSVs, without the sort links or the parent directory."""
+    entries = ebi_ftp.parse_directory_listing(COMPLEXTAB_LISTING.read_text())
+    assert len(entries) == 30
+    assert entries == sorted(entries)
+    assert {"562.tsv", "9606_predicted.tsv", "2697049.tsv"} <= set(entries)
+    assert not any(e.startswith(("?", "/")) for e in entries)
+
+
+@pytest.mark.unit
+def test_parse_directory_listing_keeps_subdirectories_and_drops_external_links():
+    html = """
+    <a href="?C=N;O=D">Name</a> <a href="/pub/databases/">Parent Directory</a> <a href="../">Up</a>
+    <a href="current/">current/</a> <a href="species.json">species.json</a>
+    <a href="https://www.ebi.ac.uk/">EBI</a> <a href="mailto:helpdesk@example.org">Help</a>
+    """
+    assert ebi_ftp.parse_directory_listing(html) == ["current/", "species.json"]
+
+
+@pytest.mark.unit
+def test_list_ebi_directory_requires_a_trailing_slash():
+    with pytest.raises(ValueError, match="must end in '/'"):
+        ebi_ftp.list_ebi_directory("https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab")
+
+
+@pytest.mark.unit
+def test_download_ebi_file_writes_the_file_and_returns_its_sha1(tmp_path):
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"#Complex ac\tRecommended name\n" * 1000)
+    out_path = tmp_path / "out.tsv"
+
+    sha1 = ebi_ftp.download_ebi_file(source.as_uri(), str(out_path))
+
+    assert out_path.read_bytes() == source.read_bytes()
+    assert sha1 == hashlib.sha1(source.read_bytes()).hexdigest()
+
+
+@pytest.mark.unit
+def test_download_ebi_file_retries_and_leaves_nothing_when_every_attempt_fails(tmp_path, sleeps):
+    out_path = tmp_path / "out.tsv"
+    with patch.object(ebi_ftp, "_open", side_effect=REFUSED) as mock_open, pytest.raises(urllib.error.URLError):
+        ebi_ftp.download_ebi_file("https://ftp.ebi.ac.uk/pub/x.tsv", str(out_path))
+    assert mock_open.call_count == ebi_ftp.EBI_MAX_ATTEMPTS
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.network
+def test_list_ebi_directory_reads_a_live_listing():
+    """ftp.ebi.ac.uk's listing format is still one parse_directory_listing() understands."""
+    entries = ebi_ftp.list_ebi_directory("https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/")
+    assert "9606.tsv" in entries
