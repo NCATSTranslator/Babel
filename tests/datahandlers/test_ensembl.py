@@ -196,6 +196,22 @@ def test_download_genebuild_rejects_a_checksum_mismatch(tmp_path):
     assert not list((tmp_path / "ENSEMBL").rglob("genes.gff3.gz*"))
 
 
+@pytest.mark.unit
+def test_download_genebuild_accepts_only_the_pinned_md5_of_a_known_stale_md5sum(tmp_path, monkeypatch):
+    """Should accept a KNOWN_STALE_MD5SUMS entry's MD5 in place of md5sum.txt's, and no other."""
+    base_url = _fake_ftp(tmp_path / "ftp", md5_override="0" * 32)
+    served_md5 = hashlib.md5((tmp_path / "ftp" / YEAST_GFF3_PATH).read_bytes()).hexdigest()
+    genebuild = ensembl.Genebuild("saccharomyces_cerevisiae", "", "", "community", "2018_10", YEAST_GFF3_PATH)
+
+    monkeypatch.setattr(ensembl, "KNOWN_STALE_MD5SUMS", {YEAST_GFF3_PATH: "1" * 32})
+    with pytest.raises(RuntimeError, match="MD5"):
+        ensembl.download_genebuild(base_url, genebuild, str(tmp_path / "ENSEMBL"))
+
+    monkeypatch.setattr(ensembl, "KNOWN_STALE_MD5SUMS", {YEAST_GFF3_PATH: served_md5})
+    out = ensembl.download_genebuild(base_url, genebuild, str(tmp_path / "ENSEMBL"))
+    assert gzip.open(out, "rt").read() == (FIXTURES / "saccharomyces_cerevisiae.gff3").read_text()
+
+
 @pytest.fixture
 def pull_inputs(tmp_path, monkeypatch):
     """A fake FTP site with species.json and the two fixture genebuilds, and a legacy list naming only those two."""

@@ -33,6 +33,7 @@ import time
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
+from functools import partial
 
 from src.babel_utils import get_user_agent
 from src.util import ensure_parent_dir, get_logger
@@ -65,13 +66,28 @@ REQUIRED_SPECIES = (
     "drosophila_melanogaster",
 )
 
-# A genebuild download that fails (network error, checksum mismatch) is retried this many times,
-# this many seconds apart, before pull_ensembl() moves on to the next one and fails at the end. A run
-# downloads hundreds of files, so aborting at the first transient error would waste the rest, and
-# ftp.ebi.ac.uk does refuse connections now and then ("Connection refused", Errno 61/111): in December
-# 2026 a few of each run's downloads needed a second or third attempt.
+# Every fetch pull_ensembl() makes (species.json, the legacy species list, each genebuild) that fails
+# (network error, checksum mismatch) is tried this many times, waiting DOWNLOAD_RETRY_DELAY_SECS and
+# then twice as long before each further attempt (30 s, 60 s, 120 s, 240 s). A failed genebuild is set
+# aside until the rest are downloaded, and the run then fails: a run downloads hundreds of files, so
+# aborting at the first transient error would waste the rest. ftp.ebi.ac.uk refuses connections
+# ("Connection refused", Errno 61/111) in bursts that can outlast two minutes: in December 2026 a run
+# that retried every 30 seconds lost 7 of 342 genebuilds to them. The doubling rides out a burst of
+# up to about seven and a half minutes; snakemake's `retries:` on rule get_ensembl reruns the whole
+# download after that, keeping the files already verified.
 DOWNLOAD_MAX_ATTEMPTS = 5
 DOWNLOAD_RETRY_DELAY_SECS = 30
+
+# GFF3s whose md5sum.txt is out of date upstream: path (relative to ensembl_organisms_url) -> the MD5
+# of the file actually served, which download_genebuild() accepts in place of md5sum.txt's. Pinning the
+# served MD5 keeps the check: if the file changes again, it fails again. Add an entry only after
+# confirming the file is the regenerated annotation rather than a corrupt one (it decompresses, and
+# matches the genes.gff3.bgz beside it), and remove it once md5sum.txt is fixed.
+#   - Sus scrofa (Wuzhishan) GCA_000325925.2, 2019_06: genes.gff3.gz and genes.gff3.bgz were rewritten
+#     on 2026-10-22, but md5sum.txt is dated 2026-09-11 and gives d4aecc84868533b502b81c3f6e2d0d56.
+KNOWN_STALE_MD5SUMS = {
+    "GCA/000/325/925/2/ensembl/2019_06/geneset/genes.gff3.gz": "fd6c7ba4894b7efa2931cf510ac9f19d",
+}
 
 # Columns of the manifest pull_ensembl() writes, one row per selected genebuild. `path` is the
 # GFF3's path relative to the manifest's directory (and to ensembl_organisms_url).
@@ -220,10 +236,11 @@ def parse_md5sum(text, filename) -> str:
 def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
     """Download a genebuild's genes.gff3.gz to ``ensembl_dir/<genebuild.path>`` and return that path.
 
-    The file is checked against the MD5 in the md5sum.txt beside it and written through
-    atomic_hashed_write(), so a truncated or corrupt download never sits under the final name. A file
-    already at that path was verified when it was written and is kept: a genebuild's path names its
-    date, so a new genebuild downloads to a new path.
+    The file is checked against the MD5 in the md5sum.txt beside it (or its KNOWN_STALE_MD5SUMS entry)
+    and written through atomic_hashed_write(), so a truncated or corrupt download never sits under the
+    final name. A file already at that path was verified when it was written and is kept, as Babel's
+    local runs reuse their downloads; a new genebuild has a new path, since the path names its date,
+    but Ensembl can also rewrite the files of an existing one, which only a fresh download picks up.
     """
     out_path = os.path.join(ensembl_dir, genebuild.path)
     if os.path.exists(out_path):
@@ -240,8 +257,11 @@ def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
     ):
         for chunk in iter(lambda: response.read(1 << 20), b""):
             write(chunk)
-        if md5.hexdigest() != expected_md5:
-            raise RuntimeError(f"{url} has MD5 {md5.hexdigest()}, but md5sum.txt says {expected_md5}")
+        actual_md5 = md5.hexdigest()
+        if actual_md5 != expected_md5:
+            if KNOWN_STALE_MD5SUMS.get(genebuild.path) != actual_md5:
+                raise RuntimeError(f"{url} has MD5 {actual_md5}, but md5sum.txt says {expected_md5}")
+            logger.info(f"{url} matches its KNOWN_STALE_MD5SUMS entry, not md5sum.txt's {expected_md5}")
     return out_path
 
 
@@ -265,6 +285,18 @@ def read_manifest(manifest_file) -> list[tuple[str, str]]:
         return [(row["species"], os.path.join(base, row["path"])) for row in reader]
 
 
+def _retry(description, func):
+    """Return func(), trying it up to DOWNLOAD_MAX_ATTEMPTS times with doubling waits; re-raise the last error."""
+    for attempt in range(1, DOWNLOAD_MAX_ATTEMPTS + 1):
+        try:
+            return func()
+        except Exception as exc:
+            logger.warning(f"Fetching {description} failed (attempt {attempt}/{DOWNLOAD_MAX_ATTEMPTS}): {exc}")
+            if attempt == DOWNLOAD_MAX_ATTEMPTS:
+                raise
+            time.sleep(DOWNLOAD_RETRY_DELAY_SECS * 2 ** (attempt - 1))
+
+
 def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, legacy_species_list_url):
     """Select a genebuild for every legacy Ensembl species, download its GFF3, and write the manifest.
 
@@ -274,8 +306,11 @@ def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, lega
     run resumes where it stopped. Raises RuntimeError if a REQUIRED_SPECIES genome is not selected, or
     once every download has been tried if any failed after DOWNLOAD_MAX_ATTEMPTS.
     """
-    species_json = fetch_species_json(urllib.parse.urljoin(organisms_url, "species.json"))
-    selected, unselected = select_genebuilds(species_json, fetch_legacy_species_list(legacy_species_list_url))
+    species_json = _retry(
+        "species.json", partial(fetch_species_json, urllib.parse.urljoin(organisms_url, "species.json"))
+    )
+    legacy_species = _retry(legacy_species_list_url, partial(fetch_legacy_species_list, legacy_species_list_url))
+    selected, unselected = select_genebuilds(species_json, legacy_species)
     ensure_parent_dir(selection_file)
     with open(selection_file, "w") as outf:
         json.dump(
@@ -300,18 +335,10 @@ def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, lega
 
     failed = {}
     for genebuild in selected:
-        for attempt in range(1, DOWNLOAD_MAX_ATTEMPTS + 1):
-            try:
-                download_genebuild(organisms_url, genebuild, ensembl_dir)
-                break
-            except Exception as exc:
-                logger.warning(
-                    f"Downloading {genebuild.path} failed (attempt {attempt}/{DOWNLOAD_MAX_ATTEMPTS}): {exc}"
-                )
-                if attempt == DOWNLOAD_MAX_ATTEMPTS:
-                    failed[genebuild.species] = exc
-                else:
-                    time.sleep(DOWNLOAD_RETRY_DELAY_SECS)
+        try:
+            _retry(genebuild.path, partial(download_genebuild, organisms_url, genebuild, ensembl_dir))
+        except Exception as exc:
+            failed[genebuild.species] = exc
     if failed:
         raise RuntimeError(f"{len(failed)} genebuild download(s) failed: {failed}")
     write_manifest(manifest_file, selected)
