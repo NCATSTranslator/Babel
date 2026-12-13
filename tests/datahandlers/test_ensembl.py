@@ -18,6 +18,8 @@ import gzip
 import hashlib
 import json
 import shutil
+import urllib.parse
+from functools import partial
 
 import pytest
 
@@ -331,3 +333,28 @@ def test_live_selection_covers_the_required_species():
     selected, unselected = ensembl.select_genebuilds(species_json, legacy)
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
     assert len(selected) >= 330, f"Only {len(selected)} genebuilds selected; unselected: {unselected}"
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("path,pinned_md5", sorted(ensembl.KNOWN_STALE_MD5SUMS.items()))
+def test_live_known_stale_md5sums_are_still_needed(path, pinned_md5):
+    """Each KNOWN_STALE_MD5SUMS entry should still be needed and still right: md5sum.txt still disagrees with
+    the file Ensembl serves, and that file still has the pinned MD5.
+
+    The entry for the Wuzhishan pig is reported upstream in #1392. Once md5sum.txt agrees with the file, remove
+    the entry and close that issue (each entry's comment names its issue).
+    """
+    url = urllib.parse.urljoin(get_config()["ensembl_organisms_url"], path)
+    md5sum_url = urllib.parse.urljoin(url, ensembl.GENESET_MD5SUM)
+    listed_md5 = ensembl.parse_md5sum(
+        ensembl._retry(md5sum_url, partial(ensembl._fetch, md5sum_url)).decode("utf-8"), path.rsplit("/", 1)[1]
+    )
+    served_md5 = hashlib.md5(ensembl._retry(url, partial(ensembl._fetch, url))).hexdigest()
+    assert listed_md5 != served_md5, (
+        f"{md5sum_url} now gives {url} its served MD5 {served_md5}: remove its KNOWN_STALE_MD5SUMS entry "
+        "and close the issue its comment names"
+    )
+    assert served_md5 == pinned_md5, (
+        f"{url} has changed (MD5 {served_md5}, pinned {pinned_md5}), and md5sum.txt still gives {listed_md5}: "
+        "check the new file before updating or removing its KNOWN_STALE_MD5SUMS entry"
+    )

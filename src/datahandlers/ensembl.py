@@ -82,9 +82,11 @@ DOWNLOAD_RETRY_DELAY_SECS = 30
 # of the file actually served, which download_genebuild() accepts in place of md5sum.txt's. Pinning the
 # served MD5 keeps the check: if the file changes again, it fails again. Add an entry only after
 # confirming the file is the regenerated annotation rather than a corrupt one (it decompresses, and
-# matches the genes.gff3.bgz beside it), and remove it once md5sum.txt is fixed.
-#   - Sus scrofa (Wuzhishan) GCA_000325925.2, 2019_06: genes.gff3.gz and genes.gff3.bgz were rewritten
-#     on 2026-10-22, but md5sum.txt is dated 2026-09-11 and gives d4aecc84868533b502b81c3f6e2d0d56.
+# matches the genes.gff3.bgz beside it), and remove it once md5sum.txt is fixed. Each entry names the
+# issue reporting it upstream; the network test test_live_known_stale_md5sums_are_still_needed fails
+# once an entry is no longer needed, as the cue to remove it and close that issue.
+#   - Sus scrofa (Wuzhishan) GCA_000325925.2, 2019_06 (#1392): genes.gff3.gz and genes.gff3.bgz were
+#     rewritten on 2026-10-22, but md5sum.txt is dated 2026-09-11 and gives d4aecc84868533b502b81c3f6e2d0d56.
 KNOWN_STALE_MD5SUMS = {
     "GCA/000/325/925/2/ensembl/2019_06/geneset/genes.gff3.gz": "fd6c7ba4894b7efa2931cf510ac9f19d",
 }

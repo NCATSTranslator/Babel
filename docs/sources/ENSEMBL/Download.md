@@ -109,7 +109,9 @@ A failed fetch is retried `DOWNLOAD_MAX_ATTEMPTS` times with doubling waits, sin
 refuses connections in bursts of several minutes; a genebuild that never succeeds is set aside until
 the rest are done, and the job then fails. A `md5sum.txt` can be out of date upstream:
 `KNOWN_STALE_MD5SUMS` pins the MD5 actually served for such a file, so the check still catches a
-corrupt transfer of it.
+corrupt transfer of it. Its one entry, the Wuzhishan pig's, is reported upstream in
+[#1392](https://github.com/NCATSTranslator/Babel/issues/1392), and the network test
+`test_live_known_stale_md5sums_are_still_needed` fails once Ensembl fixes it.
 
 The rule declares only the manifest and `selection.json` as outputs, never the directory, so a
 failed run keeps its downloads, and the retry skips any genebuild whose file is already present. A
@@ -155,3 +157,5 @@ line.
   choosing genomes from `species.json` directly.
 - [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to keep the strain and
   breed genomes BioMart never served.
+- [#1392](https://github.com/NCATSTranslator/Babel/issues/1392) — reporting the Wuzhishan pig's
+  stale `md5sum.txt` to Ensembl.
