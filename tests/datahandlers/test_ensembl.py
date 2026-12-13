@@ -326,10 +326,13 @@ def test_read_manifest_rejects_unexpected_columns(tmp_path):
 @pytest.mark.network
 def test_live_selection_covers_the_required_species():
     """species.json and the legacy species list should still parse, and the selection should find a genebuild
-    for every required species and nearly all legacy species (342 of 359 on 2026-12-10)."""
+    for every required species and nearly all legacy species (342 of 359 on 2026-12-10). Both fetches retry as
+    pull_ensembl()'s do, since ftp.ebi.ac.uk refuses connections in bursts."""
     config = get_config()
-    species_json = ensembl.fetch_species_json(config["ensembl_organisms_url"] + "species.json")
-    legacy = ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"])
+    species_json_url = config["ensembl_organisms_url"] + "species.json"
+    species_json = ensembl._retry(species_json_url, partial(ensembl.fetch_species_json, species_json_url))
+    legacy_url = config["ensembl_legacy_species_list_url"]
+    legacy = ensembl._retry(legacy_url, partial(ensembl.fetch_legacy_species_list, legacy_url))
     selected, unselected = ensembl.select_genebuilds(species_json, legacy)
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
     assert len(selected) >= 330, f"Only {len(selected)} genebuilds selected; unselected: {unselected}"
