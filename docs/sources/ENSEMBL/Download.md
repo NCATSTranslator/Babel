@@ -75,6 +75,29 @@ The download fails, rather than building without them, if any of `REQUIRED_SPECI
 `ensembl.py` goes unselected: human, mouse, rat, zebrafish, yeast, worm and fly. Their absence means
 the selection is broken. One other genome going missing does not.
 
+### Compared with the BioMart download
+
+The legacy list covers more than BioMart served. Against 2026jul22, the last BioMart build, the new
+download has about 5.1M gene and 7.1M protein IDs that build's ids files lacked, and lacks about
+430K gene and 244K protein IDs that only its ids files had (no concord names them).
+`scripts/compare_ensembl_ids.py` and `scripts/genome_coverage.py` measure both; their docstrings say
+how to run them.
+
+- **Added:** 148 genomes 2026jul22 has no ids-file ID from. 82 are strains, breeds and subspecies
+  (16 mouse strains, 11 sheep and 15 pig breeds, and others) that BioMart's default mart never
+  served. The other 62 are separate species, among them rainbow trout, which the BioMart download
+  skipped; NCBI's `gene2ensembl` or UniProt already brought many of their IDs into cliques.
+  [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) decides whether the strains and
+  breeds should stay, since no concord names most of their IDs.
+- **Re-annotated:** the new FTP has cattle (`GCA_002263795.4`), sheep (`GCA_016772045.2`),
+  *Oryzias melastigma* and *Kryptolebias marmoratus* only as newer annotations whose IDs share
+  nothing with release 116's (cattle `ENSBTAG00070…` in place of `ENSBTAG00000…`, sheep
+  `ENSOARG00285…` in place of `ENSOARG00020…`). Babel takes the new IDs; the release-116 ones still
+  reach cliques wherever a concord names them. NCBI or UniProt already cite about 21,000 of the new
+  cattle gene IDs. Taking the release-116 GFF3 for these four from the frozen legacy FTP instead is
+  the way back, if users need the old IDs.
+- **Dropped:** the 17 unselected genomes above.
+
 ## Download and resumability
 
 `pull_ensembl()` writes `selection.json`, downloads each selected genebuild's `genes.gff3.gz` to
@@ -82,13 +105,18 @@ the selection is broken. One other genome going missing does not.
 writers read. Each file is checked against its `md5sum.txt` and written through
 `atomic_hashed_write()`, so a truncated or corrupt download never sits under its final name.
 
-A failed download is retried `DOWNLOAD_MAX_ATTEMPTS` times before the run moves on to the next
-genebuild; the job fails at the end if any never succeeded.
+A failed fetch is retried `DOWNLOAD_MAX_ATTEMPTS` times with doubling waits, since `ftp.ebi.ac.uk`
+refuses connections in bursts of several minutes; a genebuild that never succeeds is set aside until
+the rest are done, and the job then fails. A `md5sum.txt` can be out of date upstream:
+`KNOWN_STALE_MD5SUMS` pins the MD5 actually served for such a file, so the check still catches a
+corrupt transfer of it.
 
 The rule declares only the manifest and `selection.json` as outputs, never the directory, so a
 failed run keeps its downloads, and the retry skips any genebuild whose file is already present. A
 file's path includes its genebuild date, so a newer genebuild is a new download. Superseded files
-are left in place, and the manifest only names current ones.
+are left in place, and the manifest only names current ones. Ensembl does sometimes rewrite an
+existing genebuild's files in place, which only a fresh download directory picks up, as a full run
+on the cluster has.
 
 There is no release number to pin: each run takes each genome's latest genebuild, and
 `selection.json` records which.
@@ -125,3 +153,5 @@ line.
 - `config.yaml` → `ensembl_organisms_url`, `ensembl_legacy_species_list_url`.
 - [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart, and
   choosing genomes from `species.json` directly.
+- [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to keep the strain and
+  breed genomes BioMart never served.

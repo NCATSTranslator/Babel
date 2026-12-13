@@ -624,7 +624,7 @@ preferred_name_boost_prefixes:
 # there, so this is the only place new genebuilds appear. There is no release to pin: rule get_ensembl
 # takes each chosen genome's latest genebuild and records which in ENSEMBL/selection.json.
 ensembl_organisms_url: "https://ftp.ebi.ac.uk/pub/ensemblorganisms/"
-# Which genomes to take: the species legacy Ensembl (and so BioMart) covered, from its final release's
+# Which genomes to take: the genomes legacy Ensembl covered, from its final release's
 # species list, each matched to a new-platform genebuild by assembly accession (select_genebuilds()).
 # Frozen at release 116 on purpose: it is a list of genomes, not of data. #1381 asks whether
 # species.json can be filtered to roughly the same set instead.
