@@ -354,9 +354,11 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
   for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers. `src/babel_utils.py` holds the
-  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`).
-  When you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/ebi_ftp.py` for anything on
+  `ftp.ebi.ac.uk`, whose bursts of refused connections it retries through. `src/babel_utils.py`
+  holds the pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`,
+  `make_local_name()`). When you *do* hand-roll one, grep for the pattern first: if the same few
+  lines already appear in
   several modules, promote it to a module in the `src/utils/` package and route the existing call
   sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
   hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
