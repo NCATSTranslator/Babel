@@ -254,7 +254,8 @@ protein_extra_prefixes_by_biolink_class:
     # src/createcompendia/protein.py). Biolink registers DRUGBANK for the chemical classes but not for
     # biolink:Protein, so without this entry they are dropped from Protein.txt: 2,492 DRUGBANK
     # identifiers in 2026jul22, none leading its clique. Added in 2025 (472ff594) without a recorded
-    # reason or issue; no issue asks Biolink to register DRUGBANK for biolink:Protein yet.
+    # reason or issue. Retire with https://github.com/NCATSTranslator/Babel/issues/1405, which asks
+    # Biolink to register DRUGBANK for Protein.
     - DRUGBANK
 
 disease_labelsandsynonyms: [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
@@ -489,7 +490,8 @@ chemical_unique_prefixes: [INCHIKEY]
 # only. Counts are RXCUI identifiers in each 2026jul22 compendium; the two zeros keep the entry so
 # that a clique typed that way in a later build does not lose its RXCUI silently. biolink:Drug has no
 # entry: it used to list MESH and UNII, but Biolink 4.4.3 registers both (and RXCUI) for Drug, so the
-# entry did nothing. No issue asks Biolink to register RXCUI for these classes yet.
+# entry did nothing. Retire with https://github.com/NCATSTranslator/Babel/issues/1404, which asks
+# Biolink to register RXCUI for these classes.
 chemical_extra_prefixes_by_biolink_class:
   biolink:ChemicalEntity: [RXCUI]           # 16,967
   biolink:MolecularMixture: [RXCUI]         # 4,549
