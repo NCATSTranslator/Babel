@@ -39,7 +39,7 @@ approximation of glom() that can only overstate what stays merged; see the scrip
 
 | Monomer | Polymers in its component |
 |---|---|
-| `CHEBI:30742` ethylene glycol | `CHEBI:46793` poly(ethylene glycol) |
+| `CHEBI:30742` ethylene glycol | `CHEBI:46793` poly\(ethylene glycol\) |
 
 ## Monomers whose clique a polymer leads in the build
 
@@ -47,70 +47,70 @@ Sorted so that cliques named after the polymer come first.
 
 | Monomer | Clique leader | Clique's preferred name | Compendium |
 |---|---|---|---|
-| `CHEBI:131704` 4-\[(2-hydroxyethoxy)carbonyl\]benzoate | `CHEBI:131701` poly(ethylene terephthalate)(1-) | poly(ethylene terephthalate)(1-) | SmallMolecule |
-| `CHEBI:133497` 3-(2-methylthioethyl)malate(2-) | `CHEBI:133496` 3-(omega-methylthio)alkylmalate(2-) | 3-(omega-methylthio)alkylmalate(2-) | SmallMolecule |
-| `CHEBI:133499` 2-(2-methylthio)ethylmaleate(2-) | `CHEBI:133498` 2-(omega-methylthio)alkylmaleate(2-) | 2-(omega-methylthio)alkylmaleate(2-) | SmallMolecule |
-| `CHEBI:134533` 3-(2-methylthioethyl)malic acid | `CHEBI:134532` 3-(omega-methylthio)alkylmalic acid | 3-(omega-methylthio)alkylmalic acid | SmallMolecule |
-| `CHEBI:134535` 2-(2-methylthio)ethylmaleic acid | `CHEBI:134534` 2-(omega-methylthio)alkylmaleic acid | 2-(omega-methylthio)alkylmaleic acid | SmallMolecule |
-| `CHEBI:15636` (6R)-5,10-methylenetetrahydrofolate(2-) | `CHEBI:136572` (6R)-5,10-methylenetetrahydrofolate poly(gamma-L-glutamate) macromolecule | (6R)-5,10-methylenetetrahydrofolate poly(gamma-L-glutamate) macromolecule | SmallMolecule |
-| `CHEBI:157910` 4-Methylthiobutylhydroximoyl-cysteinylglycine | `CHEBI:136825` (E)-1-(glycyl-L-cystein-S-yl)-omega-(methylthio)alkylhydroximate zwitterion | (E)-1-(glycyl-L-cystein-S-yl)-omega-(methylthio)alkylhydroximate zwitterion | SmallMolecule |
-| `CHEBI:16246` D-ribitol 5-phosphate | `CHEBI:16051` poly(ribitol phosphate) | poly(ribitol phosphate) | SmallMolecule |
-| `CHEBI:16723` 4-methylthio-2-oxobutanoate | `CHEBI:133493` omega-(methylthio)-2-oxocarboxylate | omega-(methylthio)-2-oxocarboxylate | SmallMolecule |
+| `CHEBI:131704` 4-\[\(2-hydroxyethoxy\)carbonyl\]benzoate | `CHEBI:131701` poly\(ethylene terephthalate\)\(1-\) | poly\(ethylene terephthalate\)\(1-\) | SmallMolecule |
+| `CHEBI:133497` 3-\(2-methylthioethyl\)malate\(2-\) | `CHEBI:133496` 3-\(omega-methylthio\)alkylmalate\(2-\) | 3-\(omega-methylthio\)alkylmalate\(2-\) | SmallMolecule |
+| `CHEBI:133499` 2-\(2-methylthio\)ethylmaleate\(2-\) | `CHEBI:133498` 2-\(omega-methylthio\)alkylmaleate\(2-\) | 2-\(omega-methylthio\)alkylmaleate\(2-\) | SmallMolecule |
+| `CHEBI:134533` 3-\(2-methylthioethyl\)malic acid | `CHEBI:134532` 3-\(omega-methylthio\)alkylmalic acid | 3-\(omega-methylthio\)alkylmalic acid | SmallMolecule |
+| `CHEBI:134535` 2-\(2-methylthio\)ethylmaleic acid | `CHEBI:134534` 2-\(omega-methylthio\)alkylmaleic acid | 2-\(omega-methylthio\)alkylmaleic acid | SmallMolecule |
+| `CHEBI:15636` \(6R\)-5,10-methylenetetrahydrofolate\(2-\) | `CHEBI:136572` \(6R\)-5,10-methylenetetrahydrofolate poly\(gamma-L-glutamate\) macromolecule | \(6R\)-5,10-methylenetetrahydrofolate poly\(gamma-L-glutamate\) macromolecule | SmallMolecule |
+| `CHEBI:157910` 4-Methylthiobutylhydroximoyl-cysteinylglycine | `CHEBI:136825` \(E\)-1-\(glycyl-L-cystein-S-yl\)-omega-\(methylthio\)alkylhydroximate zwitterion | \(E\)-1-\(glycyl-L-cystein-S-yl\)-omega-\(methylthio\)alkylhydroximate zwitterion | SmallMolecule |
+| `CHEBI:16246` D-ribitol 5-phosphate | `CHEBI:16051` poly\(ribitol phosphate\) | poly\(ribitol phosphate\) | SmallMolecule |
+| `CHEBI:16723` 4-methylthio-2-oxobutanoate | `CHEBI:133493` omega-\(methylthio\)-2-oxocarboxylate | omega-\(methylthio\)-2-oxocarboxylate | SmallMolecule |
 | `CHEBI:16968` 1,8-diazacyclotetradecane-2,9-dione | `CHEBI:133923` 6-aminohexanoic acid cyclic oligomer | 6-aminohexanoic acid cyclic oligomer | SmallMolecule |
 | `CHEBI:16980` geranial | `CHEBI:137934` polyprenal | polyprenal | SmallMolecule |
-| `CHEBI:17663` (R)-3-\[(R)-3-hydroxybutanoyloxy\]butanoic acid | `CHEBI:140392` (3R)-3-hydroxybutanoic acid oligomer | (3R)-3-hydroxybutanoic acid oligomer | SmallMolecule |
-| `CHEBI:195205` 4-(4-hydroxybutoxy)-4-oxobutanoate | `CHEBI:195203` poly(1,4-butylene succinate) | poly(1,4-butylene succinate) | SmallMolecule |
-| `CHEBI:195364` (6R)-10-formyltetrahydrofolic acid | `CHEBI:134412` 10-formyltetrahydrofolyl-(Glu)n | 10-formyltetrahydrofolyl-(Glu)n | SmallMolecule |
-| `CHEBI:195366` (6R)-10-formyltetrahydrofolate(2-) | `CHEBI:134413` 10-formyltetrahydrofolyl-(Glu)n polyanion | 10-formyltetrahydrofolyl-(Glu)n polyanion | SmallMolecule |
+| `CHEBI:17663` \(R\)-3-\[\(R\)-3-hydroxybutanoyloxy\]butanoic acid | `CHEBI:140392` \(3R\)-3-hydroxybutanoic acid oligomer | \(3R\)-3-hydroxybutanoic acid oligomer | SmallMolecule |
+| `CHEBI:195205` 4-\(4-hydroxybutoxy\)-4-oxobutanoate | `CHEBI:195203` poly\(1,4-butylene succinate\) | poly\(1,4-butylene succinate\) | SmallMolecule |
+| `CHEBI:195364` \(6R\)-10-formyltetrahydrofolic acid | `CHEBI:134412` 10-formyltetrahydrofolyl-\(Glu\)n | 10-formyltetrahydrofolyl-\(Glu\)n | SmallMolecule |
+| `CHEBI:195366` \(6R\)-10-formyltetrahydrofolate\(2-\) | `CHEBI:134413` 10-formyltetrahydrofolyl-\(Glu\)n polyanion | 10-formyltetrahydrofolyl-\(Glu\)n polyanion | SmallMolecule |
 | `CHEBI:28009` N-acetyl-beta-D-glucosamine | `CHEBI:17029` chitin | Chitin | SmallMolecule |
-| `CHEBI:28161` beta-D-xylose | `CHEBI:15447` (1->4)-beta-D-xylan | (1->4)-beta-D-xylan | SmallMolecule |
+| `CHEBI:28161` beta-D-xylose | `CHEBI:15447` \(1->4\)-beta-D-xylan | \(1->4\)-beta-D-xylan | SmallMolecule |
 | `CHEBI:28393` beta-D-glucosamine | `CHEBI:16261` chitosan | chitosan | SmallMolecule |
-| `CHEBI:28563` beta-D-mannose | `CHEBI:27857` (1->4)-beta-D-mannan | (1->4)-beta-D-mannan | SmallMolecule |
+| `CHEBI:28563` beta-D-mannose | `CHEBI:27857` \(1->4\)-beta-D-mannan | \(1->4\)-beta-D-mannan | SmallMolecule |
 | `CHEBI:29388` trisulfur | `CHEBI:17909` polysulfur | polysulfur | SmallMolecule |
 | `CHEBI:31111` 3-dimethylallyl-4-hydroxybenzoic acid | `CHEBI:1845` 4-hydroxy-3-polyprenylbenzoic acid | 4-hydroxy-3-polyprenylbenzoic acid | SmallMolecule |
-| `CHEBI:32383` 6-hydroxyhexanoate | `CHEBI:195201` poly(caprolactone) | poly(caprolactone) | SmallMolecule |
+| `CHEBI:32383` 6-hydroxyhexanoate | `CHEBI:195201` poly\(caprolactone\) | poly\(caprolactone\) | SmallMolecule |
 | `CHEBI:3528` cellotriose | `CHEBI:3523` cellodextrin | cellodextrin | SmallMolecule |
 | `CHEBI:35298` anthracene | `CHEBI:35297` acene | acene | SmallMolecule |
 | `CHEBI:4414` deoxylapachol | `CHEBI:28192` 2-demethylmenaquinone | 2-demethylmenaquinone | SmallMolecule |
-| `CHEBI:50261` 2-(2-methylthioethyl)malic acid | `CHEBI:134530` 2-(omega-methylthio)alkylmalic acid | 2-(omega-methylthio)alkylmalic acid | SmallMolecule |
-| `CHEBI:50672` N-acetyl-beta-D-glucosaminyl-(1->4)-N-acetyl-alpha-D-glucosamine | `CHEBI:234246` \[(1->4)-N-acetyl-beta-D-glucosaminyl\](n)-N-acetyl-alpha-D-glucosamine | \[(1->4)-N-acetyl-beta-D-glucosaminyl\](n)-N-acetyl-alpha-D-glucosamine | SmallMolecule |
+| `CHEBI:50261` 2-\(2-methylthioethyl\)malic acid | `CHEBI:134530` 2-\(omega-methylthio\)alkylmalic acid | 2-\(omega-methylthio\)alkylmalic acid | SmallMolecule |
+| `CHEBI:50672` N-acetyl-beta-D-glucosaminyl-\(1->4\)-N-acetyl-alpha-D-glucosamine | `CHEBI:234246` \[\(1->4\)-N-acetyl-beta-D-glucosaminyl\]\(n\)-N-acetyl-alpha-D-glucosamine | \[\(1->4\)-N-acetyl-beta-D-glucosaminyl\]\(n\)-N-acetyl-alpha-D-glucosamine | SmallMolecule |
 | `CHEBI:5445` glyceraldehyde | `CHEBI:15693` aldose | aldose | SmallMolecule |
-| `CHEBI:57925` glutathionate(1-) | `CHEBI:131728` \[Glu(-Cys)\]n-Gly(1-) | \[Glu(-Cys)\]n-Gly(1-) | SmallMolecule |
-| `CHEBI:58225` alpha-D-glucose 6-phosphate(2-) | `CHEBI:134068` (1->4)-6-phospho-alpha-D-glucan polyanion | (1->4)-6-phospho-alpha-D-glucan polyanion | SmallMolecule |
+| `CHEBI:57925` glutathionate\(1-\) | `CHEBI:131728` \[Glu\(-Cys\)\]n-Gly\(1-\) | \[Glu\(-Cys\)\]n-Gly\(1-\) | SmallMolecule |
+| `CHEBI:58225` alpha-D-glucose 6-phosphate\(2-\) | `CHEBI:134068` \(1->4\)-6-phospho-alpha-D-glucan polyanion | \(1->4\)-6-phospho-alpha-D-glucan polyanion | SmallMolecule |
 | `CHEBI:58374` 3-ammoniopropanal | `CHEBI:133427` omega-ammonioaldehyde | omega-ammonioaldehyde | SmallMolecule |
-| `CHEBI:58770` N-acetyl-alpha-neuraminate | `CHEBI:139252` \[8)-alpha-Neu5Ac-(2->\]n polyanion | \[8)-alpha-Neu5Ac-(2->\]n polyanion | SmallMolecule |
-| `CHEBI:58816` 2-(2-methylthioethyl)malate(2-) | `CHEBI:133494` 2-(omega-methylthio)alkylmalate(2-) | 2-(omega-methylthio)alkylmalate(2-) | SmallMolecule |
+| `CHEBI:58770` N-acetyl-alpha-neuraminate | `CHEBI:139252` \[8\)-alpha-Neu5Ac-\(2->\]n polyanion | \[8\)-alpha-Neu5Ac-\(2->\]n polyanion | SmallMolecule |
+| `CHEBI:58816` 2-\(2-methylthioethyl\)malate\(2-\) | `CHEBI:133494` 2-\(omega-methylthio\)alkylmalate\(2-\) | 2-\(omega-methylthio\)alkylmalate\(2-\) | SmallMolecule |
 | `CHEBI:60821` streptothricin F | `CHEBI:26789` streptothricin | streptothricin | SmallMolecule |
-| `CHEBI:61025` beta-D-GlcpA-(1->3)-beta-D-GalpNAc | `CHEBI:16137` chondroitin D-glucuronate | chondroitin D-glucuronate | SmallMolecule |
-| `CHEBI:746906` N-acetyl-9-O-acetyl-alpha-neuraminate | `CHEBI:139286` \[(2->8)-N,O(9)-diacetyl-alpha-D-neuraminosyl\]n polyanion | \[(2->8)-N,O(9)-diacetyl-alpha-D-neuraminosyl\]n polyanion | SmallMolecule |
+| `CHEBI:61025` beta-D-GlcpA-\(1->3\)-beta-D-GalpNAc | `CHEBI:16137` chondroitin D-glucuronate | chondroitin D-glucuronate | SmallMolecule |
+| `CHEBI:746906` N-acetyl-9-O-acetyl-alpha-neuraminate | `CHEBI:139286` \[\(2->8\)-N,O\(9\)-diacetyl-alpha-D-neuraminosyl\]n polyanion | \[\(2->8\)-N,O\(9\)-diacetyl-alpha-D-neuraminosyl\]n polyanion | SmallMolecule |
 | `CHEBI:77916` 2-methylbut-2-ene | `CHEBI:28798` rubber particle | rubber particle | SmallMolecule |
 | `CHEBI:78770` ethylene glycol monododecyl ether | `CHEBI:31765` Laureth 4 | Laureth 4 | SmallMolecule |
 | `CHEBI:80663` Plastoquinone-1 | `CHEBI:17757` plastoquinone | plastoquinone | SmallMolecule |
-| `CHEBI:80963` 3-(2'-Methylthio)ethylmalic acid | `CHEBI:134532` 3-(omega-methylthio)alkylmalic acid | 3-(omega-methylthio)alkylmalic acid | SmallMolecule |
-| `CHEBI:80985` 3-Methylthiopropyl-desulfoglucosinolate | `CHEBI:192830` (Z)-omega-(methylsulfanyl)alkyl desulfoglucosinolate | (Z)-omega-(methylsulfanyl)alkyl desulfoglucosinolate | SmallMolecule |
+| `CHEBI:80963` 3-\(2'-Methylthio\)ethylmalic acid | `CHEBI:134532` 3-\(omega-methylthio\)alkylmalic acid | 3-\(omega-methylthio\)alkylmalic acid | SmallMolecule |
+| `CHEBI:80985` 3-Methylthiopropyl-desulfoglucosinolate | `CHEBI:192830` \(Z\)-omega-\(methylsulfanyl\)alkyl desulfoglucosinolate | \(Z\)-omega-\(methylsulfanyl\)alkyl desulfoglucosinolate | SmallMolecule |
 | `CHEBI:81086` ditrans,polycis-pentaprenyl diphosphate | `CHEBI:27845` ditrans,polycis-polyprenyl diphosphate | ditrans,polycis-polyprenyl diphosphate | SmallMolecule |
-| `CHEBI:82691` alpha-D-GalpA-(1->4)-alpha-D-GalpA-(1->4)-alpha-D-GalpA | `CHEBI:62969` polygalacturonic acid | polygalacturonic acid | SmallMolecule |
+| `CHEBI:82691` alpha-D-GalpA-\(1->4\)-alpha-D-GalpA-\(1->4\)-alpha-D-GalpA | `CHEBI:62969` polygalacturonic acid | polygalacturonic acid | SmallMolecule |
 | `CHEBI:90159` geranyl phosphate | `CHEBI:16460` polyprenol phosphate | polyprenol phosphate | SmallMolecule |
-| `CHEBI:143145` N,N'-diacetylchitobiono-1,5-lactone | `CHEBI:136097` poly\[(1->4)-N-acetyl-beta-D-glucosamyl\]-(1->4)-N-acetyl-2-deoxy-2-amino-D-glucono-1,5-lactone | GlyTouCan:G08176ED | SmallMolecule |
-| `CHEBI:16551` alpha,alpha-trehalose | `CHEBI:140775` 1-\[(1->4)-alpha-D-glucosyl\]n-alpha-D-glucopyranoside | Trehalose | SmallMolecule |
-| `CHEBI:17306` maltose | `CHEBI:140774` 4-\[(1->4)-alpha-D-glucosyl\]n-D-glucose | Maltose | SmallMolecule |
-| `CHEBI:17665` alpha-D-glucose 6-phosphate | `CHEBI:136602` (1->4)-6-phospho-alpha-D-glucan | alpha-D-glucose 6-phosphate | SmallMolecule |
+| `CHEBI:143145` N,N'-diacetylchitobiono-1,5-lactone | `CHEBI:136097` poly\[\(1->4\)-N-acetyl-beta-D-glucosamyl\]-\(1->4\)-N-acetyl-2-deoxy-2-amino-D-glucono-1,5-lactone | GlyTouCan:G08176ED | SmallMolecule |
+| `CHEBI:16551` alpha,alpha-trehalose | `CHEBI:140775` 1-\[\(1->4\)-alpha-D-glucosyl\]n-alpha-D-glucopyranoside | Trehalose | SmallMolecule |
+| `CHEBI:17306` maltose | `CHEBI:140774` 4-\[\(1->4\)-alpha-D-glucosyl\]n-D-glucose | Maltose | SmallMolecule |
+| `CHEBI:17665` alpha-D-glucose 6-phosphate | `CHEBI:136602` \(1->4\)-6-phospho-alpha-D-glucan | alpha-D-glucose 6-phosphate | SmallMolecule |
 | `CHEBI:17754` glycerol | `CHEBI:17522` alditol | Glycerin | SmallMolecule |
-| `CHEBI:17863` cellobiono-1,5-lactone | `CHEBI:136504` poly\[(1->4)-beta-D-glucosyl\]-(1->4)-D-glucono-1,5-lactone | cellobiono-1,5-lactone | SmallMolecule |
-| `CHEBI:17925` alpha-D-glucose | `CHEBI:15444` (1->4)-alpha-D-glucan | Amylose | SmallMolecule |
-| `CHEBI:29989` D-glutamate(2-) | `CHEBI:189702` poly-gamma-D-glutamate polyanion | D-glutamate(2-) | SmallMolecule |
-| `CHEBI:33885` alpha-D-galacturonic acid | `CHEBI:15446` \[(1->4)-alpha-D-galacturonosyl\]n | alpha-D-galacturonic acid | SmallMolecule |
+| `CHEBI:17863` cellobiono-1,5-lactone | `CHEBI:136504` poly\[\(1->4\)-beta-D-glucosyl\]-\(1->4\)-D-glucono-1,5-lactone | cellobiono-1,5-lactone | SmallMolecule |
+| `CHEBI:17925` alpha-D-glucose | `CHEBI:15444` \(1->4\)-alpha-D-glucan | Amylose | SmallMolecule |
+| `CHEBI:29989` D-glutamate\(2-\) | `CHEBI:189702` poly-gamma-D-glutamate polyanion | D-glutamate\(2-\) | SmallMolecule |
+| `CHEBI:33885` alpha-D-galacturonic acid | `CHEBI:15446` \[\(1->4\)-alpha-D-galacturonosyl\]n | alpha-D-galacturonic acid | SmallMolecule |
 | `CHEBI:46234` ubiquinone-1 | `CHEBI:16389` ubiquinones | Ubiquinone Q1 | SmallMolecule |
 | `CHEBI:50708` L-homomethionine | `CHEBI:134631` L-polyhomomethionine zwitterion | L-polyhomomethionine | SmallMolecule |
-| `CHEBI:53436` ethylene glycol dimethacrylate | `CHEBI:53378` poly(ethylene glycol dimethacrylate) | ethylene dimethacrylate | SmallMolecule |
-| `CHEBI:5407` glucoiberverin(1-) | `CHEBI:136434` omega-\[(methylsulfanyl)alkyl\]glucosinolate | glucoiberverin(1-) | SmallMolecule |
-| `CHEBI:57451` dihydrofolate(2-) | `CHEBI:232708` 7,8-dihydrofolate poly(gamma-L-glutamate) | dihydrofolate(2-) | SmallMolecule |
-| `CHEBI:57453` (6S)-5,6,7,8-tetrahydrofolate(2-) | `CHEBI:141005` (6S)-5,6,7,8-tetrahydrofolyl-poly(gamma-glutamate) macromolecule | 5,6,7,8-Tetrahydrofolate | SmallMolecule |
-| `CHEBI:58658` alpha-D-galacturonate | `CHEBI:140523` \[(1->4)-alpha-D-galacturonosyl\](n) | alpha-D-galacturonate | SmallMolecule |
-| `CHEBI:59920` coenzyme F420-1(4-) | `CHEBI:133980` oxidised coenzyme F420-(gamma-Glu)n polyanion | coenzyme F420-1(4-) | ChemicalMixture |
-| `CHEBI:74952` d(pT)3 | `CHEBI:73300` poly(deoxythymidylic acid) | d(pT)3 | SmallMolecule |
-| `CHEBI:79326` glucoiberverin | `CHEBI:137257` omega-\[(methylsulfanyl)alkyl\]glucosinolic acid | glucoiberverin | SmallMolecule |
-| `CHEBI:88052` prenyl phosphate(2-) | `CHEBI:68852` all-trans-polyprenol phosphate(2-) | prenyl phosphate(2-) | SmallMolecule |
+| `CHEBI:53436` ethylene glycol dimethacrylate | `CHEBI:53378` poly\(ethylene glycol dimethacrylate\) | ethylene dimethacrylate | SmallMolecule |
+| `CHEBI:5407` glucoiberverin\(1-\) | `CHEBI:136434` omega-\[\(methylsulfanyl\)alkyl\]glucosinolate | glucoiberverin\(1-\) | SmallMolecule |
+| `CHEBI:57451` dihydrofolate\(2-\) | `CHEBI:232708` 7,8-dihydrofolate poly\(gamma-L-glutamate\) | dihydrofolate\(2-\) | SmallMolecule |
+| `CHEBI:57453` \(6S\)-5,6,7,8-tetrahydrofolate\(2-\) | `CHEBI:141005` \(6S\)-5,6,7,8-tetrahydrofolyl-poly\(gamma-glutamate\) macromolecule | 5,6,7,8-Tetrahydrofolate | SmallMolecule |
+| `CHEBI:58658` alpha-D-galacturonate | `CHEBI:140523` \[\(1->4\)-alpha-D-galacturonosyl\]\(n\) | alpha-D-galacturonate | SmallMolecule |
+| `CHEBI:59920` coenzyme F420-1\(4-\) | `CHEBI:133980` oxidised coenzyme F420-\(gamma-Glu\)n polyanion | coenzyme F420-1\(4-\) | ChemicalMixture |
+| `CHEBI:74952` d\(pT\)3 | `CHEBI:73300` poly\(deoxythymidylic acid\) | d\(pT\)3 | SmallMolecule |
+| `CHEBI:79326` glucoiberverin | `CHEBI:137257` omega-\[\(methylsulfanyl\)alkyl\]glucosinolic acid | glucoiberverin | SmallMolecule |
+| `CHEBI:88052` prenyl phosphate\(2-\) | `CHEBI:68852` all-trans-polyprenol phosphate\(2-\) | prenyl phosphate\(2-\) | SmallMolecule |
 | `CHEBI:88245` prenyl phosphate | `CHEBI:70739` all-trans-polyprenol phosphate | prenyl phosphate | SmallMolecule |
 | `CHEBI:9147` octamethyltrisiloxane | `CHEBI:31498` dimethicone macromolecule | Dimethicone | SmallMolecule |
 

@@ -70,8 +70,15 @@ def read_sdf_records(sdf):
 
 
 def md_escape(text):
-    """Escape a ChEBI name for a Markdown table: names such as ``[...](n)`` would otherwise render as links."""
-    return (text or "").replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]").replace("|", "\\|")
+    """Escape a ChEBI name for a Markdown table: names such as ``[...](n)`` would otherwise render as links.
+
+    Parentheses are escaped as well as brackets, so the text never holds ``](``: tests/test_docs_links.py's link
+    pattern would read ``\\](n)`` as a relative link to ``n``.
+    """
+    escaped = (text or "").replace("\\", "\\\\")
+    for char in "[]()|":
+        escaped = escaped.replace(char, "\\" + char)
+    return escaped
 
 
 def md_table(header, rows):
