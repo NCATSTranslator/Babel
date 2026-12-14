@@ -10,6 +10,7 @@ import pytest
 
 from src.categories import ACTIVITY, COHORT, DRUG, PHENOMENON, PHYSICAL_ENTITY
 from src.createcompendia.leftover_umls import (
+    PREFIX_KEPT_IN_EVERY_CLASS,
     STY_OVERRIDES,
     TYPE_COMBO_OVERRIDES,
     DuplicateUmlsTracker,
@@ -19,7 +20,6 @@ from src.createcompendia.leftover_umls import (
     writable_output_types,
 )
 from src.node import NodeFactory
-from src.prefixes import UMLS
 from src.util import get_biolink_model_toolkit, get_config
 
 BIOLINK_VERSION = get_config()["biolink_version"]
@@ -133,7 +133,7 @@ def test_all_override_target_types_are_writable():
     """
     Reproduces the production failure in seconds: every Biolink type the leftover UMLS rule can emit
     from its manual override tables must be writable by NodeFactory.create_node() when the rule's
-    extra_prefixes=[UMLS] is supplied. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
+    PREFIX_KEPT_IN_EVERY_CLASS (UMLS) is kept as an extra prefix. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
     have no id_prefixes of their own; before the fix these raised "No Biolink prefixes for ..." deep
     inside write_compendium() after a ~5h HPC run. create_node() with empty identifiers exercises the
     same get_prefixes() call and then returns None without touching any labels or files.
@@ -141,7 +141,9 @@ def test_all_override_target_types_are_writable():
     factory = NodeFactory(label_dir=None, biolink_version=BIOLINK_VERSION)
     for output_type in sorted(writable_output_types()):
         # Must not raise. (Returns None because input_identifiers is empty.)
-        factory.create_node(input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[UMLS])
+        factory.create_node(
+            input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[PREFIX_KEPT_IN_EVERY_CLASS]
+        )
 
 
 @pytest.mark.unit

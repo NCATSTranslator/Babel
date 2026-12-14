@@ -58,7 +58,7 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   failed runs, and why yeast protein IDs are not protein ids.
 - **GARD** ([GARD/README.md](./GARD/README.md)) — the NCATS Genetic and Rare Diseases registry as
   a `biolink:Disease` source: a flat CSV of rare-disease terms (labels + pipe-separated synonyms,
-  no cross-references), typed Disease and kept via `extra_prefixes=[GARD]` because GARD is not yet
+  no cross-references), typed Disease and kept by an extra-prefixes entry because GARD is not yet
   in the Biolink Model's `disease` `id_prefixes`. Its
   [clique diff](./GARD/clique-diff.md) is the worked example of an ingest that *joins* existing
   cliques instead of duplicating them — 16,214 identifiers for +258 cliques — and of a bug neither

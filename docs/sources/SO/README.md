@@ -83,8 +83,8 @@ exact synonym. Name Resolver would need a label rewrite rule before it could fin
   RO, FBcv and GO), and none are equivalences either. All 2,409 terms would land as standalone
   cliques: deposited rather than joined (see "Prefer joining an existing clique" in
   [`AddingNewSources.md`](../../AddingNewSources.md)).
-- **No Biolink class registers the prefix.** Shipping anyway would need `extra_prefixes=[SO]`
-  against a class SO terms don't fit.
+- **No Biolink class registers the prefix.** Shipping anyway would need an extra-prefixes entry
+  for `SO` under a class SO terms don't fit.
 
 The same concepts *do* already reach Babel through NCIT, MeSH and UMLS, often under types that
 don't fit them. MeSH "Exons" is a `ChemicalEntity`, UMLS "Missense Mutation" is a `Disease`, and

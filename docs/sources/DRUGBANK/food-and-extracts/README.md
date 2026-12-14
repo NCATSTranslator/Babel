@@ -164,7 +164,8 @@ Snapshot below) — they are how you decide what the *next* veto root should be.
   [#935](https://github.com/NCATSTranslator/Babel/issues/935)).
 - `Food.txt` and the pre-existing `ComplexMolecularMixture.txt` are both in
   `config.yaml: chemical_outputs`, so **no new output type is needed** for this change. `RXCUI`
-  members survive because the chemical build already passes `extra_prefixes=[RXCUI]`. These cliques
+  members survive because `config.yaml: chemical_extra_prefixes_by_biolink_class` lists `RXCUI` for
+  `biolink:Food`. These cliques
   flow through DrugChemical conflation and every export like any other chemical output, and
   conflation never re-types them, so the retype survives downstream.
 

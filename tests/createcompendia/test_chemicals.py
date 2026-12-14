@@ -45,6 +45,7 @@ from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, RXCUI
 from src.util import get_config, get_repo_root
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
 CHEBI_SRC_ID = next(k for k, v in unichem_data_sources.items() if v == CHEBI)
@@ -1029,8 +1030,8 @@ def test_build_compendia_loads_icrdf_once_for_every_output(tmp_path, monkeypatch
 
 @pytest.mark.unit
 def test_build_compendia_keeps_rxcui_for_every_class_but_drug(tmp_path, monkeypatch):
-    """build_compendia() should pass config.yaml: chemical_extra_prefixes_by_biolink_class through per class, so a
-    SmallMolecule clique keeps its RXCUI and Drug, which Biolink already registers RXCUI for, is given nothing."""
+    """build_compendia() should name config.yaml: chemical_extra_prefixes_by_biolink_class, whose entries keep a
+    SmallMolecule clique's RXCUI and give Drug, which Biolink already registers RXCUI for, nothing."""
     type_file = tmp_path / "types"
     type_file.write_text(f"CHEBI:15377\t{SMALL_MOLECULE}\n")
     untyped = tmp_path / "untyped_compendium"
@@ -1043,7 +1044,8 @@ def test_build_compendia_keeps_rxcui_for_every_class_but_drug(tmp_path, monkeypa
 
     chemicals.build_compendia(str(type_file), str(untyped), [], [], str(tmp_path / "icRDF.tsv"), [str(food_types)])
 
-    extra_prefixes_for = calls[0]["extra_prefixes_for"]
+    assert calls[0]["extra_prefixes_config_key"] == "chemical_extra_prefixes_by_biolink_class"
+    extra_prefixes_for = extra_prefixes_from_config(calls[0]["extra_prefixes_config_key"])
     assert extra_prefixes_for(SMALL_MOLECULE) == [RXCUI]
     assert extra_prefixes_for(DRUG) == []
 

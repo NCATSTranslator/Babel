@@ -67,7 +67,8 @@ to anticipate how a Biolink change will land in real Babel data. The two tables 
 Some of these target types (`biolink:Phenomenon`, `biolink:ClinicalFinding`,
 `biolink:PhysicalEntity`) carry no `id_prefixes` in the Biolink Model. They are nonetheless writable
 in *this* compendium because every leftover clique is a single `UMLS:` identifier and the rule
-passes `extra_prefixes=[UMLS]` to `write_compendium()`. `NodeFactory.create_node()` raises "No
+passes `keep_prefix_in_every_class=UMLS` to `write_compendium()`, which hands every
+`create_node()` call `extra_prefixes=[UMLS]`. `NodeFactory.create_node()` raises "No
 Biolink prefixes for ..." only when a type has no `id_prefixes` **and** no `extra_prefixes` are
 supplied. (Previously `create_node()` raised on the bare `get_prefixes()` call before it considered
 `extra_prefixes`, which crashed the rule after ~5h on the HPC.)

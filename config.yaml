@@ -306,8 +306,8 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # class. write_compendium() otherwise drops an unregistered prefix silently, *after* glom() has
 # already merged cliques on it -- so the merge effect ships and the identifier does not.
 #
-# KEYED BY BIOLINK CLASS, because extra_prefixes is a per-class allowlist and build_compendium
-# writes several classes from one call. A single flat list passed to every class grants each of
+# KEYED BY BIOLINK CLASS, because an exemption is argued for one class and build_compendium
+# writes several classes from one call; write_compendium() gives each clique its own class's entry. A single flat list passed to every class grants each of
 # them an exemption that was argued for one of them; spelling the map out per class is what makes
 # that unspellable. Look up each class's registered prefixes with
 # get_biolink_model_toolkit(biolink_version).get_element(<class>).id_prefixes.
@@ -322,9 +322,10 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
 # Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
 # process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
-# _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
-# pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
-# src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
+# _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. A pipeline
+# passes its map's key to write_compendium() or write_typed_compendia() as extra_prefixes_config_key;
+# neither takes a list. Leftover UMLS alone keeps a prefix another way (keep_prefix_in_every_class=UMLS
+# in src/createcompendia/leftover_umls.py), and it is not an exemption in this sense: that compendium is
 # UMLS CUIs by definition, typed into classes some of which register no prefix at all, so it stays
 # for as long as the compendium does. docs/AddingNewSources.md, step 1 ("Register the prefix"), lists them.
 #

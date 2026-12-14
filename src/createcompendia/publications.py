@@ -77,8 +77,9 @@ EXPORT_METADATA = "metadata.json"
 # biolink:Publication (PMCID only on biolink:JournalArticle). Which prefix Translator should use is still
 # open (https://github.com/NCATSTranslator/Babel/issues/1044, and
 # https://github.com/TranslatorSRI/pubmed2db/issues/33 for the export, which follows Babel in the meantime).
-# If that settles on PMCID, the export changes with a major bump, and generate_compendium() must then pass
-# extra_prefixes=["PMCID"] to write_compendium(), or create_node() will silently drop every one of them as
+# If that settles on PMCID, the export changes with a major bump, and PMCID then needs an entry under
+# biolink:Publication in a new publications_extra_prefixes_by_biolink_class map in config.yaml, passed to
+# write_compendium() as extra_prefixes_config_key, or create_node() will silently drop every one of them as
 # unregistered for biolink:Publication.
 PUBMED2DB_DATA_MODEL_MAJOR = 1
 

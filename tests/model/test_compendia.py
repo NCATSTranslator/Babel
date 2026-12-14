@@ -69,32 +69,32 @@ def test_each_output_is_named_and_typed_after_its_biolink_class(recorded):
 
 
 @pytest.mark.unit
-def test_extra_prefixes_are_chosen_per_biolink_class(recorded):
-    """Should ask extra_prefixes_for() once per class, since extra_prefixes is a per-class allowlist."""
+def test_the_extra_prefixes_config_key_reaches_every_output(recorded):
+    """Should pass the config key unchanged to every write; write_compendium() picks each class's own entry."""
     _, writes = recorded
 
     write_typed_compendia(
         [],
         {DRUG: [["RXCUI:1"]], SMALL_MOLECULE: [["CHEBI:1"]]},
         "icRDF.tsv",
-        extra_prefixes_for=lambda biotype: ["MESH"] if biotype == DRUG else ["RXCUI"],
+        extra_prefixes_config_key="chemical_extra_prefixes_by_biolink_class",
     )
 
-    assert {args[3]: kwargs["extra_prefixes"] for args, kwargs in writes} == {
-        DRUG: ["MESH"],
-        SMALL_MOLECULE: ["RXCUI"],
+    assert {args[3]: kwargs["extra_prefixes_config_key"] for args, kwargs in writes} == {
+        DRUG: "chemical_extra_prefixes_by_biolink_class",
+        SMALL_MOLECULE: "chemical_extra_prefixes_by_biolink_class",
     }
 
 
 @pytest.mark.unit
 def test_no_extra_prefixes_by_default_and_other_kwargs_pass_through(recorded):
-    """Should leave extra_prefixes as write_compendium's default and forward any other keyword unchanged."""
+    """Should name no extra-prefixes map by default and forward any other keyword unchanged."""
     _, writes = recorded
 
     write_typed_compendia([], {DISEASE: [["MONDO:1"]]}, "icRDF.tsv", properties_jsonl_gz_files=["p.jsonl.gz"])
 
     (_, kwargs) = writes[0]
-    assert kwargs["extra_prefixes"] is None
+    assert kwargs["extra_prefixes_config_key"] is None
     assert kwargs["properties_jsonl_gz_files"] == ["p.jsonl.gz"]
 
 

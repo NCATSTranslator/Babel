@@ -57,7 +57,6 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
-from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -1296,7 +1295,7 @@ def build_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
+        extra_prefixes_config_key="chemical_extra_prefixes_by_biolink_class",
         properties_jsonl_gz_files=properties_jsonl_gz_files,
     )
 

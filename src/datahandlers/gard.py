@@ -38,10 +38,9 @@ their DOID clique without a label, the same as any other xref target Babel does 
 
 Every GARD term is typed ``biolink:Disease``. ``GARD`` is registered neither in the Biolink Model's
 ``disease`` ``id_prefixes`` nor in its prefix map (verified against the pinned
-``biolink_version``), so the disease compendium build passes ``extra_prefixes=[GARD]`` to keep the
-identifiers (``disease_extra_prefixes_by_biolink_class`` in ``config.yaml``, read by
-``src/createcompendia/diseasephenotype.py``); registering GARD with the Biolink
-team is the long-term fix, the same situation GTDB is in (see PR #978).
+``biolink_version``), so ``disease_extra_prefixes_by_biolink_class`` in ``config.yaml`` lists it for
+both classes the disease compendium build writes, which keeps the identifiers; registering GARD with
+the Biolink team is the long-term fix, the same situation GTDB is in (see PR #978).
 
 Field-shape note: a scan of the published CSV (16,214 rows) found no ``DisplayName`` or
 ``Synonyms`` value containing an embedded tab or newline, and no row with an empty

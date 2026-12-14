@@ -41,6 +41,7 @@ from src.model.intermediates import MalformedConcordRowError
 from src.prefixes import DOID, GARD, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
+from src.utils.extra_prefixes import extra_prefixes_from_config
 from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
@@ -948,16 +949,16 @@ def test_build_compendium_passes_the_extra_prefixes_through():
     ):
         diseasephenotype.build_compendium([], {}, [], None, {}, "icRDF.tsv")
 
-    expected = get_config()["disease_extra_prefixes_by_biolink_class"][DISEASE]
-    assert mock_write.call_args.kwargs["extra_prefixes"] == expected
+    assert mock_write.call_args.kwargs["extra_prefixes_config_key"] == "disease_extra_prefixes_by_biolink_class"
 
 
 @pytest.mark.unit
 def test_extra_prefixes_are_looked_up_per_biolink_class():
     """Each class gets its own list, and never another class's.
 
-    extra_prefixes is a per-class allowlist and this loop writes two classes, so passing one list
-    to both grants each of them an exemption argued for the other -- which is what `main` does.
+    The allowlist is per class and this loop writes two classes, so one list for both would grant
+    each of them an exemption argued for the other. write_compendium() looks the key up per clique
+    (tests/babel_utils/test_extra_prefixes_config_key.py); this pins what the map gives each class.
     ICD10CM is argued on disease grounds (an ICD-10 code names a disease family, not a phenotype)
     and must not reach PhenotypicFeature; GARD is argued on "unregistered for every class" grounds
     and must reach both, or its identifiers are deleted from whichever compendium their clique
@@ -973,7 +974,10 @@ def test_extra_prefixes_are_looked_up_per_biolink_class():
     ):
         diseasephenotype.build_compendium([], {}, [], None, {}, "icRDF.tsv")
 
-    by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
+    keys = {call.kwargs["extra_prefixes_config_key"] for call in mock_write.call_args_list}
+    assert keys == {"disease_extra_prefixes_by_biolink_class"}
+    lookup = extra_prefixes_from_config("disease_extra_prefixes_by_biolink_class")
+    by_type = {call.args[3]: lookup(call.args[3]) for call in mock_write.call_args_list}
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
     assert by_type[DISEASE] == allowlist[DISEASE]
@@ -1277,10 +1281,9 @@ def test_extra_prefixes_allowlist_is_keyed_by_biolink_class():
     """config.yaml's extra-prefixes allowlist is a map from Biolink class to prefixes, and GARD is
     on both classes this pipeline writes.
 
-    write_compendium()'s extra_prefixes is a **per-class** allowlist, and build_compendium writes
-    several classes from one call, so a flat list passed to every class grants each of them an
-    exemption argued for one -- which is what `main` does. Keying the config by class is what makes
-    that unspellable, so the shape is pinned here.
+    An extra-prefixes exemption is **per class**, and build_compendium writes several classes from
+    one call, so a flat list passed to every class would grant each of them an exemption argued for
+    one. Keying the config by class is what makes that unspellable, so the shape is pinned here.
 
     GARD must be on both: it is registered for no Biolink class at all, so a GARD identifier is
     dropped from whichever compendium its clique lands in unless that class names it. Listing it
