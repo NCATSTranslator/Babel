@@ -46,7 +46,7 @@ from src.prefixes import (
     UNII,
 )
 from src.properties import HAS_ALTERNATIVE_ID, Property
-from src.sdfreader import read_sdf
+from src.sdfreader import POLYMER_SGROUP_KEY, POLYMER_SGROUP_TYPES, read_sdf
 from src.ubergraph import UberGraph
 from src.util import (
     Text,
@@ -136,6 +136,9 @@ CHEBI_SDF_KEYS = frozenset(
         CHEBI_SDF_KEY_PUBCHEM,
     }
 )
+
+# Header of the file listing ChEBI's polymer records (make_chebi_relations()), read by read_polymer_chebis().
+POLYMER_CHEBIS_TSV_HEADER = "chebi_id"
 
 # How to read database_accession.tsv. `source_id` names the database ChEBI recorded a value from; for
 # MANUAL_X_REF, CITATION and REGISTRY_NUMBER that database is also the identifier's namespace (it is
@@ -544,8 +547,26 @@ def write_gtopdb_ids(infile, outfile):
     parse_smifile(infile, outfile, '"SMILES"', '"Ligand ID"', GTOPDB, stripquotes=True)
 
 
-def write_unichem_concords(structfile, reffile, outdir):
+def read_polymer_chebis(filename):
+    """Read the polymer ChEBI IDs make_chebi_relations() writes into a set of CURIEs, checking the header."""
+    with open(filename) as inf:
+        header = inf.readline().rstrip("\n")
+        if header != POLYMER_CHEBIS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {POLYMER_CHEBIS_TSV_HEADER!r}, got {header!r}")
+        return {line.rstrip("\n") for line in inf if line.strip()}
+
+
+def write_unichem_concords(structfile, reffile, outdir, *, excluded_records):
+    """Write one UNICHEM_<source> concord per UniChem source: each record's CURIE -> its InChIKey.
+
+    :param excluded_records: CURIEs whose UniChem InChIKey describes something other than the record, left out of
+        the concords: ChEBI's polymer records (read_polymer_chebis()), whose InChIKey is that of the repeat unit
+        drawn inside the polymer bracket. CHEBI:16838 "polyphosphate" has hydrogenphosphate's, and the row merged it
+        into hydrogenphosphate's clique (issue #1394). Dropped here rather than in combine_unichem() so the concord
+        files hold only what is glommed, as src/model/glom_edges.py assumes when it models the build.
+    """
     inchikeys = read_inchikeys(structfile)
+    excluded_counts = Counter()
     concfiles = {}
     row_counts = {}
     double_prefix_warned = set()  # sources where we already logged the strip-warning
@@ -601,8 +622,13 @@ def write_unichem_concords(structfile, reffile, outdir):
                             f"has changed its identifier scheme."
                         )
 
-                outf.write(f"{expected_prefix}:{compound_id}\toio:equivalent\t{inchikeys[x[0]]}\n")
+                curie = f"{expected_prefix}:{compound_id}"
+                # Counted as a source row first, so a source whose rows are all excluded isn't reported as gone.
                 row_counts[src_id] += 1
+                if curie in excluded_records:
+                    excluded_counts[expected_prefix] += 1
+                    continue
+                outf.write(f"{curie}\toio:equivalent\t{inchikeys[x[0]]}\n")
     finally:
         for outf in concfiles.values():
             outf.close()
@@ -617,6 +643,9 @@ def write_unichem_concords(structfile, reffile, outdir):
             f"from unichem_datasources (and chemical_labels/chemical_ids if present) in config.yaml, "
             f"then rerun this step."
         )
+    logger.info(
+        f"Left {sum(excluded_counts.values()):,} excluded records out of the UniChem concords: {dict(excluded_counts)}"
+    )
 
 
 def read_inchikeys(struct_file):
@@ -941,14 +970,20 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml):
+def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml, *, polymers_outfile):
     """CHEBI contains relations both about chemicals with and without inchikeys.  You might think that because
     everything is based on unichem, we could avoid the with structures part, but history has shown that we lose
-    links in that case, so we will use both the structured and unstructured chemical entries."""
+    links in that case, so we will use both the structured and unstructured chemical entries.
+
+    A polymer record -- one whose molfile has a polymer Sgroup (sdfreader.POLYMER_SGROUP_TYPES) -- gets no PubChem
+    Compound xref: ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate"
+    links to hydrogenphosphate's CID (issue #1394). Its KEGG COMPOUND links are curated and kept (C00404 is
+    "Polyphosphate"). Every polymer record's ID is written to ``polymers_outfile`` so that write_unichem_concords()
+    can leave out UniChem's InChIKey for it, which has the same problem."""
     # THE SDF and XREF stuff are handled in the same function because knowing what we found in the SDF impacts
     # what we want to get out of the xrefs. But the function is quite unwieldy
     # READ SDF
-    chebi_sdf_dat = read_sdf(sdf, CHEBI_SDF_KEYS)
+    chebi_sdf_dat = read_sdf(sdf, CHEBI_SDF_KEYS | {POLYMER_SGROUP_KEY})
     check_chebi_sdf_keys(chebi_sdf_dat, sdf)
     # CHEBIs in the sdf by definition have structure (the sdf is a structure file)
     structured_chebi = set(chebi_sdf_dat.keys())
@@ -998,7 +1033,11 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
                 for kegg_id in split_chebi_sdf_values(props[kk]):
                     outf.write(f"{cid}\txref\t{KEGGCOMPOUND}:{kegg_id}\n")
                     counts[kk] += 1
-            if pk in props:
+            if POLYMER_SGROUP_KEY in props:
+                counts[POLYMER_SGROUP_KEY] += 1
+                if pk in props:
+                    counts["polymer_pubchem_links_skipped"] += len(split_chebi_sdf_values(props[pk]))
+            elif pk in props:
                 # Bare compound IDs, semicolon-delimited. This used to be a single "PubChem Database
                 # Links" tag holding "SID: nnn CID: nnn" pairs, which is why older code here parsed
                 # on those labels; ChEBI now splits substances and compounds into separate tags.
@@ -1053,6 +1092,17 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
             f"format, a changed column layout, or a truncated download. Wrote empty output to "
             f"{outfile} and {propfile_gz}; delete both and re-run once the cause is fixed."
         )
+    # The SDF has about a thousand polymer records in every release; none means the molfile parse has stopped finding
+    # them (a V3000 molfile, say), which would silently bring back the merges issue #1394 removed.
+    if counts[POLYMER_SGROUP_KEY] == 0:
+        raise ValueError(
+            f"Found no polymer records (molfile Sgroups of type {sorted(POLYMER_SGROUP_TYPES)}) in {sdf}. ChEBI has "
+            f"about a thousand; check whether its molfiles have changed format (see src/sdfreader.py)."
+        )
+    ensure_parent_dir(polymers_outfile)
+    with open(polymers_outfile, "w") as outf:
+        outf.write(POLYMER_CHEBIS_TSV_HEADER + "\n")
+        outf.writelines(f"{cid}\n" for cid, props in sorted(chebi_sdf_dat.items()) if POLYMER_SGROUP_KEY in props)
     logger.info(f"make_chebi_relations() wrote {dict(counts)}.")
 
     write_concord_metadata(

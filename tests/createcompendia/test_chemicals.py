@@ -35,6 +35,7 @@ from src.createcompendia.chemicals import (
     make_chebi_relations,
     make_gtopdb_relations,
     read_chebi_lookup_ids,
+    read_polymer_chebis,
     read_untyped_compendium,
     split_chebi_sdf_values,
     write_unichem_concords,
@@ -44,6 +45,7 @@ from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUC
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND
+from src.sdfreader import POLYMER_SGROUP_KEY, is_polymer_sgroup_line, read_sdf
 from src.util import get_config, get_repo_root
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
@@ -82,7 +84,7 @@ def test_write_unichem_concords_strips_embedded_chebi_prefix(tmp_path):
     _write_struct(struct)
     _write_ref(ref, [("1", CHEBI_SRC_ID, "CHEBI:12345"), *_bare_rows_for_other_sources()])
 
-    write_unichem_concords(str(struct), str(ref), str(tmp_path))
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records=set())
 
     content = (tmp_path / f"UNICHEM_{CHEBI}").read_text()
     assert "CHEBI:12345\t" in content
@@ -98,7 +100,7 @@ def test_write_unichem_concords_raises_on_unexpected_embedded_prefix(tmp_path):
     _write_ref(ref, [("1", CHEBI_SRC_ID, "FOO:9")])
 
     with pytest.raises(ValueError, match="unexpected embedded prefix"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records=set())
 
 
 @pytest.mark.unit
@@ -112,7 +114,7 @@ def test_write_unichem_concords_raises_when_source_produces_no_entries(tmp_path)
     _write_ref(ref, rows)
 
     with pytest.raises(RuntimeError, match="no entries for the following sources"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records=set())
 
 
 @pytest.mark.unit
@@ -127,7 +129,38 @@ def test_write_unichem_concords_raises_on_a_source_it_does_not_know(tmp_path):
     _write_ref(ref, [*_bare_rows_for_other_sources(), ("1", CHEBI_SRC_ID, "100"), ("1", "4", "5688")])
 
     with pytest.raises(RuntimeError, match="re-run rule filter_unichem"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records=set())
+
+
+@pytest.mark.unit
+def test_write_unichem_concords_leaves_out_excluded_records(tmp_path):
+    """An excluded record (a ChEBI polymer, #1394) should get no UniChem InChIKey row, and a source whose only rows
+    are excluded still counts as present rather than tripping the empty-source guard."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.tsv"
+    _write_struct(struct)
+    _write_ref(ref, [("1", CHEBI_SRC_ID, "16838"), ("1", CHEBI_SRC_ID, "12345"), *_bare_rows_for_other_sources()])
+
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records={f"{CHEBI}:16838"})
+    assert (tmp_path / f"UNICHEM_{CHEBI}").read_text().splitlines() == [
+        f"{CHEBI}:12345\toio:equivalent\t{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+    ]
+
+    _write_ref(ref, [("1", CHEBI_SRC_ID, "16838"), *_bare_rows_for_other_sources()])
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), excluded_records={f"{CHEBI}:16838"})
+    assert (tmp_path / f"UNICHEM_{CHEBI}").read_text() == ""
+
+
+@pytest.mark.unit
+def test_read_polymer_chebis_checks_its_header(tmp_path):
+    """The polymer list should load into a set of CURIEs, and a file without its header should raise."""
+    good = tmp_path / "good.tsv"
+    good.write_text("chebi_id\nCHEBI:16838\nCHEBI:3814\n")
+    assert read_polymer_chebis(str(good)) == {"CHEBI:16838", "CHEBI:3814"}
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("CHEBI:16838\n")
+    with pytest.raises(ValueError, match="expected header"):
+        read_polymer_chebis(str(bad))
 
 
 # ----
@@ -295,6 +328,12 @@ def test_create_typed_sets_leaves_a_clique_without_food_evidence_untouched():
 # tag holds CHEBI:421707.
 ABACAVIR_SDF = get_repo_root() / "tests" / "data" / "chebi_abacavir.sdf"
 
+# tests/data/chebi_polyphosphate.sdf is the CHEBI:16838 "polyphosphate" entry copied verbatim out of the ChEBI SDF
+# downloaded 2026-12-14 (re-derive it as for abacavir). Its molfile draws one phosphate inside an SRU bracket, so its
+# INCHIKEY and PubChem Compound link (CID 3681305) are hydrogenphosphate's (#1394). make_chebi_relations() raises on an
+# SDF with no polymer record, so _run_make_chebi_relations() reads both entries unless a test passes its own SDF.
+POLYPHOSPHATE_SDF = get_repo_root() / "tests" / "data" / "chebi_polyphosphate.sdf"
+
 # The header of database_accession.tsv, copied verbatim from
 # https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/database_accession.tsv.gz (fetched 2026-07-21).
 # Passing it alone gives a dbx with no usable rows, which make_chebi_relations() now rejects -- so
@@ -333,12 +372,19 @@ DBX_SUBMITTED_KEGG_ROW = "1071122\t1690\tC05478\tMANUAL_X_REF\t9\t45\n"
 
 def _run_make_chebi_relations(
     tmp_path,
-    sdf=ABACAVIR_SDF,
+    sdf=None,
     dbx_contents=DBX_HEADER + DBX_KEGG_ROW,
     source_contents=SOURCE_TSV,
     status_contents=STATUS_TSV,
 ):
-    """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts)."""
+    """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts).
+
+    ``sdf`` defaults to abacavir followed by polyphosphate. The polymer list is written to ``chebi_polymers.tsv`` in
+    ``tmp_path``.
+    """
+    if sdf is None:
+        sdf = tmp_path / "abacavir_and_polyphosphate.sdf"
+        sdf.write_text(ABACAVIR_SDF.read_text() + POLYPHOSPHATE_SDF.read_text())
     dbx = tmp_path / "database_accession.tsv"
     dbx.write_text(dbx_contents)
     dbx_source = tmp_path / "source.tsv"
@@ -356,6 +402,7 @@ def _run_make_chebi_relations(
         str(concord),
         propfile_gz=str(propfile),
         metadata_yaml=str(tmp_path / "metadata.yaml"),
+        polymers_outfile=str(tmp_path / "chebi_polymers.tsv"),
     )
 
     with gzip.open(propfile, "rt") as inf:
@@ -373,9 +420,10 @@ def test_make_chebi_relations_emits_secondary_chebi_ids(tmp_path):
     """
     _, props = _run_make_chebi_relations(tmp_path)
 
-    secondary_ids = {p["value"] for p in props if p["predicate"] == HAS_ALTERNATIVE_ID}
+    secondary_ids = {p["value"] for p in props if p["predicate"] == HAS_ALTERNATIVE_ID and p["curie"] == "CHEBI:421707"}
     assert secondary_ids == {"CHEBI:193608", "CHEBI:441792", "CHEBI:2360", "CHEBI:525912", "CHEBI:520984"}
-    assert {p["curie"] for p in props} == {"CHEBI:421707"}
+    # The polyphosphate fixture contributes its own four; nothing else should carry properties.
+    assert {p["curie"] for p in props} == {"CHEBI:421707", "CHEBI:16838"}
 
 
 @pytest.mark.unit
@@ -1128,3 +1176,50 @@ def test_parse_smifile_skips_blank_lines(tmp_path):
     write_gtopdb_ids(str(infile), str(outfile))
 
     assert outfile.read_text() == f"GTOPDB:2299\t{SMALL_MOLECULE}\n"
+
+
+# CHEBI POLYMER RECORDS (#1394)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("M  STY  1   1 SRU", True),  # CHEBI:16838 polyphosphate
+        ("M  STY  2   1 MON   2 MON", True),  # CHEBI:3814 colestipol
+        ("M  STY  3   1 SRU   2 MOD   3 MOD", True),  # CHEBI:5699 hexadimethrine bromide
+        ("M  STY  1   1 GEN", False),  # CHEBI:31193, a generic group, not a polymer
+        ("M  STY  1   1 SUP", False),  # a superatom abbreviation
+        ("M  SLB  1   1   1", False),  # another Sgroup line, not the type line
+    ],
+)
+def test_is_polymer_sgroup_line(line, expected):
+    """SRU, COP and MON Sgroups mark a polymer; the other Sgroup types ChEBI uses don't. Lines are from the ChEBI SDF
+    downloaded 2026-12-14."""
+    assert is_polymer_sgroup_line(line) is expected
+
+
+@pytest.mark.unit
+def test_read_sdf_flags_a_polymer_record_from_its_molfile():
+    """Polyphosphate's SRU bracket should be found in its molfile; abacavir has none."""
+    assert POLYMER_SGROUP_KEY in read_sdf(str(POLYPHOSPHATE_SDF), {"chebiid", POLYMER_SGROUP_KEY})["CHEBI:16838"]
+    assert POLYMER_SGROUP_KEY not in read_sdf(str(ABACAVIR_SDF), {"chebiid", POLYMER_SGROUP_KEY})["CHEBI:421707"]
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_skips_a_polymers_pubchem_link_and_lists_it(tmp_path):
+    """Polyphosphate's PubChem link (hydrogenphosphate's CID) must not become an xref, but its curated KEGG link
+    should, and it should be listed for write_unichem_concords() to exclude. Abacavir's PubChem link is unaffected."""
+    concord_lines, _ = _run_make_chebi_relations(tmp_path)
+    assert f"{CHEBI}:16838\txref\t{PUBCHEMCOMPOUND}:3681305" not in concord_lines
+    assert f"{CHEBI}:16838\txref\t{KEGGCOMPOUND}:C00404" in concord_lines
+    assert any(line.startswith(f"{CHEBI}:421707\txref\t{PUBCHEMCOMPOUND}:") for line in concord_lines)
+    assert read_polymer_chebis(str(tmp_path / "chebi_polymers.tsv")) == {f"{CHEBI}:16838"}
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_it_finds_no_polymer(tmp_path):
+    """ChEBI always has about a thousand polymer records; finding none means the molfile parse broke, and the merges
+    of #1394 would silently come back."""
+    with pytest.raises(ValueError, match="no polymer records"):
+        _run_make_chebi_relations(tmp_path, sdf=ABACAVIR_SDF)

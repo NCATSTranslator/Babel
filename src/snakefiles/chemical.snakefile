@@ -279,6 +279,8 @@ rule get_chemical_unichem_relationships:
     input:
         structfile=config["download_directory"] + "/UNICHEM/structure.tsv.gz",
         reffile=config["download_directory"] + "/UNICHEM/reference.filtered.tsv",
+        # ChEBI's polymer records, whose UniChem InChIKey is their repeat unit's (#1394): left out of UNICHEM_CHEBI.
+        chebi_polymers=config["intermediate_directory"] + "/chemicals/partials/chebi_polymers.tsv",
     output:
         outfiles=expand(
             "{dd}/chemicals/concords/UNICHEM/UNICHEM_{ucc}",
@@ -296,7 +298,10 @@ rule get_chemical_unichem_relationships:
         # write_concord_metadata()'s read_concords() pass here: a malformed row surfaces later, when
         # chemical_unichem_concordia reads it. Adding metadata per UNICHEM_* file would fix both (#648).
         chemicals.write_unichem_concords(
-            input.structfile, input.reffile, config["intermediate_directory"] + "/chemicals/concords/UNICHEM"
+            input.structfile,
+            input.reffile,
+            config["intermediate_directory"] + "/chemicals/concords/UNICHEM",
+            excluded_records=chemicals.read_polymer_chebis(input.chebi_polymers),
         )
 
 
@@ -351,6 +356,7 @@ rule get_chebi_concord:
         outfile=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
         propfile=config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-CHEBI.yaml",
+        polymers=config["intermediate_directory"] + "/chemicals/partials/chebi_polymers.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chebi_concord.tsv"
     run:
@@ -362,6 +368,7 @@ rule get_chebi_concord:
             output.outfile,
             propfile_gz=output.propfile,
             metadata_yaml=output.metadata_yaml,
+            polymers_outfile=output.polymers,
         )
 
 
