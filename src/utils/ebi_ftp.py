@@ -10,6 +10,7 @@ gets either the file or an error that outlasted every attempt.
 """
 
 import http.client
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -39,13 +40,19 @@ def is_transient_error(exc: BaseException) -> bool:
     """Return whether exc is worth retrying: a network failure or a server-side HTTP error.
 
     A 4xx response other than 429 (Too Many Requests) is not: a missing file stays missing, and
-    retrying it would only delay the error by several minutes.
+    retrying it would only delay the error by several minutes. Nor is an error writing the local
+    file (a missing directory, a full disk): those are OSErrors too, so this names the network's
+    subclasses rather than accepting every OSError. The cost is that a socket error outside them
+    (EHOSTUNREACH partway through a body, say) fails at once, and is left to the rule's `retries:`.
     """
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code >= 500 or exc.code == 429
-    # URLError wraps connection failures ("Connection refused", DNS errors); OSError covers socket
-    # errors and timeouts raised while reading; HTTPException covers a truncated response.
-    return isinstance(exc, (urllib.error.URLError, OSError, http.client.HTTPException))
+    # URLError wraps every failure to connect ("Connection refused", DNS errors). While a body is
+    # read, a dropped connection raises ConnectionError, TimeoutError (socket.timeout's name since
+    # Python 3.10) or, over HTTPS, ssl.SSLError; HTTPException covers a cut-off response.
+    return isinstance(
+        exc, (urllib.error.URLError, ConnectionError, TimeoutError, ssl.SSLError, http.client.HTTPException)
+    )
 
 
 def retry_ebi_request[T](description: str, func: Callable[[], T]) -> T:

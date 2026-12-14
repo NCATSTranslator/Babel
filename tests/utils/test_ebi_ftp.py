@@ -1,8 +1,10 @@
 """Tests for src/utils/ebi_ftp.py: retrying EBI's refused connections, its directory listings, and atomic downloads."""
 
+import errno
 import hashlib
 import http.client
 import io
+import ssl
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
@@ -47,7 +49,15 @@ def _failing_then(failures, result):
         (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 503, "Service Unavailable", {}, None), True),
         (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 429, "Too Many Requests", {}, None), True),
         (urllib.error.HTTPError("https://ftp.ebi.ac.uk/x", 404, "Not Found", {}, None), False),
+        (ssl.SSLEOFError(8, "EOF occurred in violation of protocol"), True),
+        (http.client.IncompleteRead(b"", 1000), True),
+        (http.client.RemoteDisconnected("Remote end closed connection without response"), True),
+        (ebi_ftp.TruncatedDownloadError("received 300 of the 1000 bytes"), True),
         (ValueError("not a network error"), False),
+        # Errors writing the local file: retrying would only report them minutes later.
+        (FileNotFoundError(errno.ENOENT, "No such file or directory"), False),
+        (PermissionError(errno.EACCES, "Permission denied"), False),
+        (OSError(errno.ENOSPC, "No space left on device"), False),
     ],
 )
 def test_is_transient_error(exc, transient):
@@ -113,6 +123,15 @@ def test_download_ebi_file_writes_the_file_and_returns_its_sha1(tmp_path):
 
     assert out_path.read_bytes() == source.read_bytes()
     assert sha1 == hashlib.sha1(source.read_bytes()).hexdigest()
+
+
+@pytest.mark.unit
+def test_download_ebi_file_does_not_retry_a_local_write_error(tmp_path, sleeps):
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"#Complex ac\tRecommended name\n")
+    with pytest.raises(FileNotFoundError):
+        ebi_ftp.download_ebi_file(source.as_uri(), str(tmp_path / "missing" / "out.tsv"))
+    assert sleeps == []
 
 
 @pytest.mark.unit
