@@ -272,6 +272,12 @@ shipped with which build — that mapping is not derivable from anywhere else, a
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
 `releases/scripts/draft_release_notes.py` drafts the mechanical parts.
 
+Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a
+new build on a release branch, and also when your own change needs special handling in the next
+build (a pin to move, a download to reuse or fetch by hand, a pipeline test to rerun, a pull request
+to land first). In that case, read it to see where the step will be picked up, such as the release
+PR's "Before running" list or `build.workarounds` in `config.yaml`, and put the step there.
+
 That directory also holds ~420 KB of the build's summary reports, mirroring the build directory's
 own paths so a release directory *is* a (tiny) build directory — `--build-dir releases/2026jul22`
 works unchanged. [`releases/ARTIFACTS.md`](releases/ARTIFACTS.md) says what each file is, and why a
