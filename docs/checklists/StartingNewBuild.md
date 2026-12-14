@@ -61,12 +61,10 @@ change on its own, so its commit message becomes its release-note line.
 
 - [ ] The unit tests and the four linters, as in CI: `uv run pytest -m unit -q`, plus the `ruff`,
       `snakefmt` and `rumdl` checks in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md).
-- [ ] **Every network test:** `uv run pytest --network -m network --no-cov -q`. These check the live
-      sources the build downloads from: that each pinned download still resolves and, where a source
-      says which release is current, that the pin is still the current one. A stale pin does not
-      always fail a build, so this is the only place some of them show up. Fix every failure first.
-      The weekly `network-tests` job in `.github/workflows/test.yml` runs the same tests;
-      `gh workflow run test.yml --ref <branch>` runs it on the build's branch.
+- [ ] **Every network test:** `uv run pytest --network -m network --no-cov -q`, and fix every
+      failure first. A stale pin does not always fail a build, so this is the only place some of
+      them show up ([`../RunningBabel.md`](../RunningBabel.md), "Configuration", says what they
+      check and how to run them on GitHub Actions instead).
 - [ ] **Pipeline tests, if a source's download or parsing changed since the last build:**
       `uv run pytest --all --regenerate --no-cov tests/pipeline/test_<source>.py`. Both flags
       matter. Without `--regenerate`, a fixture reuses any `ids/` file already on disk and tests
