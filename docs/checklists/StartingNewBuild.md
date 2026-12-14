@@ -87,6 +87,11 @@ change on its own, so its commit message becomes its release-note line.
 
 ## 6. Prepare the run directory
 
+- [ ] Before emptying anything, size the rules from the previous run's benchmarks:
+      `uv run babel-slurm-resources <run-dir>` on the previous build
+      ([`../tools/Resources.md`](../tools/Resources.md)). It reads that run's
+      `babel_outputs/benchmarks/`, `logs/` and `reports/slurm/`, which the next item deletes, so
+      run it first or point it at a copy kept elsewhere.
 - [ ] Start from empty `babel_downloads/` and `babel_outputs/`, so every source is downloaded fresh,
       apart from what is deliberately carried forward: the pubmed2db export and its `doi_lookups/`
       cache ([`../RunningBabel.md`](../RunningBabel.md), "Preloading PubMed downloads"), and any
@@ -95,8 +100,6 @@ change on its own, so its commit message becomes its release-note line.
 - [ ] `UMLS_API_KEY` is set in the environment the jobs run in.
 - [ ] No other Snakemake is running against the directory, and no stale lock is left from a killed
       run (`uv run snakemake --unlock`).
-- [ ] Rule sizes reflect the last run's benchmarks: `uv run babel-slurm-resources <run-dir>` on the
-      previous build ([`../tools/Resources.md`](../tools/Resources.md)).
 
 ## 7. Start from a pushed commit
 
