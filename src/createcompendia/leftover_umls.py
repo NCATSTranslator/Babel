@@ -31,6 +31,14 @@ logger = get_logger(__name__)
 
 _UMLS_PREFIX = UMLS + ":"
 
+# The prefix this compendium keeps in every Biolink class it writes, whether or not the class registers it: the
+# compendium is UMLS CUIs by definition, typed into classes some of which register no prefix at all
+# (biolink:PhysicalEntity, biolink:Phenomenon). It is permanent, not a temporary exemption, which is why it is
+# passed as write_compendium(keep_prefix_in_every_class=...) rather than through a config.yaml extra-prefixes map.
+# The preflight and the regression test check every output type is writable with it, so all three use this one
+# constant rather than each spelling UMLS.
+PREFIX_KEPT_IN_EVERY_CLASS = UMLS
+
 # Up to this many (CURIE, label) samples are kept per report bucket -- enough to eyeball what a
 # bucket contains without unbounded memory across millions of MRCONSO lines.
 _SAMPLE_LIMIT = 5
@@ -90,7 +98,8 @@ STY_OVERRIDES: dict[str, str | None] = {
     # https://github.com/NCATSTranslator/Babel/issues/840
     # "Physical Object" (T072) and "Manufactured Object" (T073) both map to biolink:PhysicalEntity,
     # which has no id_prefixes in the Biolink Model. write_compendium() can nonetheless write these
-    # because the leftover UMLS rule passes keep_prefix_in_every_class=UMLS (see Change in node.create_node),
+    # because the leftover UMLS rule keeps PREFIX_KEPT_IN_EVERY_CLASS (UMLS) in every class (see Change in
+    # node.create_node),
     # so we keep them typed as PhysicalEntity rather than dropping them. PhysicalEntity is listed in
     # GENERIC_TYPES below, so a concept that carries T072/T073 *alongside* a more specific semantic
     # type keeps the specific type instead of being dropped as multiply-typed.
@@ -143,7 +152,7 @@ def writable_output_types() -> set[str]:
     Every Biolink type the leftover UMLS rule can emit from its manual override tables: all non-None
     STY_OVERRIDES values, all TYPE_COMBO_OVERRIDES values, and NAMED_THING (the fallback type used
     when a concept has no MRSTY semantic type). Used by the preflight check in write_leftover_umls()
-    and by the regression test to confirm each type is writable with extra_prefixes=[UMLS] -- some of
+    and by the regression test to confirm each type is writable with PREFIX_KEPT_IN_EVERY_CLASS -- some of
     them (e.g. biolink:Phenomenon, biolink:PhysicalEntity) have no id_prefixes of their own.
 
     The dynamic, Biolink-mapped TUIs are not enumerated here because they are made crash-proof by
@@ -364,7 +373,7 @@ def write_leftover_umls(
     report_dir.mkdir(parents=True, exist_ok=True)
 
     # Preflight: confirm every Biolink type this rule can emit from its manual override tables can
-    # actually be written with extra_prefixes=[UMLS], before we spend hours loading the compendia,
+    # actually be written with PREFIX_KEPT_IN_EVERY_CLASS, before we spend hours loading the compendia,
     # MRSTY and MRCONSO. create_node() with empty identifiers exercises get_prefixes() (the call that
     # historically crashed write_compendium after ~5h on a prefix-less type) and then returns None
     # without touching any labels or files. Fail fast here with a clear message instead.
@@ -372,11 +381,14 @@ def write_leftover_umls(
     output_types = writable_output_types()
     for output_type in sorted(output_types):
         try:
-            node_factory.create_node(input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[UMLS])
+            node_factory.create_node(
+                input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[PREFIX_KEPT_IN_EVERY_CLASS]
+            )
         except RuntimeError as e:
             raise RuntimeError(
                 f"leftover_umls preflight failed: Biolink type {output_type} is not writable even with "
-                f"extra_prefixes=[UMLS] ({e}). Fix the override tables in leftover_umls.py before running the rule."
+                f"{PREFIX_KEPT_IN_EVERY_CLASS} kept as an extra prefix ({e}). Fix the override tables in "
+                "leftover_umls.py before running the rule."
             ) from e
     logger.info(f"Preflight passed: all {len(output_types)} override output types are writable.")
 
@@ -837,7 +849,7 @@ def write_leftover_umls(
         "umls.txt",
         None,
         labels=preferred_name_by_id,
-        keep_prefix_in_every_class=UMLS,
+        keep_prefix_in_every_class=PREFIX_KEPT_IN_EVERY_CLASS,
         icrdf_filename=icrdf_filename,
     )
 
