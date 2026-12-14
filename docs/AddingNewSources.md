@@ -68,8 +68,8 @@ the same change. The maps today:
 | `disease_…` | `biolink:Disease` | `ICD10CM` | MONDO's spelling of ICD-10 | [#1060](https://github.com/NCATSTranslator/Babel/issues/1060) |
 | `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
-| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | No issue yet |
-| `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | No issue yet |
+| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
+| `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
 
 The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
 stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no
