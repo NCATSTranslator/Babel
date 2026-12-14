@@ -49,8 +49,11 @@ This is rule 3 of #1173.
   (PubChem's `CID-InChI-Key.gz` lacked 1.6% of 2025dec11's clique keys.) SMILES aren't used: the
   InChI is the exact string a clique's key hashes, while a source's SMILES may describe a different
   tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of work
-  runs under a timeout that kills its worker. InChIs that time out, or that RDKit can't split, are
-  counted in the rule's metadata and keep their own keys.
+  runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a crash
+  in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time out,
+  kill their worker or that RDKit can't split are counted in the rule's metadata and keep their own
+  keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
+  than a few InChIs.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
   reviewed list of components, each marked `drop` (a counterion or solvent) or `keep`. Anything not
   on the list is kept. Metal centres are `keep`: standard InChI disconnects metals, so cobalamin's

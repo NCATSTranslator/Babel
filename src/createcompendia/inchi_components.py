@@ -30,7 +30,7 @@ import re
 from itertools import chain, groupby
 
 from more_itertools import chunked
-from pebble import ProcessPool
+from pebble import ProcessExpired, ProcessPool
 
 from src.createcompendia.chemicalparent import INCHIKEY_PATTERN
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
@@ -67,6 +67,13 @@ ITEM_TIMEOUT_SECONDS = 30
 
 # How many InChIKeys of InChIs RDKit couldn't split to log; the count goes in the metadata.
 MAX_FAILURE_EXAMPLES = 20
+
+# How many InChIs may lose their worker (a segfault or abort in RDKit's C++, or an out-of-memory kill) before the rule
+# fails. One structure that crashes RDKit costs only itself, and its record keeps its own key, as an unparseable one
+# does. Hundreds mean something is wrong with the workers rather than with a few InChIs -- a broken RDKit install, or
+# too little memory for the processes -- and carrying on would write a components file missing most of its rows
+# while every later rule ran as if nothing had happened.
+MAX_CRASHED_INCHIS = 100
 
 
 def is_multi_component(inchi):
@@ -199,24 +206,28 @@ def _multi_component_chunks(inchi_pairs):
 
 
 def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
-    """Split a chunk that timed out one InChI per task, so a single hanging InChI costs only itself.
+    """Split a chunk one InChI per task, so a single InChI that hangs or kills its worker costs only itself.
 
-    Returns (rows, failures, timed-out InChIKeys).
+    Returns (rows, failures, timed-out InChIKeys, InChIKeys whose worker died).
     """
     futures = [
         (inchikey, pool.schedule(split_lines, args=[[(inchikey, inchi)]], timeout=item_timeout))
         for inchikey, inchi in lines
     ]
-    rows, failures, timed_out = [], [], []
+    rows, failures, timed_out, crashed = [], [], [], []
     for inchikey, future in futures:
         try:
             item_rows, item_failures = future.result()
         except TimeoutError:
             timed_out.append(inchikey)
             continue
+        except ProcessExpired as error:
+            logger.warning(f"The worker splitting {inchikey} died ({error}); that record keeps its own key")
+            crashed.append(inchikey)
+            continue
         rows.extend(item_rows)
         failures.extend(item_failures)
-    return rows, failures, timed_out
+    return rows, failures, timed_out, crashed
 
 
 def write_inchi_components(
@@ -227,6 +238,7 @@ def write_inchi_components(
     chunk_timeout=CHUNK_TIMEOUT_SECONDS,
     item_timeout=ITEM_TIMEOUT_SECONDS,
     *,
+    max_crashed=MAX_CRASHED_INCHIS,
     split_lines=_split_lines,
 ):
     """Write the components of every multi-component InChI in UniChem's ``structure.tsv.gz`` and GtoPdb's
@@ -237,9 +249,9 @@ def write_inchi_components(
     lacked 1.6% of 2025dec11's clique keys, including 71,288 ChEMBL cliques. SMILES aren't used: the InChI is the
     exact string a clique's key hashes, while a source's SMILES may describe a different tautomer or charge.
 
-    Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, or that takes longer than ``item_timeout`` seconds,
-    is counted and left out, and a sample is logged; its record keeps its own key. Returns counts for the rule's
-    metadata.
+    Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, that takes longer than ``item_timeout`` seconds, or
+    whose worker dies is counted and left out, and a sample is logged; its record keeps its own key. More than
+    ``max_crashed`` dead workers fail the rule (see MAX_CRASHED_INCHIS). Returns counts for the rule's metadata.
 
     Two guards keep this from taking the machine down, and both have done so without them:
 
@@ -249,11 +261,13 @@ def write_inchi_components(
     - **Timeouts that kill the worker.** RDKit's InChI parser can hang on a structure: up to 2026.9.1 it never
       returned on the pentafoil knot (CID 53389302), growing ~150 MB a minute while it ran. Being C++, it can't be
       interrupted from Python. pebble kills a worker whose chunk passes ``chunk_timeout``; that chunk is then
-      re-run one InChI per task with ``item_timeout`` each, so only the hanging InChI is lost.
+      re-run one InChI per task with ``item_timeout`` each, so only the hanging InChI is lost. A chunk whose worker
+      dies instead (pebble raises ProcessExpired: a crash in RDKit's C++, or an out-of-memory kill) is re-run the
+      same way, so only the InChI that kills its worker is lost.
 
-    ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs: the workers are
+    ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs or crashes: the workers are
     started with ``spawn``, so a monkeypatch made in the calling process never reaches them, and a test can't rely
-    on RDKit hanging on any particular InChI.
+    on RDKit hanging or crashing on any particular InChI.
     """
     ensure_parent_dir(outfile)
     counts = {
@@ -261,10 +275,12 @@ def write_inchi_components(
         "component_rows": 0,
         "unparseable_inchis": 0,
         "timed_out_inchis": 0,
+        "crashed_inchis": 0,
         "non_standard_inchis_skipped": 0,
     }
     failure_examples = []
     timeout_examples = []
+    crash_examples = []
     with open(outfile, "w", newline="") as outf, ProcessPool(max_workers=processes) as pool:
         writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
         writer.writerow(COMPONENTS_TSV_HEADER)
@@ -275,17 +291,27 @@ def write_inchi_components(
             for lines, future in futures:
                 try:
                     rows, failures = future.result()
-                    timed_out = []
-                except TimeoutError:
-                    logger.warning(f"A chunk of {len(lines):,} InChIs timed out; re-running it one InChI at a time")
-                    rows, failures, timed_out = _split_one_at_a_time(pool, lines, item_timeout, split_lines)
+                    timed_out, crashed = [], []
+                except (TimeoutError, ProcessExpired) as error:
+                    problem = "timed out" if isinstance(error, TimeoutError) else f"lost its worker ({error})"
+                    logger.warning(f"A chunk of {len(lines):,} InChIs {problem}; re-running it one InChI at a time")
+                    rows, failures, timed_out, crashed = _split_one_at_a_time(pool, lines, item_timeout, split_lines)
                 writer.writerows(rows)
                 counts["component_rows"] += len(rows)
-                counts["multi_component_inchis"] += len({row[0] for row in rows}) + len(failures) + len(timed_out)
+                counts["multi_component_inchis"] += (
+                    len({row[0] for row in rows}) + len(failures) + len(timed_out) + len(crashed)
+                )
                 counts["unparseable_inchis"] += len(failures)
                 counts["timed_out_inchis"] += len(timed_out)
+                counts["crashed_inchis"] += len(crashed)
                 failure_examples.extend(failures[: max(0, MAX_FAILURE_EXAMPLES - len(failure_examples))])
                 timeout_examples.extend(timed_out[: max(0, MAX_FAILURE_EXAMPLES - len(timeout_examples))])
+                crash_examples.extend(crashed[: max(0, MAX_FAILURE_EXAMPLES - len(crash_examples))])
+                if counts["crashed_inchis"] > max_crashed:
+                    raise RuntimeError(
+                        f"{counts['crashed_inchis']:,} InChIs lost their worker, more than the {max_crashed:,} "
+                        f"allowed; the workers are failing, not a few InChIs. Examples: {crash_examples}"
+                    )
     if failure_examples:
         logger.warning(
             f"RDKit could not split {counts['unparseable_inchis']:,} InChIs; those records keep their own keys. "
@@ -295,6 +321,11 @@ def write_inchi_components(
         logger.warning(
             f"{counts['timed_out_inchis']:,} InChIs took over {item_timeout}s to split and were left out; those "
             f"records keep their own keys. Examples: {timeout_examples}"
+        )
+    if crash_examples:
+        logger.warning(
+            f"{counts['crashed_inchis']:,} InChIs killed the worker splitting them and were left out; those records "
+            f"keep their own keys. Examples: {crash_examples}"
         )
     logger.info(f"InChI components: {counts}")
     return counts

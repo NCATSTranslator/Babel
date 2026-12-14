@@ -15,6 +15,8 @@ reading put the PubChem InChIs above into UniChem's three-column layout with wri
 
 import functools
 import gzip
+import os
+import signal
 import time
 from pathlib import Path
 
@@ -112,6 +114,18 @@ def split_lines_hanging_on(hanging_inchikey, lines):
     return _split_lines(lines)
 
 
+def split_lines_crashing_on(crashing_inchikey, lines):
+    """A write_inchi_components() worker that dies on ``crashing_inchikey``, and otherwise splits as usual.
+
+    It stands in for an InChI that crashes RDKit's C++ or gets its worker killed for running out of memory. SIGKILL
+    is what the kernel's out-of-memory killer sends, and unlike SIGSEGV or SIGABRT it leaves no crash report behind.
+    It must be a module-level function so the spawned workers can unpickle it.
+    """
+    if any(inchikey == crashing_inchikey for inchikey, _ in lines):
+        os.kill(os.getpid(), signal.SIGKILL)
+    return _split_lines(lines)
+
+
 # SPLITTING
 
 
@@ -200,6 +214,7 @@ def test_write_inchi_components_from_unichem_and_gtopdb(tmp_path):
         "component_rows": 6,
         "unparseable_inchis": 0,
         "timed_out_inchis": 0,
+        "crashed_inchis": 0,
         "non_standard_inchis_skipped": 1,
     }
 
@@ -225,6 +240,44 @@ def test_hanging_inchi_times_out_without_losing_its_chunk(tmp_path):
     assert {line.split("\t")[0] for line in out.read_text().splitlines()[1:]} == {"WCNLCIJMFAJCPX-UHFFFAOYSA-N"}
     assert counts["timed_out_inchis"] == 1
     assert counts["multi_component_inchis"] == 2
+
+
+@pytest.mark.unit
+def test_crashing_inchi_costs_only_itself(tmp_path):
+    """An InChI that kills its worker should be counted as crashed, and its chunk-mates still split."""
+    guanidine_hcl_key = "PJJJBBJSCAKJQF-UHFFFAOYSA-N"
+    unichem = write_unichem(
+        tmp_path,
+        [("1", GUANIDINE_HCL, guanidine_hcl_key), ("2", PETHIDINE_HCL, "WCNLCIJMFAJCPX-UHFFFAOYSA-N")],
+    )
+    out = tmp_path / "components.tsv"
+    counts = write_inchi_components(
+        unichem,
+        write_empty_gtopdb(tmp_path),
+        str(out),
+        processes=1,
+        split_lines=functools.partial(split_lines_crashing_on, guanidine_hcl_key),
+    )
+    assert {line.split("\t")[0] for line in out.read_text().splitlines()[1:]} == {"WCNLCIJMFAJCPX-UHFFFAOYSA-N"}
+    assert counts["crashed_inchis"] == 1
+    assert counts["timed_out_inchis"] == 0
+    assert counts["multi_component_inchis"] == 2
+
+
+@pytest.mark.unit
+def test_too_many_crashes_fail_the_rule(tmp_path):
+    """Past max_crashed dead workers, the workers are failing rather than a few InChIs, so the rule should raise."""
+    guanidine_hcl_key = "PJJJBBJSCAKJQF-UHFFFAOYSA-N"
+    unichem = write_unichem(tmp_path, [("1", GUANIDINE_HCL, guanidine_hcl_key)])
+    with pytest.raises(RuntimeError, match="lost their worker"):
+        write_inchi_components(
+            unichem,
+            write_empty_gtopdb(tmp_path),
+            str(tmp_path / "components.tsv"),
+            processes=1,
+            max_crashed=0,
+            split_lines=functools.partial(split_lines_crashing_on, guanidine_hcl_key),
+        )
 
 
 # RESOLVING A PARENT
