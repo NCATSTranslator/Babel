@@ -125,8 +125,8 @@ Normalization answered differently depending on which identifier you held.
 A clique that had absorbed a second disease sheds it. Worth being precise about how, because GARD
 does not repair the bad cross-reference that caused the merge — it makes it **inert**. The
 over-merge survives on `main` only because one side of it has no MONDO identifier to collide with;
-once MONDO's GARD mappings give both sides one, `DISEASE_UNIQUE_PREFIXES` refuses the union and the
-two diseases fall apart. The largest:
+once MONDO's GARD mappings give both sides one, `disease_unique_prefixes` (`config.yaml`) refuses
+the union and the two diseases fall apart. The largest:
 
 | before leader | members move to | count |
 | --- | --- | ---: |
@@ -170,8 +170,8 @@ which is what `remove_overused_xrefs` is for:
 | `MESH:D016715` "Proteus Syndrome" | 2 DOID terms | Cowden disease + Proteus syndrome |
 | `MESH:D011546` "Pseudohypoaldosteronism" | **3** DOID terms | pseudohypoaldosteronism + its type IB1 subtype |
 
-These are #1032's territory, and unfiltered only because `OVERUSE_FILTERED_CONCORDS["DOID"]` is
-scoped to ICD and GARD.
+These are [#1032](https://github.com/NCATSTranslator/Babel/issues/1032)'s territory, and unfiltered
+only because `OVERUSE_FILTERED_CONCORDS["DOID"]` is scoped to ICD and GARD.
 
 **Five are a single DOID xref crossing a granularity boundary**, claimed by exactly one DOID term
 each — so counting subjects reveals nothing and **the overuse filter can never catch them**:
@@ -189,7 +189,8 @@ each — so counting subjects reveals nothing and **the overuse filter can never
   `MESH:C537702` / `OMIM:174900`, pulling it into chromosome 10q23 deletion syndrome.
 
 That second kind is a wrong equivalence asserted once, which no counting rule detects; it needs
-either upstream correction or a bad-xrefs entry, and is tracked separately from #1032 as
+either upstream correction or a bad-xrefs entry, and is tracked separately from
+[#1032](https://github.com/NCATSTranslator/Babel/issues/1032) as
 [#1064](https://github.com/NCATSTranslator/Babel/issues/1064). Neither kind is fixed by this PR, and
 both would re-fuse their cliques if MONDO stopped mapping the diseases to different GARD terms.
 
@@ -240,9 +241,10 @@ identifier, and `glom()` refuses it. The result is 21 members under `MONDO:00017
 `MONDO:0010029`.
 
 Two consequences worth keeping in view. The repair is **incidental**: it depends on MONDO mapping
-both diseases to GARD, and it would come back if MONDO dropped either mapping — #1032 is still the
-real fix. And `SNOMEDCT:157033002` itself does not go away; `glom()` awards a contested identifier
-to whichever concord claimed it first, and here that is the tuberous sclerosis clique.
+both diseases to GARD, and it would come back if MONDO dropped either mapping —
+[#1032](https://github.com/NCATSTranslator/Babel/issues/1032) is still the real fix. And
+`SNOMEDCT:157033002` itself does not go away; `glom()` awards a contested identifier to whichever
+concord claimed it first, and here that is the tuberous sclerosis clique.
 
 #### Two splits that were wrong, and the filter that undoes them
 
@@ -347,7 +349,7 @@ deleted the most expensive thing in `build_gard_label_concord()`: the guard had 
 other concord, because the clique that types those five forms through UMLS two hops from the target,
 where no label or ids-file inspection reaches it.
 
-## Diff 3: the `badHPx.txt` entries for HP:0001067 (#1065)
+## Diff 3: the `badHPx.txt` entries for HP:0001067 ([#1065](https://github.com/NCATSTranslator/Babel/issues/1065))
 
 Not part of the GARD ingest — included because the ingest is what exposed it. Chasing why the
 neurofibroma split above was partial found `HP:0001067` "Neurofibroma", the benign nerve-sheath

@@ -7,6 +7,14 @@ them into DuckDB, and exports one record per PMID. That replaced Babel's own XML
 the single longest rule in the build (20 hours single-threaded in 2026jul22) and which neither
 de-duplicated revised articles nor honoured `DeleteCitation`.
 
+Babel still cleans up some of what the export contains: it repairs or skips malformed DOIs (see
+"Malformed DOIs") and gives each DOI or PMCID shared by several PMIDs to one of them (see
+"Identifiers shared by more than one PMID"). That cleanup belongs in pubmed2db, so that every
+consumer of the export gets it and Babel can ingest the export as it is.
+[pubmed2db#84](https://github.com/TranslatorSRI/pubmed2db/issues/84) moves it there, starting with
+the DOI repairs; treat the cleanup code here as temporary, and prefer fixing a new problem in
+pubmed2db to adding another workaround in Babel.
+
 ## Pinning an export
 
 **Whenever you touch the PubMed code, and before every release, check
@@ -19,9 +27,9 @@ pin, including regenerating the DOI repairs table.
 Three settings at the top of `config.yaml`, with the other values rechecked every release, pin the
 export a build reads:
 
-- `pubmed2db_version` — the export directory, e.g. `2026nov08`.
+- `pubmed2db_version` — the export directory, e.g. `2026dec07`.
 - `pubmed2db_validation_report` — the export's validation report, relative to that directory. It
-  can't be derived from the version (2026nov08's is `manifests/validation_report-20261109.json`,
+  can't be derived from the version (2026dec07's is `manifests/validation_report-20261208.json`,
   dated the day it was validated) and has moved before, so look it up each time you move
   `pubmed2db_version`.
 - `pubmed2db_data_model_version` — the data model the export follows, exactly as its
@@ -29,6 +37,11 @@ export a build reads:
 
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
+
+This README describes the pinned export in four places, so update them in the same change as the
+pin: the examples in the list above, the record count and file names under "Layout", the report's
+warnings under "The validation report", and the export and check dates under "Malformed DOIs" (with
+the regenerated table).
 
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
@@ -76,18 +89,18 @@ holds the newest corpus.
 
 ### Layout
 
-As of 2026nov08, an export directory holds:
+As of 2026dec07, an export directory holds:
 
-- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,371,020
+- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,516,744
   records in all.
 - `metadata.json` — the export's description of itself: the data model version, the record count,
   the corpus cutoff, the pubmed2db version that made it, and each shard's size and SHA-256.
 - `SHA256SUMS` — the same hashes, for `sha256sum -c`. Babel reads them from `metadata.json`.
-- `manifests/validation_report-20261109.json` — pubmed2db's validation report.
-- `manifests/pmids-20261109.txt.gz`, `logs/` and `source_file.csv` — pubmed2db's own PMID manifest,
-  Slurm logs and list of the PubMed files it loaded. Babel ignores them, which is why it downloads
-  from a list of shards rather than crawling the directory (2026sep26 also held pubmed2db's ~76 GB
-  DuckDB database).
+- `manifests/validation_report-20261208.json` — pubmed2db's validation report.
+- `manifests/pmids-20261208.txt.gz`, `logs/`, `source_file.csv` and `pubmed.duckdb` — pubmed2db's
+  own PMID manifest, Slurm logs, list of the PubMed files it loaded and ~84 GB DuckDB database.
+  Babel ignores them, which is why it downloads from a list of shards rather than crawling the
+  directory. Not every export keeps the database: 2026sep26 did, 2026nov08 didn't.
 
 The data model version covers the records, not this layout, which has changed before. 2026aug5 had
 16 shards named `pubmed_metadata_00000` … `00015` and a gzipped `validation_report.json.gz` at the
@@ -123,10 +136,27 @@ Babel reads three things from the report, and nothing from its human-readable
 `checks_run[].observed` strings:
 
 - `status` — an export whose validator reported `fail` is refused outright. `warn` is accepted.
-  It is worth reading a new export's warnings anyway. 2026nov08 has one, `invalid_months`, which
-  concerns a field Babel doesn't read; its sample of 240 records compared against Entrez found no
-  identifier or title mismatches. (2026sep26's found one record exported without the DOI Entrez
-  gives it, and titles whose punctuation and whitespace differ from Entrez's.)
+  It is worth reading a new export's warnings anyway. 2026dec07's report is `warn`, with four:
+  - `invalid_months` (221,631 values), as in 2026nov08, about `pub_month`, which Babel doesn't
+    read. Babel reads only a record's `id`, `identifiers` and `article_title`.
+  - `field_mismatches` and `pub_date_mismatches`, from its sample of 240 records compared against
+    Entrez: a missing `issue` and spacing in a `pub_month` and `pub_date`, none of which Babel
+    reads.
+  - `identifier_mismatches`, from the same sample: two records exported without the DOI Entrez
+    gives them, [`PMID:10884319`](https://pubmed.ncbi.nlm.nih.gov/10884319/) (Entrez:
+    `doi:10.1523/JNEUROSCI.20-14-05346.2000`) and
+    [`PMID:32329456`](https://pubmed.ncbi.nlm.nih.gov/32329456/) (`doi:10.31729/jnma.4640`). In
+    the shards themselves both records' `identifiers` hold only the PMID and a PMCID
+    (`gzip -dc pubmed_metadata_*.ndjson.gz | grep -F '"PMID:10884319"'` in the export directory
+    finds each in seconds), and Babel takes DOIs from nowhere else, so those publications' cliques
+    lack a DOI. pubmed2db isn't dropping them: neither record has a DOI in NCBI's 2026 baseline
+    XML (`pubmed26n0361`, `pubmed26n1030`), in `ArticleIdList` or `ELocationID`. efetch adds one
+    to the same version of each record, a pattern pubmed2db tracks in
+    [TranslatorSRI/pubmed2db#59](https://github.com/TranslatorSRI/pubmed2db/issues/59).
+
+  2026nov08's only warning was `invalid_months`; its sample found no identifier or title
+  mismatches. 2026sep26's found one record missing its DOI too, and titles whose punctuation and
+  whitespace differ from Entrez's.
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
@@ -285,56 +315,81 @@ doubled. `tests/pipeline/test_publications.py` asserts the two-field shape over 
 
 ## Malformed DOIs
 
-2026nov08 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
-and one for a trailing `DEL` character. No PubMed Central id is malformed in that sense. Until
+2026dec07 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
+and one for a trailing `DEL` character. They are the same 655 that 2026nov08 had. No PubMed Central
+id is malformed in that sense. Until
 [Babel#1112](https://github.com/NCATSTranslator/Babel/issues/1112) all of them were skipped, so
-those PMIDs' cliques had no DOI. Now **290 are repaired and 365 are still skipped**, and both
+those PMIDs' cliques had no DOI. Now **436 are repaired and 219 are still skipped**, and both
 numbers are in `intermediate/publications/concords/metadata.yaml` as
 `repaired_malformed_article_ids` and `skipped_malformed_article_ids`.
 
 ### Why a table and not a rule
 
-Repairs come from [`input_data/pubmed_doi_repairs.tsv`](../../../input_data/pubmed_doi_repairs.tsv)
-(`malformed doi CURIE<TAB>repaired doi CURIE`), not from a rule such as "delete the spaces",
-because no rule is reliable. [`dois/characterize_dois.py`](dois/characterize_dois.py) streams the
-whole export, gives every malformed DOI a shape, generates what each repair strategy would make of
-it, and asks doi.org's handle API whether the result is a registered DOI
-([`dois/counts.json`](dois/counts.json) has the counts and examples,
-[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-11-12:
+Repairs come from
+[`input_data/pubmed_doi_repairs.yaml`](../../../input_data/pubmed_doi_repairs.yaml) (each malformed
+doi CURIE mapped to the doi CURIEs it is repaired to; YAML because a malformed value can hold a tab
+or a control character, which YAML writes as a visible escape such as `\x7F`), not from a rule such
+as "delete the spaces", because no rule is reliable.
+[`dois/characterize_dois.py`](dois/characterize_dois.py) streams the whole export, gives every
+malformed DOI a shape, generates what each repair strategy would make of it, asks doi.org's handle
+API whether the result is a registered DOI, and asks Crossref whether each repair names the same
+article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
+[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-12-08:
 
 | Shape | Example | DOIs | Deleting the whitespace gives a registered DOI | Repaired |
 | --- | --- | ---: | ---: | ---: |
 | space beside `.`, `/`, `-` or `_` | `10.1126/science. 1134405` (`PMID:17124311`) | 362 | 256 | 247 |
-| space between letters or digits | `10.3305/nutr hosp.v28in06.7011` | 253 | 34 | 32 |
+| space between letters or digits | `10.3305/nutr hosp.v28in06.7011` | 253 | 34 | 178 |
 | text, then a DOI | `EDN: XVYYSN 10.7868/S3034555326010025` | 14 | n/a | 3 |
 | a DOI, then text | `10.1101/gr.214102. Article published online…` | 11 | 2 | 2 |
 | two DOIs | `10.1001/archdermatol.2012.151a 10.1001/…151b` | 8 | 0 | 5 |
 | `=` and a space (a quoted-printable line break) | `10.1097/01.mjt.00001= 32251.03275.3c` | 4 | 0 | 0 |
 | not a DOI at all | `http://10 1097/AOG.0b013e318270444f` | 2 | n/a | 0 |
 | a control character | `10.6002/ect.mesot2016.p112` + `DEL` | 1 | 1 | 1 |
-| **all** | | **655** | **293** | **290** |
+| **all** | | **655** | **293** | **436** |
 
-For comparison, doi.org knew 163 of 163 well-formed DOIs sampled from the same export. So:
+For comparison, doi.org knew 164 of 164 well-formed DOIs sampled from the same export. So:
 
 - **Deleting the whitespace is right 71% of the time for the most regular shape and 13% for the
   next.** The misses are whole journal issues: 54 from *Acta Biomedica*
   (`10.23750/abm.v88i1 -S.6278`) and 28 from one issue of the *Journal of Bone and Joint Surgery*
   (`10.1302/0301-620x.82b2 .10847`), then 127 from the *Canadian Journal of Ophthalmology*
-  (`10.3129/can j ophthalmol.06-108`) and 60 from *Nutrición Hospitalaria*. Their real DOIs are
-  something else, and a rule would write 325 DOIs that exist nowhere.
+  (`10.3129/can j ophthalmol.06-108`) and 60 from *Nutrición Hospitalaria*. A rule would write 325
+  DOIs that exist nowhere.
+- **A space between two letters or digits often stood for a separator, not for nothing.** The
+  *Canadian Journal of Ophthalmology*'s `10.3129/can j ophthalmol.i07-089` is
+  `10.3129/can.j.ophthalmol.i07-089`, and the *Journal of Neurosurgery*'s
+  `10.3171/jns.2004.101.supplement 3.0334` is `…supplement_3.0334`. So for that shape the script
+  tries turning every such space into nothing, `.`, `_` or `-`, and repairs the value only when
+  exactly one of the four is registered (two would be two different DOIs; none had two). That
+  recovers 178 of the 253, all 127 *Canadian Journal of Ophthalmology* DOIs among them, against 32
+  by deletion alone.
 - **Cutting the value at the first space is worse, and looks better than it is.** It gives a
   registered DOI 54 times, most of them the *wrong* one: `10.1126/science. 1134405` becomes
   `10.1126/science`, which is the journal's own DOI. So no repair is ever made by truncating.
 - **A DOI that survives the check is the right one.** A candidate made by deleting characters from
   the whole value is long and specific; it is only registered if the value really was that DOI with
-  stray characters in it.
+  stray characters in it. Crossref confirms it: of the 436 repairs, Crossref holds 305, and all but
+  one (which has no title) carry a title that agrees with the PubMed record's (one contains the
+  other, or they are at least 80% alike; `crossref_title_match()`). Containment matters: PubMed
+  prefixes a Science article with its section ("Neuroscience. The brain's dark energy.") and appends
+  a quiz's diagnosis; five titles like these would fail a plain similarity test. Crossref doesn't
+  hold the other 129 (107 of them `10.3760/cma.…`, the Chinese Medical Association's), which are
+  registered elsewhere, so it can't check them.
+- **What is left can't be repaired from the value alone.** *Nutrición Hospitalaria*'s registered
+  DOIs follow another scheme (`10.3305/nh.2013.28.6.6816` exists, while
+  `10.3305/nutr hosp.v28in06.6816` is registered in no spelling), and *Acta Biomedica*'s and that
+  JBJS issue's give no registered DOI however their spaces are read. A Crossref title search can't
+  stand in for them: it returns same-titled articles from other issues (`PMID:10755418` comes back
+  as two other JBJS articles).
 
-The table therefore holds a repair only when doi.org confirms it **and no other PMID in the export
-already carries that DOI**. A shared DOI stays on the lowest PMID (see above), so repairing
-`PMID:22710516`'s `…519a 10.1001/archoto.2012.519b` in full would take `…519b` away from
-`PMID:23753705`, which has it cleanly. 16 values have a registered candidate that the guard holds
-back, and 14 of them have no other and stay skipped. For a value holding two DOIs, each is kept if
-it passes on its own, which is why `PMID:23752222` gets `…151a` and not the unregistered `…151b`.
+The table therefore holds a repair only when doi.org confirms it, Crossref doesn't name another
+article for it, **and no other PMID in the export already carries that DOI**. A shared DOI stays on
+the lowest PMID (see above), so repairing `PMID:22710516`'s `…519a 10.1001/archoto.2012.519b` in
+full would take `…519b` away from `PMID:23753705`, which has it cleanly. 16 values have a registered
+candidate that the guard holds back, and 14 of them have no other and stay skipped. For a value
+holding two DOIs, each is kept if it passes on its own, which is why `PMID:23752222` gets `…151a`
+and not the unregistered `…151b`.
 
 A row is keyed by the malformed DOI alone, so the build repairs it on every PMID that carries it,
 and the guard is applied once per malformed DOI: "other" means other than all of those PMIDs. Two
@@ -346,22 +401,29 @@ pinned export.
 ### Keeping the table current
 
 The table is generated: don't edit it by hand, and `load_doi_repairs()` refuses a row that couldn't
-do what it appears to (wrong separator, a key that isn't malformed, a repair that is). Regenerate
+do what it appears to (the wrong shape, a key that isn't malformed, a repair that is). Regenerate
 it, with `counts.json` and the CSV, whenever `pubmed2db_version` moves:
 
 ```shell
 uv run python docs/sources/PubMed/dois/characterize_dois.py
 ```
 
-That takes about a minute for the two passes over the export, plus a second per candidate doi.org
-hasn't been asked about (answers are cached in `data/pubmed-dois/`; the first run made about a
-thousand requests). `tests/pipeline/test_publications.py` fails when the pinned export's repaired
-and skipped counts differ from `counts.json`, which is the reminder.
+That takes about a minute for the two passes over the export, plus a second per lookup not yet
+cached in `babel_downloads/PubMed2DB/doi_lookups/` (about 1,500 to doi.org and 450 to Crossref from
+cold). Read any Crossref veto it prints: the title test has been tuned on one export only.
+`tests/pipeline/test_publications.py` fails when the pinned export's repaired and skipped counts
+differ from `counts.json`, which is the reminder.
 
 A stale table is harmless rather than wrong. A row for a DOI PubMed has since corrected never
 matches, and a new export's new malformed DOIs are skipped, as all of them used to be, until the
-table is regenerated. Some of the 365 will move on their own: the ten `EDN: … 10.7868/…` DOIs are
-from 2026 and were not registered yet on the day they were checked.
+table is regenerated. Some of the 219 will move on their own: the ten `EDN: … 10.7868/…` DOIs are
+from 2026 and were not registered yet on the day they were checked. Recovering the rest, and leads
+for doing so, is [Babel#1197](https://github.com/NCATSTranslator/Babel/issues/1197).
+
+The table is meant to go away:
+[pubmed2db#84](https://github.com/TranslatorSRI/pubmed2db/issues/84) asks pubmed2db to make these
+repairs at export, and [Babel#1195](https://github.com/NCATSTranslator/Babel/issues/1195) lists
+what to delete here once a pinned export does.
 
 DOIs that are well-formed CURIEs but not DOIs (`doi:20026430`), and the PubMed Central ids that are
 publisher article numbers, are a different problem:
@@ -389,8 +451,9 @@ settled Babel stays on `PMC:`:
   `biolink:JournalArticle`. `PMC:` therefore needs no `extra_prefixes`, which a `PMCID:` would need
   to avoid being silently dropped by `create_node()`.
 
-Neither spelling expands to a working URL with Biolink's prefix map (#1044 shows both), so that
-doesn't decide it either way.
+Neither spelling expands to a working URL with Biolink's prefix map
+([#1044](https://github.com/NCATSTranslator/Babel/issues/1044) shows both), so that doesn't decide
+it either way.
 
 If the answer is `PMCID:`, pubmed2db will change the export with a **major** data model bump, which
 Babel refuses until someone raises `PUBMED2DB_DATA_MODEL_MAJOR`. The change to make with it is in
@@ -401,7 +464,7 @@ that constant's comment: pass `extra_prefixes=["PMCID"]` to `write_compendium()`
 
 The XML parser also wrote `babel_downloads/PubMed/statuses.jsonl.gz`, every `PubStatus` a PMID had
 ever carried, as a placeholder for one day exposing whether a publication had been retracted
-(#155). Nothing ever read it and pubmed2db does not export statuses, so it is gone. The idea — a
-per-version status such as "Retracted" or "Updated" — is tracked as
-[Babel#1049](https://github.com/NCATSTranslator/Babel/issues/1049) and
+([#155](https://github.com/NCATSTranslator/Babel/issues/155)). Nothing ever read it and pubmed2db
+does not export statuses, so it is gone. The idea — a per-version status such as "Retracted" or
+"Updated" — is tracked as [Babel#1049](https://github.com/NCATSTranslator/Babel/issues/1049) and
 [pubmed2db#45](https://github.com/TranslatorSRI/pubmed2db/issues/45), which links the old code.

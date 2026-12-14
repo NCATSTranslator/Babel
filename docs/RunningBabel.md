@@ -6,15 +6,24 @@ The [`../kubernetes`](../kubernetes) directory contains Kubernetes manifest file
 that can be used to set up a Pod to run Babel in. They'll give you an idea of the disk
 space and memory requirements needed to run this pipeline.
 
-Before running, read through `config.yaml` and make sure that the settings look correct.
-You will need to update the version numbers of some databases that need to be downloaded,
-or change the download and output directories. One download has no version number to bump but a
-link that goes stale instead: `gard_download_url` pins one uploaded version of the GARD list, so
-run `uv run pytest tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network`,
-which fails if the link has gone from <https://rarediseases.info.nih.gov/about> and warns if a newer
-one is there (see [`sources/GARD/README.md`](sources/GARD/README.md), "Download"). Before a release
+Before running, read through `config.yaml` and make sure that the settings look correct. You will
+need to update the version numbers of some databases that need to be downloaded, or change the
+download and output directories. Keep `mesh_year` in step with `umls_version` (UMLS 2026AA goes with
+MeSH 2026); the build fails early if they are far apart, and
+`babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
+[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data"). Before a release
 build, the [`prepare-release` skill](../.claude/skills/prepare-release/SKILL.md) (`/prepare-release`
 in Claude Code) goes through every value at the top of `config.yaml` that needs rechecking.
+
+**Every network test must pass before a build starts.** Run them with
+`uv run pytest --network -m network --no-cov -q`, and fix whatever fails first. These tests check
+the live sources the build downloads from: that each pinned download still resolves, and, where a
+source says which release is current, that the pin is still the current one. A stale pin does not
+always make a build fail. For example, `gard_download_url` names one uploaded version of the GARD
+list, which can keep downloading long after NCATS has replaced it with a newer upload, so a build on
+it succeeds and ingests the old list (see [`sources/GARD/README.md`](sources/GARD/README.md),
+"Download"). The weekly `network-tests` job in `.github/workflows/test.yml` runs the same tests on
+GitHub Actions. `gh workflow run test.yml --ref <branch>` runs it on a branch.
 
 A UMLS API key is required in order to download UMLS and RxNorm databases. You will need
 to set the `UMLS_API_KEY` environmental variable to a UMLS API key, which you can obtain
@@ -114,7 +123,9 @@ The `downloaded` marker can come along too. Each export has its own directory, s
 `pubmed2db_version` still names the same export the marker is right and the download is skipped; if
 it names a newer one, every path changes, Snakemake sees the new marker missing, and the new export
 is downloaded beside the old. Delete old `PubMed2DB/<version>/` directories once you no longer need
-them.
+them, but keep `PubMed2DB/doi_lookups/`: it is not an export but the doi.org and Crossref answers
+cached by `docs/sources/PubMed/dois/characterize_dois.py`, which every export reuses, and rebuilding
+it takes about 40 minutes of lookups.
 
 `download_pubmed2db` fetches each shard with `wget --continue`. That is safe only because an
 export's files never change: a shard left half-downloaded by an interrupted run is a true prefix of
@@ -402,6 +413,9 @@ cluster. You need to create three resources:
     5. Once the generation completes, all output files should be in the `babel_outputs` directory.
 
 ## Releasing a new Babel version
+
+Before starting a build, go through
+[`checklists/StartingNewBuild.md`](checklists/StartingNewBuild.md).
 
 A full production run happens on an HPC system over many hours, and it almost always
 surfaces problems that aren't visible from a local dry run: wrong memory settings,
