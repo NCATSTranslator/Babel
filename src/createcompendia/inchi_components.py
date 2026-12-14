@@ -22,6 +22,9 @@ component's parent key groups with every charge state of the parent compound.
 Splitting needs RDKit: it parses the InChI, separates the fragments and computes each fragment's standard InChI
 and InChIKey. That is the slow part (~0.5 ms per InChI), so ``write_inchi_components()`` does it once per build for
 every multi-component InChI and the result is reused.
+
+The same pass records the parent key of every InChI with no carbon, so that ``chemicalparent`` can keep the charge
+states of inorganic structures apart (water and hydroxide, ammonia and ammonium); see ``has_carbon()``.
 """
 
 import csv
@@ -30,9 +33,9 @@ import re
 from itertools import chain, groupby
 
 from more_itertools import chunked
-from pebble import ProcessPool
+from pebble import ProcessExpired, ProcessPool
 
-from src.createcompendia.chemicalparent import INCHIKEY_PATTERN
+from src.createcompendia.chemicalparent import CARBON_FREE_PARENT_KEYS_TSV_HEADER, INCHIKEY_PATTERN
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.util import ensure_parent_dir, get_logger
 
@@ -67,6 +70,13 @@ ITEM_TIMEOUT_SECONDS = 30
 
 # How many InChIKeys of InChIs RDKit couldn't split to log; the count goes in the metadata.
 MAX_FAILURE_EXAMPLES = 20
+
+# How many InChIs may lose their worker (a segfault or abort in RDKit's C++, or an out-of-memory kill) before the rule
+# fails. One structure that crashes RDKit costs only itself, and its record keeps its own key, as an unparseable one
+# does. Hundreds mean something is wrong with the workers rather than with a few InChIs -- a broken RDKit install, or
+# too little memory for the processes -- and carrying on would write a components file missing most of its rows
+# while every later rule ran as if nothing had happened.
+MAX_CRASHED_INCHIS = 100
 
 
 def is_multi_component(inchi):
@@ -198,35 +208,64 @@ def _multi_component_chunks(inchi_pairs):
         yield chunk
 
 
-def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
-    """Split a chunk that timed out one InChI per task, so a single hanging InChI costs only itself.
+def _note_carbon_free(inchi_pairs, carbon_free):
+    """Pass every (InChIKey, InChI) pair on, adding the parent key of each one with no carbon to ``carbon_free``.
 
-    Returns (rows, failures, timed-out InChIKeys).
+    A key INCHIKEY_PATTERN rejects is passed on but not added: no compendium key can share its parent key, since
+    chemicalparent.split_inchikey() fails the build on such a key.
+    """
+    for inchikey, inchi in inchi_pairs:
+        if not has_carbon(inchi):
+            match = INCHIKEY_PATTERN.match(inchikey)
+            if match is not None:
+                carbon_free.add(match.group(1))
+        yield inchikey, inchi
+
+
+def write_carbon_free_parent_keys(carbon_free, outfile):
+    """Write a set of carbon-free parent keys, sorted, under CARBON_FREE_PARENT_KEYS_TSV_HEADER."""
+    ensure_parent_dir(outfile)
+    with open(outfile, "w", newline="") as outf:
+        writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
+        writer.writerow(CARBON_FREE_PARENT_KEYS_TSV_HEADER)
+        writer.writerows([key] for key in sorted(carbon_free))
+
+
+def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
+    """Split a chunk one InChI per task, so a single InChI that hangs or kills its worker costs only itself.
+
+    Returns (rows, failures, timed-out InChIKeys, InChIKeys whose worker died).
     """
     futures = [
         (inchikey, pool.schedule(split_lines, args=[[(inchikey, inchi)]], timeout=item_timeout))
         for inchikey, inchi in lines
     ]
-    rows, failures, timed_out = [], [], []
+    rows, failures, timed_out, crashed = [], [], [], []
     for inchikey, future in futures:
         try:
             item_rows, item_failures = future.result()
         except TimeoutError:
             timed_out.append(inchikey)
             continue
+        except ProcessExpired as error:
+            logger.warning(f"The worker splitting {inchikey} died ({error}); that record keeps its own key")
+            crashed.append(inchikey)
+            continue
         rows.extend(item_rows)
         failures.extend(item_failures)
-    return rows, failures, timed_out
+    return rows, failures, timed_out, crashed
 
 
 def write_inchi_components(
     unichem_structure_gz,
     gtopdb_ligands_tsv,
     outfile,
+    carbon_free_outfile,
     processes,
     chunk_timeout=CHUNK_TIMEOUT_SECONDS,
     item_timeout=ITEM_TIMEOUT_SECONDS,
     *,
+    max_crashed=MAX_CRASHED_INCHIS,
     split_lines=_split_lines,
 ):
     """Write the components of every multi-component InChI in UniChem's ``structure.tsv.gz`` and GtoPdb's
@@ -237,9 +276,12 @@ def write_inchi_components(
     lacked 1.6% of 2025dec11's clique keys, including 71,288 ChEMBL cliques. SMILES aren't used: the InChI is the
     exact string a clique's key hashes, while a source's SMILES may describe a different tautomer or charge.
 
-    Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, or that takes longer than ``item_timeout`` seconds,
-    is counted and left out, and a sample is logged; its record keeps its own key. Returns counts for the rule's
-    metadata.
+    Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, that takes longer than ``item_timeout`` seconds, or
+    whose worker dies is counted and left out, and a sample is logged; its record keeps its own key. More than
+    ``max_crashed`` dead workers fail the rule (see MAX_CRASHED_INCHIS). Returns counts for the rule's metadata.
+
+    The parent key of every standard InChI without carbon, single- or multi-component, is written to
+    ``carbon_free_outfile`` (see _note_carbon_free()); chemicalparent.build_conflation() reads it.
 
     Two guards keep this from taking the machine down, and both have done so without them:
 
@@ -249,11 +291,13 @@ def write_inchi_components(
     - **Timeouts that kill the worker.** RDKit's InChI parser can hang on a structure: up to 2026.9.1 it never
       returned on the pentafoil knot (CID 53389302), growing ~150 MB a minute while it ran. Being C++, it can't be
       interrupted from Python. pebble kills a worker whose chunk passes ``chunk_timeout``; that chunk is then
-      re-run one InChI per task with ``item_timeout`` each, so only the hanging InChI is lost.
+      re-run one InChI per task with ``item_timeout`` each, so only the hanging InChI is lost. A chunk whose worker
+      dies instead (pebble raises ProcessExpired: a crash in RDKit's C++, or an out-of-memory kill) is re-run the
+      same way, so only the InChI that kills its worker is lost.
 
-    ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs: the workers are
+    ``split_lines`` is the worker each task runs. It exists so a test can pass one that hangs or crashes: the workers are
     started with ``spawn``, so a monkeypatch made in the calling process never reaches them, and a test can't rely
-    on RDKit hanging on any particular InChI.
+    on RDKit hanging or crashing on any particular InChI.
     """
     ensure_parent_dir(outfile)
     counts = {
@@ -261,31 +305,46 @@ def write_inchi_components(
         "component_rows": 0,
         "unparseable_inchis": 0,
         "timed_out_inchis": 0,
+        "crashed_inchis": 0,
         "non_standard_inchis_skipped": 0,
     }
+    carbon_free = set()
     failure_examples = []
     timeout_examples = []
+    crash_examples = []
     with open(outfile, "w", newline="") as outf, ProcessPool(max_workers=processes) as pool:
         writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
         writer.writerow(COMPONENTS_TSV_HEADER)
         inchis = chain(read_unichem_inchis(unichem_structure_gz), read_gtopdb_inchis(gtopdb_ligands_tsv))
-        inchis = _standard_only(inchis, counts)
+        inchis = _note_carbon_free(_standard_only(inchis, counts), carbon_free)
         for batch in chunked(_multi_component_chunks(inchis), processes * CHUNKS_IN_FLIGHT_PER_PROCESS):
             futures = [(lines, pool.schedule(split_lines, args=[lines], timeout=chunk_timeout)) for lines in batch]
             for lines, future in futures:
                 try:
                     rows, failures = future.result()
-                    timed_out = []
-                except TimeoutError:
-                    logger.warning(f"A chunk of {len(lines):,} InChIs timed out; re-running it one InChI at a time")
-                    rows, failures, timed_out = _split_one_at_a_time(pool, lines, item_timeout, split_lines)
+                    timed_out, crashed = [], []
+                except (TimeoutError, ProcessExpired) as error:
+                    problem = "timed out" if isinstance(error, TimeoutError) else f"lost its worker ({error})"
+                    logger.warning(f"A chunk of {len(lines):,} InChIs {problem}; re-running it one InChI at a time")
+                    rows, failures, timed_out, crashed = _split_one_at_a_time(pool, lines, item_timeout, split_lines)
                 writer.writerows(rows)
                 counts["component_rows"] += len(rows)
-                counts["multi_component_inchis"] += len({row[0] for row in rows}) + len(failures) + len(timed_out)
+                counts["multi_component_inchis"] += (
+                    len({row[0] for row in rows}) + len(failures) + len(timed_out) + len(crashed)
+                )
                 counts["unparseable_inchis"] += len(failures)
                 counts["timed_out_inchis"] += len(timed_out)
+                counts["crashed_inchis"] += len(crashed)
                 failure_examples.extend(failures[: max(0, MAX_FAILURE_EXAMPLES - len(failure_examples))])
                 timeout_examples.extend(timed_out[: max(0, MAX_FAILURE_EXAMPLES - len(timeout_examples))])
+                crash_examples.extend(crashed[: max(0, MAX_FAILURE_EXAMPLES - len(crash_examples))])
+                if counts["crashed_inchis"] > max_crashed:
+                    raise RuntimeError(
+                        f"{counts['crashed_inchis']:,} InChIs lost their worker, more than the {max_crashed:,} "
+                        f"allowed; the workers are failing, not a few InChIs. Examples: {crash_examples}"
+                    )
+    write_carbon_free_parent_keys(carbon_free, carbon_free_outfile)
+    counts["carbon_free_parent_keys"] = len(carbon_free)
     if failure_examples:
         logger.warning(
             f"RDKit could not split {counts['unparseable_inchis']:,} InChIs; those records keep their own keys. "
@@ -295,6 +354,11 @@ def write_inchi_components(
         logger.warning(
             f"{counts['timed_out_inchis']:,} InChIs took over {item_timeout}s to split and were left out; those "
             f"records keep their own keys. Examples: {timeout_examples}"
+        )
+    if crash_examples:
+        logger.warning(
+            f"{counts['crashed_inchis']:,} InChIs killed the worker splitting them and were left out; those records "
+            f"keep their own keys. Examples: {crash_examples}"
         )
     logger.info(f"InChI components: {counts}")
     return counts
@@ -333,7 +397,12 @@ FORMULA_ELEMENT = re.compile(r"([A-Z][a-z]?)(\d*)")
 
 
 def has_carbon(inchi):
-    """Whether a standard InChI's formula layer contains carbon (``C``, not ``Cl``, ``Ca``, ``Co``, ...)."""
+    """Whether a standard InChI's formula layer contains carbon (``C``, not ``Cl``, ``Ca``, ``Co``, ...).
+
+    Both ChemicalParent rules use it to leave inorganic structures alone: a salt maps only to a parent with carbon
+    (resolve_parent()), and the charge states of a structure without carbon are never grouped
+    (chemicalparent.group_cliques_by_parent_key()).
+    """
     parts = inchi.split("/", 2)
     return len(parts) > 1 and any(element == "C" for element, _ in FORMULA_ELEMENT.findall(parts[1]))
 

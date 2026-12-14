@@ -18,6 +18,7 @@ from src.createcompendia import chemicalparent
 from src.createcompendia.chemicalparent import (
     build_conflation,
     group_cliques_by_parent_key,
+    load_carbon_free_parent_keys,
     load_salt_parents,
     order_group,
     parent_key_for_clique,
@@ -47,6 +48,13 @@ def write_salt_parents(tmp_path, rows):
     return path
 
 
+def write_carbon_free(tmp_path, parent_keys=()):
+    """Write a carbon-free parent keys file holding the given parent keys and return its path."""
+    path = tmp_path / "carbon_free_parent_keys.tsv"
+    path.write_text("".join(f"{key}\n" for key in ["parent_key", *parent_keys]))
+    return path
+
+
 # Real InChIKeys from 2025dec11 (the INCHIKEY member of each named clique).
 VALPROIC_ACID = ("CHEBI:39867", "INCHIKEY:NIJJYAXOARWZEE-UHFFFAOYSA-N")
 VALPROATE = ("CHEBI:60654", "INCHIKEY:NIJJYAXOARWZEE-UHFFFAOYSA-M")
@@ -54,6 +62,17 @@ DEXAMETHASONE = ("CHEBI:41879", "INCHIKEY:UREBDLICKHMUKA-CXSFZGCWSA-N")
 BETAMETHASONE = ("CHEBI:3077", "INCHIKEY:UREBDLICKHMUKA-DVTGEIKXSA-N")
 D_GLUCOSE = ("CHEBI:17234", "INCHIKEY:GZCGUPFRVQAUEE-SLPGGIOYSA-N")
 GALACTOSE = ("CHEBI:17118", "INCHIKEY:GZCGUPFRVQAUEE-KCDKBNATSA-N")
+
+# Inorganic charge states that share a parent key: the INCHIKEY member of each named clique in 2026jul22's
+# SmallMolecule Edge table.
+WATER = ("CHEBI:15377", "INCHIKEY:XLYOFNOQVPJJNP-UHFFFAOYSA-N")
+HYDROXIDE = ("CHEBI:16234", "INCHIKEY:XLYOFNOQVPJJNP-UHFFFAOYSA-M")
+OXONIUM = ("CHEBI:29412", "INCHIKEY:XLYOFNOQVPJJNP-UHFFFAOYSA-O")
+AMMONIA = ("CHEBI:16134", "INCHIKEY:QGZKDVFQNNGYKY-UHFFFAOYSA-N")
+AMMONIUM = ("CHEBI:28938", "INCHIKEY:QGZKDVFQNNGYKY-UHFFFAOYSA-O")
+CARBON_FREE_PARENT_KEYS = {"XLYOFNOQVPJJNP-UHFFFAOYSA", "QGZKDVFQNNGYKY-UHFFFAOYSA"}
+# Diphosphonic acid (H4O5P2), led by CHEBI:29205 in FIXTURE, has no carbon either.
+DIPHOSPHONIC_ACID_PARENT = "XQRLCLUYWUNEEH-UHFFFAOYSA"
 
 # A hand-made prefix order for ordering tests, so they don't need the Biolink Model (a network fetch).
 PREFIX_ORDER = {"CHEBI": 0, "UNII": 1, "PUBCHEM.COMPOUND": 2}
@@ -161,6 +180,32 @@ def test_clique_with_several_structures_is_counted_and_left_out():
     assert counts["cliques_skipped_multiple_parent_keys"] == 1
 
 
+@pytest.mark.unit
+def test_inorganic_charge_states_stay_apart():
+    """Water, hydroxide and oxonium are different chemicals, as are ammonia and ammonium: carbon-free, never grouped.
+
+    Valproic acid and valproate, which have carbon, still group beside them.
+    """
+    cliques = [(curie, [key]) for curie, key in (WATER, HYDROXIDE, OXONIUM, AMMONIA, AMMONIUM)]
+    cliques += [(VALPROIC_ACID[0], [VALPROIC_ACID[1]]), (VALPROATE[0], [VALPROATE[1]])]
+    groups, counts = group_cliques_by_parent_key(cliques, {}, CARBON_FREE_PARENT_KEYS)
+    assert list(groups) == ["NIJJYAXOARWZEE-UHFFFAOYSA"]
+    assert counts["carbon_free_groups_skipped"] == 2
+    assert counts["cliques_in_carbon_free_groups_skipped"] == 5
+    assert counts["groups"] == 1
+
+
+@pytest.mark.unit
+def test_load_carbon_free_parent_keys(tmp_path):
+    """The file inchi_components.write_inchi_components() writes should load into a set; a wrong header raises."""
+    path = write_carbon_free(tmp_path, sorted(CARBON_FREE_PARENT_KEYS))
+    assert load_carbon_free_parent_keys(path) == CARBON_FREE_PARENT_KEYS
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("XLYOFNOQVPJJNP-UHFFFAOYSA\n")
+    with pytest.raises(ValueError, match="expected header"):
+        load_carbon_free_parent_keys(bad)
+
+
 # ORDERING
 
 
@@ -211,7 +256,14 @@ def test_build_conflation_from_real_compendium_lines(tmp_path):
     """The verbatim 2025dec11 lines should give two groups, each led by its neutral acid, in parent-key order."""
     outfile = tmp_path / "conflation" / "ChemicalParent.txt"
     metadata = tmp_path / "metadata" / "ChemicalParent.yaml"
-    build_conflation([str(FIXTURE)], str(write_salt_parents(tmp_path, [])), PREFIX_ORDER, str(outfile), str(metadata))
+    build_conflation(
+        [str(FIXTURE)],
+        str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path)),
+        PREFIX_ORDER,
+        str(outfile),
+        str(metadata),
+    )
 
     # AJMNDPOSKIBVGX-BUHFOSPRSA sorts before XQRLCLUYWUNEEH-UHFFFAOYSA. Diphosphonate(2-) (CHEBI:29262, -L) and
     # (1-) (CHEBI:33463, -M) tie on prefix, IC and size, so the smaller suffix comes first.
@@ -224,7 +276,10 @@ def test_build_conflation_from_real_compendium_lines(tmp_path):
         "cliques_with_inchikey": 5,
         "salt_parent_keys": 0,
         "salt_parent_keys_conflicting": 0,
+        "carbon_free_parent_keys": 0,
         "candidate_cliques": 5,
+        "carbon_free_groups_skipped": 0,
+        "cliques_in_carbon_free_groups_skipped": 0,
         "groups": 2,
         "cliques_in_groups": 5,
         "cliques_in_groups_via_salt": 0,
@@ -240,6 +295,7 @@ def test_hash_collisions_do_not_merge_groups(tmp_path, monkeypatch):
     build_conflation(
         [str(FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(tmp_path / "ChemicalParent.yaml"),
@@ -248,6 +304,26 @@ def test_hash_collisions_do_not_merge_groups(tmp_path, monkeypatch):
         ["CHEBI:58975", "CHEBI:58976"],
         ["CHEBI:29205", "CHEBI:29262", "CHEBI:33463"],
     ]
+
+
+@pytest.mark.unit
+def test_build_conflation_skips_carbon_free_groups(tmp_path):
+    """Diphosphonic acid and its anions have no carbon, so with its parent key listed only the azo acid groups."""
+    outfile = tmp_path / "ChemicalParent.txt"
+    metadata = tmp_path / "ChemicalParent.yaml"
+    build_conflation(
+        [str(FIXTURE)],
+        str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path, [DIPHOSPHONIC_ACID_PARENT])),
+        PREFIX_ORDER,
+        str(outfile),
+        str(metadata),
+    )
+    assert [json.loads(line) for line in outfile.read_text().splitlines()] == [["CHEBI:58975", "CHEBI:58976"]]
+    counts = yaml.safe_load(metadata.read_text())["counts"]
+    assert counts["carbon_free_parent_keys"] == 1
+    assert counts["carbon_free_groups_skipped"] == 1
+    assert counts["cliques_in_carbon_free_groups_skipped"] == 3
 
 
 @pytest.mark.unit
@@ -263,6 +339,7 @@ def test_inchikey_outside_identifiers_fails_the_build(tmp_path):
         build_conflation(
             [str(compendium)],
             str(write_salt_parents(tmp_path, [])),
+            str(write_carbon_free(tmp_path)),
             PREFIX_ORDER,
             str(tmp_path / "out.txt"),
             str(tmp_path / "out.yaml"),
@@ -308,7 +385,14 @@ def test_build_conflation_groups_salt_with_charge_states(tmp_path):
     outfile = tmp_path / "ChemicalParent.txt"
     metadata = tmp_path / "ChemicalParent.yaml"
     salt_parents = write_salt_parents(tmp_path, [SODIUM_NIFURSTYRENATE_PARENT])
-    build_conflation([str(NIFURSTYRENATE_FIXTURE)], str(salt_parents), PREFIX_ORDER, str(outfile), str(metadata))
+    build_conflation(
+        [str(NIFURSTYRENATE_FIXTURE)],
+        str(salt_parents),
+        str(write_carbon_free(tmp_path)),
+        PREFIX_ORDER,
+        str(outfile),
+        str(metadata),
+    )
     assert [json.loads(line) for line in outfile.read_text().splitlines()] == [
         ["CHEBI:234121", "CHEBI:234141", "CHEBI:234142"]
     ]
@@ -323,6 +407,7 @@ def test_without_salt_parents_the_salt_stays_apart(tmp_path):
     build_conflation(
         [str(NIFURSTYRENATE_FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(tmp_path / "ChemicalParent.yaml"),

@@ -36,6 +36,14 @@ The second block stays in the parent key on purpose, so stereoisomers (dexametha
 betamethasone) and isotope-labelled forms are never grouped. A clique whose InChIKeys have more than
 one parent key is left out rather than guessed at.
 
+Only structures with carbon are grouped. For a small inorganic molecule, protonation is the whole
+difference between distinct chemicals: water, hydroxide and oxonium share a parent key, as do
+ammonia and ammonium, and hydrogen chloride and chloride. So a parent key whose InChI has no carbon
+never forms a group. `rule chemicalparent_inchi_components` lists those parent keys in
+`carbon_free_parent_keys.tsv` as it reads every InChI, and the conflation's metadata counts the
+groups this leaves out. The salt rule below uses the same test. Carbonic acid, bicarbonate and
+carbonate have carbon, and still group.
+
 ### Salts and hydrates
 
 A salt or hydrate is one record with several disconnected components (fluoxetine hydrochloride's
@@ -49,8 +57,11 @@ This is rule 3 of #1173.
   (PubChem's `CID-InChI-Key.gz` lacked 1.6% of 2025dec11's clique keys.) SMILES aren't used: the
   InChI is the exact string a clique's key hashes, while a source's SMILES may describe a different
   tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of work
-  runs under a timeout that kills its worker. InChIs that time out, or that RDKit can't split, are
-  counted in the rule's metadata and keep their own keys.
+  runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a crash
+  in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time out,
+  kill their worker or that RDKit can't split are counted in the rule's metadata and keep their own
+  keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
+  than a few InChIs.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
   reviewed list of components, each marked `drop` (a counterion or solvent) or `keep`. Anything not
   on the list is kept. Metal centres are `keep`: standard InChI disconnects metals, so cobalamin's

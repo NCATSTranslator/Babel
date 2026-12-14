@@ -8,8 +8,20 @@ parent compound in different charge states, salts or hydrates.
 
 - [`scripts/measure_protonation_groups.py`](scripts/measure_protonation_groups.py) replays the
   production grouping, without salts, over a published build's DuckDB `Edge.parquet` files. It
-  reports group counts and sizes, the compendia each group spans, and overlap with DrugChemical.
-- [`2025dec11.md`](2025dec11.md) is its output for the 2025dec11 build.
+  reports group counts and sizes, the compendia each group spans, the carbon-free parent keys left
+  ungrouped, and overlap with DrugChemical.
+- [`scripts/write_carbon_free_parent_keys.py`](scripts/write_carbon_free_parent_keys.py) writes the
+  carbon-free parent keys that script needs, from the UniChem and GtoPdb downloads, for a build
+  that doesn't have them.
+- [`2025dec11.md`](2025dec11.md) is its output for the 2025dec11 build, written before carbon-free
+  parent keys were left ungrouped, so it counts groups such as water and hydroxide that the
+  conflation no longer makes.
+- [`2026jul22.md`](2026jul22.md) is its output for the 2026jul22 build, with the carbon rule. Its
+  DrugChemical input is that build's DuckDB `filename=DrugChemical/Conflation.parquet`, and its
+  carbon-free parent keys were written by `write_carbon_free_parent_keys.py` from a UniChem
+  `structure.tsv.gz` downloaded 2026-11-16, months after the build. The rule leaves 6,072 parent
+  keys (13,076 cliques) ungrouped, among them water, hydroxide and oxonium; ammonia and ammonium;
+  and sulfuric acid, sulfate and hydrogen sulfate.
 
 Re-run it against a new build before changing the grouping rule, and commit the new report beside
 this one.

@@ -15,6 +15,8 @@ reading put the PubChem InChIs above into UniChem's three-column layout with wri
 
 import functools
 import gzip
+import os
+import signal
 import time
 from pathlib import Path
 
@@ -112,6 +114,18 @@ def split_lines_hanging_on(hanging_inchikey, lines):
     return _split_lines(lines)
 
 
+def split_lines_crashing_on(crashing_inchikey, lines):
+    """A write_inchi_components() worker that dies on ``crashing_inchikey``, and otherwise splits as usual.
+
+    It stands in for an InChI that crashes RDKit's C++ or gets its worker killed for running out of memory. SIGKILL
+    is what the kernel's out-of-memory killer sends, and unlike SIGSEGV or SIGABRT it leaves no crash report behind.
+    It must be a module-level function so the spawned workers can unpickle it.
+    """
+    if any(inchikey == crashing_inchikey for inchikey, _ in lines):
+        os.kill(os.getpid(), signal.SIGKILL)
+    return _split_lines(lines)
+
+
 # SPLITTING
 
 
@@ -186,7 +200,10 @@ def test_read_unichem_inchis_rejects_unexpected_header(tmp_path):
 def test_write_inchi_components_from_unichem_and_gtopdb(tmp_path):
     """Only multi-component InChIs from either source should be written, one row per distinct component."""
     out = tmp_path / "components.tsv"
-    counts = write_inchi_components(gzip_unichem_excerpt(tmp_path), str(GTOPDB_EXCERPT), str(out), processes=1)
+    carbon_free = tmp_path / "carbon_free.tsv"
+    counts = write_inchi_components(
+        gzip_unichem_excerpt(tmp_path), str(GTOPDB_EXCERPT), str(out), str(carbon_free), processes=1
+    )
     keys = [line.split("\t")[0] for line in out.read_text().splitlines()[1:]]
     # UCI 33232698 is a single component and the InChI beta record 201259320 isn't standard, so both are skipped;
     # the three salts give two components each.
@@ -200,8 +217,11 @@ def test_write_inchi_components_from_unichem_and_gtopdb(tmp_path):
         "component_rows": 6,
         "unparseable_inchis": 0,
         "timed_out_inchis": 0,
+        "crashed_inchis": 0,
         "non_standard_inchis_skipped": 1,
+        "carbon_free_parent_keys": 0,
     }
+    assert carbon_free.read_text() == "parent_key\n"
 
 
 @pytest.mark.unit
@@ -217,6 +237,7 @@ def test_hanging_inchi_times_out_without_losing_its_chunk(tmp_path):
         unichem,
         write_empty_gtopdb(tmp_path),
         str(out),
+        str(tmp_path / "carbon_free.tsv"),
         processes=1,
         chunk_timeout=1,
         item_timeout=2,
@@ -225,6 +246,46 @@ def test_hanging_inchi_times_out_without_losing_its_chunk(tmp_path):
     assert {line.split("\t")[0] for line in out.read_text().splitlines()[1:]} == {"WCNLCIJMFAJCPX-UHFFFAOYSA-N"}
     assert counts["timed_out_inchis"] == 1
     assert counts["multi_component_inchis"] == 2
+
+
+@pytest.mark.unit
+def test_crashing_inchi_costs_only_itself(tmp_path):
+    """An InChI that kills its worker should be counted as crashed, and its chunk-mates still split."""
+    guanidine_hcl_key = "PJJJBBJSCAKJQF-UHFFFAOYSA-N"
+    unichem = write_unichem(
+        tmp_path,
+        [("1", GUANIDINE_HCL, guanidine_hcl_key), ("2", PETHIDINE_HCL, "WCNLCIJMFAJCPX-UHFFFAOYSA-N")],
+    )
+    out = tmp_path / "components.tsv"
+    counts = write_inchi_components(
+        unichem,
+        write_empty_gtopdb(tmp_path),
+        str(out),
+        str(tmp_path / "carbon_free.tsv"),
+        processes=1,
+        split_lines=functools.partial(split_lines_crashing_on, guanidine_hcl_key),
+    )
+    assert {line.split("\t")[0] for line in out.read_text().splitlines()[1:]} == {"WCNLCIJMFAJCPX-UHFFFAOYSA-N"}
+    assert counts["crashed_inchis"] == 1
+    assert counts["timed_out_inchis"] == 0
+    assert counts["multi_component_inchis"] == 2
+
+
+@pytest.mark.unit
+def test_too_many_crashes_fail_the_rule(tmp_path):
+    """Past max_crashed dead workers, the workers are failing rather than a few InChIs, so the rule should raise."""
+    guanidine_hcl_key = "PJJJBBJSCAKJQF-UHFFFAOYSA-N"
+    unichem = write_unichem(tmp_path, [("1", GUANIDINE_HCL, guanidine_hcl_key)])
+    with pytest.raises(RuntimeError, match="lost their worker"):
+        write_inchi_components(
+            unichem,
+            write_empty_gtopdb(tmp_path),
+            str(tmp_path / "components.tsv"),
+            str(tmp_path / "carbon_free.tsv"),
+            processes=1,
+            max_crashed=0,
+            split_lines=functools.partial(split_lines_crashing_on, guanidine_hcl_key),
+        )
 
 
 # RESOLVING A PARENT
@@ -283,6 +344,10 @@ def test_magnesium_sulfate_does_not_collapse_into_the_magnesium_cation():
         ("InChI=1S/ClH/h1H", False),  # Cl, not C
         ("InChI=1S/Ca/q+2", False),  # Ca, not C
         ("InChI=1S/Co", False),  # Co, not C
+        # Hydroxide and ammonium, from UniChem's structure.tsv.gz (downloaded 2026-11-16) for keys
+        # XLYOFNOQVPJJNP-UHFFFAOYSA-M and QGZKDVFQNNGYKY-UHFFFAOYSA-O.
+        ("InChI=1S/H2O/h1H2/p-1", False),
+        ("InChI=1S/H3N/h1H3/p+1", False),
     ],
 )
 def test_has_carbon_reads_elements_not_letters(inchi, expected):
@@ -330,7 +395,10 @@ def test_write_salt_parents_resolves_blocks_and_counts(tmp_path):
         ],
     )
     components = tmp_path / "components.tsv"
-    write_inchi_components(unichem, write_empty_gtopdb(tmp_path), str(components), processes=1)
+    carbon_free = tmp_path / "carbon_free.tsv"
+    write_inchi_components(unichem, write_empty_gtopdb(tmp_path), str(components), str(carbon_free), processes=1)
+    # Lithium hydroxide is the one InChI without carbon.
+    assert carbon_free.read_text() == "parent_key\nWMFOQBRAJBCJND-UHFFFAOYSA\n"
     decisions = write_decisions(
         tmp_path / "list.tsv", [(HCL_PARENT, "drop"), (WATER_PARENT, "drop"), (LITHIUM_ION_PARENT, "drop")]
     )

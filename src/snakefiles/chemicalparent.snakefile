@@ -14,13 +14,15 @@ localrules:
 
 
 # Split every multi-component InChI in UniChem and GtoPdb -- the two files clique InChIKeys come from -- into its
-# components with RDKit. Doesn't depend on any compendium, so it runs alongside the compendium builds.
+# components with RDKit, and list the parent key of every InChI with no carbon, whose charge states are never grouped.
+# Doesn't depend on any compendium, so it runs alongside the compendium builds.
 rule chemicalparent_inchi_components:
     input:
         unichem_structure=config["download_directory"] + "/UNICHEM/structure.tsv.gz",
         gtopdb_ligands=config["download_directory"] + "/GTOPDB/ligands.tsv",
     output:
         components=config["intermediate_directory"] + "/chemicalparent/inchi_components.tsv",
+        carbon_free_parent_keys=config["intermediate_directory"] + "/chemicalparent/carbon_free_parent_keys.tsv",
         metadata_yaml=config["intermediate_directory"] + "/chemicalparent/metadata-inchi_components.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/chemicalparent_inchi_components.tsv"
@@ -35,14 +37,18 @@ rule chemicalparent_inchi_components:
         runtime="4h",
     run:
         counts = inchi_components.write_inchi_components(
-            input.unichem_structure, input.gtopdb_ligands, output.components, threads
+            input.unichem_structure,
+            input.gtopdb_ligands,
+            output.components,
+            output.carbon_free_parent_keys,
+            threads,
         )
         write_metadata(
             output.metadata_yaml,
             typ="transform",
             name="inchi_components.write_inchi_components()",
             description="Split each multi-component InChI in UniChem's structure.tsv.gz and GtoPdb's "
-            "ligands.tsv into its components with RDKit.",
+            "ligands.tsv into its components with RDKit, and list the parent keys of InChIs with no carbon.",
             sources=[
                 {"type": "download", "name": "UniChem structure", "filenames": [input.unichem_structure]},
                 {"type": "download", "name": "GtoPdb ligands", "filenames": [input.gtopdb_ligands]},
@@ -81,6 +87,7 @@ rule chemicalparent_conflation:
     input:
         chemical_compendia=expand("{do}/compendia/{co}", do=config["output_directory"], co=config["chemical_outputs"]),
         salt_parents=config["intermediate_directory"] + "/chemicalparent/salt_parents.tsv",
+        carbon_free_parent_keys=config["intermediate_directory"] + "/chemicalparent/carbon_free_parent_keys.tsv",
     output:
         outfile=config["output_directory"] + "/conflation/ChemicalParent.txt",
         metadata_yaml=config["output_directory"] + "/metadata/ChemicalParent.yaml",
@@ -95,6 +102,7 @@ rule chemicalparent_conflation:
         chemicalparent.build_conflation(
             input.chemical_compendia,
             input.salt_parents,
+            input.carbon_free_parent_keys,
             chemical_conflation_prefix_sort_order(config["biolink_version"]),
             output.outfile,
             output.metadata_yaml,
