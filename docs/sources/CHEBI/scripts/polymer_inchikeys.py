@@ -125,6 +125,8 @@ def main():
     keyed = [(chebi, key) for chebi, _, polymer, key in records if polymer and key]
     polymer_keys = {key for _, key in keyed}
     monomers = [(chebi, key) for chebi, _, polymer, key in records if not polymer and key in polymer_keys]
+    # From the SDF alone, so these counts describe ChEBI's release rather than a build.
+    sharing_in_sdf = [(chebi, key) for chebi, key in keyed if key in {k for _, k in monomers}]
 
     con = duckdb.connect()
     con.execute("CREATE TEMP TABLE r(chebi VARCHAR, inchikey VARCHAR, is_polymer BOOLEAN)")
@@ -212,10 +214,14 @@ def main():
                 ["ChEBI SDF records", f"{len(records):,}"],
                 ["Polymer records", f"{len(polymers):,}"],
                 ["... with an InChIKey", f"{len(keyed):,}"],
-                [f"... in the {args.build} clique holding that InChIKey", f"{len(in_key_clique):,}"],
-                ["... ... leading it", f"{len(leading):,}"],
-                ["... ... whose InChIKey a monomer also has", f"{len(with_monomer):,}"],
-                ["Monomers (non-polymer records with a polymer record's InChIKey)", f"{len(monomers):,}"],
+                ["... ... that a non-polymer record also has (from the SDF alone)", f"{len(sharing_in_sdf):,}"],
+                [f"... ... in the {args.build} clique holding it", f"{len(in_key_clique):,}"],
+                ["... ... ... leading it", f"{len(leading):,}"],
+                ["... ... ... whose InChIKey a monomer also has", f"{len(with_monomer):,}"],
+                [
+                    "Monomers (non-polymer records with a polymer record's InChIKey; from the SDF alone)",
+                    f"{len(monomers):,}",
+                ],
                 ["... in the same clique as the polymer", f"{len(merged):,}"],
                 ["... ... whose clique a polymer leads", f"{len(led_by_polymer):,}"],
                 ["... ... ... and is named after it", f"{len(named_after_it):,}"],

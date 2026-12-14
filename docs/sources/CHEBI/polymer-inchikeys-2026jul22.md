@@ -12,10 +12,11 @@ monomer is a ChEBI record without one that has the same InChIKey.
 | ChEBI SDF records | 200,010 |
 | Polymer records | 1,025 |
 | ... with an InChIKey | 512 |
-| ... in the 2026jul22 clique holding that InChIKey | 507 |
-| ... ... leading it | 431 |
-| ... ... whose InChIKey a monomer also has | 135 |
-| Monomers (non-polymer records with a polymer record's InChIKey) | 125 |
+| ... ... that a non-polymer record also has (from the SDF alone) | 135 |
+| ... ... in the 2026jul22 clique holding it | 507 |
+| ... ... ... leading it | 431 |
+| ... ... ... whose InChIKey a monomer also has | 135 |
+| Monomers (non-polymer records with a polymer record's InChIKey; from the SDF alone) | 125 |
 | ... in the same clique as the polymer | 123 |
 | ... ... whose clique a polymer leads | 66 |
 | ... ... ... and is named after it | 44 |
