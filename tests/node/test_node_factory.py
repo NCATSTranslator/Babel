@@ -313,3 +313,45 @@ def test_load_extra_labels_tab_in_label(tmp_path):
     fac.common_labels = {}
     fac.load_extra_labels("CHEMBL.COMPOUND")
     assert fac.extra_labels["CHEMBL.COMPOUND"]["CHEMBL.COMPOUND:CHEMBL3"] == "Water\tbottle"
+
+
+# SynonymFilter wiring in create_node(). The rule itself is unit-tested in test_apply_labels_filter.py;
+# these check that create_node() asks for it, with the real Biolink prefixes for the class.
+
+# Clique MONDO:0007479 in the 2026jul22 build: every label names the outdated term.
+_LEVI_LABELS = {
+    "MONDO:0007479": "dwarfism, Levi type",
+    "MESH:C565081": "Dwarfism, Levi Type",
+    "UMLS:C1851994": "Dwarfism, Levi Type",
+}
+
+
+@pytest.fixture
+def dwarfism_filter(tmp_path, monkeypatch):
+    """Make NodeFactory use a filter that removes "dwarfism" from diseases."""
+    import src.node as node_module
+    from src.synonyms.filter import SynonymFilter
+
+    filter_file = tmp_path / "obsolete_synonyms.yaml"
+    filter_file.write_text(
+        "obsolete_synonyms:\n  - pattern: '\\bdwarfism\\b'\n    reason: outdated\n    only_for_types: [biolink:Disease]\n"
+    )
+    synonym_filter = SynonymFilter(filter_file)
+    monkeypatch.setattr(node_module, "get_synonym_filter", lambda: synonym_filter)
+
+
+@pytest.mark.network
+def test_create_node_keeps_labels_when_all_are_filtered(node_factory, dwarfism_filter):
+    """Should keep every label of a disease clique whose labels are all filtered names, so the
+    compendium still names it."""
+    node = node_factory.create_node(list(_LEVI_LABELS), categories.DISEASE, labels=_LEVI_LABELS)
+    assert {i["identifier"]: i["label"] for i in node["identifiers"]} == _LEVI_LABELS
+
+
+@pytest.mark.network
+def test_create_node_ignores_a_surviving_label_on_a_dropped_identifier(node_factory, dwarfism_filter):
+    """Should keep the filtered labels when the only other label is on an identifier whose prefix is not
+    a Disease prefix: create_node() drops that identifier, so its label can't name the clique."""
+    labels = {**_LEVI_LABELS, "CHEBI:1234": "not a disease name"}
+    node = node_factory.create_node(list(labels), categories.DISEASE, labels=labels)
+    assert {i["identifier"]: i["label"] for i in node["identifiers"]} == _LEVI_LABELS

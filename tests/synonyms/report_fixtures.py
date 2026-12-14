@@ -65,14 +65,16 @@ def ancestors_of(biolink_type):
     return DISEASE_ANCESTORS if biolink_type == DISEASE else [biolink_type, "biolink:NamedThing"]
 
 
-def write_build(build_dir, *, without=()):
-    """Write the exports under build_dir/duckdb/parquet/, leaving out any Disease file named in `without`."""
+def write_build(build_dir, *, without=(), no_synonym_document=()):
+    """Write the exports under build_dir/duckdb/parquet/, leaving out any Disease file named in `without`, and
+    the synonym rows of any clique leader in `no_synonym_document`."""
     db = duckdb.connect()
     db.execute("CREATE TABLE syn(clique_leader VARCHAR, preferred_name VARCHAR, biolink_type VARCHAR, label VARCHAR)")
     db.execute("CREATE TABLE node(curie VARCHAR, label VARCHAR)")
     db.execute("CREATE TABLE edge(clique_leader VARCHAR, curie VARCHAR, biolink_type VARCHAR)")
     for leader, (preferred_name, labels, names) in CLIQUES.items():
-        db.executemany("INSERT INTO syn VALUES (?, ?, ?, ?)", [(leader, preferred_name, DISEASE, n) for n in names])
+        if leader not in no_synonym_document:
+            db.executemany("INSERT INTO syn VALUES (?, ?, ?, ?)", [(leader, preferred_name, DISEASE, n) for n in names])
         db.executemany("INSERT INTO node VALUES (?, ?)", list(labels.items()))
         db.executemany("INSERT INTO edge VALUES (?, ?, ?)", [(leader, curie, DISEASE) for curie in labels])
     disease = build_dir / "duckdb" / "parquet" / "filename=Disease"

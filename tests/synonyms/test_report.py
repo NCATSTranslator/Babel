@@ -77,6 +77,21 @@ def test_report_raises_when_an_export_it_needs_is_missing(tmp_path, synonym_filt
         report_build(build, synonym_filter, ancestors_of, duckdb.connect())
 
 
+def test_report_raises_for_a_directory_with_no_synonym_exports(tmp_path, synonym_filter):
+    """Should raise rather than report an empty build when given a directory with no exports under it,
+    so a mistyped --build-dir can't pass as "the filter removes nothing"."""
+    with pytest.raises(FileNotFoundError, match="build directory"):
+        report_build(tmp_path, synonym_filter, ancestors_of, duckdb.connect())
+
+
+def test_report_includes_a_hidden_clique_that_has_no_synonym_document(tmp_path, synonym_filter):
+    """Should still report a clique whose labels are all filtered when the build wrote it no synonym
+    document, as a build made with the entry already in place does: it is hidden either way."""
+    build = write_build(tmp_path / "build", no_synonym_document=("MONDO:0007479",))
+    report = report_build(build, synonym_filter, ancestors_of, duckdb.connect())
+    assert report.cliques[0] == CliqueReport("Disease", "MONDO:0007479", DISEASE, "", "hidden", (DWARF,), 3, 0, 0, 0)
+
+
 # entry_summary()
 
 
