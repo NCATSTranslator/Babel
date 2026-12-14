@@ -13,9 +13,6 @@ parent compound in different charge states, salts or hydrates.
 - [`scripts/write_carbon_free_parent_keys.py`](scripts/write_carbon_free_parent_keys.py) writes the
   carbon-free parent keys that script needs, from the UniChem and GtoPdb downloads, for a build
   that doesn't have them.
-- [`2025dec11.md`](2025dec11.md) is its output for the 2025dec11 build, written before carbon-free
-  parent keys were left ungrouped, so it counts groups such as water and hydroxide that the
-  conflation no longer makes.
 - [`2026jul22.md`](2026jul22.md) is its output for the 2026jul22 build, with the carbon rule. Its
   DrugChemical input is that build's DuckDB `filename=DrugChemical/Conflation.parquet`, and its
   carbon-free parent keys were written by `write_carbon_free_parent_keys.py` from a UniChem
@@ -24,7 +21,7 @@ parent compound in different charge states, salts or hydrates.
   and sulfuric acid, sulfate and hydrogen sulfate.
 
 Re-run it against a new build before changing the grouping rule, and commit the new report beside
-this one.
+`2026jul22.md`.
 
 ## Salts and hydrates
 
