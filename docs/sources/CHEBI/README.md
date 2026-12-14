@@ -121,20 +121,31 @@ Note that this is not a behaviour change from before the babel-1.18 tag renames.
 published both under a single `PubChem Database Links` tag holding `SID: nnn CID: nnn` pairs, and
 the code that parsed it extracted only the CIDs. ChEBI now does that separation for us.
 
-## Repeat-unit structures carry their repeat unit's InChIKey
+## Polymer records get no InChIKey or PubChem link
 
-ChEBI draws a polymer, and some classes, as a repeat unit inside a structural repeat unit (SRU)
-Sgroup: `M  STY ... SRU` in the molfile, with a formula such as `(O3P)n.HO`. InChI ignores
-Sgroups, so the SDF's `INCHI` and `INCHIKEY` for such a record describe the repeat unit alone, and
-so does its `PubChem Compound Database Links` value. CHEBI:16838 "polyphosphate" carries
-hydrogenphosphate's InChIKey and CID; CHEBI:15693 "aldose" carries glyceraldehyde's.
+ChEBI draws a polymer as its repeat unit inside a polymer Sgroup in the molfile: a structural repeat
+unit (`SRU`), a copolymer (`COP`) or a monomer (`MON`), with a formula such as `(O3P)n.HO`. InChI
+ignores Sgroups, so the SDF's `INCHI` and `INCHIKEY` for such a record describe the repeat unit
+alone, and so does its `PubChem Compound Database Links` value. CHEBI:16838 "polyphosphate"
+carries hydrogenphosphate's InChIKey and CID; CHEBI:15693 "aldose" carries glyceraldehyde's.
+UniChem takes the same InChIKey from ChEBI. Used as equivalences, these put the polymer in its
+monomer's clique, where it often led and named it: in 2026jul22 glyceraldehyde was "aldose" and
+N-acetyl-beta-D-glucosamine "Chitin"
+([#1394](https://github.com/NCATSTranslator/Babel/issues/1394)).
 
-Babel doesn't recognise these records. It reads the PubChem link from the SDF, and UniChem takes
-the same InChIKey from ChEBI, so `glom()` puts a repeat-unit record in the clique of the monomer
-whose structure it shares, where it often leads and names the clique.
-[`scripts/repeat_unit_inchikeys.py`](./scripts/repeat_unit_inchikeys.py) measures this against a
-build's DuckDB export; its output for 2026jul22, from the ChEBI SDF downloaded 2026-12-14, is
-[`repeat-unit-inchikeys-2026jul22.md`](./repeat-unit-inchikeys-2026jul22.md).
+So `make_chebi_relations()` recognises a polymer record by its molfile (`is_polymer_sgroup_line()`
+in `src/sdfreader.py`), skips its PubChem Compound links, keeps its curated KEGG COMPOUND links, and
+lists it in `chemicals/partials/chebi_polymers.tsv`. `write_unichem_concords()` reads that list and
+leaves the polymer's row out of `UNICHEM_CHEBI`. A polymer record therefore keeps a clique of its
+own, with its KEGG and secondary IDs. Finding no polymer record at all fails the build, since that
+means the molfile parse has stopped working.
+
+[`scripts/polymer_inchikeys.py`](./scripts/polymer_inchikeys.py) measures the problem in a build's
+DuckDB export and estimates what this change does to it. Its output for 2026jul22, from the ChEBI
+SDF downloaded 2026-12-14, is [`polymer-inchikeys-2026jul22.md`](./polymer-inchikeys-2026jul22.md):
+of the 123 ChEBI records merged with a polymer that shares their InChIKey, 122 separate. Ethylene
+glycol stays with poly(ethylene glycol) through other sources' mappings to MeSH D011092
+"Polyethylene Glycols" and DrugCentral.
 
 ## SDF tag names
 
