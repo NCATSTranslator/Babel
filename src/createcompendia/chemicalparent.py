@@ -19,6 +19,13 @@ parent key has a mapping uses the mapped parent key instead.
 Cliques sharing a parent key form a group. Within a group, a clique that reached the parent key directly leads one
 that reached it through a salt, then a neutral (``-N``) form leads charged ones; see order_group().
 
+**Only structures with carbon group.** For a small inorganic molecule, protonation is the whole difference between
+distinct chemicals: water, hydroxide and oxonium share a parent key, as do ammonia and ammonium, and hydrogen chloride
+and chloride. A query for hydroxide answered with water would be wrong, so a parent key whose InChI has no carbon
+(``inchi_components.has_carbon()``) never forms a group. The salt rule has the same test, so the two rules leave
+the same structures alone. An organic acid and its conjugate base (valproic acid and valproate) are the forms #1173
+asks to merge; carbonic acid, bicarbonate and carbonate have carbon, and group.
+
 The second InChIKey block stays in the parent key, so stereoisomers (dexamethasone/betamethasone) and
 isotope-labelled forms never group. #1173's rule 2 (stereo-unspecified to specified) is not implemented.
 
@@ -58,6 +65,9 @@ NEUTRAL_PROTONATION_FLAG = "N"
 
 # Header of the salt-parents file written by inchi_components.write_salt_parents().
 SALT_PARENTS_TSV_HEADER = ["salt_parent_key", "parent_key"]
+
+# Header of the carbon-free parent keys file written by inchi_components.write_inchi_components().
+CARBON_FREE_PARENT_KEYS_TSV_HEADER = ["parent_key"]
 
 
 def split_inchikey(curie):
@@ -128,15 +138,18 @@ def grouping_parents(inchikey_curies, salt_parents):
     return {key[0] for key in keys if key is not None}
 
 
-def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None):
+def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free_parent_keys=frozenset()):
     """Group clique leaders that share a parent key.
 
     :param clique_inchikeys: an iterable of (clique leader, list of the clique's INCHIKEY CURIEs). It may be every
         InChIKey clique or any superset of the cliques that can group (see find_shared_parent_key_hashes()).
     :param salt_parents: salt parent key -> parent key for resolved salts and hydrates (see load_salt_parents()).
+    :param carbon_free_parent_keys: parent keys whose structure has no carbon (see load_carbon_free_parent_keys()).
+        Cliques sharing one of these are not grouped; see the module docstring. A parent key with no InChI in the
+        sources isn't in the set, and groups.
     :return: (groups, counts). ``groups`` maps a parent key to the list of (leader, protonation flags, via salt)
         sharing it, for parent keys shared by two or more cliques, in input order. ``counts`` records how many
-        cliques were considered and how many were left out for carrying several structures.
+        cliques were considered and how many were left out for carrying several structures or having no carbon.
     """
     by_parent = defaultdict(list)
     counts = defaultdict(int)
@@ -155,7 +168,17 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None):
         parent, flags, via_salt = result
         by_parent[parent].append((leader, flags, via_salt))
 
-    groups = {parent: members for parent, members in by_parent.items() if len(members) > 1}
+    groups = {}
+    counts["carbon_free_groups_skipped"] = 0
+    counts["cliques_in_carbon_free_groups_skipped"] = 0
+    for parent, members in by_parent.items():
+        if len(members) < 2:
+            continue
+        if parent in carbon_free_parent_keys:
+            counts["carbon_free_groups_skipped"] += 1
+            counts["cliques_in_carbon_free_groups_skipped"] += len(members)
+            continue
+        groups[parent] = members
     counts["groups"] = len(groups)
     counts["cliques_in_groups"] = sum(len(members) for members in groups.values())
     counts["cliques_in_groups_via_salt"] = sum(
@@ -167,6 +190,18 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None):
         if any(NEUTRAL_PROTONATION_FLAG in flags and not via_salt for _, flags, via_salt in members)
     )
     return groups, dict(counts)
+
+
+def load_carbon_free_parent_keys(filename):
+    """Read the carbon-free parent keys written by inchi_components.write_inchi_components() into a set."""
+    with open(filename, newline="") as inf:
+        reader = csv.reader(inf, delimiter="\t")
+        header = next(reader)
+        if header != CARBON_FREE_PARENT_KEYS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {CARBON_FREE_PARENT_KEYS_TSV_HEADER}, got {header}")
+        keys = {row[0] for row in reader}
+    logger.info(f"Loaded {len(keys):,} carbon-free parent keys from {filename}")
+    return keys
 
 
 def load_salt_parents(filename):
@@ -281,13 +316,21 @@ def order_group(members, clique_info, prefix_sort_order):
     return [leader for leader, _, _ in sorted(members, key=sort_key)]
 
 
-def build_conflation(chemical_compendia, salt_parents_filename, prefix_sort_order, outfilename, metadata_yaml):
+def build_conflation(
+    chemical_compendia,
+    salt_parents_filename,
+    carbon_free_parent_keys_filename,
+    prefix_sort_order,
+    outfilename,
+    metadata_yaml,
+):
     """Write the ChemicalParent conflation file: one JSON list of clique leaders per group.
 
     Reads the chemical compendia twice (see find_shared_parent_key_hashes() for why). Groups are written in
     parent-key order so the file is reproducible.
     """
     salt_parents, conflicting_salt_parents = load_salt_parents(salt_parents_filename)
+    carbon_free_parent_keys = load_carbon_free_parent_keys(carbon_free_parent_keys_filename)
     shared_hashes, inchikey_clique_count = find_shared_parent_key_hashes(chemical_compendia, salt_parents)
 
     clique_info = {}
@@ -297,11 +340,12 @@ def build_conflation(chemical_compendia, salt_parents_filename, prefix_sort_orde
             clique_info[leader] = (ic, size)
             yield leader, inchikeys
 
-    groups, counts = group_cliques_by_parent_key(candidates(), salt_parents)
+    groups, counts = group_cliques_by_parent_key(candidates(), salt_parents, carbon_free_parent_keys)
     counts = {
         "cliques_with_inchikey": inchikey_clique_count,
         "salt_parent_keys": len(salt_parents),
         "salt_parent_keys_conflicting": len(conflicting_salt_parents),
+        "carbon_free_parent_keys": len(carbon_free_parent_keys),
         **counts,
     }
     logger.info(f"ChemicalParent counts: {counts}")
@@ -320,6 +364,11 @@ def build_conflation(chemical_compendia, salt_parents_filename, prefix_sort_orde
         sources=[
             {"type": "Babel", "name": "Chemical compendia", "filenames": list(chemical_compendia)},
             {"type": "Babel", "name": "Salt and hydrate parent keys", "filenames": [salt_parents_filename]},
+            {
+                "type": "Babel",
+                "name": "Carbon-free parent keys",
+                "filenames": [carbon_free_parent_keys_filename],
+            },
         ],
         counts=counts,
     )

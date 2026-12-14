@@ -15,8 +15,11 @@ protonation block) is shared with another clique; only those can group. The SQL'
 clique, so the candidate set is a superset and the production function makes the actual decision. Totals over all
 InChIKey cliques come from SQL.
 
-Inputs: the build's per-compendium ``Edge.parquet`` for every chemical compendium, and its ``conflation/
-DrugChemical.txt``. Example (``<build-url>`` is e.g. ``https://stars.renci.org/var/babel/2025dec11``)::
+Inputs: the build's per-compendium ``Edge.parquet`` for every chemical compendium, its ``conflation/
+DrugChemical.txt``, and its ``intermediate/chemicalparent/carbon_free_parent_keys.tsv`` (written by ``rule
+chemicalparent_inchi_components``), whose parent keys the production grouping never groups. A build older than that
+file has none; write one from the UniChem and GtoPdb downloads with ``write_carbon_free_parent_keys.py`` beside this
+script. Example (``<build-url>`` is e.g. ``https://stars.renci.org/var/babel/2025dec11``)::
 
     mkdir -p data/chemicalparent/edge-<build>
     for f in SmallMolecule MolecularMixture ChemicalEntity Drug ChemicalMixture ComplexMolecularMixture \\
@@ -27,6 +30,7 @@ DrugChemical.txt``. Example (``<build-url>`` is e.g. ``https://stars.renci.org/v
     curl -fL -o data/chemicalparent/DrugChemical-<build>.txt <build-url>/conflation/DrugChemical.txt
     uv run python docs/conflation/chemical-parent/scripts/measure_protonation_groups.py \\
         --edge-dir data/chemicalparent/edge-<build> --drugchemical data/chemicalparent/DrugChemical-<build>.txt \\
+        --carbon-free-parent-keys data/chemicalparent/carbon_free_parent_keys.tsv \\
         --build <build> --output docs/conflation/chemical-parent/<build>.md
 
 Food.txt is missing from builds before it became a chemical output; any ``*.parquet`` in ``--edge-dir`` is read.
@@ -47,6 +51,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from src.createcompendia.chemicalparent import (  # noqa: E402
     NEUTRAL_PROTONATION_FLAG,
     group_cliques_by_parent_key,
+    load_carbon_free_parent_keys,
 )
 
 # CURIEs from issue #1173's charge-state examples (valproic acid/valproate, folic acid/folate(2-),
@@ -62,8 +67,18 @@ EXAMPLE_COUNT = 15
 
 
 def load_drugchemical(filename):
-    """Map each clique leader in a DrugChemical conflation file to the index of its conflation group."""
+    """Map each clique leader in a DrugChemical conflation to an index for its conflation group.
+
+    ``filename`` is the build's ``conflation/DrugChemical.txt``, or the DuckDB export's
+    ``duckdb/parquet/filename=DrugChemical/Conflation.parquet`` (one row per member clique, with its group's
+    leader) for a build whose text file isn't to hand.
+    """
     group_of = {}
+    if filename.endswith(".parquet"):
+        rows = duckdb.connect().execute(
+            "SELECT curie, dense_rank() OVER (ORDER BY conflation_leader) FROM read_parquet(?)", [filename]
+        )
+        return dict(rows.fetchall())
     with open(filename) as f:
         for i, line in enumerate(f):
             for leader in json.loads(line):
@@ -81,7 +96,14 @@ def md_table(header, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--edge-dir", required=True, help="Directory of chemical compendia Edge parquet files")
-    parser.add_argument("--drugchemical", required=True, help="The build's DrugChemical.txt conflation file")
+    parser.add_argument(
+        "--drugchemical",
+        required=True,
+        help="The build's DrugChemical.txt, or its DuckDB filename=DrugChemical/Conflation.parquet",
+    )
+    parser.add_argument(
+        "--carbon-free-parent-keys", required=True, help="carbon_free_parent_keys.tsv, as the build's rule writes it"
+    )
     parser.add_argument("--build", required=True, help="Build name, for the report heading")
     parser.add_argument("--output", required=True, help="Markdown report to write")
     args = parser.parse_args()
@@ -130,7 +152,12 @@ def main():
         "FROM ik JOIN cand USING (clique_leader) GROUP BY clique_leader ORDER BY clique_leader"
     ).fetchall()
     compendium_of = {leader: comp for leader, _, comp in candidates}
-    groups, counts = group_cliques_by_parent_key((leader, keys) for leader, keys, _ in candidates)
+    carbon_free = load_carbon_free_parent_keys(args.carbon_free_parent_keys)
+    cliques = [(leader, keys) for leader, keys, _ in candidates]
+    groups, counts = group_cliques_by_parent_key(cliques, {}, carbon_free)
+    # The groups the carbon rule removed, to list as examples: the same grouping without it.
+    all_groups, _ = group_cliques_by_parent_key(cliques)
+    carbon_free_groups = {parent: members for parent, members in all_groups.items() if parent not in groups}
 
     # Where #1173's example CURIEs landed.
     example_curies = [c for pair in ISSUE_1173_EXAMPLE_PAIRS for c in pair]
@@ -171,9 +198,10 @@ def main():
     out.append(
         textwrap.fill(
             f"Generated by `docs/conflation/chemical-parent/scripts/measure_protonation_groups.py` from the "
-            f"{args.build} chemical `Edge.parquet` files ({', '.join(os.path.basename(p) for p in parquets)}) "
-            f"and `DrugChemical.txt`. Groups come from the production "
-            f"`chemicalparent.group_cliques_by_parent_key()`.",
+            f"{args.build} chemical `Edge.parquet` files ({', '.join(os.path.basename(p) for p in parquets)}), "
+            f"DrugChemical (`{os.path.basename(args.drugchemical)}`) and "
+            f"`{os.path.basename(args.carbon_free_parent_keys)}`. Groups come from the "
+            f"production `chemicalparent.group_cliques_by_parent_key()`.",
             width=100,
             break_long_words=False,
             break_on_hyphens=False,
@@ -202,6 +230,9 @@ def main():
             ["Measure", "Count"],
             [
                 ["Groups (parent key shared by 2+ cliques)", f"{counts['groups']:,}"],
+                ["Parent keys shared by 2+ cliques but without carbon (not grouped)", f"{len(carbon_free_groups):,}"],
+                ["... cliques in them", f"{counts['cliques_in_carbon_free_groups_skipped']:,}"],
+                ["Carbon-free parent keys in the input list", f"{len(carbon_free):,}"],
                 ["Cliques in groups", f"{counts['cliques_in_groups']:,}"],
                 ["Groups with a neutral (`-N`) member", f"{counts['groups_with_neutral_member']:,}"],
                 ["Groups with no neutral member", f"{len(no_neutral):,}"],
@@ -242,6 +273,15 @@ def main():
         same = ga is not None and ga == gb
         rows.append([f"`{a}` → `{la}`", f"`{b}` → `{lb}`", "yes" if same else f"no ({ga} / {gb})"])
     out.append(md_table(["CURIE → clique", "CURIE → clique", "Same group?"], rows))
+
+    if carbon_free_groups:
+        out += ["", "## Carbon-free parent keys left ungrouped (largest first)", ""]
+        largest = sorted(carbon_free_groups.items(), key=lambda item: (-len(item[1]), item[0]))[:EXAMPLE_COUNT]
+        rows = [
+            [f"`{p}`", ", ".join(f"`{leader}` ({''.join(sorted(f))})" for leader, f, _ in members)]
+            for p, members in largest
+        ]
+        out.append(md_table(["Parent key", "Cliques (protonation)"], rows))
 
     out += ["", "## Example groups", ""]
     rows = [

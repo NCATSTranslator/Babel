@@ -36,6 +36,14 @@ The second block stays in the parent key on purpose, so stereoisomers (dexametha
 betamethasone) and isotope-labelled forms are never grouped. A clique whose InChIKeys have more than
 one parent key is left out rather than guessed at.
 
+Only structures with carbon are grouped. For a small inorganic molecule, protonation is the whole
+difference between distinct chemicals: water, hydroxide and oxonium share a parent key, as do
+ammonia and ammonium, and hydrogen chloride and chloride. So a parent key whose InChI has no carbon
+never forms a group. `rule chemicalparent_inchi_components` lists those parent keys in
+`carbon_free_parent_keys.tsv` as it reads every InChI, and the conflation's metadata counts the
+groups this leaves out. The salt rule below uses the same test. Carbonic acid, bicarbonate and
+carbonate have carbon, and still group.
+
 ### Salts and hydrates
 
 A salt or hydrate is one record with several disconnected components (fluoxetine hydrochloride's

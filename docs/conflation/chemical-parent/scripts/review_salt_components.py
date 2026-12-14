@@ -93,7 +93,13 @@ def build_cache(unichem_structure, gtopdb_ligands, pubchem_dir, cache_dir, proce
     os.makedirs(cache_dir, exist_ok=True)
     components = os.path.join(cache_dir, "inchi_components.tsv")
     if not os.path.exists(components):
-        write_inchi_components(unichem_structure, gtopdb_ligands, components + ".partial", processes)
+        write_inchi_components(
+            unichem_structure,
+            gtopdb_ligands,
+            components + ".partial",
+            os.path.join(cache_dir, "carbon_free_parent_keys.tsv"),
+            processes,
+        )
         os.rename(components + ".partial", components)
     con = duckdb.connect(config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": DUCKDB_THREADS})
     keys = os.path.join(cache_dir, "pubchem_inchikeys.parquet")

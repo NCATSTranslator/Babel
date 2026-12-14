@@ -22,6 +22,9 @@ component's parent key groups with every charge state of the parent compound.
 Splitting needs RDKit: it parses the InChI, separates the fragments and computes each fragment's standard InChI
 and InChIKey. That is the slow part (~0.5 ms per InChI), so ``write_inchi_components()`` does it once per build for
 every multi-component InChI and the result is reused.
+
+The same pass records the parent key of every InChI with no carbon, so that ``chemicalparent`` can keep the charge
+states of inorganic structures apart (water and hydroxide, ammonia and ammonium); see ``has_carbon()``.
 """
 
 import csv
@@ -32,7 +35,7 @@ from itertools import chain, groupby
 from more_itertools import chunked
 from pebble import ProcessExpired, ProcessPool
 
-from src.createcompendia.chemicalparent import INCHIKEY_PATTERN
+from src.createcompendia.chemicalparent import CARBON_FREE_PARENT_KEYS_TSV_HEADER, INCHIKEY_PATTERN
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.util import ensure_parent_dir, get_logger
 
@@ -205,6 +208,29 @@ def _multi_component_chunks(inchi_pairs):
         yield chunk
 
 
+def _note_carbon_free(inchi_pairs, carbon_free):
+    """Pass every (InChIKey, InChI) pair on, adding the parent key of each one with no carbon to ``carbon_free``.
+
+    A key INCHIKEY_PATTERN rejects is passed on but not added: no compendium key can share its parent key, since
+    chemicalparent.split_inchikey() fails the build on such a key.
+    """
+    for inchikey, inchi in inchi_pairs:
+        if not has_carbon(inchi):
+            match = INCHIKEY_PATTERN.match(inchikey)
+            if match is not None:
+                carbon_free.add(match.group(1))
+        yield inchikey, inchi
+
+
+def write_carbon_free_parent_keys(carbon_free, outfile):
+    """Write a set of carbon-free parent keys, sorted, under CARBON_FREE_PARENT_KEYS_TSV_HEADER."""
+    ensure_parent_dir(outfile)
+    with open(outfile, "w", newline="") as outf:
+        writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
+        writer.writerow(CARBON_FREE_PARENT_KEYS_TSV_HEADER)
+        writer.writerows([key] for key in sorted(carbon_free))
+
+
 def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
     """Split a chunk one InChI per task, so a single InChI that hangs or kills its worker costs only itself.
 
@@ -234,6 +260,7 @@ def write_inchi_components(
     unichem_structure_gz,
     gtopdb_ligands_tsv,
     outfile,
+    carbon_free_outfile,
     processes,
     chunk_timeout=CHUNK_TIMEOUT_SECONDS,
     item_timeout=ITEM_TIMEOUT_SECONDS,
@@ -252,6 +279,9 @@ def write_inchi_components(
     Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, that takes longer than ``item_timeout`` seconds, or
     whose worker dies is counted and left out, and a sample is logged; its record keeps its own key. More than
     ``max_crashed`` dead workers fail the rule (see MAX_CRASHED_INCHIS). Returns counts for the rule's metadata.
+
+    The parent key of every standard InChI without carbon, single- or multi-component, is written to
+    ``carbon_free_outfile`` (see _note_carbon_free()); chemicalparent.build_conflation() reads it.
 
     Two guards keep this from taking the machine down, and both have done so without them:
 
@@ -278,6 +308,7 @@ def write_inchi_components(
         "crashed_inchis": 0,
         "non_standard_inchis_skipped": 0,
     }
+    carbon_free = set()
     failure_examples = []
     timeout_examples = []
     crash_examples = []
@@ -285,7 +316,7 @@ def write_inchi_components(
         writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
         writer.writerow(COMPONENTS_TSV_HEADER)
         inchis = chain(read_unichem_inchis(unichem_structure_gz), read_gtopdb_inchis(gtopdb_ligands_tsv))
-        inchis = _standard_only(inchis, counts)
+        inchis = _note_carbon_free(_standard_only(inchis, counts), carbon_free)
         for batch in chunked(_multi_component_chunks(inchis), processes * CHUNKS_IN_FLIGHT_PER_PROCESS):
             futures = [(lines, pool.schedule(split_lines, args=[lines], timeout=chunk_timeout)) for lines in batch]
             for lines, future in futures:
@@ -312,6 +343,8 @@ def write_inchi_components(
                         f"{counts['crashed_inchis']:,} InChIs lost their worker, more than the {max_crashed:,} "
                         f"allowed; the workers are failing, not a few InChIs. Examples: {crash_examples}"
                     )
+    write_carbon_free_parent_keys(carbon_free, carbon_free_outfile)
+    counts["carbon_free_parent_keys"] = len(carbon_free)
     if failure_examples:
         logger.warning(
             f"RDKit could not split {counts['unparseable_inchis']:,} InChIs; those records keep their own keys. "
@@ -364,7 +397,12 @@ FORMULA_ELEMENT = re.compile(r"([A-Z][a-z]?)(\d*)")
 
 
 def has_carbon(inchi):
-    """Whether a standard InChI's formula layer contains carbon (``C``, not ``Cl``, ``Ca``, ``Co``, ...)."""
+    """Whether a standard InChI's formula layer contains carbon (``C``, not ``Cl``, ``Ca``, ``Co``, ...).
+
+    Both ChemicalParent rules use it to leave inorganic structures alone: a salt maps only to a parent with carbon
+    (resolve_parent()), and the charge states of a structure without carbon are never grouped
+    (chemicalparent.group_cliques_by_parent_key()).
+    """
     parts = inchi.split("/", 2)
     return len(parts) > 1 and any(element == "C" for element, _ in FORMULA_ELEMENT.findall(parts[1]))
 
