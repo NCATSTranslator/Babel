@@ -68,11 +68,15 @@ change on its own, so its commit message becomes its release-note line.
       The weekly `network-tests` job in `.github/workflows/test.yml` runs the same tests;
       `gh workflow run test.yml --ref <branch>` runs it on the build's branch.
 - [ ] **Pipeline tests, if a source's download or parsing changed since the last build:**
-      `uv run pytest --pipeline --no-cov tests/pipeline/test_<source>.py`. They download and parse
-      real source files, so the whole set (`uv run pytest --all --regenerate`) takes most of a day
-      on the HPC ([`../Testing.md`](../Testing.md), "Pre-release"). Run them in a separate checkout,
-      never in the build's own directory: they write to the same `babel_outputs/intermediate/`
-      paths Snakemake does ([`../../tests/pipeline/README.md`](../../tests/pipeline/README.md)).
+      `uv run pytest --all --regenerate --no-cov tests/pipeline/test_<source>.py`. Both flags
+      matter. Without `--regenerate`, a fixture reuses any `ids/` file already on disk and tests
+      the old parse, not the changed code. Without `--all` (or `--pipeline --network`), the tests
+      also marked `network` are skipped, among them PubMed's export download and parse. Pipeline
+      tests download and parse real source files, so the whole set
+      (`uv run pytest --all --regenerate`) takes most of a day on the HPC
+      ([`../Testing.md`](../Testing.md), "Pre-release"). Run them in a separate checkout, never in
+      the build's own directory: they write to the same `babel_outputs/intermediate/` paths
+      Snakemake does ([`../../tests/pipeline/README.md`](../../tests/pipeline/README.md)).
 
 ## 5. Dry-run the workflow
 
