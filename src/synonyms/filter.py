@@ -148,6 +148,17 @@ class SynonymFilter:
         self.filtered_by_source[source] = self.filtered_by_source.get(source, 0) + 1
         return entry.action == "remove"
 
+    @property
+    def entries(self) -> tuple[FilterEntry, ...]:
+        """The file's entries, in the order they are tried."""
+        return tuple(self._entries)
+
+    def applies_to(self, node_types: list) -> bool:
+        """Return True if any entry could match a name of a node with these types (see should_suppress())."""
+        return any(
+            not entry.only_for_types or any(t in entry.only_for_types for t in node_types) for entry in self._entries
+        )
+
     def removes(self, label: str, node_types: list | None = None) -> bool:
         """Return True if label matches a 'remove' entry: should_suppress() without the log line or the count."""
         entry = self.match(label, node_types)

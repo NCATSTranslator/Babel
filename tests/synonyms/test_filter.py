@@ -318,3 +318,26 @@ def test_removes_is_true_only_for_a_remove_entry(tmp_path):
     assert fltr.removes("cretinism") is False
     assert fltr.removes("Down syndrome") is False
     assert fltr.filtered_count == 0
+
+
+# ---------------------------------------------------------------------------
+# What the filter holds
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_entries_are_in_file_order(tmp_path):
+    """entries should list every entry in the order the file gives them, which is the order they are tried in."""
+    fltr = make_filter(tmp_path, [{"label": "mongolism", "reason": "a"}, {"pattern": r"\bdwarfism\b", "reason": "b"}])
+    assert [entry.term for entry in fltr.entries] == ["mongolism", r"\bdwarfism\b"]
+
+
+@pytest.mark.unit
+def test_applies_to_a_type_some_entry_is_scoped_to(tmp_path):
+    """applies_to() should be True for a node type an entry is scoped to, or when an entry has no scope,
+    and False when every entry is scoped elsewhere, so a report can skip a compendium it can't change."""
+    scoped = make_filter(tmp_path, [{"label": "mongolism", "reason": "a", "only_for_types": ["biolink:Disease"]}])
+    assert scoped.applies_to(["biolink:Disease", "biolink:NamedThing"]) is True
+    assert scoped.applies_to(["biolink:Gene", "biolink:NamedThing"]) is False
+    unscoped = make_filter(tmp_path, [{"label": "mongolism", "reason": "a"}])
+    assert unscoped.applies_to(["biolink:Gene", "biolink:NamedThing"]) is True
