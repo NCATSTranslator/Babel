@@ -1,0 +1,18 @@
+# ChEBI polymer records carried their repeat unit's InChIKey and PubChem CID, which merged them into the monomer's
+# clique: in 2026jul22 glyceraldehyde normalized to "aldose", N-acetyl-beta-D-glucosamine to "Chitin", and hydrogen
+# phosphate's CID to "polyphosphate", leaving ChEBI's hydrogenphosphate (CHEBI:43474) alone without its structure IDs.
+# A copy of the block in #1394's description, which is what babel-validation runs.
+issue: 1394
+pull_request: 1395
+babel_tests:
+  DoesNotResolveWith:
+    - [CHEBI:5445, CHEBI:15693]
+    - [CHEBI:28009, CHEBI:17029]
+    - [CHEBI:35298, CHEBI:35297]
+    - [CHEBI:16980, CHEBI:137934]
+    - [CHEBI:28161, CHEBI:15447]
+    - [CHEBI:16838, PUBCHEM.COMPOUND:3681305]
+  ResolvesWith:
+    - [CHEBI:43474, PUBCHEM.COMPOUND:3681305, INCHIKEY:NBIIXXVUZAFLBC-UHFFFAOYSA-L]
+  Resolves:
+    - [CHEBI:5445, CHEBI:15693, CHEBI:28009, CHEBI:17029, CHEBI:16838, CHEBI:16980, CHEBI:137934]
