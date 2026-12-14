@@ -1,5 +1,5 @@
 ---
-name: prepare-release
+name: release-prepare
 description: Prepare config.yaml and the release branch for a new Babel build — recheck every per-release pin at the top of config.yaml (Biolink, UMLS, RxNorm, DrugBank, the pubmed2db export and its data model, the GARD list), regenerate the tables that depend on them (the PubMed DOI repairs), name the build, and run the checks. Use when starting or resuming work on a release branch or release PR (e.g. "Babel v1.19"), before starting a full build, or when asked what needs updating for the next build.
 ---
 

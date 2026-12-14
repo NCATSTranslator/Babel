@@ -271,7 +271,7 @@ combined note lives in `releases/<build>/README.md`. `releases/releases.yaml` re
 shipped with which build — that mapping is not derivable from anywhere else, and each entry is the
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
 `releases/scripts/draft_release_notes.py` drafts the mechanical parts. Two skills bracket a build:
-`.claude/skills/prepare-release/` rechecks every per-release pin at the top of `config.yaml` before
+`.claude/skills/release-prepare/` rechecks every per-release pin at the top of `config.yaml` before
 it starts, and `.claude/skills/release-notes/` writes the note once it has finished.
 
 Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a

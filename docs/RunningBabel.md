@@ -12,7 +12,7 @@ download and output directories. Keep `mesh_year` in step with `umls_version` (U
 MeSH 2026); the build fails early if they are far apart, and
 `babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
 [`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data"). Before a release
-build, the [`prepare-release` skill](../.claude/skills/prepare-release/SKILL.md) (`/prepare-release`
+build, the [`release-prepare` skill](../.claude/skills/release-prepare/SKILL.md) (`/release-prepare`
 in Claude Code) goes through every value at the top of `config.yaml` that needs rechecking.
 
 **Every network test must pass before a build starts.** Run them with
