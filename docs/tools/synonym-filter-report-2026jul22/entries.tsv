@@ -1,0 +1,6 @@
+entry	reason	names_removed	cliques	renamed	hidden
+\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	Obsolete, offensive term for Down syndrome (trisomy 21) and for the slant of the palpebral fissures; see https://github.com/NCATSTranslator/Babel/issues/738	14	5	0	1
+\bmongolian (?:blue )?(?:spots?|macula)\b|\bspots?, mongolian\b	Outdated term for slate grey nevus / congenital dermal melanocytosis (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); HP types it an obsolete_synonym of HP:0009920	16	2	1	0
+(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	Outdated term for short stature (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); HP types 'Mesomelic dwarfism' an obsolete_synonym of HP:0008845	898	237	7	122
+\bmoon'?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b	Outdated term for facial swelling (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf)	14	4	1	0
+\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	Outdated term for intellectual disability (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); MONDO types its 'mental retardation' synonyms DEPRECATED	2821	785	4	161

@@ -1,0 +1,1025 @@
+compendium	clique_leader	biolink_type	preferred_name	outcome	entries	labels_removed	labels_kept	names_removed	names_kept
+Disease	DOID:14515	biolink:Disease	WAGR syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	12	40
+Disease	MONDO:0000050	biolink:Disease	isolated congenital growth hormone deficiency	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	6	2	29
+Disease	MONDO:0000060	biolink:Disease	microcephalic osteodysplastic primordial dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0000127	biolink:Disease	geleophysic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	4	5
+Disease	MONDO:0000170	biolink:Disease	microphthalmia, isolated, with coloboma	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	1	14
+Disease	MONDO:0001071	biolink:Disease	intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	11	17	52
+Disease	MONDO:0002010	biolink:Disease	FG syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	4	16
+Disease	MONDO:0006582	biolink:Disease	mongolian spot	renamed	\bmongolian (?:blue )?(?:spots?|macula)\b|\bspots?, mongolian\b	5	1	15	9
+Disease	MONDO:0006909	biolink:Disease	pituitary dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	7	0	42	25
+Disease	MONDO:0007037	biolink:Disease	achondroplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	5	10	20
+Disease	MONDO:0007143	biolink:Disease	aortic arch anomaly-facial dysmorphism-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	5
+Disease	MONDO:0007208	biolink:Disease	Boomerang dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	2	7
+Disease	MONDO:0007209	biolink:Disease	Weismann-Netter syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	5	14
+Disease	MONDO:0007251	biolink:Disease	campomelic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	10	7	41
+Disease	MONDO:0007355	biolink:Disease	uveal coloboma-cleft lip and palate-intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	10	11
+Disease	MONDO:0007382	biolink:Disease	Ramos-Arroyo syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	14
+Disease	MONDO:0007387	biolink:Disease	Cornelia de Lange syndrome 1	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	10
+Disease	MONDO:0007478	biolink:Disease	autosomal dominant Kenny-Caffey syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	7	8
+Disease	MONDO:0007479	biolink:Disease	dwarfism, Levi type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	7	0
+Disease	MONDO:0007480	biolink:Disease	dwarfism with stiff joints and ocular abnormalities	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	6	5
+Disease	MONDO:0007617	biolink:Disease	Coffin-Siris syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	11
+Disease	MONDO:0007634	biolink:Disease	intellectual disability, FRA12A type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	3
+Disease	MONDO:0007679	biolink:Disease	GMS syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	8
+Disease	MONDO:0007716	biolink:Disease	alpha thalassemia-intellectual disability syndrome type 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	21	29
+Disease	MONDO:0007724	biolink:Disease	hirsutism-skeletal dysplasia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	5
+Disease	MONDO:0007846	biolink:Disease	KBG syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	7	9
+Disease	MONDO:0007874	biolink:Disease	trichorhinophalangeal syndrome type II	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	56
+Disease	MONDO:0007892	biolink:Disease	Lenz-Majewski hyperostotic dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	5	0	8	9
+Disease	MONDO:0007895	biolink:Disease	platyspondylic dysplasia, Torrance type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	4	23
+Disease	MONDO:0007918	biolink:Disease	microcephaly with or without chorioretinopathy, lymphedema, or intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	22
+Disease	MONDO:0007973	biolink:Disease	mental and growth retardation with amblyopia	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	0	3	0
+Disease	MONDO:0007974	biolink:Disease	intellectual disability, autosomal dominant 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	6	5	12
+Disease	MONDO:0007976	biolink:Disease	mesomelic dwarfism of hypoplastic tibia and radius type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	3	0
+Disease	MONDO:0007986	biolink:Disease	metatropic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	3	10	12
+Disease	MONDO:0007991	biolink:Disease	microcephaly-deafness-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	16
+Disease	MONDO:0008098	biolink:Disease	mesomelic dwarfism, Nievergelt type	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	2	4	12
+Disease	MONDO:0008115	biolink:Disease	Feingold syndrome type 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	23
+Disease	MONDO:0008150	biolink:Disease	osteoglophonic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	2	3	8
+Disease	MONDO:0008196	biolink:Disease	parastremmatic dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	4	0	4	2
+Disease	MONDO:0008250	biolink:Disease	isolated growth hormone deficiency type II	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	4	23
+Disease	MONDO:0008300	biolink:Disease	Prader-Willi syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	3	55
+Disease	MONDO:0008335	biolink:Disease	short stature-craniofacial anomalies-genital hypoplasia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	7	11
+Disease	MONDO:0008393	biolink:Disease	Rubinstein-Taybi syndrome due to CREBBP mutations	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	9
+Disease	MONDO:0008394	biolink:Disease	Silver-Russell syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	9	35
+Disease	MONDO:0008439	biolink:Disease	spastic paraplegia-epilepsy-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	5	6
+Disease	MONDO:0008440	biolink:Disease	spastic paraplegia-nephritis-deafness syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	10
+Disease	MONDO:0008443	biolink:Disease	spastic paraplegia-precocious puberty syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	6
+Disease	MONDO:0008522	biolink:Disease	synovial chondromatosis, familial, with dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0008546	biolink:Disease	thanatophoric dysplasia type 1	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	6	18
+Disease	MONDO:0008547	biolink:Disease	thanatophoric dysplasia type 2	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	7	19
+Disease	MONDO:0008563	biolink:Disease	thumb stiffness-brachydactyly-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	6
+Disease	MONDO:0008608	biolink:Disease	Down syndrome	names_removed	\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	0	6	2	55
+Disease	MONDO:0008618	biolink:Disease	mesomelic dwarfism, Reinhardt-Pfeiffer type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	6	13
+Disease	MONDO:0008678	biolink:Disease	Williams syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	1	60
+Disease	MONDO:0008681	biolink:Disease	WAGR syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	5	24
+Disease	MONDO:0008684	biolink:Disease	Wolf-Hirschhorn syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	8	2	93
+Disease	MONDO:0008694	biolink:Disease	pseudoprogeria syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	16
+Disease	MONDO:0008704	biolink:Disease	short-limb skeletal dysplasia with severe combined immunodeficiency	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	3	24
+Disease	MONDO:0008717	biolink:Disease	acromesomelic dysplasia 2C, Hunter-Thompson type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	3	14
+Disease	MONDO:0008743	biolink:Disease	Stimmler syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	1	8	3
+Disease	MONDO:0008754	biolink:Disease	alopecia - contractures - dwarfism - intellectual disability syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	0	11	1
+Disease	MONDO:0008755	biolink:Disease	Moynahan syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	15
+Disease	MONDO:0008756	biolink:Disease	alopecia - intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	3	14
+Disease	MONDO:0008773	biolink:Disease	amino aciduria with mental deficiency, dwarfism, muscular dystrophy, osteoporosis, and acidosis	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0008776	biolink:Disease	amyloidosis of gingiva and conjunctiva, with intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	4
+Disease	MONDO:0008795	biolink:Disease	aniridia-cerebellar ataxia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	19
+Disease	MONDO:0008800	biolink:Disease	microphthalmia with limb anomalies	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	37
+Disease	MONDO:0008821	biolink:Disease	arthrogryposis, distal, with intellectual disability and characteristic facies	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	2	2
+Disease	MONDO:0008838	biolink:Disease	ataxia - deafness - intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	17
+Disease	MONDO:0008850	biolink:Disease	Cooper-Jabs syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	10
+Disease	MONDO:0008858	biolink:Disease	Behr syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	1	25
+Disease	MONDO:0008864	biolink:Disease	Biemond syndrome type 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	11
+Disease	MONDO:0008869	biolink:Disease	Seckel syndrome 1	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	11	8
+Disease	MONDO:0008870	biolink:Disease	bird headed-dwarfism, Montreal type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	13	2
+Disease	MONDO:0008871	biolink:Disease	microcephalic osteodysplastic primordial dwarfism type I	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	4	0	26	22
+Disease	MONDO:0008872	biolink:Disease	microcephalic osteodysplastic primordial dwarfism type II	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	4	0	23	6
+Disease	MONDO:0008873	biolink:Disease	microcephalic osteodysplastic primordial dwarfism, type 3	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	7	1
+Disease	MONDO:0008874	biolink:Disease	Bangstad syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	6	6
+Disease	MONDO:0008894	biolink:Disease	cataract-hypertrichosis-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	8
+Disease	MONDO:0008908	biolink:Disease	MGAT2-congenital disorder of glycosylation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	43
+Disease	MONDO:0008943	biolink:Disease	autosomal recessive spinocerebellar ataxia 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	21
+Disease	MONDO:0008960	biolink:Disease	Charcot-Marie-Tooth disease-hearing loss-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	10
+Disease	MONDO:0008970	biolink:Disease	chondrodysplasia Blomstrand type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	1	15
+Disease	MONDO:0008981	biolink:Disease	infantile choroidocerebral calcification syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	6	7
+Disease	MONDO:0009033	biolink:Disease	temtamy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	17
+Disease	MONDO:0009040	biolink:Disease	craniosynostosis-intellectual disability syndrome of 51N and Gettig	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	4
+Disease	MONDO:0009041	biolink:Disease	craniosynostosis-intellectual disability-clefting syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	5	6
+Disease	MONDO:0009053	biolink:Disease	ALDH18A1-related de Barsy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	19
+Disease	MONDO:0009056	biolink:Disease	cutis verticis gyrata and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	4
+Disease	MONDO:0009062	biolink:Disease	cystic fibrosis-gastritis-megaloblastic anemia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	14
+Disease	MONDO:0009074	biolink:Disease	facial dysmorphism-macrocephaly-myopia-Dandy-Walker malformation syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	3
+Disease	MONDO:0009079	biolink:Disease	DOORS syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	7	43
+Disease	MONDO:0009091	biolink:Disease	non-acquired combined pituitary hormone deficiency with spine abnormalities	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	4	13
+Disease	MONDO:0009098	biolink:Disease	dextrocardia with unusual facies and microphthalmia	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0009099	biolink:Disease	nephrogenic diabetes insipidus-intracranial calcification syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	4	10
+Disease	MONDO:0009107	biolink:Disease	diastrophic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	7	5	15
+Disease	MONDO:0009124	biolink:Disease	Dubowitz syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	4	10
+Disease	MONDO:0009127	biolink:Disease	dwarfism, low-birth-weight type, with unresponsiveness to growth hormone	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0009128	biolink:Disease	dwarfism, intellectual disability, and eye abnormality	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	5	4
+Disease	MONDO:0009129	biolink:Disease	dwarfism, proportionate, with hip dislocation	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0009133	biolink:Disease	cerebellar ataxia, intellectual disability, and dysequilibrium	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	7	37
+Disease	MONDO:0009139	biolink:Disease	dyssegmental dysplasia, Rolland-Desbuquois type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	6	9
+Disease	MONDO:0009140	biolink:Disease	Silverman-Handmaker type dyssegmental dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	8	16
+Disease	MONDO:0009148	biolink:Disease	Rosselli-Gulienetti syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0009151	biolink:Disease	cleft lip/palate-ectodermal dysplasia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	3	39
+Disease	MONDO:0009162	biolink:Disease	Ellis-van Creveld syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	2	44
+Disease	MONDO:0009177	biolink:Disease	late-onset localized junctional epidermolysis bullosa-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	5
+Disease	MONDO:0009186	biolink:Disease	epilepsy, photogenic, with spastic diplegia and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0009188	biolink:Disease	epilepsy-telangiectasia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	6
+Disease	MONDO:0009191	biolink:Disease	Lowry-Wood syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	16
+Disease	MONDO:0009201	biolink:Disease	facial abnormalities, kyphoscoliosis, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0009241	biolink:Disease	fountain syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	16
+Disease	MONDO:0009271	biolink:Disease	geroderma osteodysplastica	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	2	15
+Disease	MONDO:0009320	biolink:Disease	Hall-Riggs syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	6
+Disease	MONDO:0009341	biolink:Disease	Mowat-Wilson syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	10	11
+Disease	MONDO:0009358	biolink:Disease	Hutterite cerebroosteonephrodysplasia syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	5
+Disease	MONDO:0009398	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0009406	biolink:Disease	hypertrichotic osteochondrodysplasia Cantu type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	1	17
+Disease	MONDO:0009419	biolink:Disease	Woodhouse-Sakati syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	9	19
+Disease	MONDO:0009426	biolink:Disease	hypoparathyroidism-retardation-dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	5	28
+Disease	MONDO:0009435	biolink:Disease	hypospadias-intellectual disability, Goldblatt type syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	5	11
+Disease	MONDO:0009444	biolink:Disease	ichthyosis-alopecia-eclabion-ectropion-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	11
+Disease	MONDO:0009446	biolink:Disease	ichthyosis-intellectual disability-dwarfism-renal impairment syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	8	1
+Disease	MONDO:0009460	biolink:Disease	indolylacroyl glycinuria with intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0009470	biolink:Disease	Baraitser-Winter syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	10
+Disease	MONDO:0009485	biolink:Disease	oculocerebrofacial syndrome, Kaufman type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	15
+Disease	MONDO:0009493	biolink:Disease	Richards-Rundle syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	19
+Disease	MONDO:0009497	biolink:Disease	Kifafa seizure disorder	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	6
+Disease	MONDO:0009509	biolink:Disease	Landau-Kleffner syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	6	43
+Disease	MONDO:0009522	biolink:Disease	Leukomelanoderma-infantilism-intellectual disability-hypodontia-hypotrichosis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	7
+Disease	MONDO:0009524	biolink:Disease	intellectual disability-spasticity-ectrodactyly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	4	1	12	11
+Disease	MONDO:0009544	biolink:Disease	macrocephaly/megalencephaly syndrome, autosomal recessive	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	2	5
+Disease	MONDO:0009559	biolink:Disease	mandibulofacial dysostosis with mental deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	3
+Disease	MONDO:0009566	biolink:Disease	marfanoid habitus-autosomal recessive intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	3
+Disease	MONDO:0009569	biolink:Disease	Hennekam-Beemer syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	1	13
+Disease	MONDO:0009570	biolink:Disease	McDonough syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0009573	biolink:Disease	megaepiphyseal dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0009577	biolink:Disease	megalocornea-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	12	17
+Disease	MONDO:0009580	biolink:Disease	intellectual disability, autosomal recessive 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	7
+Disease	MONDO:0009581	biolink:Disease	intellectual disability-dysmorphism-hypogonadism-diabetes mellitus syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	8
+Disease	MONDO:0009582	biolink:Disease	Mietens syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	7	10
+Disease	MONDO:0009583	biolink:Disease	blepharophimosis - intellectual disability syndrome, Ohdo type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	17
+Disease	MONDO:0009584	biolink:Disease	intellectual disability, Buenos-Aires type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	7	12
+Disease	MONDO:0009588	biolink:Disease	Langer mesomelic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	10	21
+Disease	MONDO:0009589	biolink:Disease	mesomelic dwarfism-cleft palate-camptodactyly syndrome	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	4	3	11
+Disease	MONDO:0009592	biolink:Disease	metaphyseal acroscyphodysplasia	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	11
+Disease	MONDO:0009599	biolink:Disease	metaphyseal dysostosis-intellectual disability-conductive deafness syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	4
+Disease	MONDO:0009616	biolink:Disease	microcephalic primordial dwarfism, Toriello type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	10	0
+Disease	MONDO:0009617	biolink:Disease	microcephaly 1, primary, autosomal recessive	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	11
+Disease	MONDO:0009618	biolink:Disease	microcephaly-cardiomyopathy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	18
+Disease	MONDO:0009621	biolink:Disease	microcephaly-cervical spine fusion anomalies syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	11
+Disease	MONDO:0009622	biolink:Disease	Jawad syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	3	10
+Disease	MONDO:0009627	biolink:Disease	Galloway-Mowat syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	40
+Disease	MONDO:0009661	biolink:Disease	mucopolysaccharidosis type 6	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	5	77
+Disease	MONDO:0009664	biolink:Disease	mulibrey nanism	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	4	28
+Disease	MONDO:0009671	biolink:Disease	intellectual disability-myopathy-short stature-endocrine defect syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	10
+Disease	MONDO:0009678	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital with brain and eye anomalies), type A, 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	39
+Disease	MONDO:0009716	biolink:Disease	Richieri Costa-da Silva syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	9
+Disease	MONDO:0009717	biolink:Disease	Schwartz-Jampel syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	6	63
+Disease	MONDO:0009746	biolink:Disease	hereditary sensory and autonomic neuropathy type 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	55
+Disease	MONDO:0009769	biolink:Disease	oculo-palato-cerebral syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	5	8
+Disease	MONDO:0009772	biolink:Disease	oculorenocerebellar syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	13
+Disease	MONDO:0009777	biolink:Disease	Oliver syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	9
+Disease	MONDO:0009781	biolink:Disease	Onychotrichodysplasia and neutropenia	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	3
+Disease	MONDO:0009810	biolink:Disease	autosomal recessive distal osteolysis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	14
+Disease	MONDO:0009814	biolink:Disease	osteopenia-intellectual disability-sparse hair syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0009828	biolink:Disease	palant cleft palate syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0009856	biolink:Disease	Peters plus syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	5	17
+Disease	MONDO:0009876	biolink:Disease	isolated growth hormone deficiency type IA	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	5	4	48	54
+Disease	MONDO:0009877	biolink:Disease	Laron syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	20	40
+Disease	MONDO:0009878	biolink:Disease	pituitary hormone deficiency, combined, 2	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	3	8	9
+Disease	MONDO:0009879	biolink:Disease	short stature due to growth hormone qualitative anomaly	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	4	6
+Disease	MONDO:0009881	biolink:Disease	pituitary dwarfism with large sella turcica	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	5	1
+Disease	MONDO:0009913	biolink:Disease	prune belly syndrome with pulmonic stenosis, intellectual disability, and deafness	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	7
+Disease	MONDO:0009914	biolink:Disease	pseudodiastrophic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	5
+Disease	MONDO:0009954	biolink:Disease	Ramon syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	12
+Disease	MONDO:0009983	biolink:Disease	retinitis pigmentosa-intellectual disability-deafness-hypogenitalism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	4
+Disease	MONDO:0009986	biolink:Disease	retinopathy, pigmentary, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	11	7
+Disease	MONDO:0010007	biolink:Disease	microbrachycephaly-ptosis-cleft lip syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	7
+Disease	MONDO:0010031	biolink:Disease	Sjogren-Larsson syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	3	44
+Disease	MONDO:0010040	biolink:Disease	ataxia, spastic, childhood-onset, autosomal recessive, with optic atrophy and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	2
+Disease	MONDO:0010042	biolink:Disease	spastic diplegia and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	7
+Disease	MONDO:0010049	biolink:Disease	spastic paraplegia-glaucoma-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	3
+Disease	MONDO:0010051	biolink:Disease	spastic tetraplegia-retinitis pigmentosa-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	6	5
+Disease	MONDO:0010054	biolink:Disease	spinal muscular atrophy with intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0010068	biolink:Disease	spondyloepimetaphyseal dysplasia, sponastrime type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	5	23
+Disease	MONDO:0010073	biolink:Disease	spondyloepiphyseal dysplasia tarda, Kohn type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	5	8
+Disease	MONDO:0010082	biolink:Disease	subaortic stenosis-short stature syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0010084	biolink:Disease	sucrosuria, hiatus hernia and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0010092	biolink:Disease	Filippi syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	8	10
+Disease	MONDO:0010093	biolink:Disease	syndesmodysplasic dwarfism	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	2	4	1
+Disease	MONDO:0010152	biolink:Disease	trichomegaly-retina pigmentary degeneration-dwarfism syndrome	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	12	9
+Disease	MONDO:0010157	biolink:Disease	Tryptophanuria with dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	4	0
+Disease	MONDO:0010165	biolink:Disease	ulna hypoplasia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	8	5
+Disease	MONDO:0010175	biolink:Disease	van Bogaert-Hozay syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	8
+Disease	MONDO:0010189	biolink:Disease	vitiligo, progressive, with intellectual disability and urethral duplication	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0010193	biolink:Disease	Weaver syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	1	32
+Disease	MONDO:0010203	biolink:Disease	intellectual disability, Wolff type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	9
+Disease	MONDO:0010217	biolink:Disease	de Sanctis-Cacchione syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	3	13
+Disease	MONDO:0010221	biolink:Disease	CHIME syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	26
+Disease	MONDO:0010230	biolink:Disease	intellectual disability, X-linked 23	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010231	biolink:Disease	intellectual disability, X-linked 20	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010235	biolink:Disease	X-linked intellectual disability-psychosis-macroorchidism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	5	5	23	24
+Disease	MONDO:0010236	biolink:Disease	intellectual disability, X-linked 14	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	7	6
+Disease	MONDO:0010237	biolink:Disease	X-linked intellectual disability-plagiocephaly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	12	13
+Disease	MONDO:0010246	biolink:Disease	developmental and epileptic encephalopathy, 9	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	8	35
+Disease	MONDO:0010250	biolink:Disease	intellectual disability, X-linked 49	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	7	14
+Disease	MONDO:0010251	biolink:Disease	intellectual disability, X-linked 50	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	7
+Disease	MONDO:0010252	biolink:Disease	intellectual disability, X-linked, with panhypopituitarism	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	3
+Disease	MONDO:0010256	biolink:Disease	intellectual disability, X-linked 21	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	11	11
+Disease	MONDO:0010258	biolink:Disease	MEHMO syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	13	20
+Disease	MONDO:0010263	biolink:Disease	Alport syndrome-intellectual disability-midface hypoplasia-elliptocytosis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	12
+Disease	MONDO:0010266	biolink:Disease	intellectual disability, X-linked 58	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	9
+Disease	MONDO:0010270	biolink:Disease	syndromic X-linked intellectual disability 7	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	10	16
+Disease	MONDO:0010275	biolink:Disease	spondyloepimetaphyseal dysplasia, Bieganski type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	1	20
+Disease	MONDO:0010277	biolink:Disease	syndromic X-linked intellectual disability Shashi type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	14	21
+Disease	MONDO:0010278	biolink:Disease	Christianson syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	4	9	27
+Disease	MONDO:0010283	biolink:Disease	syndromic X-linked intellectual disability Lubs type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	10	26
+Disease	MONDO:0010284	biolink:Disease	Armfield syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	8	11
+Disease	MONDO:0010285	biolink:Disease	syndromic X-linked intellectual disability Abidi type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	9	8
+Disease	MONDO:0010286	biolink:Disease	syndromic X-linked intellectual disability Siderius type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	11	17
+Disease	MONDO:0010289	biolink:Disease	intellectual disability, X-linked 72	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	7
+Disease	MONDO:0010298	biolink:Disease	Lesch-Nyhan syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	3	162
+Disease	MONDO:0010300	biolink:Disease	intellectual disability, X-linked 53	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010305	biolink:Disease	creatine transporter deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	8	30
+Disease	MONDO:0010306	biolink:Disease	X-linked intellectual disability, Cabezas type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	20	22
+Disease	MONDO:0010307	biolink:Disease	intellectual disability, X-linked 73	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010309	biolink:Disease	intellectual disability, X-linked 42	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	5
+Disease	MONDO:0010313	biolink:Disease	intellectual disability, X-linked 63	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	9	11
+Disease	MONDO:0010317	biolink:Disease	intellectual disability, X-linked, with or without seizures, ARX-related	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	47	25
+Disease	MONDO:0010318	biolink:Disease	FG syndrome 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	8
+Disease	MONDO:0010319	biolink:Disease	syndromic X-linked intellectual disability Hedera type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	11
+Disease	MONDO:0010322	biolink:Disease	intellectual disability, X-linked 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010323	biolink:Disease	Atkin-Flaitz syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	11
+Disease	MONDO:0010324	biolink:Disease	intellectual disability, X-linked 81	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010325	biolink:Disease	X-linked intellectual disability, Stocco dos Santos type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	9	12
+Disease	MONDO:0010326	biolink:Disease	intellectual disability, X-linked 46	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	6
+Disease	MONDO:0010327	biolink:Disease	HSD10 mitochondrial disease	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	13	47
+Disease	MONDO:0010329	biolink:Disease	intellectual disability, X-linked 77	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010332	biolink:Disease	X-linked intellectual disability-cubitus valgus-dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	2
+Disease	MONDO:0010333	biolink:Disease	corpus callosum agenesis-intellectual disability-coloboma-micrognathia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	5	14
+Disease	MONDO:0010337	biolink:Disease	X-linked intellectual disability-cerebellar hypoplasia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	9	22
+Disease	MONDO:0010341	biolink:Disease	autism, susceptibility to, X-linked 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	2	8
+Disease	MONDO:0010344	biolink:Disease	intellectual disability, X-linked 45	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	6
+Disease	MONDO:0010347	biolink:Disease	intellectual disability, X-linked 84	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010352	biolink:Disease	intellectual disability, X-linked 82	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010353	biolink:Disease	deafness-intellectual disability, Martin-Probst type syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	6	17
+Disease	MONDO:0010354	biolink:Disease	Allan-Herndon-Dudley syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	8	33
+Disease	MONDO:0010355	biolink:Disease	syndromic X-linked intellectual disability Claes-Jensen type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	7	15
+Disease	MONDO:0010361	biolink:Disease	intellectual disability, X-linked 30	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	10	10
+Disease	MONDO:0010363	biolink:Disease	intellectual disability, X-linked 91	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	6
+Disease	MONDO:0010364	biolink:Disease	X-linked intellectual disability-retinitis pigmentosa syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	5	17
+Disease	MONDO:0010380	biolink:Disease	cataract, ataxia, short stature, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	5
+Disease	MONDO:0010383	biolink:Disease	fragile X syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	17	60
+Disease	MONDO:0010388	biolink:Disease	rolandic epilepsy, intellectual disability, and speech dyspraxia, X-linked	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	4
+Disease	MONDO:0010393	biolink:Disease	intellectual disability, X-linked 93	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	9	9
+Disease	MONDO:0010398	biolink:Disease	syndromic X-linked intellectual disability 14	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	4	9
+Disease	MONDO:0010402	biolink:Disease	syndromic X-linked intellectual disability 94	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	8	12
+Disease	MONDO:0010406	biolink:Disease	chromosome Xp11.22 duplication syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	4	10	7
+Disease	MONDO:0010407	biolink:Disease	intellectual disability, X-linked syndromic, Turner type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	5	15	24
+Disease	MONDO:0010409	biolink:Disease	syndromic X-linked intellectual disability Shrimpton type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	3	5
+Disease	MONDO:0010413	biolink:Disease	intellectual disability, X-linked 95	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	4	4
+Disease	MONDO:0010417	biolink:Disease	syndromic X-linked intellectual disability Najm type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	6	13
+Disease	MONDO:0010427	biolink:Disease	syndromic X-linked intellectual disability Raymond type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0010429	biolink:Disease	intellectual disability, X-linked 96	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010430	biolink:Disease	intellectual disability, X-linked 97	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	9	11
+Disease	MONDO:0010441	biolink:Disease	CK syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	8
+Disease	MONDO:0010447	biolink:Disease	intellectual disability, X-linked 19	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	6	9
+Disease	MONDO:0010450	biolink:Disease	intellectual disability, X-linked 89	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010451	biolink:Disease	intellectual disability, X-linked 41	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	8	10
+Disease	MONDO:0010452	biolink:Disease	intellectual disability, X-linked 90	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010453	biolink:Disease	intellectual disability, X-linked 92	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	5
+Disease	MONDO:0010454	biolink:Disease	intellectual disability, X-linked 88	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0010460	biolink:Disease	syndromic X-linked intellectual disability 17	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	7
+Disease	MONDO:0010461	biolink:Disease	syndromic X-linked intellectual disability Nascimento type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	9
+Disease	MONDO:0010462	biolink:Disease	syndromic X-linked intellectual disability Chudley-Schwartz type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	5
+Disease	MONDO:0010473	biolink:Disease	X-linked intellectual disability-cardiomegaly-congestive heart failure syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0010477	biolink:Disease	blepharophimosis - intellectual disability syndrome, MKB type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	19
+Disease	MONDO:0010483	biolink:Disease	X-linked intellectual disability, Cantagrel type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	12
+Disease	MONDO:0010487	biolink:Disease	intellectual disability, X-linked 99	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010488	biolink:Disease	intellectual disability, X-linked 100	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010489	biolink:Disease	intellectual disability, X-linked 101	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010496	biolink:Disease	X-linked intellectual disability-short stature-overweight syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	8	11
+Disease	MONDO:0010497	biolink:Disease	intellectual disability, X-linked 102	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	5	13
+Disease	MONDO:0010500	biolink:Disease	intellectual disability, X-linked, syndromic 33	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	11
+Disease	MONDO:0010501	biolink:Disease	syndromic X-linked intellectual disability 34	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	12
+Disease	MONDO:0010502	biolink:Disease	intellectual disability, X-linked 99, syndromic, female-restricted	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0010506	biolink:Disease	intellectual disability, X-linked 61	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	10
+Disease	MONDO:0010508	biolink:Disease	intellectual disability, X-linked 103	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010509	biolink:Disease	intellectual disability, X-linked 104	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010510	biolink:Disease	intellectual disability, X-linked 105	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010512	biolink:Disease	intellectual disability, X-linked, syndromic, Bain type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	9
+Disease	MONDO:0010519	biolink:Disease	alpha thalassemia-X-linked intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	24	29
+Disease	MONDO:0010533	biolink:Disease	Arts syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	6	24
+Disease	MONDO:0010537	biolink:Disease	Borjeson-Forssman-Lehmann syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	8	24
+Disease	MONDO:0010558	biolink:Disease	choroideremia-deafness-obesity syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	17
+Disease	MONDO:0010559	biolink:Disease	MASA syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	28	39
+Disease	MONDO:0010561	biolink:Disease	Coffin-Lowry syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	7	22
+Disease	MONDO:0010572	biolink:Disease	occipital horn syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	29
+Disease	MONDO:0010573	biolink:Disease	cutis verticis gyrata, thyroid aplasia, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	6
+Disease	MONDO:0010574	biolink:Disease	syndromic X-linked intellectual disability 5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	5	22	31
+Disease	MONDO:0010589	biolink:Disease	Aarskog-Scott syndrome, X-linked	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	3	49
+Disease	MONDO:0010590	biolink:Disease	FG syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	14
+Disease	MONDO:0010617	biolink:Disease	male hypergonadotropic hypogonadism-intellectual disability-skeletal anomalies syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	10
+Disease	MONDO:0010623	biolink:Disease	ichthyosis and male hypogonadism	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	8	17
+Disease	MONDO:0010638	biolink:Disease	keratosis follicularis-dwarfism-cerebral atrophy syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	7	0
+Disease	MONDO:0010652	biolink:Disease	X-linked intellectual disability-seizures-psoriasis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	6	11
+Disease	MONDO:0010653	biolink:Disease	Renpenning syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	26	41
+Disease	MONDO:0010654	biolink:Disease	Partington syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	16	19
+Disease	MONDO:0010655	biolink:Disease	X-linked intellectual disability with marfanoid habitus	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	7	21
+Disease	MONDO:0010656	biolink:Disease	intellectual disability, X-linked 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	5	16	25
+Disease	MONDO:0010657	biolink:Disease	methylmalonic acidemia with homocystinuria, type cblX	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	16
+Disease	MONDO:0010658	biolink:Disease	syndromic X-linked intellectual disability 12	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	9
+Disease	MONDO:0010659	biolink:Disease	FRAXE intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	12	26
+Disease	MONDO:0010660	biolink:Disease	intellectual disability, X-linked 9	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	10	10
+Disease	MONDO:0010661	biolink:Disease	severe X-linked intellectual disability, Gustavson type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	2	8	15
+Disease	MONDO:0010662	biolink:Disease	paraplegia-intellectual disability-hyperkeratosis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0010663	biolink:Disease	intellectual disability-hypotonic facies syndrome, X-linked, 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	3	15	40
+Disease	MONDO:0010664	biolink:Disease	syndromic X-linked intellectual disability Snyder type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	14	19
+Disease	MONDO:0010665	biolink:Disease	Wilson-Turner syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	16	19
+Disease	MONDO:0010667	biolink:Disease	Prieto syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	13	13
+Disease	MONDO:0010668	biolink:Disease	skeletal dysplasia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	5	16
+Disease	MONDO:0010670	biolink:Disease	X-linked intellectual disability-spastic quadriparesis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0010671	biolink:Disease	microphthalmia, syndromic 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	42
+Disease	MONDO:0010686	biolink:Disease	N syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	2	4
+Disease	MONDO:0010689	biolink:Disease	Charcot-Marie-Tooth disease X-linked recessive 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	16	20
+Disease	MONDO:0010708	biolink:Disease	Pallister-W syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	13
+Disease	MONDO:0010709	biolink:Disease	early-onset parkinsonism-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	13	23
+Disease	MONDO:0010712	biolink:Disease	panhypopituitarism, X-linked	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	3	10
+Disease	MONDO:0010729	biolink:Disease	X-linked intellectual disability, Schimke type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	11	7
+Disease	MONDO:0010731	biolink:Disease	Simpson-Golabi-Behmel syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	27
+Disease	MONDO:0010758	biolink:Disease	Wieacker-Wolff syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	10	37
+Disease	MONDO:0010824	biolink:Disease	disorder of sex development-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	16
+Disease	MONDO:0010835	biolink:Disease	pterygium colli-intellectual disability-digital anomalies syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	9
+Disease	MONDO:0010840	biolink:Disease	pachygyria-intellectual disability-epilepsy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	7	9
+Disease	MONDO:0010851	biolink:Disease	Lowry-MacLean syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	8
+Disease	MONDO:0010886	biolink:Disease	2q37 microdeletion syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	7	26
+Disease	MONDO:0010928	biolink:Disease	dwarfism, familial, with muscle spasms	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	5	0
+Disease	MONDO:0010955	biolink:Disease	ectodermal dysplasia with intellectual disability and syndactyly	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	3
+Disease	MONDO:0010970	biolink:Disease	cardiac malformation, cleft lip/palate, microcephaly, and digital anomalies	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	6
+Disease	MONDO:0010982	biolink:Disease	ichthyosis-intellectual disability syndrome with large keratohyalin granules in the skin	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0010992	biolink:Disease	Ayme-Gripp syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	4	3
+Disease	MONDO:0010999	biolink:Disease	fallot complex-intellectual disability-growth delay syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	2	7
+Disease	MONDO:0011011	biolink:Disease	skeletal dysplasia-epilepsy-short stature syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	12
+Disease	MONDO:0011019	biolink:Disease	alopecia-intellectual disability-hypergonadotropic hypogonadism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	7
+Disease	MONDO:0011048	biolink:Disease	epilepsy-microcephaly-skeletal dysplasia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	4
+Disease	MONDO:0011049	biolink:Disease	Fine-Lubinsky syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	13
+Disease	MONDO:0011051	biolink:Disease	lethal short-limb skeletal dysplasia, Al Gazali type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	1	3	5
+Disease	MONDO:0011053	biolink:Disease	intellectual disability-sparse hair-brachydactyly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	12
+Disease	MONDO:0011125	biolink:Disease	trichothiodystrophy 1, photosensitive	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	1	20
+Disease	MONDO:0011145	biolink:Disease	colobomatous microphthalmia - obesity - hypogenitalism - intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011250	biolink:Disease	microcephaly, macrotia, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011256	biolink:Disease	emphysema, congenital, with deafness, penoscrotal web, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011261	biolink:Disease	spondyloepiphyseal dysplasia with coronal craniosynostosis, cataracts, cleft palate, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	4
+Disease	MONDO:0011267	biolink:Disease	intellectual disability, severe, with spasticity and pigmentary tapetoretinal degeneration	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	4	3
+Disease	MONDO:0011275	biolink:Disease	acromesomelic dysplasia 1, Maroteaux type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	2	12
+Disease	MONDO:0011290	biolink:Disease	dislocated elbows, bowed tibias, scoliosis, deafness, cataract, microcephaly, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011318	biolink:Disease	Tonoki syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0011320	biolink:Disease	radioulnar synostosis-microcephaly-scoliosis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	8
+Disease	MONDO:0011341	biolink:Disease	microcephaly, facial abnormalities, micromelia, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011365	biolink:Disease	blepharophimosis - intellectual disability syndrome, SBBYS type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	3	35
+Disease	MONDO:0011419	biolink:Disease	camera-Marugo-Cohen syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	6
+Disease	MONDO:0011422	biolink:Disease	autosomal recessive proximal renal tubular acidosis	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	13
+Disease	MONDO:0011432	biolink:Disease	blepharophimosis - intellectual disability syndrome, Verloes type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	5
+Disease	MONDO:0011433	biolink:Disease	anemia, congenital hypoplastic, with multiple congenital anomalies/intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011445	biolink:Disease	hereditary spastic paraplegia 11	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	1	39
+Disease	MONDO:0011518	biolink:Disease	Wiedemann-Steiner syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	1	12
+Disease	MONDO:0011529	biolink:Disease	spinocerebellar ataxia type 13	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	4	12
+Disease	MONDO:0011533	biolink:Disease	temtamy preaxial brachydactyly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	10
+Disease	MONDO:0011550	biolink:Disease	fibromatosis, gingival, with hypertrichosis and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011611	biolink:Disease	short stature, intellectual disability, callosal agenesis, Heminasal hypoplasia, microphthalmia, and atypical clefting	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011640	biolink:Disease	genitopatellar syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0011651	biolink:Disease	intellectual disability, short stature, facial anomalies, and joint dislocations	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	4
+Disease	MONDO:0011654	biolink:Disease	intellectual disability, microcephaly, growth retardation, joint contractures, and facial dysmorphism	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	3
+Disease	MONDO:0011688	biolink:Disease	muscular dystrophy-dystroglycanopathy type B5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	12
+Disease	MONDO:0011715	biolink:Disease	Seckel syndrome 2	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	6	6
+Disease	MONDO:0011722	biolink:Disease	intellectual disability-obesity-prognathism-eye and skin anomalies syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	10
+Disease	MONDO:0011736	biolink:Disease	Cree intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0011828	biolink:Disease	intellectual disability, autosomal recessive 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	7	8
+Disease	MONDO:0011858	biolink:Disease	spastic paraplegia, ataxia, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	3	3
+Disease	MONDO:0011976	biolink:Disease	lipodystrophy-intellectual disability-deafness syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	3	10
+Disease	MONDO:0012005	biolink:Disease	growth failure, microcephaly, intellectual disability, cataracts, large joint contractures, osteoporosis, cortical dysplasia, and cerebellar atrophy	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0012037	biolink:Disease	intellectual disability, autosomal recessive 3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	7
+Disease	MONDO:0012110	biolink:Disease	growth delay due to insulin-like growth factor type 1 deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	19
+Disease	MONDO:0012114	biolink:Disease	Ehlers-Danlos syndrome, Beasley-Cohen type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0012138	biolink:Disease	muscular dystrophy-dystroglycanopathy type B6	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	11
+Disease	MONDO:0012143	biolink:Disease	hereditary cryohydrocytosis with reduced stomatin	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	9
+Disease	MONDO:0012178	biolink:Disease	intellectual disability with optic atrophy, facial dysmorphism, microcephaly, and short stature	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0012248	biolink:Disease	autosomal recessive limb-girdle muscular dystrophy type 2K	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	30
+Disease	MONDO:0012251	biolink:Disease	MEDNIK syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	22
+Disease	MONDO:0012272	biolink:Disease	intellectual disability, keratoconus, febrile seizures, and sinoatrial block	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0012307	biolink:Disease	familial scaphocephaly syndrome, McGillivray type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	3	3
+Disease	MONDO:0012391	biolink:Disease	neuronal ceroid lipofuscinosis 8 northern epilepsy variant	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	29
+Disease	MONDO:0012416	biolink:Disease	Devriendt syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	3
+Disease	MONDO:0012423	biolink:Disease	MORM syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	9	11
+Disease	MONDO:0012430	biolink:Disease	cerebellar ataxia, intellectual disability, and dysequilibrium syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	8	8
+Disease	MONDO:0012487	biolink:Disease	alopecia-intellectual disability syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	3	1	3	6
+Disease	MONDO:0012516	biolink:Disease	mandibulofacial dysostosis-microcephaly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	2	14
+Disease	MONDO:0012589	biolink:Disease	Pitt-Hopkins syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	3	12
+Disease	MONDO:0012612	biolink:Disease	intellectual disability, autosomal recessive 12	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	3	6
+Disease	MONDO:0012613	biolink:Disease	intellectual disability, autosomal recessive 5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	7
+Disease	MONDO:0012614	biolink:Disease	intellectual disability, autosomal recessive 6	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	8
+Disease	MONDO:0012615	biolink:Disease	intellectual disability, autosomal recessive 7	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	7
+Disease	MONDO:0012617	biolink:Disease	intellectual disability, autosomal recessive 9	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	4
+Disease	MONDO:0012618	biolink:Disease	intellectual disability, autosomal recessive 10	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	4
+Disease	MONDO:0012619	biolink:Disease	intellectual disability, autosomal recessive 11	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	4
+Disease	MONDO:0012623	biolink:Disease	intellectual disability, autosomal recessive 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	4
+Disease	MONDO:0012634	biolink:Disease	craniofacial dysplasia - osteopenia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	8
+Disease	MONDO:0012692	biolink:Disease	renal tubular acidosis, distal, with nephrocalcinosis, short stature, intellectual disability, and distinctive facies	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0012735	biolink:Disease	Temple-Baraitser syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0012856	biolink:Disease	Birk-Barel syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	9	19
+Disease	MONDO:0012869	biolink:Disease	intellectual disability, autosomal dominant 22	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	13
+Disease	MONDO:0012909	biolink:Disease	skeletal defects, genital hypoplasia, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	2
+Disease	MONDO:0012913	biolink:Disease	Wilms tumor, aniridia, genitourinary anomalies, intellectual disability, and obesity syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	2	3
+Disease	MONDO:0012946	biolink:Disease	intellectual disability, autosomal dominant 3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	5	9
+Disease	MONDO:0012947	biolink:Disease	intellectual disability, autosomal dominant 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	5	8
+Disease	MONDO:0012960	biolink:Disease	intellectual disability, autosomal dominant 5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	6	18
+Disease	MONDO:0012991	biolink:Disease	Kahrizi syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	6
+Disease	MONDO:0013005	biolink:Disease	EAST syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	25
+Disease	MONDO:0013006	biolink:Disease	isolated growth hormone deficiency type IB	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	2	16
+Disease	MONDO:0013055	biolink:Disease	Stargardt macular degeneration, absent or hypoplastic corpus callosum, intellectual disability, and dysmorphic features	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	4	3
+Disease	MONDO:0013155	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital with intellectual disability), type B3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	8
+Disease	MONDO:0013156	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital without intellectual disability), type B4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	8
+Disease	MONDO:0013159	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital with intellectual disability), type B1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	9
+Disease	MONDO:0013160	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital with intellectual disability), type B2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	10
+Disease	MONDO:0013173	biolink:Disease	intellectual disability, autosomal recessive 13	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	4	8
+Disease	MONDO:0013188	biolink:Disease	cerebellar ataxia, intellectual disability, and dysequilibrium syndrome 3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	8	12
+Disease	MONDO:0013232	biolink:Disease	brachydactylous dwarfism, Mseleni type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	7	2
+Disease	MONDO:0013266	biolink:Disease	neurodevelopmental disorder with hypotonia, stereotypic hand movements, and impaired language	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	6	16
+Disease	MONDO:0013332	biolink:Disease	brachydactyly, type A1, with short stature, scoliosis, microcephaly, ptosis, hearing loss, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	11
+Disease	MONDO:0013352	biolink:Disease	intellectual disability-severe speech delay-mild dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	11
+Disease	MONDO:0013353	biolink:Disease	intellectual disability, anterior maxillary protrusion, and strabismus	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	9
+Disease	MONDO:0013362	biolink:Disease	THOC6-related developmental delay-microcephaly-facial dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	10
+Disease	MONDO:0013491	biolink:Disease	megalencephalic leukoencephalopathy with subcortical cysts 2B, remitting, with or without intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0013492	biolink:Disease	alopecia-intellectual disability syndrome 3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	2	3
+Disease	MONDO:0013509	biolink:Disease	intellectual disability, autosomal dominant 6	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	13
+Disease	MONDO:0013528	biolink:Disease	intellectual disability, autosomal recessive 14	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0013578	biolink:Disease	DYRK1A-related intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	15
+Disease	MONDO:0013581	biolink:Disease	intellectual disability, autosomal dominant 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0013624	biolink:Disease	Rafiq syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0013628	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 3	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	11
+Disease	MONDO:0013629	biolink:Disease	intellectual disability, autosomal recessive 16	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013651	biolink:Disease	intellectual disability, autosomal recessive 18	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0013655	biolink:Disease	neurodevelopmental disorder with or without hyperkinetic movements and seizures, autosomal dominant	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	14
+Disease	MONDO:0013656	biolink:Disease	intellectual disability, autosomal dominant 9	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	16
+Disease	MONDO:0013657	biolink:Disease	intellectual disability, autosomal dominant 10	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0013658	biolink:Disease	intellectual disability, autosomal dominant 11	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0013687	biolink:Disease	autosomal recessive spinocerebellar ataxia 12	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	18
+Disease	MONDO:0013694	biolink:Disease	intellectual disability, autosomal recessive 31	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013697	biolink:Disease	intellectual disability, autosomal recessive 29	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013702	biolink:Disease	intellectual disability, autosomal recessive 27	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0013703	biolink:Disease	intellectual disability, autosomal recessive 33	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013704	biolink:Disease	intellectual disability, autosomal recessive 30	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013705	biolink:Disease	intellectual disability, autosomal recessive 19	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	3
+Disease	MONDO:0013706	biolink:Disease	intellectual disability, autosomal recessive 23	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013707	biolink:Disease	intellectual disability, autosomal recessive 24	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013708	biolink:Disease	intellectual disability, autosomal recessive 25	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013709	biolink:Disease	intellectual disability, autosomal recessive 28	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0013760	biolink:Disease	congenital ichthyosis-intellectual disability-spastic quadriplegia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	13
+Disease	MONDO:0013785	biolink:Disease	intellectual disability, autosomal recessive 34	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	6	9
+Disease	MONDO:0013805	biolink:Disease	intellectual disability, autosomal dominant 13	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	7	14
+Disease	MONDO:0013819	biolink:Disease	intellectual disability, autosomal dominant 14	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	11
+Disease	MONDO:0013820	biolink:Disease	intellectual disability, autosomal dominant 15	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0013821	biolink:Disease	intellectual disability, autosomal dominant 16	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0013856	biolink:Disease	hypertelorism and other facial dysmorphism, brachydactyly, genital abnormalities, intellectual disability, and recurrent inflammatory episodes	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	2
+Disease	MONDO:0013882	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	10
+Disease	MONDO:0013886	biolink:Disease	cerebellar dysfunction with variable cognitive and behavioral abnormalities	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	3	11
+Disease	MONDO:0013922	biolink:Disease	Seckel syndrome 7	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	6
+Disease	MONDO:0014006	biolink:Disease	Schuurs-Hoeijmakers syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	22
+Disease	MONDO:0014031	biolink:Disease	microcephalic primordial dwarfism, Alazami type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	7	3
+Disease	MONDO:0014034	biolink:Disease	severe intellectual disability-poor language-strabismus-grimacing face-long fingers syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	13
+Disease	MONDO:0014035	biolink:Disease	severe intellectual disability-progressive spastic diplegia syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	15
+Disease	MONDO:0014043	biolink:Disease	microcephalic primordial dwarfism due to ZNF335 deficiency	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	2	8	4
+Disease	MONDO:0014067	biolink:Disease	short ulna-dysmorphism-hypotonia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0014104	biolink:Disease	cerebellar ataxia, intellectual disability, and dysequilibrium syndrome 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	8
+Disease	MONDO:0014119	biolink:Disease	intellectual disability-strabismus syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	15
+Disease	MONDO:0014141	biolink:Disease	muscular dystrophy-dystroglycanopathy (congenital with intellectual disability), type B14	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	8
+Disease	MONDO:0014210	biolink:Disease	intellectual disability-hypotonia-spasticity-sleep disorder syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	6
+Disease	MONDO:0014213	biolink:Disease	CTCF-related neurodevelopmental disorder	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	12
+Disease	MONDO:0014219	biolink:Disease	alacrima, achalasia, and intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	11
+Disease	MONDO:0014224	biolink:Disease	developmental delay with autism spectrum disorder and gait instability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014238	biolink:Disease	severe intellectual disability-short stature-behavioral abnormalities-facial dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0014243	biolink:Disease	Schaaf-Yang syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	5	4	22
+Disease	MONDO:0014248	biolink:Disease	autism spectrum disorder - epilepsy - arthrogryposis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	6
+Disease	MONDO:0014273	biolink:Disease	microcephaly-thin corpus callosum-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	9
+Disease	MONDO:0014289	biolink:Disease	macrocephaly-developmental delay syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0014318	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	12
+Disease	MONDO:0014336	biolink:Disease	intellectual disability-facial dysmorphism syndrome due to SETD5 haploinsufficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0014348	biolink:Disease	intellectual disability, autosomal recessive 42	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	10
+Disease	MONDO:0014354	biolink:Disease	intellectual disability, autosomal recessive 43	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014357	biolink:Disease	intellectual disability, autosomal dominant 24	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	13
+Disease	MONDO:0014358	biolink:Disease	AHDC1-related intellectual disability - obstructive sleep apnea - mild dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	4	3	18
+Disease	MONDO:0014361	biolink:Disease	autism spectrum disorder due to AUTS2 deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0014376	biolink:Disease	intellectual developmental disorder with microcephaly and with or without ocular malformations or hypogonadotropic hypogonadism	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	11
+Disease	MONDO:0014379	biolink:Disease	ADNP-related multiple congenital anomalies - intellectual disability - autism spectrum disorder	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	6	21
+Disease	MONDO:0014409	biolink:Disease	intellectual disability, autosomal recessive 44	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0014430	biolink:Disease	intellectual disability, autosomal recessive 45	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	7
+Disease	MONDO:0014457	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	9
+Disease	MONDO:0014482	biolink:Disease	intellectual disability, autosomal dominant 29	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	17
+Disease	MONDO:0014486	biolink:Disease	intellectual disability, autosomal dominant 30	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0014499	biolink:Disease	intellectual disability, autosomal recessive 46	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0014512	biolink:Disease	PURA-related severe neonatal hypotonia-seizures-encephalopathy syndrome due to a point mutation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	9
+Disease	MONDO:0014524	biolink:Disease	intellectual disability, autosomal recessive 47	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014558	biolink:Disease	autosomal dominant intellectual disability-craniofacial anomalies-cardiac defects syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	19
+Disease	MONDO:0014559	biolink:Disease	progressive essential tremor-speech impairment-facial dysmorphism-intellectual disability-abnormal behavior syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	12
+Disease	MONDO:0014567	biolink:Disease	glutamate pyruvate transaminase 2 deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	15
+Disease	MONDO:0014580	biolink:Disease	intellectual disability, autosomal dominant 33	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0014599	biolink:Disease	intellectual disability, autosomal dominant 34	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	14
+Disease	MONDO:0014602	biolink:Disease	Houge-Janssens syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	11
+Disease	MONDO:0014605	biolink:Disease	Houge-Janssens syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	16
+Disease	MONDO:0014606	biolink:Disease	intellectual disability-microcephaly-strabismus-behavioral abnormalities syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	5	12
+Disease	MONDO:0014617	biolink:Disease	intellectual disability, autosomal dominant 38	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	12
+Disease	MONDO:0014631	biolink:Disease	hypomagnesemia, seizures, and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	MONDO:0014649	biolink:Disease	intellectual disability, autosomal recessive 50	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014678	biolink:Disease	intellectual disability, autosomal dominant 39	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	6	13
+Disease	MONDO:0014698	biolink:Disease	microcephaly-intellectual disability-sensorineural hearing loss-epilepsy-abnormal muscle tone syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	14
+Disease	MONDO:0014699	biolink:Disease	intellectual disability, autosomal dominant 40	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	12
+Disease	MONDO:0014700	biolink:Disease	Au-Kline syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	4	17
+Disease	MONDO:0014716	biolink:Disease	macrocephaly-intellectual disability-neurodevelopmental disorder-small thorax syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	16
+Disease	MONDO:0014748	biolink:Disease	progressive spondyloepimetaphyseal dysplasia-short stature-short fourth metatarsals-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	9
+Disease	MONDO:0014757	biolink:Disease	macrothrombocytopenia-lymphedema-developmental delay-facial dysmorphism-camptodactyly syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	11
+Disease	MONDO:0014759	biolink:Disease	intellectual disability, autosomal recessive 51	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014773	biolink:Disease	cardiac anomalies - developmental delay - facial dysmorphism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	25
+Disease	MONDO:0014780	biolink:Disease	hyperphosphatasia with intellectual disability syndrome 6	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	13
+Disease	MONDO:0014815	biolink:Disease	intellectual disability, autosomal recessive 52	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014832	biolink:Disease	intellectual disability, autosomal recessive 53	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	14
+Disease	MONDO:0014842	biolink:Disease	intellectual disability, autosomal dominant 41	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	9
+Disease	MONDO:0014855	biolink:Disease	intellectual disability, autosomal dominant 42	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	14
+Disease	MONDO:0014858	biolink:Disease	intellectual disability, autosomal dominant 43	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	14
+Disease	MONDO:0014876	biolink:Disease	intellectual disability, autosomal recessive 54	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014886	biolink:Disease	severe growth deficiency-strabismus-extensive dermal melanocytosis-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	3	9
+Disease	MONDO:0014892	biolink:Disease	micrognathia-recurrent infections-behavioral abnormalities-mild intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	10
+Disease	MONDO:0014930	biolink:Disease	intellectual disability, autosomal recessive 56	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0014936	biolink:Disease	ZTTK syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	13
+Disease	MONDO:0014946	biolink:Disease	Sifrim-Hitz-Weiss syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	11
+Disease	MONDO:0014962	biolink:Disease	intellectual disability, autosomal recessive 57	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	8
+Disease	MONDO:0014996	biolink:Disease	intellectual disability, autosomal recessive 58	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	10
+Disease	MONDO:0015020	biolink:Disease	intellectual disability, autosomal recessive 59	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0015199	biolink:Disease	aniridia - intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	9
+Disease	MONDO:0015233	biolink:Disease	caudal appendage-deafness syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0015234	biolink:Disease	arachnodactyly-abnormal ossification-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0015259	biolink:Disease	brachydactyly-mesomelia-intellectual disability-heart defects syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	9
+Disease	MONDO:0015267	biolink:Disease	Feingold syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	57
+Disease	MONDO:0015324	biolink:Disease	cataract-intellectual disability-anal atresia-urinary defects syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0015426	biolink:Disease	Desbuquois dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	4	7
+Disease	MONDO:0015452	biolink:Disease	Coffin-Siris syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?) | \bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	6	17
+Disease	MONDO:0015463	biolink:Disease	craniodigital syndrome-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	6	12
+Disease	MONDO:0015601	biolink:Disease	X-linked intellectual disability, van Esch type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	10
+Disease	MONDO:0015776	biolink:Disease	rhizomelic chondrodysplasia punctata	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	2	25
+Disease	MONDO:0015799	biolink:Disease	Smith-McCort dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	1	5
+Disease	MONDO:0015802	biolink:Disease	autosomal dominant non-syndromic intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0016006	biolink:Disease	Cockayne syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	3	26
+Disease	MONDO:0016033	biolink:Disease	Cornelia de Lange syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	2	45
+Disease	MONDO:0016256	biolink:Disease	Hennekam syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	2	18
+Disease	MONDO:0016290	biolink:Disease	Hernández-Aguirre Negrete syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	11
+Disease	MONDO:0016346	biolink:Disease	hydrocephalus-obesity-hypogonadism syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	7
+Disease	MONDO:0016385	biolink:Disease	hypogonadism-mitral valve prolapse-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	9
+Disease	MONDO:0016396	biolink:Disease	pontocerebellar hypoplasia type 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	13
+Disease	MONDO:0016596	biolink:Disease	hyperphosphatasia-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	5	14
+Disease	MONDO:0016649	biolink:Disease	Warburg micro syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	10
+Disease	MONDO:0016719	biolink:Disease	microcephaly-seizures-intellectual disability-heart disease syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	4	3
+Disease	MONDO:0016760	biolink:Disease	microcephaly-microcornea syndrome, Seemanova type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	10
+Disease	MONDO:0016821	biolink:Disease	shoulder and girdle defects-familial intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	MONDO:0016984	biolink:Disease	nevus of Ota	names_removed	\bmongolian (?:blue )?(?:spots?|macula)\b|\bspots?, mongolian\b	0	6	1	37
+Disease	MONDO:0016994	biolink:Disease	microcephalic osteodysplastic primordial dwarfism types I and III	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	14	5
+Disease	MONDO:0017041	biolink:Disease	osteochondrodysplatic nanism-deafness-retinitis pigmentosa syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	1
+Disease	MONDO:0017042	biolink:Disease	thanatophoric dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	15	17
+Disease	MONDO:0017140	biolink:Disease	L1 syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	7
+Disease	MONDO:0017325	biolink:Disease	early-onset epileptic encephalopathy and intellectual disability due to GRIN2A mutation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	2	12
+Disease	MONDO:0017331	biolink:Disease	Pilotto syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0017377	biolink:Disease	preaxial polydactyly-colobomata-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	9
+Disease	MONDO:0017379	biolink:Disease	polyneuropathy-intellectual disability-acromicria-premature menopause syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	8
+Disease	MONDO:0017393	biolink:Disease	blepharophimosis - intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	12
+Disease	MONDO:0017441	biolink:Disease	congenital absence of upper arm and forearm with hand present	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	2	25
+Disease	MONDO:0017569	biolink:Disease	de Barsy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	21
+Disease	MONDO:0017571	biolink:Disease	Proteus-like syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	3
+Disease	MONDO:0017579	biolink:Disease	Baraitser-Winter cerebrofrontofacial syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	8	15
+Disease	MONDO:0017614	biolink:Disease	X-linked intellectual disability-hypogonadism-ichthyosis-obesity-short stature syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	8
+Disease	MONDO:0017668	biolink:Disease	intellectual disability-short stature-hypertelorism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	11
+Disease	MONDO:0017682	biolink:Disease	intellectual disability-polydactyly-uncombable hair syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	9
+Disease	MONDO:0017918	biolink:Disease	white matter hypoplasia-corpus callosum agenesis-intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	8
+Disease	MONDO:0017920	biolink:Disease	deafness-genital anomalies-metacarpal and metatarsal synostosis syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0018097	biolink:Disease	infantile spasms	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	7	2	66
+Disease	MONDO:0018274	biolink:Disease	GM3 synthase deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	26
+Disease	MONDO:0018764	biolink:Disease	microcephalic primordial dwarfism due to RTTN deficiency	renamed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	1	1	11
+Disease	MONDO:0019032	biolink:Disease	X-linked intellectual disability with isolated growth hormone deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	2	3
+Disease	MONDO:0019181	biolink:Disease	non-syndromic X-linked intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	2	4	9
+Disease	MONDO:0019188	biolink:Disease	Rubinstein-Taybi syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	34
+Disease	MONDO:0019342	biolink:Disease	Seckel syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	18	17
+Disease	MONDO:0019349	biolink:Disease	Sotos syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	6	2	43
+Disease	MONDO:0019374	biolink:Disease	CAMOS syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	12
+Disease	MONDO:0019408	biolink:Disease	Astley-Kendall dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	2	3
+Disease	MONDO:0019414	biolink:Disease	BRESEK syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	9
+Disease	MONDO:0019499	biolink:Disease	Turner syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	6	4	82
+Disease	MONDO:0019502	biolink:Disease	autosomal recessive non-syndromic intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0019696	biolink:Disease	acromesomelic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	4	3	7
+Disease	MONDO:0019797	biolink:Disease	acrodysostosis	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	5	13
+Disease	MONDO:0019978	biolink:Disease	Robinow syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	5	7	25
+Disease	MONDO:0020119	biolink:Disease	X-linked syndromic intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	4
+Disease	MONDO:0020602	biolink:Disease	Simpson-Golabi-Behmel syndrome type 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	29
+Disease	MONDO:0020737	biolink:Disease	optic atrophy 10 with or without ataxia, intellectual disability, and seizures	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	6
+Disease	MONDO:0020787	biolink:Disease	hypomagnesemia, seizures, and intellectual disability 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	2	4
+Disease	MONDO:0020792	biolink:Disease	dwarfism with tall vertebrae	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	5	1
+Disease	MONDO:0020846	biolink:Disease	intellectual disability, autosomal recessive 64	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0020847	biolink:Disease	intellectual disability, autosomal dominant 58	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0020850	biolink:Disease	intellectual disability, autosomal recessive 65	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0021035	biolink:Disease	alopecia-intellectual disability syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	3	6
+Disease	MONDO:0021745	biolink:Disease	psychosocial short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	3	9	13
+Disease	MONDO:0021762	biolink:Disease	acrocoxomesomelic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	1
+Disease	MONDO:0021805	biolink:Disease	acromesomelic dysplasia, Campailla Martinelli type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	2	4
+Disease	MONDO:0021994	biolink:Disease	Berk-Tabatznik syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	3	7
+Disease	MONDO:0022067	biolink:Disease	Cantu Sanchez-Corona Fragoso syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	3	1
+Disease	MONDO:0022094	biolink:Disease	Cartwright Nelson Fryns syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	2
+Disease	MONDO:0022316	biolink:Disease	hair defect with photosensitivity and intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	5	10
+Disease	MONDO:0022435	biolink:Disease	Mauriac syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	3	7
+Disease	MONDO:0022611	biolink:Disease	Brunoni syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	2	3
+Disease	MONDO:0022934	biolink:Disease	Davis Lafer syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0023013	biolink:Disease	Duker-Weiss-Siber syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	3
+Disease	MONDO:0023019	biolink:Disease	dwarfism bluish sclerae	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0023020	biolink:Disease	dwarfism deafness retinitis pigmentosa	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0023021	biolink:Disease	dwarfism lethal type advanced bone age	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0023022	biolink:Disease	dwarfism thin bones multiple fractures	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0023066	biolink:Disease	enchondromatosis dwarfism deafness	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	1
+Disease	MONDO:0023138	biolink:Disease	Feingold trainer syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0023204	biolink:Disease	Fukuda-Miyanomae-Nakata syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	7
+Disease	MONDO:0023212	biolink:Disease	Garret-Tripp syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0023290	biolink:Disease	grix Blankenship Peterson syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	MONDO:0023543	biolink:Disease	Katsantoni-Papadakou-Lagoyanni syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	3
+Disease	MONDO:0023561	biolink:Disease	Koone-Rizzo-Elias syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0023569	biolink:Disease	Kozlowski Ouvrier syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	2
+Disease	MONDO:0023599	biolink:Disease	mesomelic dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	2	7
+Disease	MONDO:0023657	biolink:Disease	intellectual developmental disorder, autosomal dominant 65	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0023696	biolink:Disease	Marinesco-Sjogren-like syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	3
+Disease	MONDO:0023910	biolink:Disease	Martsolf syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	5	8
+Disease	MONDO:0024234	biolink:Disease	Seckel like syndrome majoor-krakauer type	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	1
+Disease	MONDO:0024542	biolink:Disease	cerebellar ataxia, intellectual disability, and dysequilibrium syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	16	32
+Disease	MONDO:0026723	biolink:Disease	intellectual developmental disorder, X-linked 108	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	6
+Disease	MONDO:0026724	biolink:Disease	Paganini-Miozzo syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0026730	biolink:Disease	Basilicata-Akhtar syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	6
+Disease	MONDO:0026733	biolink:Disease	intellectual developmental disorder, X-linked, syndromic, Hackmann-Di Donato type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	6
+Disease	MONDO:0029465	biolink:Disease	intellectual developmental disorder, autosomal dominant 69	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0030009	biolink:Disease	alopecia-intellectual disability syndrome 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	2	3
+Disease	MONDO:0030891	biolink:Disease	intellectual developmental disorder, autosomal dominant 66	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0030894	biolink:Disease	AMED syndrome, digenic	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	3	9	15
+Disease	MONDO:0030907	biolink:Disease	intellectual disability, X-linked 106	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0030908	biolink:Disease	intellectual disability, X-linked, syndromic, 35	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	3	4
+Disease	MONDO:0030909	biolink:Disease	intellectual disability, X-linked, syndromic, Houge type	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	2	4	4
+Disease	MONDO:0030910	biolink:Disease	intellectual disability, autosomal dominant 45	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	4
+Disease	MONDO:0030911	biolink:Disease	intellectual disability, autosomal dominant 46	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	4
+Disease	MONDO:0030912	biolink:Disease	intellectual disability, autosomal dominant 47	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	5
+Disease	MONDO:0030913	biolink:Disease	intellectual disability, autosomal dominant 48	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	5
+Disease	MONDO:0030914	biolink:Disease	Clark-Baraitser syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	4	14
+Disease	MONDO:0030915	biolink:Disease	intellectual disability, autosomal recessive 61	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0030916	biolink:Disease	intellectual disability, autosomal dominant 50	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	7
+Disease	MONDO:0030917	biolink:Disease	intellectual disability, autosomal dominant 51	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	4
+Disease	MONDO:0030918	biolink:Disease	intellectual disability, autosomal dominant 52	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	4	6
+Disease	MONDO:0030919	biolink:Disease	intellectual disability, autosomal dominant 53	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	3	5
+Disease	MONDO:0030920	biolink:Disease	intellectual disability, autosomal dominant 54	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	4
+Disease	MONDO:0030921	biolink:Disease	intellectual disability, autosomal dominant 55, with seizures	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	5
+Disease	MONDO:0030922	biolink:Disease	intellectual disability, autosomal dominant 56	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	8
+Disease	MONDO:0030934	biolink:Disease	intellectual developmental disorder, autosomal dominant 64	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	6
+Disease	MONDO:0030964	biolink:Disease	intellectual developmental disorder, autosomal dominant 67	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0030968	biolink:Disease	intellectual developmental disorder, autosomal recessive 76	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0030969	biolink:Disease	intellectual developmental disorder, autosomal dominant 68	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0031329	biolink:Disease	craniofacial dysmorphism, skeletal anomalies, and impaired intellectual development syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	1	1	5
+Disease	MONDO:0032485	biolink:Disease	intellectual developmental disorder 61	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032567	biolink:Disease	isolated growth hormone deficiency, type 4	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	7
+Disease	MONDO:0032605	biolink:Disease	intellectual disability, autosomal recessive 66	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	5
+Disease	MONDO:0032658	biolink:Disease	macrocephaly, acquired, with impaired intellectual development	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	3
+Disease	MONDO:0032662	biolink:Disease	intellectual developmental disorder, autosomal recessive 67	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032665	biolink:Disease	intellectual developmental disorder, autosomal recessive 68	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032715	biolink:Disease	intellectual developmental disorder, autosomal recessive 69	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	7
+Disease	MONDO:0032729	biolink:Disease	intellectual developmental disorder, autosomal recessive 70	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032738	biolink:Disease	gonadal dysgenesis, dysmorphic facies, retinal dystrophy, and myopathy	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	10
+Disease	MONDO:0032789	biolink:Disease	intellectual developmental disorder, autosomal recessive 71	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032795	biolink:Disease	intellectual developmental disorder 59	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032823	biolink:Disease	intellectual developmental disorder 60 with seizures	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0032860	biolink:Disease	intellectual developmental disorder, autosomal recessive 72	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0032882	biolink:Disease	Heyn-Sproul-Jackson syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	5
+Disease	MONDO:0032919	biolink:Disease	intellectual developmental disorder 62	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	11
+Disease	MONDO:0032939	biolink:Disease	intellectual developmental disorder, autosomal dominant 63, with macrocephaly	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	4
+Disease	MONDO:0033005	biolink:Disease	Galloway-Mowat syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	12
+Disease	MONDO:0040500	biolink:Disease	glycosylphosphatidylinositol biosynthesis defect 16	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	5
+Disease	MONDO:0042498	biolink:Disease	Ruzicka-Goerz-Anton syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0042726	biolink:Disease	macrogyria, pseudobulbar palsy and intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	1	2
+Disease	MONDO:0043069	biolink:Disease	Zerres Rietschel Majewski syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	2
+Disease	MONDO:0043071	biolink:Disease	Zazam Sheriff Phillips syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	4	3
+Disease	MONDO:0043099	biolink:Disease	Hordnes Engebretsen Knudtson syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	1	2
+Disease	MONDO:0043139	biolink:Disease	microcephaly sparse hair intellectual disability seizures	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	1	1
+Disease	MONDO:0043170	biolink:Disease	Pavone Fiumara Rizzo syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	2
+Disease	MONDO:0043193	biolink:Disease	richieri-costa guion-almeida cohen syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	7
+Disease	MONDO:0043195	biolink:Disease	Rubinstein Taybi like syndrome	names_removed	\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	0	3	1	1
+Disease	MONDO:0043199	biolink:Disease	short limb dwarf lethal colavita kozlowski type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	3	0	2	1
+Disease	MONDO:0044313	biolink:Disease	intellectual disability, autosomal recessive 60	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0049222	biolink:Disease	intellectual disability, X-linked 107	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	3	6
+Disease	MONDO:0054837	biolink:Disease	intellectual disability, autosomal dominant 57	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	8
+Disease	MONDO:0054861	biolink:Disease	intellectual disability, autosomal recessive 63	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	3	2	4
+Disease	MONDO:0100172	biolink:Disease	intellectual disability, autosomal dominant	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	MONDO:0100211	biolink:Disease	growth hormone insensitivity with immune dysregulation 1, autosomal recessive	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	6	1	17
+Disease	MONDO:0100255	biolink:Disease	adenosine kinase deficiency	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	3	7	19
+Disease	MONDO:0100284	biolink:Disease	X-linked intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	15	10
+Disease	MONDO:0100435	biolink:Disease	Schwartz-Jampel syndrome type 1	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	3	1	16
+Disease	MONDO:0800063	biolink:Disease	primordial dwarfism and slender bone disorder	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:0800436	biolink:Disease	craniofacial dysmorphism, skeletal anomalies, and impaired intellectual development 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	5	2	20
+Disease	MONDO:0859276	biolink:Disease	primordial dwarfism-immunodeficiency-lipodystrophy syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	2	1
+Disease	MONDO:1010310	biolink:Disease	schmid metaphyseal chondrodysplasia dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011201	biolink:Disease	schmid metaphyseal chondrodysplasia dwarfism, COL10A1-related, pig	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011941	biolink:Disease	Ancon dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011942	biolink:Disease	autosomal dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011943	biolink:Disease	pituitary dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011945	biolink:Disease	hypothyroidism and dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011946	biolink:Disease	congenital joint laxity and dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011956	biolink:Disease	growth-hormone-receptor deficiency dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011957	biolink:Disease	hypochondroplastic dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011958	biolink:Disease	Laron dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011959	biolink:Disease	growth-hormone deficiency dwarfism,, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011963	biolink:Disease	proportionate dwarfism with inflammatory lesions, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011966	biolink:Disease	skeletal dysplasia with craniofacial deformity and disproportionate dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1011969	biolink:Disease	Dahlem dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012064	biolink:Disease	Ancon dwarfism, sheep	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012065	biolink:Disease	autosomal dwarfism, TMEM263-related, chicken	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012066	biolink:Disease	pituitary dwarfism, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012120	biolink:Disease	hypothyroidism and dwarfism, Sumatran tiger	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012137	biolink:Disease	congenital joint laxity and dwarfism, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012356	biolink:Disease	growth-hormone-receptor deficiency dwarfism, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012357	biolink:Disease	hypochondroplastic dwarfism, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012364	biolink:Disease	Laron dwarfism, pig	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012365	biolink:Disease	Laron dwarfism, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012393	biolink:Disease	growth-hormone deficiency dwarfism, GH1-related, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012394	biolink:Disease	growth-hormone deficiency dwarfism, LOC109574543-related, zebu cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012433	biolink:Disease	proportionate dwarfism with inflammatory lesions, RNF11-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012485	biolink:Disease	skeletal dysplasia with craniofacial deformity and disproportionate dwarfism, sheep	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012496	biolink:Disease	Dahlem dwarfism, rabbit	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012601	biolink:Disease	sex-linked dwarfism, GHR-related, chicken	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012662	biolink:Disease	dwarfism, ACAN-related, horse	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012663	biolink:Disease	dwarfism, ACAN-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	1
+Disease	MONDO:1012694	biolink:Disease	dwarfism, PRKG2-related, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012695	biolink:Disease	dwarfism, PRKG2-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012766	biolink:Disease	dwarfism, GON4L-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	MONDO:1012777	biolink:Disease	dwarfism, B4GALT7-related, horse	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	MONDO:1012857	biolink:Disease	pituitary dwarfism, LHX3-related, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	1
+Disease	MONDO:1012858	biolink:Disease	pituitary dwarfism, POU1F1-related, dog	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	1
+Disease	MONDO:1012931	biolink:Disease	chondrodysplasia, EVC2-related, cattle	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	2
+Disease	MONDO:1012943	biolink:Disease	dwarfism, ANKRD28-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1012946	biolink:Disease	skeletal dysplasia, PCYT1A-related, dog	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	4
+Disease	MONDO:1012971	biolink:Disease	dwarfism, non-human animal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:1060108	biolink:Disease	PURA-related severe neonatal hypotonia-seizures-encephalopathy syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	7
+Disease	MONDO:1060110	biolink:Disease	HDAC4-related haploinsufficiency syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	MONDO:1060193	biolink:Disease	X-linked intellectual disability with or without nystagmus	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	3
+Disease	MONDO:7770264	biolink:Disease	dwarfism, ACAN-related, zebu cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:7770695	biolink:Disease	primordial disproportionate dwarfism with craniofacial dysmorphism, PDGFRA-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:7770696	biolink:Disease	primordial disproportionate dwarfism, PRDM10-related, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:7770701	biolink:Disease	craniofacial dysplasia-hydrocephalus-dwarfism syndrome, cattle	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	MONDO:8000008	biolink:Disease	Martsolf syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	4	1	6
+Disease	NCIT:C222355	biolink:Disease	Intellectual Developmental Disorder, Autosomal Dominant 45	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	5
+Disease	OMIM:601096	biolink:Disease	Micromelic dwarfism Fryns type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	6	3
+Disease	OMIM:612469	biolink:Disease	Wilms Tumor, Aniridia, Genitourinary Anomalies, Mental Retardation, and Obesity Syndrome	renamed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	1	3	8
+Disease	UMLS:C0025363	biolink:Disease	Mental Retardation, Psychosocial	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	7	0
+Disease	UMLS:C0154229	biolink:Disease	Arrested development following protein-calorie malnutrition	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	3	5
+Disease	UMLS:C0221041	biolink:Disease	Renal dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	8	0
+Disease	UMLS:C0265206	biolink:Disease	Dolichocephalic dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C0265207	biolink:Disease	Bovine achondroplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	2	4
+Disease	UMLS:C0265299	biolink:Disease	Immunodeficiency with short-limbed stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	6	6
+Disease	UMLS:C0265720	biolink:Disease	Dwarf pelvis	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	1
+Disease	UMLS:C0268364	biolink:Disease	Marfanoid intellectual disability syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	UMLS:C0271532	biolink:Disease	Infantile dwarf	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0271533	biolink:Disease	Senile dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0271565	biolink:Disease	Autosomal recessive isolated somatotropin deficiency	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	3
+Disease	UMLS:C0271566	biolink:Disease	Nonfamilial hyperinsulinemic isolated somatotropin deficiency	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	2	3
+Disease	UMLS:C0271569	biolink:Disease	Pituitary dwarfism with normal somatotropin level AND low somatomedin	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0271571	biolink:Disease	Nonfamilial asexual dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C0271572	biolink:Disease	Autosomal recessive asexual dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C0271573	biolink:Disease	X-linked asexual dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C0271574	biolink:Disease	Empty Sella Syndrome, Primary	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	2	7
+Disease	UMLS:C0271873	biolink:Disease	Rachitic dwarf	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0342575	biolink:Disease	Dwarfism NEC in SNOMED CT	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0342641	biolink:Disease	Hypophosphatemic rickets with nephrotic-glycosuric dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0342915	biolink:Disease	nutritional intellectual disabilities	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	3
+Disease	UMLS:C0349298	biolink:Disease	Mild mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349299	biolink:Disease	Mild mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349300	biolink:Disease	Mild mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349301	biolink:Disease	Mild mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349302	biolink:Disease	Moderate mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349303	biolink:Disease	Moderate mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349305	biolink:Disease	Moderate mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349306	biolink:Disease	Severe mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349307	biolink:Disease	Severe mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349308	biolink:Disease	Severe mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349309	biolink:Disease	Severe mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349310	biolink:Disease	Profound mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349311	biolink:Disease	Profound mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349312	biolink:Disease	Profound mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349313	biolink:Disease	Profound mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349314	biolink:Disease	Other mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349315	biolink:Disease	Other mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349316	biolink:Disease	Other mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349317	biolink:Disease	Other mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349318	biolink:Disease	Unspecified mental retardation with the statement of no, or minimal, impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349319	biolink:Disease	Unspecified mental retardation, significant impairment of behavior requiring attention or treatment	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349320	biolink:Disease	Unspecified mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349321	biolink:Disease	Unspecified mental retardation without mention of impairment of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0349330	biolink:Disease	Overactive disorder associated with mental retardation and stereotyped movements	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0406720	biolink:Disease	Dwarfism, alopecia, pseudoanodontia, cutis laxa	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0406768	biolink:Disease	Keratoderma with mental retardation and spastic paraplegia	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	1
+Disease	UMLS:C0432244	biolink:Disease	Osteodysplastic primordial dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	4	1
+Disease	UMLS:C0432267	biolink:Disease	IBIDS Syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	3	21
+Disease	UMLS:C0475813	biolink:Disease	Alpha thalassaemia-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	1
+Disease	UMLS:C0494421	biolink:Disease	Moderate mental retardation, other impairments of behavior	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0494422	biolink:Disease	Other mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0543607	biolink:Disease	Rheumatic dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	1
+Disease	UMLS:C0545029	biolink:Disease	Dwarf, geleophysic	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0545030	biolink:Disease	Dwarf, geromorphic	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0545031	biolink:Disease	Dwarf, renal	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0677577	biolink:Disease	Dwarfism, NEC in ICD9CM	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0746530	biolink:Disease	MENTAL RETARDATION CONGENITAL	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795791	biolink:Disease	CHARGE (coloboma-heart disease-atresia of choanae-retarded mental development and growth-genital hypoplasia-ear abnormalities-deafness) association or syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795793	biolink:Disease	CHORIORETINAL DYSPLASIA-MICROCEPHALY-MENTAL RETARDATION SYNDROME	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	3	0
+Disease	UMLS:C0795795	biolink:Disease	Christian syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	2	1
+Disease	UMLS:C0795823	biolink:Disease	agenesis of corpus callosum-mental retardation-osseous lesions syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795831	biolink:Disease	agonadism-mental retardation-short stature-retarded bone age syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795903	biolink:Disease	congenital cataracts-sensorineural deafness-Down syndrome-like facial appearance-short stature-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795904	biolink:Disease	congenital emphysema-cryptorchidism-penoscrotal web-deafness-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795913	biolink:Disease	craniotubular dysplasia-growth retardation-mental retardation-ectodermal dysplasia-loose skein syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	1
+Disease	UMLS:C0795923	biolink:Disease	diabetes mellitus-mental retardation-lipodystrophy-dysmorphic traits syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795924	biolink:Disease	dislocated elbow-bowed tibiae-scoliosis-deafness-cataract-microcephaly-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795926	biolink:Disease	distal limb deficiency-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795930	biolink:Disease	ectodermal dysplasia-cleft lip and palate-mental retardation syndactyly syndrome II	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795931	biolink:Disease	ectodermal dysplasia-mental retardation-syndactyly syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795935	biolink:Disease	facial dysmorphia-hyperextensibility of joints-clinodactyly-growth retardation-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795945	biolink:Disease	Fryns syndrome (2)	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	1
+Disease	UMLS:C0795957	biolink:Disease	gingival fibromatosis-hypertrichosis-epilepsy-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	2
+Disease	UMLS:C0795960	biolink:Disease	gonadal failure-short stature-mitral valve prolapse-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795973	biolink:Disease	aortic arch anomaly-peculiar facies-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	1
+Disease	UMLS:C0795975	biolink:Disease	Hischsprung disease-microcephaly-mental retardation-characteristic facies syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795982	biolink:Disease	hyperpipecolic acidemia-hepatomegaly-mental retardation-optic dysplasia-progressive neurological disease syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795984	biolink:Disease	hypertrichosis-coarse face-brachydactyly-obesity-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795985	biolink:Disease	hypogonadism-alopecia-diabetes mellitus-mental retardation-deafness-ECG abnormalities syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795986	biolink:Disease	hypogonadotropic hypogonadism-mental retardation-microphthalmia syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795987	biolink:Disease	hypohidrotic ectodermal dysplasia-hypothyroidism-agenesis of corpus callosum syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	UMLS:C0795988	biolink:Disease	hypoparathyroidism-stature-mental retardation-seizures syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795990	biolink:Disease	ichthyosis-alopecia-ectropion-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795991	biolink:Disease	ichthyosis-characteristic appearance-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0795993	biolink:Disease	ichthyosis-mental retardation-dwarfism-renal impairment syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0796014	biolink:Disease	late-onset local junctional epidermolysis bullosa-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796015	biolink:Disease	Leber congenital amaurosis-short stature-growth hormone insufficiency-mental retardation-hepatic dysfunction-metabolic acidosis syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796026	biolink:Disease	macrocephaly-facial abnormalities-disproportionate tall stature-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796030	biolink:Disease	male pseudohermaphroditism-persistent mullerian structures-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796034	biolink:Disease	marfanoid habitus-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796039	biolink:Disease	mental retardation-absent nails of hallux and pollex syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796040	biolink:Disease	mental retardation-ataxia-hypotonia-hypogonadism-retinal dystrophy syndrome.	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796041	biolink:Disease	mental retardation-coarse face-microcephaly-epilepsy-skeletal abnormalities syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796042	biolink:Disease	mental retardation-coarse facies-epilepsy-joint contractures syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796043	biolink:Disease	mental retardation-congenital cataracts-sensorineural deafness-hypogonadism-hypertrichosis-short stature syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796044	biolink:Disease	mental retardation-distal arthrogryposis syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796047	biolink:Disease	mental retardation-facial anomalies-hypopituitarism-distal arthrogryposis syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796048	biolink:Disease	mental retardation-hearing impairment-distinct facies-skeletal anomalies syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796049	biolink:Disease	mental retardation-mitral valve prolapse-characteristic face syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796050	biolink:Disease	mental retardation-overgrowth-craniosynostosis-distal arthrogryposis-sacral dimple-joint laxity syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796051	biolink:Disease	mental retardation-polydactyly-phalangeal hypoplasia-syndactyly-unusual face-uncombable hair syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796052	biolink:Disease	mental retardation-scapuloperoneal muscular dystrophy-lethal cardiomyopathy syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	1
+Disease	UMLS:C0796053	biolink:Disease	mental retardation-sparse hair syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796054	biolink:Disease	mental retardation-spastic paraplegia (paraparesis) syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796073	biolink:Disease	mixed sclerosing bone dysplasia-small stature-seizures-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796077	biolink:Disease	MORFAN (mental retardation-pre- and postnatal overgrowth-remarkable face-acanthosis nigricans) syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796087	biolink:Disease	neuroblastoma-multiple congenital anomalies-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796090	biolink:Disease	obesity-mental retardation-delayed puberty-macroorchidism-acanthosis nigricans-hyperinsulinemia syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796104	biolink:Disease	osteopenia-sparse hair-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796111	biolink:Disease	parietal foramina-brachymicrocephaly-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796116	biolink:Disease	pigmentary retinopathy-hypogonadism-mental retardation-nerve deafness-glucose intolerance syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796127	biolink:Disease	pterygium colli-mental retardation-digital anomalies syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796128	biolink:Disease	ptosis-downslanting palpebral fissures-hypertelorism-seizures-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796129	biolink:Disease	radial ray defects-triangular face-telecanthus-sparse hair-dwarfism-mental retardation syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0796131	biolink:Disease	radio-ulnar synostosis-short stature-microcephaly-scoliosis-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796143	biolink:Disease	Sato syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	1
+Disease	UMLS:C0796152	biolink:Disease	shallow orbits-ptosis-coloboma-trigonocephaly-gyral malformations-mental and growth retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796153	biolink:Disease	short stature-microcephaly-syndactyly-dysmorphic face-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796156	biolink:Disease	skeletal dysplasia-joint laxity-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796157	biolink:Disease	skin mastocytosis-hearing loss-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796164	biolink:Disease	spinal muscular atrophy-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796165	biolink:Disease	spinal muscular atrophy-microcephaly-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796168	biolink:Disease	split foot-microphthalmia-cleft lip/palate-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	2
+Disease	UMLS:C0796169	biolink:Disease	spondylo-epiphyseal dysplasia tarda-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796175	biolink:Disease	Stoll syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	1
+Disease	UMLS:C0796177	biolink:Disease	syndactyly-cataracts-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796181	biolink:Disease	Toriello syndrome I	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	1
+Disease	UMLS:C0796186	biolink:Disease	trichodental dysplasia-microcephaly-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796188	biolink:Disease	ulnar hypoplasia-club feet-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796190	biolink:Disease	Biemond syndrome 2	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	UMLS:C0796193	biolink:Disease	Van Haldergem syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	3
+Disease	UMLS:C0796196	biolink:Disease	Warkany syndrome 1	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	1
+Disease	UMLS:C0796209	biolink:Disease	X-linked mental retardation 4	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796210	biolink:Disease	X-linked mental retardation 5	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796212	biolink:Disease	X-linked mental retardation 6	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796213	biolink:Disease	X-linked mental retardation 7	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796214	biolink:Disease	X-linked mental retardation 8	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796216	biolink:Disease	X-linked mental retardation 10	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796217	biolink:Disease	X-linked mental retardation 11	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796219	biolink:Disease	X-linked mental retardation 13	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796228	biolink:Disease	X-linked mental retardation 22	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796230	biolink:Disease	X-linked mental retardation 24	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796231	biolink:Disease	X-linked mental retardation 25	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796233	biolink:Disease	X-linked mental retardation 26	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796234	biolink:Disease	X-linked mental retardation 27	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796235	biolink:Disease	X-linked mental retardation 28	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796242	biolink:Disease	INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 35	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	2	1
+Disease	UMLS:C0796245	biolink:Disease	X-linked mental retardation 37	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796247	biolink:Disease	X-linked mental retardation 39	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796249	biolink:Disease	INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 47	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	1	3	2
+Disease	UMLS:C0796253	biolink:Disease	X-linked mental retardation syndrome 4	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	3	3
+Disease	UMLS:C0796256	biolink:Disease	X-linked mental retardation-aphasia syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0796257	biolink:Disease	X-linked mental retardation-blindness-deafness-multiple congenital anomalies syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796259	biolink:Disease	X-linked mental retardation-growth hormone deficiency syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796260	biolink:Disease	X-linked mental retardation-psoriasis syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	1
+Disease	UMLS:C0796261	biolink:Disease	X-linked mental retardation-seizures-acquired micrencephaly-agenesis of corpus callosum syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796263	biolink:Disease	brachydactyly-dwarfism-hearing loss-microcephaly-mental retardation syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C0796266	biolink:Disease	Zollino syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	UMLS:C0796267	biolink:Disease	Zunich syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	2	1
+Disease	UMLS:C0796268	biolink:Disease	brachydactyly-mesomelia-mental retardation-aortic dilation-mitral valve prolapse-characteristic facies syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796269	biolink:Disease	BRESHECK (brain anomalies-retardation of mentality and growth-ectodermal dysplasia-skeletal malformations-Hirschsprung disease-ear deformity and deafness-eye hypoplasia-cleft palate-cryptorchidism-kidney dysplasia/hypoplasia) syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796284	biolink:Disease	caudal appendage-short terminal phalanges-deafness-cryptorchidism-mental retardaion syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0796285	biolink:Disease	cavum septum pellucidum-cavum vergae-macrocephaly-seizures-mental retardation syndrome	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C0812435	biolink:Disease	Chromosome 11p deletion syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	6	23
+Disease	UMLS:C0856251	biolink:Disease	Specific learning delay (excl mental retardation)	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C0856843	biolink:Disease	Congenital dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C0869422	biolink:Disease	Dwarfism, NEC in MedDRA	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C1278801	biolink:Disease	Ateliotic dwarfism without insulinopenia	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C1279638	biolink:Disease	Hypothyroid dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	5	0
+Disease	UMLS:C1305389	biolink:Disease	Antimongolism syndrome	hidden	\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	1	0	3	0
+Disease	UMLS:C1306339	biolink:Disease	Mental retardation severity unspecified	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1387303	biolink:Disease	Amsterdam dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C1389182	biolink:Disease	autistic features; mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1395421	biolink:Disease	deep; mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1395906	biolink:Disease	dwarfism; hypochondroplastic	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C1395907	biolink:Disease	dwarfism; infantile	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C1395908	biolink:Disease	dwarfism; nephrotic-glycosuric (etiology)	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	4	0
+Disease	UMLS:C1395909	biolink:Disease	dwarfism; pancreatic	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+Disease	UMLS:C1398211	biolink:Disease	behavioral disorder; in mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1399987	biolink:Disease	hyperkinesia; mental retardation and stereotyped movements	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411332	biolink:Disease	mental retardation; impairment of behavior in profound mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411333	biolink:Disease	mental retardation; impairment of behavior in severe mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411334	biolink:Disease	mental retardation; impairment of behavior in mild mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411335	biolink:Disease	mental retardation; impairment of behavior in moderate mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411336	biolink:Disease	mental retardation; overactivity	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1411337	biolink:Disease	mental retardation; hyperkinesia	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1533229	biolink:Disease	hypochondroplasia; dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C1837502	biolink:Disease	Mental retardation, mild to severe	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1841727	biolink:Disease	Prolonged Bleeding Time, Brachydactyly, and Mental Retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C1842663	biolink:Disease	Mental retardation, residual mild-to-severe	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1845845	biolink:Disease	Mental Retardation, X-Linked, with Short Stature	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C1846149	biolink:Disease	Mental retardation, progressive	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C1847114	biolink:Disease	SPINOCEREBELLAR ATAXIA, AUTOSOMAL RECESSIVE 5	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	2
+Disease	UMLS:C1847353	biolink:Disease	Mental retardation, moderate to severe	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1852750	biolink:Disease	Coloboma, Uveal, with Cleft Lip and Palate and Mental Retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C1859755	biolink:Disease	Mental retardation, variable	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+Disease	UMLS:C1861865	biolink:Disease	Mental retardation (mild to moderate)	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	5	0
+Disease	UMLS:C1970095	biolink:Disease	Cleft Palate, Isolated, And Mental Retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C2673715	biolink:Disease	Mental delay or retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C2931162	biolink:Disease	Jorgenson Lenz syndrome	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	3
+Disease	UMLS:C2931170	biolink:Disease	Patella hypoplasia mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	2	0
+Disease	UMLS:C2931200	biolink:Disease	Upton Young syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	2
+Disease	UMLS:C2931314	biolink:Disease	X-linked mental retardation type Wittwer	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	2	0
+Disease	UMLS:C2931362	biolink:Disease	Tamari Goodman syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	2
+Disease	UMLS:C2931370	biolink:Disease	Ulna hypoplasia with mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	3	0
+Disease	UMLS:C2931396	biolink:Disease	Kennerknecht Vogel syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	1
+Disease	UMLS:C2931490	biolink:Disease	Arachnodactyly ataxia cataract aminoaciduria mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C2931515	biolink:Disease	Piussan Lenaerts Mathieu syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	7
+Disease	UMLS:C2931520	biolink:Disease	Sclerosing bone dysplasia mental retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	2	0
+Disease	UMLS:C2931763	biolink:Disease	Muscular dystrophy, congenital, with central nervous system involvement	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	1
+Disease	UMLS:C3161331	biolink:Disease	Unspecified intellectual disabilities	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	2
+Disease	UMLS:C3501302	biolink:Disease	Mental Retardation, X-Linked, Syndromic, Ube2a-Related	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3501443	biolink:Disease	Mental Retardation, X-Linked, Syndromic, Zdhhc9-Related	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3501705	biolink:Disease	Mental Retardation, Joint Hypermobility, And Skin Laxity, With Or Without Metabolic Abnormalities	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3501723	biolink:Disease	Mental Retardation, X-Linked, Syp-Related	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	1
+Disease	UMLS:C3501900	biolink:Disease	Agonadism, XY, with Mental Retardation, Short Stature, Retarded Bone Age, and Multiple Extragenital Malformations	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3502108	biolink:Disease	Muscular Dystrophy, Congenital, plus Mental Retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3502109	biolink:Disease	Muscular Dystrophy, Congenital, associated with Calf Hypertrophy, Microcephaly, and Severe Mental Retardation	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	2	0	1	0
+Disease	UMLS:C3502214	biolink:Disease	Microcephalic Osteodysplastic Primordial Dwarfism with Tooth Abnormalities	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	1	0
+Disease	UMLS:C3549518	biolink:Disease	Mental retardation, variable degree	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+Disease	UMLS:C3711158	biolink:Disease	Metatropic Dwarfism, Type II	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	2	2
+Disease	UMLS:C3887492	biolink:Disease	tubular stenosis	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	2
+Disease	UMLS:C4225275	biolink:Disease	Intellectual Disability, Autosomal Dominant 4	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	1	3
+Disease	UMLS:C4303742	biolink:Disease	Alopecia, contracture, dwarfism, intellectual disability syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	7	1
+Disease	UMLS:C4510086	biolink:Disease	Keratosis follicularis, dwarfism, cerebral atrophy syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C4518330	biolink:Disease	Retinitis pigmentosa, intellectual disability, deafness, hypogenitalism syndrome	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	8
+Disease	UMLS:C4518580	biolink:Disease	Ichthyosis, intellectual disability, dwarfism, renal impairment syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	5	2
+Disease	UMLS:C4552599	biolink:Disease	ATRX Gene Mutation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	8
+Disease	UMLS:C4749303	biolink:Disease	Microcephalic primordial dwarfism Dauber type	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	5	0
+Disease	UMLS:C5238260	biolink:Disease	Inactivating ATRX Gene Mutation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	14
+Disease	UMLS:C5400848	biolink:Disease	Deleterious ATRX Gene Mutation	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	9
+Disease	UMLS:C5552725	biolink:Disease	Mental Retardation, X-linked 21/34	renamed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	1	1	3
+Disease	UMLS:C5681181	biolink:Disease	Microcephalic primordial dwarfism, insulin resistance syndrome	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+Disease	UMLS:C5886919	biolink:Disease	Mental retardation, X-linked nonspecific, type 1	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	2	0
+PhenotypicFeature	EFO:0802555	biolink:PhenotypicFeature	fragile X mental retardation syndrome-related protein 1 measurement	hidden	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	0	1	0
+PhenotypicFeature	HP:0000311	biolink:PhenotypicFeature	Round face	names_removed	\bmoon'?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b	0	3	1	9
+PhenotypicFeature	HP:0000494	biolink:PhenotypicFeature	Downslanted palpebral fissures	names_removed	\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	0	2	5	16
+PhenotypicFeature	HP:0000582	biolink:PhenotypicFeature	Upslanted palpebral fissure	names_removed	\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b	0	2	3	14
+PhenotypicFeature	HP:0001256	biolink:PhenotypicFeature	Mild intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	19	16
+PhenotypicFeature	HP:0001263	biolink:PhenotypicFeature	Global developmental delay	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	1	3	2	28
+PhenotypicFeature	HP:0002187	biolink:PhenotypicFeature	Profound intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	12	16
+PhenotypicFeature	HP:0002342	biolink:PhenotypicFeature	Moderate intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	12	17
+PhenotypicFeature	HP:0002983	biolink:PhenotypicFeature	Micromelia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	2	8
+PhenotypicFeature	HP:0003521	biolink:PhenotypicFeature	Disproportionate short-trunk short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	2	6
+PhenotypicFeature	HP:0005716	biolink:PhenotypicFeature	Lethal skeletal dysplasia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	1
+PhenotypicFeature	HP:0006336	biolink:PhenotypicFeature	Short dental root	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	10
+PhenotypicFeature	HP:0006889	biolink:PhenotypicFeature	Borderline intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	7	13
+PhenotypicFeature	HP:0008845	biolink:PhenotypicFeature	Mesomelic short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	2	3
+PhenotypicFeature	HP:0008857	biolink:PhenotypicFeature	Neonatal short-trunk short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	2	1
+PhenotypicFeature	HP:0008873	biolink:PhenotypicFeature	Disproportionate short-limb short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	10	6
+PhenotypicFeature	HP:0008890	biolink:PhenotypicFeature	Severe short-limb dwarfism	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	2	0	1	0
+PhenotypicFeature	HP:0008905	biolink:PhenotypicFeature	Rhizomelia	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	11
+PhenotypicFeature	HP:0008909	biolink:PhenotypicFeature	Lethal short-limbed short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	3	1
+PhenotypicFeature	HP:0008921	biolink:PhenotypicFeature	Neonatal short-limb short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	8	1
+PhenotypicFeature	HP:0008922	biolink:PhenotypicFeature	Childhood-onset short-trunk short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	7
+PhenotypicFeature	HP:0010864	biolink:PhenotypicFeature	Severe intellectual disability	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	2	15	10
+PhenotypicFeature	HP:0011404	biolink:PhenotypicFeature	Lethal short-trunk short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	1
+PhenotypicFeature	HP:0011405	biolink:PhenotypicFeature	Childhood onset short-limb short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	5
+PhenotypicFeature	HP:0011406	biolink:PhenotypicFeature	Infancy onset short-trunk short stature	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	2	1	5
+PhenotypicFeature	HP:0500011	biolink:PhenotypicFeature	Moon facies	renamed	\bmoon'?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b	1	1	10	11
+PhenotypicFeature	MP:0001265	biolink:PhenotypicFeature	decreased body size	names_removed	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	0	1	1	8
+PhenotypicFeature	MP:0002427	biolink:PhenotypicFeature	disproportionate dwarf	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	2	0
+PhenotypicFeature	MP:0008974	biolink:PhenotypicFeature	proportional dwarf	hidden	(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)	1	0	3	0
+PhenotypicFeature	NCIT:C160321	biolink:PhenotypicFeature	ATRX Gene Mutation Negative	names_removed	\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental	0	1	1	14
+PhenotypicFeature	NCIT:C55762	biolink:PhenotypicFeature	Grade 2 Cushingoid Appearance, CTCAE	names_removed	\bmoon'?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b	0	1	2	1
+PhenotypicFeature	NCIT:C55801	biolink:PhenotypicFeature	Cushingoid Appearance, CTCAE	names_removed	\bmoon'?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b	0	1	1	1

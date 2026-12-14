@@ -162,7 +162,12 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   compendium (#1109).
 - **`SynonymFilter`** (`src/synonyms/filter.py`) checks every label/synonym against
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
-  `action` field and the `should_suppress()` contract.
+  `action` field and the `should_suppress()` contract. A clique whose labels are *all* filtered
+  keeps them in the compendium and gets no synonym document, so never "fix" a nameless clique by
+  blanking more labels. Before adding an entry, anchor its pattern on `\b` and read what
+  `uv run babel-synonym-filter-report` (`docs/tools/SynonymFilterReport.md`) says it removes from
+  the last build: a bare substring takes "secretin" with "cretin". Give each entry a public source;
+  the file's header says what is deliberately not filtered (#738).
 - **A UMLS CUI follows its MeSH descriptor** — `rule umls_mesh_ownership` reads the `ids/MESH` of
   the five pipelines that write both `ids/MESH` and `ids/UMLS`
   (`config.yaml: umls_mesh_owning_pipelines`) and gives each CUI whose descriptors exactly one of
