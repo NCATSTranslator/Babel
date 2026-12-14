@@ -8,6 +8,7 @@ one-prefix-per-file guards, which decide whether remove_overused_xrefs() runs fo
 and build_untyped_compendia()'s handling of a concord that leaves no pairs to glom.
 """
 
+import ast
 import gzip
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ import pytest
 import src.createcompendia.chemicals as chemicals
 import src.model.compendia as compendia
 from src import categories
+from src.babel_utils import glom
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
@@ -29,9 +31,11 @@ from src.categories import (
 )
 from src.createcompendia.chemicals import (
     CHEBI_DBX_SOURCE_NAMES,
+    build_umls_unii_relationships,
     build_untyped_compendia,
     combine_unichem,
     create_typed_sets,
+    glom_without_joining_two,
     make_chebi_relations,
     make_gtopdb_relations,
     read_chebi_lookup_ids,
@@ -43,7 +47,7 @@ from src.createcompendia.chemicals import (
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
-from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND
+from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, UNII
 from src.util import get_config, get_repo_root
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
@@ -598,6 +602,173 @@ def test_make_chebi_relations_raises_when_the_dbx_contributes_nothing(tmp_path):
     """
     with pytest.raises(ValueError, match="database_accession.tsv"):
         _run_make_chebi_relations(tmp_path, dbx_contents=DBX_HEADER)
+
+
+# UMLS-UNII CONCORD
+
+# Rows copied verbatim from UMLS 2026AA MRCONSO.RRF and the FDA Latest_UNII_Records.txt.
+# C0011777 "Dexamethasone": an SPL substance atom (UNII 7S5I7G3JQL) and the NCIt preferred term C422, which
+#   that UNII's record also names -- both routes agree on one UNII.
+# C0740057 "Decadron": a brand name UMLS keeps as its own CUI, carrying NCIt C422 as a BN atom.
+# C0972333 "vardenafil hydrochloride": SPL gives the trihydrate's UNII 5M8S2CU0TS, NCIt C170390 the anhydrous
+#   UNII IF61NL91H3.
+# C1960918 "vardenafil hydrochloride trihydrate": SPL and NCIt C76318 both give 5M8S2CU0TS, which C0972333
+#   also reaches.
+# C0000983 "acetic acid": an SPL substance atom with no code.
+UMLS_UNII_MRCONSO = (
+    "C0011777|ENG|P|L0011777|PF|S0417682|N|A11567235||||MTHSPL|SU|7S5I7G3JQL|dexamethasone|0|N|4096|\n"
+    "C0011777|ENG|P|L0011777|VC|S0032168|N|A7570009||C422||NCI|PT|C422|Dexamethasone|0|N||\n"
+    "C0740057|ENG|P|L0011083|PF|S0030298|N|A7569948||C422||NCI|BN|C422|Decadron|0|N||\n"
+    "C0972333|ENG|P|L1876343|VC|S10902668|Y|A17046972||||MTHSPL|SU|5M8S2CU0TS|VARDENAFIL HYDROCHLORIDE|0|N|4096|\n"
+    "C0972333|ENG|P|L1876343|VC|S6397943|N|A32379515||C170390||NCI|PT|C170390|Vardenafil Hydrochloride|0|N||\n"
+    "C1960918|ENG|P|L6738298|VC|S13438550|Y|A20833717||||MTHSPL|SU|5M8S2CU0TS|VARDENAFIL HYDROCHLORIDE TRIHYDRATE|0|N|4096|\n"
+    "C1960918|ENG|P|L6738298|VC|S13899690|N|A21416896||C76318||NCI|PT|C76318|Vardenafil Hydrochloride Trihydrate|0|N||\n"
+    "C0000983|ENG|P|L0000983|VO|S12887503|Y|A20062454||||MTHSPL|SU|NOCODE|acetic acid,|0|N||\n"
+)
+UNII_RECORDS = (
+    "UNII\tDISPLAY_NAME\tRN\tEC\tNCIT\tRXCUI\tPUBCHEM\tSMSID\tEPA_CompTox\tCATALOGUE_OF_LIFE\tITIS\tNCBI\tPLANTS\tPOWO\tGRIN\tMPNS\tINN_ID\tUSAN_ID\tDAILYMED\tMF\tINCHIKEY\tSMILES\tINGREDIENT_TYPE\tUTF8_DISPLAY_NAME\tSUBSTANCE_TYPE\n"
+    "5M8S2CU0TS\tVARDENAFIL HYDROCHLORIDE\t330808-88-3\t\tC76318\t307306\t135413545\t100000088014\tDTXSID30954704\t\t\t\t\t\t\t\t\t\t5M8S2CU0TS\tC23H32N6O4S.ClH.3H2O\tFBCDRHDULQYRTB-UHFFFAOYSA-N\tCl.n1c(-c2cc(ccc2OCC)S(N3CCN(CC3)CC)(=O)=O)[nH]n4c(c1=O)c(C)nc4CCC.O.O.O\tINGREDIENT SUBSTANCE\tVARDENAFIL HYDROCHLORIDE\tchemical\n"
+    "7S5I7G3JQL\tDEXAMETHASONE\t50-02-2\t\tC422\t3264\t5743\t100000092605\tDTXSID3020384\t\t\t\t\t\t\t\t816\t\t7S5I7G3JQL\tC22H29FO5\tUREBDLICKHMUKA-CXSFZGCWSA-N\tC[C@@H]1C[C@@]2([H])[C@]3([H])CCC4=CC(=O)C=C[C@]4(C)[C@]3([C@H](C[C@]2(C)[C@]1(C(=O)CO)O)O)F\tINGREDIENT SUBSTANCE\tDexamethasone\tchemical\n"
+    "IF61NL91H3\tVARDENAFIL HYDROCHLORIDE ANHYDROUS\t224785-91-5\t\tC170390\t\t135404357\t100000089577\tDTXSID30945152\t\t\t\t\t\t\t\t\t\t\tC23H32N6O4S.ClH\tXCMULUAPJXCOHI-UHFFFAOYSA-N\tCl.n1c(-c2cc(ccc2OCC)S(N3CCN(CC3)CC)(=O)=O)[nH]n4c(c1=O)c(C)nc4CCC\tINGREDIENT SUBSTANCE\tVARDENAFIL HYDROCHLORIDE ANHYDROUS\tchemical\n"
+)
+UMLS_UNII_CUIS = ["UMLS:C0011777", "UMLS:C0740057", "UMLS:C0972333", "UMLS:C1960918", "UMLS:C0000983"]
+UMLS_UNII_UNIIS = ["UNII:7S5I7G3JQL", "UNII:5M8S2CU0TS", "UNII:IF61NL91H3"]
+
+
+def run_umls_unii(tmp_path, cuis=UMLS_UNII_CUIS, uniis=UMLS_UNII_UNIIS):
+    (tmp_path / "MRCONSO.RRF").write_text(UMLS_UNII_MRCONSO)
+    (tmp_path / "unii_records").write_text(UNII_RECORDS, encoding="windows-1252")
+    (tmp_path / "ids_UMLS").write_text("".join(f"{cui}\t{CHEMICAL_ENTITY}\n" for cui in cuis))
+    (tmp_path / "ids_UNII").write_text("".join(f"{unii}\t{CHEMICAL_ENTITY}\n" for unii in uniis))
+    build_umls_unii_relationships(
+        str(tmp_path / "MRCONSO.RRF"),
+        str(tmp_path / "unii_records"),
+        str(tmp_path / "ids_UMLS"),
+        str(tmp_path / "ids_UNII"),
+        str(tmp_path / "concord"),
+        str(tmp_path / "metadata.yaml"),
+    )
+    return (tmp_path / "concord").read_text()
+
+
+@pytest.mark.unit
+def test_umls_unii_concord_keeps_only_one_to_one_pairs(tmp_path):
+    """Dexamethasone's CUI and UNII are linked by both routes and by nothing else, so they are written once.
+    The Decadron brand CUI must not reach the UNII through its NCIt BN atom, C0972333 reaches two UNIIs,
+    5M8S2CU0TS is reached by two CUIs, and the NOCODE atom names no UNII."""
+    assert run_umls_unii(tmp_path) == "UMLS:C0011777\teq\tUNII:7S5I7G3JQL\n"
+
+
+@pytest.mark.unit
+def test_umls_unii_concord_counts_ambiguity_before_the_ids_filters(tmp_path):
+    """C0972333 is outside ids/UMLS here, but 5M8S2CU0TS is still a UNII two CUIs reach, so C1960918 must not
+    be given it."""
+    cuis = [cui for cui in UMLS_UNII_CUIS if cui != "UMLS:C0972333"]
+    assert run_umls_unii(tmp_path, cuis=cuis) == "UMLS:C0011777\teq\tUNII:7S5I7G3JQL\n"
+
+
+@pytest.mark.unit
+def test_umls_unii_concord_is_limited_to_the_pipelines_ids(tmp_path):
+    """A UNII that write_unii_ids() left out (a whole organism) must not enter through the concord, nor a CUI
+    another pipeline claims."""
+    assert run_umls_unii(tmp_path, uniis=["UNII:5M8S2CU0TS"]) == ""
+    assert run_umls_unii(tmp_path, cuis=["UMLS:C0972333"]) == ""
+
+
+# THE UMLS-UNII JOIN GUARD
+# These CURIEs are placeholders: the guard reads only their prefixes and the cliques glom() built.
+
+
+def cliques_of(pairs):
+    """glom() state built from ``pairs``, as the older concords would leave it."""
+    dicts = {}
+    glom(dicts, [set(pair) for pair in pairs], unique_prefixes=[INCHIKEY])
+    return dicts
+
+
+@pytest.mark.unit
+def test_guard_refuses_a_cui_whose_clique_already_holds_another_unii():
+    """The CUI's MeSH descriptor already brought UNII:Y into its clique, so joining UNII:X would merge two FDA
+    substances, though neither clique has a structure for glom()'s INCHIKEY guard to catch."""
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:Y"), ("UNII:X", "CHEBI:1")])
+    refused = glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, unique_prefixes=[INCHIKEY])
+    assert refused == [("UMLS:C1", "UNII:X")]
+    assert dicts["UMLS:C1"] == {"UMLS:C1", "MESH:D1", "UNII:Y"}
+    assert dicts["UNII:X"] == {"UNII:X", "CHEBI:1"}
+
+
+@pytest.mark.unit
+def test_guard_counts_a_unii_in_no_clique_yet():
+    """A UNII no older file named still stands for a clique of its own, so it cannot join a clique holding
+    another UNII either."""
+    dicts = cliques_of([("UMLS:C1", "UNII:Y")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == [("UMLS:C1", "UNII:X")]
+    assert "UNII:X" not in dicts
+
+
+@pytest.mark.unit
+def test_guard_lets_a_cui_with_no_unii_join_a_clique_holding_two():
+    """Only a join of two UNII-holding cliques is refused: a clique an older concord gave two UNIIs can still
+    take a CUI that brings none."""
+    dicts = cliques_of([("UNII:X", "MESH:D1"), ("MESH:D1", "UNII:Z"), ("UMLS:C1", "MESH:D2")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == []
+    assert dicts["UMLS:C1"] == {"UMLS:C1", "MESH:D2", "UNII:X", "MESH:D1", "UNII:Z"}
+
+
+@pytest.mark.unit
+def test_guard_counts_a_pair_applied_earlier_in_the_same_file():
+    """Two one-to-one pairs whose CUIs already share a clique would join their two UNIIs through it: the second
+    is refused because the first has given the clique a UNII."""
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("UMLS:C2", "MESH:D1")])
+    pairs = [("UMLS:C1", "UNII:X"), ("UMLS:C2", "UNII:Y")]
+    assert glom_without_joining_two(dicts, pairs, UNII, [INCHIKEY]) == [("UMLS:C2", "UNII:Y")]
+    assert "UNII:Y" not in dicts
+
+
+@pytest.mark.unit
+def test_guard_passes_a_pair_already_in_one_clique():
+    dicts = cliques_of([("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:X")])
+    assert glom_without_joining_two(dicts, [("UMLS:C1", "UNII:X")], UNII, [INCHIKEY]) == []
+
+
+def run_untyped_compendia(tmp_path, concords):
+    """Run build_untyped_compendia() over ``concords`` ({basename: [(a, b), ...]}) and return its cliques."""
+    (tmp_path / "unichem.jsonl").write_text("")
+    (tmp_path / "ids").write_text("")
+    concord_files = []
+    for name, pairs in concords.items():
+        (tmp_path / name).write_text("".join(f"{a}\teq\t{b}\n" for a, b in pairs))
+        concord_files.append(str(tmp_path / name))
+    build_untyped_compendia(
+        concord_files,
+        [str(tmp_path / "ids")],
+        str(tmp_path / "unichem.jsonl"),
+        str(tmp_path / "untyped"),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+    return sorted(sorted(ast.literal_eval(line)) for line in (tmp_path / "untyped").read_text().splitlines())
+
+
+@pytest.mark.unit
+def test_untyped_compendia_guards_the_umls_unii_concord(tmp_path):
+    """The UMLS_UNII file goes through the guard; the same pair in any other concord is glommed as before."""
+    older = [("UMLS:C1", "MESH:D1"), ("MESH:D1", "UNII:Y")]
+    assert run_untyped_compendia(tmp_path, {"UMLS": older, "UMLS_UNII": [("UMLS:C1", "UNII:X")]}) == [
+        ["MESH:D1", "UMLS:C1", "UNII:Y"]
+    ]
+    assert run_untyped_compendia(tmp_path, {"UMLS": older, "OTHER": [("UMLS:C1", "UNII:X")]}) == [
+        ["MESH:D1", "UMLS:C1", "UNII:X", "UNII:Y"]
+    ]
+
+
+@pytest.mark.unit
+def test_untyped_compendia_accepts_an_empty_concord(tmp_path):
+    """UMLS_UNII can be empty on a small or partial input; an empty concord adds nothing rather than failing."""
+    assert run_untyped_compendia(tmp_path, {"UMLS_UNII": [], "UMLS": [("UMLS:C1", "MESH:D1")]}) == [
+        ["MESH:D1", "UMLS:C1"]
+    ]
 
 
 # GTOPDB STRUCTURES COME FROM GTOPDB, NOT UNICHEM (issue #1206)

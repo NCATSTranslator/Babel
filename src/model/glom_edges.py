@@ -31,6 +31,11 @@ Three steps outside ``glom()`` also have to be modelled for the fates above to h
   unfiltered xref joins it to (the split-off half is typed MolecularMixture). The key edges come first because an
   xref from the split-off half to a *second* keyed clique was refused by the guard, and would otherwise make the
   parent look ambiguous. These rejoined groups are the **pre-split sets**: the sets ``glom()`` actually built.
+* ``chemicals.glom_without_joining_two()``, which the untyped stage applies to each concord in
+  ``chemicals.CONCORDS_JOINING_ONE_PER_CLIQUE`` (``UMLS_UNII`` -> ``UNII``): it refuses a pair whose two sets both
+  already hold a CURIE of that prefix. Sets only grow, so such a refused edge still joins two sets that each hold
+  one when the build finishes, and a cross-set edge of that concord that is not an InChIKey refusal can only have
+  been refused this way;
 * ``write_compendium()`` dropping the InChIKey from the output types whose Biolink class does not register the
   ``INCHIKEY`` prefix (``KEY_DROPPING_TYPES``: Drug and Food). Such a clique did hold its key when ``glom()`` ran, so
   an unfiltered record->key edge (UniChem or GtoPdb) whose record sits in one of these cliques and whose key is in no
@@ -64,6 +69,7 @@ FILTERED_OVERUSED = "filtered: overused xref"
 FILTERED_OWNED_ELSEWHERE = "filtered: CUI owned by another pipeline"
 FILTERED_BADXREF = "filtered: chemical_badxrefs"
 REFUSED_INCHIKEY = "refused: InChIKey guard"
+REFUSED_ONE_PER_CLIQUE = "refused: both sets already hold the guarded prefix"
 ENDPOINT_ABSENT = "endpoint absent from chemical outputs"
 ENDPOINT_AMBIGUOUS = "endpoint in more than one chemical clique"
 UNEXPLAINED = "unexplained"
@@ -96,10 +102,12 @@ def classify_chemical_glom_edges(
     bad_pairs: Iterable[tuple[str, str]] = (),
     *,
     structure_concords: Iterable[str],
+    one_per_clique_concords: Mapping[str, str],
 ) -> None:
     """Create table ``glom_edge`` in ``con``: one row per chemical concord edge with its verdict and pre-split sets.
 
-    :param con: A DuckDB connection; the tables ``glom_node``, ``glom_clique``, ``keyed_clique``, ``presplit`` and
+    :param con: A DuckDB connection; the tables ``glom_node``, ``glom_clique``, ``guarded_clique``, ``keyed_clique``,
+        ``presplit`` and
         ``glom_edge`` are (re)created in it.
     :param concord_parquet: The build's ``duckdb/Concord.parquet``.
     :param edge_parquets: Output type (a ``chemical_outputs`` name without ``.txt``) -> that compendium's
@@ -115,19 +123,30 @@ def classify_chemical_glom_edges(
         changes nothing). Each source joined that list when its UniChem copy was dropped (GtoPdb, #1206), so one whose
         ``UNICHEM_<name>`` file is still in the build predates the move, and is modelled as untyped-stage only.
         Required, with no default, because leaving it out mislabels those edges without raising.
+    :param one_per_clique_concords: ``chemicals.CONCORDS_JOINING_ONE_PER_CLIQUE`` -- concord file name -> the prefix
+        glom_without_joining_two() keeps to one set per join. Empty for builds before that guard.
 
     Columns of ``glom_edge``: ``base`` (concord file name), ``is_unichem``, ``subj``, ``obj``, ``s_set``/``o_set``
     (hashed pre-split set of each endpoint, NULL if absent), ``key_dropped`` (a UniChem record->key edge whose key
     write_compendium() dropped; see ``KEY_DROPPING_TYPES``), ``verdict``. ``glom_clique`` has ``c`` (hashed leader),
-    ``leader``, ``typ`` and ``has_key``.
+    ``leader``, ``typ`` and ``has_key``; ``guarded_clique`` has ``c`` and ``prefix``, one row per clique holding a
+    CURIE of a ``one_per_clique_concords`` prefix.
 
     :raises RuntimeError: if any cross-clique edge is unexplained, a split-off clique maps to more than one parent,
         or a ``KEY_DROPPING_TYPES`` output holds an InChIKey -- each means this model has drifted from the pipeline.
     """
+    # The prefix each one-per-clique concord guards, if this CURIE has it; NULL for nearly every row.
+    guarded_prefixes = sorted(set(one_per_clique_concords.values()))
+    guarded_case = (
+        "CASE " + " ".join(f"WHEN curie LIKE {sql_str(p + ':%')} THEN {sql_str(p)}" for p in guarded_prefixes) + " END"
+        if guarded_prefixes
+        else "NULL::VARCHAR"
+    )
     # One scan of the Edge files. The leader column is NULL except on the leader's own row, so it costs little.
     scans = " UNION ALL ".join(
         f"""SELECT hash(curie) AS h, hash(clique_leader) AS c, curie LIKE 'INCHIKEY:%' AS is_key,
-                   CASE WHEN curie = clique_leader THEN curie END AS leader, {sql_str(typ)} AS typ
+                   CASE WHEN curie = clique_leader THEN curie END AS leader, {sql_str(typ)} AS typ,
+                   {guarded_case} AS guarded
             FROM read_parquet({sql_str(path)})"""
         for typ, path in edge_parquets.items()
     )
@@ -138,6 +157,10 @@ def classify_chemical_glom_edges(
         FROM member_row GROUP BY c
     """)
     # A CURIE in more than one clique has no single fate; it is flagged here once instead of re-tested per join.
+    con.sql("""
+        CREATE OR REPLACE TABLE guarded_clique AS
+        SELECT DISTINCT c, guarded AS prefix FROM member_row WHERE guarded IS NOT NULL
+    """)
     con.sql("""
         CREATE OR REPLACE TABLE glom_node AS
         SELECT h, CASE WHEN count(DISTINCT c) = 1 THEN any_value(c) END AS c, count(DISTINCT c) > 1 AS ambiguous
@@ -264,6 +287,17 @@ def classify_chemical_glom_edges(
             f"split model in src/model/glom_edges.py no longer describes this build."
         )
 
+    # A pre-split set holds a guarded prefix if any clique mapped to it does (a #83 split-off half is mapped to its
+    # parent).
+    con.sql("CREATE OR REPLACE TEMP TABLE one_per_clique (base VARCHAR, prefix VARCHAR)")
+    if one_per_clique_concords:
+        con.executemany("INSERT INTO one_per_clique VALUES (?, ?)", sorted(one_per_clique_concords.items()))
+    con.sql("""
+        CREATE OR REPLACE TEMP TABLE guarded_set AS
+        SELECT DISTINCT coalesce(ps.parent, g.c) AS c, g.prefix
+        FROM guarded_clique g LEFT JOIN presplit ps ON ps.mix = g.c
+    """)
+
     # The filters are listed in the order build_untyped_compendia() applies them: a bad-xref pair is matched before
     # the owned-elsewhere skip, so a pair that is both counts as a bad xref there and here. All three pre-glom filters
     # come before the endpoint check, since a filter can be why an endpoint is in no output (two UNII records claiming
@@ -288,6 +322,12 @@ def classify_chemical_glom_edges(
             WHEN s_set = o_set THEN '{APPLIED}'
             WHEN s_set IN (SELECT c FROM keyed_clique) AND o_set IN (SELECT c FROM keyed_clique)
               THEN '{REFUSED_INCHIKEY}'
+            WHEN EXISTS (
+              SELECT 1 FROM one_per_clique g
+              WHERE g.base = t.base
+                AND (t.s_set, g.prefix) IN (SELECT (c, prefix) FROM guarded_set)
+                AND (t.o_set, g.prefix) IN (SELECT (c, prefix) FROM guarded_set)
+            ) THEN {sql_str(REFUSED_ONE_PER_CLIQUE)}
             ELSE '{UNEXPLAINED}'
           END AS verdict
         FROM t

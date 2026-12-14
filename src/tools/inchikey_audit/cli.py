@@ -41,7 +41,11 @@ import pathlib
 import sys
 import tempfile
 
-from src.createcompendia.chemicals import UNICHEM_OVERUSED_XREF_PREFIXES, read_applied_badxrefs
+from src.createcompendia.chemicals import (
+    CONCORDS_JOINING_ONE_PER_CLIQUE,
+    UNICHEM_OVERUSED_XREF_PREFIXES,
+    read_applied_badxrefs,
+)
 from src.datahandlers.umls import read_cuis_owned_elsewhere
 from src.model.glom_edges import classify_chemical_glom_edges
 from src.model.inchikey_audit import audit_chemical_inchikeys, refused_edges_query
@@ -118,6 +122,7 @@ def main(argv=None):
                 owned,
                 bad_pairs,
                 structure_concords=config["chemical_structure_concords"],
+                one_per_clique_concords=CONCORDS_JOINING_ONE_PER_CLIQUE,
             )
             audit_chemical_inchikeys(
                 con, scratch, node_parquets, f"{lookup}/duckdb/Identifier.parquet", args.structure_file

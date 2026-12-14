@@ -9,7 +9,7 @@ import duckdb
 import pytest
 
 from src.babel_utils import unique_prefixes_from_config
-from src.createcompendia.chemicals import UNICHEM_OVERUSED_XREF_PREFIXES
+from src.createcompendia.chemicals import CONCORDS_JOINING_ONE_PER_CLIQUE, UNICHEM_OVERUSED_XREF_PREFIXES
 from src.model.glom_edges import (
     APPLIED,
     ENDPOINT_ABSENT,
@@ -17,6 +17,7 @@ from src.model.glom_edges import (
     FILTERED_OVERUSED,
     FILTERED_OWNED_ELSEWHERE,
     REFUSED_INCHIKEY,
+    REFUSED_ONE_PER_CLIQUE,
     classify_chemical_glom_edges,
 )
 from src.prefixes import INCHIKEY
@@ -46,6 +47,7 @@ def classify_rows(root, owned_elsewhere=(), bad_pairs=()):
         owned_elsewhere,
         bad_pairs,
         structure_concords=get_config()["chemical_structure_concords"],
+        one_per_clique_concords=CONCORDS_JOINING_ONE_PER_CLIQUE,
     )
     return con.sql("SELECT base, subj, obj, verdict, key_dropped FROM glom_edge").fetchall()
 
@@ -124,6 +126,32 @@ def test_pairs_naming_a_cui_owned_elsewhere_are_reported_as_filtered(tmp_path):
 
     assert verdicts[("DrugCentral", "DrugCentral:1", "UMLS:C9")] == FILTERED_OWNED_ELSEWHERE
     assert verdicts[("DrugCentral", "DrugCentral:1", "PUBCHEM.COMPOUND:1")] == APPLIED
+
+
+@pytest.mark.unit
+def test_a_umls_unii_pair_between_two_unii_holding_cliques_is_refused(tmp_path):
+    """A UMLS_UNII pair joining two structureless cliques that each hold a UNII was refused by
+    glom_without_joining_two(), so it should be reported as that refusal rather than raise as unexplained. The same
+    crossing in a concord without the guard has no explanation."""
+    concords = [
+        (concord("mesh_unii"), "MESH:C1", "UNII:Y"),
+        (concord("UMLS"), "UMLS:C1", "MESH:C1"),
+        (concord("UMLS_UNII"), "UMLS:C1", "UNII:X"),
+        (concord("UMLS_UNII"), "UMLS:C2", "UNII:Z"),
+    ]
+    cliques = {
+        "MESH:C1": ("ChemicalEntity", ["MESH:C1", "UNII:Y", "UMLS:C1"]),
+        "UNII:X": ("ChemicalEntity", ["UNII:X"]),
+        "UNII:Z": ("ChemicalEntity", ["UNII:Z", "UMLS:C2"]),
+    }
+    verdicts = classify(write_build(tmp_path, concords, cliques))
+
+    assert verdicts[("UMLS_UNII", "UMLS:C1", "UNII:X")] == REFUSED_ONE_PER_CLIQUE
+    assert verdicts[("UMLS_UNII", "UMLS:C2", "UNII:Z")] == APPLIED
+
+    rebased = [(concord("DrugCentral") if c == concord("UMLS_UNII") else c, s, o) for c, s, o in concords]
+    with pytest.raises(RuntimeError, match="no filter or InChIKey refusal"):
+        classify(write_build(tmp_path / "other", rebased, cliques))
 
 
 # MODEL DRIFT

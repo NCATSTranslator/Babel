@@ -169,12 +169,15 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   them claims to that pipeline (`umls.compute_mesh_owners()`); each of those pipelines' `*_umls_ids`
   rule then adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule
   skips concord pairs naming a CUI another pipeline owns. Gene's and process's CUIs have no owner
-  (neither concords UMLS to MeSH). The same file gives taxon every MeSH record with an NCBI Taxon
-  registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
-  those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
-  pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
-  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
-  CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
+  (neither concords UMLS to MeSH). Where no pipeline claims a CUI's descriptors, the same rule gives
+  it to chemicals if `chemicals/ids/DRUGBANK` lists its DrugBank ingredient
+  (`umls.compute_drugbank_owners()`, `config.yaml: umls_drugbank_owning_pipelines`). The same file
+  gives taxon every MeSH record with an NCBI Taxon registry number, so other compendia skip concord
+  pairs naming one too; `mesh.write_ids()` leaves those records out of every other `ids/MESH`
+  (#1240). Decide ownership in that one place: a pipeline deciding for itself drops CUIs no other
+  pipeline adds. Changing a MeSH tree assignment (all five pipelines' are declared in
+  `src/datahandlers/mesh/tree_numbers.py`) therefore moves CUIs.
+  `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
   also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags
   `umls_version` (`docs/sources/MeSH/Ingestion.md`, "Source data").
