@@ -11,12 +11,17 @@ need to update the version numbers of some databases that need to be downloaded,
 download and output directories. Keep `mesh_year` in step with `umls_version` (UMLS 2026AA goes with
 MeSH 2026); the build fails early if they are far apart, and
 `babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
-[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data"). One download has no
-version number to bump but a link that goes stale instead: `gard_download_url` pins one uploaded
-version of the GARD list, so run
-`uv run pytest tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network`, which
-fails if the link has gone from <https://rarediseases.info.nih.gov/about> and warns if a newer one
-is there (see [`sources/GARD/README.md`](sources/GARD/README.md), "Download").
+[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data").
+
+**Every network test must pass before a build starts.** Run them with
+`uv run pytest --network -m network --no-cov -q`, and fix whatever fails first. These tests check
+the live sources the build downloads from: that each pinned download still resolves, and, where a
+source says which release is current, that the pin is still the current one. A stale pin does not
+always make a build fail. For example, `gard_download_url` names one uploaded version of the GARD
+list, which can keep downloading long after NCATS has replaced it with a newer upload, so a build on
+it succeeds and ingests the old list (see [`sources/GARD/README.md`](sources/GARD/README.md),
+"Download"). The weekly `network-tests` job in `.github/workflows/test.yml` runs the same tests on
+GitHub Actions. `gh workflow run test.yml --ref <branch>` runs it on a branch.
 
 A UMLS API key is required in order to download UMLS and RxNorm databases. You will need
 to set the `UMLS_API_KEY` environmental variable to a UMLS API key, which you can obtain
