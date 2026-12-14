@@ -157,9 +157,11 @@ check the component's guard-refused edges (`refused_edges.tsv`): once the compon
 those xrefs are accepted, and they decide which clique it joins next.
 
 Each build records `bad_xref_pairs` and `bad_xref_pairs_unmatched` in the untyped compendium's
-metadata, which is nested into every chemical compendium's `metadata/*.yaml`. An unmatched pair is
-usually one a source has fixed upstream and can be removed. If a source renamed an identifier
-instead, the bad xref is back under the new one, and the next audit shows its component again.
+metadata, which is nested into every chemical compendium's `metadata/*.yaml`, and lists every pair
+with its status in `reports/manual_overrides.tsv`, which the release process reviews. An unmatched
+pair is usually one a source has fixed upstream and can be removed. If a source renamed an
+identifier instead, the bad xref is back under the new one, and the next audit shows its component
+again.
 
 The first 55 components were reviewed from 2026jul22's tier A, as 62 pairs. 56 more were kept,
 mostly polymers and mixtures whose core is PubChem's own representation of that substance (heparin,

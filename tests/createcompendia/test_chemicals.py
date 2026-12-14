@@ -789,6 +789,24 @@ def test_build_untyped_compendia_records_unmatched_bad_pairs_in_its_metadata(tmp
 
 
 @pytest.mark.unit
+def test_build_untyped_compendia_writes_the_manual_overrides_report(tmp_path):
+    """Each listed pair should appear in the manual-overrides report, matched or unmatched, as written in the file."""
+    from src.utils.manual_overrides import STATUS_MATCHED, STATUS_UNMATCHED, read_override_report
+
+    report = tmp_path / "reports" / "chemicals.tsv"
+    _untyped_sets(
+        tmp_path,
+        "PUBCHEM.COMPOUND:8254 DrugCentral:4951\nDrugCentral:1 PUBCHEM.COMPOUND:2\n",
+        override_report=str(report),
+    )
+
+    assert {(row.row, row.status, row.pipeline) for row in read_override_report(report)} == {
+        ("PUBCHEM.COMPOUND:8254 DrugCentral:4951", STATUS_MATCHED, "chemicals"),
+        ("DrugCentral:1 PUBCHEM.COMPOUND:2", STATUS_UNMATCHED, "chemicals"),
+    }
+
+
+@pytest.mark.unit
 def test_a_bad_pair_naming_a_cui_owned_elsewhere_still_counts_as_matched(tmp_path, monkeypatch):
     """A listed pair that also names a CUI another pipeline owns is skipped either way, but it still matches a concord
     row, so it should not be reported as unmatched (and so as safe to delete)."""

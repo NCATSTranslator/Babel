@@ -33,7 +33,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.babel_utils import glom, norm, remove_overused_xrefs, unique_prefixes_from_config
+from src.babel_utils import glom, norm, read_badxrefs, remove_overused_xrefs, unique_prefixes_from_config
 from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
@@ -41,6 +41,7 @@ from src.model.intermediates import MalformedConcordRowError
 from src.prefixes import DOID, GARD, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
+from src.utils.manual_overrides import STATUS_MATCHED, STATUS_UNMATCHED
 from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
@@ -249,6 +250,45 @@ def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
         badxrefs={},
     )
     assert set(dicts.keys()) == {"HP:0000001"}
+
+
+# --- Bad-xref match tracking (manual-overrides report) ---
+
+
+@pytest.mark.unit
+def test_bad_xref_rows_report_which_pairs_matched_a_concord_row(tmp_path):
+    """Each bad-xrefs pair should be reported matched only if its concord wrote it in the listed order.
+
+    The listed pair the concord writes is dropped and matched; a pair the concord doesn't write, and
+    one listed the wrong way round (disease matches directionally), are unmatched -- the report's
+    signal that a row no longer does anything.
+    """
+    (tmp_path / "concords").mkdir()
+    (tmp_path / "ids").mkdir()
+    concord = _write_lines(
+        tmp_path / "concords" / "MONDO",
+        ["MONDO:0000001\toio:exactMatch\tSNOMEDCT:1", "MONDO:0000002\toio:exactMatch\tSNOMEDCT:2"],
+    )
+    ids = _write_lines(tmp_path / "ids" / "MONDO", [f"MONDO:0000001\t{DISEASE}", f"MONDO:0000002\t{DISEASE}"])
+    badxrefs = _write_lines(
+        tmp_path / "mondo_badxrefs.txt",
+        ["# comment", "MONDO:0000001 SNOMEDCT:1", "MONDO:0000003 SNOMEDCT:3", "SNOMEDCT:2 MONDO:0000002"],
+    )
+    badxref_rows = []
+
+    dicts, _types = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], badxrefs={"MONDO": badxrefs}, badxref_rows=badxref_rows
+    )
+
+    assert "SNOMEDCT:1" not in dicts["MONDO:0000001"]
+    assert "SNOMEDCT:2" in dicts["MONDO:0000002"]
+    [rows] = badxref_rows
+    statuses = {(row.row, row.status, row.matched) for row in rows.report_rows("disease")}
+    assert statuses == {
+        ("MONDO:0000001 SNOMEDCT:1", STATUS_MATCHED, 1),
+        ("MONDO:0000003 SNOMEDCT:3", STATUS_UNMATCHED, 0),
+        ("SNOMEDCT:2 MONDO:0000002", STATUS_UNMATCHED, 0),
+    }
 
 
 # --- classify_disease_clique ---
@@ -623,7 +663,7 @@ def test_read_badxrefs_skips_comments_and_parses_shipped_mondo_file():
     HP the clique keeps would otherwise depend on concord line order. Note the file is
     space-separated while concords are tab-separated -- reformatting it with tabs would silently
     parse every line into a single field and drop every entry."""
-    bad_pairs = diseasephenotype.read_badxrefs("input_data/mondo_badxrefs.txt")
+    bad_pairs = read_badxrefs("input_data/mondo_badxrefs.txt")
     assert ("MONDO:0003425", "SNOMEDCT:78097002") in bad_pairs
     # Comment lines never become pairs.
     assert not any(subject.startswith("#") for subject, _ in bad_pairs)
@@ -642,7 +682,7 @@ def test_mp_badxrefs_is_wired_up_and_drops_the_bifid_scrotum_xref():
     See https://github.com/NCATSTranslator/Babel/issues/906 for the live BabelTest assertions.
     """
     assert "MP" in diseasephenotype.DEFAULT_BAD_XREFS
-    bad_pairs = diseasephenotype.read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["MP"])
+    bad_pairs = read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["MP"])
     assert ("MP:0009203", "UMLS:C0341787") in bad_pairs
 
 
@@ -997,8 +1037,8 @@ def test_disease_phenotype_boundary_badxrefs_are_shipped_and_parse():
     so blocking one direction is not enough. Cutting DOID's own edges instead does NOT work --
     DOID:206 still reaches the phenotype through OMIM:133700 -- which is why these sit on the
     UMLS and HP concords rather than a DOID one."""
-    umls_pairs = diseasephenotype.read_badxrefs("input_data/umls_badxrefs.txt")
-    hp_pairs = diseasephenotype.read_badxrefs("input_data/badHPx.txt")
+    umls_pairs = read_badxrefs("input_data/umls_badxrefs.txt")
+    hp_pairs = read_badxrefs("input_data/badHPx.txt")
 
     assert ("UMLS:C0015306", "HP:0002762") in umls_pairs
     assert ("HP:0002762", "UMLS:C0015306") in hp_pairs
@@ -1024,7 +1064,7 @@ def test_hp_neurofibroma_badxrefs_are_all_three_present():
     costs nothing visible, which is why this asserts the set rather than trusting the file comment.
     Drop all three together if HPO corrects them upstream.
     """
-    hp_pairs = diseasephenotype.read_badxrefs("input_data/badHPx.txt")
+    hp_pairs = read_badxrefs("input_data/badHPx.txt")
     required = {
         ("HP:0001067", "UMLS:C0162678"),
         ("HP:0001067", "SNOMEDCT:19133005"),
@@ -1073,7 +1113,7 @@ def test_badxrefs_files_are_registered_for_the_concords_they_name():
         f"bad-xrefs keys naming no concord: {sorted(set(diseasephenotype.DEFAULT_BAD_XREFS) - known_concords)}"
     )
     for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items():
-        assert diseasephenotype.read_badxrefs(path) is not None, f"{name} bad-xrefs file failed to parse"
+        assert read_badxrefs(path) is not None, f"{name} bad-xrefs file failed to parse"
 
 
 # --- GARD_label concord (build_gard_label_concord) ---

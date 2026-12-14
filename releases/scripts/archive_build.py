@@ -55,6 +55,9 @@ OPTIONAL_FILES = [
     # Added by #1144: 2026jul22 and earlier lack it, and 2026jul22 is still re-archivable. Every later build
     # has it, because rule umls_mesh_ownership waits for rule check_umls_mesh_skew, which reads it.
     "reports/umls_mesh_skew.json",
+    # Added for #1210: which rows of the hand-maintained override files matched anything this build. Builds before it
+    # lack it; every later one has it, since rule all_reports needs it.
+    "reports/manual_overrides.tsv",
 ]
 
 # Per-compendium files, globbed rather than listed: the set follows config.yaml's compendium list,

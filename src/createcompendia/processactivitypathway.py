@@ -13,6 +13,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
 from src.util import get_config, get_logger
+from src.utils.manual_overrides import BadXrefRows, write_override_report
 
 logger = get_logger(__name__)
 
@@ -95,8 +96,8 @@ def build_process_rhea_relationships(infile, outfile, metadata_yaml):
     rhea.make_concord(infile, outfile, metadata_yaml)
 
 
-# Concord pairs that cause problems and are dropped before glom, each a frozenset of the two CURIEs so either order
-# matches. A set *of* frozensets: set(frozenset([...])) would be a set of the two CURIE strings, which no pair matches.
+# Concord pairs that cause problems and are dropped before glom, in either order (BadXrefRows, undirected). Each build
+# reports whether each pair still matched a concord row, in reports/manual_overrides/process.tsv.
 #
 # GO:0034227/EC:2.8.1.4 is a guard, not a live fix. In 2021 GO xref'd GO:0034227 "tRNA thio-modification", a
 # biological process, to EC:2.8.1.4; EC is not a valid prefix for a process, so the merge lost the EC term (and its
@@ -105,24 +106,38 @@ def build_process_rhea_relationships(infile, outfile, metadata_yaml):
 # EC:2.8.1.4 normalizes with RHEA:24176. The entry stays so the merge can't return if GO restores the xref (#1136).
 # Before adding a pair, find it in a current build's intermediate/process/concords/: an entry for a pair no concord
 # writes changes nothing.
-BAD_CONCORDS = {frozenset(["GO:0034227", "EC:2.8.1.4"])}
+BAD_CONCORDS = [("GO:0034227", "EC:2.8.1.4")]
+# What the manual-overrides report calls BAD_CONCORDS, since it is not a file.
+BAD_CONCORDS_SOURCE = "src/createcompendia/processactivitypathway.py:BAD_CONCORDS"
 
 
-def _process_concord_pair_drop_reason(parts, infile, dicts):
+def _bad_concord_rows():
+    """A fresh BadXrefRows over BAD_CONCORDS, so each clique build counts its own matches."""
+    return BadXrefRows(BAD_CONCORDS, source=BAD_CONCORDS_SOURCE, directional=False)
+
+
+def _process_concord_pair_drop_reason(parts, infile, dicts, bad_pairs=None):
     """Return why a concord pair should be dropped before glom, or None to keep it.
 
     Drops BAD_CONCORDS pairs, and UMLS concord pairs unless both CURIEs are already in the clique state: UMLS includes
     GO terms that are obsolete, so the UMLS concord may only join identifiers that the ids files (or earlier concords)
     already contain. We trust the other concords to retrieve decent identifiers.
+
+    ``bad_pairs`` is the BadXrefRows over BAD_CONCORDS that counts matches for the manual-overrides report; when None,
+    a throwaway one is used.
     """
-    if frozenset([parts[0], parts[2]]) in BAD_CONCORDS:
+    if bad_pairs is None:
+        bad_pairs = _bad_concord_rows()
+    if bad_pairs.drops(parts[0], parts[2]):
         return "listed in BAD_CONCORDS"
     if infile.endswith("UMLS") and not (parts[0] in dicts and parts[2] in dicts):
         return "UMLS pair naming a CURIE not already in a clique"
     return None
 
 
-def compute_cliques_for_impact_report(concordances, identifiers, excluded_sources=(), *, mesh_ownership=None):
+def compute_cliques_for_impact_report(
+    concordances, identifiers, excluded_sources=(), *, mesh_ownership=None, badxref_rows=None
+):
     """Load process/activity/pathway identifier and concord files and return the clique state without writing
     compendia.
 
@@ -133,14 +148,17 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
     :param mesh_ownership: accepted so the source-impact report can call every pipeline the same way, and ignored:
         process is not in ``config.yaml: umls_mesh_owning_pipelines`` (its UMLS concord has no MeSH), so the build
         skips no concord pair for naming a CUI another pipeline owns.
+    :param badxref_rows: if given, a list this appends the BadXrefRows over BAD_CONCORDS to once the cliques are built;
+        ``build_compendia`` writes it to the manual-overrides report.
     :returns: (dicts, types) where dicts is the glom dict-of-sets and types maps CURIE to its declared biolink type
     """
     # One count per (file, reason), logged once the cliques are built: a change to GO_PREFERRED_TTYS or to an ids file
     # that makes the UMLS gate drop many more pairs should show up in the rule's log without a line per pair.
     dropped = Counter()
+    bad_pairs = _bad_concord_rows()
 
     def concord_pair_filter(parts, infile, dicts):
-        reason = _process_concord_pair_drop_reason(parts, infile, dicts)
+        reason = _process_concord_pair_drop_reason(parts, infile, dicts, bad_pairs)
         if reason is not None:
             dropped[(infile, reason)] += 1
         return reason is None
@@ -158,13 +176,22 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
     )
     for (infile, reason), count in sorted(dropped.items()):
         logger.info("dropped %d concord pairs from %s: %s", count, infile, reason)
+    # Not a warning: BAD_CONCORDS' one pair is a guard that no current concord writes (see its comment), so it is
+    # expected to be unmatched; the report records it either way.
+    if badxref_rows is not None:
+        badxref_rows.append(bad_pairs)
     return result
 
 
-def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename):
+def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, override_report=None):
     """:concordances: a list of files from which to read relationships
-    :identifiers: a list of files from which to read identifiers and optional categories"""
-    dicts, types = compute_cliques_for_impact_report(concordances, identifiers)
+    :identifiers: a list of files from which to read identifiers and optional categories
+    :override_report: if given, where to write which BAD_CONCORDS pairs matched a concord row this build
+        (src.utils.manual_overrides)"""
+    badxref_rows = []
+    dicts, types = compute_cliques_for_impact_report(concordances, identifiers, badxref_rows=badxref_rows)
+    if override_report is not None:
+        write_override_report(override_report, [row for rows in badxref_rows for row in rows.report_rows("process")])
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     # Prefixes Biolink does not register for a clique's class but that we ship anyway: UMLS for Pathway, since a CUI
     # that joins a GO term under "signal transduction" takes that term's Pathway type and would otherwise be dropped

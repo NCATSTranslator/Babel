@@ -415,6 +415,8 @@ rule untyped_chemical_compendia:
         untyped_meta=config["intermediate_directory"] + "/chemicals/partials/metadata-untyped_compendium.yaml",
         # The bad xref pairs this build applied, for babel-inchikey-audit --badxrefs: the repo's file may have moved on.
         applied_badxrefs=config["intermediate_directory"] + "/chemicals/partials/applied_badxrefs.txt",
+        # Which bad-xref pairs matched a concord row this build (src/utils/manual_overrides.py).
+        override_report=config["output_directory"] + "/reports/manual_overrides/chemicals.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/untyped_chemical_compendia.tsv"
     resources:
@@ -440,6 +442,7 @@ rule untyped_chemical_compendia:
             mesh_ownership=input.mesh_ownership,
             badxrefs=input.badxrefs,
             applied_badxrefs=output.applied_badxrefs,
+            override_report=output.override_report,
         )
 
 

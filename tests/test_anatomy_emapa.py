@@ -11,6 +11,7 @@ from src.babel_utils import read_badxrefs
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
 from src.prefixes import CL, EMAPA, GO, UBERON
 from src.ubergraph import HIERARCHY_PART_OF
+from src.utils.manual_overrides import STATUS_MATCHED, BadXrefRows
 
 # Fixed part_of descendant closures keyed by root IRI. Mirrors UberGraph.get_subclasses_of,
 # which returns the full transitive closure from the redundant graph.
@@ -125,13 +126,27 @@ def test_anatomy_bad_xref_pairs_are_dropped_in_either_direction():
     filter must not assume an orientation. Matching only one direction would silently let the
     pair through if a source ever flipped it.
     """
-    bad_pairs = {frozenset(("UBERON:0001236", "MESH:D019439"))}
+    bad_pairs = BadXrefRows([("UBERON:0001236", "MESH:D019439")], source="test", directional=False)
     pair_filter = anatomy._make_anatomy_concord_pair_filter(bad_pairs)
 
     assert not pair_filter(["UBERON:0001236", "xref", "MESH:D019439"], "UBERON", {})
     assert not pair_filter(["MESH:D019439", "xref", "UBERON:0001236"], "UBERON", {})
     # An unlisted pair is kept.
     assert pair_filter(["UBERON:0001236", "xref", "MESH:D000313"], "UBERON", {})
+
+
+@pytest.mark.unit
+def test_anatomy_bad_xref_pair_naming_an_owned_cui_is_still_counted_as_matched():
+    """A listed pair that also names a CUI another pipeline owns should count as matched.
+
+    Both gates drop it, but if the ownership gate ran first the bad-xrefs list would never see the
+    pair, and the manual-overrides report would call a row the concord still writes unmatched.
+    """
+    bad_pairs = BadXrefRows([("UBERON:0000001", "UMLS:C0000001")], source="test", directional=False)
+    pair_filter = anatomy._make_anatomy_concord_pair_filter(bad_pairs, frozenset({"UMLS:C0000001"}))
+
+    assert not pair_filter(["UBERON:0000001", "xref", "UMLS:C0000001"], "UBERON", {})
+    assert bad_pairs.unmatched() == []
 
 
 @pytest.mark.unit
@@ -142,7 +157,7 @@ def test_anatomy_bad_xref_filter_still_applies_the_umls_go_rule():
     whose members are absent from ``dicts`` is dropped even though it is not in the bad-xrefs
     file. Pinning this catches a refactor that returned True before delegating.
     """
-    pair_filter = anatomy._make_anatomy_concord_pair_filter(set())
+    pair_filter = anatomy._make_anatomy_concord_pair_filter(BadXrefRows([], source="test", directional=False))
 
     assert not pair_filter(["UMLS:C0000001", "eq", "GO:0000001"], "UMLS", {})
     assert pair_filter(["UMLS:C0000001", "eq", "GO:0000001"], "UMLS", {"UMLS:C0000001": {}, "GO:0000001": {}})
@@ -210,8 +225,15 @@ def test_badxrefs_path_is_threaded_through_to_clique_building(tmp_path):
     merged, _ = anatomy.compute_cliques_for_impact_report([str(concord)], [str(ids)], badxrefs="")
     assert merged["UBERON:0001236"] == merged["MESH:D019439"], "expected the xref to merge them without the file"
 
-    split, _ = anatomy.compute_cliques_for_impact_report([str(concord)], [str(ids)], badxrefs=str(badxrefs))
+    badxref_rows = []
+    split, _ = anatomy.compute_cliques_for_impact_report(
+        [str(concord)], [str(ids)], badxrefs=str(badxrefs), badxref_rows=badxref_rows
+    )
     assert split["UBERON:0001236"] != split["MESH:D019439"], "the bad-xrefs file should have blocked the merge"
+    # And the manual-overrides report should record that the row matched.
+    [rows] = badxref_rows
+    [row] = rows.report_rows("anatomy")
+    assert (row.row, row.status, row.matched) == ("UBERON:0001236 MESH:D019439", STATUS_MATCHED, 1)
 
 
 @pytest.mark.unit

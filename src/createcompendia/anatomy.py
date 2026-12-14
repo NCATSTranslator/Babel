@@ -7,7 +7,6 @@ import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
 from src.babel_utils import (
     get_prefixes,
-    read_badxrefs,
     remove_overused_xrefs,
     unique_prefixes_from_config,
 )
@@ -18,6 +17,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_logger, get_repo_root
+from src.utils.manual_overrides import BadXrefRows, write_override_report
 
 logger = get_logger(__name__)
 
@@ -400,10 +400,13 @@ def build_anatomy_umls_relationships(mrconso, idfile, outfile, umls_metadata):
 def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), dropped=None):
     """Build the ``(parts, infile, dicts) -> bool`` hook glom_from_files applies to every pair.
 
-    ``bad_pairs`` is a set of frozensets, so a listed pair is dropped whichever way round the
-    concord happens to write it. It is captured in a closure because the hook runs once per
-    concord row and the file must not be re-read that many times. ``owned_elsewhere`` is
-    umls.read_cuis_owned_elsewhere(): a pair naming one of those CUIs is dropped too.
+    ``bad_pairs`` is an undirected ``BadXrefRows``, so a listed pair is dropped whichever way round
+    the concord happens to write it, and each match is counted for the manual-overrides report. It
+    is captured in a closure because the hook runs once per concord row and the file must not be
+    re-read that many times. ``owned_elsewhere`` is umls.read_cuis_owned_elsewhere(): a pair naming
+    one of those CUIs is dropped too. Listed pairs are tested first, so a pair the concord still
+    writes is counted as matched even when it also names an owned CUI; otherwise the report would
+    call it unmatched.
 
     ``dropped``, if given, is a Counter the hook adds each dropped pair to, keyed by
     ``(infile, reason)``. compute_cliques_for_impact_report() logs it once the cliques are built,
@@ -412,11 +415,11 @@ def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), dr
     """
 
     def _drop_reason(parts, infile, dicts):
+        if bad_pairs.drops(parts[0], parts[2]):
+            logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, bad_pairs.source)
+            return "listed in the bad-xrefs file"
         if umls.names_cui_owned_elsewhere(parts[0], parts[2], owned_elsewhere):
             return "names an identifier another pipeline owns"
-        if frozenset((parts[0], parts[2])) in bad_pairs:
-            logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, ANATOMY_BAD_XREFS)
-            return "listed in the bad-xrefs file"
         if not _anatomy_concord_pair_filter(parts, infile, dicts):
             return "UMLS-GO pair naming a CURIE not already in a clique"
         return None
@@ -454,7 +457,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
 
 
 def compute_cliques_for_impact_report(
-    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None
+    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None, badxref_rows=None
 ):
     """Load anatomy identifier and concord files and return the union-find clique state
     without writing compendia.
@@ -475,13 +478,19 @@ def compute_cliques_for_impact_report(
         empty string to disable the filter (used by tests).
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param badxref_rows: if given, a list this appends the ``BadXrefRows`` to once the cliques are
+        built, counting which listed pairs matched a concord row; ``build_compendia`` writes it to the
+        manual-overrides report. Nothing is appended when the filter is disabled.
     :returns: (dicts, types) where dicts is the glom dict-of-sets and types maps CURIE
         to its declared biolink type
     """
     if badxrefs is None:
         badxrefs = ANATOMY_BAD_XREFS
-    bad_pairs = {frozenset(pair) for pair in read_badxrefs(badxrefs)} if badxrefs else set()
-    logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs or "(disabled)")
+    if badxrefs:
+        bad_pairs = BadXrefRows.from_file(badxrefs, directional=False)
+    else:
+        bad_pairs = BadXrefRows([], source="(disabled)", directional=False)
+    logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), bad_pairs.source)
     dropped = Counter()
     result = glom_from_files(
         concordances,
@@ -495,17 +504,37 @@ def compute_cliques_for_impact_report(
     )
     for (infile, reason), count in sorted(dropped.items()):
         logger.info("dropped %d concord pairs from %s: %s", count, infile, reason)
+    unmatched = bad_pairs.unmatched()
+    if unmatched:
+        logger.warning(
+            "%d bad xref pair(s) in %s matched no concord row: %s", len(unmatched), bad_pairs.source, unmatched
+        )
+    if badxref_rows is not None and badxrefs:
+        badxref_rows.append(bad_pairs)
     return result
 
 
-def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, badxrefs=None, mesh_ownership=None):
+def build_compendia(
+    concordances,
+    metadata_yamls,
+    identifiers,
+    icrdf_filename,
+    badxrefs=None,
+    mesh_ownership=None,
+    override_report=None,
+):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :badxrefs: path to a bad-xrefs file; defaults to ``ANATOMY_BAD_XREFS``
-    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)"""
+    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :override_report: if given, where to write which bad-xref pairs matched a concord row this build
+        (src.utils.manual_overrides)"""
+    badxref_rows = []
     dicts, types = compute_cliques_for_impact_report(
-        concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership
+        concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership, badxref_rows=badxref_rows
     )
+    if override_report is not None:
+        write_override_report(override_report, [row for rows in badxref_rows for row in rows.report_rows("anatomy")])
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)
 

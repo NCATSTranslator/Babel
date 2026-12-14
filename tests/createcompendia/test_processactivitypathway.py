@@ -14,6 +14,7 @@ from src.createcompendia.processactivitypathway import (
 from src.model import compendia
 from src.prefixes import UMLS
 from src.util import get_biolink_model_toolkit, get_config
+from src.utils.manual_overrides import STATUS_MATCHED
 
 # CONCORD PAIR FILTER
 
@@ -66,11 +67,13 @@ def test_compute_cliques_logs_dropped_pairs_and_skips_them(tmp_path, caplog):
     (concords / "GO").write_text("GO:0034227\txref\tEC:2.8.1.4\n")  # reconstructed; see the docstring
     (concords / "UMLS").write_text("UMLS:C1158785\teq\tGO:0045943\nUMLS:C2249862\teq\tGO:0045943\n")
 
+    badxref_rows = []
     with caplog.at_level("INFO", logger="src.createcompendia.processactivitypathway"):
         dicts, _ = compute_cliques_for_impact_report(
             [str(concords / "GO"), str(concords / "UMLS")],
             [str(ids / "GO"), str(ids / "UMLS")],
             mesh_ownership="ignored",
+            badxref_rows=badxref_rows,
         )
 
     assert dicts["UMLS:C1158785"] == {"UMLS:C1158785", "GO:0045943"}
@@ -78,6 +81,11 @@ def test_compute_cliques_logs_dropped_pairs_and_skips_them(tmp_path, caplog):
     assert "EC:2.8.1.4" not in dicts
     assert f"dropped 1 concord pairs from {concords / 'GO'}: listed in BAD_CONCORDS" in caplog.text
     assert f"dropped 1 concord pairs from {concords / 'UMLS'}: UMLS pair" in caplog.text
+    # The manual-overrides report should record that the BAD_CONCORDS pair matched this build's concord row.
+    [rows] = badxref_rows
+    assert [(row.row, row.status, row.matched) for row in rows.report_rows("process")] == [
+        ("GO:0034227 EC:2.8.1.4", STATUS_MATCHED, 1)
+    ]
 
 
 @pytest.mark.unit

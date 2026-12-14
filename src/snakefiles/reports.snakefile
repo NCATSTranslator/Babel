@@ -4,6 +4,7 @@ from src.reports.umls_mesh_skew import check_umls_mesh_skew, generate_umls_mesh_
 from src.datahandlers.mesh import read_mesh_rdf_year
 from src.reports.source_impact_details import NEW_CLIQUES_CSV, NEW_XREFS_SUMMARY_CSV
 from src.snakefiles.util import get_all_compendia, get_all_synonyms, get_all_gzipped
+from src.utils.manual_overrides import OVERRIDE_REPORT_PIPELINES, combine_override_reports
 import os
 
 from src.reports.compendia_per_file_reports import (
@@ -232,6 +233,23 @@ rule check_umls_mesh_skew:
         check_umls_mesh_skew(input.report, params.max_missing_codes, output.checked)
 
 
+# Which rows of the hand-maintained override files (bad-xref lists so far; #1210 tracks the rest) matched anything this
+# build. Each pipeline's compendium rule writes its own report; this combines them into the one file a release archives
+# and reviews (releases/README.md). An unmatched row never fails the build: see src/utils/manual_overrides.py.
+rule manual_overrides_report:
+    input:
+        expand(
+            "{od}/reports/manual_overrides/{pipeline}.tsv",
+            od=config["output_directory"],
+            pipeline=OVERRIDE_REPORT_PIPELINES,
+        ),
+    output:
+        report=config["output_directory"] + "/reports/manual_overrides.tsv",
+    localrule: True
+    run:
+        combine_override_reports(input, output.report)
+
+
 # Optional per-source impact report. Not part of all_reports.
 # Invoke with e.g.:
 #   snakemake babel_outputs/reports/source_impact/EMAPA.md
@@ -276,6 +294,7 @@ rule all_reports:
         config["output_directory"] + "/reports/tables/mapping_sources_table.csv",
         config["output_directory"] + "/reports/tables/prefix_comparison.md",
         config["output_directory"] + "/reports/umls_mesh_skew.checked",
+        config["output_directory"] + "/reports/manual_overrides.tsv",
     output:
         x=config["output_directory"] + "/reports/reports_done",
     shell:

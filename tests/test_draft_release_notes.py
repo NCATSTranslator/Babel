@@ -657,6 +657,36 @@ def test_umls_mesh_skew_bullet_reports_the_build_count(tmp_path):
 
 
 @pytest.mark.unit
+def test_unmatched_manual_overrides_lists_only_unmatched_rows_in_a_comment(tmp_path):
+    """Each unmatched manual-override row should be drafted as an unchecked item, inside an HTML comment so it never
+    reaches the published note; matched rows should not be listed."""
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "manual_overrides.tsv").write_text(
+        "override_file\trow\tstatus\tmatched\tpipeline\n"
+        "input_data/mondo_badxrefs.txt\tMONDO:0003280 SNOMEDCT:61960001\tunmatched\t0\tdisease\n"
+        "input_data/anatomy_badxrefs.txt\tUBERON:0001236 MESH:D019439\tmatched\t1\tanatomy\n"
+    )
+
+    lines = drn.unmatched_manual_overrides(tmp_path)
+
+    assert "- [ ] `input_data/mondo_badxrefs.txt` (disease): `MONDO:0003280 SNOMEDCT:61960001`" in lines
+    assert not [line for line in lines if "anatomy_badxrefs" in line]
+    assert lines[1].startswith("<!--") and lines[-1] == "-->"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("contents", [None, "override_file\trow\tstatus\tmatched\tpipeline\n"])
+def test_unmatched_manual_overrides_is_silent_without_unmatched_rows(tmp_path, contents):
+    """A build older than the report, or one where every row matched, should add nothing to the draft."""
+    if contents is not None:
+        (tmp_path / "reports").mkdir()
+        (tmp_path / "reports" / "manual_overrides.tsv").write_text(contents)
+
+    assert drn.unmatched_manual_overrides(tmp_path) == []
+
+
+@pytest.mark.unit
 def test_umls_mesh_skew_bullet_is_silent_for_an_older_build(tmp_path):
     """A build from before the report existed should get no bullet rather than a broken one."""
     assert drn.umls_mesh_skew_bullet(tmp_path) is None

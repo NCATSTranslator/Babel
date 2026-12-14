@@ -57,6 +57,7 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
+from src.utils.manual_overrides import BadXrefRows, display_path, write_override_report
 
 logger = get_logger(__name__)
 
@@ -1164,6 +1165,7 @@ def build_untyped_compendia(
     mesh_ownership=None,
     badxrefs=None,
     applied_badxrefs=None,
+    override_report=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
@@ -1176,6 +1178,8 @@ def build_untyped_compendia(
     :applied_badxrefs: where to write the pairs read from ``badxrefs`` (:func:`write_applied_badxrefs`), so that
         babel-inchikey-audit can model this build with the pairs it applied rather than the repo's current file.
         None writes nothing.
+    :override_report: if given, where to write which bad-xref pairs matched a concord row this build
+        (src.utils.manual_overrides). The same unmatched pairs also go in the metadata YAML (below).
 
     The metadata YAML counts the bad xref pairs loaded and lists those that matched no concord row. Such a pair is
     usually harmless -- the source dropped the bad xref -- but if a source renamed an identifier, the xref is back
@@ -1185,19 +1189,15 @@ def build_untyped_compendia(
     if badxrefs is None:
         badxrefs = CHEMICAL_BAD_XREFS
     listed_pairs = read_badxrefs(badxrefs)
-    bad_pairs = {frozenset(pair) for pair in listed_pairs}
+    bad_pairs = BadXrefRows(listed_pairs, source=display_path(badxrefs), directional=False)
     logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs)
     if applied_badxrefs is not None:
         write_applied_badxrefs(applied_badxrefs, listed_pairs, badxrefs)
-    bad_pairs_seen = set()
 
     def skip_bad_pairs(pairs):
-        """Yield the pairs not in ``bad_pairs`` (either direction), recording each listed pair that is seen."""
+        """Yield the pairs not in ``bad_pairs`` (either direction); ``bad_pairs`` counts each one it drops."""
         for pair in pairs:
-            unordered = frozenset(pair)
-            if unordered in bad_pairs:
-                bad_pairs_seen.add(unordered)
-            else:
+            if not bad_pairs.drops(*pair):
                 yield pair
 
     dicts = read_partial_unichem(unichem_partial)
@@ -1220,7 +1220,8 @@ def build_untyped_compendia(
     # Not raised: a pair goes unmatched every time a source fixes the error upstream, and failing the build for that
     # would make every upstream fix a build break. It is recorded in the metadata YAML (below), which is nested in
     # every chemical compendium's metadata and so reaches the release's metadata/ for review.
-    unseen = sorted(map(sorted, bad_pairs - bad_pairs_seen))
+    # Each pair's members sorted, as this list has always been written, so the metadata stays comparable between builds.
+    unseen = sorted(sorted(pair) for pair in {frozenset(pair) for pair in bad_pairs.unmatched()})
     if unseen:
         logger.warning("%d bad xref pair(s) in %s matched no concord row: %s", len(unseen), badxrefs, unseen)
     with open(type_file, "w") as outf:
@@ -1242,6 +1243,8 @@ def build_untyped_compendia(
         },
         combined_from_filenames=input_metadata_yamls,
     )
+    if override_report is not None:
+        write_override_report(override_report, bad_pairs.report_rows("chemicals"))
 
 
 def build_compendia(

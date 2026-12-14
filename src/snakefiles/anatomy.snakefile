@@ -149,6 +149,8 @@ rule anatomy_compendia:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"])),
         expand("{od}/metadata/{ap}.yaml", od=config["output_directory"], ap=config["anatomy_outputs"]),
+        # Which bad-xref pairs matched a concord row this build (src/utils/manual_overrides.py).
+        override_report=config["output_directory"] + "/reports/manual_overrides/anatomy.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_compendia.tsv"
     params:
@@ -162,6 +164,7 @@ rule anatomy_compendia:
             input.icrdf_filename,
             badxrefs=input.badxrefs,
             mesh_ownership=input.mesh_ownership,
+            override_report=output.override_report,
         )
 
 
