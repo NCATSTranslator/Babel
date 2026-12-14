@@ -11,7 +11,6 @@ from src.model.intermediates import read_concord_pairs
 from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UNIPROTKB
 from src.ubergraph import UberGraph
 from src.util import get_logger, get_memory_usage_summary
-from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -313,7 +312,7 @@ def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_fil
         PROTEIN,
         {},
         # DRUGBANK, which Biolink does not register for Protein: see config.yaml: protein_extra_prefixes_by_biolink_class.
-        extra_prefixes=extra_prefixes_from_config("protein_extra_prefixes_by_biolink_class")(PROTEIN),
+        extra_prefixes_config_key="protein_extra_prefixes_by_biolink_class",
         icrdf_filename=icrdf_filename,
     )
     logger.info(f"Wrote compendium for {baretype}, memory usage: {get_memory_usage_summary()}")

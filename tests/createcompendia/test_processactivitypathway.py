@@ -14,6 +14,7 @@ from src.createcompendia.processactivitypathway import (
 from src.model import compendia
 from src.prefixes import UMLS
 from src.util import get_config
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 # CONCORD PAIR FILTER
 
@@ -139,7 +140,7 @@ def test_process_extra_prefixes_allow_umls_for_pathway_only():
 
 @pytest.mark.unit
 def test_build_compendia_passes_extra_prefixes_per_biolink_class():
-    """build_compendia() should hand write_compendium() the Pathway exemption for Pathway.txt only."""
+    """build_compendia() should name the process map, which gives the UMLS exemption to Pathway.txt only."""
     typed = {
         PATHWAY: [["GO:0019722", "UMLS:C0600431"]],
         BIOLOGICAL_PROCESS: [["GO:1"]],
@@ -153,7 +154,10 @@ def test_build_compendia_passes_extra_prefixes_per_biolink_class():
     ):
         processactivitypathway.build_compendia([], {}, [], "icRDF.tsv")
 
-    by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
+    keys = {call.kwargs["extra_prefixes_config_key"] for call in mock_write.call_args_list}
+    assert keys == {"process_extra_prefixes_by_biolink_class"}
+    lookup = extra_prefixes_from_config("process_extra_prefixes_by_biolink_class")
+    by_type = {call.args[3]: lookup(call.args[3]) for call in mock_write.call_args_list}
     assert by_type == {PATHWAY: [UMLS], BIOLOGICAL_PROCESS: [], MOLECULAR_ACTIVITY: []}
 
 

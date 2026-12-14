@@ -26,6 +26,7 @@ from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
 from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
+from src.utils.extra_prefixes import extra_prefixes_from_config, known_prefixes
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -707,13 +708,45 @@ def _by_length_then_text(text):
     return len(text), text
 
 
+def _extra_prefixes_lookup(extra_prefixes_config_key, keep_prefix_in_every_class):
+    """Return write_compendium()'s map from a Biolink class to the extra prefixes kept for it.
+
+    Reads and checks the config entry here, before write_compendium() loads anything, so a misspelt key or a
+    malformed map fails at once. Each class's list is built once and reused, since write_compendium() asks for it
+    once per clique; callers must not modify the list they get.
+    """
+    if extra_prefixes_config_key is not None and keep_prefix_in_every_class is not None:
+        raise ValueError(
+            "write_compendium() takes extra_prefixes_config_key or keep_prefix_in_every_class, not both: "
+            f"got {extra_prefixes_config_key!r} and {keep_prefix_in_every_class!r}"
+        )
+    if keep_prefix_in_every_class is not None:
+        if keep_prefix_in_every_class not in known_prefixes():
+            raise ValueError(f"keep_prefix_in_every_class={keep_prefix_in_every_class!r} is not in src/prefixes.py")
+        every_class = [keep_prefix_in_every_class]
+        return lambda biolink_class: every_class
+    if extra_prefixes_config_key is None:
+        return lambda biolink_class: []
+
+    from_config = extra_prefixes_from_config(extra_prefixes_config_key)
+    by_class = {}
+
+    def lookup(biolink_class):
+        if biolink_class not in by_class:
+            by_class[biolink_class] = from_config(biolink_class)
+        return by_class[biolink_class]
+
+    return lookup
+
+
 def write_compendium(
     metadata_yamls,
     synonym_list,
     ofname,
     node_type,
     labels=None,
-    extra_prefixes=None,
+    extra_prefixes_config_key=None,
+    keep_prefix_in_every_class=None,
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
     ic_factory=None,
@@ -726,19 +759,26 @@ def write_compendium(
         only if every item in synonym_list is a TypedClique with its own node_type.
     :param labels: A map of identifiers
         Not needed if each identifier will have a label in the correct directory (i.e. downloads/PMID/labels for PMID:xxx).
-    :param extra_prefixes: We default to only allowing the prefixes allowed for a particular type in Biolink.
-        If you want to allow additional prefixes, list them here. They are appended *after* the
-        Biolink-registered ones, so an extra prefix keeps its identifiers alive in the clique but can
-        never win the preferred-CURIE contest -- which also means such an identifier will not
+    :param extra_prefixes_config_key: (OPTIONAL) The config.yaml key of the pipeline's
+        `<pipeline>_extra_prefixes_by_biolink_class` map, e.g. `"disease_extra_prefixes_by_biolink_class"`.
+        By default only the prefixes the Biolink Model registers for a clique's class are kept; this map
+        names further prefixes to keep, per class. They are appended *after* the Biolink-registered ones
+        (in `NodeFactory.create_node()`), so an extra prefix keeps its identifiers alive in the clique but
+        can never win the preferred-CURIE contest -- which also means such an identifier will not
         normalize on its own, and is visible only in the clique's equivalent identifiers. That is the
-        intended shape for shipping a prefix ahead of the Biolink Model (see
-        `config.yaml: disease_extra_prefixes_by_biolink_class`), and the reason it is safe to do so.
+        intended shape for shipping a prefix ahead of the Biolink Model, and the reason it is safe to do
+        so; the comment above `disease_extra_prefixes_by_biolink_class` in config.yaml gives the rules.
 
-        It is a **per-class** allowlist. A caller that loops over several node types must scope the
-        list to the class it was reasoned about, or an exemption earned on one class's grounds is
-        silently granted to all of them -- e.g. passing a disease-derived list unscoped also lets
-        those prefixes into `PhenotypicFeature.txt`. See `diseasephenotype.build_compendium`, which
-        applies its list to `DISEASE` only.
+        This takes a config key rather than a list so that every temporary exemption is in config.yaml,
+        where `tests/test_extra_prefixes.py` reviews it and fails once Biolink registers it: a list
+        built in Python would escape both. The map is looked up per clique, from the clique's own type,
+        because an exemption argued for one class must not be granted to another -- so a call that
+        writes TypedCliques of several classes still gives each class only its own entry.
+    :param keep_prefix_in_every_class: (OPTIONAL) A prefix (a constant from src/prefixes.py) to keep in
+        every clique whatever its class. This is not a temporary exemption, and only leftover UMLS uses
+        it: that compendium is UMLS CUIs by definition, typed into classes some of which register no
+        prefix at all, so `UMLS` stays for as long as the compendium does. A prefix kept *until Biolink
+        registers it* belongs in `extra_prefixes_config_key`'s map instead. Cannot be combined with it.
     :param icrdf_filename: (REQUIRED) The file to read the information content from (icRDF.tsv). Although this is a
         named parameter to make it easier to specify this when calling write_compendium(), it is REQUIRED, and
         write_compendium() will throw a RuntimeError if it is not specified. This is to ensure that it has been
@@ -761,12 +801,11 @@ def write_compendium(
             f"write_compendium() was given an ic_factory loaded from {ic_factory.ic_file}, "
             f"but icrdf_filename is {icrdf_filename}."
         )
-    if extra_prefixes is None:
-        extra_prefixes = []
+    extra_prefixes_for = _extra_prefixes_lookup(extra_prefixes_config_key, keep_prefix_in_every_class)
     if labels is None:
         labels = {}
     logger.info(
-        f"Starting write_compendium({metadata_yamls}, {len(synonym_list)} slists, {ofname}, {node_type}, {len(labels)} labels, {extra_prefixes}, {icrdf_filename}, {properties_jsonl_gz_files}): {get_memory_usage_summary()}"
+        f"Starting write_compendium({metadata_yamls}, {len(synonym_list)} slists, {ofname}, {node_type}, {len(labels)} labels, extra prefixes from {extra_prefixes_config_key or keep_prefix_in_every_class}, {icrdf_filename}, {properties_jsonl_gz_files}): {get_memory_usage_summary()}"
     )
     config = get_config()
     cdir = config["output_directory"]
@@ -797,7 +836,7 @@ def write_compendium(
 
     if node_type is not None:
         node_test = node_factory.create_node(
-            input_identifiers=[], node_type=node_type, labels={}, extra_prefixes=extra_prefixes
+            input_identifiers=[], node_type=node_type, labels={}, extra_prefixes=extra_prefixes_for(node_type)
         )
         logger.info(f"NodeFactory test complete: {node_test} with {get_memory_usage_summary()}")
     else:
@@ -885,6 +924,7 @@ def write_compendium(
                 time_remaining_seconds = time_elapsed_seconds / count_slist * remaining_slist
                 logger.info(f" - Estimated time remaining: {format_timespan(time_remaining_seconds)}")
 
+            extra_prefixes = extra_prefixes_for(current_node_type)
             node = node_factory.create_node(
                 input_identifiers=input_identifiers,
                 node_type=current_node_type,

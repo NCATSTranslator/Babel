@@ -2,8 +2,9 @@
 
 Every pipeline that needs such an exemption names it in a ``<pipeline>_extra_prefixes_by_biolink_class`` map in
 config.yaml, read through ``extra_prefixes_from_config()`` (src/utils/extra_prefixes.py); the rationale for the whole
-family is the comment above ``disease_extra_prefixes_by_biolink_class``. These tests check the reader, pin the maps
-that have no pipeline-specific test of their own, keep hard-coded lists from coming back, and -- the network test --
+family is the comment above ``disease_extra_prefixes_by_biolink_class``. write_compendium() takes the map's key rather
+than a list (tests/babel_utils/test_extra_prefixes_config_key.py). These tests check the reader, pin the maps that have
+no pipeline-specific test of their own, keep hard-coded lists from coming back, and -- the network test --
 fail when Biolink starts registering a prefix a map still exempts (#1061). The disease and process maps' own pins and
 wiring tests are in tests/createcompendia/test_diseasephenotype.py and test_processactivitypathway.py.
 """
@@ -95,25 +96,47 @@ def test_protein_map_keeps_drugbank_only():
 
 # NO HARD-CODED LISTS
 
-# extra_prefixes=[UMLS] in leftover_umls.py is the one deliberate exception: that compendium is UMLS CUIs by definition,
-# typed into classes some of which register no prefix at all, so it is not a temporary exemption (see config.yaml,
-# above disease_extra_prefixes_by_biolink_class).
-HARD_CODED_ALLOWED = {"leftover_umls.py"}
+# write_compendium() and write_typed_compendia() take a config key and no list, so a temporary exemption can only be
+# added in config.yaml. Two ways round that are left, and these tests close them: keep_prefix_in_every_class, which
+# leftover UMLS needs and nothing else should use, and calling NodeFactory.create_node() with a list directly.
+#
+# Leftover UMLS is the one deliberate exception to both: that compendium is UMLS CUIs by definition, typed into classes
+# some of which register no prefix at all, so UMLS is not a temporary exemption (see config.yaml, above
+# disease_extra_prefixes_by_biolink_class). Its preflight calls create_node(extra_prefixes=[UMLS]) too.
+LEFTOVER_UMLS = "src/createcompendia/leftover_umls.py"
+
+
+def _code_lines(pattern, skip):
+    """Yield "path:line" for each non-comment line under src/ that matches `pattern`, outside the files in `skip`."""
+    root = get_repo_root()
+    for path in sorted((root / "src").rglob("*.py")):
+        relative = path.relative_to(root).as_posix()
+        if relative in skip:
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), start=1):
+            if not line.lstrip().startswith("#") and pattern.search(line):
+                yield f"{relative}:{number}"
 
 
 @pytest.mark.unit
-def test_no_pipeline_hard_codes_an_extra_prefixes_list():
-    """No compendium builder should pass a literal list as extra_prefixes or return one from extra_prefixes_for,
-    since a list in Python escapes both the config review and the stale-entry test below. Comment lines are skipped:
-    publications.py explains in one what a PMCID: spelling would need."""
-    literal = re.compile(r"extra_prefixes(_for)?\s*=\s*(lambda[^\n]*)?\[")
-    offenders = [
-        f"{path.name}:{number}"
-        for path in sorted((get_repo_root() / "src" / "createcompendia").rglob("*.py"))
-        if path.name not in HARD_CODED_ALLOWED
-        for number, line in enumerate(path.read_text().splitlines(), start=1)
-        if not line.lstrip().startswith("#") and literal.search(line)
-    ]
+def test_only_leftover_umls_keeps_a_prefix_in_every_class():
+    """keep_prefix_in_every_class keeps a prefix in every class with no config entry and no stale-entry test, so
+    only leftover UMLS should pass it. src/babel_utils.py, which defines it, is skipped."""
+    callers = list(_code_lines(re.compile(r"keep_prefix_in_every_class\s*="), skip={"src/babel_utils.py"}))
+    assert callers, f"{LEFTOVER_UMLS} should pass keep_prefix_in_every_class=UMLS"
+    assert all(caller.startswith(f"{LEFTOVER_UMLS}:") for caller in callers), (
+        f"only leftover UMLS may keep a prefix in every class; a temporary exemption belongs in a "
+        f"<pipeline>_extra_prefixes_by_biolink_class map in config.yaml: {callers}"
+    )
+
+
+@pytest.mark.unit
+def test_no_code_passes_a_literal_extra_prefixes_list():
+    """Nothing under src/ but leftover UMLS should pass a non-empty literal list as extra_prefixes (i.e. to
+    NodeFactory.create_node(), the only function left that takes one), since a list in Python escapes both the
+    config review and the stale-entry test below. Comment lines are skipped."""
+    literal = re.compile(r"extra_prefixes\s*=\s*\[\s*[^\]\s]")
+    offenders = list(_code_lines(literal, skip={LEFTOVER_UMLS}))
     assert offenders == [], "move these lists into a <pipeline>_extra_prefixes_by_biolink_class map in config.yaml"
 
 

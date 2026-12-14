@@ -14,6 +14,7 @@ from src.categories import PROTEIN
 from src.createcompendia import gene, protein
 from src.createcompendia.protein import build_ncit_uniprot_relationships
 from src.prefixes import DRUGBANK
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 # Header + rows from scerevisiae_gene_ensembl/BioMart.tsv. Ensembl's yeast annotation reuses the SGD
 # systematic name as gene, transcript and translation ID, so "Protein stable ID" == "Gene stable ID"
@@ -128,8 +129,8 @@ def test_ncit_uniprot_rejects_unexpected_header(tmp_path):
 
 @pytest.mark.unit
 def test_build_protein_compendia_passes_drugbank_as_an_extra_prefix(monkeypatch):
-    """build_protein_compendia() should give write_compendium config.yaml: protein_extra_prefixes_by_biolink_class's
-    Protein entry, so the DrugBank biotech drugs the UMLS concord joins to proteins are not dropped from Protein.txt."""
+    """build_protein_compendia() should name config.yaml: protein_extra_prefixes_by_biolink_class, whose Protein entry
+    keeps the DrugBank biotech drugs the UMLS concord joins to proteins from being dropped from Protein.txt."""
     calls = []
     monkeypatch.setattr(protein, "write_compendium", lambda *args, **kwargs: calls.append((args, kwargs)))
 
@@ -137,4 +138,5 @@ def test_build_protein_compendia_passes_drugbank_as_an_extra_prefix(monkeypatch)
 
     ((args, kwargs),) = calls
     assert args[3] == PROTEIN
-    assert kwargs["extra_prefixes"] == [DRUGBANK]
+    assert kwargs["extra_prefixes_config_key"] == "protein_extra_prefixes_by_biolink_class"
+    assert extra_prefixes_from_config(kwargs["extra_prefixes_config_key"])(PROTEIN) == [DRUGBANK]

@@ -90,7 +90,7 @@ STY_OVERRIDES: dict[str, str | None] = {
     # https://github.com/NCATSTranslator/Babel/issues/840
     # "Physical Object" (T072) and "Manufactured Object" (T073) both map to biolink:PhysicalEntity,
     # which has no id_prefixes in the Biolink Model. write_compendium() can nonetheless write these
-    # because the leftover UMLS rule passes extra_prefixes=[UMLS] (see Change in node.create_node),
+    # because the leftover UMLS rule passes keep_prefix_in_every_class=UMLS (see Change in node.create_node),
     # so we keep them typed as PhysicalEntity rather than dropping them. PhysicalEntity is listed in
     # GENERIC_TYPES below, so a concept that carries T072/T073 *alongside* a more specific semantic
     # type keeps the specific type instead of being dropped as multiply-typed.
@@ -837,7 +837,7 @@ def write_leftover_umls(
         "umls.txt",
         None,
         labels=preferred_name_by_id,
-        extra_prefixes=[UMLS],
+        keep_prefix_in_every_class=UMLS,
         icrdf_filename=icrdf_filename,
     )
 
