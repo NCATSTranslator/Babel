@@ -36,11 +36,11 @@ drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are curre
 # pubmed2db_version to it. The export lives at <publications.pubmed2db_base_url><pubmed2db_version>/, and
 # Babel downloads its validation report (pubmed2db_validation_report, relative to that directory) and then
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
-# its corpus cutoff, its report for the day it was validated: 2026nov08's is dated 20261109) and has moved
+# its corpus cutoff, its report for the day it was validated: 2026dec07's is dated 20261208) and has moved
 # before (2026aug5 kept a gzipped one at the top level), so check it too. See docs/sources/PubMed/README.md.
-# Checked 2026-11-12: newest of 2026jun30, 2026aug5, 2026aug21, 2026sep26, 2026nov08.
-pubmed2db_version: "2026nov08"
-pubmed2db_validation_report: "manifests/validation_report-20261109.json"
+# Checked 2026-12-09: the newest of 7 exports, after 2026nov25, 2026nov08, ..., 2026jun30.
+pubmed2db_version: "2026dec07"
+pubmed2db_validation_report: "manifests/validation_report-20261208.json"
 # The pubmed2db data model version (https://github.com/TranslatorSRI/pubmed2db/blob/main/docs/data-model/README.md)
 # the pinned export follows, exactly as its metadata.json gives it; the download and the parse both refuse an
 # export that says otherwise. When moving pubmed2db_version changes it, read pubmed2db's data model changelog
@@ -52,11 +52,12 @@ pubmed2db_data_model_version: "1.0.0"
 # List <Mon><Year>.csv" link on https://rarediseases.info.nih.gov/about (under "Which rare diseases
 # are included in GARD?"); NCATS publishes no stable data URL. The Salesforce `ids=068...` value is
 # a ContentVersion id, i.e. ONE uploaded version of the file, so a new upload gets a new link and
-# this one may stop resolving. Re-check the About page before each release (the network test
-# tests/datahandlers/test_gard.py::test_gard_download_url_is_current does it for you) and repoint
-# it; get_gard fetches it via src.datahandlers.gard.pull_gard(), and an expired link fails the rule
-# rather than silently reusing the old file. Currently: "GARD Rare Disease List Jun2026.csv".
-gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001HZAaEYAX&d=%2Fa%2FSJ00000BC4Xl%2FUj7U9WuHII571Akz5AUBLe6WSCeelaMBynbjWybmhuA&asPdf=false"
+# this one may stop resolving, or may keep serving the old list. Every network test must pass before a
+# build (docs/RunningBabel.md, "Configuration"), and this one fails once the page drops this link:
+# tests/datahandlers/test_gard.py::test_gard_download_url_is_current. Repoint it then. get_gard fetches
+# it via src.datahandlers.gard.pull_gard(), and an expired link fails the rule rather than silently
+# reusing the old file. Currently: "GARD Rare Disease List Dec2026.csv".
+gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001fNiYRYA0&d=%2Fa%2FSJ00000Ff4bh%2F4VdDryl7RNkcrbXGSnsTCok8Sg6qIyx2YwNlRBDatI8&asPdf=false"
 
 # Release naming and the previous-release comparison (see docs/RunningBabel.md).
 # release_name is the date-style name for THIS build; it becomes the "name" in the generated
@@ -128,6 +129,21 @@ compendium_directories:
 duckdb_config:
   write_buffer_row_group_count: 1
   enable_external_file_cache: false
+
+# Shared-synonym audit (rule check_for_shared_synonyms, issue #638). A name lookup returns every clique that
+# carries the string it matches, so a synonym attached to more than one clique makes wrong edges for whoever
+# resolves it. Each group lists the synonym files one lookup can return together, and the audit reports every
+# lowercased string carried by more than one clique in the group. Values are the names of config.yaml output
+# lists, not file names, so a new chemical output type joins the pre-conflation audit without editing this:
+#   disease               -- Disease and PhenotypicFeature, since a string in both is as ambiguous as one in either.
+#   chemical              -- the pre-conflation chemical files, so a Drug and a SmallMolecule clique sharing a
+#                            string are caught before DrugChemical conflation merges (or fails to merge) them.
+#   drugchemicalconflated -- the conflated chemical synonyms NameRes indexes: what a lookup actually sees.
+# Report only; nothing fails the build on it yet.
+shared_synonym_audit_groups:
+  disease: [disease_outputs]
+  chemical: [chemical_outputs]
+  drugchemicalconflated: [drugchemicalconflated_synonym_outputs]
 
 #
 # UMLS
@@ -557,6 +573,12 @@ drugbank_extract_markers: [extract]
 
 drugchemicalconflated_synonym_outputs: [DrugChemicalConflated.txt]
 geneproteinconflated_synonym_outputs:  [GeneProteinConflated.txt]
+# Synonym files that are not exported to sapbert-training-data/. GeneProteinConflated.txt repeats
+# every record of Gene.txt and Protein.txt, which are exported on their own, and on 2026jul22 95.1%
+# of the name pairs it alone can produce contain a UniProtKB entry label, a string Babel builds
+# (docs/conflation/geneprotein-sapbert-pairs/, issue #1263). Its synonym file is still
+# written, since NameRes loads it. Empty this list to export it for SAPBERT again.
+sapbert_excluded_synonym_outputs: [GeneProteinConflated.txt]
 
 taxon_labels:   [NCBITaxon, MESH, UMLS]
 taxon_synonyms: [NCBITaxon, UMLS]

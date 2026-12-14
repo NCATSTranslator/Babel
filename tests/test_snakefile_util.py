@@ -5,14 +5,22 @@ than faking the workflow object, so that output matching is Snakemake's own: wil
 """
 
 import json
+import os
 
 import pytest
 from snakemake.api import SnakemakeApi
 from snakemake.exceptions import WorkflowError
 from snakemake.settings.types import ConfigSettings, OutputSettings, ResourceSettings
 
-from src.snakefiles.util import ID_PREFIX_LISTS, duckdb_memory_limit_mb
-from src.util import get_repo_root
+from src.snakefiles.util import (
+    ID_PREFIX_LISTS,
+    duckdb_memory_limit_mb,
+    get_all_synonyms_with_drugchemicalconflated,
+    get_sapbert_training_synonyms,
+    get_shared_synonym_audit_filenames,
+    get_shared_synonym_audit_parquet_files,
+)
+from src.util import get_config, get_repo_root
 
 
 @pytest.mark.unit
@@ -36,6 +44,55 @@ def test_duckdb_memory_limit_mb(mem_mb, expected):
     assert duckdb_memory_limit_mb(mem_mb) == expected
 
 
+@pytest.mark.unit
+def test_get_shared_synonym_audit_filenames():
+    """Should expand an audit group's config output lists into extensionless synonym file names."""
+    config = {
+        "shared_synonym_audit_groups": {"disease": ["disease_outputs"], "both": ["disease_outputs", "other_outputs"]},
+        "disease_outputs": ["Disease.txt", "PhenotypicFeature.txt"],
+        "other_outputs": ["DrugChemicalConflated.txt"],
+    }
+    assert get_shared_synonym_audit_filenames(config, "disease") == ["Disease", "PhenotypicFeature"]
+    assert get_shared_synonym_audit_filenames(config, "both") == [
+        "Disease",
+        "PhenotypicFeature",
+        "DrugChemicalConflated",
+    ]
+
+
+@pytest.mark.unit
+def test_get_shared_synonym_audit_parquet_files():
+    """Should read published synonym files in place and keep pre-conflation chemicals out of duckdb/parquet/."""
+    from src.util import get_config
+
+    config = get_config()
+    od = config["output_directory"]
+    assert get_shared_synonym_audit_parquet_files(config, "drugchemicalconflated") == [
+        f"{od}/duckdb/parquet/filename=DrugChemicalConflated/Synonyms.parquet"
+    ]
+    assert f"{od}/duckdb/parquet/filename=Disease/Synonyms.parquet" in get_shared_synonym_audit_parquet_files(
+        config, "disease"
+    )
+    chemical = get_shared_synonym_audit_parquet_files(config, "chemical")
+    assert f"{od}/duckdb/audit_parquet/filename=Drug/Synonyms.parquet" in chemical
+    assert not [path for path in chemical if "/duckdb/parquet/" in path]
+
+
+@pytest.mark.unit
+def test_shared_synonym_audit_groups_in_config():
+    """Should cover disease, pre- and post-conflation chemicals, each resolving to files the build writes."""
+    from src.util import get_config
+
+    config = get_config()
+    assert set(config["shared_synonym_audit_groups"]) == {"disease", "chemical", "drugchemicalconflated"}
+    assert get_shared_synonym_audit_filenames(config, "drugchemicalconflated") == ["DrugChemicalConflated"]
+    # Every pre-conflation chemical output, Food included, so the audit sees every file DrugChemicalConflated merges.
+    chemical = get_shared_synonym_audit_filenames(config, "chemical")
+    assert chemical == [os.path.splitext(filename)[0] for filename in config["chemical_outputs"]]
+    assert {"Drug", "SmallMolecule", "Food"} <= set(chemical)
+    assert "Disease" in get_shared_synonym_audit_filenames(config, "disease")
+
+
 def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
     """Write `snakefile_text` to tmp_path/Snakefile and have Snakemake parse it with `config`."""
     # Snakemake changes into the workdir while parsing; monkeypatch restores the original directory afterwards.
@@ -54,6 +111,7 @@ def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
 
 FIND_MISSING_SNAKEFILE = """
 import json
+import os
 from src.snakefiles.util import find_missing_id_prefixes
 
 rule literal_hgnc:
@@ -174,3 +232,33 @@ def test_top_level_snakefile_runs_check_after_every_rule():
         if line.strip() and not line.lstrip().startswith("#")
     ]
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
+
+
+# SAPBERT EXPORT FILE LIST
+
+
+@pytest.mark.unit
+def test_sapbert_export_leaves_out_geneproteinconflated():
+    """With config.yaml as shipped, the SAPBERT export should write Gene, Protein and DrugChemicalConflated
+    but not GeneProteinConflated, and should otherwise match the full synonym list in its order."""
+    config = get_config()
+    files = get_sapbert_training_synonyms(config)
+    assert "GeneProteinConflated.txt" not in files
+    assert {"Gene.txt", "Protein.txt", "DrugChemicalConflated.txt"} <= set(files)
+    all_files = get_all_synonyms_with_drugchemicalconflated(config)
+    assert files == [filename for filename in all_files if filename != "GeneProteinConflated.txt"]
+
+
+@pytest.mark.unit
+def test_sapbert_export_writes_every_file_when_nothing_is_excluded():
+    """Emptying sapbert_excluded_synonym_outputs should bring GeneProteinConflated back into the export."""
+    config = {**get_config(), "sapbert_excluded_synonym_outputs": []}
+    assert get_sapbert_training_synonyms(config) == get_all_synonyms_with_drugchemicalconflated(config)
+
+
+@pytest.mark.unit
+def test_sapbert_export_rejects_an_exclusion_that_matches_no_file():
+    """A misspelled exclusion should raise rather than export the file it was meant to leave out."""
+    config = {**get_config(), "sapbert_excluded_synonym_outputs": ["GeneProteinConflated.txt.gz"]}
+    with pytest.raises(ValueError, match="GeneProteinConflated.txt.gz"):
+        get_sapbert_training_synonyms(config)

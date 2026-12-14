@@ -86,6 +86,22 @@ def test_manifest_takes_optional_files_only_when_present(tmp_path):
 
 
 @pytest.mark.unit
+def test_manifest_takes_shared_synonym_summaries_but_not_their_dumps(tmp_path):
+    """A build from before the shared-synonym audit must still archive; a later one archives each group's
+    JSON summary, but not the per-row TSV beside it."""
+    build = _make_build(tmp_path)
+    assert not [p for p in abd.resolve_manifest(build) if "shared_synonyms" in p]
+
+    audit_dir = build / "reports" / "duckdb" / "shared_synonyms"
+    audit_dir.mkdir(parents=True)
+    for group in ("chemical", "disease"):
+        (audit_dir / f"{group}.json").write_text("{}")
+        (audit_dir / f"{group}.tsv.gz").write_bytes(b"huge")
+    shared = [p for p in abd.resolve_manifest(build) if "shared_synonyms" in p]
+    assert shared == ["reports/duckdb/shared_synonyms/chemical.json", "reports/duckdb/shared_synonyms/disease.json"]
+
+
+@pytest.mark.unit
 def test_a_missing_required_file_names_every_one_that_is_missing(tmp_path):
     """One report per run, not one per re-run: an incomplete build should fail once, informatively."""
     build = _make_build(tmp_path)
