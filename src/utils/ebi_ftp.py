@@ -88,6 +88,30 @@ def fetch_ebi_bytes(url: str) -> bytes:
     return retry_ebi_request(url, fetch)
 
 
+class TruncatedDownloadError(http.client.HTTPException):
+    """A response body ended before the length its Content-Length header declared.
+
+    A subclass of HTTPException, so is_transient_error() retries it like any other cut-off response.
+    """
+
+
+def check_received_length(url: str, headers, received: int) -> None:
+    """Raise TruncatedDownloadError unless received is the length headers' Content-Length declares.
+
+    This check is needed because http.client's HTTPResponse.read(amt) returns b"" when the server
+    closes the connection before Content-Length bytes have arrived, rather than raising
+    IncompleteRead (CPython leaves that out for compatibility), so a loop reading the body in chunks
+    ends as if the file were whole. A response without Content-Length is chunked, and http.client
+    raises IncompleteRead itself when a chunked body is cut short, so there is nothing to check.
+    """
+    content_length = headers.get("Content-Length")
+    if content_length is None:
+        return
+    expected = int(content_length)
+    if received != expected:
+        raise TruncatedDownloadError(f"{url}: received {received} of the {expected} bytes its Content-Length declared")
+
+
 class _DirectoryListingParser(HTMLParser):
     """Collect the href of every anchor tag in an HTML page."""
 
@@ -133,14 +157,18 @@ def download_ebi_file(url: str, out_path: str) -> str:
     """Download url to out_path, retrying transient failures; return the file's SHA-1 hex digest.
 
     The file is written through atomic_hashed_write(), so out_path appears only once the whole file
-    has arrived, and each retry starts from an empty file. The parent directory must exist.
+    has arrived (check_received_length() says why that needs checking), and each retry starts from an
+    empty file. The parent directory must exist.
     """
     logger.info("Downloading %s to %s", url, out_path)
 
     def download():
         with _open(url) as response, atomic_hashed_write(out_path) as (write, sha1):
+            received = 0
             while chunk := response.read(1024 * 1024):
                 write(chunk)
+                received += len(chunk)
+            check_received_length(url, response.headers, received)
         return sha1.hexdigest()
 
     return retry_ebi_request(url, download)

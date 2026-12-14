@@ -1,6 +1,8 @@
 """Tests for src/utils/ebi_ftp.py: retrying EBI's refused connections, its directory listings, and atomic downloads."""
 
 import hashlib
+import http.client
+import io
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
@@ -119,6 +121,52 @@ def test_download_ebi_file_retries_and_leaves_nothing_when_every_attempt_fails(t
     with patch.object(ebi_ftp, "_open", side_effect=REFUSED) as mock_open, pytest.raises(urllib.error.URLError):
         ebi_ftp.download_ebi_file("https://ftp.ebi.ac.uk/pub/x.tsv", str(out_path))
     assert mock_open.call_count == ebi_ftp.EBI_MAX_ATTEMPTS
+    assert list(tmp_path.iterdir()) == []
+
+
+def _http_response(body: bytes, content_length: int) -> http.client.HTTPResponse:
+    """Return a parsed http.client.HTTPResponse whose body is body, declaring content_length bytes.
+
+    A real HTTPResponse rather than a stub, so the tests exercise how http.client itself behaves when
+    the connection closes before content_length bytes have arrived.
+    """
+
+    class _Socket:
+        def makefile(self, *args, **kwargs):
+            head = f"HTTP/1.1 200 OK\r\nContent-Length: {content_length}\r\n\r\n".encode()
+            return io.BytesIO(head + body)
+
+    response = http.client.HTTPResponse(_Socket())
+    response.begin()
+    return response
+
+
+@pytest.mark.unit
+def test_download_ebi_file_retries_a_body_cut_off_before_its_content_length(tmp_path, sleeps):
+    """http.client's read(amt) returns b"" when the connection drops early, rather than raising."""
+    body = b"#Complex ac\tRecommended name\n" * 1000
+    out_path = tmp_path / "out.tsv"
+    responses = [_http_response(body[:300], len(body)), _http_response(body, len(body))]
+
+    with patch.object(ebi_ftp, "_open", side_effect=responses):
+        sha1 = ebi_ftp.download_ebi_file("https://ftp.ebi.ac.uk/pub/x.tsv", str(out_path))
+
+    assert out_path.read_bytes() == body
+    assert sha1 == hashlib.sha1(body).hexdigest()
+    assert sleeps == [ebi_ftp.EBI_RETRY_DELAY_SECS]
+
+
+@pytest.mark.unit
+def test_download_ebi_file_leaves_nothing_when_every_body_is_cut_off(tmp_path, sleeps):
+    out_path = tmp_path / "out.tsv"
+    responses = [_http_response(b"x" * 300, 1000) for _ in range(ebi_ftp.EBI_MAX_ATTEMPTS)]
+
+    with (
+        patch.object(ebi_ftp, "_open", side_effect=responses),
+        pytest.raises(ebi_ftp.TruncatedDownloadError, match="received 300 of the 1000 bytes"),
+    ):
+        ebi_ftp.download_ebi_file("https://ftp.ebi.ac.uk/pub/x.tsv", str(out_path))
+
     assert list(tmp_path.iterdir()) == []
 
 
