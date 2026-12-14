@@ -148,7 +148,9 @@ This entry consists of the following fields:
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
 produced, containing the same concepts with GeneProtein conflation applied, so that NameRes can be
-loaded with that conflation turned on.
+loaded with that conflation turned on. Likewise `synonyms/ChemicalParentConflated.txt.gz` holds the
+chemical synonyms with ChemicalParent conflation applied; NameRes doesn't load it yet (see
+[Conflation.md](Conflation.md#overlap-with-drugchemical)).
 
 ## Conflation files
 
