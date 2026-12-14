@@ -153,7 +153,7 @@ fixes it. Restricting `normalize_gard_curie()` to 7-digit local ids would also h
 two, but by accident — it would leave a dangling `GARD:0418` in the concord and silently swallow the
 next mistyped id instead of recording it.
 
-## Biolink registration (the `extra_prefixes` escape hatch)
+## Biolink registration (the extra-prefixes escape hatch)
 
 `GARD` is registered **neither** in the Biolink Model's `disease` `id_prefixes` nor in its prefix
 map (both verified against the pinned `biolink_version` in `config.yaml`; the missing prefix-map
@@ -162,12 +162,13 @@ entry is why the impact report renders GARD CURIEs without a resolving link).
 silently drops the rest, so without intervention every GARD CURIE would vanish from the compendia
 -- both the ~16k registry terms and the 2,186 that arrive via DOID's concord. The build therefore
 names GARD in `config.yaml: disease_extra_prefixes_by_biolink_class` (the
-[documented escape hatch](../../AddingNewSources.md)), which `build_compendium` looks up per class
-at the `write_compendium` call site in `src/createcompendia/diseasephenotype.py`.
+[documented escape hatch](../../AddingNewSources.md)). `build_compendium` in
+`src/createcompendia/diseasephenotype.py` passes that key to `write_typed_compendia`, and
+`write_compendium` looks up each clique's own class in it.
 
 **GARD is named under both classes this pipeline writes**, and that is the point of keying the
-allowlist by class rather than passing one list to all of them. `extra_prefixes` is a per-class
-allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` is argued on
+allowlist by class rather than passing one list to all of them. The allowlist is per class: a flat
+list grants every class an exemption argued for one. `ICD10CM` is argued on
 disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appears under
 `biolink:Disease` only. GARD is argued on "unregistered for *every* Biolink class" grounds, which is
 class-independent, so it appears under both. `disease_gard_ids` types every registry term
@@ -225,7 +226,7 @@ to go in.
 | Download rule | `get_gard` in `src/snakefiles/datacollect.snakefile` |
 | Labels/synonyms rule | `get_gard_labels_and_synonyms` in `src/snakefiles/datacollect.snakefile` |
 | ids rule | `disease_gard_ids` in `src/snakefiles/diseasephenotype.snakefile` |
-| `extra_prefixes` allowlist | `disease_extra_prefixes_by_biolink_class` in `config.yaml` (GARD under both classes), looked up per class by `build_compendium` in `src/createcompendia/diseasephenotype.py` |
+| Extra-prefixes allowlist | `disease_extra_prefixes_by_biolink_class` in `config.yaml` (GARD under both classes), named by `build_compendium` in `src/createcompendia/diseasephenotype.py` and looked up per clique by `write_compendium` |
 | MONDO's GARD xrefs | `MONDO_GARD` concord, written by `build_disease_obo_relationships()`; see [`docs/sources/MONDO/README.md`](../MONDO/README.md) |
 | Doubly-claimed DOID xrefs | `OVERUSE_FILTERED_CONCORDS["DOID"]` (ICD + GARD) and `["MONDO_GARD"]` in `src/createcompendia/diseasephenotype.py` |
 | Label-match concord | `build_gard_label_concord()` in `src/createcompendia/diseasephenotype.py`, rule `disease_gard_label_concord`; evidence in [`label-matches/README.md`](label-matches/README.md) |
@@ -262,11 +263,11 @@ Summary:
   that assert them: `MONDO_GARD` (15,936 rows) and `DOID` (1,902), both `from_other_source`.
 - **Section 4 is a worst-case (upper-bound) view:** it is computed before the Biolink per-class
   prefix filter runs, so the sample cliques are flagged "NOT emitted -- prefix not registered in
-  Biolink Model for `biolink:Disease`". That flag is *exactly* why the build passes
-  `extra_prefixes=[GARD]` (see above); with it, the identifiers are kept at `write_compendium`
-  time. Registering GARD upstream removes both the flag and the need for `extra_prefixes`.
+  Biolink Model for `biolink:Disease`". That flag is *exactly* why `config.yaml` exempts GARD
+  (see above); with that entry, the identifiers are kept at `write_compendium` time. Registering
+  GARD upstream removes both the flag and the need for the entry.
 - Section 2's "Final compendium-assigned" line confirms all 16,214 GARD identifiers reach
-  `Disease.txt` in the finished build, which is the check `extra_prefixes` exists to pass.
+  `Disease.txt` in the finished build, which is the check the entry exists to pass.
 
 Regenerate after a typing or extraction change. `--concord` must name both files, or
 `GARD_label`'s rows are attributed to another source:

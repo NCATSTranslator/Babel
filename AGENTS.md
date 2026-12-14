@@ -301,10 +301,11 @@ hook, Snakemake rules, `config.yaml`, docs, tests), then generate and read its s
 build (~500 GB RAM) is impractical. Two things the report exists to catch: an ids file missing its
 Biolink type (see `docs/Development.md`), and a prefix not yet registered in the Biolink Model for
 its class (`write_compendium()` silently drops such CURIEs — check, don't assume.
-`extra_prefixes=[...]` is the escape hatch, and it is what keeps members alive when **retyping** a
-clique to a class that doesn't register their prefix. A pipeline sets it through its
-`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, never a list in Python — see step
-1 of `docs/AddingNewSources.md`, which lists every map).
+An extra-prefixes entry is the escape hatch, and it is what keeps members alive when **retyping** a
+clique to a class that doesn't register their prefix. A pipeline adds one to its
+`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml` and passes the map's key as
+`write_compendium(extra_prefixes_config_key=...)`, which takes no list — see step 1 of
+`docs/AddingNewSources.md`, which lists every map).
 **Generate and commit the report** (`uv run source-impact-report --source <SOURCE>`) and, for
 changes that *restructure* existing cliques, follow up with `babel-clique-diff` — see
 `src/tools/source_impact_report/AGENTS.md` and `src/tools/clique_diff/AGENTS.md` for the tool

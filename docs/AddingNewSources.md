@@ -57,11 +57,13 @@ Until Biolink registers it, `write_compendium()` drops every identifier with tha
 clique of that class, silently and after `glom()` has already merged on it. The stopgap is an entry
 in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
 class, with a comment saying why and naming the issue that retires it; the comment above
-`disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
-map with `extra_prefixes_from_config()` (`src/utils/extra_prefixes.py`); never pass a list from
-Python, which `tests/test_extra_prefixes.py` refuses. That file also has a network test that fails
-when a `biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in
-the same change. The maps today:
+`disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline passes
+the map's key, never a list: `write_compendium()` and `write_typed_compendia()` take it as
+`extra_prefixes_config_key`, check it with `extra_prefixes_from_config()`
+(`src/utils/extra_prefixes.py`), and give each clique its own class's entry. Neither takes a list,
+so an exemption can't skip `tests/test_extra_prefixes.py`, whose network test fails when a
+`biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in the same
+change. The maps today:
 
 | Map | Class | Prefix | Why | Retired by |
 | --- | --- | --- | --- | --- |
@@ -71,9 +73,10 @@ the same change. The maps today:
 | `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | No issue yet |
 | `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | No issue yet |
 
-The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
-stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no
-prefix at all ([`sources/UMLS/Leftover.md`](sources/UMLS/Leftover.md)).
+Leftover UMLS alone keeps a prefix another way, with `keep_prefix_in_every_class=UMLS`, and a test
+keeps that keyword to it. It is not a stopgap: that compendium is UMLS CUIs by definition, typed
+into classes some of which register no prefix at all
+([`sources/UMLS/Leftover.md`](sources/UMLS/Leftover.md)).
 
 ### 2. Add a data handler (if needed)
 
@@ -569,12 +572,12 @@ match the sorted `prefix_1`/`prefix_2` order — `asserted_by` is what says whic
   [`EMAPA:16112`](http://purl.obolibrary.org/obo/EMAPA_16112) "chorion" were being lost before
   `input_data/anatomy_badxrefs.txt` broke the two offending merges.
 
-`write_compendium(extra_prefixes=[...])` is the escape hatch for that silent drop: a prefix listed
-there is kept even when the clique's Biolink class doesn't register it (the chemical build keeps
-`RXCUI` for every class but `biolink:Drug`, the only one that registers it). A pipeline sets it
-through a `config.yaml` map, as step 1 ("Register the prefix") describes. This matters most
+An extra-prefixes entry is the escape hatch for that silent drop: a prefix a pipeline's
+`config.yaml` map lists for a class is kept even when that Biolink class doesn't register it (the
+chemical build keeps `RXCUI` for every class but `biolink:Drug`, the only one that registers it).
+Step 1 ("Register the prefix") describes the maps. This matters most
 when **retyping** a clique to a different class: members that were valid under the old type but are
-not in the new type's `id_prefixes` silently vanish unless they are covered by `extra_prefixes` — a
+not in the new type's `id_prefixes` silently vanish unless the new type's entry covers them — a
 quiet way to lose identifiers. The DrugBank food-and-extract retype
 ([`docs/sources/DRUGBANK/food-and-extracts/README.md`](sources/DRUGBANK/food-and-extracts/README.md))
 relies on this to keep `RXCUI` members when moving cliques to `biolink:Food`.

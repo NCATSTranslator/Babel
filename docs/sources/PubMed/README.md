@@ -446,8 +446,8 @@ settled Babel stays on `PMC:`:
   rename them back if the answer is `PMC:`.
 - **Biolink registers `PMC` on the type Babel uses.** Biolink 4.4.3 and 4.4.5 register `PMC` on
   `biolink:Publication`, the type of every clique here, and `PMCID` only on
-  `biolink:JournalArticle`. `PMC:` therefore needs no `extra_prefixes`, which a `PMCID:` would need
-  to avoid being silently dropped by `create_node()`.
+  `biolink:JournalArticle`. `PMC:` therefore needs no extra-prefixes entry, which a `PMCID:` would
+  need to avoid being silently dropped by `create_node()`.
 
 Neither spelling expands to a working URL with Biolink's prefix map
 ([#1044](https://github.com/NCATSTranslator/Babel/issues/1044) shows both), so that doesn't decide
@@ -455,8 +455,9 @@ it either way.
 
 If the answer is `PMCID:`, pubmed2db will change the export with a **major** data model bump, which
 Babel refuses until someone raises `PUBMED2DB_DATA_MODEL_MAJOR`. The change to make with it is in
-that constant's comment: pass `extra_prefixes=["PMCID"]` to `write_compendium()` in
-`generate_compendium()`.
+that constant's comment: list `PMCID` under `biolink:Publication` in a new
+`publications_extra_prefixes_by_biolink_class` map in `config.yaml`, and pass its key to
+`write_compendium()` in `generate_compendium()` as `extra_prefixes_config_key`.
 
 ## What was dropped
 
