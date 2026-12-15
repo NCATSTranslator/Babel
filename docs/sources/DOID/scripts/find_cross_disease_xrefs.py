@@ -40,6 +40,7 @@ import sys
 from pathlib import Path
 
 from src.createcompendia.diseasephenotype import DEFAULT_BAD_XREFS, compute_cliques_for_impact_report
+from src.prefixes import ORPHANET
 from src.util import get_config, get_repo_root
 
 REPO = get_repo_root()
@@ -91,7 +92,9 @@ def main(pairs_csv, build_dir=None):
                     rows_by_concord[name].append((parts[0], parts[2]))
     subject_count = {n: collections.Counter(o for _, o in rs) for n, rs in rows_by_concord.items()}
 
-    labels = _labels(["MONDO", "DOID", "MESH", "NCIT", "UMLS", "Orphanet", "HP", "EFO"])
+    # Each download directory is named for its prefix (ORPHANET is "ORDO"); _labels() skips a missing
+    # one silently, so a stale name here only shows up as blank labels in the output.
+    labels = _labels(["MONDO", "DOID", "MESH", "NCIT", "UMLS", ORPHANET, "HP", "EFO"])
     with open(pairs_csv) as inf:
         pairs = [(r["before_leader"], r["destination"]) for r in csv.DictReader(inf) if r["before_leader"] in before]
 
