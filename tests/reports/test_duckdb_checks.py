@@ -289,6 +289,34 @@ def test_run_checks_uses_the_build_settings_unless_overridden(parquet_root, tmp_
     assert seen == [build, {**build, "threads": 4}]
 
 
+# SPILL CAP
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("cap,fails", [("1MB", True), ("2GB", False)])
+def test_a_check_over_its_spill_cap_errors(parquet_root, tmp_path, cap, fails):
+    """A query that must spill more than max_temp_directory_size stops with an error naming that setting, and the
+    next check still runs; the same query under a cap it fits within succeeds, so it's the cap that stopped it."""
+    sql = "SELECT i, md5(i::VARCHAR) AS h FROM range(3000000) t(i) ORDER BY h"
+    checks = {"spills": _check(f"SELECT count(h) AS n FROM ({sql} LIMIT 2900000)"), "good": _check("SELECT 1 AS n")}
+    summary = duckdb_checks.run_checks(
+        parquet_root,
+        ":memory:",
+        str(tmp_path / "out"),
+        checks=checks,
+        duckdb_config={
+            "memory_limit": "60MB",
+            "max_temp_directory_size": cap,
+            "temp_directory": str(tmp_path / "spill"),
+        },
+        stop_on_error=False,
+    )
+    assert summary["spills"]["passed"] is not fails
+    if fails:
+        assert "max_temp_directory_size" in summary["spills"]["error"]
+    assert summary["good"]["passed"]
+
+
 # TIME LIMIT
 
 # A query that would run for hours at one thread unless it is interrupted.
