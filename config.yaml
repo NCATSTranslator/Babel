@@ -349,7 +349,7 @@ disease_extra_prefixes_by_biolink_class:
     # sending it normalize. Biolink 4.6.0 neither registers it nor maps it to an IRI. Only Disease:
     # Biolink registers no Orphanet prefix for biolink:PhenotypicFeature, so an Orphanet identifier
     # in a phenotype clique is dropped in either spelling. Retire with
-    # https://github.com/NCATSTranslator/Babel/issues/1185, once clients send ORDO:Orphanet_<n>.
+    # https://github.com/NCATSTranslator/Babel/issues/1423, which decides when.
     - orphanet
   biolink:PhenotypicFeature:
     # GARD again, and for the same reason: it is unregistered for *every* class, so this exemption

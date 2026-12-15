@@ -76,9 +76,8 @@ What the alias does not cover:
 - **Expanding it.** Biolink 4.6.0's prefix map no longer has `orphanet`, so a tool that expands
   CURIEs through it gets no IRI for the alias. Use the `ORDO` identifier for that.
 
-The alias is temporary: once clients send `ORDO:Orphanet_<n>`, delete the concord, its rule and
-the `orphanet` exemption together
-([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
+The alias is temporary: delete the concord, its rule and the `orphanet` exemption together, once
+[#1423](https://github.com/NCATSTranslator/Babel/issues/1423) decides when.
 
 ## Where the pack comes from
 
