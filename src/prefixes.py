@@ -93,6 +93,10 @@ INCHIKEY = "INCHIKEY"
 # in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.5.0 no Babel source writes
 # COMPTOX CURIEs.
 COMPTOX = "COMPTOX"
+# PathBank pathways and the molecules in them. Biolink 4.6.0 registers it, last, for ChemicalEntity, SmallMolecule,
+# Pathway, Protein, MacromolecularComplex, MolecularActivity and NucleicAcidEntity. Defined for completeness: as of the
+# move to 4.6.0 no Babel source writes PathBank CURIEs.
+PATHBANK = "PathBank"
 NCBITAXON = "NCBITaxon"
 HGNCFAMILY = "HGNC.FAMILY"
 PANTHERFAMILY = "PANTHER.FAMILY"

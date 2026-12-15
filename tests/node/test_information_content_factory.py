@@ -18,9 +18,9 @@ from src.node import InformationContentFactory, _load_information_content
 CHEBI_15377_ROW = ("http://purl.obolibrary.org/obo/CHEBI_15377", "47.751447038644294")
 CHEBI_17234_ROW = ("http://purl.obolibrary.org/obo/CHEBI_17234", "52.491214926949837")
 # Real rows copied verbatim from an icRDF.tsv the get_icrdf rule wrote on 2026-06-29. The SGD IRI is one that neither
-# the Biolink 4.5.0 prefix map nor config.yaml: ubergraph_iri_stem_to_prefix_map compresses (about 46,000 such rows,
+# the Biolink 4.6.0 prefix map nor config.yaml: ubergraph_iri_stem_to_prefix_map compresses (about 46,000 such rows,
 # checked with releases/scripts/compare_biolink_versions.py --icrdf). The NCBIGene IRI is the identifiers.org form that
-# only the config map compresses, since Biolink 4.5.0 expands NCBIGene to bioregistry.io.
+# only the config map compresses, since Biolink 4.5.0 and later expand NCBIGene to bioregistry.io.
 UNMAPPED_SGD_ROW = ("http://www.yeastgenome.org/locus/S000000001", "95.435855342741007")
 NCBIGENE_IDENTIFIERS_ORG_ROW = ("http://identifiers.org/ncbigene/100008753", "95.435855342741007")
 
@@ -81,7 +81,7 @@ def test_iris_with_no_curie_are_skipped_not_stored_under_none(tmp_path, stub_pre
 def test_identifiers_org_ncbigene_iris_compress_through_the_config_map(tmp_path, monkeypatch, stub_prefix_maps):
     """config.yaml's fallback map should turn icRDF's http://identifiers.org/ncbigene/ IRIs into NCBIGene CURIEs.
 
-    Uses the real config map; the stubbed Biolink map, like 4.5.0's, has no NCBIGene expansion that matches.
+    Uses the real config map; the stubbed Biolink map, like 4.6.0's, has no NCBIGene expansion that matches.
     """
     from src.util import get_config
 

@@ -34,7 +34,7 @@ def test_get_ancestors(node_factory):
 @pytest.mark.network
 def test_prefixes(node_factory):
     prefixes = node_factory.get_prefixes("biolink:SmallMolecule")
-    # Prefix order and membership reflect biolink 4.5.0; update this list when the
+    # Prefix order and membership reflect biolink 4.6.0; update this list when the
     # model version in config.yaml is bumped.
     expected_prefixes = [
         pref.CHEBI,
@@ -62,6 +62,7 @@ def test_prefixes(node_factory):
         pref.KEGG,
         pref.COMPTOX,
         pref.UMLS,
+        pref.PATHBANK,
     ]
     assert prefixes == expected_prefixes
 
