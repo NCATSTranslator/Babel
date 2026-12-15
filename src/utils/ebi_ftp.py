@@ -15,10 +15,10 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from html.parser import HTMLParser
 
 from src.babel_utils import get_user_agent
 from src.util import get_logger
+from src.utils.directory_listing import parse_directory_listing
 from src.utils.download import atomic_hashed_write
 
 logger = get_logger(__name__)
@@ -117,36 +117,6 @@ def check_received_length(url: str, headers, received: int) -> None:
     expected = int(content_length)
     if received != expected:
         raise TruncatedDownloadError(f"{url}: received {received} of the {expected} bytes its Content-Length declared")
-
-
-class _DirectoryListingParser(HTMLParser):
-    """Collect the href of every anchor tag in an HTML page."""
-
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag != "a":
-            return
-        for name, value in attrs:
-            if name == "href" and value is not None:
-                self.hrefs.append(value)
-
-
-def parse_directory_listing(html: str) -> list[str]:
-    """Return the entries of an Apache autoindex page, sorted: file names, and directory names ending in "/".
-
-    The column-sorting links (`?C=N;O=D`), the absolute link to the parent directory, and any link
-    with a scheme (`https:`, `mailto:`) are left out: none of them names an entry. EBI appends some
-    directories' README to the listing page, and those links are left out by the same rules.
-    """
-    parser = _DirectoryListingParser()
-    parser.feed(html)
-    entries = {
-        href for href in parser.hrefs if href and not href.startswith(("?", "/", "#", "../")) and ":" not in href
-    }
-    return sorted(entries)
 
 
 def list_ebi_directory(url: str) -> list[str]:
