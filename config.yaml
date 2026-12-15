@@ -312,7 +312,7 @@ disease_unique_prefixes: [MONDO, HP, MP]
 disease_gard_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS, EFO]
 # The vocabularies build_efo_label_concord() may match an EFO disease class's label against, in the
 # same priority order and for the same reasons as disease_gard_label_match_prefixes above, with EFO
-# itself left out. Matched against this whole list, 706 of EFO 3.95.0's 1,073 unplaced disease
+# itself left out. Matched against this whole list, 704 of EFO 3.96.0's 1,072 unplaced disease
 # classes find a target; matched against MONDO alone, only 187 do, leaving the rest as duplicates of
 # an existing clique's name (docs/sources/EFO/label-matches/README.md). GARD is absent because its own label
 # concord runs after this one and joins GARD terms to the same cliques.

@@ -26,6 +26,8 @@ label is the signal, used with the rule and guards of GARD's label concord
   skipped.
 - At most one row is written per EFO class. Each one joins a single-identifier clique to one
   existing clique, so this concord can never merge two existing cliques.
+- A match listed in `input_data/efo_label_badxrefs.txt` isn't written (see
+  ["Matches held back"](#matches-held-back)).
 
 `EFO_label` runs just before `GARD_label` in `disease_concords`. Each one reads every concord ahead
 of it.
@@ -36,11 +38,11 @@ of it.
 function over a finished build and checks each row against EFO's xrefs. Its output is in
 [`efo_label_match_report.txt`](efo_label_match_report.txt), and every row is in
 [`label-matches.csv`](label-matches.csv). The numbers here are from a local `disease` build of
-2026-12-15 with EFO 3.95.0:
+2026-12-15 with EFO 3.96.0:
 
-- Of EFO's 1,100 disease classes, 27 are placed by another concord.
-- Of the remaining 1,073, 706 get a row: 187 to MONDO, 143 to MeSH, 130 to NCIT, 103 to UMLS, 92 to
-  Orphanet and 51 to DOID.
+- Of EFO's 1,099 disease classes, 27 are placed by another concord.
+- Of the remaining 1,072, 704 match a label. 14 of those matches are held back, and the other 690
+  get a row: 187 to MONDO, 137 to MeSH, 125 to NCIT, 101 to UMLS, 90 to Orphanet and 50 to DOID.
 
 In about 220 of the cliques they join, the EFO class becomes the preferred identifier, in place of a
 UMLS or NCIT one. Those cliques have no MONDO, DOID, OMIM or Orphanet member, and the Biolink Model
@@ -50,6 +52,26 @@ About 60 of the classes still share their name with a second clique. Each was jo
 cliques that already had the same name (one from UMLS and one from Orphanet, for instance), and a
 label match never merges existing cliques.
 
+### Six cliques change type
+
+Every class this concord joins is typed `biolink:Disease`. A clique with no MONDO, HP or MP term is
+typed by a vote of its members, and `Disease` wins a tie (`classify_disease_clique()`), so one more
+`Disease` vote can move a clique out of `PhenotypicFeature`. It does for six:
+
+| EFO class | Joins |
+|---|---|
+| [`EFO:0006890`](http://www.ebi.ac.uk/efo/EFO_0006890) "fibrosis" | `MESH:D005355` |
+| [`EFO:0009008`](http://www.ebi.ac.uk/efo/EFO_0009008) "Ovarian Hyperandrogenism" | `NCIT:C120146` |
+| [`EFO:0009519`](http://www.ebi.ac.uk/efo/EFO_0009519) "device complication" | `NCIT:C78254` |
+| [`EFO:0009574`](http://www.ebi.ac.uk/efo/EFO_0009574) "intoxication" | `NCIT:C28283` |
+| [`EFO:0009714`](http://www.ebi.ac.uk/efo/EFO_0009714) "chronic disease" | `MESH:D002908` |
+| [`EFO:0020914`](http://www.ebi.ac.uk/efo/EFO_0020914) "disorientation" | `UMLS:C0233407` |
+
+EFO's vote is left to count like any other source's. Each is the same concept as the clique it
+joins, and EFO does file it as a disease. Taking EFO out of the vote for these six would need a rule
+that only this concord uses. "Disorientation" is the weakest of them, since it is a symptom. The
+report lists every such clique, as `type_before` and `type_after` in the CSV.
+
 ## How often EFO's xrefs agree
 
 For each row, the report asks whether the clique the target is in also holds one of the EFO class's
@@ -57,15 +79,50 @@ xref targets:
 
 | Verdict | Rows |
 |---|---|
-| Agrees: the target's clique holds one of the class's xref targets | 622 |
+| Agrees: the target's clique holds one of the class's xref targets | 606 |
 | Disagrees: the class's xrefs are all in other cliques | 22 |
 | No xref of the class is in the build | 56 |
 | The target is in no compendium | 6 |
 
-So 622 of the 644 rows that can be checked agree, or 96.6%. The six whose target is in no compendium
+So 606 of the 628 rows that can be checked agree, or 96.5%. The six whose target is in no compendium
 are DOID terms in HP-led cliques, such as `DOID:1824` "status epilepticus". Biolink doesn't
 register DOID for `PhenotypicFeature`, so the DOID term isn't written. The EFO class joins that
 phenotype clique, where its xref to the HP term already points.
+
+Agreement doesn't show that the clique itself is right. If another source has already merged two
+concepts, the target and EFO's xref can both be in the merged clique. The next section covers those.
+
+### Matches held back
+
+In 185 of the 704 matches, the target's clique has a different name from the EFO class. The report
+finds the shortest chain of concord rows from the target to the clique's preferred identifier
+(`link` in the CSV), and that sorts them:
+
+- **In 124, one source maps the two directly**, nearly always as MONDO's `skos:exactMatch`:
+  `MESH:D001206` "Ascorbic Acid Deficiency" to `MONDO:0009412` "scurvy". These are kept. A few are
+  loose, such as `DOID:0050144` "Kartagener syndrome" to `MONDO:0016575` "primary ciliary
+  dyskinesia", but that is MONDO's decision about the concept, and correcting it here for EFO alone
+  would leave DOID's term behind.
+- **In the other 61, the link goes through a third identifier**, which is how unrelated concepts get
+  merged. All 61 were read through, and the doubtful ones compared with EFO's definitions and the
+  UMLS and DOID records. 47 are the same concept under another name,
+  or a distinction UMLS or OMIM doesn't make, and are kept.
+- **14 are another concept, and are held back** by a row in
+  [`input_data/efo_label_badxrefs.txt`](../../../../input_data/efo_label_badxrefs.txt), which gives
+  the faulty link for each. `MESH:D000783` "Aneurysm" is in the clique of `MONDO:0005385` "vascular
+  disorder", because `DOID:178` "vascular disease" has it as an xref. Without the row,
+  [`EFO:0009659`](http://www.ebi.ac.uk/efo/EFO_0009659) "aneurysm" would normalize to "vascular
+  disorder".
+
+A class held back keeps a clique of its own, beside one that wrongly holds its namesake. That is the
+smaller error, but the merge itself is still there for `MESH:D000783` and the others. Finding and
+fixing those is [#1032](https://github.com/NCATSTranslator/Babel/issues/1032),
+[#1064](https://github.com/NCATSTranslator/Babel/issues/1064) and
+[#1066](https://github.com/NCATSTranslator/Babel/issues/1066). Once one is fixed, remove its row
+here.
+
+When a later run lists an indirectly linked row that isn't one of the 47, read its `link`. If the
+clique is for another concept, add the match to `efo_label_badxrefs.txt`.
 
 ### The disagreements, reviewed
 
@@ -107,5 +164,6 @@ uv run python docs/sources/EFO/label-matches/scripts/efo_label_match_report.py \
 
 The build has to have run the disease pipeline
 (`uv run snakemake --cores 4 babel_outputs/compendia/Disease.txt`): the script reads
-`intermediate/disease/ids` and `concords`, `babel_downloads/<PREFIX>/labels` and `EFO/efo.owl`, and
-the `Disease` and `PhenotypicFeature` compendia.
+`intermediate/disease/ids` and `concords`, `intermediate/umls/mesh_ownership.tsv`,
+`babel_downloads/<PREFIX>/labels` and `EFO/efo.owl`, and the `Disease` and `PhenotypicFeature`
+compendia.
