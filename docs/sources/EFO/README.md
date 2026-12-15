@@ -12,7 +12,7 @@ named `rdfs:subClassOf` links. In EFO 3.95.0:
 | Root | EFO classes under it | Babel type |
 |---|---|---|
 | [`EFO:0000651`](http://www.ebi.ac.uk/efo/EFO_0000651) "phenotype" | 262 | `biolink:PhenotypicFeature` |
-| [`EFO:0001444`](http://www.ebi.ac.uk/efo/EFO_0001444) "measurement" | 7,571 | `biolink:PhenotypicFeature` |
+| [`EFO:0001444`](http://www.ebi.ac.uk/efo/EFO_0001444) "measurement" | 7,571 | `biolink:ClinicalFinding` ([measurement/](measurement/README.md)) |
 | [`MONDO:0000001`](http://purl.obolibrary.org/obo/MONDO_0000001) "disease" | 1,111 | `biolink:Disease` |
 | [`MONDO:0042489`](http://purl.obolibrary.org/obo/MONDO_0042489) "disease susceptibility" | 4 | `biolink:Disease` |
 
