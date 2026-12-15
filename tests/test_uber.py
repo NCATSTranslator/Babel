@@ -84,9 +84,12 @@ def test_get_subclasses_and_xrefs_with_source(ubergraph):
     """MONDO annotates its cross-reference from MONDO:0005011 "Crohn disease" to the retired
     Orphanet:206 "NON RARE IN EUROPE: Crohn disease" with MONDO:equivalentObsolete, and its
     exact-match ones (such as DOID:8778) with MONDO:equivalentTo. Only the first should come back."""
+    from src.datahandlers.orphanet import is_orphanet_curie, normalize_orphanet_curie
     from src.ubergraph import XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE
 
     with _server_errors_are_xfail():
         subs = ubergraph.get_subclasses_and_xrefs_with_source("MONDO:0005011", XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE)
-    assert "orphanet:206" in subs["MONDO:0005011"]
+    # UberGraph writes Orphanet:206; Text.opt_to_curie() recases it to orphanet:206 only while a prefix constant is
+    # spelled that way. Either way the concord normalizes it.
+    assert "ORDO:Orphanet_206" in {normalize_orphanet_curie(x) for x in subs["MONDO:0005011"] if is_orphanet_curie(x)}
     assert not any(xref.startswith("DOID:") for xref in subs["MONDO:0005011"])

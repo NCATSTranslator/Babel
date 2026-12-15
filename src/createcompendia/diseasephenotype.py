@@ -203,7 +203,7 @@ OVERUSE_FILTERED_CONCORDS = {
 # The Orphanet statuses whose codes build_mondo_orphanet_concord() takes from MONDO's
 # "MONDO:equivalentObsolete" cross-references. A "non rare in Europe" code is a disease Orphanet
 # stopped curating because it is common, so it has no replacement in Orphanet, and MONDO's term for
-# the disease is where it belongs: MONDO:0005011 "Crohn disease" for Orphanet:206 "NON RARE IN
+# the disease is where it belongs: MONDO:0005011 "Crohn disease" for ORDO:Orphanet_206 "NON RARE IN
 # EUROPE: Crohn disease".
 #
 # The other inactive statuses are deliberately absent. Orphanet names a replacement for every
@@ -499,9 +499,9 @@ def build_mondo_orphanet_concord(statusfile, outfile, metadata_yaml):
     UberGraph, under both MONDO roots, and keeps those to an Orphanet code whose Totalstatus in
     ``statusfile`` (written by orphanet.pull_orphanet_labels_and_synonyms()) is in
     MONDO_ORPHANET_STATUSES. MONDO asserts these only as hasDbXref, never as skos:exactMatch, so the
-    MONDO concord never sees them, and a code left out of ids/Orphanet would not normalize at all.
+    MONDO concord never sees them, and a code left out of ids/ORDO would not normalize at all.
 
-    The codes are not in ids/Orphanet and have no labels, so each joins its MONDO clique as an
+    The codes are not in ids/ORDO and have no labels, so each joins its MONDO clique as an
     unlabelled member: Orphanet's "NON RARE IN EUROPE: ..." name can't become a clique's name.
     Rows are deduplicated and sorted, since terms under both roots are returned once per root and
     OVERUSE_FILTERED_CONCORDS counts rows.
@@ -526,6 +526,13 @@ def build_mondo_orphanet_concord(statusfile, outfile, metadata_yaml):
                     skipped_codes.add(target)
     # Codes, not rows: a term under both roots is returned twice.
     skipped = Counter(statuses.get(code, "not in the nomenclature") for code in skipped_codes)
+    if not rows:
+        # Over a hundred rows are expected (docs/sources/Orphanet/mondo-equivalent-obsolete-2026.md). None
+        # means the statuses file and MONDO's xrefs no longer spell Orphanet codes the same way, or UberGraph
+        # stopped returning the annotation; either would silently drop every non-rare code from its clique.
+        raise RuntimeError(
+            f"MONDO_Orphanet: no {sorted(MONDO_ORPHANET_STATUSES)} code matched; skipped by status: {dict(skipped)}"
+        )
     with open(outfile, "w") as outf:
         for mondo_id, target in sorted(rows):
             outf.write(f"{mondo_id}\txref\t{target}\n")

@@ -265,11 +265,11 @@ def test_mondo_orphanet_concord_keeps_only_non_rare_codes(tmp_path):
     is written once.
     """
     statuses = {
-        "orphanet:206": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Crohn disease"
-        "orphanet:106": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Autism"
-        "orphanet:965": "Inactive: Deprecated",
-        "orphanet:166305": "Inactive: Obsolete",
-        "orphanet:397695": "Active",  # "3q27.3 microdeletion syndrome", equivalentObsolete on MONDO:0018341
+        "ORDO:Orphanet_206": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Crohn disease"
+        "ORDO:Orphanet_106": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Autism"
+        "ORDO:Orphanet_965": "Inactive: Deprecated",
+        "ORDO:Orphanet_166305": "Inactive: Obsolete",
+        "ORDO:Orphanet_397695": "Active",  # "3q27.3 microdeletion syndrome", equivalentObsolete on MONDO:0018341
     }
     crohn = {"MONDO:0005011": {"Orphanet:206", "OMIM:266600"}}
     rows, metadata = _build_mondo_orphanet(
@@ -288,13 +288,27 @@ def test_mondo_orphanet_concord_keeps_only_non_rare_codes(tmp_path):
             "MONDO:0042489": crohn,
         },
     )
-    assert rows == [f"{MONDO}:0005011\txref\t{ORPHANET}:206", f"{MONDO}:0005258\txref\t{ORPHANET}:106"]
+    assert rows == [f"{MONDO}:0005011\txref\tORDO:Orphanet_206", f"{MONDO}:0005258\txref\tORDO:Orphanet_106"]
     assert metadata["counts"]["skipped_by_orphanet_status"] == {
         "Active": 1,
         "Inactive: Deprecated": 1,
         "Inactive: Obsolete": 1,
         "not in the nomenclature": 1,
     }
+
+
+@pytest.mark.unit
+def test_mondo_orphanet_concord_raises_when_no_code_matches(tmp_path):
+    """An empty concord means the statuses file and MONDO's xrefs disagree on spelling, so it must not pass quietly.
+
+    A statuses file keyed ``ORDO:206`` rather than ``ORDO:Orphanet_206`` is the case this catches.
+    """
+    with pytest.raises(RuntimeError, match="MONDO_Orphanet"):
+        _build_mondo_orphanet(
+            tmp_path,
+            {"ORDO:206": "Inactive: Non rare disease in Europe"},
+            {"MONDO:0000001": {"MONDO:0005011": {"Orphanet:206"}}},
+        )
 
 
 @pytest.mark.unit
@@ -305,19 +319,19 @@ def test_mondo_orphanet_concord_puts_an_unlisted_code_in_its_mondo_clique(tmp_pa
     MONDO_GARD.
     """
     ids = _write_lines(tmp_path / "MONDO", [f"MONDO:0005011\t{DISEASE}"])
-    concord = _write_lines(tmp_path / f"{MONDO}_Orphanet", [f"MONDO:0005011\txref\t{ORPHANET}:206"])
+    concord = _write_lines(tmp_path / f"{MONDO}_Orphanet", ["MONDO:0005011\txref\tORDO:Orphanet_206"])
 
     dicts, types = diseasephenotype.compute_cliques_for_impact_report(
         concordances=[concord], identifiers=[ids], badxrefs={}
     )
-    assert dicts["MONDO:0005011"] == {"MONDO:0005011", f"{ORPHANET}:206"}
-    assert f"{ORPHANET}:206" not in types
+    assert dicts["MONDO:0005011"] == {"MONDO:0005011", "ORDO:Orphanet_206"}
+    assert "ORDO:Orphanet_206" not in types
 
     for excluded in ("MONDO", "Orphanet"):
         dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
             concordances=[concord], identifiers=[ids], excluded_sources={excluded}, badxrefs={}
         )
-        assert f"{ORPHANET}:206" not in dicts
+        assert "ORDO:Orphanet_206" not in dicts
 
 
 @pytest.mark.unit

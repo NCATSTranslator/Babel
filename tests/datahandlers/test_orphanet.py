@@ -290,11 +290,11 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
     ]
     # Every code, inactive ones included, goes to the statuses file, in file order.
     assert read_statuses(str(statusfile)) == {
-        "orphanet:166024": "Active",
-        "orphanet:166038": "Active: Historical Entity",
-        "orphanet:166068": "Inactive: Deprecated",
-        "orphanet:166305": "Inactive: Obsolete",
-        "orphanet:206": "Inactive: Non rare disease in Europe",
+        "ORDO:Orphanet_166024": "Active",
+        "ORDO:Orphanet_166038": "Active: Historical Entity",
+        "ORDO:Orphanet_166068": "Inactive: Deprecated",
+        "ORDO:Orphanet_166305": "Inactive: Obsolete",
+        "ORDO:Orphanet_206": "Inactive: Non rare disease in Europe",
     }
 
 
@@ -335,11 +335,11 @@ def test_pull_orphanet_labels_and_synonyms_records_the_release(tmp_path):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "line", ["orphanet:206\tInactive: Retired\n", "orphanet:206\n", "orphanet:206\tActive\textra\n"]
+    "line", ["ORDO:Orphanet_206\tInactive: Retired\n", "ORDO:Orphanet_206\n", "ORDO:Orphanet_206\tActive\textra\n"]
 )
 def test_read_statuses_raises_on_a_row_it_did_not_write(tmp_path, line):
     """A row that isn't CURIE<tab>known status means the file isn't what the handler wrote."""
     statusfile = tmp_path / "statuses"
-    statusfile.write_text("orphanet:166024\tActive\n" + line)
+    statusfile.write_text("ORDO:Orphanet_166024\tActive\n" + line)
     with pytest.raises(ValueError, match=":2:"):
         read_statuses(str(statusfile))
