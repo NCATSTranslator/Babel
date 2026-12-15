@@ -333,12 +333,6 @@ disease_gard_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS, EFO]
 # See https://github.com/NCATSTranslator/Babel/issues/1037.
 disease_extra_prefixes_by_biolink_class:
   biolink:Disease:
-    # MONDO's spelling of ICD-10 (DOID/EFO/HP write ICD10:), ~2,030 near-perfectly 1:1 xref rows.
-    # Biolink registers ICD10 for biolink:Disease but not ICD10CM, so the fix is to normalise onto
-    # the registered spelling rather than to ask for a second one; until then, shipping the rows
-    # beats discarding curated MONDO mappings we would have to re-derive.
-    # Retire with https://github.com/NCATSTranslator/Babel/issues/1060 (blocked on #1033).
-    - ICD10CM
     # The NCATS rare-disease registry, unregistered for every Biolink class. Without this ~16k rare
     # diseases vanish from Disease.txt. GARD asserts no cross-references of its own; its ids reach
     # cliques through MONDO's hasDbXrefs (MONDO_GARD, ~15.9k), DOID's xrefs (~2.2k), and -- for the

@@ -65,7 +65,6 @@ the same change. The maps today:
 
 | Map | Class | Prefix | Why | Retired by |
 | --- | --- | --- | --- | --- |
-| `disease_…` | `biolink:Disease` | `ICD10CM` | MONDO's spelling of ICD-10 | [#1060](https://github.com/NCATSTranslator/Babel/issues/1060) |
 | `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
 | `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |

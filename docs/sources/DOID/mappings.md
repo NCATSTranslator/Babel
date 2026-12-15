@@ -143,8 +143,9 @@ filter keeps — after they have already done their merging in `glom()`. A build
 confirms it: ICD members go from 38 to 6,452 across the two disease compendia — `ICD10` 2,243,
 `ICD9` 2,192, `ICD10CM` 2,012 and `icd11` 5 — with `ICD0` contributing nothing on either side.
 
-MONDO's `ICD10CM:` had the same defect and is worked around here, by listing the prefix in
-`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` keeps it (see "Open
+MONDO's `ICD10CM:` had the same defect until Biolink 4.6.0 registered `ICD10CM` for
+`biolink:Disease`. Before that it was worked around here, by listing the prefix in
+`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` kept it (see "Open
 before release" below). `ICD0` is deliberately **not** given the same treatment: an ICD-O code is a
 tumour *morphology*, so emitting one asserts a disease equivalence nobody has decided. That question
 is [issue #1037](https://github.com/NCATSTranslator/Babel/issues/1037). Neither is a regression this
@@ -189,10 +190,11 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   newly-emitted `ICD10CM:` CURIEs mostly *add members to existing cliques* rather than merging
   cliques together, which is what mappings that were previously joining nothing should do.
 
-  The `ICD10CM:` members are emitted deliberately ahead of the Biolink Model, which registers no
-  such prefix for `biolink:Disease` — see `config.yaml: disease_extra_prefixes_by_biolink_class`.
-  They ride along as clique members and can never be the preferred CURIE (`write_compendium()`
-  appends `extra_prefixes` after the registered ones), so they will not normalize until
+  The `ICD10CM:` members were emitted deliberately ahead of the Biolink Model, which registered no
+  such prefix for `biolink:Disease` until 4.6.0; until then
+  `config.yaml: disease_extra_prefixes_by_biolink_class` kept them, ranked after every registered
+  prefix so they could never be the preferred CURIE. From 4.6.0 they rank just after `ICD10`. Either
+  way they will not normalize under the `ICD10:` spelling until
   [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) unifies the spelling. Keeping
   MONDO's ~2,030 curated ICD-10 mappings in the output beats discarding them and re-deriving them
   later.

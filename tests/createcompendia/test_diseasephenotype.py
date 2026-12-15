@@ -903,11 +903,11 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
     entries must be real prefixes from src/prefixes.py, and ICD0 must stay out of every class: an
     ICD-O code is a tumour morphology, so emitting one asserts a disease equivalence nobody has
     decided (#1037). Update this test alongside the config, not instead of it."""
-    from src.prefixes import GARD, ICD0, ICD10CM
+    from src.prefixes import GARD, ICD0
 
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert allowlist == {DISEASE: [ICD10CM, GARD], PHENOTYPIC_FEATURE: [GARD]}, (
+    assert allowlist == {DISEASE: [GARD], PHENOTYPIC_FEATURE: [GARD]}, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
     for biolink_class, prefixes in allowlist.items():
@@ -915,28 +915,6 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
             f"every entry under {biolink_class} must be a src/prefixes.py constant"
         )
         assert ICD0 not in prefixes
-
-
-@pytest.mark.unit
-def test_icd10cm_override_expires_when_the_spelling_is_unified():
-    """The ICD10CM override must not outlive the reason for it.
-
-    It exists only because MONDO emits `ICD10CM:` while DOID/EFO/HP emit `ICD10:`, and Biolink
-    registers only the latter -- so without it MONDO's ~2,030 curated ICD-10 mappings merge cliques
-    in glom() and are then dropped by write_compendium(). When
-    https://github.com/NCATSTranslator/Babel/issues/1033 lands and MONDO's map renames ICD10CM to
-    ICD10, the override becomes dead weight that keeps a non-Biolink prefix alive for no reason.
-
-    Nothing else would notice, so this fails the moment the two config entries disagree: if MONDO
-    renames ICD10CM away, ICD10CM must come out of the allowlist in the same change."""
-    mondo_renames = get_config()["disease_xref_prefixes"][MONDO]
-    extra = get_config()["disease_extra_prefixes_by_biolink_class"][DISEASE]
-
-    if "ICD10CM" in mondo_renames:
-        assert ICD10CM not in extra, (
-            "MONDO now renames ICD10CM, so nothing emits that prefix any more -- drop it from "
-            "config.yaml: disease_extra_prefixes_by_biolink_class (see issues #1033 and #1060)."
-        )
 
 
 @pytest.mark.unit
@@ -955,17 +933,19 @@ def test_build_compendium_passes_the_extra_prefixes_through():
 
 
 @pytest.mark.unit
-def test_extra_prefixes_are_looked_up_per_biolink_class():
+def test_extra_prefixes_are_looked_up_per_biolink_class(monkeypatch):
     """Each class gets its own list, and never another class's.
 
     extra_prefixes is a per-class allowlist and this loop writes two classes, so passing one list
-    to both grants each of them an exemption argued for the other -- which is what `main` does.
-    ICD10CM is argued on disease grounds (an ICD-10 code names a disease family, not a phenotype)
-    and must not reach PhenotypicFeature; GARD is argued on "unregistered for every class" grounds
-    and must reach both, or its identifiers are deleted from whichever compendium their clique
-    lands in."""
-    from src.prefixes import GARD, ICD10CM
+    to both grants each of them an exemption argued for the other. The real map lists GARD under
+    both classes, which cannot tell the two lookups apart, so this stubs a map whose classes
+    differ: the shape it had before Biolink 4.6.0 registered ICD10CM, which was argued on disease
+    grounds (an ICD-10 code names a disease family, not a phenotype) and listed under Disease
+    only."""
+    from src.utils import extra_prefixes
 
+    stub = {DISEASE: [ICD10CM, GARD], PHENOTYPIC_FEATURE: [GARD]}
+    monkeypatch.setattr(extra_prefixes, "get_config", lambda: {"disease_extra_prefixes_by_biolink_class": stub})
     typed = {DISEASE: [["MONDO:1"]], PHENOTYPIC_FEATURE: [["HP:1"]]}
     with (
         patch.object(diseasephenotype, "compute_cliques_for_impact_report", return_value=({}, {})),
@@ -976,12 +956,8 @@ def test_extra_prefixes_are_looked_up_per_biolink_class():
         diseasephenotype.build_compendium([], {}, [], None, {}, "icRDF.tsv")
 
     by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
-    allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert by_type[DISEASE] == allowlist[DISEASE]
-    assert by_type[PHENOTYPIC_FEATURE] == allowlist[PHENOTYPIC_FEATURE]
-    assert ICD10CM in by_type[DISEASE] and ICD10CM not in by_type[PHENOTYPIC_FEATURE]
-    assert GARD in by_type[DISEASE] and GARD in by_type[PHENOTYPIC_FEATURE]
+    assert by_type == stub
 
 
 @pytest.mark.unit
@@ -1299,9 +1275,6 @@ def test_extra_prefixes_allowlist_is_keyed_by_biolink_class():
     )
     for biolink_class, prefixes in allowlist.items():
         assert GARD in prefixes, f"GARD must be allowed for {biolink_class} or its identifiers are dropped there"
-    assert "ICD10CM" not in allowlist[PHENOTYPIC_FEATURE], (
-        "ICD-10 codes name disease families, not phenotypes; that entry is argued on disease grounds only"
-    )
 
 
 @pytest.mark.unit
