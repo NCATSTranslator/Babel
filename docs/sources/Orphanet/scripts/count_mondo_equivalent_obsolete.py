@@ -15,10 +15,10 @@ MONDO is read from UberGraph with the same query the build uses
 are those of the MONDO release UberGraph holds on the day it is run; the report names it.
 
 Usage, on the pack the pipeline downloads (``uv run snakemake --cores 1
-babel_downloads/Orphanet/Orphanet_Nomenclature_Pack_EN.zip``)::
+babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip``)::
 
     uv run python docs/sources/Orphanet/scripts/count_mondo_equivalent_obsolete.py \\
-        --pack babel_downloads/Orphanet/Orphanet_Nomenclature_Pack_EN.zip \\
+        --pack babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip \\
         --out docs/sources/Orphanet/mondo-equivalent-obsolete-2026.md
 """
 
@@ -31,7 +31,7 @@ from characterize_nomenclature import read_records, table
 
 from src.babel_utils import norm
 from src.createcompendia.diseasephenotype import MONDO_ORPHANET_STATUSES, get_xref_prefix_map
-from src.datahandlers.orphanet import NON_RARE_IN_EUROPE, find_nomenclature_xml
+from src.datahandlers.orphanet import NON_RARE_IN_EUROPE, find_nomenclature_xml, normalize_orphanet_curie
 from src.prefixes import MONDO, ORPHANET
 from src.ubergraph import XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE, UberGraph
 
@@ -99,7 +99,7 @@ def main():
     with ZipFile(args.pack) as pack:
         member = find_nomenclature_xml(pack.namelist())
         root = ET.fromstring(pack.read(member))
-    records = {f"{ORPHANET}:{r['orphacode']}": r for r in read_records(root)}
+    records = {normalize_orphanet_curie(f"{ORPHANET}:{r['orphacode']}"): r for r in read_records(root)}
 
     uber = UberGraph()
     mondo_prefixes = get_xref_prefix_map(MONDO)
@@ -168,7 +168,7 @@ def main():
         if record is None:
             continue
         for kind, target in record["associations"]:
-            target_terms = exact.get(f"{ORPHANET}:{target}", set())
+            target_terms = exact.get(normalize_orphanet_curie(f"{ORPHANET}:{target}"), set())
             if not target_terms:
                 verdict = "the other code has no MONDO exact match"
             elif terms & target_terms:
@@ -185,7 +185,7 @@ def main():
 
     non_rare = sorted(
         (code for code, r in records.items() if r["status"] == NON_RARE_IN_EUROPE),
-        key=lambda c: int(c.partition(":")[2]),
+        key=lambda c: int(c.partition(":")[2].removeprefix("Orphanet_")),
     )
     with_term = [c for c in non_rare if c in equivalent_obsolete]
     labels = fetch_mondo_labels(uber, {t for c in with_term for t in equivalent_obsolete[c]})

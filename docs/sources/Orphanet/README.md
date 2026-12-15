@@ -16,9 +16,9 @@ pack, which Babel does not read.
 
 Babel writes an Orphanet term the way the Biolink Model does:
 [`ORDO:Orphanet_558`](http://www.orpha.net/ORDO/Orphanet_558) "Marfan syndrome". Biolink Model
-v4.4.5 changed this from `orphanet:558` ([biolink/biolink-model#1809][bl1809]): the prefix became
-`ORDO`, expanding to `http://www.orpha.net/ORDO/`, so the IRI's `Orphanet_` moved into the local
-id. Babel followed when `config.yaml: biolink_version` moved from 4.4.3 to 4.6.0, because
+v4.4.5 changed this from `orphanet:558` ([biolink/biolink-model#1809][bl1809]): the prefix
+became `ORDO`, expanding to `http://www.orpha.net/ORDO/`, so the IRI's `Orphanet_` moved into the
+local id. Babel followed when `config.yaml: biolink_version` moved from 4.4.3 to 4.6.0, because
 `write_compendium()` drops a prefix Biolink does not register for the clique's class, and 4.6.0
 registers `ORDO`, not `orphanet`, for `biolink:Disease`
 ([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
@@ -110,11 +110,12 @@ Inactive codes are left out because, unless another source maps one, each become
 of its 1,544 inactive codes were single-identifier cliques. Two examples:
 [`ORDO:Orphanet_166305`](http://www.orpha.net/ORDO/Orphanet_166305) "OBSOLETE: Benign infantile
 seizures associated with mild gastroenteritis", and
-[`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
-disease", which sat apart from the MONDO clique for Crohn disease (that build spelled them
-`orphanet:166305` and `orphanet:206`). That build shipped those cliques without labels, because
-Orphanet's labels did not load on the cluster (see "Download directory: `ORDO/`" above); in a build
-where they load, each would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
+[`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn disease",
+which sat apart from the MONDO clique for Crohn disease (that build spelled them
+`orphanet:166305` and `orphanet:206`). That build shipped those cliques without labels,
+because Orphanet's labels did not load on the cluster (see "Download directory: `ORDO/`" above); in
+a build where they load, each would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …"
+name
 ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)).
 
 An inactive code that MONDO, HP or DOID still cross-references keeps its place in that clique,
@@ -136,9 +137,9 @@ term for the same disease, as a `hasDbXref` annotated `MONDO:equivalentObsolete`
 The `MONDO_Orphanet` concord (`build_mondo_orphanet_concord()` in
 `src/createcompendia/diseasephenotype.py`) reads those cross-references from UberGraph and keeps the
 ones to a code whose status is in `MONDO_ORPHANET_STATUSES`, which holds only "non rare in Europe".
-The status comes from `babel_downloads/Orphanet/statuses`, which `get_orphanet_labels_and_synonyms`
+The status comes from `babel_downloads/ORDO/statuses`, which `get_orphanet_labels_and_synonyms`
 writes with every code of the pack and its `Totalstatus`. The codes are still left out of
-`ids/Orphanet` and the labels file, so each joins its MONDO clique without a label, and Orphanet's
+`ids/ORDO` and the labels file, so each joins its MONDO clique without a label, and Orphanet's
 "NON RARE IN EUROPE: ..." name can't become a clique's name.
 
 [`mondo-equivalent-obsolete-2026.md`](mondo-equivalent-obsolete-2026.md) has the counts, from the
@@ -147,19 +148,19 @@ writes with every code of the pack and its `Totalstatus`. The codes are still le
 - 113 of the 149 "non rare in Europe" codes are on a MONDO term, each on exactly one. The other 36
   still don't normalize.
 - MONDO is moving codes from `equivalentTo` to `equivalentObsolete`. Four "non rare in Europe"
-  codes, `orphanet:1331`, `orphanet:2356`, `orphanet:227535` and `orphanet:411527`, were still
-  `skos:exactMatch` in MONDO 2026-09-01 and shared a MONDO clique through it; in `mondo.obo`
-  2026-12-01 they are `equivalentObsolete`, and `MONDO_Orphanet` is what keeps them in that clique
-  once UberGraph loads it.
+  codes, `ORDO:Orphanet_1331`, `ORDO:Orphanet_2356`, `ORDO:Orphanet_227535` and
+  `ORDO:Orphanet_411527`, were still `skos:exactMatch` in MONDO 2026-09-01 and shared a MONDO clique
+  through it; in `mondo.obo` 2026-12-01 they are `equivalentObsolete`, and `MONDO_Orphanet` is what
+  keeps them in that clique once UberGraph loads it.
 - MONDO also names 190 deprecated codes and 401 obsolete ones this way, and those stay out. Orphanet
   names a replacement for each, and MONDO often puts the code somewhere else: for 160 of the 190
   deprecated codes, MONDO's term is not the one it maps the "Moved to" code to. One example:
-  Orphanet moved [`orphanet:965`](http://www.orpha.net/ORDO/Orphanet_965) "Acromegaloid facial
-  appearance syndrome" to [`orphanet:1517`](http://www.orpha.net/ORDO/Orphanet_1517) "Cantú
+  Orphanet moved [`ORDO:Orphanet_965`](http://www.orpha.net/ORDO/Orphanet_965) "Acromegaloid facial
+  appearance syndrome" to [`ORDO:Orphanet_1517`](http://www.orpha.net/ORDO/Orphanet_1517) "Cantú
   syndrome", while MONDO keeps it on [`MONDO:0007051`](http://purl.obolibrary.org/obo/MONDO_0007051)
   "acromegaloid facial appearance syndrome". Which of the two decides is
   [#1334](https://github.com/NCATSTranslator/Babel/issues/1334)'s question.
-- One active code, [`orphanet:397695`](http://www.orpha.net/ORDO/Orphanet_397695) "3q27.3
+- One active code, [`ORDO:Orphanet_397695`](http://www.orpha.net/ORDO/Orphanet_397695) "3q27.3
   microdeletion syndrome", is on a MONDO term as `equivalentObsolete`. It is left alone: Orphanet's
   status is the more current one.
 

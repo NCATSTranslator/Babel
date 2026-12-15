@@ -48,152 +48,152 @@ the code is a term MONDO maps that other code to by exact match (the MONDO conco
 
 | CURIE | Orphanet's name | MONDO term |
 |---|---|---|
-| orphanet:106 | NON RARE IN EUROPE: Autism | MONDO:0005258 "autism spectrum disorder" |
-| orphanet:120 | NON RARE IN EUROPE: Pernicious anemia | MONDO:0008228 "pernicious anemia" |
-| orphanet:155 | NON RARE IN EUROPE: Familial isolated hypertrophic cardiomyopathy | MONDO:0024573 "familial hypertrophic cardiomyopathy" |
-| orphanet:164 | NON RARE IN EUROPE: Cerebral cavernous malformations | MONDO:0000820 "cerebral cavernous malformation" |
-| orphanet:206 | NON RARE IN EUROPE: Crohn disease | MONDO:0005011 "Crohn disease" |
-| orphanet:225 | NON RARE IN EUROPE: Maternally-inherited diabetes and deafness | MONDO:0010785 "maternally-inherited diabetes and deafness" |
-| orphanet:279 | NON RARE IN EUROPE: Age-related macular degeneration | MONDO:0005150 "age-related macular degeneration" |
-| orphanet:323 | NON RARE IN EUROPE: FG syndrome phenotypic spectrum | MONDO:0002010 "FG syndrome" |
-| orphanet:336 | NON RARE IN EUROPE: Fibromuscular dysplasia of arteries | MONDO:0006761 "fibromuscular dysplasia" |
-| orphanet:357 | NON RARE IN EUROPE: Gilbert syndrome | MONDO:0007745 "Gilbert syndrome" |
-| orphanet:362 | NON RARE IN EUROPE: Glucose-6-phosphate-dehydrogenase deficiency | MONDO:0040671 "class V glucose-6-phosphate dehydrogenase deficiency" |
-| orphanet:378 | NON RARE IN EUROPE: Sjögren syndrome | MONDO:0010030 "Sjogren syndrome" |
-| orphanet:387 | NON RARE IN EUROPE: Hidradenitis suppurativa | MONDO:0006559 "hidradenitis suppurativa" |
-| orphanet:406 | NON RARE IN EUROPE: Heterozygous familial hypercholesterolemia | none |
-| orphanet:413 | NON RARE IN EUROPE: Hyperlipoproteinemia type 4 | none |
-| orphanet:426 | NON RARE IN EUROPE: Familial hypobetalipoproteinemia | none |
-| orphanet:462 | NON RARE IN EUROPE: Autosomal dominant ichthyosis vulgaris | MONDO:0007810 "autosomal dominant ichthyosis vulgaris" |
-| orphanet:463 | NON RARE IN EUROPE: Adrenal incidentaloma | none |
-| orphanet:484 | NON RARE IN EUROPE: Klinefelter syndrome | none |
-| orphanet:489 | NON RARE IN EUROPE: Thyroglossal duct cyst | MONDO:0006460 "thyroglossal duct cyst" |
-| orphanet:555 | NON RARE IN EUROPE: Celiac disease | MONDO:0005130 "celiac disease" |
-| orphanet:619 | NON RARE IN EUROPE: Primary ovarian failure | MONDO:0005387 "primary ovarian failure" |
-| orphanet:620 | NON RARE IN EUROPE: Common mesentery | MONDO:0018962 "common mesentery" |
-| orphanet:625 | NON RARE IN EUROPE: Atypical mole | MONDO:0009755 "neutrophil actin dysfunction" |
-| orphanet:651 | NON RARE IN EUROPE: Idiopathic infantile nystagmus | MONDO:0005712 "congenital nystagmus" |
-| orphanet:706 | NON RARE IN EUROPE: Patent arterial duct | MONDO:0011827 "patent ductus arteriosus" |
-| orphanet:751 | NON RARE IN EUROPE: Pseudoarylsulfatase A deficiency | none |
-| orphanet:759 | NON RARE IN EUROPE: Central precocious puberty | MONDO:0019165 "central precocious puberty" |
-| orphanet:771 | NON RARE IN EUROPE: Ulcerative colitis | MONDO:0005101 "ulcerative colitis" |
-| orphanet:802 | NON RARE IN EUROPE: Multiple sclerosis | MONDO:0005301 "multiple sclerosis" |
-| orphanet:825 | NON RARE IN EUROPE: Ankylosing spondylitis | MONDO:0005306 "ankylosing spondylitis" |
-| orphanet:830 | NON RARE IN EUROPE: Stuccokeratosis | none |
-| orphanet:855 | NON RARE IN EUROPE: Hashimoto thyroiditis | MONDO:0007699 "Hashimoto thyroiditis" |
-| orphanet:856 | NON RARE IN EUROPE: Tourette syndrome | MONDO:0007661 "Tourette syndrome" |
-| orphanet:862 | NON RARE IN EUROPE: Hereditary essential tremor | MONDO:0003233 "essential tremor" |
-| orphanet:907 | NON RARE IN EUROPE: Wolff-Parkinson-White syndrome | MONDO:0008685 "Wolff-Parkinson-White syndrome" |
-| orphanet:924 | NON RARE IN EUROPE: Acanthosis nigricans | MONDO:0007035 "acanthosis nigricans" |
-| orphanet:1002 | NON RARE IN EUROPE: Cluster headache | MONDO:0043537 "cluster headache syndrome" |
-| orphanet:1162 | NON RARE IN EUROPE: Asperger syndrome | MONDO:0100610 "autism spectrum disorder 1" |
-| orphanet:1232 | NON RARE IN EUROPE: Barrett esophagus | MONDO:0013662 "Barrett esophagus" |
-| orphanet:1244 | NON RARE IN EUROPE: Bicuspid aortic valve | none |
-| orphanet:1306 | NON RARE IN EUROPE: Buschke-Ollendorff syndrome | MONDO:0008157 "Buschke-Ollendorff syndrome" |
-| orphanet:1331 | NON RARE IN EUROPE: Familial prostate cancer | none |
-| orphanet:1480 | NON RARE IN EUROPE: Ventricular septal defect | MONDO:0002070 "ventricular septal defect" |
-| orphanet:1648 | NON RARE IN EUROPE: Dementia with Lewy body | MONDO:0007488 "Lewy body dementia" |
-| orphanet:1863 | NON RARE IN EUROPE: Trochlear dysplasia | none |
-| orphanet:1983 | NON RARE IN EUROPE: Chronic fatigue syndrome | MONDO:0005404 "myalgic encephalomeyelitis/chronic fatigue syndrome" |
-| orphanet:2227 | NON RARE IN EUROPE: Hypodontia | MONDO:0005486 "tooth agenesis" |
-| orphanet:2335 | NON RARE IN EUROPE: Isolated keratoconus | MONDO:0015486 "keratoconus" |
-| orphanet:2356 | NON RARE IN EUROPE: Arachnoid cyst | none |
-| orphanet:2794 | NON RARE IN EUROPE: Familial otosclerosis | MONDO:0005349 "otosclerosis" |
-| orphanet:2810 | NON RARE IN EUROPE: Idiopathic facial palsy | MONDO:0005665 "Bell's palsy" |
-| orphanet:2870 | NON RARE IN EUROPE: Peyronie syndrome | MONDO:0008231 "Peyronie disease" |
-| orphanet:3029 | NON RARE IN EUROPE: Horseshoe kidney | none |
-| orphanet:3135 | NON RARE IN EUROPE: Scheuermann's disease | MONDO:0008410 "Scheuermann disease" |
-| orphanet:3140 | NON RARE IN EUROPE: Schizophrenia | MONDO:0005090 "schizophrenia" |
-| orphanet:3153 | NON RARE IN EUROPE: Adolescent idiopathic scoliosis | MONDO:0005488 "adolescent idiopathic scoliosis" |
-| orphanet:3185 | NON RARE IN EUROPE: Polycystic ovary syndrome | MONDO:0008487 "polycystic ovary syndrome" |
-| orphanet:3289 | NON RARE IN EUROPE: Taurodontism | MONDO:0010098 "taurodontism" |
-| orphanet:3435 | NON RARE IN EUROPE: Vitiligo | none |
-| orphanet:26823 | NON RARE IN EUROPE: Pigment-dispersion syndrome | MONDO:0010896 "pigment dispersion syndrome" |
-| orphanet:31142 | NON RARE IN EUROPE: Oral erosive lichen | MONDO:0017772 "oral erosive lichen" |
-| orphanet:33271 | NON RARE IN EUROPE: Non-alcoholic fatty liver disease | MONDO:0013209 "metabolic dysfunction-associated steatotic liver disease" |
-| orphanet:33409 | NON RARE IN EUROPE: Lichen sclerosus | MONDO:0007899 "lichen sclerosus et atrophicus" |
-| orphanet:34412 | NON RARE IN EUROPE: HAIR-AN syndrome | none |
-| orphanet:35056 | NON RARE IN EUROPE: Trimethylaminuria | MONDO:0011182 "trimethylaminuria" |
-| orphanet:35066 | NON RARE IN EUROPE: Idiopathic cutaneous and mucosal candidosis | none |
-| orphanet:36297 | NON RARE IN EUROPE: Anorexia nervosa | MONDO:0005351 "anorexia nervosa" |
-| orphanet:40050 | NON RARE IN EUROPE: Psoriatic arthritis | MONDO:0011849 "psoriatic arthritis" |
-| orphanet:41842 | NON RARE IN EUROPE: Fibromyalgia | MONDO:0005546 "fibromyalgia" |
-| orphanet:45360 | NON RARE IN EUROPE: Menière disease | MONDO:0007972 "Meniere disease" |
-| orphanet:50838 | NON RARE IN EUROPE: Carpal tunnel syndrome | MONDO:0007275 "carpal tunnel syndrome" |
-| orphanet:57777 | NON RARE IN EUROPE: Cirrhotic cardiomyopathy | MONDO:0018932 "cirrhotic cardiomyopathy" |
-| orphanet:58208 | NON RARE IN EUROPE: Pericarditis | MONDO:0005904 "pericarditis" |
-| orphanet:64738 | NON RARE IN EUROPE: Non rare thrombophilia | MONDO:0002305 "thrombophilia" |
-| orphanet:64740 | NON RARE IN EUROPE: Recurrent acute pancreatitis | MONDO:0018989 "recurrent acute pancreatitis" |
-| orphanet:65250 | NON RARE IN EUROPE: Perineural cyst | MONDO:0019000 "perineural cyst" |
-| orphanet:69127 | NON RARE IN EUROPE: Immunoglobulin A deficiency | MONDO:0001341 "selective IgA deficiency disease" |
-| orphanet:73247 | NON RARE IN EUROPE: Eosinophilic esophagitis | MONDO:0005361 "eosinophilic esophagitis" |
-| orphanet:77243 | NON RARE IN EUROPE: Lipedema | MONDO:0013577 "Lipedema" |
-| orphanet:79142 | NON RARE IN EUROPE: Familial Dupuytren contracture | MONDO:0007476 "familial Dupuytren contracture" |
-| orphanet:83449 | NON RARE IN EUROPE: Inappropriate antidiuretic hormone secretion syndrome | MONDO:0006802 "inappropriate ADH syndrome" |
-| orphanet:85142 | NON RARE IN EUROPE: Aldosterone-producing adenoma | none |
-| orphanet:89939 | NON RARE IN EUROPE: Hyperkalemic renal tubular acidosis | MONDO:0100161 "hyperkalemic renal tubular acidosis" |
-| orphanet:93385 | NON RARE IN EUROPE: Brachydactyly type D | MONDO:0007222 "brachydactyly type D" |
-| orphanet:93393 | NON RARE IN EUROPE: Brachydactyly type A3 | MONDO:0007217 "brachydactyly type A3" |
-| orphanet:93569 | NON RARE IN EUROPE: Polymyalgia rheumatica | MONDO:0019735 "polymyalgia rheumatica" |
-| orphanet:94062 | NON RARE IN EUROPE: Coronary artery disease-hyperlipidemia-hypertension-diabetes-osteoporosis syndrome | none |
-| orphanet:95487 | NON RARE IN EUROPE: Atypical arterial duct | none |
-| orphanet:95698 | NON RARE IN EUROPE: Non-classic congenital adrenal hyperplasia due to 21-hydroxylase deficiency | none |
-| orphanet:97354 | NON RARE IN EUROPE: Wernicke encephalopathy | MONDO:0007020 "Wernicke encephalopathy" |
-| orphanet:97365 | NON RARE IN EUROPE: Solitary renal cyst | none |
-| orphanet:97557 | NON RARE IN EUROPE: Chronic proteinuria with focal and segmental hyalinosis | none |
-| orphanet:97562 | NON RARE IN EUROPE: Benign familial hematuria | MONDO:0957317 "hematuria, benign familial" |
-| orphanet:98682 | NON RARE IN EUROPE: Essential strabismus | MONDO:0020252 "essential strabismus" |
-| orphanet:99108 | NON RARE IN EUROPE: Patent foramen ovale | MONDO:0020439 "patent foramen ovale" |
-| orphanet:99151 | NON RARE IN EUROPE: Hippocampal tauopathy in cerebral aging | none |
-| orphanet:99166 | NON RARE IN EUROPE: Familial combined hyperlipoproteinemia | none |
-| orphanet:99665 | NON RARE IN EUROPE: Ventral hernia | none |
-| orphanet:99888 | NON RARE IN EUROPE: Adrenocortical adenoma | MONDO:0003924 "adrenal cortex adenoma" |
-| orphanet:100642 | NON RARE IN EUROPE: Gonorrhea | MONDO:0004277 "gonorrhea" |
-| orphanet:137820 | NON RARE IN EUROPE: Extrapelvic endometriosis | none |
-| orphanet:139498 | NON RARE IN EUROPE: Hemochromatosis type 1 | MONDO:0021001 "hemochromatosis type 1" |
-| orphanet:157980 | NON RARE IN EUROPE: Bladder cancer | MONDO:0001187 "urinary bladder cancer" |
-| orphanet:169615 | NON RARE IN EUROPE: Idiopathic central precocious puberty | MONDO:0015713 "idiopathic central precocious puberty" |
-| orphanet:169618 | NON RARE IN EUROPE: Secondary central precocious puberty | MONDO:0015714 "secondary central precocious puberty" |
-| orphanet:171676 | NON RARE IN EUROPE: Periventricular leukomalacia | MONDO:0015742 "periventricular leukomalacia" |
-| orphanet:178493 | NON RARE IN EUROPE: Myopic macular degeneration | MONDO:0015807 "myopic macular degeneration" |
-| orphanet:180118 | NON RARE IN EUROPE: Cordiform uterus | MONDO:0015838 "cordiform uterus" |
-| orphanet:180284 | NON RARE IN EUROPE: Benign ductal tumor of breast | MONDO:0015874 "benign ductal tumor of breast" |
-| orphanet:209893 | NON RARE IN EUROPE: Congenital isolated thyroxine-binding globulin deficiency | none |
-| orphanet:209989 | NON RARE IN EUROPE: Non-papillary transitional cell carcinoma of the bladder | MONDO:0016211 "non-papillary transitional cell carcinoma of the bladder" |
-| orphanet:217031 | NON RARE IN EUROPE: Obesity due to MC3R deficiency | none |
-| orphanet:227535 | NON RARE IN EUROPE: Hereditary breast cancer | none |
-| orphanet:238616 | NON RARE IN EUROPE: Alzheimer disease | MONDO:0004975 "Alzheimer disease" |
-| orphanet:243377 | NON RARE IN EUROPE: Diabetes mellitus type 1 | MONDO:0005147 "type 1 diabetes mellitus" |
-| orphanet:243761 | NON RARE IN EUROPE: Essential hypertension | MONDO:0001134 "essential hypertension" |
-| orphanet:276271 | NON RARE IN EUROPE: Familial dysalbuminemic hyperthyroxinemia | MONDO:0014448 "hyperthyroxinemia, familial dysalbuminemic" |
-| orphanet:280110 | NON RARE IN EUROPE: Paget disease of bone | MONDO:0005382 "bone Paget disease" |
-| orphanet:284130 | NON RARE IN EUROPE: Rheumatoid arthritis | MONDO:0008383 "rheumatoid arthritis" |
-| orphanet:289395 | NON RARE IN EUROPE: Secondary Sjögren syndrome | none |
-| orphanet:314928 | NON RARE IN EUROPE: Normal pressure hydrocephalus | MONDO:0009366 "normal pressure hydrocephalus" |
-| orphanet:319658 | NON RARE IN EUROPE: Unexplained intellectual disability | MONDO:0001071 "intellectual disability" |
-| orphanet:319681 | NON RARE IN EUROPE: Lactase non-persistence in adulthood | MONDO:0006065 "lactose intolerance adult type" |
-| orphanet:319684 | NON RARE IN EUROPE: Inosine triphosphate pyrophosphatase deficiency | MONDO:0013461 "inosine triphosphatase deficiency" |
-| orphanet:319691 | NON RARE IN EUROPE: Partial color blindness, protan type | MONDO:0010565 "red color blindness" |
-| orphanet:319698 | NON RARE IN EUROPE: Partial color blindness, deutan type | MONDO:0010564 "red-green color blindness" |
-| orphanet:319705 | NON RARE IN EUROPE: Parkinson disease | MONDO:0005180 "Parkinson disease" |
-| orphanet:330006 | NON RARE IN EUROPE: Macular telangiectasia type 2 | none |
-| orphanet:353225 | NON RARE IN EUROPE: Primary adult open-angle glaucoma | none |
-| orphanet:411527 | NON RARE IN EUROPE: Central retinal vein occlusion | none |
-| orphanet:411533 | NON RARE IN EUROPE: Melanoma | MONDO:0005105 "melanoma" |
-| orphanet:411969 | NON RARE IN EUROPE: Metabolic syndrome | MONDO:0000816 "abdominal obesity-metabolic syndrome" |
-| orphanet:415268 | NON RARE IN EUROPE: Adenocarcinoma of the lung | MONDO:0005061 "lung adenocarcinoma" |
-| orphanet:415300 | NON RARE IN EUROPE: Non-arteritic anterior ischemic optic neuropathy | MONDO:0000499 "non-arteritic anterior ischemic optic neuropathy" |
-| orphanet:415687 | NON RARE IN EUROPE: Sudden infant death syndrome | none |
-| orphanet:423668 | NON RARE IN EUROPE: Cortisol-producing adrenal tumor | none |
-| orphanet:449262 | NON RARE IN EUROPE: Primary bile acid malabsorption | MONDO:0013214 "bile acid malabsorption, primary, 1" |
-| orphanet:458713 | NON RARE IN EUROPE: Specific language impairment | MONDO:0000724 "specific language impairment" |
-| orphanet:459690 | NON RARE IN EUROPE: Gender dysphoria | none |
-| orphanet:459696 | NON RARE IN EUROPE: Juvenile idiopathic scoliosis | MONDO:0100076 "juvenile idiopathic scoliosis" |
-| orphanet:464293 | NON RARE IN EUROPE: Infantile capillary hemangioma | MONDO:0011191 "capillary infantile hemangioma" |
-| orphanet:464463 | NON RARE IN EUROPE: Adenocarcinoma of stomach | MONDO:0005036 "gastric adenocarcinoma" |
-| orphanet:466667 | NON RARE IN EUROPE: Colorectal cancer | MONDO:0005575 "colorectal cancer" |
-| orphanet:466673 | NON RARE IN EUROPE: Post-herpetic neuralgia | MONDO:0041052 "postherpetic neuralgia" |
-| orphanet:488201 | NON RARE IN EUROPE: Non-small cell lung cancer | MONDO:0005233 "non-small cell lung carcinoma" |
-| orphanet:521399 | NON RARE IN EUROPE: Non rare obesity | MONDO:0011122 "obesity disorder" |
-| orphanet:529819 | NON RARE IN EUROPE: Exfoliation syndrome | MONDO:0008327 "exfoliation syndrome" |
-| orphanet:619360 | NON RARE IN EUROPE: Isolated hereditary persistence of fetal hemoglobin | none |
+| ORDO:Orphanet_106 | NON RARE IN EUROPE: Autism | MONDO:0005258 "autism spectrum disorder" |
+| ORDO:Orphanet_120 | NON RARE IN EUROPE: Pernicious anemia | MONDO:0008228 "pernicious anemia" |
+| ORDO:Orphanet_155 | NON RARE IN EUROPE: Familial isolated hypertrophic cardiomyopathy | MONDO:0024573 "familial hypertrophic cardiomyopathy" |
+| ORDO:Orphanet_164 | NON RARE IN EUROPE: Cerebral cavernous malformations | MONDO:0000820 "cerebral cavernous malformation" |
+| ORDO:Orphanet_206 | NON RARE IN EUROPE: Crohn disease | MONDO:0005011 "Crohn disease" |
+| ORDO:Orphanet_225 | NON RARE IN EUROPE: Maternally-inherited diabetes and deafness | MONDO:0010785 "maternally-inherited diabetes and deafness" |
+| ORDO:Orphanet_279 | NON RARE IN EUROPE: Age-related macular degeneration | MONDO:0005150 "age-related macular degeneration" |
+| ORDO:Orphanet_323 | NON RARE IN EUROPE: FG syndrome phenotypic spectrum | MONDO:0002010 "FG syndrome" |
+| ORDO:Orphanet_336 | NON RARE IN EUROPE: Fibromuscular dysplasia of arteries | MONDO:0006761 "fibromuscular dysplasia" |
+| ORDO:Orphanet_357 | NON RARE IN EUROPE: Gilbert syndrome | MONDO:0007745 "Gilbert syndrome" |
+| ORDO:Orphanet_362 | NON RARE IN EUROPE: Glucose-6-phosphate-dehydrogenase deficiency | MONDO:0040671 "class V glucose-6-phosphate dehydrogenase deficiency" |
+| ORDO:Orphanet_378 | NON RARE IN EUROPE: Sjögren syndrome | MONDO:0010030 "Sjogren syndrome" |
+| ORDO:Orphanet_387 | NON RARE IN EUROPE: Hidradenitis suppurativa | MONDO:0006559 "hidradenitis suppurativa" |
+| ORDO:Orphanet_406 | NON RARE IN EUROPE: Heterozygous familial hypercholesterolemia | none |
+| ORDO:Orphanet_413 | NON RARE IN EUROPE: Hyperlipoproteinemia type 4 | none |
+| ORDO:Orphanet_426 | NON RARE IN EUROPE: Familial hypobetalipoproteinemia | none |
+| ORDO:Orphanet_462 | NON RARE IN EUROPE: Autosomal dominant ichthyosis vulgaris | MONDO:0007810 "autosomal dominant ichthyosis vulgaris" |
+| ORDO:Orphanet_463 | NON RARE IN EUROPE: Adrenal incidentaloma | none |
+| ORDO:Orphanet_484 | NON RARE IN EUROPE: Klinefelter syndrome | none |
+| ORDO:Orphanet_489 | NON RARE IN EUROPE: Thyroglossal duct cyst | MONDO:0006460 "thyroglossal duct cyst" |
+| ORDO:Orphanet_555 | NON RARE IN EUROPE: Celiac disease | MONDO:0005130 "celiac disease" |
+| ORDO:Orphanet_619 | NON RARE IN EUROPE: Primary ovarian failure | MONDO:0005387 "primary ovarian failure" |
+| ORDO:Orphanet_620 | NON RARE IN EUROPE: Common mesentery | MONDO:0018962 "common mesentery" |
+| ORDO:Orphanet_625 | NON RARE IN EUROPE: Atypical mole | MONDO:0009755 "neutrophil actin dysfunction" |
+| ORDO:Orphanet_651 | NON RARE IN EUROPE: Idiopathic infantile nystagmus | MONDO:0005712 "congenital nystagmus" |
+| ORDO:Orphanet_706 | NON RARE IN EUROPE: Patent arterial duct | MONDO:0011827 "patent ductus arteriosus" |
+| ORDO:Orphanet_751 | NON RARE IN EUROPE: Pseudoarylsulfatase A deficiency | none |
+| ORDO:Orphanet_759 | NON RARE IN EUROPE: Central precocious puberty | MONDO:0019165 "central precocious puberty" |
+| ORDO:Orphanet_771 | NON RARE IN EUROPE: Ulcerative colitis | MONDO:0005101 "ulcerative colitis" |
+| ORDO:Orphanet_802 | NON RARE IN EUROPE: Multiple sclerosis | MONDO:0005301 "multiple sclerosis" |
+| ORDO:Orphanet_825 | NON RARE IN EUROPE: Ankylosing spondylitis | MONDO:0005306 "ankylosing spondylitis" |
+| ORDO:Orphanet_830 | NON RARE IN EUROPE: Stuccokeratosis | none |
+| ORDO:Orphanet_855 | NON RARE IN EUROPE: Hashimoto thyroiditis | MONDO:0007699 "Hashimoto thyroiditis" |
+| ORDO:Orphanet_856 | NON RARE IN EUROPE: Tourette syndrome | MONDO:0007661 "Tourette syndrome" |
+| ORDO:Orphanet_862 | NON RARE IN EUROPE: Hereditary essential tremor | MONDO:0003233 "essential tremor" |
+| ORDO:Orphanet_907 | NON RARE IN EUROPE: Wolff-Parkinson-White syndrome | MONDO:0008685 "Wolff-Parkinson-White syndrome" |
+| ORDO:Orphanet_924 | NON RARE IN EUROPE: Acanthosis nigricans | MONDO:0007035 "acanthosis nigricans" |
+| ORDO:Orphanet_1002 | NON RARE IN EUROPE: Cluster headache | MONDO:0043537 "cluster headache syndrome" |
+| ORDO:Orphanet_1162 | NON RARE IN EUROPE: Asperger syndrome | MONDO:0100610 "autism spectrum disorder 1" |
+| ORDO:Orphanet_1232 | NON RARE IN EUROPE: Barrett esophagus | MONDO:0013662 "Barrett esophagus" |
+| ORDO:Orphanet_1244 | NON RARE IN EUROPE: Bicuspid aortic valve | none |
+| ORDO:Orphanet_1306 | NON RARE IN EUROPE: Buschke-Ollendorff syndrome | MONDO:0008157 "Buschke-Ollendorff syndrome" |
+| ORDO:Orphanet_1331 | NON RARE IN EUROPE: Familial prostate cancer | none |
+| ORDO:Orphanet_1480 | NON RARE IN EUROPE: Ventricular septal defect | MONDO:0002070 "ventricular septal defect" |
+| ORDO:Orphanet_1648 | NON RARE IN EUROPE: Dementia with Lewy body | MONDO:0007488 "Lewy body dementia" |
+| ORDO:Orphanet_1863 | NON RARE IN EUROPE: Trochlear dysplasia | none |
+| ORDO:Orphanet_1983 | NON RARE IN EUROPE: Chronic fatigue syndrome | MONDO:0005404 "myalgic encephalomeyelitis/chronic fatigue syndrome" |
+| ORDO:Orphanet_2227 | NON RARE IN EUROPE: Hypodontia | MONDO:0005486 "tooth agenesis" |
+| ORDO:Orphanet_2335 | NON RARE IN EUROPE: Isolated keratoconus | MONDO:0015486 "keratoconus" |
+| ORDO:Orphanet_2356 | NON RARE IN EUROPE: Arachnoid cyst | none |
+| ORDO:Orphanet_2794 | NON RARE IN EUROPE: Familial otosclerosis | MONDO:0005349 "otosclerosis" |
+| ORDO:Orphanet_2810 | NON RARE IN EUROPE: Idiopathic facial palsy | MONDO:0005665 "Bell's palsy" |
+| ORDO:Orphanet_2870 | NON RARE IN EUROPE: Peyronie syndrome | MONDO:0008231 "Peyronie disease" |
+| ORDO:Orphanet_3029 | NON RARE IN EUROPE: Horseshoe kidney | none |
+| ORDO:Orphanet_3135 | NON RARE IN EUROPE: Scheuermann's disease | MONDO:0008410 "Scheuermann disease" |
+| ORDO:Orphanet_3140 | NON RARE IN EUROPE: Schizophrenia | MONDO:0005090 "schizophrenia" |
+| ORDO:Orphanet_3153 | NON RARE IN EUROPE: Adolescent idiopathic scoliosis | MONDO:0005488 "adolescent idiopathic scoliosis" |
+| ORDO:Orphanet_3185 | NON RARE IN EUROPE: Polycystic ovary syndrome | MONDO:0008487 "polycystic ovary syndrome" |
+| ORDO:Orphanet_3289 | NON RARE IN EUROPE: Taurodontism | MONDO:0010098 "taurodontism" |
+| ORDO:Orphanet_3435 | NON RARE IN EUROPE: Vitiligo | none |
+| ORDO:Orphanet_26823 | NON RARE IN EUROPE: Pigment-dispersion syndrome | MONDO:0010896 "pigment dispersion syndrome" |
+| ORDO:Orphanet_31142 | NON RARE IN EUROPE: Oral erosive lichen | MONDO:0017772 "oral erosive lichen" |
+| ORDO:Orphanet_33271 | NON RARE IN EUROPE: Non-alcoholic fatty liver disease | MONDO:0013209 "metabolic dysfunction-associated steatotic liver disease" |
+| ORDO:Orphanet_33409 | NON RARE IN EUROPE: Lichen sclerosus | MONDO:0007899 "lichen sclerosus et atrophicus" |
+| ORDO:Orphanet_34412 | NON RARE IN EUROPE: HAIR-AN syndrome | none |
+| ORDO:Orphanet_35056 | NON RARE IN EUROPE: Trimethylaminuria | MONDO:0011182 "trimethylaminuria" |
+| ORDO:Orphanet_35066 | NON RARE IN EUROPE: Idiopathic cutaneous and mucosal candidosis | none |
+| ORDO:Orphanet_36297 | NON RARE IN EUROPE: Anorexia nervosa | MONDO:0005351 "anorexia nervosa" |
+| ORDO:Orphanet_40050 | NON RARE IN EUROPE: Psoriatic arthritis | MONDO:0011849 "psoriatic arthritis" |
+| ORDO:Orphanet_41842 | NON RARE IN EUROPE: Fibromyalgia | MONDO:0005546 "fibromyalgia" |
+| ORDO:Orphanet_45360 | NON RARE IN EUROPE: Menière disease | MONDO:0007972 "Meniere disease" |
+| ORDO:Orphanet_50838 | NON RARE IN EUROPE: Carpal tunnel syndrome | MONDO:0007275 "carpal tunnel syndrome" |
+| ORDO:Orphanet_57777 | NON RARE IN EUROPE: Cirrhotic cardiomyopathy | MONDO:0018932 "cirrhotic cardiomyopathy" |
+| ORDO:Orphanet_58208 | NON RARE IN EUROPE: Pericarditis | MONDO:0005904 "pericarditis" |
+| ORDO:Orphanet_64738 | NON RARE IN EUROPE: Non rare thrombophilia | MONDO:0002305 "thrombophilia" |
+| ORDO:Orphanet_64740 | NON RARE IN EUROPE: Recurrent acute pancreatitis | MONDO:0018989 "recurrent acute pancreatitis" |
+| ORDO:Orphanet_65250 | NON RARE IN EUROPE: Perineural cyst | MONDO:0019000 "perineural cyst" |
+| ORDO:Orphanet_69127 | NON RARE IN EUROPE: Immunoglobulin A deficiency | MONDO:0001341 "selective IgA deficiency disease" |
+| ORDO:Orphanet_73247 | NON RARE IN EUROPE: Eosinophilic esophagitis | MONDO:0005361 "eosinophilic esophagitis" |
+| ORDO:Orphanet_77243 | NON RARE IN EUROPE: Lipedema | MONDO:0013577 "Lipedema" |
+| ORDO:Orphanet_79142 | NON RARE IN EUROPE: Familial Dupuytren contracture | MONDO:0007476 "familial Dupuytren contracture" |
+| ORDO:Orphanet_83449 | NON RARE IN EUROPE: Inappropriate antidiuretic hormone secretion syndrome | MONDO:0006802 "inappropriate ADH syndrome" |
+| ORDO:Orphanet_85142 | NON RARE IN EUROPE: Aldosterone-producing adenoma | none |
+| ORDO:Orphanet_89939 | NON RARE IN EUROPE: Hyperkalemic renal tubular acidosis | MONDO:0100161 "hyperkalemic renal tubular acidosis" |
+| ORDO:Orphanet_93385 | NON RARE IN EUROPE: Brachydactyly type D | MONDO:0007222 "brachydactyly type D" |
+| ORDO:Orphanet_93393 | NON RARE IN EUROPE: Brachydactyly type A3 | MONDO:0007217 "brachydactyly type A3" |
+| ORDO:Orphanet_93569 | NON RARE IN EUROPE: Polymyalgia rheumatica | MONDO:0019735 "polymyalgia rheumatica" |
+| ORDO:Orphanet_94062 | NON RARE IN EUROPE: Coronary artery disease-hyperlipidemia-hypertension-diabetes-osteoporosis syndrome | none |
+| ORDO:Orphanet_95487 | NON RARE IN EUROPE: Atypical arterial duct | none |
+| ORDO:Orphanet_95698 | NON RARE IN EUROPE: Non-classic congenital adrenal hyperplasia due to 21-hydroxylase deficiency | none |
+| ORDO:Orphanet_97354 | NON RARE IN EUROPE: Wernicke encephalopathy | MONDO:0007020 "Wernicke encephalopathy" |
+| ORDO:Orphanet_97365 | NON RARE IN EUROPE: Solitary renal cyst | none |
+| ORDO:Orphanet_97557 | NON RARE IN EUROPE: Chronic proteinuria with focal and segmental hyalinosis | none |
+| ORDO:Orphanet_97562 | NON RARE IN EUROPE: Benign familial hematuria | MONDO:0957317 "hematuria, benign familial" |
+| ORDO:Orphanet_98682 | NON RARE IN EUROPE: Essential strabismus | MONDO:0020252 "essential strabismus" |
+| ORDO:Orphanet_99108 | NON RARE IN EUROPE: Patent foramen ovale | MONDO:0020439 "patent foramen ovale" |
+| ORDO:Orphanet_99151 | NON RARE IN EUROPE: Hippocampal tauopathy in cerebral aging | none |
+| ORDO:Orphanet_99166 | NON RARE IN EUROPE: Familial combined hyperlipoproteinemia | none |
+| ORDO:Orphanet_99665 | NON RARE IN EUROPE: Ventral hernia | none |
+| ORDO:Orphanet_99888 | NON RARE IN EUROPE: Adrenocortical adenoma | MONDO:0003924 "adrenal cortex adenoma" |
+| ORDO:Orphanet_100642 | NON RARE IN EUROPE: Gonorrhea | MONDO:0004277 "gonorrhea" |
+| ORDO:Orphanet_137820 | NON RARE IN EUROPE: Extrapelvic endometriosis | none |
+| ORDO:Orphanet_139498 | NON RARE IN EUROPE: Hemochromatosis type 1 | MONDO:0021001 "hemochromatosis type 1" |
+| ORDO:Orphanet_157980 | NON RARE IN EUROPE: Bladder cancer | MONDO:0001187 "urinary bladder cancer" |
+| ORDO:Orphanet_169615 | NON RARE IN EUROPE: Idiopathic central precocious puberty | MONDO:0015713 "idiopathic central precocious puberty" |
+| ORDO:Orphanet_169618 | NON RARE IN EUROPE: Secondary central precocious puberty | MONDO:0015714 "secondary central precocious puberty" |
+| ORDO:Orphanet_171676 | NON RARE IN EUROPE: Periventricular leukomalacia | MONDO:0015742 "periventricular leukomalacia" |
+| ORDO:Orphanet_178493 | NON RARE IN EUROPE: Myopic macular degeneration | MONDO:0015807 "myopic macular degeneration" |
+| ORDO:Orphanet_180118 | NON RARE IN EUROPE: Cordiform uterus | MONDO:0015838 "cordiform uterus" |
+| ORDO:Orphanet_180284 | NON RARE IN EUROPE: Benign ductal tumor of breast | MONDO:0015874 "benign ductal tumor of breast" |
+| ORDO:Orphanet_209893 | NON RARE IN EUROPE: Congenital isolated thyroxine-binding globulin deficiency | none |
+| ORDO:Orphanet_209989 | NON RARE IN EUROPE: Non-papillary transitional cell carcinoma of the bladder | MONDO:0016211 "non-papillary transitional cell carcinoma of the bladder" |
+| ORDO:Orphanet_217031 | NON RARE IN EUROPE: Obesity due to MC3R deficiency | none |
+| ORDO:Orphanet_227535 | NON RARE IN EUROPE: Hereditary breast cancer | none |
+| ORDO:Orphanet_238616 | NON RARE IN EUROPE: Alzheimer disease | MONDO:0004975 "Alzheimer disease" |
+| ORDO:Orphanet_243377 | NON RARE IN EUROPE: Diabetes mellitus type 1 | MONDO:0005147 "type 1 diabetes mellitus" |
+| ORDO:Orphanet_243761 | NON RARE IN EUROPE: Essential hypertension | MONDO:0001134 "essential hypertension" |
+| ORDO:Orphanet_276271 | NON RARE IN EUROPE: Familial dysalbuminemic hyperthyroxinemia | MONDO:0014448 "hyperthyroxinemia, familial dysalbuminemic" |
+| ORDO:Orphanet_280110 | NON RARE IN EUROPE: Paget disease of bone | MONDO:0005382 "bone Paget disease" |
+| ORDO:Orphanet_284130 | NON RARE IN EUROPE: Rheumatoid arthritis | MONDO:0008383 "rheumatoid arthritis" |
+| ORDO:Orphanet_289395 | NON RARE IN EUROPE: Secondary Sjögren syndrome | none |
+| ORDO:Orphanet_314928 | NON RARE IN EUROPE: Normal pressure hydrocephalus | MONDO:0009366 "normal pressure hydrocephalus" |
+| ORDO:Orphanet_319658 | NON RARE IN EUROPE: Unexplained intellectual disability | MONDO:0001071 "intellectual disability" |
+| ORDO:Orphanet_319681 | NON RARE IN EUROPE: Lactase non-persistence in adulthood | MONDO:0006065 "lactose intolerance adult type" |
+| ORDO:Orphanet_319684 | NON RARE IN EUROPE: Inosine triphosphate pyrophosphatase deficiency | MONDO:0013461 "inosine triphosphatase deficiency" |
+| ORDO:Orphanet_319691 | NON RARE IN EUROPE: Partial color blindness, protan type | MONDO:0010565 "red color blindness" |
+| ORDO:Orphanet_319698 | NON RARE IN EUROPE: Partial color blindness, deutan type | MONDO:0010564 "red-green color blindness" |
+| ORDO:Orphanet_319705 | NON RARE IN EUROPE: Parkinson disease | MONDO:0005180 "Parkinson disease" |
+| ORDO:Orphanet_330006 | NON RARE IN EUROPE: Macular telangiectasia type 2 | none |
+| ORDO:Orphanet_353225 | NON RARE IN EUROPE: Primary adult open-angle glaucoma | none |
+| ORDO:Orphanet_411527 | NON RARE IN EUROPE: Central retinal vein occlusion | none |
+| ORDO:Orphanet_411533 | NON RARE IN EUROPE: Melanoma | MONDO:0005105 "melanoma" |
+| ORDO:Orphanet_411969 | NON RARE IN EUROPE: Metabolic syndrome | MONDO:0000816 "abdominal obesity-metabolic syndrome" |
+| ORDO:Orphanet_415268 | NON RARE IN EUROPE: Adenocarcinoma of the lung | MONDO:0005061 "lung adenocarcinoma" |
+| ORDO:Orphanet_415300 | NON RARE IN EUROPE: Non-arteritic anterior ischemic optic neuropathy | MONDO:0000499 "non-arteritic anterior ischemic optic neuropathy" |
+| ORDO:Orphanet_415687 | NON RARE IN EUROPE: Sudden infant death syndrome | none |
+| ORDO:Orphanet_423668 | NON RARE IN EUROPE: Cortisol-producing adrenal tumor | none |
+| ORDO:Orphanet_449262 | NON RARE IN EUROPE: Primary bile acid malabsorption | MONDO:0013214 "bile acid malabsorption, primary, 1" |
+| ORDO:Orphanet_458713 | NON RARE IN EUROPE: Specific language impairment | MONDO:0000724 "specific language impairment" |
+| ORDO:Orphanet_459690 | NON RARE IN EUROPE: Gender dysphoria | none |
+| ORDO:Orphanet_459696 | NON RARE IN EUROPE: Juvenile idiopathic scoliosis | MONDO:0100076 "juvenile idiopathic scoliosis" |
+| ORDO:Orphanet_464293 | NON RARE IN EUROPE: Infantile capillary hemangioma | MONDO:0011191 "capillary infantile hemangioma" |
+| ORDO:Orphanet_464463 | NON RARE IN EUROPE: Adenocarcinoma of stomach | MONDO:0005036 "gastric adenocarcinoma" |
+| ORDO:Orphanet_466667 | NON RARE IN EUROPE: Colorectal cancer | MONDO:0005575 "colorectal cancer" |
+| ORDO:Orphanet_466673 | NON RARE IN EUROPE: Post-herpetic neuralgia | MONDO:0041052 "postherpetic neuralgia" |
+| ORDO:Orphanet_488201 | NON RARE IN EUROPE: Non-small cell lung cancer | MONDO:0005233 "non-small cell lung carcinoma" |
+| ORDO:Orphanet_521399 | NON RARE IN EUROPE: Non rare obesity | MONDO:0011122 "obesity disorder" |
+| ORDO:Orphanet_529819 | NON RARE IN EUROPE: Exfoliation syndrome | MONDO:0008327 "exfoliation syndrome" |
+| ORDO:Orphanet_619360 | NON RARE IN EUROPE: Isolated hereditary persistence of fetal hemoglobin | none |
