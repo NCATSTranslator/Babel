@@ -101,7 +101,8 @@ with its label and declared type.
 Every class under "measurement" is typed ClinicalFinding, though only the lab and biomarker assays
 clearly fit Biolink's description. The rest stay ClinicalFinding rather than being dropped because
 nearly all of them normalized as PhenotypicFeature before, and ClinicalFinding is a subclass of
-that. Which of them need another type, or no place in Babel, is still to be decided.
+that. Which of them need another type, or no place in Babel, is still to be decided in
+[#1418](https://github.com/NCATSTranslator/Babel/issues/1418).
 
 Typing each class directly under "measurement" (each *branch*) separately is the wrong unit:
 
