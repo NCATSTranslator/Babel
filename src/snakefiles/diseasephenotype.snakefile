@@ -35,9 +35,9 @@ rule disease_doid_ids:
 
 rule disease_orphanet_ids:
     input:
-        infile=config["download_directory"] + "/Orphanet/labels",
+        infile=config["download_directory"] + "/ORDO/labels",
     output:
-        outfile=config["intermediate_directory"] + "/disease/ids/Orphanet",
+        outfile=config["intermediate_directory"] + "/disease/ids/ORDO",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_orphanet_ids.tsv"
     shell:
@@ -334,7 +334,7 @@ rule disease_compendia:
             ap=config["disease_concords"],
         ),
         # Records which Orphanet release the labels came from; Orphanet has no concord to carry it.
-        orphanet_metadata_yaml=config["download_directory"] + "/Orphanet/metadata.yaml",
+        orphanet_metadata_yaml=config["download_directory"] + "/ORDO/metadata.yaml",
         idlists=expand("{dd}/disease/ids/{ap}", dd=config["intermediate_directory"], ap=config["disease_ids"]),
         # Per-prefix taxa files (read by TaxonFactory in write_compendium to set each
         # identifier's `t` field); declared here so they exist before the compendium is built.

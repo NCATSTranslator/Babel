@@ -52,6 +52,20 @@ class TestBiolinkRef:
 
 
 @pytest.mark.network
+def test_biolink_prefix_map_loads_for_the_configured_version():
+    """get_biolink_prefix_map() should load config.yaml's biolink_version and round-trip Babel's Orphanet CURIEs.
+
+    v4.5.0 deleted the prefix map file it used to read, and the one it reads now maps two prefixes to one URI, so
+    either a wrong path or a strict curies load fails here.
+    """
+    from src.util import get_biolink_prefix_map
+
+    converter = get_biolink_prefix_map()
+    assert converter.expand("ORDO:Orphanet_558") == "http://www.orpha.net/ORDO/Orphanet_558"
+    assert converter.compress("http://www.orpha.net/ORDO/Orphanet_558") == "ORDO:Orphanet_558"
+
+
+@pytest.mark.network
 class TestGetBiolinkModelToolkitNetwork:
     """Network tests verifying that toolkit loading works for both version strings and SHAs."""
 
