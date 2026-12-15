@@ -7,12 +7,12 @@ There are three custom formats used within Babel outputs.
 Compendia files are JSON Lines (JSONL) files in the `compendia/` directory. Each line consists of a
 single "clique" -- a set of identifiers that Babel believes represents the same concept. Cliques are
 written in the order of each clique's smallest CURIE (compared as strings), so their order doesn't
-vary between runs over the same inputs; `Publication.txt` and `umls.txt` instead keep the order in
-which they are built. That orders the lines only: within a line, the identifiers are in the order of
-the Biolink Model's `id_prefixes` for the clique's type, so the first identifier (the clique's
-preferred identifier) is often not its smallest CURIE. Here is an example from `compendia/Gene.txt`
-for the [glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538)
-gene.
+vary between runs over the same inputs; `Publication.txt` instead keeps the order of the PubMed
+export it streams, shard by shard. That orders the lines only: within a line, the identifiers are in
+the order of the Biolink Model's `id_prefixes` for the clique's type, so the first identifier (the
+clique's preferred identifier) is often not its smallest CURIE. Here is an example from
+`compendia/Gene.txt` for the
+[glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538) gene.
 
 ```json
 {
