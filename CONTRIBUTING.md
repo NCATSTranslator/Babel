@@ -61,8 +61,7 @@ that reformatting is due in the upgrade PR itself rather than landing on whichev
 opens next.
 
 When a package refuses to move, `uv lock --upgrade-package 'name==version' --dry-run` prints the
-conflict. `bmt` is held at 1.4.6 this way: 1.4.8 pulls in `biolink-model`, which requires
-`click<8.2`, while `snakefmt` requires `click>=8.2`.
+conflict.
 
 The `>=` floors are minimums rather than what we test, since every install path uses `uv.lock` —
 `uv sync` locally and in the `Dockerfile`, `uv sync --frozen` in CI. To check a floor is still
