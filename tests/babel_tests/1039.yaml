@@ -4,10 +4,11 @@
 # in both the orphanet:<n> spelling of builds before Biolink 4.6.0 and the ORDO:Orphanet_<n>
 # spelling after it (#1309).
 #
-# The guards use only the ORDO:Orphanet_<n> spelling, as on the issue. They can't also use
-# orphanet:<n>: from Biolink 4.6.0 on Babel writes only the ORDO form, and whether NodeNorm still
-# accepts the old one is #1185. In a build that still writes orphanet:<n>, the guards fail, so the
-# issue stays open rather than passing on DoesNotResolve checks of a spelling that build lacks.
+# The guards use only the ORDO:Orphanet_<n> spelling, as on the issue. From Biolink 4.6.0 on that
+# is the preferred form; #1421 also ships orphanet:<n> beside each active code (#1185), but never
+# beside a retired one, so the DoesNotResolve lines hold in both spellings. In a build that still
+# writes only orphanet:<n>, the guards fail, so the issue stays open rather than passing on
+# DoesNotResolve checks of a spelling that build lacks.
 #
 # #1039's own block already carries #1416's change, which is stacked on this pull request: there,
 # orphanet:206 resolves with MONDO:0005011, and orphanet:619360 takes its place among the codes
