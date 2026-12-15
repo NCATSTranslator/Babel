@@ -270,7 +270,9 @@ A Babel release is a build *plus* the NodeNorm and NameRes versions deployed aga
 combined note lives in `releases/<build>/README.md`. `releases/releases.yaml` records which versions
 shipped with which build — that mapping is not derivable from anywhere else, and each entry is the
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
-`releases/scripts/draft_release_notes.py` drafts the mechanical parts.
+`releases/scripts/draft_release_notes.py` drafts the mechanical parts. Two skills bracket a build:
+`.claude/skills/release-prepare/` rechecks every per-release pin at the top of `config.yaml` before
+it starts, and `.claude/skills/release-notes/` writes the note once it has finished.
 
 Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a
 new build on a release branch, and also when your own change needs special handling in the next

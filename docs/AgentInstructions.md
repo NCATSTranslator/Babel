@@ -32,6 +32,14 @@ the test rejects that too, and the Claude Code versions below don't need one.
 4. Write issue and pull request references in it bare (`#1238`), not as the links the rest of the
    repository's Markdown uses: see "Documentation" in root `AGENTS.md`.
 
+## Naming a skill
+
+Project skills live in `.claude/skills/<name>/SKILL.md`. Start the name with the noun it is about,
+then the verb (`release-notes`, `release-prepare`), not the other way round (`prepare-release`).
+Skills about the same thing then sort together, which shows when two of them should be merged, and
+the name can't be confused with a skill from another project or plugin that starts with the same
+verb.
+
 ## Which Claude Code versions read these files
 
 Claude Code needs version 2.1.290 or later, and it doesn't warn you when it can't read them. Claude

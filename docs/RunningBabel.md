@@ -11,7 +11,9 @@ need to update the version numbers of some databases that need to be downloaded,
 download and output directories. Keep `mesh_year` in step with `umls_version` (UMLS 2026AA goes with
 MeSH 2026); the build fails early if they are far apart, and
 `babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
-[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data").
+[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data"). Before a release
+build, the [`release-prepare` skill](../.claude/skills/release-prepare/SKILL.md) (`/release-prepare`
+in Claude Code) goes through every value at the top of `config.yaml` that needs rechecking.
 
 **Every network test must pass before a build starts.** Run them with
 `uv run pytest --network -m network --no-cov -q`, and fix whatever fails first. These tests check
