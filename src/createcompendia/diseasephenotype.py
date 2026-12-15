@@ -1025,8 +1025,9 @@ def classify_disease_clique(equivalent_ids, types, registered_clinical_finding_p
     of the clique has any declared type.
 
     Used both by ``create_typed_sets`` (the real build) and by the source-impact report,
-    via the ``clique_classifier`` hook in ``PIPELINE_CONFIG``, so the report labels each
-    clique with the same type and preferred CURIE the build would assign.
+    via the ``make_clique_classifier`` hook in ``PIPELINE_CONFIG``, so the report labels each
+    clique with the same type and preferred CURIE the build would assign. The report passes
+    ``registered_clinical_finding_prefixes`` itself, so --no-biolink-lookup fetches nothing.
 
     :param registered_clinical_finding_prefixes: the prefixes Biolink registers for ClinicalFinding;
         None asks the Biolink Model (clinical_finding_prefixes()), which tests avoid by passing a set.

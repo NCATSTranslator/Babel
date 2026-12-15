@@ -19,7 +19,7 @@ import pytest
 
 import src.createcompendia.diseasephenotype as diseasephenotype
 import src.util as util
-from src.categories import CLINICAL_FINDING
+from src.categories import CLINICAL_FINDING, PHENOTYPIC_FEATURE
 from src.reports.source_impact import preferred_curie
 from src.tools.source_impact_report.cli import PIPELINE_CONFIG, _build_lookup_context, _list_source_files, main
 from src.util import get_config
@@ -235,6 +235,7 @@ def _forbid_model_fetch(monkeypatch):
     def fetch(*args, **kwargs):
         raise AssertionError("the report fetched the Biolink Model")
 
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", fetch)
     monkeypatch.setattr(util, "get_biolink_model_toolkit", fetch)
     monkeypatch.setattr(util, "get_biolink_prefix_map", fetch)
 
@@ -246,9 +247,6 @@ def test_disease_report_looks_up_clinical_finding_prefixes(monkeypatch, tmp_path
     before EFO, as NodeFactory orders them) and decide whether its members survive."""
     _forbid_model_fetch(monkeypatch)
     monkeypatch.setattr(util, "get_biolink_model_toolkit", lambda version: _FakeToolkit())
-    monkeypatch.setattr(
-        diseasephenotype, "clinical_finding_prefixes", lambda: frozenset(_FakeToolkit._ID_PREFIXES["ClinicalFinding"])
-    )
     lookup = _build_lookup_context(
         pipelines=["disease"], types_by_pipeline={}, downloads_root=tmp_path, skip_biolink=False
     )
@@ -256,3 +254,16 @@ def test_disease_report_looks_up_clinical_finding_prefixes(monkeypatch, tmp_path
     biolink_type = lookup.clique_classifier["disease"](_MEASUREMENT_CLIQUE, _MEASUREMENT_TYPES)
     assert biolink_type == CLINICAL_FINDING
     assert preferred_curie(_MEASUREMENT_CLIQUE, biolink_type, lookup.prefix_priority_by_type) == "NCIT:C25347"
+
+
+@pytest.mark.unit
+def test_disease_report_without_biolink_lookup_fetches_nothing(monkeypatch, tmp_path):
+    """--no-biolink-lookup promises no network fetches, so the disease classifier must not ask the Biolink Model which
+    prefixes it registers for ClinicalFinding. Without them a measurement clique is reported as the PhenotypicFeature
+    whose file the build writes it into."""
+    _forbid_model_fetch(monkeypatch)
+    lookup = _build_lookup_context(
+        pipelines=["disease"], types_by_pipeline={}, downloads_root=tmp_path, skip_biolink=True
+    )
+    assert lookup.prefix_priority_by_type == {}
+    assert lookup.clique_classifier["disease"](_MEASUREMENT_CLIQUE, _MEASUREMENT_TYPES) == PHENOTYPIC_FEATURE
