@@ -1,9 +1,11 @@
-"""Network tests for the PANTHER family download.
+"""Tests for the PANTHER family download and labels.
 
 The pipeline uses FTP (ftp.pantherdb.org), but FTP is often blocked by HPC firewalls.
-PANTHER also exposes the same files over HTTP; these tests check both endpoints.
+PANTHER also exposes the same files over HTTPS. The network tests check both endpoints;
+the unit tests pin, offline, how the FTP network test tells a firewall from an upstream
+change, the HTTPS fallback, and the source URL recorded in the labels' metadata.
 
-Run with: uv run pytest --network tests/datahandlers/test_pantherfamily.py
+Run the network tests with: uv run pytest --network tests/datahandlers/test_pantherfamily.py
 """
 
 import contextlib
@@ -12,6 +14,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+import yaml
 
 import src.datahandlers.pantherfamily as pantherfamily
 from src.babel_utils import get_user_agent
@@ -121,8 +124,9 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
     monkeypatch.setattr("src.datahandlers.pantherfamily.get_config", lambda: {"download_directory": str(tmp_path)})
     monkeypatch.setattr(http_download.time, "sleep", lambda _secs: None)
 
+    source_url_file = tmp_path / "family.csv.source_url"
     try:
-        pantherfamily.pull_pantherfamily()
+        pantherfamily.pull_pantherfamily(source_url_file)
     except RuntimeError as e:
         if http_download.is_transient_error(e.__cause__):
             pytest.xfail(f"HTTP fallback also unreachable (no network?): {e.__cause__}")
@@ -131,6 +135,7 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
     outfile = tmp_path / "PANTHER.FAMILY" / "family.csv"
     assert outfile.exists(), f"Expected output file {outfile} was not created"
     assert outfile.stat().st_size > 0, f"Output file {outfile} is empty"
+    assert source_url_file.read_text().strip() == HTTP_BASE + FTP_FILE
 
 
 # FTP session behavior (offline)
@@ -281,8 +286,10 @@ def test_pull_pantherfamily_downloads_the_mirror_through_download_url(monkeypatc
     _ftp_blocked(monkeypatch, tmp_path)
     calls = []
     monkeypatch.setattr(pantherfamily, "download_url", lambda url, out_path: calls.append((url, out_path)))
-    pantherfamily.pull_pantherfamily()
+    source_url_file = tmp_path / "family.csv.source_url"
+    pantherfamily.pull_pantherfamily(source_url_file)
     assert calls == [(HTTP_BASE + FTP_FILE, str(tmp_path / "PANTHER.FAMILY" / "family.csv"))]
+    assert source_url_file.read_text().strip() == HTTP_BASE + FTP_FILE
 
 
 @pytest.mark.unit
@@ -303,7 +310,7 @@ def test_pull_pantherfamily_reports_a_failed_mirror_with_a_manual_command(monkey
 
     monkeypatch.setattr(pantherfamily, "download_url", mirror_fails)
     with pytest.raises(RuntimeError, match="To download manually: wget") as excinfo:
-        pantherfamily.pull_pantherfamily()
+        pantherfamily.pull_pantherfamily(tmp_path / "family.csv.source_url")
     assert excinfo.value.__cause__ is mirror_error
 
 
@@ -318,5 +325,44 @@ def test_pull_pantherfamily_lets_a_local_write_error_through(monkeypatch, tmp_pa
 
     monkeypatch.setattr(pantherfamily, "download_url", write_fails)
     with pytest.raises(OSError) as excinfo:
-        pantherfamily.pull_pantherfamily()
+        pantherfamily.pull_pantherfamily(tmp_path / "family.csv.source_url")
     assert excinfo.value is disk_full
+
+
+# Provenance (offline)
+
+
+@pytest.mark.unit
+def test_pull_pantherfamily_records_the_ftp_url_when_ftp_works(monkeypatch, tmp_path):
+    """A successful FTP download records the FTP URL, and never touches the mirror."""
+    monkeypatch.setattr(pantherfamily, "pull_via_ftp", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pantherfamily, "get_config", lambda: {"download_directory": str(tmp_path)})
+    monkeypatch.setattr(pantherfamily, "download_url", lambda *args: pytest.fail("mirror used although FTP worked"))
+    source_url_file = tmp_path / "family.csv.source_url"
+    pantherfamily.pull_pantherfamily(source_url_file)
+    assert source_url_file.read_text().strip() == f"ftp://{FTP_HOST}{FTP_DIR}{FTP_FILE}"
+
+
+# Line 2 of PTHR19.0_human (UniProtKB:Q9NS28, RGS18) as downloaded from PANTHER on 2026-12-14, copied verbatim.
+# Re-derive with: grep -P '\tPTHR10845:SF155\t' PTHR19.0_human
+PTHR19_HUMAN_RGS18_ROW = "HUMAN|HGNC=14261|UniProtKB=Q9NS28\tQ9NS28\tRGS18\tPTHR10845:SF155\tREGULATOR OF G PROTEIN SIGNALING\tREGULATOR OF G-PROTEIN SIGNALING 18\t\t\t\tG-protein modulator#PC00022;protein-binding activity modulator#PC00095;GTPase-activating protein#PC00257\tHeterotrimeric G-protein signaling pathway-Gi alpha and Gs alpha mediated pathway#P00026>RGS#P00704;Heterotrimeric G-protein signaling pathway-Gq alpha and Go alpha mediated pathway#P00027>RGS#P00731;Inflammation mediated by chemokine and cytokine signaling pathway#P00031>RGS#P00833\n"
+
+
+@pytest.mark.unit
+def test_pull_labels_records_the_url_the_file_came_from(tmp_path):
+    """pull_labels() writes labels and names, as the source, the URL pull_pantherfamily() recorded."""
+    infile = tmp_path / "family.csv"
+    infile.write_text(PTHR19_HUMAN_RGS18_ROW)
+    source_url_file = tmp_path / "family.csv.source_url"
+    mirror_url = HTTP_BASE + FTP_FILE
+    source_url_file.write_text(mirror_url + "\n")
+    labels, metadata_yaml = tmp_path / "labels", tmp_path / "metadata.yaml"
+
+    pantherfamily.pull_labels(str(infile), str(source_url_file), str(labels), str(metadata_yaml))
+
+    assert labels.read_text() == (
+        "PANTHER.FAMILY:PTHR10845\tREGULATOR OF G PROTEIN SIGNALING\n"
+        "PANTHER.FAMILY:PTHR10845:SF155\tREGULATOR OF G-PROTEIN SIGNALING 18\n"
+    )
+    metadata = yaml.safe_load(metadata_yaml.read_text())
+    assert [source["url"] for source in metadata["sources"]] == [mirror_url]
