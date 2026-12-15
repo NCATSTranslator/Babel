@@ -142,6 +142,9 @@ no concord basename (a typo), but a key added to one dict and not the other — 
 entirely — still fails open, so a unit test asserting a new key exists and its pairs parse remains
 the cheap guard for that.
 
+`input_data/efo_label_badxrefs.txt` is applied earlier, by `build_efo_label_concord()` as it writes
+the `EFO_label` concord, so it isn't in `DEFAULT_BAD_XREFS`: that function's docstring says why.
+
 Anatomy uses a simpler shape worth copying for a new pipeline: one file
 (`input_data/anatomy_badxrefs.txt`, `anatomy.ANATOMY_BAD_XREFS`) applied to **every** concord, with
 pairs matched in either direction. A pair names both of its CURIEs, so there is nothing for a

@@ -39,7 +39,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   ingests: the roots it walks (MONDO's, for disease, since EFO deprecated its own), how a class
   under two roots is typed, and why disease classes are concorded through `exactMatch` only. Also
   ([EFO/measurement/README.md](./EFO/measurement/README.md)) why its measurement classes are typed
-  `biolink:ClinicalFinding`, with examples, and which cliques that leaves `PhenotypicFeature`.
+  `biolink:ClinicalFinding`, with examples, and which cliques that leaves `PhenotypicFeature`; and
+  ([EFO/label-matches/README.md](./EFO/label-matches/README.md)) how its unplaced disease classes
+  are joined to existing cliques by label, and how often EFO's own xrefs agree.
 - **CHEBI** ([CHEBI/README.md](./CHEBI/README.md)) — which files ChEBI is ingested from, and why
   PubChem *substance* xrefs are deliberately left on the floor while compound xrefs are taken. Also
   ([CHEBI/sdf_tags/README.md](./CHEBI/sdf_tags/README.md)) the data-item tags Babel reads out of
