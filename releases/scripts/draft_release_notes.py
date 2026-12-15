@@ -46,7 +46,10 @@ REPOS: dict[str, str] = {
     "NameRes": "NCATSTranslator/NameResolution",
 }
 
-# Where a deployed build's outputs live, by build name.
+# Where a deployed build's outputs live, by build name. This is not the public download directory
+# (https://stars.renci.org/var/babel/, which docs/Downloads.md names) because a Translator-only release
+# is never published there, so one URL can't serve both kinds of release; #1365 records each release's
+# kind so that a public release's note can link there.
 BUILD_URL = "https://stars.renci.org/var/babel_outputs/{build}/"
 
 # config.yaml keys that record an upstream data version, and how to name them in prose. Diffing
