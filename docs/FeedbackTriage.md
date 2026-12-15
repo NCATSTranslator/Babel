@@ -264,6 +264,70 @@ WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
 - **Ask a build, not the concords, which clique a CURIE is in** (root `AGENTS.md`, "Debugging"):
   `glom()` merges transitively.
 
+### Comparing a deployment before and after a release
+
+NodeNorm ES (`ci`, `test` and `prod`) can answer from an older Babel release than its default, which
+shows in one request whether a release fixed something. Its `/status` lists the releases it offers
+under `babel.available_versions`:
+
+```bash
+curl -s "https://nodenorm-es.ci.transltr.io/get_normalized_nodes?curie=MONDO:0007915&babel_version=2025sep1"
+```
+
+- **Only NodeNorm ES does this.** NodeNorm Redis (`dev`, `exp`) and NameRes ignore `babel_version`
+  and answer from the release they have, with no error. Check that the response has an
+  `X-Babel-Version` header (`curl -i`) naming the release you asked for.
+- **A wrong answer before the fix and a right one after it is the evidence a `fixed` verdict
+  needs.** Give both in the entry.
+
+[TranslatorSRI/babel-validation#241](https://github.com/TranslatorSRI/babel-validation/issues/241)
+would add this to the triage tool's `check`.
+
+### Checking what the UI's graphs were built on
+
+**A fix on NodeNorm is not yet a fix in the UI's results.** Those come from knowledge graphs, whose
+names, types and cliques were set by the Babel release they were normalized against when they were
+built. Retriever reports that release for each tier of graphs:
+
+```bash
+R=https://retriever.ci.transltr.io
+curl -s $R/metadata/tier_0 | jq -r '."translator:babelVersion"'                         # one merged graph
+curl -s $R/metadata/tier_1 | jq -r '.[].release.babel_version' | sort | uniq -c         # a graph per source
+curl -s $R/metadata/tier_1 | jq -r 'to_entries[] | "\(.value.release.babel_version) \(.key)"' | sort
+```
+
+The tiers can be on different releases, and so can the graphs within Tier 1. To see what a result
+would show, ask each tier for the node itself (change `tiers` to `[1]` for Tier 1):
+
+```bash
+curl -s $R/query -H 'Content-Type: application/json' -d '{
+  "message": {"query_graph": {
+    "nodes": {"a": {"ids": ["MONDO:0007915"]},
+              "b": {"categories": ["biolink:PhenotypicFeature", "biolink:ChemicalEntity", "biolink:Gene"]}},
+    "edges": {"e": {"subject": "a", "object": "b", "predicates": ["biolink:related_to"]}}}},
+  "parameters": {"tiers": [0]}}' | jq '.message.knowledge_graph.nodes["MONDO:0007915"].name'
+```
+
+**In Tier 1, one right answer proves nothing.** The name it gives a node depends on the query, and
+an old name can show in one result and not in another, so try a few categories, and trust the
+releases in the metadata over any one answer. One wrong answer is enough to show that the fix isn't
+there yet.
+
+What that means for the reply:
+
+- **Don't ask the reporter to confirm a fix they can't see yet.** Say what is fixed and where, and
+  that the report stays open until graphs built on that Babel release are deployed to CI. Set
+  `waiting_for: fix` in the entry, and put the release and the tiers it waits for under `next`:
+  nothing hands the report back when a graph is deployed.
+- **When the cause and the fix are both known and tested, there may be nothing to ask.** Ask the
+  reporter to check only what the services can't show.
+- **A name-lookup report doesn't wait for a graph.** The UI's search box calls NameRes directly, so
+  such a fix is visible once NameRes is deployed.
+
+Which tiers to wait for, and how the tool should do it, is still to be decided in
+[TranslatorSRI/babel-validation#243](https://github.com/TranslatorSRI/babel-validation/issues/243).
+Until then, wait for both tiers on CI.
+
 ## Where the BabelTests go
 
 There are two copies of an issue's BabelTests, written at different times:
@@ -292,13 +356,14 @@ is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback
   (`input_data/manual_concords/README.md` says where for each file), so it can be found and removed
   when that fix lands. Name the Babel issue, not the report: the tracker is private, so a link to a
   report tells a reader of this repository nothing.
-- **The report closes when its stopgap reaches CI; the Babel issue stays open.** The issue filed at
-  triage describes the cause, so it outlives the stopgap and closes with the real fix. Once a build
-  with the stopgap is on the `ci` target, draft a reply saying so (the maintainer posts it and
-  closes the report). If all of the issue's BabelTests now pass on `ci`, add an `expect: pass` entry
-  for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as the reason it is
-  held open, so the suite stays clear. Run them first: an entry for an issue whose tests still fail
-  turns an expected failure into a real one.
+- **The report closes when its stopgap reaches users on CI; the Babel issue stays open.** The issue
+  filed at triage describes the cause, so it outlives the stopgap and closes with the real fix. Once
+  a build with the stopgap is on the `ci` target, and in the graphs if the report is about results
+  (see "Checking what the UI's graphs were built on"), draft a reply saying so (the maintainer posts
+  it and closes the report). If all of the issue's BabelTests now pass on `ci`, add an
+  `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
+  the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
+  tests still fail turns an expected failure into a real one.
 - **A `drugchemical.tsv` row does not make NodeNorm tests pass.** It joins cliques only under
   DrugChemical conflation. NameRes tests (`SearchByName`) see that, but NodeNorm tests such as
   `ResolvesWith` run without it
