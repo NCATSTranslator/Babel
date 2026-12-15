@@ -132,3 +132,10 @@ EFO:1001863	oio:closeMatch	UMLS:C0042135
 # type 2 diabetes mellitus. So we should combine it with the MONDO term.
 UMLS:C0011847	oio:exactMatch	MONDO:0005148
 
+# EFO:1000137 "Borderline Ovarian Endometrioid Tumor" is NCIT:C7983: it has that concept's definition ("no evidence of
+# stromal invasion") and EFO's xref names it. NCIt has since renamed NCIT:C7983 to "Borderline Ovarian Endometrioid
+# Tumor/Atypical Proliferative Ovarian Endometrioid Tumor" and uses the shorter name for its parent, NCIT:C179251, which
+# also covers tumors with microinvasion. So the EFO_label concord would match EFO:1000137 to the parent; naming it here
+# keeps EFO_label from considering it. Found in NCATSTranslator/Babel#1420. Redundant once EFO gives the class an
+# exactMatch to NCIT:C7983, or a label that isn't the parent's.
+EFO:1000137	oio:exactMatch	NCIT:C7983
