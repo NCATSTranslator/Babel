@@ -77,8 +77,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
 - **MONDO** ([MONDO/README.md](./MONDO/README.md)) — which of MONDO's mappings the disease pipeline
-  reads: `skos:exactMatch`/`closeMatch` only, plus the one deliberate `oboInOwl:hasDbXref`
-  exception (`MONDO_GARD`) and why it is scoped to a single prefix. Includes an evidence table of
+  reads: `skos:exactMatch`/`closeMatch` only, plus the two deliberate `oboInOwl:hasDbXref`
+  exceptions (`MONDO_GARD`, and `MONDO_Orphanet` for retired Orphanet codes) and why each is scoped
+  to a single prefix. Includes an evidence table of
   all 39 `hasDbXref` namespaces MONDO carries, what each would cost to ingest, and which are worth
   revisiting.
 - **MP** ([MP/README.md](./MP/README.md)) — the Mammalian Phenotype Ontology as a
@@ -95,7 +96,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack
   from orphacode.org: which `Totalstatus` values are ingested and why the 1,544 inactive codes
   (obsolete, deprecated, non-rare) are left out, with Orphanet's definitions, the counting script
-  and a list of every skipped code. Also lists the layout checks that stop the build instead of
+  and a list of every skipped code, and how MONDO's cross-references put the non-rare ones in
+  MONDO's cliques. Also lists the layout checks that stop the build instead of
   writing empty labels.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms

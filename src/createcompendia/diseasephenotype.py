@@ -1,15 +1,17 @@
 import io
-from collections import defaultdict
+from collections import Counter, defaultdict
 from os import path
 
 import src.datahandlers.doid as doid
 import src.datahandlers.efo as efo
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
+import src.datahandlers.orphanet as orphanet
 import src.datahandlers.umls as umls
 from src.babel_utils import (
     get_prefixes,
     glom,
+    norm,
     read_badxrefs,
     read_identifier_file,
     remove_overused_xrefs,
@@ -39,7 +41,7 @@ from src.prefixes import (
     SNOMEDCT,
     UMLS,
 )
-from src.ubergraph import build_sets
+from src.ubergraph import XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE, UberGraph, build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
@@ -167,7 +169,26 @@ OVERUSE_FILTERED_CONCORDS = {
     "MP": None,
     "DOID": DOID_ICD_XREF_PREFIXES + [GARD],
     f"{MONDO}_{GARD}": [GARD],
+    # MONDO_Orphanet is 1:1 today (docs/sources/Orphanet/mondo-equivalent-obsolete-2026.md); as with
+    # MONDO_GARD, an Orphanet code a future MONDO release named on two terms would otherwise go to
+    # whichever sorts first, so the filter leaves it out instead.
+    f"{MONDO}_Orphanet": [ORPHANET],
 }
+
+# The Orphanet statuses whose codes build_mondo_orphanet_concord() takes from MONDO's
+# "MONDO:equivalentObsolete" cross-references. A "non rare in Europe" code is a disease Orphanet
+# stopped curating because it is common, so it has no replacement in Orphanet, and MONDO's term for
+# the disease is where it belongs: MONDO:0005011 "Crohn disease" for Orphanet:206 "NON RARE IN
+# EUROPE: Crohn disease".
+#
+# The other inactive statuses are deliberately absent. Orphanet names a replacement for every
+# deprecated code ("Moved to") and most obsolete ones ("Referred to"), and MONDO often disagrees with
+# it: for most deprecated codes MONDO names, its term is not the one MONDO maps Orphanet's
+# replacement to (counts in docs/sources/Orphanet/mondo-equivalent-obsolete-2026.md). Which of the
+# two decides is #1334's question. Active codes are absent because Orphanet's status is more current
+# than MONDO's view of it: MONDO marks a few codes equivalentObsolete that Orphanet still lists as
+# active, and an active code's clique comes from MONDO's exact matches and the other concords.
+MONDO_ORPHANET_STATUSES = frozenset({orphanet.NON_RARE_IN_EUROPE})
 
 # Per-source bad-xref files used when build_compendium is called without explicit
 # badxrefs (e.g. by the source-impact report CLI). The Snakemake call site still
@@ -436,6 +457,64 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         description=f"ubergraph.build_sets() (xref) of {mp_root}, "
         f"restricted to target prefixes {MP_XREF_ALLOWED_PREFIXES}",
         concord_filename=f"{outdir}/{MP}",
+    )
+
+
+def build_mondo_orphanet_concord(statusfile, outfile, metadata_yaml):
+    """Write MONDO_Orphanet: retired Orphanet codes that MONDO says are the same disease as one of its terms.
+
+    Reads MONDO's oboInOwl:hasDbXref cross-references annotated "MONDO:equivalentObsolete" from
+    UberGraph, under both MONDO roots, and keeps those to an Orphanet code whose Totalstatus in
+    ``statusfile`` (written by orphanet.pull_orphanet_labels_and_synonyms()) is in
+    MONDO_ORPHANET_STATUSES. MONDO asserts these only as hasDbXref, never as skos:exactMatch, so the
+    MONDO concord never sees them, and a code left out of ids/Orphanet would not normalize at all.
+
+    The codes are not in ids/Orphanet and have no labels, so each joins its MONDO clique as an
+    unlabelled member: Orphanet's "NON RARE IN EUROPE: ..." name can't become a clique's name.
+    Rows are deduplicated and sorted, since terms under both roots are returned once per root and
+    OVERUSE_FILTERED_CONCORDS counts rows.
+    """
+    statuses = orphanet.read_statuses(statusfile)
+    mondo_prefixes = get_xref_prefix_map(MONDO)
+    uber = UberGraph()
+    rows = set()
+    skipped_codes = set()
+    for mondo_root in ("MONDO:0000001", "MONDO:0042489"):
+        xrefs = uber.get_subclasses_and_xrefs_with_source(mondo_root, XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE)
+        for mondo_id, targets in xrefs.items():
+            if mondo_id.partition(":")[0] != MONDO:
+                continue
+            for target in targets:
+                target = norm(target, mondo_prefixes)
+                if target.partition(":")[0] != ORPHANET:
+                    continue
+                if statuses.get(target) in MONDO_ORPHANET_STATUSES:
+                    rows.add((mondo_id, target))
+                else:
+                    skipped_codes.add(target)
+    # Codes, not rows: a term under both roots is returned twice.
+    skipped = Counter(statuses.get(code, "not in the nomenclature") for code in skipped_codes)
+    with open(outfile, "w") as outf:
+        for mondo_id, target in sorted(rows):
+            outf.write(f"{mondo_id}\txref\t{target}\n")
+    logger.info("MONDO_Orphanet: wrote %d rows; skipped by Orphanet status: %s", len(rows), dict(skipped))
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_mondo_orphanet_concord()",
+        sources=[
+            {"type": "UberGraph", "name": "MONDO"},
+            {"type": "Orphanet", "name": "Orphanet nomenclature Totalstatus", "filename": statusfile},
+        ],
+        description=(
+            f"MONDO's oboInOwl:hasDbXref cross-references to Orphanet annotated "
+            f"{XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE}, under MONDO:0000001 and MONDO:0042489, kept "
+            f"only for codes whose Orphanet Totalstatus is one of {sorted(MONDO_ORPHANET_STATUSES)}. "
+            "Rationale: docs/sources/Orphanet/README.md"
+        ),
+        url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/Orphanet/README.md",
+        concord_filename=outfile,
+        counts={"skipped_by_orphanet_status": dict(sorted(skipped.items()))},
     )
 
 

@@ -195,6 +195,22 @@ rule get_disease_obo_relationships:
         )
 
 
+rule disease_mondo_orphanet_concord:
+    # MONDO's cross-references to the "non rare in Europe" Orphanet codes, which MONDO marks
+    # MONDO:equivalentObsolete rather than skos:exactMatch -- see build_mondo_orphanet_concord() and
+    # docs/sources/Orphanet/README.md.
+    input:
+        statusfile=config["download_directory"] + "/Orphanet/statuses",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/MONDO_Orphanet",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-MONDO_Orphanet.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_mondo_orphanet_concord.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    run:
+        diseasephenotype.build_mondo_orphanet_concord(input.statusfile, output.outfile, output.metadata_yaml)
+
+
 rule get_disease_efo_relationships:
     input:
         efo_owl_file_path=config["download_directory"] + "/EFO/efo.owl",

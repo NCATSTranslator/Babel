@@ -4,9 +4,9 @@ Babel reads Orphanet's codes, labels and synonyms from its **nomenclature pack**
 spreadsheet files, and types every code it keeps as `biolink:Disease` in the `disease`
 (`diseasephenotype`) pipeline. The code is in `src/datahandlers/orphanet.py`; the rules are
 `get_orphanet` and `get_orphanet_labels_and_synonyms` in `src/snakefiles/datacollect.snakefile`,
-and `disease_orphanet_ids` in `src/snakefiles/diseasephenotype.snakefile`. The pack carries no
-mappings that Babel reads: Orphanet codes join other cliques through MONDO's, DOID's, HP's and
-UMLS's cross-references to them.
+and `disease_orphanet_ids` and `disease_mondo_orphanet_concord` in
+`src/snakefiles/diseasephenotype.snakefile`. The pack carries no mappings that Babel reads: Orphanet
+codes join other cliques through MONDO's, DOID's, HP's and UMLS's cross-references to them.
 
 ## Where the pack comes from
 
@@ -63,7 +63,51 @@ An inactive code that MONDO, HP or DOID still cross-references keeps its place i
 because a concord alone puts an identifier into a clique; only its Orphanet label and synonyms go.
 Keeping retired codes as secondary identifiers of the codes that replace them is
 [#1334](https://github.com/NCATSTranslator/Babel/issues/1334), the Orphanet and EFO part of
-[#913](https://github.com/NCATSTranslator/Babel/issues/913).
+[#913](https://github.com/NCATSTranslator/Babel/issues/913). The "non rare in Europe" codes are
+already handled, by MONDO's cross-references (next section).
+
+## "Non rare in Europe" codes join MONDO's clique
+
+A "non rare in Europe" code names a real disease, one Orphanet stopped curating because it is
+common, and the pack names nothing to use instead: none of the 149 in the 2026 pack has a "Moved
+to" or "Referred to" association, or any cross-reference. MONDO does name them. It keeps each on the
+term for the same disease, as a `hasDbXref` annotated `MONDO:equivalentObsolete` rather than
+`MONDO:equivalentTo`, and so never as the `skos:exactMatch` that Babel's `MONDO` concord reads.
+[`docs/sources/MONDO/README.md`](../MONDO/README.md) has the annotation's meaning.
+
+The `MONDO_Orphanet` concord (`build_mondo_orphanet_concord()` in
+`src/createcompendia/diseasephenotype.py`) reads those cross-references from UberGraph and keeps the
+ones to a code whose status is in `MONDO_ORPHANET_STATUSES`, which holds only "non rare in Europe".
+The status comes from `babel_downloads/Orphanet/statuses`, which `get_orphanet_labels_and_synonyms`
+writes with every code of the pack and its `Totalstatus`. The codes are still left out of
+`ids/Orphanet` and the labels file, so each joins its MONDO clique without a label, and Orphanet's
+"NON RARE IN EUROPE: ..." name can't become a clique's name.
+
+[`mondo-equivalent-obsolete-2026.md`](mondo-equivalent-obsolete-2026.md) has the counts, from the
+2026 pack and the MONDO release UberGraph held (2026-09-01):
+
+- 113 of the 149 "non rare in Europe" codes are on a MONDO term, each on exactly one. The other 36
+  still don't normalize.
+- MONDO is moving codes from `equivalentTo` to `equivalentObsolete`. Four "non rare in Europe"
+  codes, `orphanet:1331`, `orphanet:2356`, `orphanet:227535` and `orphanet:411527`, were still
+  `skos:exactMatch` in MONDO 2026-09-01 and shared a MONDO clique through it; in `mondo.obo`
+  2026-12-01 they are `equivalentObsolete`, and `MONDO_Orphanet` is what keeps them in that clique
+  once UberGraph loads it.
+- MONDO also names 190 deprecated codes and 401 obsolete ones this way, and those stay out. Orphanet
+  names a replacement for each, and MONDO often puts the code somewhere else: for 160 of the 190
+  deprecated codes, MONDO's term is not the one it maps the "Moved to" code to. One example:
+  Orphanet moved [`orphanet:965`](http://www.orpha.net/ORDO/Orphanet_965) "Acromegaloid facial
+  appearance syndrome" to [`orphanet:1517`](http://www.orpha.net/ORDO/Orphanet_1517) "Cantú
+  syndrome", while MONDO keeps it on [`MONDO:0007051`](http://purl.obolibrary.org/obo/MONDO_0007051)
+  "acromegaloid facial appearance syndrome". Which of the two decides is
+  [#1334](https://github.com/NCATSTranslator/Babel/issues/1334)'s question.
+- One active code, [`orphanet:397695`](http://www.orpha.net/ORDO/Orphanet_397695) "3q27.3
+  microdeletion syndrome", is on a MONDO term as `equivalentObsolete`. It is left alone: Orphanet's
+  status is the more current one.
+
+To re-measure, run
+[`scripts/count_mondo_equivalent_obsolete.py`](scripts/count_mondo_equivalent_obsolete.py), whose
+docstring has the command.
 
 Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
 from the same downloads, one ingesting every code and one only the active ones (the second used
