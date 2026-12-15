@@ -90,7 +90,7 @@ SIDERDRUG = "SIDER.DRUG"
 INCHI = "INCHI"
 INCHIKEY = "INCHIKEY"
 # EPA CompTox Chemicals Dashboard (DTXSID). Biolink 4.5.0 registers it for the chemical classes, between KEGG and UMLS
-# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.5.0 no Babel source writes
+# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.6.0 no Babel source writes
 # COMPTOX CURIEs.
 COMPTOX = "COMPTOX"
 # PathBank pathways and the molecules in them. Biolink 4.6.0 registers it, last, for ChemicalEntity, SmallMolecule,

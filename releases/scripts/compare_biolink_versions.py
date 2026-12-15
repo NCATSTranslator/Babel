@@ -14,7 +14,7 @@ A prefix added to a class changes nothing unless Babel writes that prefix, so ad
 in ``icRDF.tsv`` into a CURIE with each version's map and then ``config.yaml: ubergraph_iri_stem_to_prefix_map``, and
 reports the IRIs whose CURIE differs. Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file
 ``get_biolink_prefix_map()`` reads; pass ``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against
-the underscored copy that Babel read before it moved to v4.5.0, which deleted that copy.
+the underscored copy that Babel read on v4.4.3 and earlier; v4.5.0 deleted it.
 """
 
 import argparse
