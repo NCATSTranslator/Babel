@@ -238,6 +238,29 @@ def test_excluding_either_side_skips_mondo_gard(tmp_path, excluded):
 
 
 @pytest.mark.unit
+def test_excluding_ordo_skips_the_orphanet_legacy_concord(tmp_path):
+    """``--source ORDO`` must skip the concord that writes each ORDO identifier's orphanet:<n> alias.
+
+    That concord names every ``ORDO:Orphanet_<n>`` in ids/ORDO, so a before-run that kept it would
+    already hold Orphanet's active codes and under-report what adding Orphanet does. Its name is read
+    from config.yaml, so renaming it to something without an ``ORDO`` part fails here.
+    """
+    [legacy] = [c for c in get_config()["disease_concords"] if c.endswith("_legacy")]
+    ids = _write_lines(tmp_path / "HP", [f"HP:0000001\t{PHENOTYPIC_FEATURE}"])
+    concord = _write_lines(tmp_path / legacy, ["ORDO:Orphanet_558\toio:exactMatch\torphanet:558"])
+
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], badxrefs={}
+    )
+    assert dicts["ORDO:Orphanet_558"] == {"ORDO:Orphanet_558", "orphanet:558"}
+
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], excluded_sources={"ORDO"}, badxrefs={}
+    )
+    assert set(dicts.keys()) == {"HP:0000001"}
+
+
+@pytest.mark.unit
 def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
     """Excluding MONDO must skip MONDO_close even when `mondoclose` is passed explicitly
     (the production build_compendium() call shape), not only when auto-discovered."""
@@ -1087,11 +1110,11 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
     entries must be real prefixes from src/prefixes.py, and ICD0 must stay out of every class: an
     ICD-O code is a tumour morphology, so emitting one asserts a disease equivalence nobody has
     decided (#1037). Update this test alongside the config, not instead of it."""
-    from src.prefixes import GARD, ICD0
+    from src.prefixes import GARD, ICD0, ORPHANET_LEGACY
 
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert allowlist == {DISEASE: [GARD], PHENOTYPIC_FEATURE: [GARD]}, (
+    assert allowlist == {DISEASE: [GARD, ORPHANET_LEGACY], PHENOTYPIC_FEATURE: [GARD]}, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
     for biolink_class, prefixes in allowlist.items():
