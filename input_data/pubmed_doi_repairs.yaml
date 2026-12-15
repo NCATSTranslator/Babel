@@ -1,7 +1,7 @@
 # Malformed PubMed DOIs and the registered DOIs each is repaired to. GENERATED: do not edit.
 # Regenerate with docs/sources/PubMed/dois/characterize_dois.py; see PUBMED_DOI_REPAIRS in
 # src/createcompendia/publications.py for what belongs here and why it is a table.
-# From pubmed2db export 2026nov08; checked against doi.org and Crossref on 2026-11-13.
+# From pubmed2db export 2026dec07; checked against doi.org and Crossref on 2026-12-08.
 # malformed doi CURIE: [repaired doi CURIEs]. A character that can't be printed is a YAML escape.
 doi:10.1001/archdermatol.2012.151a 10.1001/archdermatol.2012.151b:
 - doi:10.1001/archdermatol.2012.151a
