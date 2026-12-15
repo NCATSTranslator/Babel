@@ -73,12 +73,13 @@ def test_toolkit_is_cached_per_version(monkeypatch):
     assert get_biolink_model_toolkit("0.0.1") is not get_biolink_model_toolkit("0.0.2")
 
 
-@pytest.mark.network
-def test_biolink_prefix_map_loads_for_the_configured_version():
+@pytest.mark.unit
+def test_biolink_prefix_map_loads_for_the_configured_version(no_network):
     """get_biolink_prefix_map() should load config.yaml's biolink_version and round-trip Babel's Orphanet CURIEs.
 
     v4.5.0 deleted the prefix map file it used to read, and the one it reads now maps two prefixes to one URI, so
-    either a wrong path or a strict curies load fails here.
+    either a wrong path or a strict curies load fails here. A unit test, since the configured version is read from
+    the copy vendored in input_data/biolink_model/.
     """
     from src.util import get_biolink_prefix_map
 
