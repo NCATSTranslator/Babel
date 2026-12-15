@@ -69,7 +69,8 @@ def get_repo_root():
     That includes the analysis scripts under ``docs/``: ``uv run`` installs this project in
     editable mode (``[tool.uv] package = true`` in ``pyproject.toml``), so ``from src.util import
     ...`` works from any script and any working directory, and a script needs no
-    ``sys.path.insert`` of a root counted up from ``__file__``. The exception is
+    ``sys.path.insert`` of a root counted up from ``__file__`` (Ruff's TID251 rejects any use of
+    ``sys.path``; see ``pyproject.toml``). The exception is
     ``releases/scripts/``, which deliberately imports nothing from ``src/`` because release tooling
     is kept independent of pipeline code, and so computes the root itself.
     """

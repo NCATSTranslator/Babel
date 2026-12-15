@@ -81,6 +81,7 @@ select = [
     "F",   # pyflakes
     "I",   # isort (import sorting)
     "UP",  # pyupgrade
+    "TID251",  # banned-api: see [tool.ruff.lint.flake8-tidy-imports.banned-api] below
 ]
 
 # Optional but common
@@ -90,6 +91,12 @@ ignore = [
 
 fixable = ["ALL"]
 unfixable = []
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# `uv run` installs this project in editable mode ([tool.uv] package = true), so `from src... import` works in any
+# script, from any working directory. A sys.path insert of a root counted up from __file__ is redundant, and wrong as
+# soon as the script moves. See get_repo_root() in src/util.py.
+"sys.path".msg = "run the script with `uv run` instead, which puts src/ on the path; use src.util.get_repo_root() for the repository root"
 
 [tool.ruff.format]
 # Ruff 0.16.0 began formatting Python code fences inside Markdown, which overlaps with the
