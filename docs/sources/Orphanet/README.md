@@ -31,7 +31,7 @@ Every source spells Orphanet differently, so every Orphanet CURIE passes through
 | Source | Spelling | How it reaches `ORDO:Orphanet_558` |
 |---|---|---|
 | Orphanet ingest | the bare code, `558` | built with `normalize_orphanet_curie()` |
-| MONDO, HP (UberGraph) | `Orphanet:558` | `disease_xref_prefixes` `ORPHANET: ORDO` |
+| MONDO, HP (UberGraph) | `Orphanet:558`, read as `orphanet:558` | `disease_xref_prefixes` `ORPHANET: ORDO` |
 | DOID | `ORDO:558` | `disease_xref_prefixes` `ORDO: ORDO` |
 | UMLS (`SAB=ORPHANET`) | `CODE` `558` | not concorded; `model/concords.py` labels the audit |
 
@@ -44,11 +44,40 @@ EFO's and CLO's Orphanet xrefs are dropped (`efo.py`, `clo.py`), in every spelli
 `orphanet.is_orphanet_curie()`; a check against `prefixes.ORPHANET` alone would stop matching
 UberGraph's `Orphanet:558` once the constant became `ORDO`.
 
+UberGraph returns MONDO's and HP's xrefs as `Orphanet:558`, but `Text.opt_to_curie()` recases a
+prefix it finds among the `src/prefixes.py` constants, and `prefixes.ORPHANET_LEGACY` is `orphanet`
+(see below), so they reach `norm()` as `orphanet:558`. `normalize_orphanet_curie()` ignores case.
+
 ## What changes for users
 
-Every Orphanet identifier Babel ships changes from `orphanet:<n>` to `ORDO:Orphanet_<n>`. Babel does
-not also ship the old form, so whether NodeNorm still resolves `orphanet:<n>`, which Translator
-clients send today, is decided downstream
+Every Orphanet identifier's preferred spelling changes from `orphanet:<n>` to `ORDO:Orphanet_<n>`.
+Translator clients send `orphanet:<n>` today, so Babel also ships the old form as a second
+identifier in each Orphanet clique, until they move
+([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
+
+### The `orphanet:<n>` alias
+
+The `Orphanet_legacy` concord (`orphanet.write_legacy_concord()`, rule
+`disease_orphanet_legacy_concord`) pairs each identifier in `ids/ORDO` with its old spelling, and
+`config.yaml: disease_extra_prefixes_by_biolink_class` exempts `orphanet` for `biolink:Disease`, so
+`write_compendium()` keeps it. An extra prefix ranks after every registered one, so the alias never
+leads a clique, and since `norm()` respells every source's Orphanet CURIE, no other concord names
+an `orphanet:` CURIE: the alias can only join the clique its `ORDO` identifier is in.
+[`scripts/replay_legacy_alias.py`](scripts/replay_legacy_alias.py) checks that over a build's
+intermediates; over a local build from 2026-12-02 it found 10,101 aliases in 10,055 cliques and no
+other change.
+
+What the alias does not cover:
+
+- **Retired codes.** Only `ids/ORDO`, Orphanet's active codes, get one. A retired code that MONDO
+  or DOID still cross-references ships as `ORDO:Orphanet_<n>` alone.
+- **Phenotype cliques.** Biolink registers no Orphanet prefix for `biolink:PhenotypicFeature`, so
+  an Orphanet identifier in a phenotype clique is dropped in either spelling, as it was before.
+- **Expanding it.** Biolink 4.6.0's prefix map no longer has `orphanet`, so a tool that expands
+  CURIEs through it gets no IRI for the alias. Use the `ORDO` identifier for that.
+
+The alias is temporary: once clients send `ORDO:Orphanet_<n>`, delete the concord, its rule and
+the `orphanet` exemption together
 ([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
 
 ## Where the pack comes from
