@@ -347,7 +347,7 @@ def test_create_typed_sets_drops_untypable_clique_with_warning(caplog):
 
 # --- ClinicalFinding (EFO measurement classes) ---
 
-# The prefixes Biolink 4.4.3 registers for biolink:ClinicalFinding, passed in so these tests stay offline;
+# The prefixes Biolink 4.6.0 registers for biolink:ClinicalFinding, passed in so these tests stay offline;
 # test_biolink_registers_efo_but_not_umls_for_clinical_finding checks them against the model.
 CLINICAL_FINDING_PREFIXES = frozenset({"LOINC", "NCIT", "EFO"})
 
