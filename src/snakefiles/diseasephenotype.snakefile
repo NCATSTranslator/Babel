@@ -323,6 +323,7 @@ rule disease_efo_label_concord:
             dd=config["intermediate_directory"],
             ap=[concord for concord in config["disease_concords"] if concord not in ("EFO_label", "GARD_label")],
         ),
+        bad_matches="input_data/efo_label_badxrefs.txt",
     output:
         outfile=config["intermediate_directory"] + "/disease/concords/EFO_label",
         metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-EFO_label.yaml",
@@ -335,6 +336,7 @@ rule disease_efo_label_concord:
             input.match_ids,
             input.match_labels,
             input.other_concords,
+            input.bad_matches,
             output.outfile,
             output.metadata_yaml,
         )

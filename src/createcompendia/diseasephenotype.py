@@ -603,7 +603,7 @@ def curies_named_in_concords(concords, prefix):
     return named
 
 
-def write_label_matches(subjects, labels_by_vocabulary, outfile):
+def write_label_matches(subjects, labels_by_vocabulary, outfile, bad_pairs=frozenset()):
     """Write a label-match concord: at most one ``subject xref target`` row per subject.
 
     For each ``(CURIE, label)`` in ``subjects``, walk ``labels_by_vocabulary`` (read_label_match_pool()) in priority
@@ -611,6 +611,9 @@ def write_label_matches(subjects, labels_by_vocabulary, outfile):
     that vocabulary holds exactly one such identifier; skip the subject otherwise, since the vocabulary itself doesn't
     say which of its concepts is meant. A caller must pass only subjects no other concord names: then each is a
     single-identifier clique, and one row can only join it to one existing clique, never merge two.
+
+    A match in ``bad_pairs``, a set of (subject, target), is not written, and no later vocabulary is tried instead: the
+    target does carry the subject's label, so another vocabulary's namesake is likely to be in the same wrong clique.
 
     :returns: (rows written, subjects skipped as ambiguous, subjects with no match)
     """
@@ -622,8 +625,10 @@ def write_label_matches(subjects, labels_by_vocabulary, outfile):
                 if key not in matchable:
                     continue
                 if len(matchable[key]) == 1:
-                    outf.write(f"{curie}\txref\t{next(iter(matchable[key]))}\n")
-                    count_rows += 1
+                    target = next(iter(matchable[key]))
+                    if (curie, target) not in bad_pairs:
+                        outf.write(f"{curie}\txref\t{target}\n")
+                        count_rows += 1
                 else:
                     count_ambiguous += 1
                 break
@@ -747,6 +752,7 @@ def build_efo_label_concord(
     match_ids_files,
     match_labels_files,
     other_concords,
+    bad_matches_file,
     outfile,
     metadata_yaml,
 ):
@@ -770,9 +776,14 @@ def build_efo_label_concord(
     :param match_labels_files: the corresponding ``babel_downloads/<PREFIX>/labels``, same order.
     :param other_concords: every disease concord except this one and GARD_label (which reads this one). Any EFO
         CURIE they name is skipped.
+    :param bad_matches_file: ``input_data/efo_label_badxrefs.txt``, the matches not to write because the target's
+        clique is really another concept. It is applied here rather than registered in DEFAULT_BAD_XREFS, whose guard
+        raises for a build that lacks the concord, as every release before this concord does: source-impact-report
+        could then no longer read them.
     """
     labels_by_vocabulary = read_label_match_pool(match_ids_files, match_labels_files)
     claimed = curies_named_in_concords(other_concords, EFO)
+    bad_pairs = read_badxrefs(bad_matches_file)
 
     with open(efo_ids) as inf:
         disease_classes = {
@@ -781,7 +792,9 @@ def build_efo_label_concord(
     with open(efo_labels) as inf:
         labels = dict(line.rstrip("\n").partition("\t")[::2] for line in inf)
     subjects = sorted((curie, labels.get(curie, "")) for curie in disease_classes - claimed)
-    count_rows, count_ambiguous, count_unmatched = write_label_matches(subjects, labels_by_vocabulary, outfile)
+    count_rows, count_ambiguous, count_unmatched = write_label_matches(
+        subjects, labels_by_vocabulary, outfile, bad_pairs
+    )
     logger.info(
         f"build_efo_label_concord(): wrote {count_rows} rows to {outfile} for {len(disease_classes)} EFO disease "
         f"classes; skipped {len(disease_classes & claimed)} placed by another concord, {count_ambiguous} ambiguous "
@@ -797,7 +810,8 @@ def build_efo_label_concord(
             "identically labelled identifier (case-insensitive) in the first of "
             f"{[path.basename(f) for f in match_ids_files]} that holds exactly one, as build_gard_label_concord() "
             "does for GARD. One row per EFO class means this concord can join an EFO class to an existing clique but "
-            "never merge two of them. Rows and checks: docs/sources/EFO/label-matches/README.md"
+            "never merge two of them. Matches listed in input_data/efo_label_badxrefs.txt are left out. Rows and checks: "
+            "docs/sources/EFO/label-matches/README.md"
         ),
         url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/EFO/label-matches/README.md",
         concord_filename=outfile,
