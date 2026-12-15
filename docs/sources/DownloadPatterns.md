@@ -38,7 +38,8 @@ reliability. The FTP URL for EBI is
 minutes, so every request `src/utils/http_download.py` makes is retried with doubling waits, up to
 about seven and a half minutes; its module comments give the numbers. A new handler that downloads
 from EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
-outlast a burst.
+outlast a burst. Nothing in it is EBI-specific: `pantherfamily.py` also uses `download_url()` for
+PANTHER's HTTP mirror.
 
 **When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
 autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.

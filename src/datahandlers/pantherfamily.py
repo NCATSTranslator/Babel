@@ -1,12 +1,12 @@
 import ftplib
 import os
 import urllib.error
-import urllib.request
 
-from src.babel_utils import get_config, get_user_agent, pull_via_ftp
+from src.babel_utils import get_config, pull_via_ftp
 from src.metadata.provenance import write_metadata
 from src.prefixes import PANTHERFAMILY
 from src.util import ensure_parent_dir, get_logger
+from src.utils.http_download import download_url, is_transient_error
 
 logger = get_logger(__name__)
 
@@ -19,6 +19,13 @@ HTTP_BASE = (
 
 
 def pull_pantherfamily():
+    """Download the PANTHER human sequence classification file to <download_directory>/PANTHER.FAMILY/family.csv.
+
+    Tries FTP first, then PANTHER's HTTP mirror of the same file, since HPC nodes often firewall outbound FTP. The
+    mirror goes through download_url(), which retries transient failures with doubling waits and writes the file
+    atomically. If the mirror also fails with a network error, raises RuntimeError with a manual-download command;
+    an error writing the local file propagates unchanged.
+    """
     outfile = f"{PANTHERFAMILY}/family.csv"
     config = get_config()
     ofilename = os.path.join(config["download_directory"], outfile)
@@ -30,17 +37,13 @@ def pull_pantherfamily():
         logger.warning(f"FTP download from {FTP_HOST} failed ({e}); falling back to HTTP mirror.")
 
     http_url = HTTP_BASE + FTP_FILE
-    logger.info(f"Downloading {http_url} → {ofilename}")
     ensure_parent_dir(ofilename)
-    req = urllib.request.Request(http_url, headers={"User-Agent": get_user_agent()})
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp, open(ofilename, "wb") as outf:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                outf.write(chunk)
-    except (urllib.error.URLError, TimeoutError) as e:
+        download_url(http_url, ofilename)
+    except Exception as e:
+        # An HTTPError such as a 404 is not transient, but it is still the mirror failing, not the local disk.
+        if not (isinstance(e, urllib.error.HTTPError) or is_transient_error(e)):
+            raise
         raise RuntimeError(
             f"Both FTP and HTTP downloads failed for PANTHER family file.\n"
             f"  URL: {http_url}\n"

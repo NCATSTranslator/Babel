@@ -16,6 +16,7 @@ import pytest
 import src.datahandlers.pantherfamily as pantherfamily
 from src.babel_utils import get_user_agent
 from src.datahandlers.pantherfamily import FTP_DIR, FTP_FILE, FTP_HOST, HTTP_BASE
+from src.utils import http_download
 
 
 class _FTPUnreachable(Exception):
@@ -108,7 +109,9 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
     """pull_pantherfamily() must fall back to HTTP when FTP is blocked (HPC firewall scenario).
 
     Simulates the HPC environment where port 21 is refused, confirms the HTTP mirror
-    is tried and produces a non-empty output file at the expected path.
+    is tried and produces a non-empty output file at the expected path. An unreachable
+    mirror xfails (no network here); any other failure of the mirror, such as a 404,
+    fails. Retry waits are skipped so an unreachable mirror doesn't take minutes.
     """
 
     def ftp_refused(*args, **kwargs):
@@ -116,12 +119,14 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
 
     monkeypatch.setattr("src.datahandlers.pantherfamily.pull_via_ftp", ftp_refused)
     monkeypatch.setattr("src.datahandlers.pantherfamily.get_config", lambda: {"download_directory": str(tmp_path)})
-    monkeypatch.setattr("src.datahandlers.pantherfamily.get_user_agent", lambda: "Babel/test")
+    monkeypatch.setattr(http_download.time, "sleep", lambda _secs: None)
 
     try:
         pantherfamily.pull_pantherfamily()
-    except (TimeoutError, urllib.error.URLError) as e:
-        pytest.xfail(f"HTTP fallback also unreachable (no network?): {e}")
+    except RuntimeError as e:
+        if http_download.is_transient_error(e.__cause__):
+            pytest.xfail(f"HTTP fallback also unreachable (no network?): {e.__cause__}")
+        raise
 
     outfile = tmp_path / "PANTHER.FAMILY" / "family.csv"
     assert outfile.exists(), f"Expected output file {outfile} was not created"
@@ -255,3 +260,63 @@ def test_panther_ftp_accessible_passes_when_file_listed(monkeypatch):
     """A reachable endpoint listing the expected file passes with no xfail."""
     monkeypatch.setattr(ftplib, "FTP", lambda *args, **kwargs: _StubFTP(listing=["README.txt", FTP_FILE]))
     test_panther_ftp_accessible()  # must not raise
+
+
+# HTTP fallback (offline)
+
+
+def _ftp_blocked(monkeypatch, tmp_path):
+    """Make pull_pantherfamily() see a refused FTP connection and download into tmp_path."""
+
+    def ftp_refused(*args, **kwargs):
+        raise OSError("Connection refused (simulating HPC FTP firewall)")
+
+    monkeypatch.setattr(pantherfamily, "pull_via_ftp", ftp_refused)
+    monkeypatch.setattr(pantherfamily, "get_config", lambda: {"download_directory": str(tmp_path)})
+
+
+@pytest.mark.unit
+def test_pull_pantherfamily_downloads_the_mirror_through_download_url(monkeypatch, tmp_path):
+    """When FTP is refused, the HTTP mirror is fetched with download_url(), into the FTP download's path."""
+    _ftp_blocked(monkeypatch, tmp_path)
+    calls = []
+    monkeypatch.setattr(pantherfamily, "download_url", lambda url, out_path: calls.append((url, out_path)))
+    pantherfamily.pull_pantherfamily()
+    assert calls == [(HTTP_BASE + FTP_FILE, str(tmp_path / "PANTHER.FAMILY" / "family.csv"))]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "mirror_error",
+    [
+        urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")),
+        urllib.error.HTTPError(HTTP_BASE + FTP_FILE, 404, "Not Found", {}, None),
+    ],
+    ids=["unreachable", "not-found"],
+)
+def test_pull_pantherfamily_reports_a_failed_mirror_with_a_manual_command(monkeypatch, tmp_path, mirror_error):
+    """A mirror that fails after FTP has too raises RuntimeError naming the wget command, chained to the cause."""
+    _ftp_blocked(monkeypatch, tmp_path)
+
+    def mirror_fails(url, out_path):
+        raise mirror_error
+
+    monkeypatch.setattr(pantherfamily, "download_url", mirror_fails)
+    with pytest.raises(RuntimeError, match="To download manually: wget") as excinfo:
+        pantherfamily.pull_pantherfamily()
+    assert excinfo.value.__cause__ is mirror_error
+
+
+@pytest.mark.unit
+def test_pull_pantherfamily_lets_a_local_write_error_through(monkeypatch, tmp_path):
+    """An error writing the local file is not the mirror failing, so it propagates unchanged."""
+    _ftp_blocked(monkeypatch, tmp_path)
+    disk_full = OSError(28, "No space left on device")
+
+    def write_fails(url, out_path):
+        raise disk_full
+
+    monkeypatch.setattr(pantherfamily, "download_url", write_fails)
+    with pytest.raises(OSError) as excinfo:
+        pantherfamily.pull_pantherfamily()
+    assert excinfo.value is disk_full
