@@ -14,6 +14,9 @@ row, this asks whether the clique the label match joins holds one of the class's
 - ``target in no compendium``: the target itself isn't written to either compendium, so its clique can't be read
   from them. These are DOID terms in HP-led cliques: Biolink doesn't register DOID for PhenotypicFeature.
 
+It also counts the joined cliques that EFO leads, so whose preferred identifier the join changed, and the rows whose
+label is still the preferred name of more than one clique.
+
 It runs the production build_efo_label_concord() over a finished build's ``intermediate/disease``, so the rows are the
 ones the build would write, and writes ``label-matches.csv`` (one row per link) beside the README.
 
@@ -81,16 +84,20 @@ def efo_xrefs(owl_path, classes):
 
 
 def clique_index(compendia_dir):
-    """{CURIE: (clique leader, preferred name)} over the build's Disease and PhenotypicFeature compendia."""
-    index = {}
+    """Read the build's Disease and PhenotypicFeature compendia.
+
+    Returns ({CURIE: (clique leader, preferred name)}, {lower-cased preferred name: number of cliques}).
+    """
+    index, cliques_by_name = {}, Counter()
     for name in ("Disease.txt", "PhenotypicFeature.txt"):
         with open(Path(compendia_dir) / name) as inf:
             for line in inf:
                 clique = json.loads(line)
                 leader = clique["identifiers"][0]["i"]
+                cliques_by_name[clique.get("preferred_name", "").lower()] += 1
                 for identifier in clique["identifiers"]:
                     index[identifier["i"]] = (leader, clique.get("preferred_name", ""))
-    return index
+    return index, cliques_by_name
 
 
 def main():
@@ -126,9 +133,10 @@ def main():
     with open(args.download_dir / "EFO" / "labels") as inf:
         labels = dict(line.rstrip("\n").partition("\t")[::2] for line in inf)
     xrefs = efo_xrefs(args.download_dir / "EFO" / "efo.owl", disease_classes)
-    index = clique_index(args.compendia_dir)
+    index, cliques_by_name = clique_index(args.compendia_dir)
 
     verdicts, by_vocabulary = Counter(), Counter()
+    efo_led = still_shared = 0
     with open(args.output_dir / "label-matches.csv", "w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(["efo", "efo_label", "target", "target_clique", "target_clique_name", "verdict", "efo_xrefs"])
@@ -143,6 +151,8 @@ def main():
                 verdict = "disagrees" if xref_leaders else "no xref in the build"
             verdicts[verdict] += 1
             by_vocabulary[target.split(":")[0]] += 1
+            efo_led += leader.startswith("EFO:")
+            still_shared += bool(leader) and cliques_by_name[labels.get(efo, "").lower()] > 1
             writer.writerow([efo, labels.get(efo, ""), target, leader, name, verdict, "; ".join(sorted(xrefs[efo]))])
 
     print(
@@ -151,6 +161,8 @@ def main():
     print(f"EFO_label rows: {len(rows):,}")
     print(f"  by target vocabulary: {dict(by_vocabulary.most_common())}")
     print(f"  checked against EFO's own xrefs: {dict(verdicts.most_common())}")
+    print(f"  joined cliques whose preferred identifier is the EFO class: {efo_led:,}")
+    print(f"  rows whose label is still the preferred name of more than one clique: {still_shared:,}")
     print("Rows are in label-matches.csv.")
 
 

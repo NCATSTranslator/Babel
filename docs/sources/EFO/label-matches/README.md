@@ -104,6 +104,7 @@ uv run python docs/sources/EFO/label-matches/scripts/efo_label_match_report.py \
     --compendia-dir babel_outputs/compendia > docs/sources/EFO/label-matches/efo_label_match_report.txt
 ```
 
-The build has to have run the disease pipeline: the script reads `intermediate/disease/ids` and
-`concords`, `babel_downloads/<PREFIX>/labels` and `EFO/efo.owl`, and the `Disease` and
-`PhenotypicFeature` compendia.
+The build has to have run the disease pipeline
+(`uv run snakemake --cores 4 babel_outputs/compendia/Disease.txt`): the script reads
+`intermediate/disease/ids` and `concords`, `babel_downloads/<PREFIX>/labels` and `EFO/efo.owl`, and
+the `Disease` and `PhenotypicFeature` compendia.
