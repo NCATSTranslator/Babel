@@ -30,8 +30,9 @@ From UniChem's documentation (<https://chembl.gitbook.io/unichem>, read 2026-11-
 - There is no changelog. Changes reach the dumps unannounced: the reference file's `ASSIGNMENT`
   column became `ASSIGMENT` in 2026-06 (`UNICHEM_REFERENCE_TSV_HEADER`), and in the first half of
   2026 GtoPdb's structures lost their stereochemistry, apparently in a reload that kept no
-  obsolete rows (#1206).
+  obsolete rows ([#1206](https://github.com/NCATSTranslator/Babel/issues/1206)).
 
-So when a UniChem source's structures look wrong, compare them with the source's own where Babel
-can read both, and compare each source's share of stereo-less keys with the previous build (#1258
-proposes making that a build check). `docs/sources/GTOPDB/unichem-stereo/` is a worked example.
+So when a UniChem source's structures look wrong, compare them with the source's own where Babel can
+read both, and compare each source's share of stereo-less keys with the previous build
+([#1258](https://github.com/NCATSTranslator/Babel/issues/1258) proposes making that a build check).
+`docs/sources/GTOPDB/unichem-stereo/` is a worked example.
