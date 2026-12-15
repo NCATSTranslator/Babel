@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -14,19 +15,11 @@ from tests.conftest import (
     assert_taxa_file_valid,
 )
 
-
-class _FakeResponse:
-    def __init__(self, content):
-        self.content = content
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        return False
-
-    def read(self):
-        return self.content
+# The ComplexTAB directory listing, copied verbatim from
+# https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/ on 2026-12-13, up to the end of
+# its index table. EBI appends the directory's README (a Word-exported HTML page) after the table; that
+# part is left out, and the closing tags are the page's own last line.
+COMPLEXTAB_LISTING = Path(__file__).parent.parent / "data" / "ebi_ftp" / "complextab_listing.html"
 
 
 def _row(ac, name, aliases, taxon, description="-"):
@@ -42,28 +35,32 @@ def _row(ac, name, aliases, taxon, description="-"):
 
 @pytest.mark.unit
 def test_fetch_complexportal_tsv_filenames_selects_tsv_links():
-    """Only .tsv hrefs are returned; parent-directory and non-tsv links are ignored."""
-    listing = b"""
-    <html>
-      <body>
-        <a href="../">Parent Directory</a>
-        <a href="README.htm">README.htm</a>
-        <a href="559292.tsv">559292.tsv</a>
-        <a href="9606.tsv">9606.tsv</a>
-        <a href="/pub/databases/intact/complex/current/complextab/10090.tsv">10090.tsv</a>
-      </body>
-    </html>
-    """
+    """Only .tsv entries of the real ComplexTAB listing are returned, sorted."""
+    listing = COMPLEXTAB_LISTING.read_bytes()
 
-    with patch("urllib.request.urlopen", return_value=_FakeResponse(listing)):
+    with patch("src.utils.ebi_ftp.fetch_ebi_bytes", return_value=listing) as mock_fetch:
         filenames = complexportal.fetch_complexportal_tsv_filenames("https://example.org/complextab/")
 
-    assert filenames == ["10090.tsv", "559292.tsv", "9606.tsv"]
+    mock_fetch.assert_called_once_with("https://example.org/complextab/")
+    assert len(filenames) == 30
+    assert filenames == sorted(filenames)
+    assert {"9606.tsv", "9606_predicted.tsv", "559292.tsv", "2697049.tsv"} <= set(filenames)
+    assert all(f.endswith(".tsv") for f in filenames)
+
+
+@pytest.mark.unit
+def test_fetch_complexportal_tsv_filenames_raises_on_a_listing_without_tsvs():
+    """A listing with no TSV (most likely a changed listing format) fails rather than download nothing."""
+    with (
+        patch("src.utils.ebi_ftp.fetch_ebi_bytes", return_value=b'<a href="README.htm">README</a>'),
+        pytest.raises(RuntimeError, match="No ComplexPortal TSV files"),
+    ):
+        complexportal.fetch_complexportal_tsv_filenames("https://example.org/complextab/")
 
 
 @pytest.mark.unit
 def test_pull_complexportal_downloads_all_discovered_tsvs_and_writes_manifest(tmp_path):
-    """Every discovered TSV is fetched and the manifest is written listing them all."""
+    """Every discovered TSV is fetched beside the manifest, and the manifest is written listing them all."""
     complexportal_dir = tmp_path / "ComplexPortal"
     manifest = complexportal_dir / complexportal.COMPLEXPORTAL_MANIFEST
 
@@ -71,24 +68,16 @@ def test_pull_complexportal_downloads_all_discovered_tsvs_and_writes_manifest(tm
         patch(
             "src.datahandlers.complexportal.fetch_complexportal_tsv_filenames", return_value=["10090.tsv", "559292.tsv"]
         ),
-        patch("src.datahandlers.complexportal.pull_via_urllib") as mock_pull,
+        patch("src.datahandlers.complexportal.download_ebi_file") as mock_download,
     ):
         complexportal.pull_complexportal(str(manifest))
 
     assert manifest.read_text() == "10090.tsv\n559292.tsv\n"
-    assert mock_pull.call_count == 2
-    mock_pull.assert_any_call(
-        complexportal.COMPLEXPORTAL_COMPLEXTAB_URL,
-        "10090.tsv",
-        decompress=False,
-        subpath=COMPLEXPORTAL,
-    )
-    mock_pull.assert_any_call(
-        complexportal.COMPLEXPORTAL_COMPLEXTAB_URL,
-        "559292.tsv",
-        decompress=False,
-        subpath=COMPLEXPORTAL,
-    )
+    assert mock_download.call_count == 2
+    for filename in ["10090.tsv", "559292.tsv"]:
+        mock_download.assert_any_call(
+            complexportal.COMPLEXPORTAL_COMPLEXTAB_URL + filename, str(complexportal_dir / filename)
+        )
 
 
 @pytest.mark.unit

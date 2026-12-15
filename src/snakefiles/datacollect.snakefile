@@ -236,7 +236,7 @@ rule get_mesh:
         rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
     benchmark:
         config["output_directory"] + "/benchmarks/get_mesh.tsv"
-    retries: 3  # MeSH FTP download occasionally fails transiently.
+    retries: 3  # MeSH download occasionally fails transiently.
     resources:
         mem="8G",
         cpus_per_task=1,
@@ -257,7 +257,7 @@ rule get_mesh_xml:
         xml_sources=config["download_directory"] + "/MESH/xml_sources.json",
     benchmark:
         config["output_directory"] + "/benchmarks/get_mesh_xml.tsv"
-    retries: 3  # MeSH FTP download occasionally fails transiently.
+    retries: 3  # MeSH download occasionally fails transiently.
     params:
         # A param, so that changing mesh_year reruns the download.
         mesh_year=config["mesh_year"],
@@ -333,14 +333,20 @@ rule get_umls_labels_and_synonyms:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
     output:
-        config["download_directory"] + "/UMLS/labels",
-        config["download_directory"] + "/UMLS/synonyms",
-        config["download_directory"] + "/SNOMEDCT/labels",
-        config["download_directory"] + "/SNOMEDCT/synonyms",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
+        umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
+        snomed_labels=config["download_directory"] + "/SNOMEDCT/labels",
+        snomed_synonyms=config["download_directory"] + "/SNOMEDCT/synonyms",
     benchmark:
         config["output_directory"] + "/benchmarks/get_umls_labels_and_synonyms.tsv"
     run:
-        umls.pull_umls(input.mrconso)
+        umls.pull_umls(
+            input.mrconso,
+            output.umls_labels,
+            output.umls_synonyms,
+            output.snomed_labels,
+            output.snomed_synonyms,
+        )
 
 
 ### OBO Ontologies
@@ -664,10 +670,15 @@ rule get_orphanet_labels_and_synonyms:
     output:
         labelfile=config["download_directory"] + "/Orphanet/labels",
         synonymfile=config["download_directory"] + "/Orphanet/synonyms",
+        # Which release the pack was (its XML's name, ExtractionDate and version); disease_compendia
+        # folds it into the disease compendia's metadata.
+        metadata_yaml=config["download_directory"] + "/Orphanet/metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_orphanet_labels_and_synonyms.tsv"
     run:
-        orphanet.pull_orphanet_labels_and_synonyms(input.infile, output.labelfile, output.synonymfile)
+        orphanet.pull_orphanet_labels_and_synonyms(
+            input.infile, output.labelfile, output.synonymfile, output.metadata_yaml
+        )
 
 
 ### GARD
@@ -882,8 +893,11 @@ rule filter_unichem:
         filteredreffile=config["download_directory"] + "/UNICHEM/reference.filtered.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/filter_unichem.tsv"
+    params:
+        # A params change re-runs the rule, so editing unichem.data_sources refilters a reused download.
+        source_ids=sorted(unichem.data_sources),
     run:
-        unichem.filter_unichem(input.reffile, output.filteredreffile)
+        unichem.filter_unichem(input.reffile, output.filteredreffile, params.source_ids)
 
 
 ### CHEMBL
@@ -1035,6 +1049,9 @@ rule get_HMDB:
 
 
 rule hmdb_labels_and_synonyms:
+    # No mem override: streaming the XML peaks at ~0.1 GB (204 s on a laptop, 2026-11-23), well under
+    # the 16 GB default. Parsing the whole file at once peaked at ~30 GB on babel-1.17 (16 GB, 443 s on
+    # the same laptop) and needed 48G.
     input:
         infile=config["download_directory"] + "/HMDB/hmdb_metabolites.xml",
     output:
@@ -1043,9 +1060,6 @@ rule hmdb_labels_and_synonyms:
         smifile=config["download_directory"] + "/HMDB/smiles",
     benchmark:
         config["output_directory"] + "/benchmarks/hmdb_labels_and_synonyms.tsv"
-    resources:
-        # Peaks at ~30 GB on babel-1.17 (see docs/tools/Resources.md); over the 16 GB default.
-        mem="48G",
     run:
         hmdb.make_labels_and_synonyms_and_smiles(input.infile, output.labelfile, output.synfile, output.smifile)
 

@@ -21,6 +21,7 @@ from src.metadata.provenance import write_concord_metadata
 from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
 from src.prefixes import (
+    DOI,
     DOID,
     GARD,
     HP,
@@ -36,11 +37,14 @@ from src.prefixes import (
     NCIT,
     OMIM,
     ORPHANET,
+    PMC,
+    PMID,
     SNOMEDCT,
     UMLS,
 )
 from src.ubergraph import build_sets
 from src.util import Text, get_config, get_logger, get_repo_root
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -102,6 +106,23 @@ MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
 # [HP, MP] post-glom split above (HP->MP is handled there); it is applied via
 # efo.make_concords(..., excluded_target_prefixes=...). See docs/sources/MP/disjointness.md.
 EFO_EXCLUDED_XREF_PREFIXES = [MP]
+
+# Every spelling of a publication identifier a disease source might use as an xref target, upper-cased
+# as Text.get_prefix_or_none() returns them: Babel's PMID, PMC and doi, plus "PMCID", the spelling
+# publications.py writes for PubMed Central ids. An ignore_list fails open, so a spelling missing here
+# would reach glom() as an equivalence; the analysis scripts in docs/sources/HP/pmid-xrefs/ import this
+# list rather than keeping their own, so what they count as a citation is what the build drops.
+PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
+
+# Target prefixes dropped from HP's UberGraph xrefs (build_sets()'s ignore_list, which matches
+# upper-cased prefixes). The publication prefixes are there because nothing is equivalent to a
+# publication except another publication: HP cites the papers a term was curated from as hasDbXref
+# on its definition axioms, which UberGraph never reads, but hp.owl 2026-09-01 also puts 32 PMIDs on
+# 21 classes themselves (HP_0032417 "Periglomerular fibrosis" hasDbXref PMID:32866505), and those
+# reach concords/HP as equivalences. They merged no clique (docs/sources/HP/pmid-xrefs/README.md),
+# but one paper HP and another disease source both cited would. "ICD" is a long-standing entry that
+# matches nothing, since HP writes ICD10:/ICD9:/ICD0: (docs/sources/CLAUDE.md); left as it was.
+HP_XREF_IGNORE_PREFIXES = ["ICD", *PUBLICATION_XREF_PREFIXES]
 
 # Target prefixes we accept from MP's UberGraph xrefs; every other target is dropped. MP uses
 # oboInOwl:hasDbXref to mean "this phenotype is *about* that thing", not "is equivalent to it",
@@ -191,15 +212,15 @@ DEFAULT_BAD_XREFS = {
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
 
-def write_obo_ids(irisandtypes, outfile, exclude=[]):
+def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [DISEASE, PHENOTYPIC_FEATURE]
-    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
+    obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
 def write_ncit_ids(outfile):
     disease_id = f"{NCIT}:C2991"
     phenotypic_feature_id = f"{NCIT}:C3367"
-    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile, exclude=[])
+    write_obo_ids([(disease_id, DISEASE), (phenotypic_feature_id, PHENOTYPIC_FEATURE)], outfile)
 
 
 def write_mondo_ids(outfile):
@@ -272,44 +293,12 @@ def write_omim_ids(infile, outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the disease ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
-    get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
+    """Write the disease ids/MESH. Which trees disease takes (and why C02 and C03 aren't among them) is declared
+    in its section of src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
     """
-    # NOTE: C02 (Virus Diseases) and C03 (Parasitic Diseases) are intentionally absent
-    # below.  Before adding them, verify that MESH terms in those trees have adequate
-    # cross-references to MONDO (our primary disease source) and/or HPO (our primary
-    # phenotype source) so that the resulting cliques are well-connected.  Without those
-    # mappings the MESH IDs would appear as isolated singletons in the disease compendium.
-    dcodes = [
-        "C01",
-        "C04",
-        "C05",
-        "C06",
-        "C07",
-        "C08",
-        "C09",
-        "C10",
-        "C11",
-        "C12",
-        "C13",
-        "C14",
-        "C15",
-        "C16",
-        "C17",
-        "C18",
-        "C19",
-        "C20",
-        "C21",
-        "C22",
-        "C24",
-        "C25",
-        "C26",
-    ]
-    meshmap = {i: DISEASE for i in dcodes}
-    meshmap["C23"] = PHENOTYPIC_FEATURE
-    mesh.write_ids(
-        meshmap, outfile, order=[DISEASE, PHENOTYPIC_FEATURE], pipeline="disease", mesh_registry=mesh_registry
-    )
+    mesh.write_pipeline_ids("disease", outfile, mesh_registry)
 
 
 def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):
@@ -371,13 +360,20 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     # Create the equivalence pairs
     with open(f"{outdir}/{HP}", "w") as outfile:
         other_prefixes = get_xref_prefix_map(HP)
-        build_sets(f"{HP}:0000118", {HP: outfile}, ignore_list=["ICD"], other_prefixes=other_prefixes, set_type="xref")
+        build_sets(
+            f"{HP}:0000118",
+            {HP: outfile},
+            ignore_list=HP_XREF_IGNORE_PREFIXES,
+            other_prefixes=other_prefixes,
+            set_type="xref",
+        )
 
     write_concord_metadata(
         metadata_yamls["HP"],
         name="build_disease_obo_relationships()",
         sources=[{"type": "UberGraph", "name": "HP"}],
-        description=f"ubergraph.build_sets() of {HP}:0000118 with other_prefixes {other_prefixes}",
+        description=f"ubergraph.build_sets() of {HP}:0000118 with other_prefixes {other_prefixes}, "
+        f"ignoring target prefixes {HP_XREF_IGNORE_PREFIXES}",
         concord_filename=f"{outdir}/{HP}",
     )
 
@@ -775,6 +771,22 @@ def compute_cliques_for_impact_report(
         # ubergraph.build_sets() exactly like the regular concords below, and read by the same
         # strict parser.
         for subject, predicate, _obj in read_concords(mondoclose):
+            # glom() consults close={MONDO: ...} only for members whose prefix is exactly MONDO,
+            # compared case-sensitively, so a key with any other prefix would be a guard that
+            # silently never fires. ubergraph.build_sets() writes only MONDO subjects, but it
+            # upper-cases a prefix before comparing it, so it would pass a "mondo:" subject that
+            # glom() would then never consult; this check is deliberately the stricter of the two.
+            # Every subject in 2025dec11's and 2026jul22's MONDO_close is a MONDO CURIE.
+            #
+            # While the map below is keyed on the predicate (see the NOTE), the guard is inert and
+            # this check protects nothing yet. It is here for once #888 keys the map on the object
+            # and activates the guard: from then on a non-MONDO subject is a close-match pair the
+            # build would silently stop guarding, which is worth failing the build for.
+            if subject.partition(":")[0] != MONDO:
+                raise ValueError(
+                    f"{mondoclose}: close-match subject {subject!r} is not a {MONDO} CURIE, so glom()'s "
+                    f"close={{{MONDO}: ...}} guard would never consult it."
+                )
             # NOTE: this intentionally preserves the long-standing behaviour from `main` of
             # keying on the predicate (e.g. "oio:closeMatch") rather than the object (the
             # close-match CURIE). Because no clique ever contains the literal predicate
@@ -903,12 +915,11 @@ def build_compendium(
     # extra_prefixes is a per-class allowlist and this loop writes several classes, so the list is
     # looked up per class rather than passed whole: an exemption argued for one class must not be
     # granted to the rest. A class with no entry gets nothing.
-    extra_prefixes_by_class = get_config()["disease_extra_prefixes_by_biolink_class"]
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: extra_prefixes_by_class.get(biotype, []),
+        extra_prefixes_for=extra_prefixes_from_config("disease_extra_prefixes_by_biolink_class"),
     )
 
 
@@ -982,6 +993,10 @@ def create_typed_sets(eqsets, types):
     return typed_sets
 
 
+# Kept as a record of the old disease/phenotype pipeline, not as code to revive: it calls helpers
+# that no longer exist (build_exact_sets, read_meddra, filter_umls, combine_id_sets,
+# filter_secondaries, get_close_matches, and the dump_sets()/dump_dicts() removed in #1260), and
+# create_typed_sets() now takes different arguments. Today's pipeline is build_compendium() above.
 # def load_diseases_and_phenotypes(concords, idlists, badhpos, badhpoxrefs, icrdf_filename):
 #     metadata_yamls = []
 #     # print('disease/phenotype')

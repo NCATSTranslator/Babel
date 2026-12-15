@@ -105,6 +105,18 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
 
+### `reports/duckdb/shared_synonyms/<group>.json`
+
+One summary per audit group in `config.yaml`'s `shared_synonym_audit_groups`: how many strings more
+than one clique in the group carries, by category and by the set of Biolink types sharing them,
+plus the most widely shared strings with example cliques. Written by `check_for_shared_synonyms` →
+`src/reports/duckdb_reports.py:check_for_shared_synonyms()`; the format is in
+[`docs/DataFormats.md`](../docs/DataFormats.md#shared-synonym-audit-reportsduckdbshared_synonyms).
+Comparing the counts between releases shows whether wrong synonyms
+([#638](https://github.com/NCATSTranslator/Babel/issues/638)) are going up or down. The `largest`
+lists make these the biggest files in an archive. Builds before the audit (2026jul22 and earlier)
+don't have them.
+
 ## These files are build output, not repository content
 
 Everything under `releases/<build>/reports/` and `releases/<build>/metadata/` is copied
@@ -135,8 +147,9 @@ way. `releases/scripts/`, the notes and this file are ordinary repository conten
 
 Everything else in a build directory, on purpose:
 
-- `reports/duckdb/*.tsv{,.gz}` — the duplicate-CURIE and identically-labelled-clique dumps, ~200 MB,
-  regenerable from the compendia. (`duplicate_clique_leaders.tsv` is also a build control: every row
+- `reports/duckdb/**/*.tsv{,.gz}` — the duplicate-CURIE, identically-labelled-clique and
+  shared-synonym (`shared_synonyms/<group>.tsv.gz`) dumps, up to ~200 MB each, regenerable from the
+  compendia. (`duplicate_clique_leaders.tsv` is also a build control: every row
   must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
   has no unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked`
   summary beside it says so.)

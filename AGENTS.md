@@ -50,7 +50,9 @@ repository root, `input_data/`, or `docs/`.
 for pipeline downloads and partial builds. Local runs reuse existing downloads so testing a change
 doesn't re-fetch every source; full runs on the HPC start from scratch to pick up the latest
 upstream files. So don't copy pipeline downloads into `data/` — use `babel_downloads/` — and don't
-assume a local download is current.
+assume a local download is current. A developer tool's cache of upstream lookups that outlives one
+build can live there too, beside the download it is about (`PubMed2DB/doi_lookups/`), so it is not
+lost when `data/` is cleared.
 
 ## Key Commands
 
@@ -75,12 +77,13 @@ Tests use four marks (`unit`/`network`/`slow`/`pipeline`); network and pipeline 
 by default. See `tests/README.md` for the full taxonomy and where to add a new test.
 
 Memory-hungry tests also carry a parametrized `min_memory_gb(n)` guard (registered in
-`pyproject.toml`, enforced in `tests/conftest.py`) that auto-skips them on machines with less than
-`n` GiB of RAM — an in-memory RDF store can need 8-10x a dump's on-disk size. Size a new rule's
-`mem=` or a test's `min_memory_gb` empirically with `src/tools/memory/estimate_rdf_load_memory.py`
-(see `docs/tools/Memory.md`). The two are rounded in opposite directions: a rule's estimate is
-converted from GiB to decimal GB and rounded *up* to a bucket, with a `# mem estimate:` comment for
-the next sizing pass to replace, while a guard stays at the estimate itself.
+`pyproject.toml`, enforced in the top-level `conftest.py`) that auto-skips them on machines with
+less than `n` GiB of RAM — an in-memory RDF store can need 8-10x a dump's on-disk size. Size a new
+rule's `mem=` or a test's `min_memory_gb` empirically with
+`src/tools/memory/estimate_rdf_load_memory.py` (see `docs/tools/Memory.md`). The two are rounded in
+opposite directions: a rule's estimate is converted from GiB to decimal GB and rounded *up* to a
+bucket, with a `# mem estimate:` comment for the next sizing pass to replace, while a guard stays at
+the estimate itself.
 
 - `docs/Testing.md` — testing strategy: cadence per environment (per-PR, nightly, weekly,
   pre-release), GitHub Actions vs HPC self-hosted runner trade-offs, and other strategies.
@@ -102,6 +105,11 @@ rewraps Markdown to fit.
   intermediate directory names when they differ (e.g., `diseasephenotype → disease`,
   `processactivitypathway → process`). Update this when adding a new semantic type whose
   directory name doesn't match its Python module name.
+- Every prefix in a `*_ids` list in `config.yaml` (e.g. `gene_ids`) needs a rule whose output is
+  `<intermediate_directory>/<type>/ids/<prefix>`. `check_id_prefix_rules()` in
+  `src/snakefiles/util.py` enforces this when Snakemake loads the workflow; it must stay the last
+  statement of the top-level `Snakefile`, since it can only see rules defined before it runs. A new
+  semantic type's `*_ids` list needs an entry in `ID_PREFIX_LISTS` there.
 
 ## Architecture
 
@@ -165,7 +173,8 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
   those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
   pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
-  therefore moves CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
+  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
+  CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
   also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags
   `umls_version` (`docs/sources/MeSH/Ingestion.md`, "Source data").
@@ -192,6 +201,12 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   `docs/DataFormats.md`); its `Edge` table answers "which clique contains CURIE X" in one query
   (`SELECT DISTINCT clique_leader FROM Edge WHERE curie IN (...)`), far cheaper than re-running glom
   or scanning JSONL.
+- **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
+  out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
+  have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws
+  its own unseeded random 50 pairs per record, so never compare two of these files pair by pair:
+  compare names from the `Synonyms` Parquet exports instead. Format in `docs/DataFormats.md`
+  ("SAPBERT training data"); worked example in `docs/conflation/geneprotein-sapbert-pairs/`.
 - **Chemical compendium output types** — `config.yaml: chemical_outputs` is the single fan-out list
   for chemical compendium types; adding a subtype needs an entry there *and* a matching hardcoded
   `check_*` report rule in `chemical.snakefile` or `rule chemical`'s DAG breaks. Full note in
@@ -257,6 +272,12 @@ shipped with which build — that mapping is not derivable from anywhere else, a
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
 `releases/scripts/draft_release_notes.py` drafts the mechanical parts.
 
+Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a
+new build on a release branch, and also when your own change needs special handling in the next
+build (a pin to move, a download to reuse or fetch by hand, a pipeline test to rerun, a pull request
+to land first). In that case, read it to see where the step will be picked up, such as the release
+PR's "Before running" list or `build.workarounds` in `config.yaml`, and put the step there.
+
 That directory also holds ~420 KB of the build's summary reports, mirroring the build directory's
 own paths so a release directory *is* a (tiny) build directory — `--build-dir releases/2026jul22`
 works unchanged. [`releases/ARTIFACTS.md`](releases/ARTIFACTS.md) says what each file is, and why a
@@ -281,7 +302,9 @@ build (~500 GB RAM) is impractical. Two things the report exists to catch: an id
 Biolink type (see `docs/Development.md`), and a prefix not yet registered in the Biolink Model for
 its class (`write_compendium()` silently drops such CURIEs — check, don't assume.
 `extra_prefixes=[...]` is the escape hatch, and it is what keeps members alive when **retyping** a
-clique to a class that doesn't register their prefix — see `docs/AddingNewSources.md`).
+clique to a class that doesn't register their prefix. A pipeline sets it through its
+`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, never a list in Python — see step
+1 of `docs/AddingNewSources.md`, which lists every map).
 **Generate and commit the report** (`uv run source-impact-report --source <SOURCE>`) and, for
 changes that *restructure* existing cliques, follow up with `babel-clique-diff` — see
 `src/tools/source_impact_report/AGENTS.md` and `src/tools/clique_diff/AGENTS.md` for the tool
@@ -339,9 +362,11 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
   for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers. `src/babel_utils.py` holds the
-  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`).
-  When you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/ebi_ftp.py` for anything on
+  `ftp.ebi.ac.uk`, whose bursts of refused connections it retries through. `src/babel_utils.py`
+  holds the pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`,
+  `make_local_name()`). When you *do* hand-roll one, grep for the pattern first: if the same few
+  lines already appear in
   several modules, promote it to a module in the `src/utils/` package and route the existing call
   sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
   hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
@@ -422,7 +447,9 @@ whether two CURIEs already share a clique (the released-build analogue of the Du
 
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
-every other compendium too.
+every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
+more than one pipeline; how each is split, and what to check when changing one, is in
+[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md).
 
 ## Documentation
 
@@ -440,6 +467,25 @@ PURL and include the preferred label in double-quotes:
 
 Resolve CURIEs with `get_biolink_prefix_map()` (see Biolink Model Usage above). Preferred labels
 come from `babel_downloads/<PREFIX>/labels` (tab-separated `CURIE\tlabel`).
+
+Link issue and pull request references in a Markdown file. GitHub turns `#123` and
+`owner/repo#123` into links only in issues, pull requests, comments and commit messages, not in a
+file it renders from the repository, where they stay plain text that a reader has to look up by
+hand. Write them as links, keeping the reference as the link text:
+
+```markdown
+[#1328](https://github.com/NCATSTranslator/Babel/issues/1328)
+[biolink/biolink-model#1563](https://github.com/biolink/biolink-model/issues/1563)
+```
+
+Use `/pull/` for a pull request. An `/issues/` URL redirects to the pull request if the number turns
+out to be one, so it is the safe default when unsure. PR and issue bodies keep bare references,
+which GitHub links, and which closing keywords need. In a report a script writes, put the link in
+the script, or the next run takes it out again.
+
+`AGENTS.md` files are the exception, at the root and in every subdirectory: keep their references
+bare (`#1240`). They are written to be read as plain text, where a bare number reads more easily
+than a link, and an agent that needs the issue or PR can look it up (`gh issue view 1240`).
 
 ### GitHub pull requests and issues
 
@@ -460,15 +506,38 @@ code that would have to change to undo it, and let the description point there.
 
 **Add or update BabelTests whenever you file or edit a Babel issue about output data** — a CURIE's
 clique, type, label, or whether it normalizes at all. The
-[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans this repo's
-issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them against live
-NodeNorm and NameRes; its README documents the assertion types. Assert the state the fix should
-produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix
-must not break. An open issue is one strict expected failure, so pytest reports it as FAILED
-`[XPASS(strict)]` once *every* assertion passes. That red result means the issue can be closed, not
-that the block is broken, so don't weaken its assertions to make it go away. A closed issue's
-assertions become regression tests. Check a new block with
+[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
+of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
+against live NodeNorm and NameRes; its README documents the assertion types. It never reads
+comments, so add or fix a block by editing the issue description, not by commenting. For an issue
+you can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
+(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
+(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
+break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
+of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
+open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
+*every* assertion passes. That red result means the issue can be closed, not that the block is
+broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
+regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
+them, before closing one as a duplicate or not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
-babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker
-in prose that only explains the syntax: the harness runs it wherever it appears. #1109 and #1111
-are worked examples.
+babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
+prose that only explains the syntax: the harness runs it wherever it appears in the
+description. #1109 and #1111 are worked examples.
+
+**Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
+here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the
+Biolink Model doesn't register) or in another project's tool, don't open an issue, pull request or
+comment in that project's repository mid-session. The maintainer reviews these between coding
+sessions and sends them on later, usually through a coding agent with none of this session's
+context. So suggest filing an issue in this repository on the `Upstream` milestone, titled "Report
+to <project>: …". Write it only once the maintainer asks you to file it, and include:
+
+- the draft report, quoted and ready to paste, with the URL of the tracker it goes to;
+- what a later agent needs to check it: the source release and where it was read, each identifier
+  with its label, and what the record says;
+- the Babel issues and PRs that found or work around it, and the workaround to remove once upstream
+  fixes it (a bad-xref row, an override, a skipped test), by file.
+
+Issue #1335 is a worked example. Once the report is sent, link it from the Babel issue and from
+the workaround's comment, so whoever removes the workaround can check the upstream fix first.

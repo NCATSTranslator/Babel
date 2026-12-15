@@ -16,13 +16,9 @@ build:
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
 biolink_version: "4.4.3"
 umls_version: "2026AA"
-# MeSH release year, downloaded from ftp://ftp.nlm.nih.gov/online/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
+# MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
 # To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
 # gets its own directory there (ignore the top-level mesh.nt.gz, which stopped being updated after MeSH 2024).
-# That HTTPS site is the one NLM's download page links to, and it serves the same files under the same paths as
-# ftp://ftp.nlm.nih.gov/online/mesh/. We intend to download from it instead of FTP, which has been less reliable:
-# https://github.com/NCATSTranslator/Babel/pull/1161 makes that switch. If the FTP downloads fail before it lands,
-# that PR is the fix to reach for.
 # Keep this in step with umls_version: UMLS 20XXAA carries MeSH 20XX codes, and a MeSH dump older than UMLS
 # leaves UMLS MSH codes (especially new SCRs) with no MeSH record. reports/umls_mesh_skew.json measures this.
 mesh_year: "2026"
@@ -40,11 +36,11 @@ drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are curre
 # pubmed2db_version to it. The export lives at <publications.pubmed2db_base_url><pubmed2db_version>/, and
 # Babel downloads its validation report (pubmed2db_validation_report, relative to that directory) and then
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
-# its corpus cutoff, its report for the day it was validated: 2026nov08's is dated 20261109) and has moved
+# its corpus cutoff, its report for the day it was validated: 2026dec07's is dated 20261208) and has moved
 # before (2026aug5 kept a gzipped one at the top level), so check it too. See docs/sources/PubMed/README.md.
-# Checked 2026-11-12: newest of 2026jun30, 2026aug5, 2026aug21, 2026sep26, 2026nov08.
-pubmed2db_version: "2026nov08"
-pubmed2db_validation_report: "manifests/validation_report-20261109.json"
+# Checked 2026-12-09: the newest of 7 exports, after 2026nov25, 2026nov08, ..., 2026jun30.
+pubmed2db_version: "2026dec07"
+pubmed2db_validation_report: "manifests/validation_report-20261208.json"
 # The pubmed2db data model version (https://github.com/TranslatorSRI/pubmed2db/blob/main/docs/data-model/README.md)
 # the pinned export follows, exactly as its metadata.json gives it; the download and the parse both refuse an
 # export that says otherwise. When moving pubmed2db_version changes it, read pubmed2db's data model changelog
@@ -56,11 +52,12 @@ pubmed2db_data_model_version: "1.0.0"
 # List <Mon><Year>.csv" link on https://rarediseases.info.nih.gov/about (under "Which rare diseases
 # are included in GARD?"); NCATS publishes no stable data URL. The Salesforce `ids=068...` value is
 # a ContentVersion id, i.e. ONE uploaded version of the file, so a new upload gets a new link and
-# this one may stop resolving. Re-check the About page before each release (the network test
-# tests/datahandlers/test_gard.py::test_gard_download_url_is_current does it for you) and repoint
-# it; get_gard fetches it via src.datahandlers.gard.pull_gard(), and an expired link fails the rule
-# rather than silently reusing the old file. Currently: "GARD Rare Disease List Jun2026.csv".
-gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001HZAaEYAX&d=%2Fa%2FSJ00000BC4Xl%2FUj7U9WuHII571Akz5AUBLe6WSCeelaMBynbjWybmhuA&asPdf=false"
+# this one may stop resolving, or may keep serving the old list. Every network test must pass before a
+# build (docs/RunningBabel.md, "Configuration"), and this one fails once the page drops this link:
+# tests/datahandlers/test_gard.py::test_gard_download_url_is_current. Repoint it then. get_gard fetches
+# it via src.datahandlers.gard.pull_gard(), and an expired link fails the rule rather than silently
+# reusing the old file. Currently: "GARD Rare Disease List Dec2026.csv".
+gard_download_url: "https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&ids=068SJ00001fNiYRYA0&d=%2Fa%2FSJ00000Ff4bh%2F4VdDryl7RNkcrbXGSnsTCok8Sg6qIyx2YwNlRBDatI8&asPdf=false"
 
 # Release naming and the previous-release comparison (see docs/RunningBabel.md).
 # release_name is the date-style name for THIS build; it becomes the "name" in the generated
@@ -132,6 +129,21 @@ compendium_directories:
 duckdb_config:
   write_buffer_row_group_count: 1
   enable_external_file_cache: false
+
+# Shared-synonym audit (rule check_for_shared_synonyms, issue #638). A name lookup returns every clique that
+# carries the string it matches, so a synonym attached to more than one clique makes wrong edges for whoever
+# resolves it. Each group lists the synonym files one lookup can return together, and the audit reports every
+# lowercased string carried by more than one clique in the group. Values are the names of config.yaml output
+# lists, not file names, so a new chemical output type joins the pre-conflation audit without editing this:
+#   disease               -- Disease and PhenotypicFeature, since a string in both is as ambiguous as one in either.
+#   chemical              -- the pre-conflation chemical files, so a Drug and a SmallMolecule clique sharing a
+#                            string are caught before DrugChemical conflation merges (or fails to merge) them.
+#   drugchemicalconflated -- the conflated chemical synonyms NameRes indexes: what a lookup actually sees.
+# Report only; nothing fails the build on it yet.
+shared_synonym_audit_groups:
+  disease: [disease_outputs]
+  chemical: [chemical_outputs]
+  drugchemicalconflated: [drugchemicalconflated_synonym_outputs]
 
 #
 # UMLS
@@ -233,6 +245,18 @@ protein_outputs:  [Protein.txt]
 # proteins. That reason is inferred: the list arrived without one in #27 (2021). Moved here from
 # build_protein_compendia() (#882).
 protein_unique_prefixes: [UniProtKB, PR]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+protein_extra_prefixes_by_biolink_class:
+  biolink:Protein:
+    # DrugBank's biotech drugs (antibodies, enzymes, peptide hormones) reach protein cliques through
+    # the UMLS concord, which maps MRCONSO's DRUGBANK atoms (build_umls_relationships() in
+    # src/createcompendia/protein.py). Biolink registers DRUGBANK for the chemical classes but not for
+    # biolink:Protein, so without this entry they are dropped from Protein.txt: 2,492 DRUGBANK
+    # identifiers in 2026jul22, none leading its clique. Added in 2025 (472ff594) without a recorded
+    # reason or issue. Retire with https://github.com/NCATSTranslator/Babel/issues/1405, which asks
+    # Biolink to register DRUGBANK for Protein.
+    - DRUGBANK
 
 disease_labelsandsynonyms: [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
 disease_ids:               [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
@@ -292,8 +316,17 @@ disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO
 # registers a prefix, its entry becomes a no-op that still suppresses the CURIE from leading its
 # clique (extra prefixes are appended *after* the registered ones, so they can never win the
 # preferred-CURIE contest) -- a stale entry is worse than dead config. Adding a prefix here without
-# an issue link leaves nothing to close the loop. https://github.com/NCATSTranslator/Babel/issues/1061
-# tracks the test that will fail when an entry goes stale.
+# an issue link leaves nothing to close the loop. tests/test_extra_prefixes.py fails when an entry
+# goes stale (https://github.com/NCATSTranslator/Babel/issues/1061).
+#
+# THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
+# Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
+# process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
+# _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
+# pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
+# src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
+# UMLS CUIs by definition, typed into classes some of which register no prefix at all, so it stays
+# for as long as the compendium does. docs/AddingNewSources.md, step 1 ("Register the prefix"), lists them.
 #
 # ICD0 is deliberately NOT here under any class: ICD-O codes are tumour *morphology* codes and may
 # not be disease equivalents at all, so emitting them would assert something we have not decided.
@@ -400,8 +433,34 @@ process_outputs:  [Pathway.txt, BiologicalProcess.txt, MolecularActivity.txt]
 # one clique is refused, since GO is the backbone of this pipeline and two GO terms are two
 # processes or activities. Moved here from build_compendia() in processactivitypathway.py (#882).
 process_unique_prefixes: [GO]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class:
+# write_compendium() otherwise drops an unregistered prefix after glom() has already merged on it.
+# Every entry is temporary and names the issue that removes it.
+process_extra_prefixes_by_biolink_class:
+  biolink:Pathway:
+    # Biolink registers UMLS for biolink:BiologicalProcess and biolink:MolecularActivity but not for
+    # biolink:Pathway. This pipeline types a GO term under GO:0007165 "signal transduction" as
+    # Pathway, and a CUI that joins one through the UMLS concord takes that type. Without this entry
+    # the CUI is dropped from Pathway.txt and leftover UMLS writes it alone to compendia/umls.txt,
+    # cut off from its GO term: 379 CUIs in 2026jul22, such as UMLS:C0600431 "Calcium Signaling"
+    # (GO:0019722 "calcium-mediated signaling"). See docs/sources/UMLS/GO.md and
+    # https://github.com/NCATSTranslator/Babel/issues/1285.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1286, once Biolink
+    # registers UMLS for biolink:Pathway.
+    - UMLS
 
-unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
+# The UniChem sources whose structures (InChIKeys) seed the chemical cliques: rule chemical_unichem_concordia
+# gloms them into partials/UNICHEM before any xref concord is read. Must match data_sources in
+# src/datahandlers/unichem.py. KEGG.COMPOUND was removed from UniChem (#834). GTOPDB is left out on purpose:
+# UniChem began stripping stereochemistry from GtoPdb ligands in 2026, so its structures come from GtoPdb's
+# own ligands.tsv through chemical_structure_concords instead (#1206, docs/sources/GTOPDB/README.md).
+unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral]
+# Concords, named as in chemical_concords, that give a source's own InChIKeys and are glommed with the
+# UniChem structures rather than after them. Order matters because INCHIKEY is a unique prefix: an
+# identifier keeps the first key it is given. Each must also stay in chemical_concords, which is where
+# its metadata is collected; its pairs are already applied by then, so reading it again changes nothing.
+chemical_structure_concords: [GTOPDB]
 
 chemical_labels:    [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, UMLS, DRUGBANK]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK]
@@ -422,6 +481,24 @@ chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, C
 # as the InChIKey guard, so it assumes INCHIKEY is the only entry; a test pins that. Adding a prefix
 # means changing that model first.
 chemical_unique_prefixes: [INCHIKEY]
+
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+# Every chemical_outputs class except biolink:Drug lists RXCUI: RxNorm ingredient concepts reach
+# chemical cliques through the RXNORM and UMLS concords, and Biolink registers RXCUI for biolink:Drug
+# only. Counts are RXCUI identifiers in each 2026jul22 compendium; the two zeros keep the entry so
+# that a clique typed that way in a later build does not lose its RXCUI silently. biolink:Drug has no
+# entry: it used to list MESH and UNII, but Biolink 4.4.3 registers both (and RXCUI) for Drug, so the
+# entry did nothing. Retire with https://github.com/NCATSTranslator/Babel/issues/1404, which asks
+# Biolink to register RXCUI for these classes.
+chemical_extra_prefixes_by_biolink_class:
+  biolink:ChemicalEntity: [RXCUI]           # 16,967
+  biolink:MolecularMixture: [RXCUI]         # 4,549
+  biolink:SmallMolecule: [RXCUI]            # 4,374
+  biolink:ComplexMolecularMixture: [RXCUI]  # 377
+  biolink:Food: [RXCUI]                     # 284
+  biolink:ChemicalMixture: [RXCUI]          # 0
+  biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/
 # chemicals.py) uses it in two places: as the tie-break when a clique's members vote for several types
@@ -498,6 +575,12 @@ drugbank_extract_markers: [extract]
 
 drugchemicalconflated_synonym_outputs: [DrugChemicalConflated.txt]
 geneproteinconflated_synonym_outputs:  [GeneProteinConflated.txt]
+# Synonym files that are not exported to sapbert-training-data/. GeneProteinConflated.txt repeats
+# every record of Gene.txt and Protein.txt, which are exported on their own, and on 2026jul22 95.1%
+# of the name pairs it alone can produce contain a UniProtKB entry label, a string Babel builds
+# (docs/conflation/geneprotein-sapbert-pairs/, issue #1263). Its synonym file is still
+# written, since NameRes loads it. Empty this list to export it for SAPBERT again.
+sapbert_excluded_synonym_outputs: [GeneProteinConflated.txt]
 
 taxon_labels:   [NCBITaxon, MESH, UMLS]
 taxon_synonyms: [NCBITaxon, UMLS]
