@@ -78,3 +78,15 @@ def test_get_sub_exact_no_exact(ubergraph):
     assert k in subs
     assert len(subs[k]) == 0
     print(subs)
+
+
+def test_get_subclasses_and_xrefs_with_source(ubergraph):
+    """MONDO annotates its cross-reference from MONDO:0005011 "Crohn disease" to the retired
+    Orphanet:206 "NON RARE IN EUROPE: Crohn disease" with MONDO:equivalentObsolete, and its
+    exact-match ones (such as DOID:8778) with MONDO:equivalentTo. Only the first should come back."""
+    from src.ubergraph import XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE
+
+    with _server_errors_are_xfail():
+        subs = ubergraph.get_subclasses_and_xrefs_with_source("MONDO:0005011", XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE)
+    assert "orphanet:206" in subs["MONDO:0005011"]
+    assert not any(xref.startswith("DOID:") for xref in subs["MONDO:0005011"])

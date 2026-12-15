@@ -9,7 +9,7 @@ import io
 
 import pytest
 
-from src.ubergraph import HIERARCHY_PART_OF, build_sets
+from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 
 pytestmark = [pytest.mark.unit]
 
@@ -134,3 +134,9 @@ def test_build_sets_rejects_custom_hierarchy_predicate_for_non_xref():
     for set_type in ("exact", "close"):
         with pytest.raises(ValueError, match="hierarchy_predicate"):
             build_sets("EMAPA:0", {}, set_type=set_type, hierarchy_predicate=HIERARCHY_PART_OF)
+
+
+def test_get_subclasses_and_xrefs_with_source_rejects_an_unknown_source():
+    """The source is interpolated into the query, so only the module's constants are accepted."""
+    with pytest.raises(ValueError, match="XREF_SOURCE_"):
+        UberGraph().get_subclasses_and_xrefs_with_source("MONDO:0005011", 'x") } #')
