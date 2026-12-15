@@ -1,7 +1,7 @@
 """``babel-refresh-biolink-model`` — vendor a Biolink Model version and point config.yaml at it.
 
 Downloads ``biolink-model.yaml``, ``predicate_mapping.yaml``, the Biolink prefix map and the model's
-licence notice for one release (or commit) into ``input_data/biolink_model/``, records their source and
+licence file for one release (or commit) into ``input_data/biolink_model/``, records their source and
 SHA-256 in its ``manifest.yaml``, and sets ``config.yaml: biolink_version`` to match::
 
     uv run babel-refresh-biolink-model 4.4.6

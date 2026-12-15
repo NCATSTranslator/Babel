@@ -6,7 +6,7 @@ version `config.yaml: biolink_version` names, copied byte for byte from that rel
 - `biolink-model.yaml` and `attributes.yaml`, which it imports: the schema a bmt Toolkit is built
   from.
 - `predicate_mapping.yaml`: loaded by the Toolkit too.
-- `biolink_model_prefix_map.json`: the prefix map that turns IRIs into CURIEs
+- `biolink-model-prefix-map.json`: the prefix map that turns IRIs into CURIEs
   (`get_biolink_prefix_map()`).
 - `manifest.yaml`: the release and when it was published, the commit its tag pointed to and when
   it was made, each file's path in the biolink-model repository, and each file's SHA-256.
@@ -18,14 +18,15 @@ With these here, a build and the unit tests need no access to GitHub for the Bio
 ## Licence
 
 The Biolink Model is licensed under the Apache License 2.0. `LICENSE` is the model's own licence
-notice, and `LICENSE-2.0.txt` is the licence's full text. The files are unmodified.
+file, which from 4.6.0 on is the licence's full text; earlier releases ship only the short notice,
+so `LICENSE-2.0.txt` keeps the full text beside it whichever release is vendored. The files are
+unmodified.
 
-The model's repository is not consistent about this: its `pyproject.toml`, and so the PyPI package,
-says MIT, and `biolink-model.yaml`'s own `license:` field says CC0. `LICENSE` is Apache-2.0, as
-[biolink/biolink-model#920](https://github.com/biolink/biolink-model/issues/920) decided, and it is
-what this directory follows.
-[biolink/biolink-model#1875](https://github.com/biolink/biolink-model/issues/1875) reports the
-discrepancy; once it is resolved, refresh these files and update this section.
+Before 4.6.0 the model's repository disagreed with itself: its `pyproject.toml`, and so the PyPI
+package, said MIT, and `biolink-model.yaml`'s own `license:` field said CC0, while `LICENSE` was
+Apache-2.0, as [biolink/biolink-model#920](https://github.com/biolink/biolink-model/issues/920)
+decided. [biolink/biolink-model#1875](https://github.com/biolink/biolink-model/issues/1875) made all
+three say Apache-2.0.
 
 ## Updating
 
