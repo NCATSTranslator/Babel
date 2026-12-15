@@ -609,6 +609,9 @@ macromolecularcomplex_outputs: [MacromolecularComplex.txt]
 
 ubergraph_iri_stem_to_prefix_map:
   "https://identifiers.org/ncbigene/": NCBIGene
+  # icRDF names genes this way (4,570 rows). The Biolink prefix map expanded NCBIGene to it until v4.5.0,
+  # which expands it to bioregistry.io, so without this entry those genes lose their information content.
+  "http://identifiers.org/ncbigene/": NCBIGene
   "http://www.ncbi.nlm.nih.gov/gene/": NCBIGene
   "http://www.genenames.org/cgi-bin/gene_symbol_report?hgnc_id=": HGNC
   "http://www.informatics.jax.org/marker/MGI:": MGI
