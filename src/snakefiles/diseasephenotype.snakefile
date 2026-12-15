@@ -275,6 +275,46 @@ rule disease_manual_concord:
         )
 
 
+rule disease_efo_label_concord:
+    # EFO's disease classes are concorded through their exactMatches only, and few have one, so most would ship as
+    # single-identifier cliques beside an existing clique with the same label. This links each of them to an
+    # identically labelled identifier -- see docs/sources/EFO/label-matches/README.md and build_efo_label_concord().
+    input:
+        efo_ids=config["intermediate_directory"] + "/disease/ids/EFO",
+        efo_labels=config["download_directory"] + "/EFO/labels",
+        match_ids=expand(
+            "{dd}/disease/ids/{ap}",
+            dd=config["intermediate_directory"],
+            ap=config["disease_efo_label_match_prefixes"],
+        ),
+        match_labels=expand(
+            "{dd}/{ap}/labels",
+            dd=config["download_directory"],
+            ap=config["disease_efo_label_match_prefixes"],
+        ),
+        # Every disease concord but this one and GARD_label, which reads this one's output.
+        other_concords=expand(
+            "{dd}/disease/concords/{ap}",
+            dd=config["intermediate_directory"],
+            ap=[concord for concord in config["disease_concords"] if concord not in ("EFO_label", "GARD_label")],
+        ),
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/EFO_label",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-EFO_label.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_efo_label_concord.tsv"
+    run:
+        diseasephenotype.build_efo_label_concord(
+            input.efo_ids,
+            input.efo_labels,
+            input.match_ids,
+            input.match_labels,
+            input.other_concords,
+            output.outfile,
+            output.metadata_yaml,
+        )
+
+
 rule disease_gard_label_concord:
     # GARD publishes no cross-references, so the ~277 registry terms MONDO and DOID do not map
     # would otherwise ship as single-identifier cliques duplicating concepts Babel already names.

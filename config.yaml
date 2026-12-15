@@ -258,11 +258,13 @@ disease_ids:               [MONDO, DOID, Orphanet, GARD, HP, MP, MESH, NCIT, UML
 # id stays with whichever concord claimed it first; listing MONDO's own mapping first is what makes
 # MONDO, not DOID, the authority. A unit test pins the relative order.
 #
-# GARD_label must be LAST. It is the only concord in this pipeline derived from labels rather than
-# from an asserted mapping, so it should decide nothing another concord has an opinion about; and
-# its safety guard is "skip any GARD id another concord names", which is defined by the rest of
-# this list. A unit test pins its position.
-disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, GARD_label]
+# EFO_label and GARD_label must be LAST, in that order. They are the only concords in this pipeline
+# derived from labels rather than from an asserted mapping, so they should decide nothing another
+# concord has an opinion about; and each one's safety guard is "skip any id of mine another concord
+# names", which is defined by the rest of this list. EFO_label reads every concord before it, and
+# GARD_label every concord before it, EFO_label included, so neither depends on the other's output
+# in a cycle. A unit test pins their positions.
+disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, EFO_label, GARD_label]
 disease_outputs:           [Disease.txt, PhenotypicFeature.txt]
 # Prefixes glom() rejects a *same-prefix* merge for: if a clique would end up holding two distinct
 # identifiers of one of these prefixes (e.g. two different MONDO ids, or two different HP/MP ids),
@@ -288,6 +290,13 @@ disease_unique_prefixes: [MONDO, HP, MP]
 # OMIM is absent for a duller reason: it has an ids file but no babel_downloads/OMIM/labels.
 # SNOMEDCT is absent because it has no disease ids file.
 disease_gard_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS, EFO]
+# The vocabularies build_efo_label_concord() may match an EFO disease class's label against, in the
+# same priority order and for the same reasons as disease_gard_label_match_prefixes above, with EFO
+# itself left out. Matched against this whole list, 667 of EFO 3.95.0's 1,076 unplaced disease
+# classes find a target; matched against MONDO alone, only 187 do, leaving the rest as duplicates of
+# an existing clique's name (docs/sources/EFO/label-matches/README.md). GARD is absent because its own label
+# concord runs after this one and joins GARD terms to the same cliques.
+disease_efo_label_match_prefixes: [MONDO, DOID, Orphanet, MESH, NCIT, UMLS]
 
 # Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
 # class. write_compendium() otherwise drops an unregistered prefix silently, *after* glom() has
