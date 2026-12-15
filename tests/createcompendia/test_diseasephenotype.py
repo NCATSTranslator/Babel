@@ -903,11 +903,11 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
     entries must be real prefixes from src/prefixes.py, and ICD0 must stay out of every class: an
     ICD-O code is a tumour morphology, so emitting one asserts a disease equivalence nobody has
     decided (#1037). Update this test alongside the config, not instead of it."""
-    from src.prefixes import GARD, ICD0
+    from src.prefixes import GARD, ICD0, ORPHANET_LEGACY
 
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert allowlist == {DISEASE: [GARD], PHENOTYPIC_FEATURE: [GARD]}, (
+    assert allowlist == {DISEASE: [GARD, ORPHANET_LEGACY], PHENOTYPIC_FEATURE: [GARD]}, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
     for biolink_class, prefixes in allowlist.items():

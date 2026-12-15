@@ -14,9 +14,11 @@ from src.datahandlers.orphanet import (
     _clean_text,
     find_nomenclature_xml,
     is_orphanet_curie,
+    legacy_orphanet_curie,
     normalize_orphanet_curie,
     parse_nomenclature,
     pull_orphanet_labels_and_synonyms,
+    write_legacy_concord,
 )
 from src.prefixes import OIO
 from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
@@ -32,8 +34,8 @@ EXCERPT_2026 = REPO_ROOT / "tests" / "data" / "orphanet" / "ORPHAnomenclature_en
 @pytest.mark.parametrize(
     "curie",
     [
-        "orphanet:558",  # Babel's spelling before Biolink v4.4.5
-        "Orphanet:558",  # MONDO and HP, and Text.opt_to_curie() of an orpha.net IRI
+        "orphanet:558",  # Babel's spelling before Biolink v4.4.5, and Text.opt_to_curie()'s of the two below
+        "Orphanet:558",  # MONDO and HP as UberGraph returns them
         "ORDO:558",  # DOID
         "ORDO:Orphanet_558",  # Biolink's own form, which must come back unchanged
     ],
@@ -55,6 +57,54 @@ def test_is_orphanet_curie_accepts_every_spelling_and_nothing_else():
     """EFO and CLO drop Orphanet xrefs with this; missing a spelling would let them back into the concords."""
     assert all(is_orphanet_curie(c) for c in ["Orphanet:558", "orphanet:558", "ORDO:Orphanet_558", "Orphanet_558"])
     assert not is_orphanet_curie("MONDO:0007947")
+
+
+@pytest.mark.unit
+def test_opt_to_curie_spells_ubergraphs_orphanet_as_the_legacy_prefix():
+    """prefixes.ORPHANET_LEGACY puts "orphanet" in Text.prefixmap, which recases UberGraph's Orphanet CURIEs and IRIs.
+    normalize_orphanet_curie() has to accept the result, or MONDO's and HP's Orphanet xrefs would join nothing."""
+    from src.util import Text
+
+    for text in ["Orphanet:558", "http://www.orpha.net/ORDO/Orphanet_558"]:
+        assert normalize_orphanet_curie(Text.opt_to_curie(text)) == "ORDO:Orphanet_558"
+
+
+# THE PRE-v4.4.5 ALIAS (#1185)
+
+
+@pytest.mark.unit
+def test_legacy_orphanet_curie_is_the_old_spelling():
+    assert legacy_orphanet_curie("ORDO:Orphanet_558") == "orphanet:558"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("curie", ["orphanet:558", "Orphanet:558", "ORDO:558", "ORDO:Orphanet_", "MONDO:0007947"])
+def test_legacy_orphanet_curie_refuses_anything_but_babels_form(curie):
+    """The alias is written only beside an identifier the ingest wrote, so any other input is a caller's mistake."""
+    with pytest.raises(ValueError, match="not an Orphanet CURIE in Babel's form"):
+        legacy_orphanet_curie(curie)
+
+
+@pytest.mark.unit
+def test_write_legacy_concord_aliases_every_id(tmp_path):
+    """One row per ids/ORDO row, in the file's order, each an exact match from Babel's form to the old one."""
+    idsfile = tmp_path / "ORDO"
+    idsfile.write_text("ORDO:Orphanet_558\tbiolink:Disease\nORDO:Orphanet_166024\tbiolink:Disease\n")
+    outfile = tmp_path / "Orphanet_legacy"
+
+    assert write_legacy_concord(idsfile, outfile) == 2
+    assert outfile.read_text().splitlines() == [
+        "ORDO:Orphanet_558\toio:exactMatch\torphanet:558",
+        "ORDO:Orphanet_166024\toio:exactMatch\torphanet:166024",
+    ]
+
+
+@pytest.mark.unit
+def test_write_legacy_concord_raises_on_an_unexpected_id(tmp_path):
+    idsfile = tmp_path / "ORDO"
+    idsfile.write_text("ORDO:Orphanet_558\tbiolink:Disease\nMONDO:0007947\tbiolink:Disease\n")
+    with pytest.raises(ValueError, match="MONDO:0007947"):
+        write_legacy_concord(idsfile, tmp_path / "Orphanet_legacy")
 
 
 # Member names copied verbatim from `unzip -Z1` of the 2026 pack

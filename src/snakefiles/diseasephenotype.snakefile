@@ -1,6 +1,7 @@
 import src.createcompendia.diseasephenotype as diseasephenotype
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+import src.datahandlers.orphanet as orphanet
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import parse_concord_line
 
@@ -271,6 +272,30 @@ rule disease_manual_concord:
                 }
             ],
             url="https://github.com/NCATSTranslator/Babel/blob/main/input_data/manual_concords/disease.txt",
+            concord_filename=output.outfile,
+        )
+
+
+rule disease_orphanet_legacy_concord:
+    # Pairs each ORDO:Orphanet_<n> with the orphanet:<n> Babel shipped before Biolink v4.4.5, so clients still
+    # sending the old form normalize (#1185); orphanet.write_legacy_concord() says why it can only add an alias.
+    input:
+        ids=config["intermediate_directory"] + "/disease/ids/ORDO",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/Orphanet_legacy",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-Orphanet_legacy.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_orphanet_legacy_concord.tsv"
+    run:
+        orphanet.write_legacy_concord(input.ids, output.outfile)
+        write_concord_metadata(
+            output.metadata_yaml,
+            name="Orphanet legacy CURIEs",
+            description=(
+                "Each Orphanet identifier in ids/ORDO paired with its pre-Biolink-v4.4.5 spelling, orphanet:<n>, "
+                "by orphanet.write_legacy_concord()."
+            ),
+            sources=[{"type": "Babel", "name": "ids/ORDO", "filename": input.ids}],
             concord_filename=output.outfile,
         )
 
