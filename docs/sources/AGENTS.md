@@ -285,6 +285,12 @@ the production function so the measurement cannot drift from the pipeline, sort 
 re-runs diff cleanly, and commit the script with its output — worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/replay_type_vote.py`.
 
+A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
+has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
+`compendium.duckdb` `Edge` table gives the clique membership. That export is often the only part of
+a published build on hand. `docs/sources/EFO/measurement/scripts/replay_clinical_finding.py` is the
+worked example. It replays `classify_disease_clique()` over 2026jul22 that way in seconds.
+
 This complements `babel-clique-diff`, it does not replace it. A replay only sees the cliques the
 build already produced, so it cannot show cliques that a change *creates, splits, or moves between
 compendia*. Use it to iterate cheaply, then confirm with a real build-vs-build diff.
