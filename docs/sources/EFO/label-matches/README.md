@@ -69,10 +69,10 @@ phenotype clique, where its xref to the HP term already points.
 
 ### The disagreements, reviewed
 
-All 23 were reviewed against EFO's definitions, and in each the label match is at least as good as
-the xref:
+All 23 were reviewed against EFO's definitions. In 22, the label match is at least as good as the
+xref:
 
-- **In 11, EFO's xref names an Orphanet term with a different label, and UMLS has a concept with
+- **In 10, EFO's xref names an Orphanet term with a different label, and UMLS has a concept with
   EFO's exact name.** [`EFO:0700057`](http://www.ebi.ac.uk/efo/EFO_0700057) "autosomal dominant
   secondary polycythemia" joins the UMLS concept with that name, while its xref is to Orphanet's
   "Autosomal dominant secondary erythrocytosis". The UMLS and Orphanet terms were already in
@@ -84,13 +84,18 @@ the xref:
   [`EFO:1001261`](http://www.ebi.ac.uk/efo/EFO_1001261) "Alien Hand Syndrome", which joins the UMLS
   concept with that name rather than `HP:0032506` "Alien limb phenomenon".
 
+The exception is [`EFO:0700100`](http://www.ebi.ac.uk/efo/EFO_0700100) "vascular anomaly", which EFO
+defines as a vascular tumor or malformation. It joins `MONDO:0024291` "vascular malformation",
+because UMLS has one concept for both names
+([#1430](https://github.com/NCATSTranslator/Babel/issues/1430)).
+
 The same review found three label matches that were wrong, each corrected outside this concord:
 
 | EFO class | What the label matched | Where it belongs | Corrected in |
 |---|---|---|---|
 | [`EFO:1001466`](http://www.ebi.ac.uk/efo/EFO_1001466) "Graves ophthalmopathy" | `DOID:0081120`, which MONDO maps to the euthyroid form | `MONDO:0001509` "endocrine exophthalmos" | `input_data/mondo_badxrefs.txt` ([#1427](https://github.com/NCATSTranslator/Babel/issues/1427)) |
-| [`EFO:1000137`](http://www.ebi.ac.uk/efo/EFO_1000137) "Borderline Ovarian Endometrioid Tumor" | `NCIT:C179251`, the parent of the concept EFO describes | `NCIT:C7983` | `input_data/manual_concords/disease.txt` |
-| [`EFO:0009020`](http://www.ebi.ac.uk/efo/EFO_0009020) "Aymé-Gripp syndrome" | `ORDO:Orphanet_1272`, which MONDO maps to "Fine-Lubinsky syndrome" | `MONDO:0010992` "Ayme-Gripp syndrome" | `input_data/manual_concords/disease.txt` |
+| [`EFO:1000137`](http://www.ebi.ac.uk/efo/EFO_1000137) "Borderline Ovarian Endometrioid Tumor" | `NCIT:C179251`, the parent of the concept EFO describes | `NCIT:C7983` | `input_data/manual_concords/disease.txt` ([#1429](https://github.com/NCATSTranslator/Babel/issues/1429)) |
+| [`EFO:0009020`](http://www.ebi.ac.uk/efo/EFO_0009020) "Aymé-Gripp syndrome" | `ORDO:Orphanet_1272`, which MONDO maps to "Fine-Lubinsky syndrome" | `MONDO:0010992` "Ayme-Gripp syndrome" | `input_data/manual_concords/disease.txt` ([#1428](https://github.com/NCATSTranslator/Babel/issues/1428)) |
 
 When a later run lists a disagreement that isn't covered here, compare EFO's definition with both
 cliques. If the label match is wrong, a row in `input_data/manual_concords/disease.txt` places the
