@@ -6,11 +6,14 @@ deprecated, how many `EFO_` classes are under it, how many of those are deprecat
 other root, which decides which Biolink type `write_efo_ids()` gives a class under two of them.
 
 Given a build's compendium DuckDBs (`--compendium-duckdb`, once per file), it also says where the build put the
-classes under each root: in a clique with other identifiers, alone, or nowhere.
+classes under each root: in a clique with other identifiers, alone, or nowhere. Pass both the Disease and the
+PhenotypicFeature DuckDB: a class under a disease root can be typed `PhenotypicFeature` (see the EFO README), and
+any class missing from the files given is counted as absent.
 
 Usage:
     uv run python docs/sources/EFO/scripts/count_root_descendants.py babel_downloads/EFO/efo.owl \\
-        [--compendium-duckdb <build>/duckdb/duckdbs/filename=Disease/compendium.duckdb ...]
+        [--compendium-duckdb <build>/duckdb/duckdbs/filename=Disease/compendium.duckdb \\
+         --compendium-duckdb <build>/duckdb/duckdbs/filename=PhenotypicFeature/compendium.duckdb]
 
 `efo.owl` is what `uv run snakemake --cores 1 babel_downloads/EFO/efo.owl` downloads.
 """
