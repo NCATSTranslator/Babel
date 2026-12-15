@@ -94,3 +94,31 @@ def test_main_reports_an_erroring_check_and_runs_the_rest(partial_build, tmp_pat
 def test_an_unknown_check_is_an_error(partial_build, tmp_path):
     with pytest.raises(ValueError, match="No such check"):
         cli.main([str(partial_build), "--out", str(tmp_path / "out"), "--check", "mixed_taxa"])
+
+
+@pytest.mark.unit
+def test_limits_reach_run_checks(partial_build, tmp_path, monkeypatch):
+    """--memory-limit, --threads, --max-temp-size and --time-limit override the build's settings; without them the
+    build's own time limit applies (run_checks() fills in the rest of CHECKS_DUCKDB_CONFIG)."""
+    calls = []
+    monkeypatch.setattr(cli.duckdb_checks, "run_checks", lambda *args, **kwargs: calls.append(kwargs) or {})
+    cli.main([str(partial_build), "--out", str(tmp_path / "a")])
+    cli.main(
+        [
+            str(partial_build),
+            "--out",
+            str(tmp_path / "b"),
+            "--memory-limit",
+            "32GB",
+            "--threads",
+            "4",
+            "--max-temp-size",
+            "200GB",
+            "--time-limit",
+            "90",
+        ]
+    )
+    assert calls[0]["duckdb_config"] == {}
+    assert calls[0]["time_limit_seconds"] == cli.duckdb_checks.CHECK_TIME_LIMIT_SECONDS
+    assert calls[1]["duckdb_config"] == {"memory_limit": "32GB", "threads": 4, "max_temp_directory_size": "200GB"}
+    assert calls[1]["time_limit_seconds"] == 90 * 60

@@ -28,11 +28,11 @@ Rule `run_duckdb_checks` runs every check in `src/reports/duckdb_checks/` at the
 A name that is also a local path is read as the path. `--check NAME` (repeatable) runs only the
 named checks; the default is every check.
 
-Checks run under the build's DuckDB settings, `CHECKS_DUCKDB_CONFIG` in
-`src/reports/duckdb_checks.py`: a 16G `memory_limit` and one thread, under which the largest join
-spills to disk rather than growing. `--memory-limit` and `--threads` override them. Raise both
-together: under DuckDB's own defaults (80% of RAM, a thread per core), `mixed_taxa_cliques` ran out
-of memory over 2025dec11 read over HTTP.
+Checks run under the build's limits ([`../DuckDBChecks.md`](../DuckDBChecks.md), "Keeping a check
+cheap"): a 16G `memory_limit`, one thread, 50GB of spill and 30 minutes per check.
+`--memory-limit`, `--threads`, `--max-temp-size` and `--time-limit MINUTES` override them; raise
+`--memory-limit` with `--threads`. A check that hits a limit is reported as an error, and the
+others still run.
 
 HTTP has no directory globbing, so a URL's listing is crawled first
 (`src/utils/directory_listing.py`). DuckDB then fetches only the columns and row groups each query
@@ -48,18 +48,20 @@ failed or errored:
 ```text
 # no Node.parquet for 7 compendia: GrossAnatomicalStructure, MacromolecularComplex, MolecularActivity, Pathway, Protein, Publication, umls
 check   rows    expect  result
-mixed_taxa_cliques      0       "report"        ok
+mixed_taxa_cliques              "report"        ERROR: Binder Error: Referenced column "taxa" not found in FROM clause!
 mondo_ids_have_taxa     0       {"min_rows": 20000}     FAILED
 ```
 
-That run was over an incomplete local copy of 2026jul22. Two kinds of line are about the input,
+That run was over an incomplete local copy of 2026jul22, which predates both MONDO taxa and
+`Clique.taxa`, so neither check has anything to find there. Two kinds of line are about the input,
 not the data:
 
 - **`# no Node.parquet for N compendia`** — a compendium (a `filename=` partition with a
   `Clique.parquet`) without `Node.parquet` or `Edge.parquet`. Every compendium a build exports has
   all three, so this means a partial copy. A check still runs over it, but counts nothing from those
   compendia, so a zero there isn't a clean result.
-- **`ERROR: …`** — the check's query failed, usually because an older build's schema lacks a column
-  the check reads (2025dec11's `Node` has no `curie_prefix`) or because the build has no file of a
-  table it reads (2025dec11 publishes no `Conflation.parquet`). The build itself stops at such an
+- **`ERROR: …`** — the check's query failed. Usually an older build's schema lacks a column the
+  check reads (2026jul22's `Clique` has no `taxa`; 2025dec11's `Node` has no `curie_prefix`), or the
+  build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet`). A check that
+  hits its spill cap or time limit is reported the same way. The build itself stops at such an
   error, because there it means a broken check; here it is reported and the other checks run.

@@ -29,9 +29,10 @@ expect:
 The check's name is the file name without `.yaml`. A query can read five views, one per table in
 [`DataFormats.md`](DataFormats.md#duckdb-and-parquet-exports): `Node`, `Clique`, `Edge`, `Synonyms`
 and `Conflation`. Each view covers every compendium's (or conflation's) file of that name and adds
-a `filename` column naming it (`Disease`, `GeneProtein`, …). `Node` has no `clique_leader`, so to
-get from a clique to its identifiers' labels or taxa, join `Edge` to `Node` on both `curie` and
-`filename`, keeping `Edge.conflation = 'None'`.
+a `filename` column naming it (`Disease`, `GeneProtein`, …). A clique's own taxa are in
+`Clique.taxa`. `Node` has no `clique_leader`, so to get from a clique to its identifiers' labels or
+taxa, join `Edge` to `Node` on both `curie` and `filename`, keeping `Edge.conflation = 'None'`, but
+see "Keeping a check cheap" before joining them across every compendium.
 
 `expect` takes one of four forms:
 
@@ -49,6 +50,23 @@ same PR as the change that moves it, with the reason in `description`.
 Keep the result small when you can: aggregate (`GROUP BY` with a `count(*)` and a few examples)
 rather than returning every matching row. A `{min_rows: N}` check has to return rows to count them,
 so its TSV is as big as N.
+
+## Keeping a check cheap
+
+Every check runs under the same limits, in the build and in `babel-duckdb-checks`:
+`CHECKS_DUCKDB_CONFIG` and `CHECK_TIME_LIMIT_SECONDS` in `src/reports/duckdb_checks.py`. DuckDB gets
+a 16G `memory_limit`, one thread, and at most 50GB of spill to disk. A query that needs more spill
+fails with DuckDB's out-of-memory error, and one still running after 30 minutes is interrupted.
+Either fails the build, naming the check. The limits are there so that an expensive query fails
+quickly instead of filling the cluster's shared scratch space or running until SLURM kills the job.
+
+So write a check as a scan, or a join of small things, not a join of two whole tables. `Edge` and
+`Node` each have a row per identifier, hundreds of millions in Gene and Protein. The first
+`mixed_taxa_cliques` joined them to work out each clique's taxa. Over 2025dec11 read over HTTP, it
+ran out of memory under DuckDB's defaults, and under these settings without the spill cap it
+spilled 57 GB in half an hour without finishing. Reading `Clique.taxa` answers the same question
+with a scan. When a check needs a value that only a join provides, export the value instead, as
+`Clique.taxa` was (#1315).
 
 ## What the build writes
 
@@ -88,10 +106,11 @@ older build's results differ from a current one's for reasons other than the dat
 
 ## Current checks
 
-- `mixed_taxa_cliques`, report-only: cliques whose identifiers carry more than one taxon, by
+- `mixed_taxa_cliques`, report-only: cliques with more than one taxon in `Clique.taxa`, by
   compendium and set of taxa. This became possible once MONDO identifiers got taxa (PR #1305). A
   MONDO human disease merged with an MP term carries human and Mammalia, which is expected; two
-  unrelated species in one clique is not.
+  unrelated species in one clique is not. Builds exported before `Clique.taxa` existed, 2026jul22
+  among them, can't run it.
 - `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").

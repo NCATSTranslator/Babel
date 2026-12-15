@@ -69,6 +69,17 @@ def main(argv=None):
         type=int,
         help="DuckDB threads. Default: the build's, 1. More is faster but needs a higher --memory-limit to match.",
     )
+    parser.add_argument(
+        "--max-temp-size",
+        help="DuckDB max_temp_directory_size, the most a query may spill to disk. Default: the build's, 50GB.",
+    )
+    parser.add_argument(
+        "--time-limit",
+        type=float,
+        metavar="MINUTES",
+        help=f"Stop a check that runs longer than this. Default: the build's, "
+        f"{duckdb_checks.CHECK_TIME_LIMIT_SECONDS // 60} minutes.",
+    )
     args = parser.parse_args(argv)
 
     checks = duckdb_checks.load_checks()
@@ -97,6 +108,9 @@ def main(argv=None):
         duckdb_config["memory_limit"] = args.memory_limit
     if args.threads:
         duckdb_config["threads"] = args.threads
+    if args.max_temp_size:
+        duckdb_config["max_temp_directory_size"] = args.max_temp_size
+    time_limit_seconds = args.time_limit * 60 if args.time_limit else duckdb_checks.CHECK_TIME_LIMIT_SECONDS
     summary = duckdb_checks.run_checks(
         parquet_root,
         ":memory:",
@@ -105,6 +119,7 @@ def main(argv=None):
         duckdb_config=duckdb_config,
         files_by_table=files_by_table,
         stop_on_error=False,
+        time_limit_seconds=time_limit_seconds,
     )
 
     for table, compendia in missing.items():

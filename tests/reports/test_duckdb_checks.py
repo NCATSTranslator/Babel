@@ -271,8 +271,9 @@ def test_an_erroring_check_is_recorded_when_asked(parquet_root, tmp_path):
 
 @pytest.mark.unit
 def test_run_checks_uses_the_build_settings_unless_overridden(parquet_root, tmp_path, monkeypatch):
-    """Checks run under CHECKS_DUCKDB_CONFIG, in the build and in babel-duckdb-checks alike; a caller's setting
-    replaces only its own key. Under DuckDB's defaults mixed_taxa_cliques ran out of memory over 2025dec11."""
+    """Checks run under CHECKS_DUCKDB_CONFIG, spill cap included, in the build and in babel-duckdb-checks alike; a
+    caller's setting replaces only its own key. Under DuckDB's defaults an Edge-Node join ran out of memory over
+    2025dec11, and under these settings without the cap it spilled 57 GB."""
     seen = []
     real_connect = duckdb_checks.connect_duckdb
 
@@ -284,7 +285,32 @@ def test_run_checks_uses_the_build_settings_unless_overridden(parquet_root, tmp_
     checks = {"one": _check("SELECT 1")}
     duckdb_checks.run_checks(parquet_root, ":memory:", str(tmp_path / "a"), checks=checks)
     duckdb_checks.run_checks(parquet_root, ":memory:", str(tmp_path / "b"), checks=checks, duckdb_config={"threads": 4})
-    assert seen == [
-        {"memory_limit": "16G", "threads": 1, "preserve_insertion_order": False},
-        {"memory_limit": "16G", "threads": 4, "preserve_insertion_order": False},
-    ]
+    build = {"memory_limit": "16G", "threads": 1, "preserve_insertion_order": False, "max_temp_directory_size": "50GB"}
+    assert seen == [build, {**build, "threads": 4}]
+
+
+# TIME LIMIT
+
+# A query that would run for hours at one thread unless it is interrupted.
+_SLOW_SQL = "SELECT count(*) AS n FROM range(100000000000)"
+
+
+@pytest.mark.unit
+def test_a_check_over_its_time_limit_fails_the_build(parquet_root, tmp_path):
+    """In a build, a check still running at its time limit is interrupted and raises, naming the check."""
+    with pytest.raises(RuntimeError, match=r"DuckDB check slow stopped after its time limit of 0\.5 s"):
+        duckdb_checks.run_checks(
+            parquet_root, ":memory:", str(tmp_path), checks={"slow": _check(_SLOW_SQL)}, time_limit_seconds=0.5
+        )
+
+
+@pytest.mark.unit
+def test_a_check_over_its_time_limit_is_recorded_when_asked(parquet_root, tmp_path):
+    """With stop_on_error=False the interrupted check is recorded as an error, and the next check runs in full."""
+    checks = {"slow": _check(_SLOW_SQL), "good": _check("SELECT curie FROM Node", {"min_rows": 1})}
+    summary = duckdb_checks.run_checks(
+        parquet_root, ":memory:", str(tmp_path), checks=checks, stop_on_error=False, time_limit_seconds=0.5
+    )
+    assert summary["slow"]["passed"] is False
+    assert "time limit of 0.5 s" in summary["slow"]["error"]
+    assert summary["good"]["passed"] and summary["good"]["row_count"] == 6

@@ -24,6 +24,7 @@ import json
 import os
 import pathlib
 import re
+import threading
 
 import duckdb
 
@@ -48,12 +49,26 @@ EXPECTATIONS = {
 }
 
 # The DuckDB settings every check runs under, in the build and in babel-duckdb-checks; a caller's duckdb_config
-# overrides them key by key. The largest check, mixed_taxa_cliques, is an Edge-Node join over every identifier with
-# taxa: under these settings it spills past memory_limit rather than growing. memory_limit is 16G for the
-# vm.max_map_count reason in check_for_shared_synonyms (#846), one thread keeps the spill within it, and
-# preserve_insertion_order off lets the join and aggregation spill without keeping rows in order. Under DuckDB's
-# own defaults (80% of RAM, a thread per core) that check ran out of memory over 2025dec11 read over HTTP.
-CHECKS_DUCKDB_CONFIG = {"memory_limit": "16G", "threads": 1, "preserve_insertion_order": False}
+# overrides them key by key. A check is meant to be a cheap query, and these settings stop one that isn't from taking
+# the machine with it. memory_limit is 16G for the vm.max_map_count reason in check_for_shared_synonyms (#846); one
+# thread keeps a query that spills within it; preserve_insertion_order off lets a join or aggregation spill without
+# keeping rows in order; and max_temp_directory_size caps that spill, so a query that would need more fails with
+# DuckDB's out-of-memory error instead of filling the build's shared tmp_directory (connect_duckdb() would otherwise
+# allow 500GB). The cap was set after an Edge-Node join over every identifier with taxa, the first form of
+# mixed_taxa_cliques, spilled 57 GB in half an hour over 2025dec11 without finishing; under DuckDB's own defaults
+# (80% of RAM, a thread per core) the same join ran out of memory.
+CHECKS_DUCKDB_CONFIG = {
+    "memory_limit": "16G",
+    "threads": 1,
+    "preserve_insertion_order": False,
+    "max_temp_directory_size": "50GB",
+}
+
+# How long one check may run before DuckDB is interrupted. A check over a finished build should take seconds to
+# minutes; one that runs this long is doing something it shouldn't (above), and stopping it here fails the build at
+# once, naming the check, rather than when SLURM kills the job at its time limit, which skips the clean-up of its
+# spill directory (slurm/README.md, "Temporary Scratch Space").
+CHECK_TIME_LIMIT_SECONDS = 30 * 60
 
 # How many result rows summary.json keeps per check; the full result is in the check's TSV.
 SUMMARY_SAMPLE_ROWS = 20
@@ -167,6 +182,7 @@ def run_checks(
     duckdb_config=None,
     files_by_table=None,
     stop_on_error=True,
+    time_limit_seconds=CHECK_TIME_LIMIT_SECONDS,
 ):
     """Run every check over the Parquet tree at ``parquet_root`` and write the results to ``output_directory``.
 
@@ -175,15 +191,17 @@ def run_checks(
     earlier one fails its expectation, so one failure doesn't hide the rest; assert_checks_pass() decides whether
     the build fails.
 
-    A query that errors (bad SQL, a missing column) raises at once by default: in a build, that's a broken check.
-    With ``stop_on_error=False`` it is recorded instead, as a failed check with ``row_count`` None and the message
-    in ``error``, and the other checks still run. That's for an older build, whose schema a check written for the
-    current one may not match.
+    A query that errors (bad SQL, a missing column, more spill than CHECKS_DUCKDB_CONFIG allows) raises at once by
+    default: in a build, that's a broken check. So does one still running after ``time_limit_seconds``, which is
+    interrupted and raises ``RuntimeError`` naming the check. With ``stop_on_error=False`` either is recorded
+    instead, as a failed check with ``row_count`` None and the message in ``error``, and the other checks still run.
+    That's for an older build, whose schema a check written for the current one may not match.
 
     :param parquet_root: A local directory or an ``http(s)://`` URL; see find_parquet_files().
     :param checks: {name -> check}, as load_checks() returns; defaults to the committed checks.
     :param duckdb_config: Settings overriding CHECKS_DUCKDB_CONFIG, key by key.
     :param files_by_table: find_parquet_files(parquet_root), if the caller has already called it.
+    :param time_limit_seconds: How long each check may run; see CHECK_TIME_LIMIT_SECONDS.
     :return: the summary dict that was written.
     """
     checks = load_checks() if checks is None else checks
@@ -199,6 +217,14 @@ def run_checks(
                 "issue": check.get("issue"),
                 "expect": check["expect"],
             }
+            timed_out = threading.Event()
+
+            def stop(timed_out=timed_out):
+                timed_out.set()
+                db.interrupt()
+
+            timer = threading.Timer(time_limit_seconds, stop)
+            timer.start()
             try:
                 with log_duckdb_settings_on_error(db, f"run_checks: {name}"):
                     db.execute(f"CREATE OR REPLACE TEMP TABLE check_result AS {check['sql']}")
@@ -207,14 +233,21 @@ def run_checks(
                     result = db.table("check_result").limit(SUMMARY_SAMPLE_ROWS)
                     sample = [dict(zip(result.columns, row)) for row in result.fetchall()]
             except duckdb.Error as exc:
+                message = str(exc)
+                if timed_out.is_set():
+                    message = f"stopped after its time limit of {time_limit_seconds:,} s ({exc})"
+                    if stop_on_error:
+                        raise RuntimeError(f"DuckDB check {name} {message}: {check['description'].strip()}") from exc
                 if stop_on_error:
                     raise
                 # A TSV from an earlier run into the same directory would otherwise sit beside this error.
                 if os.path.exists(tsv_path):
                     os.remove(tsv_path)
-                logger.error(f"DuckDB check {name}: ERROR {exc}")
-                summary[name] = {**entry, "row_count": None, "passed": False, "error": str(exc), "sample": []}
+                logger.error(f"DuckDB check {name}: ERROR {message}")
+                summary[name] = {**entry, "row_count": None, "passed": False, "error": message, "sample": []}
                 continue
+            finally:
+                timer.cancel()
             passed = evaluate(check["expect"], row_count)
             logger.info(
                 f"DuckDB check {name}: {row_count:,} rows, expect {check['expect']}: {'ok' if passed else 'FAILED'}"

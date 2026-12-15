@@ -414,14 +414,13 @@ rule run_duckdb_checks:
     benchmark:
         config["output_directory"] + "/benchmarks/run_duckdb_checks.tsv"
     resources:
-        # mem estimate: the largest check today is mixed_taxa_cliques, an Edge-Node join over every identifier
-        # with taxa. Over the 2025dec11 Gene compendium alone (81M edges, 64M taxed nodes) it took 7.3 min and
-        # 11.5 GB peak RSS under run_checks()'s 16G memory_limit, single-threaded (macOS, /usr/bin/time -l). Protein
-        # is about four times Gene; the join spills past memory_limit rather than growing, so the cost is time, not
-        # memory. Those settings are CHECKS_DUCKDB_CONFIG in src/reports/duckdb_checks.py, and mem only needs
-        # headroom above its memory_limit. Replace with the benchmark after the first cluster run.
-        mem="64G",
-        runtime="6h",
+        # mem estimate: run_checks() holds DuckDB to CHECKS_DUCKDB_CONFIG's 16G memory_limit and 50GB spill
+        # (src/reports/duckdb_checks.py), so mem only needs headroom above that. Every check today is a scan:
+        # mixed_taxa_cliques reads Clique.taxa. Replace with the benchmark after the first cluster run.
+        # runtime: each check is interrupted at CHECK_TIME_LIMIT_SECONDS (30 min), failing the rule and naming it,
+        # so this only has to cover that limit per check; raise it as checks are added.
+        mem="32G",
+        runtime="2h",
     params:
         parquet_dir=config["output_directory"] + "/duckdb/parquet",
         checks_dir=config["output_directory"] + "/reports/duckdb/checks",
