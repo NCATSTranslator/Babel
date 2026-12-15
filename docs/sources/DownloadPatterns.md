@@ -12,8 +12,8 @@ service and as an HTTP mirror whose URLs look like
 
 **Current approach in Babel** — when a handler only needs to discover which files exist in a
 directory and then download them, we parse the HTTP directory listing rather than connecting via
-FTP. For EBI's server, `src/utils/ebi_ftp.py` does both: `list_ebi_directory()` scrapes the
-`<a href>` tags of the Apache autoindex page, and `download_ebi_file()` downloads a file over
+FTP. `src/utils/http_download.py` does both, for EBI's server or any other: `list_http_directory()`
+scrapes the `<a href>` tags of the Apache autoindex page, and `download_url()` downloads a file over
 HTTPS. `src/datahandlers/complexportal.py` is the example caller, which lists the ComplexTAB TSVs
 and downloads each one.
 
@@ -28,16 +28,16 @@ different listing format (e.g. Nginx JSON autoindex, a JavaScript SPA) and the p
 returns an empty list. The existing `fetch_complexportal_tsv_filenames()` guard (`if not
 tsv_filenames: raise RuntimeError(...)`) catches this immediately at runtime.
 
-**If the HTML listing breaks** — switch `list_ebi_directory()` (and equivalent functions for
+**If the HTML listing breaks** — switch `list_http_directory()` (and equivalent functions for
 other hosts) to use `ftplib.FTP.nlst()` or `MLSD` for discovery while keeping HTTPS for the actual
 download. That combination gives structured directory listings without sacrificing download
 reliability. The FTP URL for EBI is
 `ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/`.
 
 **Retry EBI's refused connections** — `ftp.ebi.ac.uk` refuses connections in bursts that can last
-minutes, so every request `src/utils/ebi_ftp.py` makes is retried with doubling waits, up to about
-seven and a half minutes; its module comments give the numbers. A new handler that downloads from
-EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
+minutes, so every request `src/utils/http_download.py` makes is retried with doubling waits, up to
+about seven and a half minutes; its module comments give the numbers. A new handler that downloads
+from EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
 outlast a burst.
 
 **When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
