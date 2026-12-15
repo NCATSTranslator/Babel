@@ -38,7 +38,10 @@ UNIPROTKB = "UniProtKB"
 MONDO = "MONDO"
 DOID = "DOID"
 OIO = "OIO"
-ORPHANET = "orphanet"
+# Biolink Model v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>` (biolink/biolink-model#1809), so the local
+# id keeps the `Orphanet_` of the IRI too. Build an Orphanet CURIE with orphanet.normalize_orphanet_curie(), never
+# f"{ORPHANET}:{code}"; see docs/sources/Orphanet/README.md.
+ORPHANET = "ORDO"
 GARD = "GARD"  # NCATS Genetic and Rare Diseases rare-disease registry from https://rarediseases.info.nih.gov/
 HP = "HP"
 EMAPA = "EMAPA"
@@ -50,8 +53,8 @@ ICD10 = "ICD10"
 ICD10CM = "ICD10CM"
 ICD0 = "ICD0"
 # Lower case to match biolink:Disease's id_prefixes, which spell it "icd11" (as does the existing
-# ICD11FOUNDATION below) -- note that biolink_model_prefix_map.json has no ICD-11 entry at all, so
-# the prefix map is not the thing to check here. The data spells it "ICD11:", and Text.recurie()
+# ICD11FOUNDATION below) -- the prefix map is not the thing to check here, since it maps "icd11" and
+# "icd11.foundation" to the same URI. The data spells it "ICD11:", and Text.recurie()
 # rewrites that to "icd11:" via Text.prefixmap; that is the intended normalization, and it does not
 # change what survives write_compendium(), which buckets identifiers by upper-cased prefix.
 ICD11 = "icd11"
@@ -86,6 +89,14 @@ PUBCHEMSUBSTANCE = "PUBCHEM.SUBSTANCE"
 SIDERDRUG = "SIDER.DRUG"
 INCHI = "INCHI"
 INCHIKEY = "INCHIKEY"
+# EPA CompTox Chemicals Dashboard (DTXSID). Biolink 4.5.0 registers it for the chemical classes, between KEGG and UMLS
+# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.6.0 no Babel source writes
+# COMPTOX CURIEs.
+COMPTOX = "COMPTOX"
+# PathBank pathways and the molecules in them. Biolink 4.6.0 registers it, last, for ChemicalEntity, SmallMolecule,
+# Pathway, Protein, MacromolecularComplex, MolecularActivity and NucleicAcidEntity. Defined for completeness: as of the
+# move to 4.6.0 no Babel source writes PathBank CURIEs.
+PATHBANK = "PathBank"
 NCBITAXON = "NCBITaxon"
 HGNCFAMILY = "HGNC.FAMILY"
 PANTHERFAMILY = "PANTHER.FAMILY"

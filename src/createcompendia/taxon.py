@@ -144,6 +144,4 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, m
         )
     gene_sets = set([frozenset(x) for x in dicts.values()])
     baretype = ORGANISM_TAXON.split(":")[-1]
-    # We need to use extra_prefixes since UMLS is not listed as an identifier prefix at
-    # https://biolink.github.io/biolink-model/docs/OrganismTaxon.html
     write_compendium(metadata_yamls, gene_sets, f"{baretype}.txt", ORGANISM_TAXON, {}, icrdf_filename=icrdf_filename)

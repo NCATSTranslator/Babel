@@ -34,10 +34,6 @@ RECORDED_STY_BASELINE: dict[str, str | None] = {
     "T034": PHENOMENON,  # https://github.com/NCATSTranslator/Babel/issues/569 -- "Laboratory or Test Result".
     "T058": ACTIVITY,  # https://github.com/NCATSTranslator/Babel/issues/90 -- "Health Care Activity".
     "T045": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Genetic Function": no STY mapping.
-    "T021": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Fully Formed Anatomical Structure": no STY mapping.
-    "T120": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Chemical Viewed Functionally": no STY mapping.
-    "T122": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Biomedical or Dental Material": no STY mapping.
-    "T168": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Food": no STY mapping.
     "T090": None,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Occupation or Discipline": no STY mapping.
     "T091": None,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Biomedical Occupation or Discipline": no STY mapping.
     "T097": COHORT,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Professional or Occupational Group": bmt maps to Cohort, overridden to PopulationOfIndividualOrganisms for consistency.

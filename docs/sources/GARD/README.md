@@ -167,20 +167,21 @@ at the `write_compendium` call site in `src/createcompendia/diseasephenotype.py`
 
 **GARD is named under both classes this pipeline writes**, and that is the point of keying the
 allowlist by class rather than passing one list to all of them. `extra_prefixes` is a per-class
-allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` is argued on
-disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appears under
-`biolink:Disease` only. GARD is argued on "unregistered for *every* Biolink class" grounds, which is
-class-independent, so it appears under both. `disease_gard_ids` types every registry term
-`biolink:Disease`, but six GARD identifiers name concepts HP also names, and the clique type vote
-follows HP; listing GARD under Disease alone deleted those identifiers instead of letting them
-follow their clique.
+allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` was argued on
+disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appeared under
+`biolink:Disease` only, until Biolink 4.6.0 registered it there. GARD is argued on "unregistered for
+*every* Biolink class" grounds, which is class-independent, so it appears under both.
+`disease_gard_ids` types every registry term `biolink:Disease`, but six GARD identifiers name
+concepts HP also names, and the clique type vote follows HP; listing GARD under Disease alone
+deleted those identifiers instead of letting them follow their clique.
 
 Registering GARD with the Biolink team is the long-term fix; once registered, both entries come out
 of `config.yaml`. This is the same situation GTDB is in for `biolink:OrganismTaxon` (PR
 [#978](https://github.com/NCATSTranslator/Babel/pull/978) ships GTDB under the same escape hatch).
 It is tracked as [#1051](https://github.com/NCATSTranslator/Babel/issues/1051), and
-[#1061](https://github.com/NCATSTranslator/Babel/issues/1061) tracks the test that will fail once
-Biolink registers it, so the entries are deleted rather than left to rot.
+`test_no_entry_is_already_registered_in_biolink` in `tests/test_extra_prefixes.py` fails once
+Biolink registers it ([#1061](https://github.com/NCATSTranslator/Babel/issues/1061)), so the
+entries are deleted rather than left to rot.
 
 ## Download
 
@@ -188,16 +189,19 @@ The GARD term list is the "GARD Rare Disease List \<Mon\>\<Year\>.csv" link on
 <https://rarediseases.info.nih.gov/about>, under "Which rare diseases are included in GARD?" — NCATS
 publishes no stable or documented data URL. The link is a Salesforce file-distribution URL
 (`https://ncats.file.force.com/sfc/dist/version/download/?...&ids=068...`) whose `ids` value is a
-ContentVersion id, which names **one uploaded version** of the file: the link pinned in
-`config.yaml` as `gard_download_url` is "GARD Rare Disease List Jun2026.csv". When NCATS uploads a
-new list the About page gets a new link, and the old one may stop resolving, so **re-check the About
-page before each release** and repoint `gard_download_url`. `uv run pytest
-tests/datahandlers/test_gard.py::test_gard_download_url_is_current --network` does the check: it
-fails if the configured link has gone from the page, and warns if the page carries another
-distribution link (most likely a newer upload), naming it. `gard_download_url` therefore sits with
-the other per-release versions at the top of `config.yaml`. The URL is passed to the `get_gard`
-rule (in `src/snakefiles/datacollect.snakefile`) as a `params` value, so repointing it retriggers
-the download. It is a query-string URL with no stable filename on the server, so the rule calls
+ContentVersion id, which names **one uploaded version** of the file; the comment beside
+`gard_download_url` in `config.yaml` names the upload it pins. When NCATS uploads a new list the
+About page gets a new link, and the old one may stop resolving — or may not: the Jun2026 link still
+served its file in December 2026, three months and two uploads after the About page dropped it, so a
+build on a superseded link succeeds and quietly ingests an old list.
+`tests/datahandlers/test_gard.py::test_gard_download_url_is_current` catches this. It is one of the
+network tests that must pass before every build (`docs/RunningBabel.md`, "Configuration"). It fails
+if the configured link has gone from the page, and warns if the page carries another distribution
+link (most likely a newer upload), naming it. Either way, repoint `gard_download_url` to the newest
+list the page links. `gard_download_url` therefore sits with the other per-release versions at the
+top of `config.yaml`. The URL is passed to the `get_gard` rule (in
+`src/snakefiles/datacollect.snakefile`) as a `params` value, so repointing it retriggers the
+download. It is a query-string URL with no stable filename on the server, so the rule calls
 `src.datahandlers.gard.pull_gard()` directly rather than the shared `pull_via_urllib` helper.
 
 Three guards keep a broken distribution from producing a green build with rare diseases missing

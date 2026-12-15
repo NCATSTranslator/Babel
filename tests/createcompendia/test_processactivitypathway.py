@@ -13,7 +13,7 @@ from src.createcompendia.processactivitypathway import (
 )
 from src.model import compendia
 from src.prefixes import UMLS
-from src.util import get_biolink_model_toolkit, get_config
+from src.util import get_config
 
 # CONCORD PAIR FILTER
 
@@ -155,15 +155,6 @@ def test_build_compendia_passes_extra_prefixes_per_biolink_class():
 
     by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
     assert by_type == {PATHWAY: [UMLS], BIOLOGICAL_PROCESS: [], MOLECULAR_ACTIVITY: []}
-
-
-@pytest.mark.unit
-def test_umls_not_in_biolink_pathway_id_prefixes():
-    """UMLS should not be in the Biolink Model's `pathway` id_prefixes for the pinned biolink_version, which is why
-    the Pathway exemption exists. When Biolink registers it (#1286) this fails: remove the biolink:Pathway entry
-    from config.yaml: process_extra_prefixes_by_biolink_class and update docs/sources/UMLS/GO.md."""
-    tk = get_biolink_model_toolkit(get_config()["biolink_version"])
-    assert UMLS not in tk.get_element(PATHWAY).id_prefixes
 
 
 @pytest.mark.unit
