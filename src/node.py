@@ -430,7 +430,7 @@ def _load_information_content(ic_file):
                 continue
 
             ic[node_id] = float(x[1])
-            count_by_prefix[node_id.split(":")[0]] += 1
+            count_by_prefix[Text.get_prefix(node_id)] += 1
 
     # Sort the dictionary items by value in descending order
     sorted_by_prefix = sorted(count_by_prefix.items(), key=lambda item: item[1], reverse=True)

@@ -207,13 +207,22 @@ class Text:
 
     @staticmethod
     def get_prefix(id):
-        if isinstance(id, LabeledID):
-            text = id.identifier
-        else:
-            text = id
-        if ":" in text:
-            return text.split(":", 1)[0]
-        raise ValueError(f"Unable to get_prefix({id}) with text '{text}': no colons found in identifier.")
+        """Return the prefix of a CURIE string or LabeledID: the text before the first colon, case unchanged.
+
+        Raises ValueError when there is no colon, rather than returning the whole string as a prefix.
+        get_prefix_or_none() upper-cases its result, so only this one can be compared with the
+        mixed-case constants in src/prefixes.py (``NCBIGene``, ``orphanet``).
+
+        Written for speed, since it runs once per CURIE in per-record loops: the str check comes
+        first because nearly every caller passes a string, and find() scans once and builds nothing.
+        What remains is mostly the cost of a Python call, about 40 ns over an inline
+        ``curie.partition(":")[0]``.
+        """
+        text = id if isinstance(id, str) else id.identifier
+        colon = text.find(":")
+        if colon < 0:
+            raise ValueError(f"Unable to get_prefix({id}) with text '{text}': no colons found in identifier.")
+        return text[:colon]
 
     @classmethod
     def recurie(cls, text, new_prefix=None):

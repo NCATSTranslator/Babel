@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 
 from src.model.glom_diff import ExpandedClique, SourceImpactDiff
 from src.model.source import SourceContribution, XrefGroup
-from src.util import get_logger
+from src.util import Text, get_logger
 
 logger = get_logger(__name__)
 
@@ -93,10 +93,6 @@ def clique_leader(clique: frozenset[str]) -> str:
     return sorted(clique)[0]
 
 
-def prefix_of(curie: str) -> str:
-    return curie.split(":", 1)[0]
-
-
 def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str | None:
     if expander is None:
         return None
@@ -108,7 +104,7 @@ def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str 
 
 
 def curie_label(curie: str, labels_by_prefix: dict[str, dict[str, str]]) -> str | None:
-    prefix = prefix_of(curie)
+    prefix = Text.get_prefix(curie)
     return labels_by_prefix.get(prefix, {}).get(curie)
 
 
@@ -160,7 +156,7 @@ def sort_clique_for_display(
     tail = len(priority_index)
 
     def sort_key(curie: str) -> tuple[int, str]:
-        return (priority_index.get(prefix_of(curie).upper(), tail), curie)
+        return (priority_index.get(Text.get_prefix(curie).upper(), tail), curie)
 
     return sorted(curies, key=sort_key)
 
@@ -210,7 +206,7 @@ def prefix_survives(
     if priority is None:
         return None, False
     allowed = {p.upper() for p in priority}
-    survives = prefix_of(curie).upper() in allowed
+    survives = Text.get_prefix(curie).upper() in allowed
     return survives, not survives
 
 
@@ -219,7 +215,7 @@ def biolink_registration_note(curie: str, biolink_type: str | None) -> str:
     if not biolink_type:
         return ""
     return (
-        f"prefix {prefix_of(curie)} not in id_prefixes for {biolink_type} — "
+        f"prefix {Text.get_prefix(curie)} not in id_prefixes for {biolink_type} — "
         "register in the Biolink Model before Babel can emit this identifier"
     )
 
