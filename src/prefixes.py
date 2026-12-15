@@ -53,8 +53,8 @@ ICD10 = "ICD10"
 ICD10CM = "ICD10CM"
 ICD0 = "ICD0"
 # Lower case to match biolink:Disease's id_prefixes, which spell it "icd11" (as does the existing
-# ICD11FOUNDATION below) -- note that biolink_model_prefix_map.json has no ICD-11 entry at all, so
-# the prefix map is not the thing to check here. The data spells it "ICD11:", and Text.recurie()
+# ICD11FOUNDATION below) -- the prefix map is not the thing to check here, since it maps "icd11" and
+# "icd11.foundation" to the same URI. The data spells it "ICD11:", and Text.recurie()
 # rewrites that to "icd11:" via Text.prefixmap; that is the intended normalization, and it does not
 # change what survives write_compendium(), which buckets identifiers by upper-cased prefix.
 ICD11 = "icd11"
@@ -89,6 +89,10 @@ PUBCHEMSUBSTANCE = "PUBCHEM.SUBSTANCE"
 SIDERDRUG = "SIDER.DRUG"
 INCHI = "INCHI"
 INCHIKEY = "INCHIKEY"
+# EPA CompTox Chemicals Dashboard (DTXSID). Biolink 4.5.0 registers it for the chemical classes, between KEGG and UMLS
+# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.5.0 no Babel source writes
+# COMPTOX CURIEs.
+COMPTOX = "COMPTOX"
 NCBITAXON = "NCBITaxon"
 HGNCFAMILY = "HGNC.FAMILY"
 PANTHERFAMILY = "PANTHER.FAMILY"
