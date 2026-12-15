@@ -18,9 +18,9 @@ Babel writes an Orphanet term the way the Biolink Model does:
 [`ORDO:Orphanet_558`](http://www.orpha.net/ORDO/Orphanet_558) "Marfan syndrome". Biolink Model
 v4.4.5 changed this from `orphanet:558` ([biolink/biolink-model#1809][bl1809]): the prefix became
 `ORDO`, expanding to `http://www.orpha.net/ORDO/`, so the IRI's `Orphanet_` moved into the local
-id. Babel followed when `config.yaml: biolink_version` moved to 4.4.6, because `write_compendium()`
-drops a prefix Biolink does not register for the clique's class, and 4.4.6 registers `ORDO`, not
-`orphanet`, for `biolink:Disease`
+id. Babel followed when `config.yaml: biolink_version` moved from 4.4.3 to 4.5.0, because
+`write_compendium()` drops a prefix Biolink does not register for the clique's class, and 4.5.0
+registers `ORDO`, not `orphanet`, for `biolink:Disease`
 ([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
 
 [bl1809]: https://github.com/biolink/biolink-model/pull/1809
