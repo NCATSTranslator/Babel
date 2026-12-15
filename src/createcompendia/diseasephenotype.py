@@ -1,3 +1,4 @@
+import functools
 import io
 from collections import defaultdict
 from os import path
@@ -8,6 +9,7 @@ import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
 from src.babel_utils import (
+    TypedClique,
     get_prefixes,
     glom,
     read_badxrefs,
@@ -15,7 +17,7 @@ from src.babel_utils import (
     remove_overused_xrefs,
     unique_prefixes_from_config,
 )
-from src.categories import DISEASE, PHENOTYPIC_FEATURE
+from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.gard import normalize_gard_curie
 from src.metadata.provenance import write_concord_metadata
 from src.model.compendia import write_typed_compendia
@@ -40,7 +42,7 @@ from src.prefixes import (
     UMLS,
 )
 from src.ubergraph import build_sets
-from src.util import Text, get_config, get_logger, get_repo_root
+from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
 
 logger = get_logger(__name__)
 
@@ -217,9 +219,17 @@ def write_mondo_ids(outfile):
 # PhenotypicFeature type and the xref fallback of EFO_EXACT_MATCH_ONLY_TYPES they had before the disease roots were
 # walked; typed Disease, they lost those xrefs and three of them left the HP and MONDO cliques they were in.
 # docs/sources/EFO/README.md has the counts and the script that regenerates them.
+#
+# The measurement root's classes ("body mass index", "HDL cholesterol measurement") are GWAS Catalog traits rather
+# than phenotypes, so they are typed biolink:ClinicalFinding, which Biolink describes as "broad enough to tag clinical
+# lab measurements and other biological attributes taken as 'clinical traits' with some statistical score, for
+# example, a p value in genetic associations". It is a subclass of PhenotypicFeature, so they still answer a query
+# for one, and it registers EFO. #569 moved UMLS's "Finding" and "Laboratory or Test Result" off PhenotypicFeature for
+# the same reason. classify_disease_clique() keeps a clique that holds one of them PhenotypicFeature when a member's
+# prefix isn't registered for ClinicalFinding. docs/sources/EFO/measurement/ has examples and the counts.
 EFO_ID_ROOTS = [
     ("EFO:0000651", PHENOTYPIC_FEATURE),  # phenotype
-    ("EFO:0001444", PHENOTYPIC_FEATURE),  # measurement
+    ("EFO:0001444", CLINICAL_FINDING),  # measurement
     (f"{MONDO}:0000001", DISEASE),
     (f"{MONDO}:0042489", DISEASE),
 ]
@@ -903,7 +913,9 @@ def build_compendium(
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
     )
-    typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    typed_sets = fold_clinical_findings_into_phenotypic_features(
+        create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    )
     # Prefixes Biolink does not register for a clique's class but that we ship anyway; without this
     # write_compendium() drops them silently, after they have already merged cliques in glom(). See
     # config.yaml: disease_extra_prefixes_by_biolink_class for which, and why each one is there.
@@ -920,11 +932,63 @@ def build_compendium(
     )
 
 
-def classify_disease_clique(equivalent_ids, types):
+@functools.cache
+def clinical_finding_prefixes():
+    """The prefixes the Biolink Model (config.yaml: biolink_version) registers for biolink:ClinicalFinding.
+
+    write_compendium() drops a clique member whose prefix isn't registered for the clique's type, and
+    ClinicalFinding registers far fewer than PhenotypicFeature (LOINC, NCIT and EFO in Biolink 4.4.3; not
+    UMLS, MESH, SNOMEDCT or MEDDRA), so classify_disease_clique() checks a clique against this before typing
+    it ClinicalFinding. Cached because it is asked once per clique; building the toolkit fetches the model.
+    """
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    return frozenset(toolkit.get_element(CLINICAL_FINDING).id_prefixes)
+
+
+def fold_clinical_findings_into_phenotypic_features(typed_sets):
+    """Move the ClinicalFinding cliques of ``typed_sets`` into its PhenotypicFeature entry, so they are written to
+    PhenotypicFeature.txt rather than a ClinicalFinding.txt of their own.
+
+    ClinicalFinding is a subclass of PhenotypicFeature, and a separate file would be one more output for every
+    step downstream of the compendia (DuckDB, synonyms, NameRes, NodeNorm loading) to learn about. Both kinds of
+    clique become TypedCliques, which write_compendium() types one by one, as leftover UMLS writes umls.txt.
+
+    write_compendium() applies one ``extra_prefixes`` list to the whole file, so PhenotypicFeature's exemptions
+    (config.yaml: disease_extra_prefixes_by_biolink_class) would reach the ClinicalFinding cliques too. They can't
+    use them: classify_disease_clique() types a clique ClinicalFinding only when Biolink registers every member's
+    prefix for ClinicalFinding. This checks that, so a later change to either can't let an exemption through.
+    """
+    clinical_findings = typed_sets.pop(CLINICAL_FINDING, set())
+    if not clinical_findings:
+        return typed_sets
+    registered = clinical_finding_prefixes()
+    for clique in clinical_findings:
+        unregistered = set(get_prefixes(clique)) - registered
+        if unregistered:
+            raise RuntimeError(
+                f"ClinicalFinding clique {sorted(clique)} has members whose prefixes {sorted(unregistered)} Biolink "
+                "doesn't register for ClinicalFinding; classify_disease_clique() should have kept it PhenotypicFeature."
+            )
+    typed_sets[PHENOTYPIC_FEATURE] = [
+        TypedClique(PHENOTYPIC_FEATURE, list(clique)) for clique in typed_sets.get(PHENOTYPIC_FEATURE, ())
+    ] + [TypedClique(CLINICAL_FINDING, list(clique)) for clique in clinical_findings]
+    return typed_sets
+
+
+def classify_disease_clique(equivalent_ids, types, registered_clinical_finding_prefixes=None):
     """Pick a biolink type for one disease/phenotype clique using the same precedence as
     ``create_typed_sets``: trust MONDO, then HP, then MP (MP is always PhenotypicFeature),
     then fall back to a majority vote over the declared types of the clique's members,
     breaking ties by most-specific type.
+
+    A ClinicalFinding member (an EFO measurement class; see EFO_ID_ROOTS) votes as a
+    PhenotypicFeature, so it never changes whether a clique is a Disease. Only a clique the vote
+    makes a PhenotypicFeature can become a ClinicalFinding, and only if its ClinicalFinding
+    members are at least as many as its PhenotypicFeature ones and every member's prefix is one
+    Biolink registers for ClinicalFinding. Otherwise write_compendium() would drop the other
+    members (a UMLS CUI, a MeSH descriptor), so the clique stays a PhenotypicFeature, the type it
+    would have without the ClinicalFinding typing. docs/sources/EFO/measurement/ lists every
+    clique that rule keeps a PhenotypicFeature.
 
     Returns the biolink type string (e.g. ``"biolink:Disease"``) or ``None`` if no member
     of the clique has any declared type.
@@ -932,6 +996,9 @@ def classify_disease_clique(equivalent_ids, types):
     Used both by ``create_typed_sets`` (the real build) and by the source-impact report,
     via the ``clique_classifier`` hook in ``PIPELINE_CONFIG``, so the report labels each
     clique with the same type and preferred CURIE the build would assign.
+
+    :param registered_clinical_finding_prefixes: the prefixes Biolink registers for ClinicalFinding;
+        None asks the Biolink Model (clinical_finding_prefixes()), which tests avoid by passing a set.
     """
     order = [DISEASE, PHENOTYPIC_FEATURE]
     prefixes = get_prefixes(equivalent_ids)
@@ -949,12 +1016,24 @@ def classify_disease_clique(equivalent_ids, types):
             typecounts[types[eid]] += 1
     if not typecounts:
         return None
-    if len(typecounts) == 1:
-        return next(iter(typecounts.keys()))
-    # First attempt is majority vote, and after that by most specific
-    otypes = [(-c, order.index(t), t) for t, c in typecounts.items()]
-    otypes.sort()
-    return otypes[0][2]
+    # The Disease-or-phenotype vote, with ClinicalFinding counted as the PhenotypicFeature it is.
+    votes = defaultdict(int)
+    for t, c in typecounts.items():
+        votes[PHENOTYPIC_FEATURE if t == CLINICAL_FINDING else t] += c
+    if len(votes) == 1:
+        winner = next(iter(votes.keys()))
+    else:
+        # First attempt is majority vote, and after that by most specific
+        otypes = [(-c, order.index(t), t) for t, c in votes.items()]
+        otypes.sort()
+        winner = otypes[0][2]
+    if winner != PHENOTYPIC_FEATURE or typecounts.get(CLINICAL_FINDING, 0) < typecounts.get(PHENOTYPIC_FEATURE, 0):
+        return winner
+    if registered_clinical_finding_prefixes is None:
+        registered_clinical_finding_prefixes = clinical_finding_prefixes()
+    if any(prefix not in registered_clinical_finding_prefixes for prefix in prefixes):
+        return PHENOTYPIC_FEATURE
+    return CLINICAL_FINDING
 
 
 def create_typed_sets(eqsets, types):

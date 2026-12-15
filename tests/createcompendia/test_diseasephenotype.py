@@ -13,6 +13,9 @@ Sections:
   checks that excluding MONDO also skips its own MONDO_close close-match data.
 - ``# --- classify_disease_clique ---`` checks the per-clique biolink typing used
   by both the real build and the source-impact report.
+- ``# --- ClinicalFinding (EFO measurement classes) ---`` checks when a clique holding an EFO
+  measurement class becomes a ClinicalFinding, and that those cliques are written to
+  PhenotypicFeature.txt.
 - ``# --- write_phenotype_taxa ---`` checks the per-prefix taxa file (HP->human,
   MP->mammal) derived from a phenotype ids file.
 - ``# --- split_mutually_exclusive_cliques (HP/MP disjointness) ---`` checks that a
@@ -33,8 +36,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.babel_utils import glom, norm, remove_overused_xrefs, unique_prefixes_from_config
-from src.categories import DISEASE, PHENOTYPIC_FEATURE
+from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, unique_prefixes_from_config
+from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
@@ -317,6 +320,116 @@ def test_create_typed_sets_drops_untypable_clique_with_warning(caplog):
         typed_sets = diseasephenotype.create_typed_sets({frozenset({"FOO:1"})}, {})
     assert typed_sets == {}, "untypeable clique should be dropped, not emitted"
     assert any("untypeable" in r.message.lower() for r in caplog.records), "expected a warning about the dropped clique"
+
+
+# --- ClinicalFinding (EFO measurement classes) ---
+
+# The prefixes Biolink 4.4.3 registers for biolink:ClinicalFinding, passed in so these tests stay offline;
+# test_biolink_registers_efo_but_not_umls_for_clinical_finding checks them against the model.
+CLINICAL_FINDING_PREFIXES = frozenset({"LOINC", "NCIT", "EFO"})
+
+
+def classify(clique, types):
+    return diseasephenotype.classify_disease_clique(
+        frozenset(clique), types, registered_clinical_finding_prefixes=CLINICAL_FINDING_PREFIXES
+    )
+
+
+@pytest.mark.unit
+def test_efo_measurement_root_is_typed_clinical_finding():
+    """EFO's measurement classes are GWAS traits, typed ClinicalFinding; its phenotype classes stay PhenotypicFeature."""
+    roots = dict(diseasephenotype.EFO_ID_ROOTS)
+    assert roots["EFO:0001444"] == CLINICAL_FINDING
+    assert roots["EFO:0000651"] == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_lone_measurement_class_is_a_clinical_finding():
+    """A clique of one EFO measurement class (EFO:0004340 "body mass index") is a ClinicalFinding."""
+    assert classify({"EFO:0004340"}, {"EFO:0004340": CLINICAL_FINDING}) == CLINICAL_FINDING
+
+
+@pytest.mark.unit
+def test_measurement_with_ncit_phenotype_is_a_clinical_finding():
+    """A tie between a ClinicalFinding and a PhenotypicFeature goes to the more specific ClinicalFinding when every
+    member's prefix is registered for it, as NCIT is."""
+    types = {"EFO:1": CLINICAL_FINDING, "NCIT:C1": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "NCIT:C1"}, types) == CLINICAL_FINDING
+
+
+@pytest.mark.unit
+def test_measurement_outvoted_by_phenotypes_stays_phenotypic_feature():
+    """More PhenotypicFeature members than ClinicalFinding ones keep the clique a PhenotypicFeature."""
+    types = {"EFO:1": CLINICAL_FINDING, "NCIT:C1": PHENOTYPIC_FEATURE, "NCIT:C2": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "NCIT:C1", "NCIT:C2"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_with_umls_member_stays_phenotypic_feature():
+    """Biolink doesn't register UMLS for ClinicalFinding, so typing this clique ClinicalFinding would drop the CUI.
+    It stays a PhenotypicFeature, though the ClinicalFinding member ties the vote."""
+    types = {"EFO:1": CLINICAL_FINDING, "UMLS:C1": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "UMLS:C1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_with_untyped_unregistered_member_stays_phenotypic_feature():
+    """A member with no declared type (a SNOMED CT code from a concord) still counts: it would be dropped too."""
+    assert classify({"EFO:1", "SNOMEDCT:1"}, {"EFO:1": CLINICAL_FINDING}) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_member_does_not_turn_a_phenotype_into_a_disease():
+    """ClinicalFinding votes as a PhenotypicFeature. Counted as a type of its own, it would split the phenotype vote
+    and hand this 2-1 PhenotypicFeature clique to Disease on the tie-break."""
+    types = {"EFO:1": CLINICAL_FINDING, "UMLS:C1": PHENOTYPIC_FEATURE, "MESH:D1": DISEASE}
+    assert classify({"EFO:1", "UMLS:C1", "MESH:D1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_hp_led_clique_with_a_measurement_keeps_hp_type():
+    """HP is trusted before any vote, so an HP clique an EFO measurement class joins stays a PhenotypicFeature."""
+    types = {"HP:0001": PHENOTYPIC_FEATURE, "EFO:1": CLINICAL_FINDING}
+    assert classify({"HP:0001", "EFO:1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_clinical_findings_are_written_to_phenotypic_feature(monkeypatch):
+    """ClinicalFinding cliques go into PhenotypicFeature.txt as TypedCliques, beside the PhenotypicFeature ones."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    typed_sets = {
+        DISEASE: {frozenset({"MONDO:1"})},
+        PHENOTYPIC_FEATURE: {frozenset({"HP:1"})},
+        CLINICAL_FINDING: {frozenset({"EFO:1"})},
+    }
+    folded = diseasephenotype.fold_clinical_findings_into_phenotypic_features(typed_sets)
+    assert set(folded) == {DISEASE, PHENOTYPIC_FEATURE}
+    assert folded[DISEASE] == {frozenset({"MONDO:1"})}
+    assert sorted(folded[PHENOTYPIC_FEATURE]) == [
+        TypedClique(CLINICAL_FINDING, ["EFO:1"]),
+        TypedClique(PHENOTYPIC_FEATURE, ["HP:1"]),
+    ]
+
+
+@pytest.mark.unit
+def test_folding_refuses_a_clinical_finding_with_an_unregistered_member(monkeypatch):
+    """PhenotypicFeature's extra_prefixes apply to the whole file, so a ClinicalFinding clique holding an unregistered
+    prefix (GARD) would be written only because of an exemption argued for PhenotypicFeature. That must fail."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    with pytest.raises(RuntimeError, match="GARD"):
+        diseasephenotype.fold_clinical_findings_into_phenotypic_features(
+            {CLINICAL_FINDING: {frozenset({"EFO:1", "GARD:1"})}}
+        )
+
+
+@pytest.mark.network
+def test_biolink_registers_efo_but_not_umls_for_clinical_finding():
+    """classify_disease_clique() keeps a measurement clique PhenotypicFeature when a member's prefix isn't registered
+    for ClinicalFinding. If Biolink registers UMLS, MESH, SNOMEDCT or MEDDRA for it, more of those cliques can become
+    ClinicalFindings: rerun docs/sources/EFO/measurement/scripts/replay_clinical_finding.py and update the README."""
+    registered = diseasephenotype.clinical_finding_prefixes()
+    assert "EFO" in registered
+    assert not registered & {"UMLS", "MESH", "SNOMEDCT", "MEDDRA"}
 
 
 # --- write_phenotype_taxa ---
