@@ -137,8 +137,10 @@ canonical prefix-constant registry; its `id_prefixes` order in the Biolink Model
 The node output schema is in `NodeFactory.create_node()`'s docstring in `src/node.py`.
 
 Before moving `biolink_version`, compare every class's `id_prefixes`, and the prefix map, between
-the two versions. A release can rename a prefix Babel writes: v4.4.5 replaced `orphanet:<n>` with
-`ORDO:Orphanet_<n>`, which would have silently dropped every Orphanet CURIE
+the two versions: `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` does
+both, and with `--icrdf` replays the information-content lookup too. A release can rename a prefix
+Babel writes: v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>`, which would have silently
+dropped every Orphanet CURIE
 ([`docs/sources/Orphanet/README.md`](docs/sources/Orphanet/README.md)).
 
 ### Subsystem gotchas
