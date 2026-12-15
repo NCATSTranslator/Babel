@@ -60,8 +60,15 @@ def main(argv=None):
         metavar="NAME",
         help="Run only this check (the YAML file's name without .yaml); repeat for more. Default: every check.",
     )
-    parser.add_argument("--memory-limit", help="DuckDB memory_limit, such as 16GB. Default: DuckDB's own.")
-    parser.add_argument("--threads", type=int, help="DuckDB threads. Default: DuckDB's own.")
+    parser.add_argument(
+        "--memory-limit",
+        help="DuckDB memory_limit, such as 32GB. Default: the build's, 16G (CHECKS_DUCKDB_CONFIG).",
+    )
+    parser.add_argument(
+        "--threads",
+        type=int,
+        help="DuckDB threads. Default: the build's, 1. More is faster but needs a higher --memory-limit to match.",
+    )
     args = parser.parse_args(argv)
 
     checks = duckdb_checks.load_checks()

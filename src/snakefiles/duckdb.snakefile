@@ -416,10 +416,10 @@ rule run_duckdb_checks:
     resources:
         # mem estimate: the largest check today is mixed_taxa_cliques, an Edge-Node join over every identifier
         # with taxa. Over the 2025dec11 Gene compendium alone (81M edges, 64M taxed nodes) it took 7.3 min and
-        # 11.5 GB peak RSS under the 16G memory_limit below, single-threaded (macOS, /usr/bin/time -l). Protein is
-        # about four times Gene; the join spills past memory_limit rather than growing, so the cost is time, not
-        # memory. memory_limit stays at 16G for the vm.max_map_count reason in check_for_shared_synonyms (issue
-        # #846), and mem only needs headroom above it. Replace with the benchmark after the first cluster run.
+        # 11.5 GB peak RSS under run_checks()'s 16G memory_limit, single-threaded (macOS, /usr/bin/time -l). Protein
+        # is about four times Gene; the join spills past memory_limit rather than growing, so the cost is time, not
+        # memory. Those settings are CHECKS_DUCKDB_CONFIG in src/reports/duckdb_checks.py, and mem only needs
+        # headroom above its memory_limit. Replace with the benchmark after the first cluster run.
         mem="64G",
         runtime="6h",
     params:
@@ -430,11 +430,6 @@ rule run_duckdb_checks:
             params.parquet_dir,
             output.duckdb_filename,
             params.checks_dir,
-            duckdb_config={
-                "memory_limit": "16G",
-                "threads": 1,
-                "preserve_insertion_order": False,
-            },
         )
 
 

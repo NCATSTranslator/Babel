@@ -47,6 +47,14 @@ EXPECTATIONS = {
     "max_rows": lambda count, n: count <= n,
 }
 
+# The DuckDB settings every check runs under, in the build and in babel-duckdb-checks; a caller's duckdb_config
+# overrides them key by key. The largest check, mixed_taxa_cliques, is an Edge-Node join over every identifier with
+# taxa: under these settings it spills past memory_limit rather than growing. memory_limit is 16G for the
+# vm.max_map_count reason in check_for_shared_synonyms (#846), one thread keeps the spill within it, and
+# preserve_insertion_order off lets the join and aggregation spill without keeping rows in order. Under DuckDB's
+# own defaults (80% of RAM, a thread per core) that check ran out of memory over 2025dec11 read over HTTP.
+CHECKS_DUCKDB_CONFIG = {"memory_limit": "16G", "threads": 1, "preserve_insertion_order": False}
+
 # How many result rows summary.json keeps per check; the full result is in the check's TSV.
 SUMMARY_SAMPLE_ROWS = 20
 
@@ -174,6 +182,7 @@ def run_checks(
 
     :param parquet_root: A local directory or an ``http(s)://`` URL; see find_parquet_files().
     :param checks: {name -> check}, as load_checks() returns; defaults to the committed checks.
+    :param duckdb_config: Settings overriding CHECKS_DUCKDB_CONFIG, key by key.
     :param files_by_table: find_parquet_files(parquet_root), if the caller has already called it.
     :return: the summary dict that was written.
     """
@@ -181,7 +190,7 @@ def run_checks(
     files_by_table = find_parquet_files(parquet_root) if files_by_table is None else files_by_table
     os.makedirs(output_directory, exist_ok=True)
     summary = {}
-    with connect_duckdb(duckdb_filename, duckdb_config) as db:
+    with connect_duckdb(duckdb_filename, {**CHECKS_DUCKDB_CONFIG, **(duckdb_config or {})}) as db:
         _register_views(db, files_by_table)
         for name, check in checks.items():
             tsv_path = os.path.join(output_directory, f"{name}.tsv")

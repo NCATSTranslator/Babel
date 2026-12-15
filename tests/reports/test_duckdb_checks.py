@@ -264,3 +264,27 @@ def test_an_erroring_check_is_recorded_when_asked(parquet_root, tmp_path):
 
     with pytest.raises(RuntimeError, match=r"bad: error: .*nope"):
         duckdb_checks.assert_checks_pass(str(tmp_path / "summary.json"), str(tmp_path / "checks.checked"))
+
+
+# DUCKDB SETTINGS
+
+
+@pytest.mark.unit
+def test_run_checks_uses_the_build_settings_unless_overridden(parquet_root, tmp_path, monkeypatch):
+    """Checks run under CHECKS_DUCKDB_CONFIG, in the build and in babel-duckdb-checks alike; a caller's setting
+    replaces only its own key. Under DuckDB's defaults mixed_taxa_cliques ran out of memory over 2025dec11."""
+    seen = []
+    real_connect = duckdb_checks.connect_duckdb
+
+    def recording_connect(filename, config):
+        seen.append(config)
+        return real_connect(filename, config)
+
+    monkeypatch.setattr(duckdb_checks, "connect_duckdb", recording_connect)
+    checks = {"one": _check("SELECT 1")}
+    duckdb_checks.run_checks(parquet_root, ":memory:", str(tmp_path / "a"), checks=checks)
+    duckdb_checks.run_checks(parquet_root, ":memory:", str(tmp_path / "b"), checks=checks, duckdb_config={"threads": 4})
+    assert seen == [
+        {"memory_limit": "16G", "threads": 1, "preserve_insertion_order": False},
+        {"memory_limit": "16G", "threads": 4, "preserve_insertion_order": False},
+    ]

@@ -26,8 +26,13 @@ Rule `run_duckdb_checks` runs every check in `src/reports/duckdb_checks/` at the
 - the URL of any other `duckdb/parquet/` directory listing.
 
 A name that is also a local path is read as the path. `--check NAME` (repeatable) runs only the
-named checks; the default is every check. `--memory-limit` and `--threads` set DuckDB's own
-settings, which otherwise default to DuckDB's.
+named checks; the default is every check.
+
+Checks run under the build's DuckDB settings, `CHECKS_DUCKDB_CONFIG` in
+`src/reports/duckdb_checks.py`: a 16G `memory_limit` and one thread, under which the largest join
+spills to disk rather than growing. `--memory-limit` and `--threads` override them. Raise both
+together: under DuckDB's own defaults (80% of RAM, a thread per core), `mixed_taxa_cliques` ran out
+of memory over 2025dec11 read over HTTP.
 
 HTTP has no directory globbing, so a URL's listing is crawled first
 (`src/utils/directory_listing.py`). DuckDB then fetches only the columns and row groups each query
