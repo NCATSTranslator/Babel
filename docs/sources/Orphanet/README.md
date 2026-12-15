@@ -65,6 +65,13 @@ Keeping retired codes as secondary identifiers of the codes that replace them is
 [#1334](https://github.com/NCATSTranslator/Babel/issues/1334), the Orphanet and EFO part of
 [#913](https://github.com/NCATSTranslator/Babel/issues/913).
 
+The "non rare in Europe" codes have no replacement in Orphanet: none has a "Moved to" or "Referred
+to" association, or any cross-reference. MONDO keeps most of them on its term for the same disease,
+`orphanet:206` on [`MONDO:0005011`](http://purl.obolibrary.org/obo/MONDO_0005011) "Crohn disease"
+among them, but as a `hasDbXref` annotated `MONDO:equivalentObsolete` rather than as the
+`skos:exactMatch` that Babel's MONDO concord reads. So these codes don't normalize at all. Reading
+those cross-references is [#1416](https://github.com/NCATSTranslator/Babel/pull/1416).
+
 Measured with [`babel-clique-diff`](../../tools/CliqueDiff.md) between two local `disease` builds
 from the same downloads, one ingesting every code and one only the active ones (the second used
 the filter of [#1324](https://github.com/NCATSTranslator/Babel/pull/1324), a closed pull request
