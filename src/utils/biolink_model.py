@@ -45,9 +45,11 @@ VENDORED_FILES = {
     # relative to it. fetch_biolink_model_files() fails if a schema imports a file missing from this list.
     "attributes.yaml": "attributes.yaml",
     "predicate_mapping.yaml": "predicate_mapping.yaml",
-    "biolink_model_prefix_map.json": "project/prefixmap/biolink_model_prefix_map.json",
-    # The model's licence notice (Apache-2.0); LICENSE-2.0.txt beside it holds the licence's full text,
-    # which never changes and so isn't refreshed.
+    # The hyphenated map, which get_biolink_prefix_map() reads with strict=False (see there). v4.5.0 deleted the
+    # underscored biolink_model_prefix_map.json, a stale copy that earlier v4 releases ship beside it.
+    "biolink-model-prefix-map.json": "project/prefixmap/biolink-model-prefix-map.json",
+    # The model's licence file (Apache-2.0): the full text from 4.6.0 on, only the short notice before. LICENSE-2.0.txt
+    # beside it holds the full text either way, never changes, and so isn't refreshed.
     "LICENSE": "LICENSE",
 }
 

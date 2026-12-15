@@ -2,11 +2,11 @@
 id: https://w3id.org/biolink/vocab/
 name: Biolink-Model
 description: Entity and association taxonomy and datamodel for life-sciences data
-license: https://creativecommons.org/publicdomain/zero/1.0/
+license: https://www.apache.org/licenses/LICENSE-2.0
 
 # Version should be kept in sync with primary Git repository release tag
 
-version: 4.4.3
+version: 4.6.0
 
 ## ------------
 ##
@@ -19,29 +19,31 @@ version: 4.4.3
 # which should ideally be repaired in one of the precedence lists.
 #
 # 1. The following 'prefixes:' delimited list has first precedence in resolution.
+# Prefer authoritative persistent namespaces; otherwise use Bioregistry for registered resources.
 #
 prefixes:
   AGRKB: 'https://www.alliancegenome.org/'
   apollo: 'https://github.com/GMOD/Apollo'
-  AspGD: 'http://www.aspergillusgenome.org/cgi-bin/locus.pl?dbid='
+  AspGD: 'https://bioregistry.io/aspgd.locus:'
   biolink: 'https://w3id.org/biolink/vocab/'
   bioschemas: 'https://bioschemas.org/'
   linkml: 'https://w3id.org/linkml/'
-  CAID: 'http://reg.clinicalgenome.org/redmine/projects/registry/genboree_registry/by_caid?caid='
+  CAID: 'https://bioregistry.io/clingen.allele:'
    # Placeholder: just points to GMOD Chado wiki
   CHADO: 'http://gmod.org/wiki/Chado/'
    # Placeholders: not sure how 'chembio'and CHEMBL.MECHANISM really resolve
-  ChemBank: 'http://chembank.broadinstitute.org/chemistry/viewMolecule.htm?cbid='
+  ChemBank: 'https://bioregistry.io/chembank:'
   CHEMBL.MECHANISM: 'https://www.ebi.ac.uk/chembl/mechanism/inspect/'
   CID: 'http://pubchem.ncbi.nlm.nih.gov/compound/'
-  CLINVAR: 'http://identifiers.org/clinvar'
+  CLINVAR: 'http://identifiers.org/clinvar/'
   COAR_RESOURCE: 'http://purl.org/coar/resource_type/'
   COG: 'https://www.ncbi.nlm.nih.gov/research/cog-project/'
+  COB: 'http://purl.obolibrary.org/obo/COB_'
   ComplexPortal: 'https://www.ebi.ac.uk/complexportal/complex/'
   CPT: 'https://www.ama-assn.org/practice-management/cpt/'
-  CTD.CHEMICAL: 'http://ctdbase.org/detail.go?type=chem&acc='
-  CTD.DISEASE: 'http://ctdbase.org/detail.go?type=disease&db=MESH&acc='
-  CTD.GENE: 'http://ctdbase.org/detail.go?type=gene&acc='
+  CTD.CHEMICAL: 'https://bioregistry.io/ctd.chemical:'
+  CTD.DISEASE: 'https://bioregistry.io/ctd.disease:'
+  CTD.GENE: 'https://bioregistry.io/ctd.gene:'
   CTD: 'http://ctdbase.org/'
   DGIdb: 'https://www.dgidb.org/interaction_types'
   dcat: 'http://www.w3.org/ns/dcat#'
@@ -69,14 +71,16 @@ prefixes:
    # GOP: Gene Ontology Property (not really a GO term but an associated metadatum)
   GOP: 'http://purl.obolibrary.org/obo/go#'
   gpi: 'https://github.com/geneontology/go-annotation/blob/master/specs/gpad-gpi-2-0.md#'
-  GSID: 'https://scholar.google.com/citations?user='
+  GSID: 'https://bioregistry.io/google.scholar:'
   GTEx: 'https://www.gtexportal.org/home/gene/'
-  GTOPDB: 'https://www.guidetopharmacology.org/GRAC/LigandDisplayForward?ligandId='
+  GTOPDB: 'https://bioregistry.io/iuphar.ligand:'
+  IUPHARobj: 'https://bioregistry.io/iuphar.receptor:'
   gtpo: 'https://rdf.guidetopharmacology.org/ns/gtpo#'
-  HANCESTRO: 'http://www.ebi.ac.uk/ancestro/ancestro_'
+  HANCESTRO: 'http://purl.obolibrary.org/obo/HANCESTRO_'
   HCPCS: 'http://purl.bioontology.org/ontology/HCPCS/'
   HsapDv: 'http://purl.obolibrary.org/obo/HsapDv_'
   ICD10: 'https://icd.who.int/browse10/2016/en#/'
+  ICD10CM: 'https://bioregistry.io/icd10cm:'
   ICD9: 'http://translator.ncats.nih.gov/ICD9_'
   icd11: 'http://id.who.int/icd/entity/'
   icd11.foundation: 'http://id.who.int/icd/entity/'
@@ -87,34 +91,36 @@ prefixes:
   issn: 'https://portal.issn.org/resource/ISSN/'
   ncats.drug: 'https://drugs.ncats.io/drug/'
   KEGG.BRITE: 'https://bioregistry.io/kegg.brite:'
-  KEGG: 'http://www.kegg.jp/entry/'
-  KEGG.GENES: 'https://bioregistry.io/kegg.genes:bsu:'
+  KEGG: 'https://bioregistry.io/kegg:'
+  KEGG.GENES: 'https://bioregistry.io/kegg.genes:'
   KEGG.PATHWAY: 'https://bioregistry.io/kegg.pathway:'
-  KEGG.RCLASS: 'https://www.genome.jp/dbget-bin/www_bget?rc:'
+  KEGG.RCLASS: 'https://bioregistry.io/kegg.rclass:'
   LOINC: 'http://loinc.org/rdf/'
   MAXO: 'http://purl.obolibrary.org/obo/MAXO_'
   medgen: 'https://www.ncbi.nlm.nih.gov/medgen/'
-  metacyc.reaction: 'http://identifiers.org/metacyc.reaction:'
+  metacyc.reaction: 'https://bioregistry.io/metacyc.reaction:'
   METANETX.REACTION: 'https://www.metanetx.org/equa_info/'
   METPO: 'https://w3id.org/metpo/'
   MESH: 'http://id.nlm.nih.gov/mesh/'
   MI: 'http://purl.obolibrary.org/obo/MI_'
-  mirbase: 'http://identifiers.org/mirbase'
+  mirbase: 'https://bioregistry.io/mirbase:'
   mmmp.biomaps: 'https://bioregistry.io/mmmp.biomaps:'
   MmusDv: 'http://purl.obolibrary.org/obo/MMUSDV_'
   MSigDB: 'https://www.gsea-msigdb.org/gsea/msigdb/'
   NBO-PROPERTY: 'http://purl.obolibrary.org/obo/nbo#'
-  ncats.bioplanet: 'https://tripod.nih.gov/bioplanet/detail.jsp?pid='
-  NCBIGene: 'http://identifiers.org/ncbigene/'
+  ncats.bioplanet: 'https://bioregistry.io/ncats.bioplanet:'
+  NCBIGene: 'https://bioregistry.io/ncbigene:'
   NCIT-OBO: 'http://purl.obolibrary.org/obo/ncit#'
   NDDF: 'http://purl.bioontology.org/ontology/NDDF/'
-  NLMID: 'https://www.ncbi.nlm.nih.gov/nlmcatalog/?term='
+  NLMID: 'https://bioregistry.io/nlm:'
   OBAN: 'http://purl.org/oban/'
   OMIM.PS: 'https://www.omim.org/phenotypicSeries/'
   ORCID: 'https://orcid.org/'
-  orphanet: 'http://www.orpha.net/ORDO/Orphanet_'
+  ORDO: 'http://www.orpha.net/ORDO/'
   os: 'https://github.com/cmungall/owlstar/blob/master/owlstar.ttl'
-  PANTHER.FAMILY: 'http://www.pantherdb.org/panther/family.do?clsAccession='
+  PANTHER.FAMILY: 'https://bioregistry.io/panther.family:'
+  # PathBank's view URL is for pathway IDs; source-local entity IDs may not resolve.
+  PathBank: 'https://pathbank.org/view/'
   PathWhiz: 'http://smpdb.ca/pathways/#'   #  See also https://smpdb.ca/pathwhiz/
   pav: 'http://purl.org/pav/'
   PHARMGKB.DRUG: 'https://www.pharmgkb.org/chemical/'
@@ -130,19 +136,23 @@ prefixes:
   ResearchID: 'https://publons.com/researcher/'
   RO: 'http://purl.obolibrary.org/obo/RO_'
   RXNORM: 'http://purl.bioontology.org/ontology/RXNORM/'
-  RXCUI: 'https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm='
+  RXCUI: 'https://bioregistry.io/rxnorm:'
   schema: 'http://schema.org/'
-  ScopusID: 'https://www.scopus.com/authid/detail.uri?authorId='
+  ScopusID: 'https://bioregistry.io/scopus:'
   SEED.REACTION: 'https://modelseed.org/biochem/reactions/'
   SEMMEDDB: 'https://skr3.nlm.nih.gov/SemMedDB'
   SIO: 'http://semanticscience.org/resource/SIO_'
   SNOMEDCT: 'http://snomed.info/id/'
+  # NCBI SPDI is distinct from Bioregistry's SPDI alias for UniProt disease.
   SPDI: 'https://api.ncbi.nlm.nih.gov/variation/v0/spdi/'
   UBERGRAPH: 'http://translator.renci.org/ubergraph-axioms.ofn#'
   UBERON_CORE: 'http://purl.obolibrary.org/obo/uberon/core#'
   UBERON_NONAMESPACE: 'http://purl.obolibrary.org/obo/core#'
   STY: 'http://purl.bioontology.org/ontology/STY/'
   UMLSSG: 'https://lhncbc.nlm.nih.gov/semanticnetwork/download/sg_archive/SemGroups-v04.txt'
+  # National Toxicology Program Technical Reports (carcinogenesis/toxicity bioassays), as served by
+  # NIEHS CEBS; local ids keep their 'TR-' form, e.g. TR:TR-128
+  TR: 'https://cebs.niehs.nih.gov/cebs/publication/'
   UniProtKB: 'http://purl.uniprot.org/uniprot/'
   UNIPROT.ISOFORM: 'http://purl.uniprot.org/isoforms/'
   uspto-patent: "http://www.uspto.gov/patent/grant/v1/"
@@ -156,7 +166,7 @@ prefixes:
   WIKIDATA_PROPERTY: 'https://www.wikidata.org/prop/'
   wgs: 'http://www.w3.org/2003/01/geo/wgs84_pos'
   XPO: 'http://purl.obolibrary.org/obo/XPO_'   #  Xenopus Phenotype Ontology
-  Xenbase: 'http://www.xenbase.org/gene/showgene.do?method=display&geneId='
+  Xenbase: 'https://bioregistry.io/xenbase:'
   PMC: 'http://europepmc.org/articles/PMC'
 
 default_prefix: biolink
@@ -279,6 +289,15 @@ types:
       is expressed (UO:0000000). Typically drawn from the Units of Measurement
       Ontology (UO).
 
+  unit prefix:
+    typeof: string
+    uri: UO:0000046
+    id_prefixes:
+      - UO
+    description: >-
+      A prefix to a unit indicative of the scaling of the unit,
+      e.g., 'nano' with unit 'meter' implies a unit of 10e-9 meters
+
   time type:
     uri: xsd:string
     typeof: time
@@ -375,8 +394,8 @@ slots:
       - NCIT:role_has_range
       - INO:0000154
       - HANCESTRO:0308
-      - orphanet:C016
-      - orphanet:C017
+      - ORDO:Orphanet_C016
+      - ORDO:Orphanet_C017
       - RO:0000053
        # RTX tagged a few RO terms as 'biolink:related_to' but semantics suggest a better mapping here
       - RO:0000086
@@ -497,6 +516,12 @@ slots:
       - SNOMED:has_unit_of_presentation
     in_subset:
       - samples
+
+  has unit prefix:
+    description: >-
+      relates to scaling of the associated quantitative unit
+    domain: quantity value
+    range: unit prefix
 
   base coordinate:
     is_a: sequence localization attribute
@@ -812,6 +837,7 @@ slots:
         knowledge.
     multivalued: true
     range: retrieval source
+    inlined_as_list: true
     in_subset:
       - translator_minimal
 
@@ -1133,9 +1159,9 @@ slots:
   authors:
     is_a: node property
     description: >-
-      connects an publication to the list of authors who contributed to the publication.
-      This property should be a comma-delimited list of author names. It is recommended that an author's name
-      be formatted as "surname, firstname initial.".   Note that this property is a node annotation expressing
+      Connects a publication to the agents who contributed as authors. Each value is an agent identifier,
+      not an author name or a comma-delimited string of names. Record each author's name in the corresponding
+      agent's name property. Note that this property is a node annotation expressing
       the citation list of authorship which might typically otherwise be more completely documented in
       biolink:PublicationToProviderAssociation defined edges which point to full details about an author
       and possibly, some qualifiers which clarify the specific status of a given author in the publication.
@@ -1612,34 +1638,10 @@ slots:
   animal model available from:
     description: >-
       A resource (such as a model organism database) from which an animal model representing the given
-      disease or phenotypic feature may be obtained.
+      disease or phenotypic feature may be obtained. 
     is_a: node property
     multivalued: true
-    range: disease or phenotypic feature
-
-  affinity:
-    description: >-
-      The numerical value describing the strength of an affinity between two entities.  For instance, if a chemical inhibits a protein with a pIC50 of 8.6,
-      the affinity is 8.6. Used in conjunction with the affinity parameter slot.
-    is_a: node property
-    range: float
-
-  affinity parameter:
-    description: >-
-      The type of parameter describing the strength of an affinity
-      between two entities.  For instance, if a chemical inhibits
-      a protein with a pIC50 of 8.6, the 'affinity parameter' is pIC50.
-      Used in conjunction with the 'affinity' slot, within an 'affinity measurement'.
-    is_a: node property
-    range: AffinityParameterEnum
-
-  has affinity:
-    is_a: association slot
-    description: >-
-      Set of measurements documenting the strength of chemical entity to gene or gene product interactions.
-    range: affinity measurement
-    multivalued: true
-    inlined_as_list: true
+    range: string
 
   FDA adverse event level:
     description: >-
@@ -1655,11 +1657,14 @@ slots:
       approval for a specific condition, disease, phenotype, etc., see the association slot, 'clinical approval status.'
     range: ApprovalStatusEnum
 
-
-  FDA regulatory approvals:
+  regulatory approvals:
     description: >-
-      Numbers that identify specific drug applications. Each drug can have multiple approval numbers
-      (for example, as seen with ranitidine having both ANADA200536 and ANDA200536).
+      Numbers or identifiers issued by regulatory agencies that identify specific drug
+      applications or marketing authorizations. Values are application-number provenance
+      and are not guaranteed to be verified identifiers from any particular agency; they
+      may include FDA application numbers (for example, as seen with ranitidine having both
+      ANADA200536 and ANDA200536) as well as identifiers from other regulatory agencies such
+      as EMA marketing authorizations. Each drug can have multiple approval numbers.
     range: string
     multivalued: true
 
@@ -2161,6 +2166,60 @@ slots:
     in_subset:
       - translator_minimal
 
+  association basis qualifier:
+    is_a: statement qualifier
+    description: >-
+      A statement-level qualifier used with the 'associated with' predicate (or one of its subpredicates)
+      to indicate the biological, clinical, or statistical basis of the asserted association. Use this qualifier
+      when no more specific predicate exists to capture the intended meaning of the association.
+    range: AssociationBasisEnum
+    in_subset:
+      - translator_minimal
+
+  hazard classification qualifier:
+    is_a: qualifier
+    description: >-
+      A qualifier that specifies the hazard classification assigned to a chemical substance based on
+      a standardized regulatory framework such as GHS, EPA, or another established classification system.
+    range: string
+    examples:
+      - value: GHS_acute_toxicity_category_4
+      - value: EPA_toxicity_category_III
+      - value: GHS_carcinogenicity_category_1B
+    notes:
+      - Used for standardized hazard classifications from regulatory frameworks.
+      - Common frameworks include GHS, EPA, IARC, and EU CLP.
+
+  statistical significance qualifier:
+    is_a: statement qualifier
+    description: >-
+      A statement qualifier that categorizes a source's significance judgment
+      about an association's evidence into coarse bands, as a categorical
+      companion to the numeric 'p value' and 'adjusted p value' slots. A
+      discipline- or industry-specific definition, including a domain expert's
+      judgment, governs band placement when provided by the source. Otherwise,
+      use the conventional alpha = 0.05 thresholds described in the enum. This
+      qualifier MUST NOT encode ordinal study-stage, evidence-tier, or
+      confidence-level labels (e.g. clinical trial phases) that are not
+      significance judgments.
+    notes:
+      - >-
+        For a statistically derived assessment, also populate 'p value' or
+        'adjusted p value' with the underlying statistic. Numeric values remain
+        authoritative whenever present.
+      - >-
+        Record the basis of a domain-specific judgment in the association's
+        description or provenance when available.
+    examples:
+      - value: very_strongly_significant
+      - value: strongly_significant
+      - value: significant
+      - value: suggestive
+      - value: not_significant
+    range: StatisticalSignificanceQualifierEnum
+    in_subset:
+      - translator_minimal
+
   qualifiers:
     deprecated: "true"
     description: >-
@@ -2244,12 +2303,19 @@ slots:
   catalyst qualifier:
     is_a: association slot
     multivalued: true
-    range: macromolecular machine mixin
+    range: biological entity
     description: >-
       a qualifier that connects an association between two causally connected
       entities (for example, two chemical entities, or a chemical entity in
       that changes location) and the gene product, gene, or complex that
       enables or catalyzes the change.
+    comments:
+      - The range is biological entity to allow identifier (CURIE) values, but values
+        should be the catalyst of the change (a gene, gene product, or macromolecular
+        complex), not a disease, phenotype, or other biological entity.
+    examples:
+      - value: UniProtKB:P23141
+        description: liver carboxylesterase 1 (CES1)
 
   stage qualifier:
     description: >-
@@ -2413,14 +2479,14 @@ slots:
   associated with:
     is_a: related to at instance level
     description: >-
-      Expresses a relationship between two named things where the relationship is typically generated statistically
-      (though not in all cases), and is weaker than its child, 'correlated with', but stronger than its parent,
-      'related to'. This relationship holds between two concepts represented by variables for which a statistical
-      dependence is demonstrated.  E.g. the statement “Atrial Fibrillation (Afib) is associated with Myocardial
-      Infraction (MI)” asserts that having Afib is not statistically independent from whether a patient
-      will also have MI. Note that in Translator associations, the subject and object concepts may map exactly to
-      the statistical variables, or represent related entities for which the variables serve as proxies in an
-      Association (e.g. diseases, chemical entities or processes).
+      Indicates a non-causal association between two entities. Such associations are most commonly established
+      through statistical analysis demonstrating that observations of the entities are not statistically independent,
+      but may also be supported by other forms of evidence that establish a meaningful association. When representing
+      a statistical association, the subject and object may correspond directly to the variables analyzed, or
+      to the biological or clinical entities represented/described by those variables (e.g., diseases, genes,
+      chemical entities, biological processes, or phenotypes).  The 'association basis qualifier' may be used to
+      constrain the scope of this predicate within a statement if no more specific child predicate provides a more
+      precise semantic context for the association.
     annotations:
       canonical_predicate: true
     symmetric: true
@@ -2429,6 +2495,52 @@ slots:
     narrow_mappings:
       - RO:0004029
       - SNOMEDCT:47429007
+
+  functionally associated with:
+    is_a: associated with
+    description: >-
+      Holds between two biological entities whose activities, roles, or contributions are coordinated or complementary
+      within a common biological process, pathway, molecular system, or outcome, without requiring that a particular
+      mechanism connecting them be known. The entities need not jointly participate in the same event or process, and
+      the relationship does not by itself imply physical or genetic interaction, directional influence, regulation, or
+      causation.
+    notes:
+      - >-
+        Use functionally_associated_with when the asserted relationship is specifically one of functional coupling or
+        coordinated biological roles between two entities, but the available knowledge does not justify a more specific
+        mechanistic predicate such as interacts_with, affects, or causes.
+      - >-
+        A functional association should reflect how the biological roles or contributions of two entities relate to one another,
+        rather than merely that both entities are independently associated with the same broad context. Mere co-annotation to the
+        same biological process, pathway, phenotype, disease, tissue, or cellular location is therefore not sufficient. The source
+        or analysis should support a more specific claim that the entities make coordinated or complementary contributions within
+        that context.
+      - >-
+        Unlike interacts_with, functionally_associated_with does not require that the two entities jointly participate in the same
+        event or process. For example, two enzymes acting at different steps of a tightly coupled pathway may be functionally
+        associated because their contributions are coordinated within the pathway, even if they never directly participate together
+        in a single interaction event.
+      - >-
+        Functionally associated entities may also physically or genetically interact or influence one another, but those relationships
+        should be represented with the corresponding predicates when they are actually asserted. Conversely, an interaction, influence,
+        correlation, or other relationship may provide evidence for functional association, but does not by itself entail a
+        functionally_associated_with relationship.
+      - >-
+        Functional associations may be supported by diverse forms of evidence, including coordinated pathway participation, evolutionary
+        relationships, coordinated expression, genomic context, experimental observations, literature evidence, or integrated
+        computational predictions.
+      - |-
+        Examples and Non-Examples:
+        Yes - two proteins are predicted to participate in the same functional module in coordinated or complementary roles.
+        Yes - two enzymes perform coordinated steps in a tightly coupled pathway.
+        No - both genes are independently annotated to a broad process such as "immune response."
+        No - the genes are merely coexpressed, unless source additionally asserts that their biological roles or contributions are coordinated.
+        No - the proteins physically interact, unless the source also supports a relationship between their biological roles or contributions.
+    annotations:
+      canonical_predicate: true
+    symmetric: true
+    domain: biological entity
+    range: biological entity
 
   superclass of:
     is_a: related to at concept level
@@ -2709,10 +2821,10 @@ slots:
     range: gene
 
   active in:
+    is_a: located in
     description: >-
       Holds between a gene or gene product and a cellular component in which it carries out its
       molecular function.
-    is_a: related to at instance level
     domain: gene or gene product
     range: cellular component
     annotations:
@@ -2721,7 +2833,7 @@ slots:
       - RO:0002432
 
   has active component:
-    is_a: related to at instance level
+    is_a: location of
     inverse: active in
     domain: cellular component
     range: gene or gene product
@@ -2731,7 +2843,7 @@ slots:
       Holds between a gene or gene product and a biological process such that the molecular function
       of the gene product, by way of a chain of causally linked events, is upstream of and
       contributes to the execution of the process.
-    is_a: related to at instance level
+    is_a: acts upstream of or within
     domain: gene or gene product
     range: biological process
     annotations:
@@ -2740,7 +2852,7 @@ slots:
       - RO:0002263
 
   has upstream actor:
-    is_a: related to at instance level
+    is_a: has upstream or within actor
     inverse: acts upstream of
     domain: biological process
     range: gene or gene product
@@ -2788,7 +2900,7 @@ slots:
       Holds between a gene or gene product and a biological process when the gene product either
       acts upstream of the process or participates in it; used when the more specific causal
       relationship is not known. Corresponds to RO:0002264.
-    is_a: acts upstream of
+    is_a: related to at instance level
     domain: gene or gene product
     range: biological process
     annotations:
@@ -2797,7 +2909,7 @@ slots:
       - RO:0002264
 
   has upstream or within actor:
-    is_a: has upstream actor
+    is_a: related to at instance level
     inverse: acts upstream of or within
     domain: biological process
     range: gene or gene product
@@ -2975,7 +3087,8 @@ slots:
     domain: named thing
     range: named thing
     description: >-
-      holds between any two entities that directly or indirectly interact with each other
+      holds between any two entities that directly or indirectly interact with each other in a physical or
+      functional way.
     is_a: related to at instance level
     in_subset:
       - translator_minimal
@@ -2984,6 +3097,14 @@ slots:
     exact_mappings:
       - SEMMEDDB:INTERACTS_WITH
     notes:
+      - >-
+        A note on 'interacts with' vs 'affects': These are related but separate relationships. An interaction
+        may or may not involve one interactor exerting an effect on the other. It simply indicates that two
+        entities participate in a physical or functional relationship (e.g. molecular binding, genetic interactions
+        such as epistasis, or pharmacological interactions in which the combined behavior of two drugs differs from
+        that of either drug alone). An 'effect' may be mediated by an interaction or may arise without any direct
+        interaction, through a chain of intermediary events. Any effect or causal influence must be asserted using a
+        predicate in the affects or causes hierarchy.
       - >-
         Please use a more specific child predicate of interacts with, either physically interacts with
         or genetically interacts with or pharmacologically interacts with.
@@ -3117,6 +3238,16 @@ slots:
       Describes an entity that has an effect on the state or quality of another existing entity.
     notes:
       - >-
+        A note on 'affects' vs 'interacts with': These are related but separate relationships.
+        An interaction may or may not involve one interactor exerting an effect on the other.
+        Effects may be mediated by an interaction or may arise without any direct interaction,
+        through a chain of intermediary events. An affects relationship asserts that one entity
+        directly or indirectly exerts a meaningful influence on the activity, state, abundance,
+        function, or properties of another entity. Unlike an interaction, an effect is directional:
+        the subject changes, modulates, perturbs, regulates, or otherwise influences the object, even
+        if no direct physical interaction occurs. Use interacts_with only when the relationship describes
+        an interaction or association without asserting that one entity exerts an effect on the other.
+      - >-
         Use of the 'affects' predicate implies that the affected entity already exists, unlike predicates such as
         'affects likelihood of' and 'prevents' where the effect concerns whether or when something may or
         may not come into existence.
@@ -3200,7 +3331,7 @@ slots:
       - SNOMEDCT:418038007  # propensity to adverse reaction
 
   sensitivity associated with:
-    is_a: associated with
+    is_a: response associated with
     inverse: associated with sensitivity to
     range: named thing
     domain: chemical entity
@@ -3217,7 +3348,7 @@ slots:
       canonical_predicate: true
 
   resistance associated with:
-    is_a: associated with
+    is_a: response associated with
     inverse: associated with resistance to
     range: named thing
     domain: chemical entity
@@ -3771,10 +3902,12 @@ slots:
     annotations:
       canonical_predicate: true
     related_mappings:
-       # generally pertains to membership of a (subject) protein in an (object) protein complex (doesn't cover RNA-Protein, Lipid-Protein, etc complexes though)
+      # generally pertains to membership of a (subject) protein in an (object) protein complex
+      # (doesn't cover RNA-Protein, Lipid-Protein, etc complexes though)
       - SIO:010497
     broad_mappings:
-       # generally pertains to membership of any (subject) constituent molecule in an (object) molecular complex (might also generically cover RNA-Protein, Lipid-Protein, etc complexes)
+      # generally pertains to membership of any (subject) constituent molecule in an (object)
+      # molecular complex (might also generically cover RNA-Protein, Lipid-Protein, etc complexes)
       - SIO:010285
 
   in cell population with:
@@ -3810,10 +3943,13 @@ slots:
     symmetric: true
 
   genetically associated with:
+    # indicating the "genetic" basis of an association will now be done using the more general
+    # "associated with" predicate plus a 'association basis qualifier' with the value "genetic".
+    deprecated: "true"
     is_a: associated with
     description: >-
-      A statistical association, observed in genetic studies, between a genetic entity such as a gene, locus, or
-      variant and a phenotype, disease, or trait.
+      A statistical association, observed in genetic studies, between a genetic entity
+      such as a gene, locus, or variant and a phenotype, disease, or trait.
     symmetric: true
     annotations:
       canonical_predicate: true
@@ -3920,11 +4056,11 @@ slots:
       - NCIT:chromosome_mapped_to_disease
       - NCIT:disease_has_normal_tissue_origin
       - NBO-PROPERTY:in_response_to
-      - orphanet:317343
-      - orphanet:317344
-      - orphanet:317346
-      - orphanet:410295
-      - orphanet:410296
+      - ORDO:Orphanet_317343
+      - ORDO:Orphanet_317344
+      - ORDO:Orphanet_317346
+      - ORDO:Orphanet_410295
+      - ORDO:Orphanet_410296
        # RTX mapped this term to 'biolink:related_to' but this term seems a more precise mapping
       - RO:0002256
       - RO:0002315
@@ -4452,7 +4588,7 @@ slots:
        # RTX term was tagged as 'biolink:actively_involved_in' but maps better here?
       - NCIT:genetic_biomarker_related_to
       - NCIT:is_molecular_abnormality_of_disease
-      - orphanet:465410
+      - ORDO:Orphanet_465410
 
    # It may be helpful to introduce an intermediate predicate in between 'related_to' and 'expressed in'
    # which would have a domain of 'biological entity' and range of 'anatomical entity', to map predicates
@@ -4611,7 +4747,6 @@ slots:
       - NCIT:R170
       - NCIT:R166
       - NCIT:R168
-      - RO:0002303
       - SNOMED:has_finding_site
       - SNOMED:has_indirect_procedure_site
       - SNOMED:has_inherent_location
@@ -4638,6 +4773,35 @@ slots:
     narrow_mappings:
       - SNOMED:inherent_location_of
       - NCIT:Anatomic_Structure_Has_Location_Role
+
+  has habitat:
+    is_a: related to at instance level
+    description: >-
+      Relates an organism taxon to a habitat, biome, or other environmental
+      context in which members of the taxon occur: populations of the taxon
+      possess adaptations (evolved naturally or via artificial selection)
+      that permit them to exist and grow there.
+    domain: organism taxon
+    range: named thing
+    in_subset:
+      - translator_minimal
+    annotations:
+      canonical_predicate: true
+    exact_mappings:
+      - RO:0002303
+    narrow_mappings:
+      - RO:0008509
+
+  habitat of:
+    is_a: related to at instance level
+    description: >-
+      Relates a habitat, biome, or other environmental context to an
+      organism taxon whose members occur in it.
+    domain: named thing
+    range: organism taxon
+    in_subset:
+      - translator_minimal
+    inverse: has habitat
 
   disease has location:
     description: >-
@@ -4973,7 +5137,7 @@ slots:
     description: >-
       holds between a process and a continuant, where the continuant is somehow involved in the process
     domain: biological process or activity
-    range: occurrent
+    range: named thing
     annotations:
       canonical_predicate: true
     in_subset:
@@ -5022,19 +5186,23 @@ slots:
 
   has substrate:
     description: >-
-      Holds between a biochemical reaction or catalytic process and a chemical entity that is
-      acted upon (consumed or transformed) by that reaction.
-    is_a: has participant
-    domain: chemical entity or gene or gene product
+      Holds between an entity such as an enzyme or transporter and a substrate that it acts on,
+      for example by transforming or transporting it. A gene may stand for its gene product.
+      For a process and its input, use has input instead.
+    is_a: related to at instance level
+    domain: named thing
     range: chemical entity or gene or gene product
     annotations:
       canonical_predicate: true
 
   is substrate of:
-    is_a: participates in
+    description: >-
+      Holds between a substrate and an entity such as an enzyme or transporter that acts on it.
+      A gene may stand for its gene product. For an input and its process, use is input of instead.
+    is_a: related to at instance level
     inverse: has substrate
     domain: chemical entity or gene or gene product
-    range: chemical entity or gene or gene product
+    range: named thing
 
   participates in:
     is_a: related to at instance level
@@ -5042,7 +5210,7 @@ slots:
       holds between a continuant and a process, where the continuant is somehow involved
       in the process
     range: biological process or activity
-    domain: occurrent
+    domain: named thing
     inverse: has participant
     in_subset:
       - translator_minimal
@@ -5080,9 +5248,9 @@ slots:
       - RO:0002331
     narrow_mappings:
       - NBO-PROPERTY:by_means
-      - orphanet:317348
-      - orphanet:317349
-      - orphanet:327767
+      - ORDO:Orphanet_317348
+      - ORDO:Orphanet_317349
+      - ORDO:Orphanet_327767
       - RO:0002503
 
   actively involves:
@@ -5120,7 +5288,7 @@ slots:
     is_a: participates in
     description: >-
       holds between a physical entity and a process, where the physical entity executes the process
-    domain: physical entity
+    domain: physical essence
     range: biological process or activity
     annotations:
       canonical_predicate: true
@@ -5134,7 +5302,7 @@ slots:
     description: >-
       holds between a process and a physical entity, where the physical entity executes the process
     domain: biological process or activity
-    range: physical entity
+    range: physical essence
     in_subset:
       - translator_minimal
     inverse: enables
@@ -6265,7 +6433,7 @@ slots:
       Connects an study to instances of its study result
 
   log odds ratio:
-    is_a: association slot
+    is_a: node property
     description: >-
       The natural logarithm of the odds ratio (OR), or the ratio of
       the odds of an event Y occurring in an exposed group versus
@@ -6273,7 +6441,7 @@ slots:
     range: float
 
   log odds ratio 95 ci:
-    is_a: association slot
+    is_a: node property
     description: >-
       The ninety-five percent confidence range in which the true log odds ratio for the sample population falls.
       To calculate the 95% confidence interval (CI) for a log odds ratio (a pair of numbers),
@@ -6381,7 +6549,7 @@ slots:
     multivalued: true
 
   chi squared statistic:
-    is_a: association slot
+    is_a: node property
     range: float
     description: >-
       The chi-squared statistic measures how much observed
@@ -6392,7 +6560,7 @@ slots:
       - value: "26.38523077566414"
 
   chi squared dof:
-    is_a: association slot
+    is_a: node property
     description: >-
        Degrees of freedom (dof) in a chi-squared test referring to the
        number of values in the final calculation of a statistic that are free to vary
@@ -6401,7 +6569,7 @@ slots:
       - value: "1"
 
   chi squared p:
-    is_a: association slot
+    is_a: node property
     description: >-
        The chi-square p-value tells you the probability that the observed differences
        (or associations) in your data occurred by random chance, assuming the null hypothesis is true.
@@ -6410,7 +6578,7 @@ slots:
       - value: "2.7967079822744063e-07"
 
   fisher exact odds ratio:
-    is_a: association slot
+    is_a: node property
     description: >-
        The Fisher Exact Test is used to determine whether there is a non-random association between
        two categorical variables in a 2×2 contingency table, especially when sample sizes are small.
@@ -6423,7 +6591,7 @@ slots:
       - value: "3.226188583240579"
 
   fisher exact p:
-    is_a: association slot
+    is_a: node property
     description: >-
       The Fisher exact p-value tells you the probability of observing a table
       as extreme as (or more extreme than) your actual data, assuming that
@@ -6547,6 +6715,20 @@ slots:
       rather than expressing a statement of inequality (P<. 05), unless P<.
     range: float
 
+  p value adjustment type:
+    is_a: association slot
+    range: PValueAdjustmentTypeEnum
+    description: >-
+      The multiple-testing correction used to compute the companion
+      'adjusted p value'.
+    notes:
+      - >-
+        This slot should only be populated when 'adjusted p value' is also
+        populated. Enforced via a class rule on `association`.
+    examples:
+      - value: benjamini_hochberg
+      - value: bonferroni
+
   bonferonni adjusted p value:
     is_a: adjusted p value
     description: >-
@@ -6559,8 +6741,43 @@ slots:
     examples:
       - value: "0.018"
 
-  supporting text:
+  effect size:
     is_a: association slot
+    range: float
+    description: >-
+      A quantitative measure of the magnitude and direction of an effect or
+      association between the subject and object of an edge, as estimated by a
+      statistical method. The specific metric used (e.g. Cohen's d, odds ratio,
+      Pearson's r) is indicated by the companion 'effect type' slot.
+    notes:
+      - >-
+        The numeric value here is metric-dependent and should always be
+        interpreted together with 'effect type'. For example, an effect size of
+        0.8 with effect type 'cohens_d' means a large standardized mean
+        difference, whereas 0.8 with effect type 'pearsons_r' means a strong
+        positive linear correlation.
+    exact_mappings:
+      - STATO:0000085
+
+  effect type:
+    is_a: association slot
+    range: EffectTypeEnum
+    description: >-
+      Specifies the statistical metric or method used to compute the numeric
+      value in the companion 'effect size' slot. This disambiguates the effect
+      size value, which is otherwise uninterpretable without knowing the metric
+      (e.g. Cohen's d vs. odds ratio vs. Pearson's r).
+    notes:
+      - >-
+        This slot should only be populated when 'effect size' is also populated.
+        Enforced via a class rule on `association`.
+    examples:
+      - value: cohens_d
+      - value: odds_ratio
+      - value: pearsons_r
+
+  supporting text:
+    is_a: node property
     description: The segment of text from a document that supports the mined assertion.
     multivalued: true
     range: string
@@ -6579,7 +6796,7 @@ slots:
       - value: PMID:12345678
 
   subject location in text:
-    is_a: association slot
+    is_a: node property
     description: >-
       Character offsets for the text span(s) in the supporting text corresponding
       to the subject concept of the extracted assertion.
@@ -6589,7 +6806,7 @@ slots:
     multivalued: true
 
   object location in text:
-    is_a: association slot
+    is_a: node property
     description: >-
       Character offsets for the text span(s) in the supporting text corresponding
       to the object concept of the extracted assertion
@@ -6599,7 +6816,7 @@ slots:
     multivalued: true
 
   extraction confidence score:
-    is_a: association slot
+    is_a: node property
     description: >-
       A quantitative confidence value that represents the probability of
       obtaining a result at least as extreme as that actually obtained,
@@ -6609,7 +6826,7 @@ slots:
       - value: "0.6188385904738642"
 
   supporting document type:
-    is_a: association slot
+    is_a: node property
     description: >-
       The document type (e.g., Journal Article, Case Study, Preprint) for
       the supporting document used in a Text Mining Result.
@@ -6618,7 +6835,7 @@ slots:
       - value: Journal Article
 
   supporting document year:
-    is_a: association slot
+    is_a: node property
     description: >-
       The document year (typically the publication year) for the supporting
       document used in a Text Mining Result.
@@ -6627,7 +6844,7 @@ slots:
       - value: "2018"
 
   supporting text section type:
-    is_a: association slot
+    is_a: node property
     description: >-
       The section of the supporting text of a Text Mining Result within
       the supporting document. This is in the form of the name of the document section
@@ -6698,6 +6915,73 @@ slots:
         in that the predicate is used to link a disease or phenotype with its general
         inheritance pattern (how it is typically transmitted from one generation to the next,
         regardless of the specific genetic variant that is present in an individual or instance).
+
+  # Affinity Study Result slot definitions
+
+  pIC50:
+    description: >-
+      Negative base 10 logarithm of the the inhibitory concentration 50% (IC50)
+      measures the concentration needed to block or inhibit a biological response.
+    is_a: node property
+    range: quantity value
+
+  pEC50:
+    description: >-
+      Negative base 10 logarithm of the molar concentration of
+      a chemical that produces a 50% excitation of a function
+    is_a: node property
+    range: quantity value
+
+  pAC50:
+    description: >-
+      pAC50 is a base 10 negative logarithmic measure of potency for an activating (agonist) interaction
+      between a molecule (such as a drug or ligand) and a biological target (such as a receptor or enzyme),
+      where AC50 is the concentration (in molar units) of a compound that produces 50% of its
+      maximal activation in a functional assay.
+    is_a: node property
+    range: quantity value
+
+  pXC50:
+    description: >-
+      In the context of molecular interactions and drug discovery, pXC50 is a generic,
+      base 10 negative logarithmic measure of compound potency that unifies different types of
+      half‑maximal concentration values into a single notation, where XC50 means
+      “the concentration at which 50% of the maximal effect is observed”, and X is a placeholder
+      for the type of effect being measured (e.g., inhibition or activation). The X in pXC50 is
+      intentionally generic and can represent different assay endpoints.
+    is_a: node property
+    range: quantity value
+
+  pKi:
+    description: >-
+      Negative base 10 logarithm of the equilibrium binding affinity for a ligand that reduces
+      the activity of its binding partner. Ki represents the concentration at which the
+      inhibitor ligand occupies 50% of the receptor sites when no competing ligand is present
+    is_a: node property
+    range: quantity value
+
+  pKon:
+    description: >-
+      Negative base 10 logarithm of the association rate constant (Kon) describes
+      the rate at which molecules bind to each other.
+    is_a: node property
+    range: quantity value
+
+  pKoff:
+    description: >-
+      Negative base 10 logarithm of the dissociation rate constant (koff) describes
+      the rate at which they dissociate.
+    is_a: node property
+    range: quantity value
+
+  pKd:
+    description: >-
+      Negative base 10 logarithm of the equilibrium dissociation constant (KD) which
+      is a measure of the binding affinity and is defined as the ratio of koff to kon.
+    is_a: node property
+    range: quantity value
+
+  # End of Affinity Study Result slot definitions
 
   publications:
     aliases: ['supporting publications', 'supporting documents']
@@ -6808,9 +7092,7 @@ slots:
     description: >-
       The version of the genome on which a feature is located.
       For example, GRCh38 for Homo sapiens.
-    range: StrandEnum
-    exact_mappings:
-      - gff3:strand
+    range: string
 
   strand:
     is_a: sequence localization attribute
@@ -6838,6 +7120,13 @@ slots:
       as captured in the context of the association between the chemical and the disease.
     range: ClinicalApprovalStatusEnum
 
+  treatment outcome:
+    is_a: association slot
+    description: >-
+      The outcome of treating a disease or phenotypic feature with a chemical entity.
+    range: TreatmentOutcomeEnum
+    multivalued: true
+
   max research phase:
     is_a: association slot
     description: >-
@@ -6851,6 +7140,15 @@ slots:
     description: >-
       The number of cases in a study or clinical trial, primarily used in conversion of drug approval data.
 
+  has studies:
+    is_a: node property
+    range: study
+    description: >-
+      Studies which are components of a given node entity (e.g. a publication)
+    multivalued: true
+    close_mappings:
+      - OBAN:has_study_id
+
   has supporting studies:
     is_a: association slot
     range: study
@@ -6861,20 +7159,73 @@ slots:
     close_mappings:
       - OBAN:has_study_id
 
+  study metadata:
+    is_a: node property
+    description: >-
+      Information describing how a study was designed and carried out. In practice, data creators should use one of
+      the more specific subtypes of this property.
+    comments:
+      - This is an abstract slot that groups a set of concrete slots that describe a Study itself. Because each of
+        these properties describes a single study, they are node properties of the Study class rather than
+        association slots. An Association links to the studies that supported it via 'has supporting studies', and
+        the metadata for each of those studies is read off the Study node.
+    abstract: true
+
+  study method types:
+    is_a: study metadata
+    description: >-
+      Type(s) of methods that were applied in a study (e.g. a type of experimental assay, or statistical calculation,
+      or computational analysis).
+    range: uriorcurie
+    multivalued: true
+
+  study method description:
+    is_a: study metadata
+    description: >-
+      A uri or curie pointing to information about the methodology used to generate the data produced by a study.
+    range: uriorcurie
+
+  study size:
+    is_a: study metadata
+    description: >-
+      The sample size used in a study (e.g. 'n' of a cohort for a clinical study).
+    range: integer
+
+  study cohort:
+    is_a: study metadata
+    description: >-
+      A description of the study population/cohort that was interrogated by a study.
+    range: string
+
+  study date range:
+    is_a: study metadata
+    description: >-
+      The date range over which data was collected in a study.
+    range: string
+
+  study context:
+    is_a: study metadata
+    description: >-
+      A term or terms describing the experimental setting/context in which a study was carried out ('context' may be
+      defined by many factors, including taxon, model system, tissue type, disease, etc.).
+    range: string
+
+   ## Deprecated 'supporting study *' association slots. Each of these describes a single study, but an Association
+   ## may cite several studies via the multivalued 'has supporting studies' slot, leaving no way to say which value
+   ## belongs to which study. They have been replaced by the 'study metadata' node properties above, which hang off
+   ## the Study node itself. None of these slots were ever listed under a class, so none were usable as attributes.
   supporting study metadata:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_metadata
     is_a: association slot
     description: >-
       Information about a study used to generate information used as evidence to support the knowledge expressed in an
       Association. In practice, data creators should use one of the more specific subtypes of this property.
-    comments:
-      - This is an abstract slot that groups a set of concrete slots used to directly attach to an association information
-        about a study that produced evidence used to generate the knowledge expressed in the edge.
-      - Note that these concrete 'supporting study metadata' slots are used only when a more normalized model that leverages
-        the 'supporting studdies' slot and 'Study' class to link to and describe the Study itself are not possible or preferred,
-        such that this study metadata must be captured directly on the edge.
     abstract: true
 
   supporting study method types:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_method_types
     is_a: supporting study metadata
     description: >-
       Type(s) of methods that were applied in a study used to generate the information used as evidence (e.g. a type of
@@ -6883,12 +7234,16 @@ slots:
     multivalued: true
 
   supporting study method description:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_method_description
     is_a: supporting study metadata
     description: >-
       A uri or curie pointing to information about the methodology used to generate data supporting an Association.
     range: uriorcurie
 
   supporting study size:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_size
     is_a: supporting study metadata
     description: >-
       The sample size used in a study that provided evidence for the association (e.g. 'n' of a cohort for a
@@ -6896,18 +7251,24 @@ slots:
     range: integer
 
   supporting study cohort:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_cohort
     is_a: supporting study metadata
     description: >-
       A description of a study population/cohort that was interrogated to provide evidence for the association.
     range: string
 
   supporting study date range:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_date_range
     is_a: supporting study metadata
     description: >-
       The date range over which data was collected in a study that provided evidence for an Association.
     range: string
 
   supporting study context:
+    deprecated: "true"
+    deprecated_element_has_exact_replacement: biolink:study_context
     is_a: supporting study metadata
     description: >-
       A term or terms describing the experimental setting/context in which evidence supporting the Association was
@@ -7075,7 +7436,7 @@ classes:
       a biolink compatible KG can be considered both instances of biolink classes, and
       OWL classes in their own right. In general you should not need to use this class directly.
       Instead, use the appropriate biolink class. For example, for the GO concept of endocytosis (GO:0006897),
-      use bl:BiologicalProcess as the type.
+      use biolink:BiologicalProcess as the type.
     exact_mappings:
       - owl:Class
       - schema:Class
@@ -7099,6 +7460,66 @@ classes:
       - MESH
       - UMLS
       - KEGG.BRITE  ## br/ko number
+      - AISM
+      - APO
+      - BFO
+      - BSPO
+      - CARO
+      - CHEBI
+      - CHMO
+      - CL
+      - CLAO
+      - COB
+      - COLAO
+      - DPO
+      - ECO
+      - ECTO
+      - EFO
+      - EMAPA
+      - ENVO
+      - FBbt
+      - FBcv
+      - FBdv
+      - FOODON
+      - FYPO
+      - GO
+      - HAO
+      - HP
+      - HsapDv
+      - IAO
+      - LEPAO
+      - MA
+      - MAXO
+      - MBA
+      - MI
+      - MmusDv
+      - MMO
+      - MONDO
+      - MP
+      - MRO
+      - NBO
+      - NCBITaxon
+      - NCIT
+      - OARCS
+      - OBA
+      - OBI
+      - PATO
+      - PCL
+      - PCO
+      - PECO
+      - PO
+      - PPO
+      - PR
+      - RO
+      - SO
+      - TO
+      - UBERON
+      - UO
+      - VBO
+      - WBbt
+      - WBls
+      - WBPhenotype
+      - ZFA
 
   annotation:
     description: >-
@@ -7109,10 +7530,23 @@ classes:
     is_a: annotation
     description: >-
       A value of an attribute that is quantitative and measurable,
-      expressed as a combination of a unit and a numeric value
+      expressed as a combination of a unit, (optional) unit prefix
+      and a numeric value. An optional binary relation qualifier
+      may also be given, to allow capture of relative values,
+      e.g., <1000.0 nM meaning "less than 1000 nanometers"
     slots:
       - has unit
+      - has unit prefix
       - has numeric value
+      - has binary relation
+    examples:
+      - object:
+          # Encoding for <1000.0 nM, meaning "less than 1000 nanometers"
+          has_binary_relation: less_than
+          has_numeric_value: 1000.00
+          has_unit_prefix: "UO:0000300"  # 'nano'
+          has_unit: "UO:0000008"  # 'meter'
+
 
   attribute:
     is_a: named thing
@@ -7443,11 +7877,35 @@ classes:
       - log odds ratio
       - log odds ratio 95 ci
 
+  protein ligand assay result:
+    is_a: study result
+    description: >-
+      The type of study result describing the strength of interaction affinity - or enzymatic interaction -
+      between a ligand and a target protein. Measured binding or enzymatic assay values are generally stated as the
+      negative base 10 logarithm of the raw measurements. For instance (i.e., in a molecular interaction
+      database like BindingDb) if a ligand inhibits a target protein with a pIC50 of 8.6, then the
+      affinity parameter is pIC50 and the affinity value is 8.6.
+    slots:
+      - pKd
+      - pKi
+      - pIC50
+      - pEC50
+      - pAC50
+      - pXC50
+      - pKon
+      - pKoff
+
   study:
     is_a: activity
     description: a detailed investigation and/or analysis
     slots:
       - has study results
+      - study method types
+      - study method description
+      - study size
+      - study cohort
+      - study date range
+      - study context
     exact_mappings:
       - NCIT:C63536
     close_mappings:
@@ -7664,6 +8122,7 @@ classes:
       - mesh terms
       - xref
       - publication type
+      - has studies
      # In addition to embedded slots, instances of 'contributor association'
      # may be used to more extensively document publisher, editor and author details
     slot_usage:
@@ -7699,6 +8158,7 @@ classes:
       - PMC
       - doi
       - NLMID
+      - TR
     in_subset:
       - model_organism_database
 
@@ -7846,7 +8306,7 @@ classes:
       - NCIT-OBO:C41203
 
   retrieval source:
-    is_a: information content entity
+    is_a: annotation
     description: >-
       Provides information about how a particular InformationResource
       served as a source from which knowledge expressed in an Edge, or
@@ -7880,8 +8340,6 @@ classes:
           in the Edge.
     examples:
       - object:
-          id: urn:uuid:id
-          category: biolink:RetrievalSource
           resource_id: infores:text-mining-provider-targeted
           resource_role: primary_knowledge_source
           upstream_resource_ids:
@@ -8112,6 +8570,30 @@ classes:
     slots:
       - timepoint
 
+  care site:
+    is_a: geographic location
+    description: >-
+      A site at which healthcare is delivered, such as a hospital, clinic, ward,
+      or other healthcare facility or a unit within one. Corresponds to the
+      OMOP CDM care_site table; the inherited 'id' and 'name' slots carry the
+      care site identifier and name.
+    exact_mappings:
+       # care site (OMOP-aligned)
+      - OPMI:0000479
+       # Site of Care Delivery
+      - NCIT:C19696
+       # Site of care (environment)
+      - SNOMEDCT:43741000
+    narrow_mappings:
+       # Healthcare Facility
+      - NCIT:C21541
+       # healthcare facility
+      - ENVO:03501134
+       # healthcare facility
+      - OMRSE:00000102
+       # Healthcare facility (environment)
+      - SNOMEDCT:257622000
+
    ## Biological Sciences
 
   thing with taxon:
@@ -8207,6 +8689,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
   chemical entity:
@@ -8237,10 +8720,12 @@ classes:
       - SIO:010004  # Chemical entity
       - WIKIDATA:Q79529  # Chemical substance
       - STY:T103  # Chemical
+      - STY:T120  # Chemical Viewed Functionally
     broad_mappings:
       - STY:T167  # Substance, children include food, body substance, chemical.
     narrow_mappings:
       - WIKIDATA:Q43460564
+      - STY:T122  # (bmm, full name: Biomedical or Dental Material)
       - STY:T123  # (bacs, full name: Biologically Active Substance)
       - STY:T131  # (hops, full name: Hazardous or Poisonous Substance)
     in_subset:
@@ -8269,19 +8754,10 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
-
-  affinity measurement:
-    is_a: named thing
-    description: >-
-      The type of measurement describing the strength of an affinity between two entities.
-      For instance, if a chemical inhibits a protein with a pIC50 of 8.6,
-      the affinity parameter is pIC50 and the affinity value is 8.6.
-      The binary relation, if given, qualifies the affinity as greater than, less than, or equal.
-    slots:
-      - affinity parameter
-      - affinity
-      - has binary relation
+      - UniProtKB
+      - PathBank
 
   small molecule:
     is_a: molecular entity
@@ -8330,7 +8806,9 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
+      - PathBank
     in_subset:
       - model_organism_database
       - translator_minimal
@@ -8372,6 +8850,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
     close_mappings:
       - dcid:ChemicalCompound
@@ -8423,7 +8902,9 @@ classes:
       - SIDER.DRUG
       - BIGG.METABOLITE
       - foodb.compound
+      - COMPTOX
       - UMLS
+      - PathBank
 
   regulatory region:
     aliases: ['regulatory element']
@@ -8453,10 +8934,18 @@ classes:
       - physical essence
       - ontology class
     exact_mappings:
-      - SO:0002231
+      - SO:0002331
+
+  binding site:
+    description: >-
+      A region of a molecular entity, such as a protein or nucleic acid,
+      to which another molecular entity can bind.
+    is_a: biological entity
+    exact_mappings:
+      - SO:0000409
 
   transcription factor binding site:
-    aliases: ['tf binding site', 'binding site']
+    aliases: ['tf binding site']
     description: >-
       A region (or regions) of the genome that contains a region of DNA known or predicted
       to bind a protein that modulates gene transcription
@@ -8500,6 +8989,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
   complex molecular mixture:
@@ -8532,6 +9022,7 @@ classes:
       - KEGG.DRUG     ## D number
       - KEGG
       - KEGG.ENVIRON  ## E number
+      - COMPTOX
       - UMLS
 
   biological process or activity:
@@ -8592,6 +9083,7 @@ classes:
       - BIGG.REACTION
       - SEED.REACTION
       - METANETX.REACTION
+      - PathBank
 
   biological process:
     is_a: biological process or activity
@@ -8606,6 +9098,8 @@ classes:
       - WIKIDATA:Q2996394
     broad_mappings:
       - WIKIDATA:P682
+    narrow_mappings:
+      - STY:T045  # Genetic Function
     id_prefixes:
       - GO
       - REACT
@@ -8640,6 +9134,7 @@ classes:
       - PANTHER.PATHWAY
       - KEGG.PATHWAY
       - ncats.bioplanet
+      - PathBank
 
   physiological process:
     description: >-
@@ -8696,7 +9191,7 @@ classes:
       for consumption for nutritional, medical or technical use.
       Is a material entity that is created or changed during material processing.
     exact_mappings:
-      - OBI:0000047
+      - COB:0000026
     id_prefixes:
       - CHEBI
       - UNII
@@ -8722,6 +9217,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
   drug:
@@ -8775,6 +9271,7 @@ classes:
       - KEGG.ENVIRON
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
 
    ## Food
 
@@ -8813,6 +9310,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
   food additive:
@@ -8849,6 +9347,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
   food:
@@ -8860,6 +9359,7 @@ classes:
     exact_mappings:
       - CHEBI:33290
       - FOODON:00002403
+      - STY:T168  # Food
     id_prefixes:
       - foodb.food
       - foodb.compound
@@ -8886,6 +9386,7 @@ classes:
       - KEGG.DRUG
       - KEGG.ENVIRON
       - KEGG
+      - COMPTOX
       - UMLS
 
    ## Biology and Biomedical Sciences
@@ -9154,8 +9655,6 @@ classes:
       - STY:T020
        # Mental or behavioral disfunction
       - STY:T048
-      # (Cell or Molecular Dysfunction)
-      - STY:T049
       # (Neoplastic Process)
       - STY:T191
       # disease susceptibility
@@ -9165,7 +9664,7 @@ classes:
       - DOID
       - OMIM
       - OMIM.PS
-      - orphanet
+      - ORDO
       - EFO
       - UMLS
       - MESH
@@ -9176,6 +9675,7 @@ classes:
       - icd11
       - icd11.foundation
       - ICD10
+      - ICD10CM
       - ICD9
       - KEGG.DISEASE  ## H number
       - HP
@@ -9203,6 +9703,7 @@ classes:
       - SNOMEDCT:8116006  # documented as phenotypic finding and phenotype, also referred to as "SCTID:8116006" at SNOMEDCT
       - MESH:D010641  # phenotype
     narrow_mappings:
+      - STY:T049  # Cell or Molecular Dysfunction
       - STY:T184  # Sign or Symptom
       - WIKIDATA:Q169872  # Sign or Symptom
        # presentation of a disease in clinical medicine
@@ -9284,6 +9785,7 @@ classes:
       - WBbt:0000100  # c. elegans anatomical entity
       - NCIT:C12219  # human anatomical entity
       - GO:0110165  # cellular anatomical entity, also used directly in CL
+      - PO:0025131  # plant anatomical entity
       - STY:T031  # Body Substance
     related_mappings:
       - SNOMEDCT:123037004  # body structure
@@ -9299,6 +9801,8 @@ classes:
       - FBbt
       - WBbt
       - FMA
+      - PO
+      - BTO
     in_subset:
       - model_organism_database
 
@@ -9399,6 +9903,8 @@ classes:
       - UBERON:0010000
       - WIKIDATA:Q4936952
     narrow_mappings:
+       # UMLS Semantic Type "Fully Formed Anatomical Structure"
+      - STY:T021
        # UMLS Semantic Type "Body Part, Organ, or Organ Component"
       - STY:T023
        # UMLS Semantic Type "Tissue"
@@ -9420,6 +9926,7 @@ classes:
       - FBbt   # fly
       - WBbt   # c. elegans
       - XAO    # frog
+      - FMA    # human gross anatomy, also listed on anatomical entity (see #1827)
 
 
   ## entity mixins
@@ -9571,6 +10078,8 @@ classes:
       - REACT
       - CHEMBL.TARGET
       - ComplexPortal
+      - IUPHARobj
+      - PathBank
     in_subset:
       - model_organism_database
 
@@ -9648,6 +10157,7 @@ classes:
       partial sequences of various kinds are included, even if they do not
       represent a physical molecule.
     mixins:
+      - physical essence
       - chemical entity or gene or gene product
       - chemical entity or protein or polypeptide
     id_prefixes:
@@ -9681,6 +10191,7 @@ classes:
       - NCIT
       - MESH
       - ncats.drug
+      - PathBank
     broad_mappings:
       - bioschemas:Protein
     exact_mappings:
@@ -10520,13 +11031,23 @@ classes:
       - retrieval source ids
       - p value
       - adjusted p value
+      - p value adjustment type
+      - statistical significance qualifier
+      - effect size
+      - effect type
       - supporting text
       - has supporting studies
       - update date
       - has confidence score
+      - stringdb combined score
+      - stringdb experimental score
+      - stringdb coexpression score
       - elevate to prediction
       - evidence count
       - semmed agreement count
+      - association basis qualifier
+      - hazard classification qualifier
+      - species context qualifier
     slot_usage:
       type:
         description: rdf:type of biolink:Association should be fixed at rdf:Statement
@@ -10537,6 +11058,26 @@ classes:
         inlined_as_list: true
       has supporting studies:
         inlined: true
+    rules:
+      - description: >-
+          A p value adjustment type may only be set when the companion
+          adjusted p value is also populated.
+        preconditions:
+          slot_conditions:
+            p value adjustment type: {}
+        postconditions:
+          slot_conditions:
+            adjusted p value: {}
+      - description: >-
+          An effect type may only be set when the companion effect size slot
+          is also populated, because the effect type disambiguates the numeric
+          value and is meaningless without it.
+        preconditions:
+          slot_conditions:
+            effect type: {}
+        postconditions:
+          slot_conditions:
+            effect size: {}
     exact_mappings:
       - OBAN:association
       - rdf:Statement
@@ -10550,6 +11091,26 @@ classes:
           knowledge_level: knowledge_assertion
           agent_type: manual_agent
           publications: ["PMID:15289437"]
+      - description: >-
+          GtoPdb target 378 (5-HT3AB) is a source-defined macromolecular
+          complex. The same IUPHARobj identifier has species-specific protein
+          compositions, so each has_part assertion requires taxon context.
+        object:
+          subject: IUPHARobj:378
+          predicate: biolink:has_part
+          object: UniProtKB:P46098  # human HTR3A
+          category: biolink:Association
+          knowledge_level: knowledge_assertion
+          agent_type: manual_agent
+          species_context_qualifier: NCBITaxon:9606
+      - object:
+          subject: IUPHARobj:378
+          predicate: biolink:has_part
+          object: UniProtKB:P23979  # mouse Htr3a
+          category: biolink:Association
+          knowledge_level: knowledge_assertion
+          agent_type: manual_agent
+          species_context_qualifier: NCBITaxon:10090
       - object:
           subject: NCBIGene:4357  # MPST
           predicate: biolink:enables
@@ -10955,97 +11516,16 @@ classes:
       object:
         range: molecular entity
 
-  cell line to entity association mixin:
-    description: >-
-      An relationship between a cell line and another entity
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: cell line
-
-   # TODO: figure out what gives with subject range
   cell line to disease or phenotypic feature association:
     is_a: association
     mixins:
-      - cell line to entity association mixin
       - entity to disease or phenotypic feature association mixin
     description: >-
       An relationship between a cell line and a disease or a phenotype, where
       the cell line is derived from an individual with that disease or phenotype.
     slot_usage:
       subject:
-         #        - range: cell line
-         #        - range: disease or phenotypic feature
-        range: disease or phenotypic feature
-
-  chemical entity to entity association mixin:
-    description: >-
-      An interaction between a chemical entity and another entity
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: chemical entity or gene or gene product
-        description: "the chemical entity that is an interactor"
-
-  drug to entity association mixin:
-    description: >-
-      An interaction between a drug and another entity
-    is_a: chemical entity to entity association mixin
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: drug
-        description: "the drug that is an interactor"
-
-  chemical to entity association mixin:
-    deprecated: "true"
-    description: >-
-      An interaction between a chemical entity and another entity
-    is_a: chemical entity to entity association mixin
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: chemical entity or gene or gene product
-        description: "the chemical entity or entity that is an interactor"
-
-  case to entity association mixin:
-    description: >-
-      An abstract association for use where the case is the subject
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: case
-        description: "the case (e.g. patient) that has the property"
+        range: cell line
 
   chemical entity to chemical entity association:
     description: >-
@@ -11143,6 +11623,17 @@ classes:
           this connects the derivation edge to the chemical entity that
           catalyzes the reaction that causes the subject chemical to
           transform into the object chemical.
+    examples:
+      - object:
+          subject: CHEBI:85973  # edoxaban
+          predicate: biolink:has_metabolite
+          object: UNII:9O1PTP64VA  # edoxaban metabolite M4
+          category: biolink:ChemicalEntityToChemicalDerivationAssociation
+          knowledge_level: knowledge_assertion
+          agent_type: manual_agent
+          publications: ["PMID:22936313"]
+          species_context_qualifier: NCBITaxon:9606
+          catalyst_qualifier: ["UniProtKB:P23141"]  # carboxylesterase 1 (CES1), the enzyme mediating this metabolism
 
   chemical entity to disease or phenotypic feature association:
     description: >-
@@ -11156,9 +11647,6 @@ classes:
       - object
     mixins:
       - entity to disease or phenotypic feature association mixin
-    slots:
-      - clinical approval status
-      - max research phase
     slot_usage:
       object:
         range: disease or phenotypic feature
@@ -11178,34 +11666,6 @@ classes:
           category: biolink:ChemicalEntityToDiseaseOrPhenotypicFeatureAssociation
           knowledge_level: knowledge_assertion
           agent_type: manual_validation_of_automated_agent
-      - object:
-          subject: PUBCHEM.COMPOUND:134612761  # macimorelin
-          predicate: biolink:diagnoses
-          object: UMLS:C1720505  # Adult growth hormone deficiency
-          category: biolink:ChemicalEntityToDiseaseOrPhenotypicFeatureAssociation
-          knowledge_level: knowledge_assertion
-          agent_type: manual_validation_of_automated_agent
-      - object:
-          subject: CHEBI:82720  # empagliflozin
-          predicate: biolink:preventative_for_condition
-          object: UMLS:C1320716  # Cardiovascular event
-          category: biolink:ChemicalEntityToDiseaseOrPhenotypicFeatureAssociation
-          knowledge_level: knowledge_assertion
-          agent_type: manual_validation_of_automated_agent
-      - object:
-          subject: CHEBI:6919  # mezlocillin
-          predicate: biolink:treats
-          object: EFO:1001421  # Serratia Infections
-          category: biolink:ChemicalEntityToDiseaseOrPhenotypicFeatureAssociation
-          knowledge_level: knowledge_assertion
-          agent_type: manual_validation_of_automated_agent
-      - object:
-          subject: CHEBI:135361  # methscopolamine
-          predicate: biolink:treats
-          object: MONDO:0005324  # seasonal allergic rhinitis
-          category: biolink:ChemicalEntityToDiseaseOrPhenotypicFeatureAssociation
-          knowledge_level: knowledge_assertion
-          agent_type: manual_validation_of_automated_agent
 
   chemical or drug or treatment to disease or phenotypic feature association:
     description: >-
@@ -11218,10 +11678,34 @@ classes:
       - object
     mixins:
       - entity to disease or phenotypic feature association mixin
-      - entity to feature or disease qualifiers mixin
+      - clinical trial and regulatory approval context mixin
+    slots:
+      - treatment outcome
     slot_usage:
       predicate:
         subproperty_of: treats or applied or studied to treat
+    examples:
+      - object:
+          subject: CHEBI:6919  # mezlocillin
+          predicate: biolink:treats
+          object: EFO:1001421  # Serratia Infections
+          category: biolink:ChemicalOrDrugOrTreatmentToDiseaseOrPhenotypicFeatureAssociation
+          knowledge_level: knowledge_assertion
+          agent_type: manual_validation_of_automated_agent
+      - object:
+          subject: CHEBI:135361  # methscopolamine
+          predicate: biolink:treats
+          object: MONDO:0005324  # seasonal allergic rhinitis
+          category: biolink:ChemicalOrDrugOrTreatmentToDiseaseOrPhenotypicFeatureAssociation
+          knowledge_level: knowledge_assertion
+          agent_type: manual_validation_of_automated_agent
+      - object:
+          subject: CHEBI:82720  # empagliflozin
+          predicate: biolink:preventative_for_condition
+          object: UMLS:C1320716  # Cardiovascular event
+          category: biolink:ChemicalOrDrugOrTreatmentToDiseaseOrPhenotypicFeatureAssociation
+          knowledge_level: knowledge_assertion
+          agent_type: manual_validation_of_automated_agent
 
   chemical or drug or treatment adverse event association:
     description: >-
@@ -11235,7 +11719,6 @@ classes:
       - object
     mixins:
       - entity to disease or phenotypic feature association mixin
-      - entity to feature or disease qualifiers mixin
     slots:
       - FDA adverse event level
     slot_usage:
@@ -11253,7 +11736,6 @@ classes:
       - object
     mixins:
       - entity to disease or phenotypic feature association mixin
-      - entity to feature or disease qualifiers mixin
     slot_usage:
       predicate:
         subproperty_of: has side effect
@@ -11265,8 +11747,6 @@ classes:
     defining_slots:
       - subject
       - object
-    mixins:
-      - gene to entity association mixin
     slot_usage:
       subject:
         range: gene or gene product
@@ -11371,7 +11851,6 @@ classes:
     broad_mappings:
       - SIO:001257    ## chemical-gene association
     slots:
-      - has affinity
       - subject form or variant qualifier
       - subject part qualifier
       - subject derivative qualifier
@@ -11519,7 +11998,14 @@ classes:
         subproperty_of: causes
         required: true
     examples:
-      - value: "{subject: NCBIGene:551, predicate: regulates, qualified_predicate: causes, object: NCBIGene:1636, object_aspect_qualifier: activity_or_abundance, object_direction_qualifier: downregulated}"
+      - value: >-
+          {
+            subject: NCBIGene:551,
+            predicate: regulates, qualified_predicate: causes,
+            object: NCBIGene:1636,
+            object_aspect_qualifier: activity_or_abundance,
+            object_direction_qualifier: downregulated
+          }
         description: >-
           AVP (NCBIGene:551) regulates ACE (NCBIGene:1636), with qualified predicate
           'causes', object aspect qualifier 'activity_or_abundance', and object
@@ -11632,7 +12118,7 @@ classes:
           species_context_qualifier: NCBITaxon:9606
       - object:
           subject: UNII:5V9KLZ54CY  # Vinblastine
-          predicate: biolink:has_substrate
+          predicate: biolink:is_substrate_of
           object: NCBIGene:5244  # ABCB4
           category: biolink:ChemicalAffectsGeneAssociation
           knowledge_level: knowledge_assertion
@@ -11758,9 +12244,9 @@ classes:
           qualified_predicate: biolink:causes
           species_context_qualifier: NCBITaxon:9606
       - object:
-          subject: CHEBI:3172  # bretylium
+          subject: NCBIGene:6530  # SLC6A2
           predicate: biolink:has_substrate
-          object: NCBIGene:6530  # SLC6A2
+          object: CHEBI:3172  # bretylium
           category: biolink:GeneAffectsChemicalAssociation
           knowledge_level: knowledge_assertion
           agent_type: manual_agent
@@ -11831,28 +12317,13 @@ classes:
     defining_slots:
       - subject
       - object
-    mixins:
-      - drug to entity association mixin
     slot_usage:
+      subject:
+        range: drug
+        description: "the drug that is an interactor"
       object:
         range: gene or gene product
         description: "the gene or gene product that is affected by the drug"
-
-  material sample to entity association mixin:
-    description: >-
-      An association between a material sample and something.
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: material sample
-        description: >-
-          the material sample being described
 
   material sample derivation association:
     description: >-
@@ -11886,164 +12357,99 @@ classes:
       An association between a material sample and a disease or phenotype.
     is_a: association
     mixins:
-      - material sample to entity association mixin
       - entity to disease or phenotypic feature association mixin
-    defining_slots:
-      - subject
-      - object
-
-  disease to entity association mixin:
-    description: >-
-      A mixin applied to any association whose subject (source node)
-      is a disease.
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
     slot_usage:
       subject:
-        range: disease
-        description: "disease class"
-        values_from: ['mondo', 'omim', 'orphanet', 'ncit', 'doid']
-        examples:
-          - value: MONDO:0017314
-            description: "Ehlers-Danlos syndrome, vascular type"
-
-  entity to exposure event association mixin:
-    description: >-
-      An association between some entity and an exposure event.
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
+        range: material sample
+        description: >-
+          the material sample being described
     defining_slots:
+      - subject
       - object
-    slot_usage:
-      object:
-        range: exposure event
 
   disease to exposure event association:
     description: >-
       An association between an exposure event and a disease.
     is_a: association
-    mixins:
-      - disease to entity association mixin
-      - entity to exposure event association mixin
-    defining_slots:
-      - subject
-      - object
-
-
-  entity to outcome association mixin:
-    description: >-
-      An association between some entity and an outcome
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - object
     slot_usage:
+      subject:
+        range: disease
+        description: "disease class"
+        values_from: ['mondo', 'omim', 'ORDO', 'ncit', 'doid']
+        examples:
+          - value: MONDO:0017314
+            description: "Ehlers-Danlos syndrome, vascular type"
       object:
-        range: outcome
+        range: exposure event
+    defining_slots:
+      - subject
+      - object
+
 
   exposure event to outcome association:
     description: >-
       An association between an exposure event and an outcome.
     is_a: association
-    mixins:
-      - entity to outcome association mixin
     slots:
       - population context qualifier
       - temporal context qualifier
+    slot_usage:
+      object:
+        range: outcome
     defining_slots:
       - subject
       - object
 
-  frequency qualifier mixin:
-    mixin: true
-    description: >-
-      Qualifier for frequency type associations
-    slots:
-      - frequency qualifier
-      - subject
-      - predicate
-      - object
-
   entity to feature or disease qualifiers mixin:
     description: >-
-      Qualifiers for entity to disease or phenotype associations.
-    mixin: true
-    is_a: frequency qualifier mixin
-    slots:
-      - subject aspect qualifier
-      - subject direction qualifier
-      - object aspect qualifier
-      - object direction qualifier
-      - qualified predicate
-      - disease context qualifier
+      DEPRECATED. An accidental duplicate of 'entity to disease or phenotypic
+      feature association mixin' - "feature" here was shorthand for "phenotypic
+      feature", so the two classes named the same scope while carrying disjoint
+      slots. Use 'entity to disease or phenotypic feature association mixin'
+      instead; this class now inherits from it and adds nothing.
+    deprecated: "true"
 
-  entity to feature or variant qualifiers mixin:
+  clinical trial and regulatory approval context mixin:
     description: >-
-      Qualifiers for entity to variant associations.
+      A mixin providing the clinical trial and regulatory approval context of an
+      association between an entity (typically a chemical, drug, or treatment) and
+      the disease or phenotypic feature it is used, or is being studied, to treat.
+      These slots are association-scoped: they describe the entity's status with
+      respect to this particular indication. For the entity's overall regulatory
+      status independent of any one indication, see the node properties
+      'highest FDA approval status' and 'drug regulatory status world wide'.
     mixin: true
-    is_a: frequency qualifier mixin
     slots:
-      - subject aspect qualifier
-      - subject direction qualifier
-      - object aspect qualifier
-      - object direction qualifier
-      - qualified predicate
-
-  entity to feature or gene qualifiers mixin:
-    description: >-
-      Qualifiers for entity to gene associations.
-    mixin: true
-    is_a: frequency qualifier mixin
-    slots:
-      - subject aspect qualifier
-      - subject direction qualifier
-      - object aspect qualifier
-      - object direction qualifier
-      - qualified predicate
-
-  feature or disease qualifiers to entity mixin:
-    description: >-
-      Qualifiers for disease or phenotype to entity associations.
-    mixin: true
-    is_a: frequency qualifier mixin
-    slots:
-      - subject aspect qualifier
-      - subject direction qualifier
-      - object aspect qualifier
-      - object direction qualifier
-      - qualified predicate
+      - clinical approval status
+      - max research phase
+      - regulatory approvals
+      - number of cases
 
   entity to phenotypic feature association mixin:
     description: >-
       A mixin applied to any association whose object (target node)
       is a phenotypic feature.
     mixin: true
-    is_a: entity to feature or disease qualifiers mixin
     mixins:
       - frequency quantifier
     slots:
-      - subject
-      - predicate
       - object
       - sex qualifier
-    defining_slots:
-      - subject
-      - predicate
-      - object
+      - frequency qualifier
+      - subject aspect qualifier
+      - subject direction qualifier
+      - object aspect qualifier
+      - object direction qualifier
+      - qualified predicate
+      - disease context qualifier
+      - subject specialization qualifier
+      - object specialization qualifier
+      - anatomical context qualifier
+      - population context qualifier
     slot_usage:
       object:
         range: phenotypic feature
+        description: "disease or phenotype"
         values_from: ['upheno', 'hp', 'mp', 'wbphenotype']
         examples:
           - value: HP:0002487
@@ -12058,11 +12464,8 @@ classes:
       A mixin applied to any association whose subject (source node)
       is a phenotypic feature.
     mixin: true
-    is_a: feature or disease qualifiers to entity mixin
     mixins:
       - frequency quantifier
-    defining_slots:
-      - subject
     slot_usage:
       subject:
         range: phenotypic feature
@@ -12075,7 +12478,14 @@ classes:
           - value: MP:0001569
             description: abnormal circulating bilirubin level
     slots:
+      - subject
       - sex qualifier
+      - frequency qualifier
+      - subject aspect qualifier
+      - subject direction qualifier
+      - object aspect qualifier
+      - object direction qualifier
+      - qualified predicate
 
   phenotypic feature to phenotypic feature association:
     description: >-
@@ -12118,9 +12528,22 @@ classes:
     description: >-
       mixin class for any association whose object (target node) is a disease
     mixin: true
-    is_a: entity to feature or disease qualifiers mixin
-    defining_slots:
+    mixins:
+      - frequency quantifier
+    slots:
       - object
+      - sex qualifier
+      - frequency qualifier
+      - subject aspect qualifier
+      - subject direction qualifier
+      - object aspect qualifier
+      - object direction qualifier
+      - qualified predicate
+      - disease context qualifier
+      - subject specialization qualifier
+      - object specialization qualifier
+      - anatomical context qualifier
+      - population context qualifier
     slot_usage:
       object:
         range: disease
@@ -12129,14 +12552,11 @@ classes:
           - value: MONDO:0020066
             description: "Ehlers-Danlos syndrome"
 
-  disease or phenotypic feature to entity association mixin:
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
+  disease or phenotypic feature to location association:
+    description: >-
+      An association between either a disease or a phenotypic feature and
+      an anatomical entity, where the disease/feature manifests in that site.
+    is_a: association
     slot_usage:
       subject:
         range: disease or phenotypic feature
@@ -12146,15 +12566,6 @@ classes:
             description: "Ehlers-Danlos syndrome, vascular type"
           - value: MP:0013229
             description: "abnormal brain ventricle size"
-
-  disease or phenotypic feature to location association:
-    description: >-
-      An association between either a disease or a phenotypic feature and
-      an anatomical entity, where the disease/feature manifests in that site.
-    is_a: association
-    mixins:
-      - disease or phenotypic feature to entity association mixin
-    slot_usage:
       object:
         range: anatomical entity
         description: >-
@@ -12168,9 +12579,15 @@ classes:
       An association between either a disease or a phenotypic feature and
       its mode of (genetic) inheritance.
     is_a: association
-    mixins:
-      - disease or phenotypic feature to entity association mixin
     slot_usage:
+      subject:
+        range: disease or phenotypic feature
+        description: "disease or phenotype"
+        examples:
+          - value: MONDO:0017314
+            description: "Ehlers-Danlos syndrome, vascular type"
+          - value: MP:0013229
+            description: "abnormal brain ventricle size"
       predicate:
         subproperty_of: has mode of inheritance
       object:
@@ -12182,19 +12599,25 @@ classes:
             description: "X-linked inheritance"
 
   entity to disease or phenotypic feature association mixin:
+    description: >-
+      A mixin applied to any association whose object (target node) is a disease
+      or a phenotypic feature. Provides the shared qualifier vocabulary for such
+      statements; subtypes narrow the object range to a disease or to a
+      phenotypic feature specifically.
     mixin: true
     slots:
-      - subject
-      - predicate
       - object
+      - frequency qualifier
+      - subject aspect qualifier
+      - subject direction qualifier
+      - object aspect qualifier
+      - object direction qualifier
+      - qualified predicate
       - disease context qualifier
       - subject specialization qualifier
       - object specialization qualifier
       - anatomical context qualifier
-    defining_slots:
-      - subject
-      - predicate
-      - object
+      - population context qualifier
     slot_usage:
       object:
         range: disease or phenotypic feature
@@ -12204,19 +12627,6 @@ classes:
             description: "Ehlers-Danlos syndrome, vascular type"
           - value: MP:0013229
             description: "abnormal brain ventricle size"
-
-  genotype to entity association mixin:
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: genotype
-        description: "genotype that is the subject of the association"
 
   genotype to phenotypic feature association:
     is_a: association
@@ -12228,7 +12638,6 @@ classes:
       the genotype confers the phenotype, either in isolation or through environment
     mixins:
       - entity to phenotypic feature association mixin
-      - genotype to entity association mixin
     slot_usage:
       predicate:
         subproperty_of: has phenotype
@@ -12265,12 +12674,16 @@ classes:
     mixins:
       - frequency quantifier
       - entity to phenotypic feature association mixin
-      - disease to entity association mixin
     close_mappings:
       - dcid:DiseaseSymptomAssociation
     slot_usage:
       subject:
         range: disease
+        description: "disease class"
+        values_from: ['mondo', 'omim', 'ORDO', 'ncit', 'doid']
+        examples:
+          - value: MONDO:0017314
+            description: "Ehlers-Danlos syndrome, vascular type"
       object:
         range: phenotypic feature
 
@@ -12289,11 +12702,11 @@ classes:
       ``disease to phenotypic feature association`` (which forces the object to
       be a phenotypic feature) or a generic ``association``.
     mixins:
-      - disease to entity association mixin
       - entity to disease association mixin
     slot_usage:
       subject:
         range: disease
+        values_from: ['mondo', 'omim', 'ORDO', 'ncit', 'doid']
         description: "the disease that is the source/context of the association"
         examples:
           - value: MONDO:0005688
@@ -12318,17 +12731,21 @@ classes:
       - object
     mixins:
       - entity to phenotypic feature association mixin
-      - case to entity association mixin
     slots:
       - negated
       - onset qualifier
+    slot_usage:
+      subject:
+        range: case
+        description: "the case (e.g. patient) that has the property"
 
   case to disease association:
     is_a: association
-    mixins:
-      - case to entity association mixin
     description: "An association between a Case (patient) and a Disease"
     slot_usage:
+      subject:
+        range: case
+        description: "the case (e.g. patient) that has the property"
       object:
         range: disease
     slots:
@@ -12339,10 +12756,11 @@ classes:
 
   case to variant association:
     is_a: association
-    mixins:
-      - case to entity association mixin
     description: "Association between a Case and a Genetic Variant"
     slot_usage:
+      subject:
+        range: case
+        description: "the case (e.g. patient) that has the property"
       object:
         range: sequence variant
       has zygosity:
@@ -12355,10 +12773,11 @@ classes:
 
   case to gene association:
     is_a: association
-    mixins:
-      - case to entity association mixin
     description: "Association between a Case and a Gene (e.g., indicating a gene of interest for the case)"
     slot_usage:
+      subject:
+        range: case
+        description: "the case (e.g. patient) that has the property"
       object:
         range: gene or gene product
     slots:
@@ -12388,41 +12807,6 @@ classes:
     mixins:
       - entity to phenotypic feature association mixin
 
-  gene to entity association mixin:
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: gene or gene product
-        description: >-
-          gene that is the subject of the association
-
-  variant to entity association mixin:
-    slots:
-      - subject
-      - predicate
-      - object
-    local_names:
-      ga4gh: variant annotation
-    mixin: true
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: sequence variant
-        description: >-
-          a sequence variant in which the allele state is associated with some other entity
-        examples:
-          - value: CLINVAR:38077
-            description: "CLINVAR representation of NM_000059.3(BRCA2):c.7007G>A (p.Arg2336His)"
-          - value: ClinGen:CA024716
-            description: "chr13:g.32921033G>C (hg19) in ClinGen"
-
   gene to phenotypic feature association:
     description: >-
       An association between a gene or gene product and a phenotypic
@@ -12444,7 +12828,6 @@ classes:
       - object
     mixins:
       - entity to phenotypic feature association mixin
-      - gene to entity association mixin
     slot_usage:
       subject:
         range: gene or gene product
@@ -12495,7 +12878,7 @@ classes:
       - subject
       - object
     mixins:
-      - gene to entity association mixin
+      - entity to disease association mixin
     slots:
       - subject form or variant qualifier
       - subject aspect qualifier
@@ -12537,8 +12920,6 @@ classes:
       - object direction qualifier
       - allelic requirement
       - qualified predicate
-    mixins:
-      - gene to entity association mixin
     slot_usage:
       subject:
         range: gene or gene product
@@ -12569,7 +12950,6 @@ classes:
       - qualified predicate
     mixins:
       - entity to disease association mixin
-      - gene to entity association mixin
     slot_usage:
       subject:
         range: gene or gene product
@@ -12618,7 +12998,6 @@ classes:
       - predicate
     mixins:
       - entity to disease association mixin
-      - gene to entity association mixin
 
   phenotypic feature to disease association:
     description: >-
@@ -12645,9 +13024,16 @@ classes:
       - subject
       - predicate
       - object
-    mixins:
-      - variant to entity association mixin
     slot_usage:
+      subject:
+        range: sequence variant
+        description: >-
+          a sequence variant in which the allele state is associated with some other entity
+        examples:
+          - value: CLINVAR:38077
+            description: "CLINVAR representation of NM_000059.3(BRCA2):c.7007G>A (p.Arg2336His)"
+          - value: ClinGen:CA024716
+            description: "chr13:g.32921033G>C (hg19) in ClinGen"
       object:
         range: gene
       predicate:
@@ -12676,9 +13062,9 @@ classes:
       - subject
       - object
     mixins:
-      - variant to entity association mixin
       - frequency quantifier
-      - frequency qualifier mixin
+    slots:
+      - frequency qualifier
     slot_usage:
       subject:
         range: sequence variant
@@ -12748,7 +13134,6 @@ classes:
       - subject
       - object
     mixins:
-      - variant to entity association mixin
       - entity to phenotypic feature association mixin
     slot_usage:
       subject:
@@ -12756,6 +13141,11 @@ classes:
         description: >-
           a sequence variant in which the allele state is
           associated in some way with the phenotype state
+        examples:
+          - value: CLINVAR:38077
+            description: "CLINVAR representation of NM_000059.3(BRCA2):c.7007G>A (p.Arg2336His)"
+          - value: ClinGen:CA024716
+            description: "chr13:g.32921033G>C (hg19) in ClinGen"
 
   variant to disease association:
     description: >-
@@ -12768,10 +13158,10 @@ classes:
       - subject
       - object
     mixins:
-      - variant to entity association mixin
       - entity to disease association mixin
     slot_usage:
       subject:
+        range: sequence variant
         description: >-
           a sequence variant in which the allele state
           is associated in some way with the disease state
@@ -12801,10 +13191,10 @@ classes:
       - subject
       - object
     mixins:
-      - genotype to entity association mixin
       - entity to disease association mixin
     slot_usage:
       subject:
+        range: genotype
         description: >-
           a genotype that is associated in some way with a disease state
       predicate:
@@ -12818,28 +13208,6 @@ classes:
           - value: MONDO:0016419
             description: hereditary breast cancer
 
-  model to disease association mixin:
-    description: >-
-      This mixin is used for any association class for which the subject
-      (source node) plays the role of a 'model', in that it recapitulates some
-      features of the disease in a way that is useful for studying the disease
-      outside a patient carrying the disease
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-    slot_usage:
-      subject:
-        description: >-
-          The entity that serves as the model of the disease. This may be
-          an organism, a strain of organism, a genotype or variant that exhibits
-          similar features, or a gene that when mutated exhibits features of the disease
-      predicate:
-        subproperty_of: model of
-        description: >-
-          The relationship to the disease
-
   gene as a model of disease association:
     description: >-
       An association in which a gene (e.g., a model-organism ortholog of a
@@ -12851,9 +13219,12 @@ classes:
       - predicate
       - object
     mixins:
-      - model to disease association mixin
       - entity to disease association mixin
     slot_usage:
+      predicate:
+        subproperty_of: model of
+        description: >-
+          The relationship to the disease
       subject:
         range: gene or gene product
         description: >-
@@ -12872,9 +13243,12 @@ classes:
       - predicate
       - object
     mixins:
-      - model to disease association mixin
       - entity to disease association mixin
     slot_usage:
+      predicate:
+        subproperty_of: model of
+        description: >-
+          The relationship to the disease
       subject:
         range: sequence variant
         description: >-
@@ -12891,9 +13265,12 @@ classes:
       - predicate
       - object
     mixins:
-      - model to disease association mixin
       - entity to disease association mixin
     slot_usage:
+      predicate:
+        subproperty_of: model of
+        description: >-
+          The relationship to the disease
       subject:
         range: genotype
         description: >-
@@ -12910,9 +13287,12 @@ classes:
       - predicate
       - object
     mixins:
-      - model to disease association mixin
       - entity to disease association mixin
     slot_usage:
+      predicate:
+        subproperty_of: model of
+        description: >-
+          The relationship to the disease
       subject:
         range: cell line
         description: >-
@@ -12931,9 +13311,12 @@ classes:
       - predicate
       - object
     mixins:
-      - model to disease association mixin
       - entity to disease association mixin
     slot_usage:
+      predicate:
+        subproperty_of: model of
+        description: >-
+          The relationship to the disease
       subject:
         range: organismal entity
         description: >-
@@ -13089,19 +13472,6 @@ classes:
           - value: GO:0045211
             description: postsynaptic membrane
 
-  macromolecular machine to entity association mixin:
-    description: >-
-      an association which has a macromolecular machine mixin as a subject
-    mixin: true
-    slots:
-      - subject
-      - predicate
-      - object
-      - species context qualifier
-    slot_usage:
-      subject:
-        domain: macromolecular machine mixin
-
   macromolecular machine to molecular activity association:
     description: >-
       A functional association between a macromolecular machine (gene,
@@ -13109,9 +13479,11 @@ classes:
       in the GO molecular function branch), where the entity
       carries out the activity, or contributes to its execution.
     is_a: functional association
-    mixins:
-      - macromolecular machine to entity association mixin
+    slots:
+      - species context qualifier
     slot_usage:
+      subject:
+        domain: macromolecular machine mixin
       object:
         range: molecular activity
 
@@ -13122,9 +13494,11 @@ classes:
       (as represented in the GO biological process branch), where the entity
       carries out some part of the process, regulates it, or acts upstream of it.
     is_a: functional association
-    mixins:
-      - macromolecular machine to entity association mixin
+    slots:
+      - species context qualifier
     slot_usage:
+      subject:
+        domain: macromolecular machine mixin
       object:
         range: biological process
 
@@ -13135,9 +13509,11 @@ classes:
       in the GO cellular component branch), where the entity
       carries out its function in the cellular component.
     is_a: functional association
-    mixins:
-      - macromolecular machine to entity association mixin
+    slots:
+      - species context qualifier
     slot_usage:
+      subject:
+        domain: macromolecular machine mixin
       object:
         range: cellular component
 
@@ -13267,14 +13643,12 @@ classes:
     description: >-
       An association between any entity and a disease, capturing
       clinical context such as approval status, research phase,
-      FDA regulatory approvals, and number of cases.
+      regulatory approvals, and number of cases.
     is_a: association
     exact_mappings:
-    slots:
-      - clinical approval status
-      - max research phase
-      - FDA regulatory approvals
-      - number of cases
+    mixins:
+      - entity to disease association mixin
+      - clinical trial and regulatory approval context mixin
     defining_slots:
       - subject
       - object
@@ -13301,6 +13675,13 @@ classes:
           knowledge_level: observation
           agent_type: manual_validation_of_automated_agent
       - object:
+          subject: CHEBI:78538  # tafamidis
+          predicate: biolink:applied_to_treat
+          object: MONDO:0005294  # peripheral vascular disease
+          category: biolink:EntityToDiseaseAssociation
+          knowledge_level: observation
+          agent_type: manual_validation_of_automated_agent
+      - object:
           subject: RXCUI:1367436  # 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System
           predicate: biolink:contraindicated_in
           object: MONDO:0004981  # atrial fibrillation
@@ -13313,14 +13694,12 @@ classes:
     description: >-
       An association between any entity and a phenotypic feature,
       capturing clinical context such as approval status, research phase,
-      FDA regulatory approvals, and number of cases.
+      regulatory approvals, and number of cases.
     is_a: association
     exact_mappings:
-    slots:
-      - clinical approval status
-      - max research phase
-      - FDA regulatory approvals
-      - number of cases
+    mixins:
+      - entity to phenotypic feature association mixin
+      - clinical trial and regulatory approval context mixin
     defining_slots:
       - subject
       - object
@@ -13339,13 +13718,6 @@ classes:
           category: biolink:EntityToPhenotypicFeatureAssociation
           knowledge_level: knowledge_assertion
           agent_type: manual_agent
-      - object:
-          subject: CHEBI:78538  # tafamidis
-          predicate: biolink:applied_to_treat
-          object: MONDO:0005294  # peripheral vascular disease
-          category: biolink:EntityToPhenotypicFeatureAssociation
-          knowledge_level: observation
-          agent_type: manual_validation_of_automated_agent
       - object:
           subject: RXCUI:617430  # amoxicillin 80 MG/ML / clavulanate 11.4 MG/ML Oral Suspension
           predicate: biolink:contraindicated_in
@@ -13558,6 +13930,20 @@ classes:
       predicate:
         subproperty_of: develops from
 
+  chemical entity to anatomical entity association:
+    is_a: association
+    description: >-
+      An association between a chemical entity (other than 'gene or gene product or gene family',
+      for example, a metabolite) and an anatomical entity, such as a tissue or subcellular location.
+    defining_slots:
+      - subject
+      - object
+    slot_usage:
+      subject:
+        range: chemical entity
+      object:
+        range: anatomical entity
+
   gene or gene product or gene family to anatomical entity association:
     is_a: association
     description: >-
@@ -13584,27 +13970,9 @@ classes:
       object:
         range: anatomical entity
 
-  organism taxon to entity association:
-    mixin: true
-    description: >-
-      An association between an organism taxon and another entity
-    slots:
-      - subject
-      - predicate
-      - object
-    defining_slots:
-      - subject
-    slot_usage:
-      subject:
-        range: organism taxon
-        description: >-
-          organism taxon that is the subject of the association
-
   organism taxon to organism taxon association:
     is_a: association
     abstract: true
-    mixins:
-      - organism taxon to entity association
     description: >-
       A relationship between two organism taxon nodes
     defining_slots:
@@ -13613,6 +13981,8 @@ classes:
     slot_usage:
       subject:
         range: organism taxon
+        description: >-
+          organism taxon that is the subject of the association
       object:
         range: organism taxon
 
@@ -13666,13 +14036,14 @@ classes:
 
   organism taxon to environment association:
     description: >-
-      An abstract association between an organism taxon and an environmental
+      An association between an organism taxon and an environmental
       context (e.g., a habitat, biome, or ecological setting) in which the
       taxon occurs.
     is_a: association
-    abstract: true
-    mixins:
-      - organism taxon to entity association
+    defining_slots:
+      - subject
+      - predicate
+      - object
     slot_usage:
       subject:
         range: organism taxon
@@ -13684,6 +14055,7 @@ classes:
         description: >-
           the environment in which the organism occurs
       predicate:
+        subproperty_of: has habitat
         description: >-
           predicate describing the relationship between the taxon and the environment
 
@@ -13708,6 +14080,43 @@ enums:
       negative:
         description: >-
           A negative response to a treatment or intervention
+
+  TreatmentOutcomeEnum:
+    description: >-
+      The outcome of treating a disease or phenotypic feature with a chemical entity.
+    permissible_values:
+      fully_recovered:
+        description: Complete recovery following treatment; free of symptoms with no lasting health problems.
+        exact_mappings:
+          - NCIT:C82467  # Complete Recovery
+        narrow_mappings:
+          - NCIT:C4870  # Complete Remission (disease-response-specific)
+      improved:
+        description: Partial improvement following treatment.
+        exact_mappings:
+          - NCIT:C125459  # Improved
+        narrow_mappings:
+          - NCIT:C18058  # Partial Remission (disease-response-specific)
+      unchanged:
+        description: No change in the condition following treatment.
+        exact_mappings:
+          - NCIT:C71687  # Unchanged
+        narrow_mappings:
+          - NCIT:C18213  # Stable Disease (disease-response-specific)
+      deteriorated:
+        description: Worsening of the condition following treatment.
+        exact_mappings:
+          - NCIT:C25751  # Deterioration
+        narrow_mappings:
+          - NCIT:C35571  # Progressive Disease (disease-response-specific)
+      died:
+        description: Death following treatment.
+        exact_mappings:
+          - NCIT:C28554  # Dead
+      unknown:
+        description: Treatment outcome is unknown.
+        exact_mappings:
+          - NCIT:C17998  # Unknown
 
   ResponseTargetEnum:
     description: >-
@@ -14142,6 +14551,274 @@ enums:
       carboxylation:
         is_a: molecular_modification
 
+  PValueAdjustmentTypeEnum:
+    description: >-
+      Methods used to adjust p-values for multiple testing, grouped by the
+      error rate controlled. The numeric result is stored in 'adjusted p value'.
+    permissible_values:
+      fwer:
+        description: >-
+          An adjustment controlling the family-wise error rate, the probability
+          of at least one false rejection in a family of tests.
+      bonferroni:
+        is_a: fwer
+        description: >-
+          The Bonferroni correction, which multiplies each p-value by the number
+          of tests, capped at one.
+      holm:
+        is_a: fwer
+        description: >-
+          The Holm step-down procedure for controlling the family-wise error rate.
+      hochberg:
+        is_a: fwer
+        description: >-
+          The Hochberg step-up procedure for controlling the family-wise error rate
+          under independence or suitable positive dependence.
+      sidak:
+        is_a: fwer
+        description: >-
+          The Sidak correction for controlling the family-wise error rate under
+          independence.
+      fdr:
+        description: >-
+          A false discovery rate adjustment, used when the specific method is
+          unspecified. The false discovery rate is the expected proportion of
+          false rejections among rejected hypotheses.
+      benjamini_hochberg:
+        is_a: fdr
+        description: >-
+          The Benjamini-Hochberg step-up procedure for controlling the false
+          discovery rate under independence or suitable positive dependence.
+      benjamini_yekutieli:
+        is_a: fdr
+        description: >-
+          The Benjamini-Yekutieli procedure for controlling the false discovery
+          rate under arbitrary dependence.
+      storey_qvalue:
+        is_a: fdr
+        description: >-
+          Storey's q-value procedure, which estimates the proportion of true
+          null hypotheses to estimate false discovery rates.
+
+  EffectTypeEnum:
+    description: >-
+      An enumeration of statistical metrics and estimators used to quantify
+      the magnitude and direction of an effect or association between the
+      subject and object of an edge. The numeric result is stored in the
+      companion 'effect size' slot.
+    permissible_values:
+      # --- Regression / omics coefficients ---
+      regression_coefficient:
+        description: >-
+          The coefficient of an independent variable in a regression model,
+          representing the expected change in the dependent variable per unit
+          change in the predictor. Commonly reported as a beta coefficient
+          in eQTL, pQTL, mQTL, and GWAS analyses.
+        close_mappings:
+          - STATO:0000565
+      log2_fold_change:
+        description: >-
+          The base-2 logarithm of the ratio of a quantity (e.g. gene
+          expression, protein abundance, metabolite concentration) between
+          two conditions. The standard effect size in differential expression
+          and differential abundance analyses across transcriptomics,
+          proteomics, and metabolomics.
+        close_mappings:
+          - STATO:0000169
+      # --- Mendelian randomization estimators ---
+      wald_ratio:
+        description: >-
+          A single-variant Mendelian randomization estimator computed as the
+          ratio of the genetic variant-outcome association to the genetic
+          variant-exposure association.
+      inverse_variance_weighted:
+        description: >-
+          A Mendelian randomization estimator that combines per-variant Wald
+          ratios using inverse-variance weighting, assuming all instruments
+          are valid (no horizontal pleiotropy).
+      mr_egger:
+        description: >-
+          A Mendelian randomization estimator based on Egger regression that
+          allows for directional horizontal pleiotropy by fitting an
+          intercept term; a non-zero intercept indicates pleiotropic bias.
+      weighted_median:
+        description: >-
+          A robust Mendelian randomization estimator that provides a
+          consistent causal estimate when at least 50% of the instrument
+          weight comes from valid variants.
+      # --- Standardized mean differences ---
+      standardized_mean_difference:
+        description: >-
+          The difference between two group means divided by a pooled standard
+          deviation, used when the predictor is categorical and the outcome is
+          continuous.
+        close_mappings:
+          - STATO:0000100
+      cohens_d:
+        is_a: standardized_mean_difference
+        description: >-
+          A standardized mean difference using the square root of the average
+          of the two group variances as the denominator, with a small-sample
+          correction for n < 50.
+        close_mappings:
+          - STATO:0000618
+      hedges_g:
+        is_a: standardized_mean_difference
+        description: >-
+          A standardized mean difference with a Gamma-function correction on
+          the pooled standard deviation to reduce small-sample bias.
+        close_mappings:
+          - STATO:0000319
+      glasss_delta:
+        is_a: standardized_mean_difference
+        description: >-
+          A standardized mean difference using only the control group's
+          standard deviation as the denominator, preferred when group
+          variances differ substantially.
+        close_mappings:
+          - STATO:0000320
+      strictly_standardized_mean_difference:
+        is_a: standardized_mean_difference
+        description: >-
+          The ratio of the mean difference to the standard deviation of the
+          difference between two groups (SSMD), widely used in high-content
+          screening for hit selection and quality control.
+        close_mappings:
+          - STATO:0000135
+      # --- Correlation coefficients ---
+      correlation_coefficient:
+        description: >-
+          A normalized measure of association between two variables, ranging
+          from -1 to +1, computed as covariance divided by the product of
+          standard deviations.
+        close_mappings:
+          - STATO:0000142
+      pearsons_r:
+        is_a: correlation_coefficient
+        description: >-
+          A parametric correlation coefficient for two continuous, normally
+          distributed variables with a linear relationship.
+        close_mappings:
+          - STATO:0000280
+      spearmans_rho:
+        is_a: correlation_coefficient
+        description: >-
+          A nonparametric rank correlation coefficient measuring monotonic
+          dependence between two variables.
+        close_mappings:
+          - STATO:0000201
+      kendalls_tau:
+        is_a: correlation_coefficient
+        description: >-
+          A rank correlation coefficient based on concordant and discordant
+          pairs, suitable for ordinal data.
+        close_mappings:
+          - STATO:0000240
+      polychoric_correlation:
+        is_a: correlation_coefficient
+        description: >-
+          A correlation coefficient estimating the association between two
+          latent continuous variables from observed ordinal data.
+        close_mappings:
+          - STATO:0000269
+      matthews_correlation_coefficient:
+        is_a: correlation_coefficient
+        description: >-
+          A correlation-based measure of binary classification quality
+          (also known as the phi coefficient), ranging from -1 to +1.
+        close_mappings:
+          - STATO:0000524
+      goodman_kruskal_gamma:
+        is_a: correlation_coefficient
+        description: >-
+          A rank correlation measure for ordinal or continuous variables
+          based on the difference between concordant and discordant pairs,
+          excluding ties.
+        close_mappings:
+          - STATO:0000612
+      r2_linkage_disequilibrium:
+        is_a: correlation_coefficient
+        description: >-
+          A squared correlation coefficient over two dichotomous variables
+          used as a measure of linkage disequilibrium.
+        close_mappings:
+          - STATO:0000123
+      # --- Risk / ratio measures ---
+      odds_ratio:
+        description: >-
+          The ratio of the odds of an outcome in an exposed group to the
+          odds in an unexposed group, measuring association strength between
+          two binary variables.
+        close_mappings:
+          - STATO:0000182
+      relative_risk:
+        description: >-
+          The ratio of event probability in an exposed group to event
+          probability in an unexposed group (also called risk ratio).
+        close_mappings:
+          - STATO:0000245
+      hazard_ratio:
+        description: >-
+          The ratio of hazard rates between two groups over time, commonly
+          reported in survival analysis and time-to-event omics studies.
+        close_mappings:
+          - STATO:0000677
+      # --- Variance-explained measures ---
+      eta_squared:
+        description: >-
+          The proportion of total variance in the dependent variable
+          attributable to a predictor in the sample (a biased estimator
+          analogous to R-squared).
+        close_mappings:
+          - STATO:0000317
+      omega_squared:
+        description: >-
+          A less biased estimator of the proportion of variance explained
+          by a predictor, providing a better population-level estimate than
+          eta-squared.
+        close_mappings:
+          - STATO:0000318
+      root_mean_square_standardized_effect:
+        description: >-
+          The square root of the average of squared standardized effects in
+          an analysis of variance context (RMSSE, Psi).
+        close_mappings:
+          - STATO:0000316
+
+  StatisticalSignificanceQualifierEnum:
+    description: >-
+      An enumeration used as a qualifier to categorize a source's significance
+      judgment about an association's supporting evidence into coarse bands.
+      Source-specific discipline or industry definitions govern band placement
+      when available, including domain expert judgments. Otherwise, the bands
+      use the conventional alpha = 0.05 thresholds below. The 'p value' and
+      'adjusted p value' slots remain authoritative whenever populated.
+    permissible_values:
+      very_strongly_significant:
+        description: >-
+          A significance band denoting the source's most stringent significance
+          judgment. By default, the significance statistic is at or below 0.001.
+      strongly_significant:
+        description: >-
+          A significance band denoting a stringent significance judgment. By
+          default, the significance statistic is at or below 0.01.
+      significant:
+        description: >-
+          A significance band denoting that the association meets the source's
+          standard for significance. By default, the significance statistic is
+          at or below alpha = 0.05.
+      suggestive:
+        description: >-
+          A significance band denoting a borderline result that is suggestive of,
+          but does not conclusively support, an association. By default, the
+          significance statistic is above 0.05 but at or below roughly 0.10;
+          some fields, such as genetics, extend this to 0.20.
+      not_significant:
+        description: >-
+          A significance band denoting that the association does not meet the
+          source's standard for significance. By default, the significance
+          statistic is above 0.05.
+
   CausalMechanismQualifierEnum:
     description: >-
       An enumeration used as a qualifier to specify the causal or pharmacologic
@@ -14414,6 +15091,8 @@ enums:
         description: >-
           A covalent binding mechanism in which an effector induces cross-linking of target proteins or nucleic acids - covalently joining them
           into a rigid structure.
+        close_mappings:
+          - CHEMBL.MECHANISM:cross_linking_agent
       transglutamination:
         is_a: covalent_binding
         description: >-
@@ -14466,6 +15145,8 @@ enums:
         is_a: modulation
         description: >-
           A modulation mechanism in which an effector binds to a metal ion target, reducing its availability/reactivity for further interactions.
+        close_mappings:
+          - CHEMBL.MECHANISM:chelating_agent
       release:
         is_a: modulation
         description: >-
@@ -14477,6 +15158,13 @@ enums:
         description: >-
           A modulation mechanism in which an effector binds to a substance such as a drug, toxin or metabolite and reduces its availability for
           further interactions.
+      sequestering:
+        is_a: modulation
+        description: >-
+          A modulation mechanism in which an effector binds to a substance such as a drug, toxin or metabolite and reduces its availability for
+          further interactions.
+        close_mappings:
+          - CHEMBL.MECHANISM:sequestering_agent
       oxidoreduction:
         is_a: modulation
         description: >-
@@ -14486,11 +15174,15 @@ enums:
         description: >-
           A modulation mechanism in which a protein from an exogenous source acts as a substitute or supplement for a specific protein which is
           absent or has reduced function in an affected target/subject.
+        close_mappings:
+          - CHEMBL.MECHANISM:exogenous_protein
       exogenous_gene:
         is_a: modulation
         description: >-
           A modulation mechanism in which a nucleic acid from an exogenous source acts as a substitute or supplement for a specific gene which
           is absent or has reduced function in an affected target/subject.
+        close_mappings:
+          - CHEMBL.MECHANISM:exogenous_gene
       transcriptional_regulation:
         is_a: modulation
         description: >-
@@ -14576,6 +15268,8 @@ enums:
         is_a: molecular_modification
         description: >-
           A molecular modification mechanism in which an effector modifies a target substrate via an oxidation reaction.
+        close_mappings:
+          - CHEMBL.MECHANISM:oxidative_enzyme
       acetylation:
         is_a: molecular_modification
       deacetylation:
@@ -14684,14 +15378,14 @@ enums:
           These targets have activities in DrugCentral (ie. approved drugs) with known mechanism of action.
       "tbio":
         description: >-
-          These targets have activities in ChEMBL, Guide to Pharmacology or DrugCentral that satisfy
-          the activity thresholds detailed below.
-      "tchem":
-        description: >-
           These targets do not have known drug or small molecule activities that satisfy the activity
           thresholds detailed below AND satisfy one or more of the following criteria:
           target is above the cutoff criteria for the target is annotated with a
           Gene Ontology Molecular Function or Biological Process leaf term(s) with an Experimental Evidence code
+      "tchem":
+        description: >-
+          These targets have activities in ChEMBL, Guide to Pharmacology or DrugCentral that satisfy
+          the activity thresholds detailed below.
       "tdark":
         description: >-
           These are targets about which virtually nothing is known. They do not have known drug or small
@@ -14743,40 +15437,6 @@ enums:
       "supporting_data_source":
     in_subset:
       - translator_minimal
-
-  AffinityParameterEnum:
-    description: >-
-      The types of parameters that can be used to describe the affinity between two entities,
-      characteristically chemicals and proteins. The values are generally
-      stated as the negative base 10 logarithm of the raw measurements.
-    permissible_values:
-      "pIC50":
-        description: >-
-          Negative base 10 logarithm of the the inhibitory concentration 50% (IC50)
-          measures the concentration needed to block or inhibit a biological response.
-      "pEC50":
-        description: >-
-          Negative base 10 logarithm of the molar concentration of
-          a chemical that produces a 50% excitation of a function
-      "pAC50":
-      "pXC50":
-      "pKi":
-        description: >-
-          Negative base 10 logarithm of the equilibrium binding affinity for a ligand that reduces
-          the activity of its binding partner. Ki represents the concentration at which the
-          inhibitor ligand occupies 50% of the receptor sites when no competing ligand is present
-      "pKon":
-        description: >-
-          Negative base 10 logarithm of the association rate constant (Kon) describes
-          the rate at which molecules bind to each other.
-      "pKoff":
-        description: >-
-          Negative base 10 logarithm of the dissociation rate constant (koff) describes
-          the rate at which they dissociate.
-      "pKd":
-        description: >-
-          Negative base 10 logarithm of the equilibrium dissociation constant (KD) which
-          is a measure of the binding affinity and is defined as the ratio of koff to kon.
 
   FDAIDAAdverseEventEnum:
     description: >-
@@ -15048,3 +15708,36 @@ enums:
       "biolink:contributes_to":
       "biolink:associated_with":
       "biolink:affects":
+
+  AssociationBasisEnum:
+    description: >-
+      Permissible values for the 'association basis qualifier', indicating the
+      nature or basis of an association asserted using the 'associated with'
+      predicate or one of its subpredicates.
+    permissible_values:
+      statistical:
+        description: >-
+          An association based on statistical dependence (i.e., non-independence),
+          derived from analysis of observational or experimental data using an
+          appropriate statistical method.
+      functional:
+        description: >-
+          An association based on the participation of two biological entities in
+          a common biological function, process, pathway, reaction, molecular
+          complex, interaction, gene expression program, or other functional
+          system. Functionally associated entities need not interact directly or
+          contribute in the same direction to the shared function; they are
+          related by their involvement in the same biological phenomenon.
+      genetic:
+        description: >-
+          An association based on the relationship of two biological entities
+          through inherited genetic variation. Examples include associations
+          between genetic variants and phenotypes, diseases, traits, gene
+          expression levels, protein abundance, or other molecular or organismal
+          phenotypes. Such associations do not necessarily imply causation or
+          direct biological function and are typically identified through genetic
+          association studies, including genome-wide association studies (GWAS),
+          phenome-wide association studies (PheWAS), and quantitative trait locus
+          (QTL) mapping (e.g., eQTL and pQTL analyses).
+    in_subset:
+      - translator_minimal

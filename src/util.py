@@ -478,9 +478,17 @@ def get_biolink_prefix_map():
 
     config = get_config()
     biolink_version = config["biolink_version"]
-    vendored = vendored_biolink_file("biolink_model_prefix_map.json", biolink_version)
+    # From v4.0.0 on, read the hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored
+    # biolink_model_prefix_map.json, which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or
+    # MOD, and ICD10 expanding to an ICD-9-CM URL).
+    #
+    # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are both
+    # http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix, so which of the two
+    # compress() picks for such an IRI doesn't matter here. Both paths below need it: the vendored copy is the same
+    # file.
+    vendored = vendored_biolink_file("biolink-model-prefix-map.json", biolink_version)
     if vendored is not None:
-        return curies.Converter.from_prefix_map(vendored)
+        return curies.Converter.from_prefix_map(vendored, strict=False)
     if biolink_version.startswith("1.") or biolink_version.startswith("2."):
         raise RuntimeError(f"Biolink version {biolink_version} is not supported.")
     ref = _biolink_ref(biolink_version)
@@ -490,14 +498,7 @@ def get_biolink_prefix_map():
             f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/prefix-map/biolink-model-prefix-map.json"
         )
     else:
-        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory. Read the
-        # hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored biolink_model_prefix_map.json,
-        # which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or MOD, and ICD10
-        # expanding to an ICD-9-CM URL).
-        #
-        # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are
-        # both http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix,
-        # so which of the two compress() picks for such an IRI doesn't matter here.
+        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory.
         return curies.Converter.from_prefix_map(
             f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink-model-prefix-map.json",
             strict=False,
