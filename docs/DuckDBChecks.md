@@ -64,24 +64,27 @@ itself. `tests/reports/test_duckdb_checks.py` runs every committed check against
 tree written by the build's own exporters, so such errors show up in CI rather than at the end of a
 build.
 
-## Trying a check before committing it
+## Running the checks over another build
 
-Run it over the Parquet files a published build serves
-([`DataFormats.md`](DataFormats.md#querying-a-published-build-without-downloading-it)), or over a
-local download of a few compendia:
+`babel-duckdb-checks` runs the same checks over a build that already exists: a published build read
+in place from stars.renci.org, or a local copy. Use it to try a new check on real data before
+committing it, to see what normal looks like before giving a report-only check a bound, and to
+compare two releases:
 
 ```bash
-uv run python -c "
-from src.reports.duckdb_checks import run_checks
-run_checks('data/<dir>/parquet', ':memory:', 'data/<dir>/out')"
+uv run babel-duckdb-checks 2025dec11 --out data/duckdb-checks/2025dec11
+uv run babel-duckdb-checks <build dir> --check mixed_taxa_cliques --out data/duckdb-checks/<build>
 ```
 
-Published builds older than the current export schema have fewer columns: 2025dec11's `Node` has no
-`curie_prefix` (use `starts_with(curie, 'MONDO:')` there) and its Disease and PhenotypicFeature
-identifiers carry no taxa, so a
-check can bind on one build and not another. The views need at least one file of each of the five
-tables under the root. If a download lacks one, such as a `Conflation.parquet`, write an empty table
-with that schema.
+[`tools/DuckDBChecks.md`](tools/DuckDBChecks.md) covers its arguments and output. Two things make an
+older build's results differ from a current one's for reasons other than the data:
+
+- **Older schemas.** 2025dec11's `Node` has no `curie_prefix` (use `starts_with(curie, 'MONDO:')`
+  there) and its Disease and PhenotypicFeature identifiers carry no taxa, so a check can bind on one
+  build and not another. The tool reports such a check as an error and runs the rest.
+- **Partial copies.** A check over a download that lacks some compendia's `Node.parquet` counts
+  nothing from them. The tool names every compendium missing `Node` or `Edge`, so a zero from a
+  partial copy can't pass as a clean result.
 
 ## Current checks
 

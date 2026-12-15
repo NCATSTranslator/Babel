@@ -205,6 +205,8 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   answers ("no clique should …", "at least N identifiers should …") is a YAML file in
   `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
   fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
+  `uv run babel-duckdb-checks <build> --out data/duckdb-checks/<build>` runs them over an earlier
+  or published build, to try a check on real data before committing it.
 - **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
   out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
   have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws

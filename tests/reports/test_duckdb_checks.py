@@ -8,6 +8,7 @@ that doesn't exist fails here, not at the end of a build.
 import gzip
 import json
 
+import duckdb
 import pytest
 
 from src.exporters.duckdb_exporters import (
@@ -176,3 +177,90 @@ def test_assert_checks_pass(tmp_path):
     summary.write_text(json.dumps({"ok": passing}))
     duckdb_checks.assert_checks_pass(str(summary), str(checked))
     assert checked.read_text() == "1 DuckDB checks passed.\n"
+
+
+# FINDING A BUILD'S PARQUET FILES
+
+
+@pytest.mark.unit
+def test_find_parquet_files_in_a_local_tree(parquet_root):
+    """Each table maps to its files, and only to files with exactly that table's name."""
+    files = duckdb_checks.find_parquet_files(parquet_root)
+    assert set(files) == set(duckdb_checks.TABLES)
+    assert files["Node"] == [f"{parquet_root}/filename=Disease/Node.parquet"]
+    assert files["Conflation"] == [f"{parquet_root}/filename=GeneProtein/Conflation.parquet"]
+
+
+@pytest.mark.unit
+def test_find_parquet_files_decodes_nginx_listings(monkeypatch):
+    """nginx lists filename=Cell/ as filename%3DCell/; the URLs DuckDB reads must have a literal "=" for hive
+    partitioning to set `filename` (with the encoded form it silently becomes the whole URL)."""
+    root = "https://example.org/babel/2025dec11/duckdb/parquet/"
+    listed = [root + "done", root + "filename%3DCell/Node.parquet", root + "filename%3dCell/Edge.parquet"]
+    monkeypatch.setattr(duckdb_checks, "crawl_directory_listing", lambda url: listed)
+    files = duckdb_checks.find_parquet_files(root.rstrip("/"))
+    assert files["Node"] == [root + "filename=Cell/Node.parquet"]
+    assert files["Edge"] == [root + "filename=Cell/Edge.parquet"]
+    assert files["Clique"] == []
+
+
+@pytest.mark.unit
+def test_find_parquet_files_raises_when_there_are_none(tmp_path):
+    """A root with no Parquet tables is an error, not an empty run that reports nothing."""
+    with pytest.raises(ValueError, match="No Parquet tables"):
+        duckdb_checks.find_parquet_files(str(tmp_path))
+
+
+@pytest.mark.unit
+def test_find_missing_compendium_tables():
+    """A compendium (a partition with Clique.parquet) without Node or Edge is reported; conflations are not."""
+    files = {
+        "Clique": ["r/filename=Disease/Clique.parquet", "r/filename=Protein/Clique.parquet"],
+        "Edge": ["r/filename=Disease/Edge.parquet", "r/filename=Protein/Edge.parquet"],
+        "Node": ["r/filename=Disease/Node.parquet"],
+        "Synonyms": [],
+        "Conflation": ["r/filename=GeneProtein/Conflation.parquet"],
+    }
+    assert duckdb_checks.find_missing_compendium_tables(files) == {"Node": ["Protein"]}
+
+
+# CHECKS THAT ERROR
+
+
+def _check(sql, expect="report"):
+    return {"description": "d", "sql": sql, "expect": expect}
+
+
+@pytest.mark.unit
+def test_an_erroring_check_raises_by_default(parquet_root, tmp_path):
+    """In a build, a check whose SQL errors is broken, so run_checks() raises."""
+    with pytest.raises(duckdb.BinderException):
+        duckdb_checks.run_checks(
+            parquet_root, ":memory:", str(tmp_path), checks={"bad": _check("SELECT nope FROM Node")}
+        )
+
+
+@pytest.mark.unit
+def test_an_erroring_check_is_recorded_when_asked(parquet_root, tmp_path):
+    """With stop_on_error=False the error is recorded as a failed check, a stale TSV is removed, and the next check
+    still runs. A table with no files has no view, so a check that reads it errors rather than counting zero."""
+    (tmp_path / "bad.tsv").write_text("from an earlier run\n")
+    files = duckdb_checks.find_parquet_files(parquet_root)
+    files["Conflation"] = []
+    checks = {
+        "bad": _check("SELECT nope FROM Node"),
+        "no_table": _check("SELECT * FROM Conflation"),
+        "good": _check("SELECT curie FROM Node", {"min_rows": 1}),
+    }
+    summary = duckdb_checks.run_checks(
+        parquet_root, ":memory:", str(tmp_path), checks=checks, files_by_table=files, stop_on_error=False
+    )
+    assert summary["bad"]["passed"] is False
+    assert summary["bad"]["row_count"] is None
+    assert "nope" in summary["bad"]["error"]
+    assert not (tmp_path / "bad.tsv").exists()
+    assert "Conflation" in summary["no_table"]["error"]
+    assert summary["good"]["passed"] and summary["good"]["row_count"] == 6
+
+    with pytest.raises(RuntimeError, match=r"bad: error: .*nope"):
+        duckdb_checks.assert_checks_pass(str(tmp_path / "summary.json"), str(tmp_path / "checks.checked"))

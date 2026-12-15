@@ -124,7 +124,9 @@ expectation, row count, whether it passed, and its first 20 rows. Written by `ru
 `src/reports/duckdb_checks.py:run_checks()`; [`docs/DuckDBChecks.md`](../docs/DuckDBChecks.md) has
 the format. A check with a pass/fail expectation fails the build when it misses it, so in an
 archived build every such check passed. The report-only ones, such as `mixed_taxa_cliques`, are the
-ones to compare between releases. Builds before the checks existed don't have it.
+ones to compare between releases. Builds before the checks existed don't have it;
+`babel-duckdb-checks` ([`docs/tools/DuckDBChecks.md`](../docs/tools/DuckDBChecks.md)) runs today's
+checks over such a build's Parquet tables, published or local.
 
 ## These files are build output, not repository content
 
