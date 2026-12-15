@@ -20,19 +20,21 @@ GeneProtein's full merge needed 512G on the cluster. `--sample 100` replays the 
 whose primary ID hashes into a fixed 1%. Each run caches its downloads and an `edges.duckdb` copy of
 the `Edge` tables (about 5 GB each) in `--workdir`, so put that under `data/`.
 
-## PR #1176 against 2026jul22
+## PR [#1176](https://github.com/NCATSTranslator/Babel/pull/1176) against 2026jul22
 
-PR #1176 rewrote how `conflate_synonyms()` claims and merges a conflated group's records. Replayed
-against the `2026jul22` tag on a laptop, it changes no record in either file:
+PR [#1176](https://github.com/NCATSTranslator/Babel/pull/1176) rewrote how `conflate_synonyms()`
+claims and merges a conflated group's records. Replayed against the `2026jul22` tag on a laptop, it
+changes no record in either file:
 
 | Conflation   | Replayed                            | Old replay vs published | New vs old replay |
 |--------------|-------------------------------------|------------------------:|------------------:|
 | DrugChemical | all 8,624 lines, 8,218 records      |      8,218 identical    |   8,218 identical |
 | GeneProtein  | 1% sample: 159,813 lines and records |    159,813 identical    | 159,813 identical |
 
-Each case #1176 changes would have changed a record: a record keyed on a non-leader clique member, a
-clique with two records, two conflation lines sharing a primary ID, or a clique that shares a CURIE
-with a conflated one. None occurs in DrugChemical, or in the GeneProtein sample.
-[`../split-cliques/`](../split-cliques/README.md) checks the full files and finds no clique claimed
-by two groups, so the new error doesn't fire on this build. DrugChemical took about 15 minutes and
-the GeneProtein sample about 25, most of it spent streaming the synonym files.
+Each case [#1176](https://github.com/NCATSTranslator/Babel/pull/1176) changes would have changed a
+record: a record keyed on a non-leader clique member, a clique with two records, two conflation
+lines sharing a primary ID, or a clique that shares a CURIE with a conflated one. None occurs in
+DrugChemical, or in the GeneProtein sample. [`../split-cliques/`](../split-cliques/README.md) checks
+the full files and finds no clique claimed by two groups, so the new error doesn't fire on this
+build. DrugChemical took about 15 minutes and the GeneProtein sample about 25, most of it spent
+streaming the synonym files.
