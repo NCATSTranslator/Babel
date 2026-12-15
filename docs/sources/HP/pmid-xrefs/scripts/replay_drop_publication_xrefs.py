@@ -25,20 +25,16 @@ generalises.
 
 import argparse
 import shutil
-import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia.diseasephenotype import (  # noqa: E402
+from src.createcompendia.diseasephenotype import (
     DEFAULT_BAD_XREFS,
     PUBLICATION_XREF_PREFIXES,
     compute_cliques_for_impact_report,
 )
-from src.util import Text  # noqa: E402
+from src.util import Text
 
 # The production list, so what this script counts as a citation is exactly what the build drops.
 PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)

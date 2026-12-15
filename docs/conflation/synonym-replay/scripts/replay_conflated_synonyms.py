@@ -32,13 +32,11 @@ import importlib.util
 import json
 import os
 import subprocess
-import sys
 import urllib.request
 
 import duckdb
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-sys.path.insert(0, REPO_ROOT)
+from src.util import get_repo_root
 
 CURIE_PREFIX = '{"curie": "'
 
@@ -126,7 +124,7 @@ def filter_remote_gz(url, wanted, out_path):
 def load_old_module(ref):
     """Import synonymconflation.py as it was at `ref`."""
     source = subprocess.run(
-        ["git", "-C", REPO_ROOT, "show", f"{ref}:src/synonyms/synonymconflation.py"],
+        ["git", "-C", str(get_repo_root()), "show", f"{ref}:src/synonyms/synonymconflation.py"],
         check=True,
         capture_output=True,
         text=True,

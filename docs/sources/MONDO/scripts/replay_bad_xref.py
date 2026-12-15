@@ -46,12 +46,9 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-
-from src.babel_utils import VERSION_STAMPED_PREFIX, norm  # noqa: E402
-from src.createcompendia import diseasephenotype  # noqa: E402
-from src.util import Text, get_config  # noqa: E402
+from src.babel_utils import VERSION_STAMPED_PREFIX, norm
+from src.createcompendia import diseasephenotype
+from src.util import Text, get_config
 
 
 def renormalize(curie, prefix_map):
