@@ -53,7 +53,7 @@ def partial_build(tmp_path):
         (parquet / f"filename={compendium}").mkdir(parents=True)
         for table in tables:
             sql = {
-                "Clique": "SELECT 'MONDO:1' AS clique_leader",
+                "Clique": "SELECT 'MONDO:1' AS clique_leader, ['NCBITaxon:9606'] AS taxa",
                 "Edge": "SELECT 'MONDO:1' AS clique_leader, 'MONDO:1' AS curie, 'None' AS conflation",
                 "Node": "SELECT 'MONDO:1' AS curie, 'MONDO' AS curie_prefix, ['NCBITaxon:9606'] AS taxa",
             }[table]
@@ -79,7 +79,7 @@ def test_main_reports_checks_and_missing_tables(partial_build, tmp_path, capsys)
 @pytest.mark.unit
 def test_main_reports_an_erroring_check_and_runs_the_rest(partial_build, tmp_path, capsys):
     """Like 2025dec11, this Node table has no curie_prefix column, so mondo_ids_have_taxa errors: that is reported
-    as an ERROR line, not raised, and mixed_taxa_cliques still runs."""
+    as an ERROR line, not raised, and mixed_taxa_cliques (which reads Clique) still runs."""
     node = partial_build / "duckdb" / "parquet" / "filename=Disease" / "Node.parquet"
     duckdb.execute(f"COPY (SELECT 'MONDO:1' AS curie, ['NCBITaxon:9606'] AS taxa) TO '{node}' (FORMAT parquet)")
     assert cli.main([str(partial_build), "--out", str(tmp_path / "out")]) == 1

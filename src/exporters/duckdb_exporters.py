@@ -152,7 +152,7 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
         # Step 2. Create a Cliques table with all the cliques from this file.
         db.sql("""CREATE TABLE Clique
                 (clique_leader STRING, preferred_name STRING, clique_identifier_count INT, biolink_type STRING,
-                information_content FLOAT)""")
+                information_content FLOAT, taxa STRING[])""")
         with log_duckdb_settings_on_error(
             db, f"export_compendia_to_parquet: build and write Clique table for {compendium_basename}"
         ):
@@ -162,7 +162,10 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                             preferred_name,
                             len(identifiers) AS clique_identifier_count,
                             type AS biolink_type,
-                            ic AS information_content
+                            ic AS information_content,
+                            -- The clique's taxa: write_compendium() writes the union of its identifiers' taxa,
+                            -- an empty list if none, so a question about a clique's taxa needs no Edge-Node join.
+                            taxa
                         FROM read_json(?, format='newline_delimited')""",
                 [compendium_filename],
             )

@@ -354,13 +354,14 @@ These three tables are derived from the compendia JSONL for each semantic type.
 
 `Clique.parquet` — one row per clique:
 
-| Column                   | Type   | Meaning                                                   |
-|--------------------------|--------|-----------------------------------------------------------|
-| clique_leader            | STRING | CURIE of the preferred identifier for the clique          |
-| preferred_name           | STRING | Preferred display name for the clique                     |
-| clique_identifier_count  | INT    | Number of identifiers in the clique                       |
-| biolink_type             | STRING | Biolink type, e.g. `biolink:Gene`                         |
-| information_content      | FLOAT  | Information content value (0–100)                         |
+| Column                  | Type     | Meaning                                                 |
+|-------------------------|----------|---------------------------------------------------------|
+| clique_leader           | STRING   | CURIE of the preferred identifier for the clique        |
+| preferred_name          | STRING   | Preferred display name for the clique                   |
+| clique_identifier_count | INT      | Number of identifiers in the clique                     |
+| biolink_type            | STRING   | Biolink type, e.g. `biolink:Gene`                       |
+| information_content     | FLOAT    | Information content value (0–100)                       |
+| taxa                    | STRING[] | The clique's taxa: the union of its identifiers' `taxa` |
 
 We get information content values as the [`normalizedInformationContent` from Ubergraph].
 
