@@ -670,6 +670,8 @@ rule get_orphanet_labels_and_synonyms:
     output:
         labelfile=config["download_directory"] + "/Orphanet/labels",
         synonymfile=config["download_directory"] + "/Orphanet/synonyms",
+        # Every code's Totalstatus, active or not: disease_mondo_orphanet_concord picks retired codes by it.
+        statusfile=config["download_directory"] + "/Orphanet/statuses",
         # Which release the pack was (its XML's name, ExtractionDate and version); disease_compendia
         # folds it into the disease compendia's metadata.
         metadata_yaml=config["download_directory"] + "/Orphanet/metadata.yaml",
@@ -677,7 +679,7 @@ rule get_orphanet_labels_and_synonyms:
         config["output_directory"] + "/benchmarks/get_orphanet_labels_and_synonyms.tsv"
     run:
         orphanet.pull_orphanet_labels_and_synonyms(
-            input.infile, output.labelfile, output.synonymfile, output.metadata_yaml
+            input.infile, output.labelfile, output.synonymfile, output.statusfile, output.metadata_yaml
         )
 
 

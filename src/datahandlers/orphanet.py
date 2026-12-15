@@ -41,11 +41,14 @@ NOMENCLATURE_XML_PATTERN = re.compile(
 # disease compendium: 1,472 of the 2026 pack's 1,544 inactive codes were singletons in the released
 # build (docs/sources/Orphanet/README.md, with the script that counts them). A deprecated code was
 # "Moved to" an active one, which is ingested in its place; a "non rare in Europe" code is one
-# Orphanet no longer curates as a rare disease (Orphanet:206 "NON RARE IN EUROPE: Crohn disease"). "Historical Entity"
-# codes are still active, and 342 of 344 share a MONDO clique. A code MONDO or another source still
-# maps to keeps its clique through that concord; it only loses its Orphanet label and synonyms.
+# Orphanet no longer curates as a rare disease (Orphanet:206 "NON RARE IN EUROPE: Crohn disease"),
+# which the MONDO_Orphanet concord puts in the clique of the MONDO term MONDO says is the same
+# disease. "Historical Entity" codes are still active, and 342 of 344 share a MONDO clique. A code
+# MONDO or another source still maps to keeps its clique through that concord; it only loses its
+# Orphanet label and synonyms.
 ACTIVE_STATUSES = frozenset({"Active", "Active: Historical Entity"})
-INACTIVE_STATUSES = frozenset({"Inactive: Obsolete", "Inactive: Deprecated", "Inactive: Non rare disease in Europe"})
+NON_RARE_IN_EUROPE = "Inactive: Non rare disease in Europe"
+INACTIVE_STATUSES = frozenset({"Inactive: Obsolete", "Inactive: Deprecated", NON_RARE_IN_EUROPE})
 
 
 def pull_orphanet():
@@ -161,23 +164,27 @@ def parse_nomenclature(root):
     return records
 
 
-def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, metadata_yaml):
+def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, statusfile, metadata_yaml):
     """Write the labels and synonyms of the active codes of the Orphanet nomenclature in the pack ``infile``.
 
     Inactive codes are left out (see ACTIVE_STATUSES). ``disease_orphanet_ids`` then types every code
-    in the labels file as a biolink:Disease. ``metadata_yaml`` records which release was read (see
-    ORPHANET_PACK_FILENAME) and how many codes of each status it held.
+    in the labels file as a biolink:Disease. ``statusfile`` gets every code, active or not, with its
+    Totalstatus (``CURIE<tab>status``, in file order), so a concord can choose which retired codes to
+    take from another source (``build_mondo_orphanet_concord()`` in diseasephenotype.py).
+    ``metadata_yaml`` records which release was read (see ORPHANET_PACK_FILENAME) and how many codes
+    of each status it held.
     """
     with ZipFile(infile, "r") as myzip:
         member = find_nomenclature_xml(myzip.namelist())
         root = ET.fromstring(myzip.read(member))
     records = parse_nomenclature(root)
     label_count = synonym_count = 0
-    with open(labelfile, "w") as labels, open(synonymfile, "w") as syns:
+    with open(labelfile, "w") as labels, open(synonymfile, "w") as syns, open(statusfile, "w") as statuses:
         for orphacode, status, name, synonyms in records:
+            curie = f"{ORPHANET}:{orphacode}"
+            statuses.write(f"{curie}\t{status}\n")
             if status not in ACTIVE_STATUSES:
                 continue
-            curie = f"{ORPHANET}:{orphacode}"
             labels.write(f"{curie}\t{name}\n")
             label_count += 1
             for synonym in [name] + synonyms:
@@ -209,3 +216,19 @@ def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, metadata_y
             "synonyms": synonym_count,
         },
     )
+
+
+def read_statuses(statusfile):
+    """Return {CURIE: Totalstatus} from the file pull_orphanet_labels_and_synonyms() writes.
+
+    Raises ValueError on a row that isn't two columns or names a status in neither ACTIVE_STATUSES
+    nor INACTIVE_STATUSES, since the file is meant to hold only what parse_nomenclature() accepted.
+    """
+    statuses = {}
+    with open(statusfile) as inf:
+        for line_number, line in enumerate(inf, start=1):
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 2 or fields[1] not in ACTIVE_STATUSES | INACTIVE_STATUSES:
+                raise ValueError(f"{statusfile}:{line_number}: expected CURIE<tab>known status, got {line!r}")
+            statuses[fields[0]] = fields[1]
+    return statuses
