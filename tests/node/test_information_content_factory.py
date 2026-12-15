@@ -17,9 +17,12 @@ from src.node import InformationContentFactory, _load_information_content
 # Re-derive with `VALUES ?iri { ... } ?iri <http://reasoner.renci.org/vocab/normalizedInformationContent> ?nic`.
 CHEBI_15377_ROW = ("http://purl.obolibrary.org/obo/CHEBI_15377", "47.751447038644294")
 CHEBI_17234_ROW = ("http://purl.obolibrary.org/obo/CHEBI_17234", "52.491214926949837")
-# A real row whose IRI neither the Biolink prefix map nor config.yaml: ubergraph_iri_stem_to_prefix_map
-# compresses (checked against both on 2026-11-17) -- one of the ~250,000 the loader skips.
-UNMAPPED_COB_ROW = ("http://purl.obolibrary.org/obo/COB_0000022", "1.4819108121952984")
+# Real rows copied verbatim from an icRDF.tsv the get_icrdf rule wrote on 2026-06-29. The SGD IRI is one that neither
+# the Biolink 4.5.0 prefix map nor config.yaml: ubergraph_iri_stem_to_prefix_map compresses (about 46,000 such rows,
+# checked with releases/scripts/compare_biolink_versions.py --icrdf). The NCBIGene IRI is the identifiers.org form that
+# only the config map compresses, since Biolink 4.5.0 expands NCBIGene to bioregistry.io.
+UNMAPPED_SGD_ROW = ("http://www.yeastgenome.org/locus/S000000001", "95.435855342741007")
+NCBIGENE_IDENTIFIERS_ORG_ROW = ("http://identifiers.org/ncbigene/100008753", "95.435855342741007")
 
 ICRDF_ROWS = [CHEBI_15377_ROW, CHEBI_17234_ROW]
 
@@ -70,8 +73,22 @@ def test_iris_with_no_curie_are_skipped_not_stored_under_none(tmp_path, stub_pre
     It used to be stored as ``ic[None]``, every such row overwriting the last, behind an assertion
     that compared ``None`` against ``(prefix, count)`` tuples and so could never fail.
     """
-    ic = _load_information_content(str(write_icrdf(tmp_path / "icRDF.tsv", rows=[UNMAPPED_COB_ROW, CHEBI_15377_ROW])))
+    ic = _load_information_content(str(write_icrdf(tmp_path / "icRDF.tsv", rows=[UNMAPPED_SGD_ROW, CHEBI_15377_ROW])))
     assert ic == {"CHEBI:15377": 47.751447038644294}
+
+
+@pytest.mark.unit
+def test_identifiers_org_ncbigene_iris_compress_through_the_config_map(tmp_path, monkeypatch, stub_prefix_maps):
+    """config.yaml's fallback map should turn icRDF's http://identifiers.org/ncbigene/ IRIs into NCBIGene CURIEs.
+
+    Uses the real config map; the stubbed Biolink map, like 4.5.0's, has no NCBIGene expansion that matches.
+    """
+    from src.util import get_config
+
+    fallback = get_config()["ubergraph_iri_stem_to_prefix_map"]
+    monkeypatch.setattr(node, "get_config", lambda: {"ubergraph_iri_stem_to_prefix_map": fallback})
+    ic = _load_information_content(str(write_icrdf(tmp_path / "icRDF.tsv", rows=[NCBIGENE_IDENTIFIERS_ORG_ROW])))
+    assert ic == {"NCBIGene:100008753": 95.435855342741007}
 
 
 # SHARING ONE FACTORY
