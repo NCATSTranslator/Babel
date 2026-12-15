@@ -57,7 +57,7 @@ identifier in each Orphanet clique, until they move
 
 ### The `orphanet:<n>` alias
 
-The `Orphanet_legacy` concord (`orphanet.write_legacy_concord()`, rule
+The `ORDO_legacy` concord (`orphanet.write_legacy_concord()`, rule
 `disease_orphanet_legacy_concord`) pairs each identifier in `ids/ORDO` with its old spelling, and
 `config.yaml: disease_extra_prefixes_by_biolink_class` exempts `orphanet` for `biolink:Disease`, so
 `write_compendium()` keeps it. An extra prefix ranks after every registered one, so the alias never

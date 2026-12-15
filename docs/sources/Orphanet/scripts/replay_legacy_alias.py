@@ -1,9 +1,9 @@
 #!/usr/bin/env python
-"""Measure what the Orphanet_legacy concord does to a build's disease cliques.
+"""Measure what the ORDO_legacy concord does to a build's disease cliques.
 
 Replays the production disease clique building (``diseasephenotype.compute_cliques_for_impact_report``,
 the function ``build_compendium`` calls) over a build's ``intermediate/disease/`` twice: once with the
-concords ``config.yaml: disease_concords`` lists except ``Orphanet_legacy``, and once with that
+concords ``config.yaml: disease_concords`` lists except ``ORDO_legacy``, and once with that
 concord too, written from the build's own ``ids/ORDO`` by ``orphanet.write_legacy_concord()``. It
 then checks the claim in that function's docstring: the second run's cliques are the first run's
 with one ``orphanet:<n>`` added beside each ``ORDO:Orphanet_<n>``, and nothing else changes.
@@ -32,7 +32,7 @@ from src.datahandlers import orphanet  # noqa: E402
 from src.prefixes import ORPHANET_LEGACY  # noqa: E402
 from src.util import get_config  # noqa: E402
 
-LEGACY_CONCORD = "Orphanet_legacy"
+LEGACY_CONCORD = "ORDO_legacy"
 
 
 def cliques(dicts):
@@ -81,7 +81,7 @@ def main():
     gained = [c for c in after_cliques if any(m.startswith(legacy_prefix) for m in c)]
     two_aliases = [c for c in gained if sum(m.startswith(legacy_prefix) for m in c) > 1]
 
-    print(f"{rows:,} Orphanet_legacy rows from ids/ORDO")
+    print(f"{rows:,} ORDO_legacy rows from ids/ORDO")
     print(f"cliques before: {len(before_cliques):,}; after: {len(after_cliques):,}")
     print(f"cliques gaining an alias: {len(gained):,}; gaining more than one: {len(two_aliases):,}")
     print(f"aliases not beside their ORDO identifier: {len(misplaced):,}")

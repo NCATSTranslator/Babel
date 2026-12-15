@@ -156,7 +156,7 @@ def test_extra_prefix_does_not_duplicate_identifier_multi(node_factory):
 
 @pytest.mark.network
 def test_legacy_orphanet_alias_ships_last_and_only_when_exempted(node_factory):
-    """The Orphanet_legacy concord puts orphanet:<n> in each Orphanet clique (#1185). Biolink registers only ORDO for
+    """The ORDO_legacy concord puts orphanet:<n> in each Orphanet clique (#1185). Biolink registers only ORDO for
     Disease, so the alias should ship only through config.yaml's exemption, and then after every registered prefix,
     never leading the clique."""
     clique = [f"{pref.ORPHANET_LEGACY}:558", f"{pref.ORPHANET}:Orphanet_558", f"{pref.MONDO}:0007947"]

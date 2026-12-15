@@ -90,7 +90,7 @@ def test_write_legacy_concord_aliases_every_id(tmp_path):
     """One row per ids/ORDO row, in the file's order, each an exact match from Babel's form to the old one."""
     idsfile = tmp_path / "ORDO"
     idsfile.write_text("ORDO:Orphanet_558\tbiolink:Disease\nORDO:Orphanet_166024\tbiolink:Disease\n")
-    outfile = tmp_path / "Orphanet_legacy"
+    outfile = tmp_path / "ORDO_legacy"
 
     assert write_legacy_concord(idsfile, outfile) == 2
     assert outfile.read_text().splitlines() == [
@@ -104,7 +104,7 @@ def test_write_legacy_concord_raises_on_an_unexpected_id(tmp_path):
     idsfile = tmp_path / "ORDO"
     idsfile.write_text("ORDO:Orphanet_558\tbiolink:Disease\nMONDO:0007947\tbiolink:Disease\n")
     with pytest.raises(ValueError, match="MONDO:0007947"):
-        write_legacy_concord(idsfile, tmp_path / "Orphanet_legacy")
+        write_legacy_concord(idsfile, tmp_path / "ORDO_legacy")
 
 
 # Member names copied verbatim from `unzip -Z1` of the 2026 pack

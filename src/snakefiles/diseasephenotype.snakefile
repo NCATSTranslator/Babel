@@ -282,8 +282,8 @@ rule disease_orphanet_legacy_concord:
     input:
         ids=config["intermediate_directory"] + "/disease/ids/ORDO",
     output:
-        outfile=config["intermediate_directory"] + "/disease/concords/Orphanet_legacy",
-        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-Orphanet_legacy.yaml",
+        outfile=config["intermediate_directory"] + "/disease/concords/ORDO_legacy",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-ORDO_legacy.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_orphanet_legacy_concord.tsv"
     run:
