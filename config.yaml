@@ -607,6 +607,10 @@ umls_outputs: [umls.txt]
 
 macromolecularcomplex_outputs: [MacromolecularComplex.txt]
 
+# IRI stems that UberGraph's icRDF.tsv uses and the Biolink prefix map does not compress, mapped to Babel's prefix for
+# each. InformationContentFactory (src/node.py) tries the Biolink map first and this one second, and skips an IRI
+# neither compresses, so its term gets no information content. To see which IRIs that leaves out, run
+# `uv run python releases/scripts/compare_biolink_versions.py <version> <version> --icrdf babel_downloads/icRDF.tsv`.
 ubergraph_iri_stem_to_prefix_map:
   "https://identifiers.org/ncbigene/": NCBIGene
   # icRDF names genes this way (4,570 rows). The Biolink prefix map expanded NCBIGene to it until v4.5.0,
