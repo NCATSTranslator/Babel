@@ -31,7 +31,6 @@ Usage:
 
 import argparse
 import csv
-import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
@@ -39,12 +38,9 @@ from pathlib import Path
 
 import duckdb
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.babel_utils import get_prefixes, read_identifier_file  # noqa: E402
-from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE  # noqa: E402
-from src.createcompendia import diseasephenotype  # noqa: E402
+from src.babel_utils import get_prefixes, read_identifier_file
+from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
+from src.createcompendia import diseasephenotype
 
 OUTPUT_DIR = Path(__file__).resolve().parents[1]
 OWL = "{http://www.w3.org/2002/07/owl#}"

@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
 from src.createcompendia import diseasephenotype  # noqa: E402
 from src.datahandlers.gard import normalize_gard_curie  # noqa: E402
+from src.datahandlers.orphanet import normalize_orphanet_curie  # noqa: E402
 from src.util import get_config  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parents[1]
@@ -49,7 +50,7 @@ EFO_IRI = "http://www.ebi.ac.uk/efo/EFO_"
 XREF_PREFIXES = {
     "MONDO": "MONDO",
     "DOID": "DOID",
-    "ORPHANET": "orphanet",
+    "ORPHANET": "ORDO",
     "MESH": "MESH",
     "MSH": "MESH",
     "NCIT": "NCIT",
@@ -77,7 +78,8 @@ def efo_xrefs(owl_path, classes):
                 prefix, _, local = (xref.text or "").strip().partition(":")
                 if local and prefix.upper() in XREF_PREFIXES:
                     babel = f"{XREF_PREFIXES[prefix.upper()]}:{local.strip()}"
-                    xrefs[curie].add(normalize_gard_curie(babel) if babel.startswith("GARD:") else babel)
+                    # Babel respells these two vocabularies' local ids as well; each leaves other CURIEs alone.
+                    xrefs[curie].add(normalize_orphanet_curie(normalize_gard_curie(babel)))
         element.clear()
     return xrefs
 

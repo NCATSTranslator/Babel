@@ -1,0 +1,10 @@
+# Biolink Model 4.4.5 replaced orphanet:<n> with ORDO:Orphanet_<n>. Once a build with the new form is
+# deployed, an Orphanet identifier should normalize with its MONDO term. Nothing here asserts whether
+# orphanet:<n> still resolves, which is for NodeNorm to decide (#1185).
+issue: 1185
+pull_request: 1309
+babel_tests:
+  ResolvesWith:
+    - [ORDO:Orphanet_558, MONDO:0007947]
+  Resolves:
+    - MONDO:0007947
