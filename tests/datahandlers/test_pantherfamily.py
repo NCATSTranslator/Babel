@@ -18,16 +18,27 @@ from src.babel_utils import get_user_agent
 from src.datahandlers.pantherfamily import FTP_DIR, FTP_FILE, FTP_HOST, HTTP_BASE
 
 
+class _FTPUnreachable(Exception):
+    """The FTP control connection to FTP_HOST could not be opened (refused, timed out, or closed at once)."""
+
+
 def _fetch_ftp_listing():
     """List the PANTHER release directory over FTP.
 
-    Raises (TimeoutError, OSError) when the FTP connection is refused or times out --
-    the usual case on hosts where outbound FTP (port 21) is firewalled -- and lets
-    ftplib.all_errors propagate when the session fails *after* connecting (wrong
-    directory, listing failure, ...), which points at an upstream change rather than
-    a firewall.
+    Raises _FTPUnreachable when the connection itself fails -- the usual case on hosts
+    where outbound FTP (port 21) is firewalled. Only the ftplib.FTP() constructor is
+    wrapped: an error from login()/cwd()/nlst(), a socket error included (a reset
+    connection, a data-channel timeout), propagates unchanged, because once the server
+    has answered, a failure points at an upstream change rather than a firewall. A
+    temporary 4xx reply (ftplib.error_temp, e.g. a "421 Too many users" greeting)
+    propagates unchanged from either phase, for the caller to treat as transient.
     """
-    ftp = ftplib.FTP(FTP_HOST, timeout=30)
+    try:
+        ftp = ftplib.FTP(FTP_HOST, timeout=30)
+    except ftplib.error_temp:
+        raise
+    except (OSError, EOFError) as e:
+        raise _FTPUnreachable(e) from e
     try:
         ftp.login()
         ftp.cwd(FTP_DIR)
@@ -52,16 +63,19 @@ def _assert_expected_file_listed(names):
 def test_panther_ftp_accessible():
     """PANTHER FTP endpoint should be reachable and list the expected file.
 
-    A refused or timed-out connection is an expected xfail on firewalled hosts (HPC
-    nodes), where the pipeline falls back to HTTP instead. A session that fails
-    *after* connecting -- or a listing missing the expected file -- fails outright:
-    that is the signal that ftp.pantherdb.org changed upstream, which the old
-    blanket xfail would have hidden (issue #1102).
+    A connection that cannot be opened is an expected xfail on firewalled hosts (HPC
+    nodes), where the pipeline falls back to HTTP instead, and so is a temporary 4xx
+    reply, which FTP defines as worth retrying later. Any other failure once the server
+    has answered -- or a listing missing the expected file -- fails outright: that is
+    the signal that ftp.pantherdb.org changed upstream, which a blanket xfail would
+    hide (issue #1102).
     """
     try:
         names = _fetch_ftp_listing()
-    except (TimeoutError, OSError) as e:
+    except _FTPUnreachable as e:
         pytest.xfail(f"FTP connection to {FTP_HOST} refused or timed out -- likely firewalled: {e}")
+    except ftplib.error_temp as e:
+        pytest.xfail(f"{FTP_HOST} sent a temporary FTP error -- try again later: {e}")
     except ftplib.all_errors as e:
         pytest.fail(
             f"Connected to {FTP_HOST}, but the FTP session failed -- possible upstream change at ftp.pantherdb.org: {e}"
@@ -183,6 +197,44 @@ def test_panther_ftp_session_failure_after_connect_fails_not_xfails(monkeypatch)
     """
     monkeypatch.setattr(ftplib, "FTP", _ftp_session_fails)
     with pytest.raises(pytest.fail.Exception, match="possible upstream change"):
+        test_panther_ftp_accessible()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "session_error",
+    [
+        ConnectionResetError("Connection reset by peer (simulating a dropped session)"),
+        TimeoutError("timed out (simulating a data channel that stopped answering)"),
+    ],
+)
+def test_panther_ftp_socket_error_after_connect_fails_not_xfails(monkeypatch, session_error):
+    """A socket error *after* connecting must fail, even though it is an OSError.
+
+    Only the connection itself is a firewall symptom; telling the two apart by
+    exception type alone would xfail these, hiding the upstream change they may mean.
+    """
+    monkeypatch.setattr(ftplib, "FTP", lambda *args, **kwargs: _StubFTP(session_error=session_error))
+    with pytest.raises(pytest.fail.Exception, match="possible upstream change"):
+        test_panther_ftp_accessible()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "stub_kwargs",
+    [
+        {"connect_error": ftplib.error_temp("421 Too many users (simulating a busy greeting)")},
+        {"session_error": ftplib.error_temp("421 Too many users (simulating a busy session)")},
+    ],
+    ids=["greeting", "session"],
+)
+def test_panther_ftp_temporary_error_xfails(monkeypatch, stub_kwargs):
+    """A temporary 4xx reply must xfail, whether it comes as the greeting or later in the session.
+
+    FTP defines 4xx replies as transient, so a busy server is not an upstream change.
+    """
+    monkeypatch.setattr(ftplib, "FTP", lambda *args, **kwargs: _StubFTP(**stub_kwargs))
+    with pytest.raises(pytest.xfail.Exception, match="temporary FTP error"):
         test_panther_ftp_accessible()
 
 

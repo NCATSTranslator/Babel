@@ -129,10 +129,11 @@ in `test.yml`, so it does not run on forks. Fork owners can still trigger it man
 
 The scheduled run is also the place where endpoints that are firewalled elsewhere get exercised:
 outbound FTP (port 21) is blocked on HPC nodes, so the PANTHER FTP network test can only pass on a
-host with a clean network identity. On firewalled hosts that test xfails a refused/timed-out
-connection by design, and fails outright on a session that breaks *after* connecting, so an
-upstream change at `ftp.pantherdb.org` surfaces as a failure rather than hiding behind the xfail
-(issue #1102).
+host with a clean network identity. That test xfails only when the connection itself can't be
+opened (the firewalled case) or the server sends a temporary 4xx reply such as "421 Too many
+users". Any other failure after the server has answered fails outright, a reset connection or a
+data-channel timeout included, so an upstream change at `ftp.pantherdb.org` surfaces as a failure
+rather than hiding behind the xfail (issue #1102).
 
 Consider adding during active sprints:
 
