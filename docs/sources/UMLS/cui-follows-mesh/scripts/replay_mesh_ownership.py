@@ -176,7 +176,7 @@ def main():
     added_all = {}
     with tempfile.TemporaryDirectory() as tmpdir:
         non_mesh = {p: run_writer(p, args.umls_dir, tmpdir, None) for p in ["gene", "process"]}
-        # The same call rule umls_mesh_ownership makes.
+        # The same call rule umls_mesh_ownership makes, less mesh_registry: its MeSH-record rows change no ids/UMLS.
         ownership = os.path.join(tmpdir, "mesh_ownership.tsv")
         umls.write_mesh_ownership(
             os.path.join(args.umls_dir, "MRCONSO.RRF"),
@@ -298,7 +298,9 @@ def main():
         "",
         "Leaders whose descriptor two pipelines' `ids/MESH` both list (a MeSH descriptor cross-listed in two "
         "trees): the duplicate is between ids files, not through UMLS, and needs a stated priority between the "
-        "pipelines (#730, #1123). These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
+        "pipelines ([#730](https://github.com/NCATSTranslator/Babel/issues/730), "
+        "[#1123](https://github.com/NCATSTranslator/Babel/issues/1123)). "
+        "These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
         "",
     ]
     for pair, rows in sorted(cross_listed.items()):
