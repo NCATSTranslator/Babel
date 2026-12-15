@@ -326,7 +326,9 @@ What that means for the reply:
 
 Which tiers to wait for, and how the tool should do it, is still to be decided in
 [TranslatorSRI/babel-validation#243](https://github.com/TranslatorSRI/babel-validation/issues/243).
-Until then, wait for both tiers on CI.
+Until then, wait for both tiers on CI, and read the metadata again on the day you reply: a later
+deployment can put a tier back on an older release, and two graphs with the same version number can
+be on different ones.
 
 ## Where the BabelTests go
 
