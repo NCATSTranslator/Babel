@@ -1,15 +1,15 @@
 efo,efo_label,target,target_clique,target_clique_name,verdict,efo_xrefs
-EFO:0000524,head and neck disorder,NCIT:C27571,UMLS:C1333941,Head and Neck Disorder,agrees,NCIT:C27571
+EFO:0000524,head and neck disorder,NCIT:C27571,EFO:0000524,head and neck disorder,agrees,NCIT:C27571
 EFO:0000551,intracranial hemorrhage,NCIT:C50438,HP:0002170,Intracranial hemorrhage,agrees,MEDDRA:10022763; MEDDRA:10055295; MESH:D020300; SNOMEDCT:1386000
 EFO:0000625,nevus,MESH:D009506,MONDO:0005073,melanocytic nevus,agrees,MEDDRA:10029384; MEDDRA:10029391; MESH:D009506; OMIM:162900
 EFO:0000658,plexiform neurofibroma,MONDO:0003304,MONDO:0003304,plexiform neurofibroma,agrees,DOID:5151; MEDDRA:10065866; MESH:D018318; NCIT:C3797; SNOMEDCT:403818001; SNOMEDCT:41252002
 EFO:0001058,sensory system disease,DOID:0050155,DOID:0050155,sensory system disease,agrees,DOID:0050155
 EFO:0001063,deafness,MESH:D003638,MONDO:0005365,hearing loss disorder,agrees,MEDDRA:10011878; MESH:D003638; NCIT:C27644; OMIM:301018; SNOMEDCT:162344009
-EFO:0001425,ischemic cardiomyopathy,UMLS:C0349782,UMLS:C0349782,Ischemic cardiomyopathy,agrees,MEDDRA:10055217
+EFO:0001425,ischemic cardiomyopathy,UMLS:C0349782,EFO:0001425,ischemic cardiomyopathy,agrees,MEDDRA:10055217
 EFO:0002970,muscular disease,DOID:0080000,MONDO:0003939,muscle tissue disorder,agrees,DOID:0080000; MESH:D009135
 EFO:0003826,salivary gland neoplasm,NCIT:C3361,MONDO:0021357,tumor of salivary gland,agrees,DOID:8850; MEDDRA:10061497; MESH:D012468; NCIT:C3361
 EFO:0003867,rhabdomyolysis,MESH:D012206,HP:0003201,Rhabdomyolysis,agrees,MEDDRA:10039020; MESH:D012206; NCIT:C118318; SNOMEDCT:240131006; SNOMEDCT:89010004
-EFO:0003899,contracture,MESH:D003286,UMLS:C0009917,Contracture,agrees,MEDDRA:10061785; MESH:D003286; SNOMEDCT:57048009
+EFO:0003899,contracture,MESH:D003286,EFO:0003899,contracture,agrees,MEDDRA:10061785; MESH:D003286; SNOMEDCT:57048009
 EFO:0004125,growth hormone-secreting pituitary adenoma,MESH:D049912,MONDO:0006238,growth hormone-producing pituitary gland adenoma,agrees,MESH:D049912; OMIM:102200; OMIM:300943
 EFO:0004149,neuropathy,DOID:870,MONDO:0005244,peripheral neuropathy,agrees,DOID:870; MEDDRA:10029328; MEDDRA:10062940; NCIT:C4731; OMIM:618184; OMIM:618186; SNOMEDCT:386033004
 EFO:0004199,dysplastic nevus,NCIT:C213198,HP:0001062,Atypical nevus,agrees,DOID:10041; MEDDRA:10013961; MESH:D004416; NCIT:C3694; SNOMEDCT:61814002
@@ -17,14 +17,14 @@ EFO:0004229,Dupuytren Contracture,MESH:D004387,MONDO:0006345,palmar fibromatosis
 EFO:0004269,cardiac arrhythmia,UMLS:C0003811,MONDO:0007263,cardiac rhythm disease,agrees,MEDDRA:10007518; MESH:D001145; NCIT:C2881; SNOMEDCT:698247007
 EFO:0004278,sudden cardiac arrest,MONDO:0100511,MONDO:0100511,sudden cardiac arrest,disagrees,MEDDRA:10049418; MESH:D016757; NCIT:C50911; OMIM:115080; OMIM:617222; OMIM:617223; SNOMEDCT:95281009
 EFO:0004281,testicular neoplasm,NCIT:C3404,MONDO:0021348,neoplasm of testis,agrees,DOID:2998; DOID:5557; MEDDRA:10061379; MESH:C563236; MESH:D013736; NCIT:C3404
-EFO:0005138,acquired long QT syndrome,UMLS:C2732979,UMLS:C2732979,Acquired long QT syndrome,agrees,SNOMEDCT:442946007
+EFO:0005138,acquired long QT syndrome,UMLS:C2732979,EFO:0005138,acquired long QT syndrome,agrees,SNOMEDCT:442946007
 EFO:0005303,sudden infant death syndrome,DOID:9007,DOID:9007,sudden infant death syndrome,agrees,DOID:9007; MEDDRA:10042439; MEDDRA:10042440; NCIT:C85173; OMIM:272120; SNOMEDCT:51178009
 EFO:0005560,hereditary multiple exostoses,DOID:206,DOID:206,hereditary multiple exostoses,agrees,DOID:206; NCIT:C5183; OMIM:133701; SNOMEDCT:254044004
 EFO:0005568,methylmalonic aciduria and homocystinuria type cblE,DOID:0050732,MONDO:0009354,methylcobalamin deficiency type cblE,agrees,DOID:0050732
 EFO:0005597,methylmalonic aciduria and homocystinuria type cblG,DOID:0050733,MONDO:0009609,methylcobalamin deficiency type cblG,agrees,DOID:0050733
 EFO:0005699,desmoplastic medulloblastoma,UMLS:C0751291,MONDO:0016711,desmoplastic/nodular medulloblastoma,no xref in the build,
 EFO:0005802,cartilage disease,DOID:1222,MONDO:0002342,chondromalacia,agrees,DOID:1222; MESH:D002357; SNOMEDCT:50927007
-EFO:0006890,fibrosis,MESH:D005355,NCIT:C3044,Fibrosis,agrees,MEDDRA:10016642; NCIT:C3044
+EFO:0006890,fibrosis,MESH:D005355,EFO:0006890,fibrosis,agrees,MEDDRA:10016642; NCIT:C3044
 EFO:0007127,actinobacillosis,MONDO:0005630,MONDO:0005630,actinobacillosis,agrees,DOID:4974; MESH:D000187
 EFO:0007197,cecal benign neoplasm,DOID:1517,MONDO:0005694,cecal neoplasm,agrees,DOID:1517; MESH:D002430; NCIT:C4772
 EFO:0007248,egg allergy,DOID:4377,,,target in no compendium,DOID:4377; MEDDRA:10014315; MESH:D021181
@@ -38,63 +38,71 @@ EFO:0007456,pseudomyxoma peritonei,MONDO:0017048,MONDO:0017048,pseudomyxoma peri
 EFO:0007459,pyruvate decarboxylase deficiency,DOID:3649,MONDO:0019169,pyruvate dehydrogenase deficiency,agrees,DOID:3649; MESH:D015325
 EFO:0007520,trichinosis,DOID:9784,MONDO:0019444,trichinellosis,agrees,DOID:9784; MEDDRA:10044609; MESH:D014235
 EFO:0007542,visna,MESH:D016182,MONDO:0006013,visna disease,agrees,DOID:4318; MESH:D016182
-EFO:0007834,liver dysplastic nodule,NCIT:C7656,UMLS:C1333964,Liver Dysplastic Nodule,agrees,NCIT:C7656
-EFO:0008492,breast hyperplasia,NCIT:C4804,NCIT:C4804,Breast Hyperplasia,agrees,MEDDRA:10006256; NCIT:C4804; UMLS:C0542028
-EFO:0008497,chronic lung allograft dysfunction,UMLS:C5819190,UMLS:C5819190,Chronic lung allograft dysfunction,no xref in the build,
-EFO:0008501,dysplasia,NCIT:C4086,UMLS:C0334044,Dysplasia,agrees,MEDDRA:10058314; NCIT:C4086; SNOMEDCT:25723000; UMLS:C0334044
-EFO:0008505,hepatitis virus-related hepatocellular carcinoma,NCIT:C27686,UMLS:C1333979,Hepatitis Virus-Related Hepatocellular Carcinoma,agrees,NCIT:C27686; UMLS:C1333979
+EFO:0007834,liver dysplastic nodule,NCIT:C7656,EFO:0007834,liver dysplastic nodule,agrees,NCIT:C7656
+EFO:0008492,breast hyperplasia,NCIT:C4804,EFO:0008492,breast hyperplasia,agrees,MEDDRA:10006256; NCIT:C4804; UMLS:C0542028
+EFO:0008497,chronic lung allograft dysfunction,UMLS:C5819190,EFO:0008497,chronic lung allograft dysfunction,no xref in the build,
+EFO:0008501,dysplasia,NCIT:C4086,EFO:0008501,dysplasia,agrees,MEDDRA:10058314; NCIT:C4086; SNOMEDCT:25723000; UMLS:C0334044
+EFO:0008505,hepatitis virus-related hepatocellular carcinoma,NCIT:C27686,EFO:0008505,hepatitis virus-related hepatocellular carcinoma,agrees,NCIT:C27686; UMLS:C1333979
 EFO:0008517,oral lichen planus,NCIT:C7406,MONDO:0043923,"lichen planus, oral",agrees,MEDDRA:10030983; NCIT:C7406; SNOMEDCT:235049008; UMLS:C0206139
 EFO:0008526,status epilepticus,DOID:1824,,,target in no compendium,DOID:1824; MEDDRA:10041962; MESH:D013226; NCIT:C85079; SNOMEDCT:230456007; UMLS:C0038220
 EFO:0008532,clinically amyopathic dermatomyositis,MONDO:1010096,MONDO:1010096,clinically amyopathic dermatomyositis,no xref in the build,
 EFO:0008553,femur fracture,NCIT:C26774,HP:0031846,Femur fracture,agrees,MEDDRA:10016454; NCIT:C26774; UMLS:C0015802
-EFO:0008556,Methicillin-Resistant Staphylococcus Aureus Pneumonia,NCIT:C122523,UMLS:C1142536,Pneumonia caused by methicillin resistant Staphylococcus aureus,agrees,MEDDRA:10058931; NCIT:C122523
+EFO:0008556,Methicillin-Resistant Staphylococcus Aureus Pneumonia,NCIT:C122523,EFO:0008556,Methicillin-Resistant Staphylococcus Aureus Pneumonia,agrees,MEDDRA:10058931; NCIT:C122523
+EFO:0008559,American trypanosomiasis,ORDO:Orphanet_3386,MONDO:0001444,Chagas disease,agrees,DOID:12140; MEDDRA:10001935; MEDDRA:10044706; MESH:D014355; NCIT:C84629; UMLS:C0007932; UMLS:C0041234
 EFO:0008572,malnutrition,MESH:D044342,MONDO:0005137,nutritional disorder,agrees,HP:0004395; MEDDRA:10061273; MESH:D044342; NCIT:C3669
-EFO:0008576,Spinal Osteochondrosis,MESH:D055035,UMLS:C0477611,"[X]Spinal osteochondrosis, unspecified",agrees,MESH:D055035
+EFO:0008576,Spinal Osteochondrosis,MESH:D055035,EFO:0008576,Spinal Osteochondrosis,agrees,MESH:D055035
 EFO:0008577,Juvenile Osteochondrosis,NCIT:C35313,MONDO:0018381,osteochondrosis,agrees,MEDDRA:10023259; NCIT:C35313; UMLS:C0729346
 EFO:0008585,ST Elevation Myocardial Infarction,MESH:D000072657,MONDO:0041656,ST-elevation myocardial infarction,disagrees,NCIT:C101888
-EFO:0008587,gender identity disorder,NCIT:C94362,NCIT:C94362,Gender Identity Disorder,agrees,DOID:1234; MEDDRA:10061976; NCIT:C94362; UMLS:C0017250
+EFO:0008587,gender identity disorder,NCIT:C94362,EFO:0008587,gender identity disorder,agrees,DOID:1234; MEDDRA:10061976; NCIT:C94362; UMLS:C0017250
 EFO:0008604,IgA pemphigus,MONDO:0034127,MONDO:0034127,IgA pemphigus,no xref in the build,
-EFO:0008606,pemphigus herpetiformis,UMLS:C1737229,UMLS:C1737229,Pemphigus herpetiformis,agrees,MEDDRA:10065983
-EFO:0008607,drug-induced pemphigus,UMLS:C0451938,UMLS:C0451938,Drug-induced pemphigus,no xref in the build,
-EFO:0008614,Iodine Deficiency Hypothyroidism,NCIT:C132053,UMLS:C1400310,Iodine Deficiency Hypothyroidism,agrees,NCIT:C132053; UMLS:CL520437
+EFO:0008606,pemphigus herpetiformis,UMLS:C1737229,EFO:0008606,pemphigus herpetiformis,agrees,MEDDRA:10065983
+EFO:0008607,drug-induced pemphigus,UMLS:C0451938,EFO:0008607,drug-induced pemphigus,no xref in the build,
+EFO:0008614,Iodine Deficiency Hypothyroidism,NCIT:C132053,EFO:0008614,Iodine Deficiency Hypothyroidism,agrees,NCIT:C132053; UMLS:CL520437
 EFO:0008616,Complex Cyst of Kidney,NCIT:C123170,HP:0032963,Complex renal cyst,agrees,NCIT:C123170; UMLS:C0748283
 EFO:0008617,Medullary Cystic Kidney Disease Type I,NCIT:C123171,MONDO:0020726,"tubulointerstitial kidney disease, autosomal dominant, 2",agrees,NCIT:C123171; UMLS:C4054549
 EFO:0008618,Medullary Cystic Kidney Disease Type II,NCIT:C123172,MONDO:0008073,familial juvenile hyperuricemic nephropathy type 1,agrees,NCIT:C123172; UMLS:C4054550
 EFO:0008619,Simple Cyst of Kidney,NCIT:C123173,HP:0012581,Simple renal cyst,agrees,NCIT:C123173; UMLS:C0268800
-EFO:0008621,Microcystic Renal Disease,NCIT:C103918,UMLS:C0266312,Microcystic renal disease,agrees,NCIT:C103918; UMLS:C0266312
-EFO:0008625,vitreous prolapse,UMLS:C0155369,UMLS:C0155369,Vitreous prolapse,agrees,MEDDRA:10047661
+EFO:0008621,Microcystic Renal Disease,NCIT:C103918,EFO:0008621,Microcystic Renal Disease,agrees,NCIT:C103918; UMLS:C0266312
+EFO:0008625,vitreous prolapse,UMLS:C0155369,EFO:0008625,vitreous prolapse,agrees,MEDDRA:10047661
 EFO:0008626,vitreous hemorrhage,MESH:D014823,HP:0007902,Vitreous hemorrhage,agrees,HP:0007902; MEDDRA:10047656; MESH:D014823; NCIT:C50469
 EFO:0008627,eye hemorrhage,MESH:D005130,HP:0011885,Hemorrhage of the eye,agrees,HP:0011885; MEDDRA:10015928; MESH:D005130; SNOMEDCT:417244000; SNOMEDCT:93478000; UMLS:C0015402
 EFO:0008628,Hyalitis,MONDO:0044138,MONDO:0044138,hyalitis,agrees,MEDDRA:10054835; NCIT:C50587; UMLS:C0235812
-EFO:0008998,acute synovitis,NCIT:C97140,UMLS:C1739148,Acute synovitis,agrees,MEDDRA:10066665; NCIT:C97140; UMLS:C1739148
+EFO:0008998,acute synovitis,NCIT:C97140,EFO:0008998,acute synovitis,agrees,MEDDRA:10066665; NCIT:C97140; UMLS:C1739148
 EFO:0009004,hyperestrogenism,NCIT:C113344,DOID:14336,estrogen excess,agrees,DOID:14336; MEDDRA:10020624
 EFO:0009006,hyperandrogenism,DOID:11613,DOID:11613,hyperandrogenism,agrees,MEDDRA:10065597; NCIT:C113215; UMLS:C0206081
-EFO:0009008,Ovarian Hyperandrogenism,NCIT:C120146,NCIT:C120146,Ovarian Hyperandrogenism,agrees,NCIT:C120146; UMLS:C3897086
-EFO:0009009,Pyoderma gangrenosum-acne-suppurative hidradenitis syndrome,MONDO:0017332,MONDO:0017332,pyoderma gangrenosum-acne-suppurative hidradenitis syndrome,agrees,MONDO:0017332; orphanet:289478
-EFO:0009019,Autosomal recessive spastic paraplegia type 76,MONDO:0014827,MONDO:0014827,autosomal recessive spastic paraplegia type 76,agrees,OMIM:616907; orphanet:488594
-EFO:0009024,Bardet-Biedl syndrome 4,MONDO:0014433,MONDO:0014433,Bardet-Biedl syndrome 4,agrees,OMIM:615982; orphanet:118985
-EFO:0009025,Bardet-Biedl syndrome 5,MONDO:0014434,MONDO:0014434,Bardet-Biedl syndrome 5,agrees,OMIM:615983; orphanet:118987
-EFO:0009030,Cerebellar-facial-dental syndrome,MONDO:0014529,MONDO:0014529,cerebellar-facial-dental syndrome,agrees,OMIM:616202; orphanet:444072
-EFO:0009032,Combined oxidative phosphorylation defect type 21,MONDO:0014398,MONDO:0014398,combined oxidative phosphorylation defect type 21,agrees,OMIM:615918; orphanet:420733
-EFO:0009033,Combined oxidative phosphorylation defect type 23,MONDO:0014525,MONDO:0014525,combined oxidative phosphorylation defect type 23,agrees,OMIM:616198; orphanet:444013
-EFO:0009034,Combined oxidative phosphorylation defect type 24,MONDO:0014547,MONDO:0014547,combined oxidative phosphorylation defect type 24,agrees,OMIM:616239; orphanet:444458
-EFO:0009036,Combined oxidative phosphorylation defect type 26,MONDO:0014684,MONDO:0014684,combined oxidative phosphorylation defect type 26,agrees,OMIM:616539; orphanet:477684
-EFO:0009037,Combined oxidative phosphorylation defect type 27,MONDO:0014728,MONDO:0014728,combined oxidative phosphorylation defect type 27,agrees,OMIM:616672; orphanet:477774
-EFO:0009038,Combined oxidative phosphorylation defect type 30,MONDO:0014856,MONDO:0014856,combined oxidative phosphorylation defect type 30,agrees,OMIM:616974; orphanet:478042
-EFO:0009042,Estrogen resistance syndrome,MONDO:0014148,MONDO:0014148,estrogen resistance syndrome,no xref in the build,orphanet:785
-EFO:0009044,Fanconi anemia complementation group A,MONDO:0009215,MONDO:0009215,Fanconi anemia complementation group A,agrees,OMIM:227650; orphanet:121693
-EFO:0009045,Fanconi anemia complementation group F,MONDO:0011325,MONDO:0011325,Fanconi anemia complementation group F,agrees,OMIM:603467; orphanet:121719
-EFO:0009046,Fanconi anemia complementation group G,MONDO:0013565,MONDO:0013565,Fanconi anemia complementation group G,agrees,OMIM:614082; orphanet:121722
-EFO:0009048,Intrahepatic cholestasis of pregnancy,MONDO:0100429,MONDO:0100429,intrahepatic cholestasis of pregnancy,agrees,MESH:C535932; orphanet:69665
-EFO:0009050,Macrocephaly-intellectual disability-neurodevelopmental disorder-small thorax syndrome,MONDO:0014716,MONDO:0014716,macrocephaly-intellectual disability-neurodevelopmental disorder-small thorax syndrome,agrees,OMIM:616638; orphanet:457485
-EFO:0009054,Pulmonary arterial hypertension associated with congenital heart disease,UMLS:C3697119,UMLS:C3697119,Pulmonary arterial hypertension associated with congenital heart disease,no xref in the build,orphanet:275803
-EFO:0009055,RIDDLE syndrome,MONDO:0012764,MONDO:0012764,RIDDLE syndrome,agrees,OMIM:611943; UMLS:C2677792; orphanet:420741
-EFO:0009056,Spinocerebellar ataxia type 38,MONDO:0014417,MONDO:0014417,spinocerebellar ataxia type 38,agrees,OMIM:615957; orphanet:423296
-EFO:0009057,Spinocerebellar ataxia type 40,MONDO:0014475,MONDO:0014475,spinocerebellar ataxia type 40,agrees,OMIM:616053; orphanet:423275
-EFO:0009058,Spinocerebellar ataxia type 41,MONDO:0014626,MONDO:0014626,spinocerebellar ataxia type 41,agrees,OMIM:616410; orphanet:458798
-EFO:0009061,TELO2-related intellectual disability-neurodevelopmental disorder,MONDO:0014848,MONDO:0014848,TELO2-related intellectual disability-neurodevelopmental disorder,agrees,OMIM:616954; orphanet:488642
-EFO:0009062,Temple-Baraitser syndrome,MONDO:0012735,MONDO:0012735,Temple-Baraitser syndrome,agrees,OMIM:611816; UMLS:C2678486; orphanet:420561
-EFO:0009063,Wolfram-like syndrome,MONDO:0013673,MONDO:0013673,Wolfram-like syndrome,agrees,OMIM:614296; UMLS:C3280358; orphanet:411590
+EFO:0009008,Ovarian Hyperandrogenism,NCIT:C120146,EFO:0009008,Ovarian Hyperandrogenism,agrees,NCIT:C120146; UMLS:C3897086
+EFO:0009009,Pyoderma gangrenosum-acne-suppurative hidradenitis syndrome,MONDO:0017332,MONDO:0017332,pyoderma gangrenosum-acne-suppurative hidradenitis syndrome,agrees,MONDO:0017332; ORDO:Orphanet_289478
+EFO:0009015,AHDC1-related intellectual disability-obstructive sleep apnea-mild dysmorphism syndrome,ORDO:Orphanet_412069,MONDO:0014358,AHDC1-related intellectual disability - obstructive sleep apnea - mild dysmorphism syndrome,agrees,OMIM:615829; ORDO:Orphanet_412069
+EFO:0009016,Ataxia-oculomotor apraxia type 4,ORDO:Orphanet_459033,MONDO:0014557,ataxia - oculomotor apraxia type 4,agrees,OMIM:616267; ORDO:Orphanet_459033
+EFO:0009017,Autosomal recessive spastic paraplegia type 57,ORDO:Orphanet_431329,MONDO:0014295,hereditary spastic paraplegia 57,agrees,OMIM:615658; ORDO:Orphanet_431329
+EFO:0009018,Autosomal recessive spastic paraplegia type 75,ORDO:Orphanet_459056,MONDO:0014729,hereditary spastic paraplegia 75,agrees,OMIM:616680; ORDO:Orphanet_459056
+EFO:0009019,Autosomal recessive spastic paraplegia type 76,MONDO:0014827,MONDO:0014827,autosomal recessive spastic paraplegia type 76,agrees,OMIM:616907; ORDO:Orphanet_488594
+EFO:0009024,Bardet-Biedl syndrome 4,MONDO:0014433,MONDO:0014433,Bardet-Biedl syndrome 4,agrees,OMIM:615982; ORDO:Orphanet_118985
+EFO:0009025,Bardet-Biedl syndrome 5,MONDO:0014434,MONDO:0014434,Bardet-Biedl syndrome 5,agrees,OMIM:615983; ORDO:Orphanet_118987
+EFO:0009030,Cerebellar-facial-dental syndrome,MONDO:0014529,MONDO:0014529,cerebellar-facial-dental syndrome,agrees,OMIM:616202; ORDO:Orphanet_444072
+EFO:0009031,Cognitive impairment-coarse facies-heart defects-obesity-pulmonary involvement-short stature-skeletal dysplasia syndrome,ORDO:Orphanet_444077,MONDO:0014609,cognitive impairment - coarse facies - heart defects - obesity - pulmonary involvement - short stature - skeletal dysplasia syndrome,agrees,OMIM:616368; ORDO:Orphanet_444077
+EFO:0009032,Combined oxidative phosphorylation defect type 21,MONDO:0014398,MONDO:0014398,combined oxidative phosphorylation defect type 21,agrees,OMIM:615918; ORDO:Orphanet_420733
+EFO:0009033,Combined oxidative phosphorylation defect type 23,MONDO:0014525,MONDO:0014525,combined oxidative phosphorylation defect type 23,agrees,OMIM:616198; ORDO:Orphanet_444013
+EFO:0009034,Combined oxidative phosphorylation defect type 24,MONDO:0014547,MONDO:0014547,combined oxidative phosphorylation defect type 24,agrees,OMIM:616239; ORDO:Orphanet_444458
+EFO:0009036,Combined oxidative phosphorylation defect type 26,MONDO:0014684,MONDO:0014684,combined oxidative phosphorylation defect type 26,agrees,OMIM:616539; ORDO:Orphanet_477684
+EFO:0009037,Combined oxidative phosphorylation defect type 27,MONDO:0014728,MONDO:0014728,combined oxidative phosphorylation defect type 27,agrees,OMIM:616672; ORDO:Orphanet_477774
+EFO:0009038,Combined oxidative phosphorylation defect type 30,MONDO:0014856,MONDO:0014856,combined oxidative phosphorylation defect type 30,agrees,OMIM:616974; ORDO:Orphanet_478042
+EFO:0009040,Cranio-cervical dystonia with laryngeal and upper-limb involvement,ORDO:Orphanet_420485,MONDO:0014019,dystonia 24,agrees,OMIM:615035; ORDO:Orphanet_420485
+EFO:0009042,Estrogen resistance syndrome,MONDO:0014148,MONDO:0014148,estrogen resistance syndrome,agrees,ORDO:Orphanet_785
+EFO:0009044,Fanconi anemia complementation group A,MONDO:0009215,MONDO:0009215,Fanconi anemia complementation group A,agrees,OMIM:227650; ORDO:Orphanet_121693
+EFO:0009045,Fanconi anemia complementation group F,MONDO:0011325,MONDO:0011325,Fanconi anemia complementation group F,agrees,OMIM:603467; ORDO:Orphanet_121719
+EFO:0009046,Fanconi anemia complementation group G,MONDO:0013565,MONDO:0013565,Fanconi anemia complementation group G,agrees,OMIM:614082; ORDO:Orphanet_121722
+EFO:0009048,Intrahepatic cholestasis of pregnancy,MONDO:0100429,MONDO:0100429,intrahepatic cholestasis of pregnancy,agrees,MESH:C535932; ORDO:Orphanet_69665
+EFO:0009050,Macrocephaly-intellectual disability-neurodevelopmental disorder-small thorax syndrome,MONDO:0014716,MONDO:0014716,macrocephaly-intellectual disability-neurodevelopmental disorder-small thorax syndrome,agrees,OMIM:616638; ORDO:Orphanet_457485
+EFO:0009054,Pulmonary arterial hypertension associated with congenital heart disease,ORDO:Orphanet_275803,ORDO:Orphanet_275803,Pulmonary arterial hypertension associated with congenital heart disease,agrees,ORDO:Orphanet_275803
+EFO:0009055,RIDDLE syndrome,MONDO:0012764,MONDO:0012764,RIDDLE syndrome,agrees,OMIM:611943; ORDO:Orphanet_420741; UMLS:C2677792
+EFO:0009056,Spinocerebellar ataxia type 38,MONDO:0014417,MONDO:0014417,spinocerebellar ataxia type 38,agrees,OMIM:615957; ORDO:Orphanet_423296
+EFO:0009057,Spinocerebellar ataxia type 40,MONDO:0014475,MONDO:0014475,spinocerebellar ataxia type 40,agrees,OMIM:616053; ORDO:Orphanet_423275
+EFO:0009058,Spinocerebellar ataxia type 41,MONDO:0014626,MONDO:0014626,spinocerebellar ataxia type 41,agrees,OMIM:616410; ORDO:Orphanet_458798
+EFO:0009060,Spinocerebellar ataxia type 43,ORDO:Orphanet_497764,MONDO:0014867,spinocerebellar ataxia 43,agrees,OMIM:617018; ORDO:Orphanet_497764
+EFO:0009061,TELO2-related intellectual disability-neurodevelopmental disorder,MONDO:0014848,MONDO:0014848,TELO2-related intellectual disability-neurodevelopmental disorder,agrees,OMIM:616954; ORDO:Orphanet_488642
+EFO:0009062,Temple-Baraitser syndrome,MONDO:0012735,MONDO:0012735,Temple-Baraitser syndrome,agrees,OMIM:611816; ORDO:Orphanet_420561; UMLS:C2678486
+EFO:0009063,Wolfram-like syndrome,MONDO:0013673,MONDO:0013673,Wolfram-like syndrome,agrees,OMIM:614296; ORDO:Orphanet_411590; UMLS:C3280358
 EFO:0009065,calcium oxalate urolithiasis,NCIT:C123242,MONDO:0957318,"nephrolithiasis, calcium oxalate",agrees,NCIT:C123242; UMLS:C1833683
 EFO:0009069,hepatic methionine adenosyltransferase deficiency,UMLS:C0268621,MONDO:0009607,methionine adenosyltransferase deficiency,agrees,NCIT:C123435
 EFO:0009070,intellectual developmental disorder with dysmorphic facies and ptosis,MONDO:0015022,MONDO:0015022,intellectual developmental disorder with dysmorphic facies and ptosis,agrees,OMIM:617333
@@ -106,9 +114,10 @@ EFO:0009084,Endarteritis,MONDO:0043576,MONDO:0043576,endarteritis,agrees,MEDDRA:
 EFO:0009086,arteriosclerosis,DOID:2349,MONDO:0002277,arteriosclerosis disorder,agrees,DOID:2349; MEDDRA:10003210; MESH:D001161; MONDO:0002277; NCIT:C34398; UMLS:C0003850
 EFO:0009104,hyperuricemia,DOID:1920,,,target in no compendium,HP:0002149; MEDDRA:10020907
 EFO:0009118,female reproductive endometrioid cancer,DOID:3001,MONDO:0002480,endometrioid tumor,agrees,DOID:3001; MONDO:0002480; UMLS:C0474809
-EFO:0009130,clostridium difficile infection,NCIT:C180523,UMLS:C0343386,Clostridium difficile infection,agrees,MEDDRA:10054236
-EFO:0009135,leigh syndrome due to mitochondrial complex iv deficiency,UMLS:C1850599,UMLS:C1850599,Leigh Syndrome due to Mitochondrial Complex IV Deficiency,no xref in the build,
+EFO:0009130,clostridium difficile infection,NCIT:C180523,EFO:0009130,clostridium difficile infection,agrees,MEDDRA:10054236
+EFO:0009135,leigh syndrome due to mitochondrial complex iv deficiency,UMLS:C1850599,EFO:0009135,leigh syndrome due to mitochondrial complex iv deficiency,no xref in the build,
 EFO:0009139,"glut1 deficiency syndrome 1, autosomal recessive",UMLS:C3149117,MONDO:0011724,encephalopathy due to GLUT1 deficiency,no xref in the build,
+EFO:0009144,Lethal neonatal spasticity-epileptic encephalopathy syndrome,ORDO:Orphanet_435845,MONDO:0013784,neonatal-onset encephalopathy with rigidity and seizures,agrees,MONDO:0013784; OMIM:614498; ORDO:Orphanet_435845
 EFO:0009146,pik3ca related overgrowth spectrum,UMLS:C4728213,MONDO:1040002,PIK3CA-related overgrowth spectrum,agrees,MEDDRA:10081236
 EFO:0009147,partial adenosine deaminase deficiency,UMLS:C1863239,MONDO:0007064,"severe combined immunodeficiency, autosomal recessive, T cell-negative, B cell-negative, NK cell-negative, due to adenosine deaminase deficiency",no xref in the build,
 EFO:0009148,acth-independent macronodular adrenal hyperplasia 2,MONDO:0014416,MONDO:0014416,ACTH-independent macronodular adrenal hyperplasia 2,agrees,MONDO:0014416; OMIM:615954; UMLS:C4014803
@@ -118,50 +127,51 @@ EFO:0009154,hemophilia b leyden,MONDO:0850054,MONDO:0850054,hemophilia B leyden,
 EFO:0009155,"growth retardation, intellectual developmental disorder, hypotonia, and hepatopathy",MONDO:0014911,MONDO:0014911,"growth retardation, intellectual developmental disorder, hypotonia, and hepatopathy",agrees,MONDO:0014911; OMIM:617093; UMLS:C4310720
 EFO:0009156,"intellectual disability, autosomal dominant 48",MONDO:0030913,MONDO:0030913,"intellectual disability, autosomal dominant 48",agrees,DOID:0080235; OMIM:617751
 EFO:0009159,combined oxidative phosphorylation deficiency 33,MONDO:0054677,MONDO:0054677,combined oxidative phosphorylation deficiency 33,agrees,OMIM:617713
-EFO:0009162,"charcot-marie-tooth disease, axonal, type 2t",UMLS:C4015635,MONDO:0044640,Charcot-Marie-Tooth disease type 2T,agrees,DOID:0110160; MONDO:0014866; OMIM:617017; UMLS:C4015635; orphanet:443950
+EFO:0009162,"charcot-marie-tooth disease, axonal, type 2t",UMLS:C4015635,MONDO:0044640,Charcot-Marie-Tooth disease type 2T,agrees,DOID:0110160; MONDO:0014866; OMIM:617017; ORDO:Orphanet_443950; UMLS:C4015635
 EFO:0009163,"woolly hair, autosomal recessive 2, with or without hypotrichosis",UMLS:C3148823,MONDO:0011452,hypotrichosis 7,agrees,OMIM:604379
 EFO:0009164,"intellectual disability, autosomal dominant 54",MONDO:0030920,MONDO:0030920,"intellectual disability, autosomal dominant 54",agrees,DOID:0080230; OMIM:617799
-EFO:0009194,Pulmonary arterial hypertension associated with HIV infection,UMLS:C3697673,UMLS:C3697673,Pulmonary arterial hypertension associated with HIV infection,no xref in the build,orphanet:275808
-EFO:0009195,Pulmonary arterial hypertension associated with chronic hemolytic anemia,UMLS:C3698315,UMLS:C3698315,Pulmonary arterial hypertension associated with chronic hemolytic anemia,no xref in the build,orphanet:275828
-EFO:0009196,Pulmonary arterial hypertension associated with connective tissue disease,UMLS:C3697982,UMLS:C3697982,Pulmonary arterial hypertension associated with connective tissue disease,no xref in the build,orphanet:275798
-EFO:0009197,Pulmonary arterial hypertension associated with portal hypertension,UMLS:C1868851,UMLS:C1868851,Pulmonary arterial hypertension associated with portal hypertension,agrees,UMLS:C1868851; orphanet:275813
-EFO:0009198,Pulmonary arterial hypertension associated with schistosomiasis,UMLS:C3697477,UMLS:C3697477,Pulmonary arterial hypertension associated with schistosomiasis,no xref in the build,orphanet:275823
+EFO:0009193,Pulmonary arterial hypertension associated with another disease,ORDO:Orphanet_275791,ORDO:Orphanet_275791,Pulmonary arterial hypertension associated with another disease,no xref in the build,
+EFO:0009194,Pulmonary arterial hypertension associated with HIV infection,ORDO:Orphanet_275808,ORDO:Orphanet_275808,Pulmonary arterial hypertension associated with HIV infection,agrees,ORDO:Orphanet_275808
+EFO:0009195,Pulmonary arterial hypertension associated with chronic hemolytic anemia,ORDO:Orphanet_275828,ORDO:Orphanet_275828,Pulmonary arterial hypertension associated with chronic hemolytic anemia,agrees,ORDO:Orphanet_275828
+EFO:0009196,Pulmonary arterial hypertension associated with connective tissue disease,ORDO:Orphanet_275798,ORDO:Orphanet_275798,Pulmonary arterial hypertension associated with connective tissue disease,agrees,ORDO:Orphanet_275798
+EFO:0009197,Pulmonary arterial hypertension associated with portal hypertension,ORDO:Orphanet_275813,ORDO:Orphanet_275813,Pulmonary arterial hypertension associated with portal hypertension,agrees,ORDO:Orphanet_275813; UMLS:C1868851
+EFO:0009198,Pulmonary arterial hypertension associated with schistosomiasis,ORDO:Orphanet_275823,ORDO:Orphanet_275823,Pulmonary arterial hypertension associated with schistosomiasis,agrees,ORDO:Orphanet_275823
 EFO:0009296,mutyh-associated polyposis,NCIT:C96520,DOID:0080410,familial adenomatous polyposis 2,agrees,NCIT:C96520
 EFO:0009316,protein c deficiency,DOID:3756,MONDO:0019145,hereditary thrombophilia due to congenital protein C deficiency,agrees,HP:0005543; MEDDRA:10051298; MESH:D020151; NCIT:C99025; OMIM:176860; SNOMEDCT:76407009; UMLS:C0398625
-EFO:0009361,colorectal mucinous adenocarcinoma,NCIT:C43585,UMLS:C1707439,Colorectal Mucinous Adenocarcinoma,agrees,NCIT:C43585
-EFO:0009363,chronic central serous retinopathy,UMLS:C2074624,UMLS:C2074624,chronic central serous retinopathy,no xref in the build,
-EFO:0009364,non-allergic rhinitis,UMLS:C3472698,UMLS:C3472698,Non-allergic rhinitis,no xref in the build,
+EFO:0009361,colorectal mucinous adenocarcinoma,NCIT:C43585,EFO:0009361,colorectal mucinous adenocarcinoma,agrees,NCIT:C43585
+EFO:0009363,chronic central serous retinopathy,UMLS:C2074624,EFO:0009363,chronic central serous retinopathy,no xref in the build,
+EFO:0009364,non-allergic rhinitis,UMLS:C3472698,EFO:0009364,non-allergic rhinitis,no xref in the build,
 EFO:0009373,edema,MESH:D004487,HP:0000969,Edema,agrees,HP:0000969; MEDDRA:10014210
-EFO:0009486,diabetic eye disease,NCIT:C84420,UMLS:C0342245,Disorder of eye due to diabetes mellitus,agrees,MEDDRA:10012661; NCIT:C84420
+EFO:0009486,diabetic eye disease,NCIT:C84420,EFO:0009486,diabetic eye disease,agrees,MEDDRA:10012661; NCIT:C84420
 EFO:0009492,cardiac arrest,MONDO:0000745,MONDO:0000745,cardiac arrest,agrees,HP:0001695; MEDDRA:10007515; MESH:D006323; MONDO:0000745; SNOMEDCT:397829000; SNOMEDCT:410429000; UMLS:C0018790; UMLS:C0444720
-EFO:0009510,peripheral nerve injury,NCIT:C101250,UMLS:C0262593,Peripheral Nerve Injuries,agrees,MEDDRA:10034586; NCIT:C101250
-EFO:0009518,complication,NCIT:C2959,UMLS:C0009566,Complication,agrees,NCIT:C2959
-EFO:0009519,device complication,NCIT:C78254,NCIT:C78254,Device Complication,agrees,MEDDRA:10056488; NCIT:C78254
-EFO:0009522,disturbance of skin sensation,NCIT:C34549,NCIT:C34549,Disturbance of Skin Sensation,agrees,MEDDRA:10013508; NCIT:C34549
+EFO:0009510,peripheral nerve injury,NCIT:C101250,EFO:0009510,peripheral nerve injury,agrees,MEDDRA:10034586; NCIT:C101250
+EFO:0009518,complication,NCIT:C2959,EFO:0009518,complication,agrees,NCIT:C2959
+EFO:0009519,device complication,NCIT:C78254,EFO:0009519,device complication,agrees,MEDDRA:10056488; NCIT:C78254
+EFO:0009522,disturbance of skin sensation,NCIT:C34549,EFO:0009522,disturbance of skin sensation,agrees,MEDDRA:10013508; NCIT:C34549
 EFO:0009523,fecal incontinence,MESH:D005242,HP:0002607,Bowel incontinence,agrees,MEDDRA:10016296; MESH:D005242; NCIT:C78498; SNOMEDCT:72042002
-EFO:0009524,female genital tract fistula,NCIT:C78298,UMLS:C0269131,Fistula of the female genital organs,agrees,MEDDRA:10061149; NCIT:C78298
-EFO:0009526,foreign body in gastrointestinal tract,NCIT:C34622,UMLS:C0016546,Foreign Body in Digestive Tract,agrees,NCIT:C34622
-EFO:0009573,high-risk pregnancy,UMLS:C0242786,UMLS:C0242786,High-Risk Pregnancy,agrees,NCIT:C92807
-EFO:0009574,intoxication,NCIT:C28283,NCIT:C28283,Intoxication,agrees,MEDDRA:10022727; NCIT:C28283
-EFO:0009578,placental retention,NCIT:C114130,UMLS:C0242669,"Placenta, Retained",agrees,NCIT:C114130
-EFO:0009624,pulmonary alveolitis,NCIT:C35482,UMLS:C0856597,Pulmonary alveolitis,agrees,MEDDRA:10037317; NCIT:C35482
-EFO:0009652,neointimal hyperplasia,UMLS:C4049446,UMLS:C4049446,Neointimal hyperplasia,agrees,MEDDRA:10076851
+EFO:0009524,female genital tract fistula,NCIT:C78298,EFO:0009524,female genital tract fistula,agrees,MEDDRA:10061149; NCIT:C78298
+EFO:0009526,foreign body in gastrointestinal tract,NCIT:C34622,EFO:0009526,foreign body in gastrointestinal tract,agrees,NCIT:C34622
+EFO:0009573,high-risk pregnancy,UMLS:C0242786,EFO:0009573,high-risk pregnancy,agrees,NCIT:C92807
+EFO:0009574,intoxication,NCIT:C28283,EFO:0009574,intoxication,agrees,MEDDRA:10022727; NCIT:C28283
+EFO:0009578,placental retention,NCIT:C114130,EFO:0009578,placental retention,agrees,NCIT:C114130
+EFO:0009624,pulmonary alveolitis,NCIT:C35482,EFO:0009624,pulmonary alveolitis,agrees,MEDDRA:10037317; NCIT:C35482
+EFO:0009652,neointimal hyperplasia,UMLS:C4049446,EFO:0009652,neointimal hyperplasia,agrees,MEDDRA:10076851
 EFO:0009659,aneurysm,MESH:D000783,MONDO:0005385,vascular disorder,agrees,MEDDRA:10002329; NCIT:C26693
-EFO:0009665,disorder of patella,UMLS:C0477582,UMLS:C0477582,Disorder of patella,no xref in the build,
+EFO:0009665,disorder of patella,UMLS:C0477582,EFO:0009665,disorder of patella,no xref in the build,
 EFO:0009669,flatulence,MESH:D005414,HP:0033589,Flatulence,agrees,MEDDRA:10016766; MEDDRA:10016767; MEDDRA:10016770; MESH:D005414; NCIT:C37954; SNOMEDCT:267052005
-EFO:0009681,post term pregnancy,NCIT:C112851,UMLS:C0032993,"Pregnancy, Prolonged",agrees,NCIT:C112851
+EFO:0009681,post term pregnancy,NCIT:C112851,EFO:0009681,post term pregnancy,agrees,NCIT:C112851
 EFO:0009706,latent autoimmune diabetes in adults,MONDO:0850306,MONDO:0850306,latent autoimmune diabetes in adults,agrees,MEDDRA:10066389
-EFO:0009710,micrometastasis,NCIT:C38486,UMLS:C1513276,Neoplasm Micrometastasis,agrees,NCIT:C38486
-EFO:0009714,chronic disease,MESH:D002908,NCIT:C165593,Chronic Disease,no xref in the build,
-EFO:0009745,persistent oligoarticular juvenile idiopathic arthritis,NCIT:C119040,UMLS:C3897938,Persistent Oligoarticular Juvenile Idiopathic Arthritis,no xref in the build,
-EFO:0009746,extended oligoarticular juvenile idiopathic arthritis,NCIT:C119041,UMLS:C3899192,Extended Oligoarticular Juvenile Idiopathic Arthritis,no xref in the build,
-EFO:0009759,Chronic Obstructive Asthma,NCIT:C26976,UMLS:C0155883,Chronic obstructive asthma (with obstructive pulmonary disease),agrees,NCIT:C26976
+EFO:0009710,micrometastasis,NCIT:C38486,EFO:0009710,micrometastasis,agrees,NCIT:C38486
+EFO:0009714,chronic disease,MESH:D002908,EFO:0009714,chronic disease,no xref in the build,
+EFO:0009745,persistent oligoarticular juvenile idiopathic arthritis,NCIT:C119040,EFO:0009745,persistent oligoarticular juvenile idiopathic arthritis,no xref in the build,
+EFO:0009746,extended oligoarticular juvenile idiopathic arthritis,NCIT:C119041,EFO:0009746,extended oligoarticular juvenile idiopathic arthritis,no xref in the build,
+EFO:0009759,Chronic Obstructive Asthma,NCIT:C26976,EFO:0009759,Chronic Obstructive Asthma,agrees,NCIT:C26976
 EFO:0009760,non-proliferative diabetic retinopathy,NCIT:C35668,MONDO:0001661,background diabetic retinopathy,agrees,MEDDRA:10054109
-EFO:0009761,periprosthetic osteolysis,UMLS:C0948364,UMLS:C0948364,Periprosthetic osteolysis,agrees,MEDDRA:10052306
+EFO:0009761,periprosthetic osteolysis,UMLS:C0948364,EFO:0009761,periprosthetic osteolysis,agrees,MEDDRA:10052306
 EFO:0009782,progesterone-receptor positive breast cancer,MONDO:0000615,MONDO:0000615,progesterone-receptor positive breast cancer,no xref in the build,
-EFO:0009783,carotid atherosclerosis,UMLS:C0577631,UMLS:C0577631,Carotid Atherosclerosis,no xref in the build,
-EFO:0009843,substance-induced sleep disorder,NCIT:C95079,UMLS:C1285445,Substance-Induced Sleep Disorder,agrees,NCIT:C95079
-EFO:0009845,catalepsy,MESH:D002375,UMLS:C0007370,Catalepsy,agrees,MEDDRA:10007736; NCIT:C34452
+EFO:0009783,carotid atherosclerosis,UMLS:C0577631,EFO:0009783,carotid atherosclerosis,no xref in the build,
+EFO:0009843,substance-induced sleep disorder,NCIT:C95079,EFO:0009843,substance-induced sleep disorder,agrees,NCIT:C95079
+EFO:0009845,catalepsy,MESH:D002375,EFO:0009845,catalepsy,agrees,MEDDRA:10007736; NCIT:C34452
 EFO:0009855,frontal fibrosing alopecia,MONDO:0016776,MONDO:0016776,frontal fibrosing alopecia,agrees,MEDDRA:10081739
 EFO:0009856,lichen planopilaris,MONDO:0018879,MONDO:0018879,lichen planopilaris,disagrees,MEDDRA:10081142
 EFO:0009908,glabellar hemangioma,UMLS:C1854408,HP:0001076,Glabellar hemangioma,agrees,HP:0001076; UMLS:C1854408
@@ -170,7 +180,7 @@ EFO:0009911,hereditary nonpolyposis colorectal carcinoma,UMLS:C4024989,HP:000671
 EFO:0009912,distal lower limb amyotrophy,UMLS:C1836451,HP:0008944,Distal lower limb amyotrophy,agrees,HP:0008944; UMLS:C1836451; UMLS:C1866863; UMLS:C3806644
 EFO:0009913,ossifying fibroma of the jaw,UMLS:C4072940,HP:0030427,Ossifying fibroma of the jaw,agrees,HP:0030427; UMLS:C4072940
 EFO:0009948,chorioamnionitis,MONDO:0000409,MONDO:0000409,chorioamnionitis,agrees,DOID:0050697; MEDDRA:10008755; MONDO:0000409
-EFO:0009960,atypical femoral fracture,UMLS:C4268744,UMLS:C4268744,Atypical femoral fracture,no xref in the build,
+EFO:0009960,atypical femoral fracture,UMLS:C4268744,EFO:0009960,atypical femoral fracture,no xref in the build,
 EFO:0009963,bipolar I disorder,MONDO:0001866,MONDO:0001866,bipolar I disorder,agrees,DOID:14042; MEDDRA:10004939; MEDDRA:10068455
 EFO:0009964,bipolar II disorder,MONDO:0000693,MONDO:0000693,bipolar II disorder,agrees,DOID:0060166; MEDDRA:10004940
 EFO:0010143,chronic mountain sickness,MONDO:0100434,MONDO:0100434,chronic mountain sickness,disagrees,MEDDRA:10009006
@@ -179,7 +189,7 @@ EFO:0010164,insulin-resistant diabetes mellitus,UMLS:C0854110,HP:0000831,Insulin
 EFO:0010166,Warburg-Cinotti syndrome,MONDO:0032579,MONDO:0032579,warburg-cinotti syndrome,agrees,OMIM:618175
 EFO:0010167,squalene synthase deficiency,MONDO:0032566,MONDO:0032566,squalene synthase deficiency,agrees,OMIM:618156
 EFO:0010168,"spondyloepiphyseal dysplasia, Kondo-Fu type",MONDO:0032721,MONDO:0032721,"spondyloepiphyseal dysplasia, kondo-fu type",agrees,OMIM:618392
-EFO:0010176,keratinocyte carcinoma,UMLS:C6016647,UMLS:C6016647,Keratinocyte Carcinoma,no xref in the build,
+EFO:0010176,keratinocyte carcinoma,UMLS:C6016647,EFO:0010176,keratinocyte carcinoma,no xref in the build,
 EFO:0010249,"spinocerebellar ataxia, autosomal recessive, with axonal neuropathy 3",MONDO:0020770,MONDO:0020770,"spinocerebellar ataxia, autosomal recessive, with axonal neuropathy 3",agrees,OMIM:618387
 EFO:0010251,spinocerebellar ataxia 48,MONDO:0032526,MONDO:0032526,spinocerebellar ataxia 48,agrees,OMIM:618093
 EFO:0010252,Menke-Hennekam syndrome 1,MONDO:0020763,MONDO:0020763,Menke-Hennekam syndrome 1,agrees,OMIM:618332
@@ -200,7 +210,7 @@ EFO:0010277,O'Donnell-Luria-Rodan syndrome,MONDO:0032793,MONDO:0032793,O'Donnell
 EFO:0010278,Shukla-Vernon syndrome,MONDO:0026727,MONDO:0026727,Shukla-Vernon syndrome,agrees,OMIM:301029
 EFO:0010279,GIST-plus syndrome,UMLS:C5193005,MONDO:0008285,"polyps, multiple and recurrent inflammatory fibroid, gastrointestinal",agrees,OMIM:175510
 EFO:0010280,"intellectual developmental disorder, autosomal recessive 71",MONDO:0032789,MONDO:0032789,"intellectual developmental disorder, autosomal recessive 71",agrees,OMIM:618504
-EFO:0010445,cocaine use disorder,UMLS:C4763868,UMLS:C4763868,Cocaine use disorder,no xref in the build,
+EFO:0010445,cocaine use disorder,UMLS:C4763868,EFO:0010445,cocaine use disorder,no xref in the build,
 EFO:0010560,"neurodevelopmental disorder with ataxia, hypotonia, and microcephaly",MONDO:0032816,MONDO:0032816,"neurodevelopmental disorder with ataxia, hypotonia, and microcephaly",agrees,OMIM:618569
 EFO:0010561,"neurodevelopmental disorder with cataracts, poor growth, and dysmorphic facies",MONDO:0032817,MONDO:0032817,"neurodevelopmental disorder with cataracts, poor growth, and dysmorphic facies",agrees,OMIM:618571
 EFO:0010562,neurodevelopmental disorder with cerebellar hypoplasia and spasticity,MONDO:0032818,MONDO:0032818,neurodevelopmental disorder with cerebellar hypoplasia and spasticity,agrees,OMIM:618572
@@ -229,223 +239,252 @@ EFO:0010659,neurodevelopmental disorder with dysmorphic facies and distal skelet
 EFO:0010662,"neurodevelopmental disorder with spastic quadriplegia, optic atrophy, seizures, and structural brain anomalies",MONDO:0032849,MONDO:0032849,"neurodevelopmental disorder with spastic quadriplegia, optic atrophy, seizures, and structural brain anomalies",agrees,OMIM:618651
 EFO:0010663,neurooculocardiogenitourinary syndrome,MONDO:0032850,MONDO:0032850,neurooculocardiogenitourinary syndrome,agrees,OMIM:618652
 EFO:0010665,short stature and microcephaly with genital anomalies,MONDO:0032875,MONDO:0032875,short stature and microcephaly with genital anomalies,agrees,OMIM:618702
-EFO:0010671,arterial embolism,UMLS:C0549124,UMLS:C0549124,Arterial embolism,agrees,NCIT:C111117; SNOMEDCT:54687002
-EFO:0010691,retroperitoneal infection,UMLS:C0920049,UMLS:C0920049,Retroperitoneal infection,agrees,MEDDRA:10050404; SNOMEDCT:405582003
+EFO:0010671,arterial embolism,UMLS:C0549124,EFO:0010671,arterial embolism,agrees,NCIT:C111117; SNOMEDCT:54687002
+EFO:0010691,retroperitoneal infection,UMLS:C0920049,EFO:0010691,retroperitoneal infection,agrees,MEDDRA:10050404; SNOMEDCT:405582003
 EFO:0010716,coinfection,MONDO:0100128,MONDO:0100128,coinfection,agrees,MEDDRA:10083750; UMLS:C0275524
-EFO:0010723,ocular sarcoidosis,UMLS:C0398677,UMLS:C0398677,Ocular sarcoidosis,agrees,MEDDRA:10065700
-EFO:0010725,aseptic loosening,NCIT:C206539,UMLS:C1561656,Aseptic Loosening,no xref in the build,
+EFO:0010723,ocular sarcoidosis,UMLS:C0398677,EFO:0010723,ocular sarcoidosis,agrees,MEDDRA:10065700
+EFO:0010725,aseptic loosening,NCIT:C206539,EFO:0010725,aseptic loosening,no xref in the build,
 EFO:0010737,autoinflammation with episodic fever and lymphadenopathy,MONDO:0030018,MONDO:0030018,autoinflammation with episodic fever and lymphadenopathy,agrees,OMIM:618852
 EFO:0010738,retinal dystrophy with leukodystrophy,MONDO:0030026,MONDO:0030026,retinal dystrophy with leukodystrophy,agrees,OMIM:618863
 EFO:0010739,"epilepsy, early-onset, with or without developmental delay",MONDO:0030005,MONDO:0030005,"epilepsy, early-onset, with or without developmental delay",agrees,OMIM:618832
 EFO:0010740,Diets-Jongmans syndrome,MONDO:0030012,MONDO:0030012,Diets-Jongmans syndrome,agrees,OMIM:618846
 EFO:0010819,clonal hematopoiesis,MONDO:0100542,MONDO:0100542,clonal hematopoiesis,agrees,MEDDRA:10083368; NCIT:C162188
 EFO:0010820,spontaneous coronary artery dissection,NCIT:C165532,MONDO:0007385,idiopathic spontaneous coronary artery dissection,agrees,NCIT:C165532
-EFO:0010826,cystine urolithiasis,NCIT:C123244,UMLS:C3671878,Cystine urolithiasis,agrees,NCIT:C123244
+EFO:0010826,cystine urolithiasis,NCIT:C123244,EFO:0010826,cystine urolithiasis,agrees,NCIT:C123244
 EFO:0010831,testicular mixed germ cell tumor,NCIT:C6347,MONDO:0003120,mixed testicular germ cell cancer,agrees,DOID:4743; NCIT:C6347
 EFO:0010832,primary central chondrosarcoma,NCIT:C7155,MONDO:0008977,chondrosarcoma,agrees,NCIT:C7155; UMLS:C1335473
-EFO:0010833,uterine corpus undifferentiated sarcoma,NCIT:C8972,UMLS:C5848338,Uterine Corpus Undifferentiated Sarcoma,agrees,NCIT:C8972
+EFO:0010833,uterine corpus undifferentiated sarcoma,NCIT:C8972,EFO:0010833,uterine corpus undifferentiated sarcoma,agrees,NCIT:C8972
 EFO:0010956,"peroxisome biogenesis disorder, complementation group 7",UMLS:C1864399,MONDO:0013936,peroxisome biogenesis disorder 6A (Zellweger),disagrees,MESH:D018901
-EFO:0011023,concussion,NCIT:C50502,UMLS:C0006107,Brain Concussion,agrees,NCIT:C50502
-EFO:0011046,carcinogenicity,UMLS:C0858970,UMLS:C0858970,Carcinogenicity,agrees,MEDDRA:10007269
-EFO:0011049,drug misuse,MESH:D000076064,UMLS:C4476470,Drug Misuse,disagrees,MEDDRA:10074903; MEDDRA:10079146
-EFO:0011050,gastrointestinal toxicity,NCIT:C185646,UMLS:C1142499,Gastrointestinal toxicity,agrees,MEDDRA:10059024
-EFO:0011052,hepatotoxicity,UMLS:C0235378,UMLS:C0235378,Hepatotoxicity,agrees,MEDDRA:10019851; MESH:D056486
-EFO:0011055,musculoskeletal toxicity,NCIT:C185647,UMLS:C5207968,Musculoskeletal toxicity,agrees,MEDDRA:10082578
-EFO:0011058,peripheral neurotoxicity,UMLS:C5208158,UMLS:C5208158,Peripheral neurotoxicity,agrees,MEDDRA:10082906
+EFO:0011023,concussion,NCIT:C50502,EFO:0011023,concussion,agrees,NCIT:C50502
+EFO:0011046,carcinogenicity,UMLS:C0858970,EFO:0011046,carcinogenicity,agrees,MEDDRA:10007269
+EFO:0011049,drug misuse,MESH:D000076064,EFO:0011049,drug misuse,disagrees,MEDDRA:10074903; MEDDRA:10079146
+EFO:0011050,gastrointestinal toxicity,NCIT:C185646,EFO:0011050,gastrointestinal toxicity,agrees,MEDDRA:10059024
+EFO:0011052,hepatotoxicity,UMLS:C0235378,EFO:0011052,hepatotoxicity,agrees,MEDDRA:10019851; MESH:D056486
+EFO:0011055,musculoskeletal toxicity,NCIT:C185647,EFO:0011055,musculoskeletal toxicity,agrees,MEDDRA:10082578
+EFO:0011058,peripheral neurotoxicity,UMLS:C5208158,EFO:0011058,peripheral neurotoxicity,agrees,MEDDRA:10082906
 EFO:0020000,developmental and epileptic encephalopathy 94,MONDO:0014150,MONDO:0014150,developmental and epileptic encephalopathy 94,agrees,OMIM:615369
-EFO:0020005,pheochromocytoma-paraganglioma,MONDO:0035540,MONDO:0035540,pheochromocytoma-paraganglioma,no xref in the build,orphanet:573163
+EFO:0020005,pheochromocytoma-paraganglioma,MONDO:0035540,MONDO:0035540,pheochromocytoma-paraganglioma,agrees,ORDO:Orphanet_573163
 EFO:0020006,enterocele,DOID:1283,,,target in no compendium,DOID:1283; MESH:D006547; SNOMEDCT:47671001; UMLS:C0205792
-EFO:0020026,autosomal recessive retinitis pigmentosa,UMLS:C0339526,UMLS:C0339526,Autosomal recessive retinitis pigmentosa,agrees,SNOMEDCT:232053004
-EFO:0020028,autosomal dominant retinitis pigmentosa,UMLS:C0339525,UMLS:C0339525,Autosomal dominant retinitis pigmentosa,no xref in the build,
-EFO:0020033,autosomal recessive congenital stationary night blindness,UMLS:C6011180,UMLS:C6011180,Autosomal recessive congenital stationary night blindness,no xref in the build,
+EFO:0020026,autosomal recessive retinitis pigmentosa,UMLS:C0339526,EFO:0020026,autosomal recessive retinitis pigmentosa,agrees,SNOMEDCT:232053004
+EFO:0020028,autosomal dominant retinitis pigmentosa,UMLS:C0339525,EFO:0020028,autosomal dominant retinitis pigmentosa,no xref in the build,
+EFO:0020033,autosomal recessive congenital stationary night blindness,UMLS:C6011180,EFO:0020033,autosomal recessive congenital stationary night blindness,no xref in the build,
 EFO:0020034,familial Behcet-like autoinflammatory syndrome,DOID:0080944,MONDO:0800045,"autoinflammatory syndrome, familial, Behcet-like 1",agrees,DOID:0080944; OMIM:616744
-EFO:0020094,Lambert-Eaton myasthenic syndrome,MONDO:0018556,MONDO:0018556,Lambert-Eaton myasthenic syndrome,agrees,MEDDRA:10067685; MESH:D015624; UMLS:C0022972; orphanet:43393
+EFO:0020094,Lambert-Eaton myasthenic syndrome,MONDO:0018556,MONDO:0018556,Lambert-Eaton myasthenic syndrome,agrees,MEDDRA:10067685; MESH:D015624; ORDO:Orphanet_43393; UMLS:C0022972
 EFO:0020858,"spastic paraplegia 84, autosomal recessive",MONDO:0030482,MONDO:0030482,"spastic paraplegia 84, autosomal recessive",agrees,OMIM:619621
-EFO:0020911,overdose,NCIT:C50873,UMLS:C0029944,Drug Overdose,agrees,MEDDRA:10033295; NCIT:C50873; SNOMEDCT:1149222004
-EFO:0020914,disorientation,UMLS:C0233407,UMLS:C0233407,Disorientation,agrees,MEDDRA:10013395; SNOMEDCT:62476001
-EFO:0020916,performance enhancing product use,UMLS:C4523944,UMLS:C4523944,Performance enhancing product use,agrees,MEDDRA:10079763
-EFO:0020917,oculomucocutaneous syndrome,UMLS:C0236036,UMLS:C0236036,Oculomucocutaneous syndrome,agrees,MEDDRA:10030081
+EFO:0020911,overdose,NCIT:C50873,EFO:0020911,overdose,agrees,MEDDRA:10033295; NCIT:C50873; SNOMEDCT:1149222004
+EFO:0020914,disorientation,UMLS:C0233407,EFO:0020914,disorientation,agrees,MEDDRA:10013395; SNOMEDCT:62476001
+EFO:0020916,performance enhancing product use,UMLS:C4523944,EFO:0020916,performance enhancing product use,agrees,MEDDRA:10079763
+EFO:0020917,oculomucocutaneous syndrome,UMLS:C0236036,EFO:0020917,oculomucocutaneous syndrome,agrees,MEDDRA:10030081
 EFO:0020921,hemorrhagic stroke,MONDO:1060199,MONDO:1060199,hemorrhagic stroke,agrees,MEDDRA:10019016
-EFO:0020923,accidental overdose,UMLS:C0151821,UMLS:C0151821,Accidental overdose,agrees,MEDDRA:10000381
-EFO:0020924,intentional overdose,UMLS:C0520804,UMLS:C0520804,Intentional overdose,agrees,MEDDRA:10022523
-EFO:0020926,noninfective encephalitis,UMLS:C3805076,UMLS:C3805076,Noninfective encephalitis,agrees,MEDDRA:10074712
-EFO:0020930,immune-mediated adverse reaction,NCIT:C131137,UMLS:C4087225,Immune-mediated adverse reaction,agrees,MEDDRA:10077665
-EFO:0020983,diffuse midline glioma,NCIT:C182151,UMLS:C5667328,Diffuse Midline Glioma,agrees,NCIT:C182151
-EFO:0020985,central nervous system embryonal neoplasm,UMLS:C1333378,UMLS:C1333378,Central Nervous System Embryonal Neoplasm,agrees,NCIT:C6990
-EFO:0021431,adult hypophosphatasia,MONDO:1010154,MONDO:1010154,adult hypophosphatasia,agrees,DOID:0110913; OMIM:146300; UMLS:C0268413; orphanet:247676
+EFO:0020923,accidental overdose,UMLS:C0151821,EFO:0020923,accidental overdose,agrees,MEDDRA:10000381
+EFO:0020924,intentional overdose,UMLS:C0520804,EFO:0020924,intentional overdose,agrees,MEDDRA:10022523
+EFO:0020926,noninfective encephalitis,UMLS:C3805076,EFO:0020926,noninfective encephalitis,agrees,MEDDRA:10074712
+EFO:0020930,immune-mediated adverse reaction,NCIT:C131137,EFO:0020930,immune-mediated adverse reaction,agrees,MEDDRA:10077665
+EFO:0020983,diffuse midline glioma,NCIT:C182151,EFO:0020983,diffuse midline glioma,agrees,NCIT:C182151
+EFO:0020985,central nervous system embryonal neoplasm,UMLS:C1333378,EFO:0020985,central nervous system embryonal neoplasm,agrees,NCIT:C6990
+EFO:0021431,adult hypophosphatasia,MONDO:1010154,MONDO:1010154,adult hypophosphatasia,agrees,DOID:0110913; OMIM:146300; ORDO:Orphanet_247676; UMLS:C0268413
+EFO:0021432,childhood-onset hypophosphatasia,ORDO:Orphanet_247667,MONDO:1010168,childhood hypophosphatasia,no xref in the build,
 EFO:0021505,"diffuse hemispheric glioma, H3 G34-mutant",NCIT:C185371,MONDO:0957197,"diffuse glioma, H3 G34 mutant",agrees,NCIT:C185371
 EFO:0021520,histiocytic neoplasm,UMLS:C1292762,MONDO:0006247,histiocytic and dendritic cell neoplasm,no xref in the build,
-EFO:0021797,infantile hypophosphatasia,MONDO:1010169,MONDO:1010169,infantile hypophosphatasia,agrees,DOID:0110914; OMIM:241500; UMLS:C0268412; orphanet:247651
+EFO:0021797,infantile hypophosphatasia,MONDO:1010169,MONDO:1010169,infantile hypophosphatasia,agrees,DOID:0110914; OMIM:241500; ORDO:Orphanet_247651; UMLS:C0268412
 EFO:0021801,x-linked warfarin sensitivity,DOID:0080839,DOID:0080839,X-linked warfarin sensitivity,agrees,DOID:0080839; OMIM:301052
 EFO:0022093,mitochondrial dna depletion syndrome 8b (mngie type),UMLS:C3150172,MONDO:0012792,mitochondrial DNA depletion syndrome 8a,agrees,OMIM:604712; OMIM:612075
-EFO:0022192,ACTN3 deficiency,UMLS:C3888204,OMIM:617749,SPRINTING PERFORMANCE,agrees,OMIM:617749
-EFO:0022485,paragangliomas with sensorineural hearing loss,UMLS:C1868633,UMLS:C1868633,Paragangliomas with Sensorineural Hearing Loss,disagrees,OMIM:168000
-EFO:0022487,rare syndromic intellectual disability,UMLS:C5681780,UMLS:C5681780,Rare syndromic intellectual disability,no xref in the build,orphanet:102369
-EFO:0022489,chitotriosidase deficiency,UMLS:C3279902,OMIM:614122,CHITOTRIOSIDASE DEFICIENCY,agrees,OMIM:614122
-EFO:0022608,left-right axis malformations,UMLS:C1866091,UMLS:C1866091,Left-Right Axis Malformations,no xref in the build,OMIM:601877
-EFO:0022612,complicated appendicitis,UMLS:C1632842,UMLS:C1632842,Complicated appendicitis,agrees,SNOMEDCT:418171008
-EFO:0022850,phantom limb syndrome,UMLS:C0031315,UMLS:C0031315,Phantom Limb Syndrome,no xref in the build,
-EFO:0022852,conjunctival scar,UMLS:C0155164,UMLS:C0155164,Conjunctival scar,no xref in the build,
+EFO:0022192,ACTN3 deficiency,UMLS:C3888204,OMIM:617749,ACTN3 deficiency,agrees,OMIM:617749
+EFO:0022485,paragangliomas with sensorineural hearing loss,UMLS:C1868633,EFO:0022485,paragangliomas with sensorineural hearing loss,disagrees,OMIM:168000
+EFO:0022487,rare syndromic intellectual disability,ORDO:Orphanet_102369,ORDO:Orphanet_102369,Rare syndromic intellectual disability,agrees,ORDO:Orphanet_102369
+EFO:0022489,chitotriosidase deficiency,UMLS:C3279902,OMIM:614122,chitotriosidase deficiency,agrees,OMIM:614122
+EFO:0022495,autosomal recessive axonal hereditary motor and sensory neuropathy,ORDO:Orphanet_91024,ORDO:Orphanet_91024,Autosomal recessive axonal hereditary motor and sensory neuropathy,no xref in the build,
+EFO:0022608,left-right axis malformations,UMLS:C1866091,EFO:0022608,left-right axis malformations,no xref in the build,OMIM:601877
+EFO:0022612,complicated appendicitis,UMLS:C1632842,EFO:0022612,complicated appendicitis,agrees,SNOMEDCT:418171008
+EFO:0022850,phantom limb syndrome,UMLS:C0031315,EFO:0022850,phantom limb syndrome,no xref in the build,
+EFO:0022852,conjunctival scar,UMLS:C0155164,EFO:0022852,conjunctival scar,no xref in the build,
 EFO:0022909,spinocerebellar ataxia 51,MONDO:0975800,MONDO:0975800,spinocerebellar ataxia 51,agrees,OMIM:620947
-EFO:0022924,colorectal neuroendocrine tumor,NCIT:C96159,UMLS:C3272610,Colorectal Neuroendocrine Tumor,no xref in the build,
-EFO:0022925,melanoma in situ of ear and external auricular canal,NCIT:C194884,UMLS:C0349030,Melanoma in situ of ear and external auricular canal,no xref in the build,
-EFO:0022930,oral cavity cyst,NCIT:C4759,UMLS:C0494710,Mouth cyst,no xref in the build,
-EFO:0022933,infective spondylopathy,UMLS:C1400823,UMLS:C1400823,infective spondylopathy,no xref in the build,
-EFO:0022934,low grade cervical intraepithelial neoplasia,NCIT:C4630,UMLS:C0349458,Cervical intraepithelial neoplasia grade 1,no xref in the build,
-EFO:0022935,high grade vaginal intraepithelial neoplasia,NCIT:C7663,UMLS:C2721738,Vaginal high grade squamous intraepithelial lesion,no xref in the build,
-EFO:0022936,low grade vaginal intraepithelial neoplasia,NCIT:C4644,UMLS:C0349554,Vaginal intraepithelial neoplasia grade 1,no xref in the build,
-EFO:0022937,high grade vulvar squamous intraepithelial lesion,NCIT:C4761,UMLS:C0495107,Vulval intraepithelial neoplasia grade 2,no xref in the build,
-EFO:0022941,congenital respiratory system disorder,NCIT:C97173,UMLS:C0035238,Congenital abnormality of respiratory system,no xref in the build,
+EFO:0022924,colorectal neuroendocrine tumor,NCIT:C96159,EFO:0022924,colorectal neuroendocrine tumor,no xref in the build,
+EFO:0022925,melanoma in situ of ear and external auricular canal,NCIT:C194884,EFO:0022925,melanoma in situ of ear and external auricular canal,no xref in the build,
+EFO:0022930,oral cavity cyst,NCIT:C4759,EFO:0022930,oral cavity cyst,no xref in the build,
+EFO:0022933,infective spondylopathy,UMLS:C1400823,EFO:0022933,infective spondylopathy,no xref in the build,
+EFO:0022934,low grade cervical intraepithelial neoplasia,NCIT:C4630,EFO:0022934,low grade cervical intraepithelial neoplasia,no xref in the build,
+EFO:0022935,high grade vaginal intraepithelial neoplasia,NCIT:C7663,EFO:0022935,high grade vaginal intraepithelial neoplasia,no xref in the build,
+EFO:0022936,low grade vaginal intraepithelial neoplasia,NCIT:C4644,EFO:0022936,low grade vaginal intraepithelial neoplasia,no xref in the build,
+EFO:0022937,high grade vulvar squamous intraepithelial lesion,NCIT:C4761,EFO:0022937,high grade vulvar squamous intraepithelial lesion,no xref in the build,
+EFO:0022941,congenital respiratory system disorder,NCIT:C97173,EFO:0022941,congenital respiratory system disorder,no xref in the build,
 EFO:0022954,chronic thromboembolic pulmonary hypertension,MONDO:0013024,MONDO:0013024,chronic thromboembolic pulmonary hypertension,no xref in the build,
-EFO:0022959,hand eczema,UMLS:C0239816,UMLS:C0239816,Hand eczema,no xref in the build,
+EFO:0022959,hand eczema,UMLS:C0239816,EFO:0022959,hand eczema,no xref in the build,
 EFO:0022974,"hyperhomocysteinemia, thrombotic, cbs-related",UMLS:C3150344,MONDO:0009352,classic homocystinuria,no xref in the build,
-EFO:0022975,"neuromuscular disease, congenital, with uniform type 1 fiber",UMLS:C2674259,UMLS:C2674259,"Neuromuscular Disease, Congenital, With Uniform Type 1 Fiber",no xref in the build,
-EFO:0022976,inherited bone marrow failure syndrome,NCIT:C94810,UMLS:C2986691,Congenital Bone Marrow Failure Syndromes,no xref in the build,
+EFO:0022975,"neuromuscular disease, congenital, with uniform type 1 fiber",UMLS:C2674259,EFO:0022975,"neuromuscular disease, congenital, with uniform type 1 fiber",no xref in the build,
+EFO:0022976,inherited bone marrow failure syndrome,NCIT:C94810,EFO:0022976,inherited bone marrow failure syndrome,no xref in the build,
 EFO:0022984,bilateral breast cancer,DOID:6741,MONDO:0003982,bilateral breast carcinoma,no xref in the build,
-EFO:0022987,adiponectin deficiency,UMLS:C2675518,UMLS:C2675518,Adiponectin Deficiency,disagrees,HP:0030685
+EFO:0022987,adiponectin deficiency,UMLS:C2675518,EFO:0022987,adiponectin deficiency,disagrees,HP:0030685
 EFO:0600032,congenital right-sided heart lesions,MONDO:0600027,MONDO:0600027,congenital right-sided heart lesions,no xref in the build,
-EFO:0700021,autosomal recessive Emery-Dreifuss muscular dystrophy,UMLS:C1450051,UMLS:C1450051,Autosomal Recessive Emery-Dreifuss Muscular Dystrophy,no xref in the build,orphanet:98855
-EFO:0700024,familial mesial temporal lobe epilepsy with febrile seizures,UMLS:C5191318,UMLS:C5191318,Familial mesial temporal lobe epilepsy with febrile seizures,no xref in the build,orphanet:165805
-EFO:0700029,brain inflammatory disease,UMLS:C5681775,UMLS:C5681775,Brain inflammatory disease,no xref in the build,UMLS:CN197488; orphanet:102005
-EFO:0700030,syndromic anorectal malformation,UMLS:C5681738,UMLS:C5681738,Syndromic anorectal malformation,no xref in the build,UMLS:CN226645; orphanet:117573
-EFO:0700031,autosomal dominant hereditary axonal motor and sensory neuropathy,UMLS:C5680676,UMLS:C5680676,Autosomal dominant hereditary axonal motor and sensory neuropathy,no xref in the build,UMLS:CN228927; orphanet:140456
-EFO:0700032,autosomal recessive hereditary demyelinating motor and sensory neuropathy,UMLS:C5680677,UMLS:C5680677,Autosomal recessive hereditary demyelinating motor and sensory neuropathy,no xref in the build,UMLS:CN228928; orphanet:140459
-EFO:0700033,autosomal dominant hereditary sensory and autonomic neuropathy,UMLS:C5680674,UMLS:C5680674,Autosomal dominant hereditary sensory and autonomic neuropathy,no xref in the build,UMLS:CN228932; orphanet:140474
-EFO:0700034,autosomal recessive hereditary sensory and autonomic neuropathy,UMLS:C5680675,UMLS:C5680675,Autosomal recessive hereditary sensory and autonomic neuropathy,no xref in the build,UMLS:CN228933; orphanet:140477
-EFO:0700038,autosomal thrombocytopenia with normal platelets,UMLS:C5680462,UMLS:C5680462,Autosomal thrombocytopenia with normal platelets,no xref in the build,UMLS:CN200175; orphanet:168629
-EFO:0700039,congenital myopathy with cores,UMLS:C5680516,UMLS:C5680516,Congenital myopathy with cores,no xref in the build,orphanet:172976
-EFO:0700040,syndromic hypothyroidism,UMLS:C5680512,UMLS:C5680512,Syndromic hypothyroidism,no xref in the build,UMLS:CN226739; orphanet:177107
-EFO:0700042,primary immunodeficiency due to a defect in adaptive immunity,UMLS:C5680501,UMLS:C5680501,Primary immunodeficiency due to a defect in adaptive immunity,no xref in the build,orphanet:179006
-EFO:0700044,ARX-related epileptic encephalopathy,UMLS:C5680600,UMLS:C5680600,ARX-related epileptic encephalopathy,no xref in the build,orphanet:182079
-EFO:0700045,cerebral malformation,UMLS:C1838626,UMLS:C1838626,Cerebral malformation,no xref in the build,orphanet:199633
-EFO:0700048,qualitative or quantitative defects of calpain,UMLS:C5680830,UMLS:C5680830,Qualitative or quantitative defects of calpain,no xref in the build,orphanet:207104
-EFO:0700049,qualitative or quantitative defects of myotubularin,UMLS:C5680828,UMLS:C5680828,Qualitative or quantitative defects of myotubularin,no xref in the build,orphanet:207110
-EFO:0700050,chronic acquired demyelinating polyneuropathy,UMLS:C5848284,UMLS:C5848284,Chronic acquired demyelinating polyneuropathy,no xref in the build,orphanet:208974
-EFO:0700051,autosomal dominant proximal spinal muscular atrophy,UMLS:C5680856,UMLS:C5680856,Autosomal dominant proximal spinal muscular atrophy,no xref in the build,UMLS:CN229044; orphanet:211037
-EFO:0700053,primary congenital hypothyroidism,UMLS:C3715197,UMLS:C3715197,Primary congenital hypothyroidism,no xref in the build,orphanet:226295
-EFO:0700055,autosomal recessive lymphoproliferative disease,UMLS:C4749826,UMLS:C4749826,Autosomal recessive lymphoproliferative disease,no xref in the build,orphanet:238505
-EFO:0700057,autosomal dominant secondary polycythemia,UMLS:C5190864,UMLS:C5190864,Autosomal dominant secondary polycythemia,no xref in the build,UMLS:CN201790; orphanet:247511
-EFO:0700059,neuronal tumor,UMLS:C5680700,UMLS:C5680700,Neuronal tumor,no xref in the build,UMLS:CN201974; orphanet:251924
-EFO:0700060,Duchenne and Becker muscular dystrophy,UMLS:C3542021,UMLS:C3542021,Duchenne and Becker Muscular Dystrophy,no xref in the build,UMLS:CN227033; orphanet:262
-EFO:0700062,hereditary thrombocytopenia with normal platelets,UMLS:C5190888,UMLS:C5190888,Hereditary thrombocytopenia with normal platelets,no xref in the build,UMLS:CN227073; orphanet:268322
-EFO:0700065,hereditary ATTR amyloidosis,NCIT:C205629,MONDO:0971004,"amyloidosis, hereditary systemic 1",no xref in the build,UMLS:CN227096; orphanet:271861
-EFO:0700071,familial infantile gigantism,UMLS:C4751112,UMLS:C4751112,Familial infantile gigantism,no xref in the build,UMLS:CN203384; orphanet:300373
-EFO:0700072,sodium channelopathy-related small fiber neuropathy,UMLS:C5190631,UMLS:C5190631,Sodium channelopathy-related small fiber neuropathy,no xref in the build,orphanet:306577
-EFO:0700073,pure or complex autosomal recessive spastic paraplegia,UMLS:C5679887,UMLS:C5679887,Pure or complex autosomal recessive spastic paraplegia,no xref in the build,orphanet:320346
-EFO:0700079,congenital myasthenic syndromes with glycosylation defect,UMLS:C5680989,UMLS:C5680989,Congenital myasthenic syndromes with glycosylation defect,no xref in the build,orphanet:353327
-EFO:0700081,primary short bowel syndrome,UMLS:C5680971,UMLS:C5680971,Primary short bowel syndrome,no xref in the build,UMLS:CN204780; orphanet:365563
-EFO:0700084,congenital muscular dystrophy with cerebellar involvement,UMLS:C5190848,UMLS:C5190848,Congenital muscular dystrophy with cerebellar involvement,no xref in the build,orphanet:370959
-EFO:0700087,hereditary isolated aplastic anemia,UMLS:C5190891,UMLS:C5190891,Hereditary isolated aplastic anemia,no xref in the build,orphanet:397692
-EFO:0700088,male infertility with azoospermia or oligozoospermia due to single gene mutation,UMLS:C5681165,UMLS:C5681165,Male infertility with azoospermia or oligozoospermia due to single gene mutation,no xref in the build,UMLS:CN225947; orphanet:399805
-EFO:0700089,X-linked distal hereditary motor neuropathy,UMLS:C5548214,UMLS:C5548214,X-linked distal hereditary motor neuropathy,no xref in the build,orphanet:404538
-EFO:0700093,familial patent arterial duct,UMLS:C5568140,UMLS:C5568140,Familial patent arterial duct,no xref in the build,UMLS:CN242171; orphanet:466729
-EFO:0700100,vascular anomaly,UMLS:C0158570,MONDO:0024291,vascular malformation,no xref in the build,orphanet:68419
-EFO:0700101,intractable diarrhea of infancy,UMLS:C5848079,UMLS:C5848079,Intractable diarrhea of infancy,no xref in the build,orphanet:73014
-EFO:0700102,familial isolated restrictive cardiomyopathy,UMLS:C5680139,UMLS:C5680139,Familial isolated restrictive cardiomyopathy,no xref in the build,UMLS:CN205687; orphanet:75249
-EFO:0700108,non-infectious posterior uveitis,UMLS:C5396634,UMLS:C5396634,Non-infectious posterior uveitis,no xref in the build,orphanet:90061
-EFO:0700109,primary lipodystrophy,UMLS:C5681471,UMLS:C5681471,Primary lipodystrophy,no xref in the build,orphanet:90970
-EFO:0700110,sulfation-related bone disorder,UMLS:C5681607,UMLS:C5681607,Sulfation-related bone disorder,no xref in the build,UMLS:CN227674; orphanet:93423
-EFO:0700111,multiple metaphyseal dysplasia,UMLS:C5681610,UMLS:C5681610,Multiple metaphyseal dysplasia,no xref in the build,orphanet:93430
-EFO:0700112,lethal chondrodysplasia,UMLS:C5681594,UMLS:C5681594,Lethal chondrodysplasia,no xref in the build,orphanet:93465
-EFO:0700115,cranial malformation,UMLS:C5681508,UMLS:C5681508,Cranial malformation,no xref in the build,orphanet:98038
-EFO:0700116,digestive tract malformation,UMLS:C5681507,UMLS:C5681507,Digestive tract malformation,no xref in the build,orphanet:98039
-EFO:0700118,developmental defect of the eye,UMLS:C5681657,UMLS:C5681657,Developmental defect of the eye,no xref in the build,orphanet:98553
-EFO:0700119,anophthalmia-microphthalmia syndrome,UMLS:C5680330,UMLS:C5680330,Anophthalmia-microphthalmia syndrome,no xref in the build,UMLS:CN120488; orphanet:98555
-EFO:0700120,syndromic aniridia,UMLS:C5681658,UMLS:C5681658,Syndromic aniridia,no xref in the build,UMLS:CN227798; orphanet:98557
-EFO:0700123,syndromic retinitis pigmentosa,UMLS:C5680332,UMLS:C5680332,Syndromic retinitis pigmentosa,no xref in the build,UMLS:CN227834; orphanet:98661
-EFO:0700124,aortic malformation,UMLS:C5681689,UMLS:C5681689,Aortic malformation,no xref in the build,orphanet:98718
-EFO:0700125,atrioventricular valve anomaly,UMLS:C5681693,UMLS:C5681693,Atrioventricular valve anomaly,no xref in the build,orphanet:98720
-EFO:0700126,alpha-crystallinopathy,UMLS:C5680317,UMLS:C5680317,Alpha-crystallinopathy,no xref in the build,orphanet:98910
-EFO:0700129,coralliform cataract,UMLS:C1392104,HP:0010921,Coralliform cataract,no xref in the build,UMLS:CN207246; orphanet:98990
-EFO:0700130,ovarioleukodystrophy,UMLS:C1847967,UMLS:C1847967,Ovarioleukodystrophy,agrees,UMLS:C1847967; orphanet:99853
-EFO:0700137,primary bone dysplasia with increased bone density,UMLS:C5680274,UMLS:C5680274,Primary bone dysplasia with increased bone density,no xref in the build,UMLS:CN043667; orphanet:93444
-EFO:0700138,primary bone dysplasia with multiple joint dislocations,UMLS:C5680275,UMLS:C5680275,Primary bone dysplasia with multiple joint dislocations,no xref in the build,orphanet:93441
-EFO:0800001,intracranial germ cell tumor,UMLS:C3665801,UMLS:C3665801,Intracranial germ cell tumor,no xref in the build,
+EFO:0700021,autosomal recessive Emery-Dreifuss muscular dystrophy,ORDO:Orphanet_98855,MONDO:0014676,"Emery-Dreifuss muscular dystrophy 3, autosomal recessive",agrees,ORDO:Orphanet_98855
+EFO:0700024,familial mesial temporal lobe epilepsy with febrile seizures,UMLS:C5191318,EFO:0700024,familial mesial temporal lobe epilepsy with febrile seizures,no xref in the build,ORDO:Orphanet_165805
+EFO:0700026,autosomal dominant pure spastic paraplegia,ORDO:Orphanet_100980,ORDO:Orphanet_100980,Autosomal dominant pure spastic paraplegia,agrees,ORDO:Orphanet_100980; UMLS:CN226594
+EFO:0700027,autosomal recessive complex spastic paraplegia,ORDO:Orphanet_100981,ORDO:Orphanet_100981,Autosomal recessive complex spastic paraplegia,agrees,ORDO:Orphanet_100981; UMLS:CN228909
+EFO:0700029,brain inflammatory disease,ORDO:Orphanet_102005,ORDO:Orphanet_102005,Brain inflammatory disease,agrees,ORDO:Orphanet_102005; UMLS:CN197488
+EFO:0700030,syndromic anorectal malformation,ORDO:Orphanet_117573,ORDO:Orphanet_117573,Syndromic anorectal malformation,agrees,ORDO:Orphanet_117573; UMLS:CN226645
+EFO:0700031,autosomal dominant hereditary axonal motor and sensory neuropathy,ORDO:Orphanet_140456,ORDO:Orphanet_140456,Autosomal dominant hereditary axonal motor and sensory neuropathy,agrees,ORDO:Orphanet_140456; UMLS:CN228927
+EFO:0700032,autosomal recessive hereditary demyelinating motor and sensory neuropathy,ORDO:Orphanet_140459,ORDO:Orphanet_140459,Autosomal recessive hereditary demyelinating motor and sensory neuropathy,agrees,ORDO:Orphanet_140459; UMLS:CN228928
+EFO:0700033,autosomal dominant hereditary sensory and autonomic neuropathy,ORDO:Orphanet_140474,ORDO:Orphanet_140474,Autosomal dominant hereditary sensory and autonomic neuropathy,agrees,ORDO:Orphanet_140474; UMLS:CN228932
+EFO:0700034,autosomal recessive hereditary sensory and autonomic neuropathy,ORDO:Orphanet_140477,ORDO:Orphanet_140477,Autosomal recessive hereditary sensory and autonomic neuropathy,agrees,ORDO:Orphanet_140477; UMLS:CN228933
+EFO:0700035,lateral facial cleft,ORDO:Orphanet_141269,ORDO:Orphanet_141269,Lateral facial cleft,agrees,ORDO:Orphanet_141269
+EFO:0700038,autosomal thrombocytopenia with normal platelets,UMLS:C5680462,EFO:0700038,autosomal thrombocytopenia with normal platelets,disagrees,ORDO:Orphanet_168629; UMLS:CN200175
+EFO:0700039,congenital myopathy with cores,ORDO:Orphanet_172976,ORDO:Orphanet_172976,Congenital myopathy with cores,agrees,ORDO:Orphanet_172976
+EFO:0700040,syndromic hypothyroidism,ORDO:Orphanet_177107,ORDO:Orphanet_177107,Syndromic hypothyroidism,agrees,ORDO:Orphanet_177107; UMLS:CN226739
+EFO:0700041,acquired neutropenia,ORDO:Orphanet_178996,ORDO:Orphanet_178996,Acquired neutropenia,agrees,ORDO:Orphanet_178996
+EFO:0700042,primary immunodeficiency due to a defect in adaptive immunity,ORDO:Orphanet_179006,ORDO:Orphanet_179006,Primary immunodeficiency due to a defect in adaptive immunity,agrees,ORDO:Orphanet_179006
+EFO:0700043,cerebellar malformation,ORDO:Orphanet_182061,ORDO:Orphanet_182061,Cerebellar malformation,agrees,ORDO:Orphanet_182061
+EFO:0700044,ARX-related epileptic encephalopathy,ORDO:Orphanet_182079,ORDO:Orphanet_182079,ARX-related epileptic encephalopathy,agrees,ORDO:Orphanet_182079
+EFO:0700045,cerebral malformation,UMLS:C1838626,EFO:0700045,cerebral malformation,disagrees,ORDO:Orphanet_199633
+EFO:0700046,congenital myotonia,ORDO:Orphanet_206973,ORDO:Orphanet_206973,Congenital myotonia,agrees,ORDO:Orphanet_206973
+EFO:0700048,qualitative or quantitative defects of calpain,ORDO:Orphanet_207104,ORDO:Orphanet_207104,Qualitative or quantitative defects of calpain,agrees,ORDO:Orphanet_207104
+EFO:0700049,qualitative or quantitative defects of myotubularin,ORDO:Orphanet_207110,ORDO:Orphanet_207110,Qualitative or quantitative defects of myotubularin,agrees,ORDO:Orphanet_207110
+EFO:0700050,chronic acquired demyelinating polyneuropathy,ORDO:Orphanet_208974,ORDO:Orphanet_208974,Chronic acquired demyelinating polyneuropathy,agrees,ORDO:Orphanet_208974
+EFO:0700051,autosomal dominant proximal spinal muscular atrophy,ORDO:Orphanet_211037,ORDO:Orphanet_211037,Autosomal dominant proximal spinal muscular atrophy,agrees,ORDO:Orphanet_211037; UMLS:CN229044
+EFO:0700053,primary congenital hypothyroidism,ORDO:Orphanet_226295,ORDO:Orphanet_226295,Primary congenital hypothyroidism,agrees,ORDO:Orphanet_226295
+EFO:0700054,isolated Klippel-Feil syndrome,ORDO:Orphanet_2345,MONDO:0001029,Klippel-Feil syndrome,agrees,ORDO:Orphanet_2345
+EFO:0700055,autosomal recessive lymphoproliferative disease,UMLS:C4749826,EFO:0700055,autosomal recessive lymphoproliferative disease,disagrees,ORDO:Orphanet_238505
+EFO:0700056,progressive cerebello-cerebral atrophy,ORDO:Orphanet_247198,ORDO:Orphanet_247198,Progressive cerebello-cerebral atrophy,agrees,ORDO:Orphanet_247198
+EFO:0700057,autosomal dominant secondary polycythemia,UMLS:C5190864,EFO:0700057,autosomal dominant secondary polycythemia,disagrees,ORDO:Orphanet_247511; UMLS:CN201790
+EFO:0700058,oligoastrocytic tumor,ORDO:Orphanet_251651,ORDO:Orphanet_251651,Oligoastrocytic tumor,agrees,ORDO:Orphanet_251651; UMLS:CN201945
+EFO:0700059,neuronal tumor,ORDO:Orphanet_251924,ORDO:Orphanet_251924,Neuronal tumor,agrees,ORDO:Orphanet_251924; UMLS:CN201974
+EFO:0700060,Duchenne and Becker muscular dystrophy,ORDO:Orphanet_262,ORDO:Orphanet_262,Duchenne and Becker muscular dystrophy,agrees,ORDO:Orphanet_262; UMLS:CN227033
+EFO:0700062,hereditary thrombocytopenia with normal platelets,UMLS:C5190888,EFO:0700062,hereditary thrombocytopenia with normal platelets,disagrees,ORDO:Orphanet_268322; UMLS:CN227073
+EFO:0700063,midline cerebral malformation,ORDO:Orphanet_268926,ORDO:Orphanet_268926,Midline cerebral malformation,agrees,ORDO:Orphanet_268926
+EFO:0700065,hereditary ATTR amyloidosis,ORDO:Orphanet_271861,MONDO:0007100,familial amyloid neuropathy,agrees,ORDO:Orphanet_271861; UMLS:CN227096
+EFO:0700067,non-syndromic male infertility due to sperm motility disorder,ORDO:Orphanet_276234,ORDO:Orphanet_276234,Non-syndromic male infertility due to sperm motility disorder,agrees,ORDO:Orphanet_276234; UMLS:CN202602
+EFO:0700068,septopreoptic holoprosencephaly,ORDO:Orphanet_280195,ORDO:Orphanet_280195,Septopreoptic holoprosencephaly,agrees,ORDO:Orphanet_280195; UMLS:CN202699
+EFO:0700071,familial infantile gigantism,UMLS:C4751112,EFO:0700071,familial infantile gigantism,disagrees,ORDO:Orphanet_300373; UMLS:CN203384
+EFO:0700072,sodium channelopathy-related small fiber neuropathy,UMLS:C5190631,EFO:0700072,sodium channelopathy-related small fiber neuropathy,disagrees,ORDO:Orphanet_306577
+EFO:0700073,pure or complex autosomal recessive spastic paraplegia,ORDO:Orphanet_320346,ORDO:Orphanet_320346,Pure or complex autosomal recessive spastic paraplegia,agrees,ORDO:Orphanet_320346
+EFO:0700074,deafness-onychodystrophy syndrome,ORDO:Orphanet_3231,ORDO:Orphanet_3231,Deafness-onychodystrophy syndrome,agrees,ORDO:Orphanet_3231; UMLS:CN204041
+EFO:0700075,microcephalic primordial dwarfism,ORDO:Orphanet_324761,ORDO:Orphanet_324761,Microcephalic primordial dwarfism,agrees,ORDO:Orphanet_324761; UMLS:CN437676
+EFO:0700079,congenital myasthenic syndromes with glycosylation defect,UMLS:C5680989,EFO:0700079,congenital myasthenic syndromes with glycosylation defect,disagrees,ORDO:Orphanet_353327
+EFO:0700081,primary short bowel syndrome,ORDO:Orphanet_365563,ORDO:Orphanet_365563,Primary short bowel syndrome,agrees,ORDO:Orphanet_365563; UMLS:CN204780
+EFO:0700082,homozygous 2p21 microdeletion syndrome,ORDO:Orphanet_369886,ORDO:Orphanet_369886,Homozygous 2p21 microdeletion syndrome,agrees,ORDO:Orphanet_369886; UMLS:CN204808
+EFO:0700083,fetal anticonvulsant syndrome,ORDO:Orphanet_370068,ORDO:Orphanet_370068,Fetal anticonvulsant syndrome,agrees,ORDO:Orphanet_370068; UMLS:C1739111
+EFO:0700084,congenital muscular dystrophy with cerebellar involvement,ORDO:Orphanet_370959,ORDO:Orphanet_370959,Congenital muscular dystrophy with cerebellar involvement,agrees,ORDO:Orphanet_370959
+EFO:0700086,primary qualitative or quantitative defects of alpha-dystroglycan,ORDO:Orphanet_371040,ORDO:Orphanet_371040,Primary qualitative or quantitative defects of alpha-dystroglycan,agrees,ORDO:Orphanet_371040
+EFO:0700087,hereditary isolated aplastic anemia,UMLS:C5190891,EFO:0700087,hereditary isolated aplastic anemia,disagrees,ORDO:Orphanet_397692
+EFO:0700088,male infertility with azoospermia or oligozoospermia due to single gene mutation,ORDO:Orphanet_399805,ORDO:Orphanet_399805,Male infertility with azoospermia or oligozoospermia due to single gene mutation,agrees,ORDO:Orphanet_399805; UMLS:CN225947
+EFO:0700089,X-linked distal hereditary motor neuropathy,ORDO:Orphanet_404538,ORDO:Orphanet_404538,X-linked distal hereditary motor neuropathy,agrees,ORDO:Orphanet_404538
+EFO:0700090,intellectual disability-expressive aphasia-facial dysmorphism syndrome,ORDO:Orphanet_436151,ORDO:Orphanet_436151,Intellectual disability-expressive aphasia-facial dysmorphism syndrome,agrees,ORDO:Orphanet_436151; UMLS:CN237587
+EFO:0700091,microcephalic primordial dwarfism-insulin resistance syndrome,ORDO:Orphanet_436182,ORDO:Orphanet_436182,Microcephalic primordial dwarfism-insulin resistance syndrome,agrees,ORDO:Orphanet_436182; UMLS:CN237592
+EFO:0700092,congenital nemaline myopathy,ORDO:Orphanet_457074,ORDO:Orphanet_457074,Congenital nemaline myopathy,agrees,ORDO:Orphanet_457074
+EFO:0700093,familial patent arterial duct,ORDO:Orphanet_466729,MONDO:0011827,patent ductus arteriosus,agrees,ORDO:Orphanet_466729; UMLS:CN242171
+EFO:0700094,axonal hereditary motor and sensory neuropathy,ORDO:Orphanet_476109,ORDO:Orphanet_476109,Axonal hereditary motor and sensory neuropathy,agrees,ORDO:Orphanet_476109
+EFO:0700096,COL4A1 or COL4A2-related cerebral small vessel disease,ORDO:Orphanet_477759,ORDO:Orphanet_477759,COL4A1 or COL4A2-related cerebral small vessel disease,agrees,ORDO:Orphanet_477759; UMLS:CN776854
+EFO:0700097,HTRA1-related cerebral small vessel disease,ORDO:Orphanet_482072,ORDO:Orphanet_482072,HTRA1-related cerebral small vessel disease,agrees,ORDO:Orphanet_482072; UMLS:CN776824
+EFO:0700098,congenital cornea plana,ORDO:Orphanet_53691,MONDO:0000733,cornea plana,agrees,ORDO:Orphanet_53691
+EFO:0700100,vascular anomaly,UMLS:C0158570,MONDO:0024291,vascular malformation,disagrees,ORDO:Orphanet_68419
+EFO:0700101,intractable diarrhea of infancy,ORDO:Orphanet_73014,ORDO:Orphanet_73014,Intractable diarrhea of infancy,agrees,ORDO:Orphanet_73014
+EFO:0700102,familial isolated restrictive cardiomyopathy,ORDO:Orphanet_75249,MONDO:0005201,restrictive cardiomyopathy,agrees,ORDO:Orphanet_75249; UMLS:CN205687
+EFO:0700105,myoclonic epilepsy of infancy,ORDO:Orphanet_86909,MONDO:0100566,myoclonic epilepsy in infancy,agrees,ORDO:Orphanet_86909; UMLS:CN206266
+EFO:0700106,hypomyelination-hypogonadotropic hypogonadism-hypodontia syndrome,ORDO:Orphanet_88637,ORDO:Orphanet_88637,Hypomyelination-hypogonadotropic hypogonadism-hypodontia syndrome,agrees,ORDO:Orphanet_88637; UMLS:CN206304
+EFO:0700108,non-infectious posterior uveitis,ORDO:Orphanet_90061,ORDO:Orphanet_90061,Non-infectious posterior uveitis,agrees,ORDO:Orphanet_90061
+EFO:0700109,primary lipodystrophy,ORDO:Orphanet_90970,ORDO:Orphanet_90970,Primary lipodystrophy,agrees,ORDO:Orphanet_90970
+EFO:0700110,sulfation-related bone disorder,ORDO:Orphanet_93423,ORDO:Orphanet_93423,Sulfation-related bone disorder,agrees,ORDO:Orphanet_93423; UMLS:CN227674
+EFO:0700111,multiple metaphyseal dysplasia,ORDO:Orphanet_93430,ORDO:Orphanet_93430,Multiple metaphyseal dysplasia,agrees,ORDO:Orphanet_93430
+EFO:0700112,lethal chondrodysplasia,ORDO:Orphanet_93465,ORDO:Orphanet_93465,Lethal chondrodysplasia,agrees,ORDO:Orphanet_93465
+EFO:0700113,midline interhemispheric variant of holoprosencephaly,ORDO:Orphanet_93926,ORDO:Orphanet_93926,Midline interhemispheric variant of holoprosencephaly,agrees,ORDO:Orphanet_93926; UMLS:CN206692
+EFO:0700115,cranial malformation,ORDO:Orphanet_98038,ORDO:Orphanet_98038,Cranial malformation,agrees,ORDO:Orphanet_98038
+EFO:0700116,digestive tract malformation,ORDO:Orphanet_98039,ORDO:Orphanet_98039,Digestive tract malformation,agrees,ORDO:Orphanet_98039
+EFO:0700118,developmental defect of the eye,ORDO:Orphanet_98553,ORDO:Orphanet_98553,Developmental defect of the eye,agrees,ORDO:Orphanet_98553
+EFO:0700119,anophthalmia-microphthalmia syndrome,UMLS:C5680330,EFO:0700119,anophthalmia-microphthalmia syndrome,disagrees,ORDO:Orphanet_98555; UMLS:CN120488
+EFO:0700120,syndromic aniridia,ORDO:Orphanet_98557,ORDO:Orphanet_98557,Syndromic aniridia,agrees,ORDO:Orphanet_98557; UMLS:CN227798
+EFO:0700123,syndromic retinitis pigmentosa,UMLS:C5680332,EFO:0700123,syndromic retinitis pigmentosa,no xref in the build,ORDO:Orphanet_98661; UMLS:CN227834
+EFO:0700124,aortic malformation,ORDO:Orphanet_98718,ORDO:Orphanet_98718,Aortic malformation,agrees,ORDO:Orphanet_98718
+EFO:0700125,atrioventricular valve anomaly,ORDO:Orphanet_98720,ORDO:Orphanet_98720,Atrioventricular valve anomaly,agrees,ORDO:Orphanet_98720
+EFO:0700126,alpha-crystallinopathy,ORDO:Orphanet_98910,ORDO:Orphanet_98910,Alpha-crystallinopathy,agrees,ORDO:Orphanet_98910
+EFO:0700128,synaptic congenital myasthenic syndrome,ORDO:Orphanet_98915,MONDO:0011281,congenital myasthenic syndrome 5,agrees,ORDO:Orphanet_98915
+EFO:0700129,coralliform cataract,ORDO:Orphanet_98990,MONDO:0007282,cataract 29,agrees,ORDO:Orphanet_98990; UMLS:CN207246
+EFO:0700130,ovarioleukodystrophy,ORDO:Orphanet_99853,ORDO:Orphanet_99853,Ovarioleukodystrophy,agrees,ORDO:Orphanet_99853; UMLS:C1847967
+EFO:0700137,primary bone dysplasia with increased bone density,ORDO:Orphanet_93444,ORDO:Orphanet_93444,Primary bone dysplasia with increased bone density,agrees,ORDO:Orphanet_93444; UMLS:CN043667
+EFO:0700138,primary bone dysplasia with multiple joint dislocations,ORDO:Orphanet_93441,ORDO:Orphanet_93441,Primary bone dysplasia with multiple joint dislocations,agrees,ORDO:Orphanet_93441
+EFO:0800001,intracranial germ cell tumor,UMLS:C3665801,EFO:0800001,intracranial germ cell tumor,no xref in the build,
 EFO:0801077,cystic fibrosis-related diabetes,MONDO:7770003,MONDO:7770003,cystic fibrosis-related diabetes,no xref in the build,
-EFO:0803361,hoarding disorder,UMLS:C3837219,UMLS:C3837219,Hoarding Disorder,no xref in the build,
-EFO:0803368,internet addiction disorder,UMLS:C5392078,UMLS:C5392078,Internet Addiction Disorder,no xref in the build,
-EFO:0920016,selenium deficiency,UMLS:C0238421,UMLS:C0238421,Selenium deficiency,agrees,SNOMEDCT:83920001
+EFO:0803361,hoarding disorder,UMLS:C3837219,EFO:0803361,hoarding disorder,no xref in the build,
+EFO:0803368,internet addiction disorder,UMLS:C5392078,EFO:0803368,internet addiction disorder,no xref in the build,
+EFO:0920016,selenium deficiency,UMLS:C0238421,EFO:0920016,selenium deficiency,agrees,SNOMEDCT:83920001
 EFO:1000069,Adamantinomatous Craniopharyngioma,NCIT:C4726,MONDO:0002787,adamantinous craniopharyngioma,agrees,MEDDRA:10084711; NCIT:C4726
 EFO:1000082,Anaplastic (Malignant) Meningioma,NCIT:C4051,MONDO:0020635,anaplastic meningioma,agrees,NCIT:C4051
 EFO:1000086,Angiomatous Meningioma,MONDO:0003918,MONDO:0003918,angiomatous meningioma,agrees,NCIT:C4332
-EFO:1000101,Atypical Meningioma,NCIT:C4723,UMLS:C0431122,Atypical meningioma,agrees,NCIT:C4723
+EFO:1000101,Atypical Meningioma,NCIT:C4723,EFO:1000101,Atypical Meningioma,agrees,NCIT:C4723
 EFO:1000111,Benign Kidney Neoplasm,NCIT:C4778,MONDO:0002513,kidney benign neoplasm,agrees,MEDDRA:10004336; MEDDRA:10056780; NCIT:C4778
-EFO:1000112,Benign Ovarian Brenner Tumor,NCIT:C4746,UMLS:C0474834,Benign Brenner Tumor,agrees,NCIT:C4746
-EFO:1000113,Benign Ovarian Endometrioid Tumor,NCIT:C40072,UMLS:C2063099,benign endometrioid tumor of ovary,agrees,NCIT:C40072
+EFO:1000112,Benign Ovarian Brenner Tumor,NCIT:C4746,EFO:1000112,Benign Ovarian Brenner Tumor,agrees,NCIT:C4746
+EFO:1000113,Benign Ovarian Endometrioid Tumor,NCIT:C40072,EFO:1000113,Benign Ovarian Endometrioid Tumor,agrees,NCIT:C40072
 EFO:1000118,Benign Renal Pelvis Neoplasm,NCIT:C3616,MONDO:0021467,benign neoplasm of renal pelvis,agrees,NCIT:C3616
-EFO:1000128,Bladder Paraganglioma,NCIT:C6414,UMLS:C1332562,Bladder Paraganglioma,agrees,NCIT:C6414
-EFO:1000133,Borderline Exocrine Pancreatic Neoplasm,NCIT:C5716,UMLS:C1332593,Borderline Exocrine Pancreatic Neoplasm,agrees,NCIT:C5716
-EFO:1000135,Borderline Ovarian Brenner Tumor,NCIT:C9459,UMLS:C0334494,Proliferating Brenner Tumor,agrees,NCIT:C9459
-EFO:1000136,Borderline Ovarian Clear Cell Tumor,NCIT:C40080,UMLS:C1511261,Borderline Ovarian Clear Cell Tumor,agrees,NCIT:C40080
-EFO:1000137,Borderline Ovarian Endometrioid Tumor,NCIT:C179251,UMLS:C5553005,Borderline Ovarian Endometrioid Tumor,disagrees,NCIT:C7983
-EFO:1000138,Borderline Ovarian Mucinous Tumor,NCIT:C40036,UMLS:C1511263,Borderline Ovarian Mucinous Tumor,agrees,NCIT:C40036
+EFO:1000128,Bladder Paraganglioma,NCIT:C6414,EFO:1000128,Bladder Paraganglioma,agrees,NCIT:C6414
+EFO:1000133,Borderline Exocrine Pancreatic Neoplasm,NCIT:C5716,EFO:1000133,Borderline Exocrine Pancreatic Neoplasm,agrees,NCIT:C5716
+EFO:1000135,Borderline Ovarian Brenner Tumor,NCIT:C9459,EFO:1000135,Borderline Ovarian Brenner Tumor,agrees,NCIT:C9459
+EFO:1000136,Borderline Ovarian Clear Cell Tumor,NCIT:C40080,EFO:1000136,Borderline Ovarian Clear Cell Tumor,agrees,NCIT:C40080
+EFO:1000138,Borderline Ovarian Mucinous Tumor,NCIT:C40036,EFO:1000138,Borderline Ovarian Mucinous Tumor,agrees,NCIT:C40036
 EFO:1000141,Brain Stem Glioblastoma,MONDO:1060180,MONDO:1060180,brain stem glioblastoma,agrees,NCIT:C5097
-EFO:1000165,Cervical Glandular Intraepithelial Neoplasia,NCIT:C7673,UMLS:C2044987,intraepithelial glandular neoplasia of cervix,agrees,NCIT:C7673
+EFO:1000165,Cervical Glandular Intraepithelial Neoplasia,NCIT:C7673,EFO:1000165,Cervical Glandular Intraepithelial Neoplasia,agrees,NCIT:C7673
 EFO:1000176,Chordoid Meningioma,MONDO:0004544,MONDO:0004544,chordoid meningioma,agrees,NCIT:C6908
 EFO:1000180,Clear Cell Meningioma,MONDO:0002918,MONDO:0002918,clear cell meningioma,agrees,NCIT:C4722
-EFO:1000211,Cutaneous Follicular Lymphoma,NCIT:C7218,UMLS:C1333172,Cutaneous Follicular Lymphoma,agrees,NCIT:C7218
+EFO:1000211,Cutaneous Follicular Lymphoma,NCIT:C7218,EFO:1000211,Cutaneous Follicular Lymphoma,agrees,NCIT:C7218
 EFO:1000216,Diffuse Melanocytosis,UMLS:C1266112,MONDO:0003867,diffuse meningeal melanocytosis,agrees,NCIT:C6890
-EFO:1000227,Dysplasia of Larynx,UMLS:C0585955,UMLS:C0585955,Dysplasia of larynx,agrees,NCIT:C4838
-EFO:1000232,Endometrial Cyst,NCIT:C40158,UMLS:C1394320,Cyst of endometrium,agrees,NCIT:C40158
+EFO:1000227,Dysplasia of Larynx,UMLS:C0585955,EFO:1000227,Dysplasia of Larynx,agrees,NCIT:C4838
+EFO:1000232,Endometrial Cyst,NCIT:C40158,EFO:1000232,Endometrial Cyst,agrees,NCIT:C40158
 EFO:1000241,Endometrial Stromal Nodule,MONDO:0001783,MONDO:0001783,endometrial stromal nodule,agrees,NCIT:C4262
 EFO:1000243,Epidermal Inclusion Cyst,NCIT:C3134,MONDO:0007547,epidermoid cysts,agrees,MEDDRA:10014984; NCIT:C3134
 EFO:1000245,Epithelioid Malignant Peripheral Nerve Sheath Tumor,MONDO:0004540,MONDO:0004540,epithelioid malignant peripheral nerve sheath tumor,agrees,NCIT:C6561
 EFO:1000254,Fibroadenoma,MESH:D018226,MONDO:0002056,breast fibroadenoma,agrees,MEDDRA:10063384; NCIT:C3744
 EFO:1000258,Fibrous Meningioma,MONDO:0004144,MONDO:0004144,fibrous meningioma,agrees,NCIT:C4330
-EFO:1000273,Gastric Metaplasia,NCIT:C8361,UMLS:C0334038,Gastric metaplasia,agrees,NCIT:C8361
+EFO:1000273,Gastric Metaplasia,NCIT:C8361,EFO:1000273,Gastric Metaplasia,agrees,NCIT:C8361
 EFO:1000313,Kidney Cyst,NCIT:C3970,MONDO:0002473,cystic kidney disease,agrees,NCIT:C3970
-EFO:1000325,Liver Neuroendocrine Tumor,NCIT:C5783,UMLS:C1333963,Well-differentiated neuroendocrine tumor of liver,agrees,NCIT:C5783
+EFO:1000325,Liver Neuroendocrine Tumor,NCIT:C5783,EFO:1000325,Liver Neuroendocrine Tumor,agrees,NCIT:C5783
 EFO:1000341,Lymphomatoid Papulosis,MONDO:0020326,MONDO:0020326,lymphomatoid papulosis,agrees,MEDDRA:10056670; NCIT:C3721
 EFO:1000342,Lymphoplasmacyte-Rich Meningioma,MONDO:0003056,MONDO:0003056,lymphoplasmacyte-rich meningioma,agrees,NCIT:C4720
-EFO:1000349,Malignant Bladder Paraganglioma,UMLS:C1334563,UMLS:C1334563,Malignant Bladder Paraganglioma,agrees,NCIT:C6416
+EFO:1000349,Malignant Bladder Paraganglioma,UMLS:C1334563,EFO:1000349,Malignant Bladder Paraganglioma,agrees,NCIT:C6416
 EFO:1000357,Malignant Ovarian Brenner Tumor,MONDO:0002920,MONDO:0002920,malignant ovarian Brenner tumor,agrees,NCIT:C4270
-EFO:1000358,Malignant Ovarian Mixed Epithelial Tumor,UMLS:C1518232,UMLS:C1518232,Malignant Ovarian Mixed Epithelial Tumor,disagrees,NCIT:C40090
-EFO:1000361,Malignant Peripheral Nerve Sheath Tumor with Mesenchymal Differentiation,NCIT:C92647,UMLS:C2985230,Malignant Peripheral Nerve Sheath Tumor with Mesenchymal Differentiation,agrees,NCIT:C92647
+EFO:1000358,Malignant Ovarian Mixed Epithelial Tumor,UMLS:C1518232,EFO:1000358,Malignant Ovarian Mixed Epithelial Tumor,disagrees,NCIT:C40090
+EFO:1000361,Malignant Peripheral Nerve Sheath Tumor with Mesenchymal Differentiation,NCIT:C92647,EFO:1000361,Malignant Peripheral Nerve Sheath Tumor with Mesenchymal Differentiation,agrees,NCIT:C92647
 EFO:1000370,Meningeal Melanocytoma,MONDO:0016746,MONDO:0016746,meningeal melanocytoma,agrees,NCIT:C4662
-EFO:1000371,Meningioangiomatosis,NCIT:C121967,UMLS:C4054534,Meningioangiomatosis,agrees,NCIT:C121967
+EFO:1000371,Meningioangiomatosis,NCIT:C121967,EFO:1000371,Meningioangiomatosis,agrees,NCIT:C121967
 EFO:1000372,Meningothelial Meningioma,MONDO:0004145,MONDO:0004145,meningothelial meningioma,agrees,NCIT:C4329
-EFO:1000375,Metaplastic Meningioma,NCIT:C6907,UMLS:C1384407,Metaplastic meningioma,agrees,NCIT:C6907
+EFO:1000375,Metaplastic Meningioma,NCIT:C6907,EFO:1000375,Metaplastic Meningioma,agrees,NCIT:C6907
 EFO:1000376,Microcystic Meningioma,MONDO:0003058,MONDO:0003058,microcystic meningioma,agrees,NCIT:C4721
 EFO:1000381,Mixed Epithelial Stromal Tumor of the Kidney,MONDO:0002386,MONDO:0002386,mixed epithelial stromal tumor of the kidney,agrees,NCIT:C37263
-EFO:1000409,Ossifying Renal Tumor of Infancy,NCIT:C66774,UMLS:C1882198,Ossifying Renal Tumor of Infancy,agrees,NCIT:C66774
+EFO:1000409,Ossifying Renal Tumor of Infancy,NCIT:C66774,EFO:1000409,Ossifying Renal Tumor of Infancy,agrees,NCIT:C66774
 EFO:1000410,Osteoblastoma,MONDO:0018936,MONDO:0018936,osteoblastoma,agrees,NCIT:C3294
 EFO:1000411,Osteochondroma,MESH:D015831,HP:0030431,Osteochondroma,agrees,MEDDRA:10059587; NCIT:C3295
 EFO:1000422,Ovarian Gynandroblastoma,MONDO:0020540,MONDO:0020540,ovarian gynandroblastoma,agrees,NCIT:C3072
-EFO:1000423,Ovarian Leydig Cell Tumor,NCIT:C5231,UMLS:C1335164,Ovarian Leydig Cell Tumor,agrees,NCIT:C5231
-EFO:1000426,Ovarian Sclerosing Stromal Tumor,NCIT:C4204,UMLS:C1368821,Ovarian Sclerosing Stromal Tumor,agrees,NCIT:C4204
-EFO:1000427,Ovarian Serous Adenocarcinofibroma,NCIT:C67092,UMLS:C2212013,serous adenocarcinofibroma of ovary,agrees,NCIT:C67092
+EFO:1000423,Ovarian Leydig Cell Tumor,NCIT:C5231,EFO:1000423,Ovarian Leydig Cell Tumor,agrees,NCIT:C5231
+EFO:1000426,Ovarian Sclerosing Stromal Tumor,NCIT:C4204,EFO:1000426,Ovarian Sclerosing Stromal Tumor,agrees,NCIT:C4204
+EFO:1000427,Ovarian Serous Adenocarcinofibroma,NCIT:C67092,EFO:1000427,Ovarian Serous Adenocarcinofibroma,agrees,NCIT:C67092
 EFO:1000429,Ovarian Sertoli-Leydig Cell Tumor,MONDO:0036595,MONDO:0036595,ovarian Sertoli-Leydig cell tumor,agrees,MEDDRA:10073278; NCIT:C2880
-EFO:1000430,Ovarian Sex Cord Tumor with Annular Tubules,NCIT:C4208,UMLS:C1519276,Ovarian Sex Cord Tumor with Annular Tubules,agrees,NCIT:C4208
-EFO:1000433,Ovarian Steroid Cell Tumor,NCIT:C4215,UMLS:C0334412,Lipid cell tumor of ovary,agrees,NCIT:C4215
+EFO:1000430,Ovarian Sex Cord Tumor with Annular Tubules,NCIT:C4208,EFO:1000430,Ovarian Sex Cord Tumor with Annular Tubules,agrees,NCIT:C4208
+EFO:1000433,Ovarian Steroid Cell Tumor,NCIT:C4215,EFO:1000433,Ovarian Steroid Cell Tumor,agrees,NCIT:C4215
 EFO:1000434,Ovarian Stromal Luteoma,NCIT:C3202,MONDO:0004387,luteoma of pregnancy,agrees,NCIT:C3202
-EFO:1000436,Ovarian Tumor of the Thecoma/Fibroma Group,NCIT:C7290,UMLS:C1336734,Ovarian Tumor of the Thecoma/Fibroma Group,agrees,NCIT:C7290
+EFO:1000436,Ovarian Tumor of the Thecoma/Fibroma Group,NCIT:C7290,EFO:1000436,Ovarian Tumor of the Thecoma/Fibroma Group,agrees,NCIT:C7290
 EFO:1000441,Pancreatic Glucagonoma,NCIT:C95597,MONDO:0019959,glucagonoma,agrees,NCIT:C95597
-EFO:1000443,Pancreatic Precancerous Condition,NCIT:C7412,UMLS:C1335314,Pancreatic Precancerous Condition,agrees,NCIT:C7412
+EFO:1000443,Pancreatic Precancerous Condition,NCIT:C7412,EFO:1000443,Pancreatic Precancerous Condition,agrees,NCIT:C7412
 EFO:1000445,Pancreatic Vipoma,NCIT:C95599,MONDO:0003622,pancreatic vasoactive intestinal peptide producing tumor,agrees,NCIT:C95599
 EFO:1000446,Pancreatoblastoma,MONDO:0019035,MONDO:0019035,pancreatoblastoma,agrees,MEDDRA:10073367; NCIT:C4265
 EFO:1000447,Papillary Craniopharyngioma,MONDO:0002788,MONDO:0002788,papillary craniopharyngioma,agrees,MEDDRA:10084813; NCIT:C4725
 EFO:1000449,Papillary Meningioma,MONDO:0021088,MONDO:0021088,papillary meningioma,agrees,NCIT:C3904
 EFO:1000451,Papillary Tumor of the Pineal Region,MONDO:0016724,MONDO:0016724,papillary tumor of the pineal region,agrees,NCIT:C92624
-EFO:1000462,Parotid Gland Pleomorphic Adenoma,NCIT:C4650,UMLS:C0349571,Pleomorphic adenoma of parotid gland,agrees,NCIT:C4650
-EFO:1000488,Polar Spongioblastoma,NCIT:C66801,UMLS:C0555199,"Spongioblastoma, Polar",agrees,NCIT:C66801
+EFO:1000462,Parotid Gland Pleomorphic Adenoma,NCIT:C4650,EFO:1000462,Parotid Gland Pleomorphic Adenoma,agrees,NCIT:C4650
+EFO:1000488,Polar Spongioblastoma,NCIT:C66801,EFO:1000488,Polar Spongioblastoma,agrees,NCIT:C66801
 EFO:1000493,Primary Melanocytic Lesion of Meninges,UMLS:C0349623,MONDO:0003222,central nervous system melanocytic neoplasm,agrees,NCIT:C4661
 EFO:1000500,Psammomatous Meningioma,MONDO:0004143,MONDO:0004143,psammomatous meningioma,agrees,NCIT:C4331
 EFO:1000511,Rhabdoid Meningioma,MONDO:0003262,MONDO:0003262,rhabdoid meningioma,agrees,MEDDRA:10069511; NCIT:C6909
 EFO:1000518,Salivary Gland Pleomorphic Adenoma,NCIT:C40409,MONDO:0008401,pleomorphic adenoma,agrees,NCIT:C40409
 EFO:1000522,Secretory Meningioma,MONDO:0003055,MONDO:0003055,secretory meningioma,agrees,NCIT:C4718
-EFO:1000530,Skin Cavernous Hemangioma,NCIT:C4750,UMLS:C1710105,Skin Cavernous Hemangioma,agrees,NCIT:C4750
+EFO:1000530,Skin Cavernous Hemangioma,NCIT:C4750,EFO:1000530,Skin Cavernous Hemangioma,agrees,NCIT:C4750
 EFO:1000542,Solid Pseudopapillary Neoplasm of the Pancreas,MONDO:0044786,MONDO:0044786,solid pseudopapillary neoplasm of the pancreas,agrees,NCIT:C37212
-EFO:1000568,Testicular Large Cell Calcifying Sertoli Cell Tumor,NCIT:C39944,UMLS:C1266109,Large cell calcifying Sertoli cell tumor,agrees,NCIT:C39944
-EFO:1000571,Testicular Sclerosing Sertoli Cell Tumor,NCIT:C39945,UMLS:C1515291,Testicular Sclerosing Sertoli Cell Tumor,agrees,NCIT:C39945
+EFO:1000568,Testicular Large Cell Calcifying Sertoli Cell Tumor,NCIT:C39944,EFO:1000568,Testicular Large Cell Calcifying Sertoli Cell Tumor,agrees,NCIT:C39944
+EFO:1000571,Testicular Sclerosing Sertoli Cell Tumor,NCIT:C39945,EFO:1000571,Testicular Sclerosing Sertoli Cell Tumor,agrees,NCIT:C39945
 EFO:1000572,Testicular Sertoli Cell Tumor,MONDO:0020808,MONDO:0020808,testicular sertoli cell tumor,agrees,NCIT:C4672
 EFO:1000588,Thyroid Gland Hyalinizing Trabecular Tumor,NCIT:C6846,MONDO:0003806,thyroid hyalinizing trabecular adenoma,agrees,NCIT:C6846
 EFO:1000602,Transitional Meningioma,MONDO:0004146,MONDO:0004146,transitional meningioma,agrees,NCIT:C4333
 EFO:1000614,Uterine Corpus Lipoleiomyoma,MONDO:0001845,MONDO:0001845,uterine corpus lipoleiomyoma,agrees,NCIT:C40168
 EFO:1000621,Vagus Nerve Paraganglioma,MONDO:0044768,MONDO:0044768,vagus nerve paraganglioma,agrees,NCIT:C8427
 EFO:1000622,VIP-Producing Neuroendocrine Tumor,NCIT:C26749,MONDO:0019960,VIPoma,agrees,NCIT:C26749
-EFO:1000638,Isaacs syndrome,MESH:D020386,MONDO:0019399,Isaac syndrome,agrees,DOID:963; MEDDRA:10072421; MESH:D020386
+EFO:1000638,Isaacs syndrome,ORDO:Orphanet_84142,MONDO:0019399,Isaac syndrome,agrees,DOID:963; MEDDRA:10072421; MESH:D020386
 EFO:1000642,hemochromatosis,DOID:2352,MONDO:0006507,hereditary hemochromatosis,agrees,DOID:2352; MEDDRA:10019478; MESH:D006432
-EFO:1000653,sarcopenia,MESH:D055948,UMLS:C0872084,Sarcopenia,agrees,MEDDRA:10063024; MESH:D055948
+EFO:1000653,sarcopenia,MESH:D055948,EFO:1000653,sarcopenia,agrees,MEDDRA:10063024; MESH:D055948
 EFO:1000712,hypohidrosis,DOID:11155,,,target in no compendium,DOID:11155; MEDDRA:10021013
 EFO:1000739,neonatal jaundice,DOID:2383,,,target in no compendium,DOID:2383; MEDDRA:10028953
 EFO:1000755,pigmentation disease,DOID:10123,MONDO:0019288,skin pigmentation disorder,agrees,DOID:10123
@@ -474,136 +513,137 @@ EFO:1001106,pigmented villonodular synovitis,DOID:2702,MONDO:0024686,"tenosynovi
 EFO:1001151,renal glycosuria,DOID:9432,MONDO:0009297,familial renal glucosuria,agrees,DOID:9432; MEDDRA:10038457; MESH:D006030; SNOMEDCT:267430007
 EFO:1001191,steatitis,MONDO:0006979,MONDO:0006979,steatitis,agrees,DOID:4025; MESH:D013231; SNOMEDCT:33882007
 EFO:1001197,subependymal glioma,DOID:4843,MONDO:0007667,subependymoma,agrees,DOID:4843; MESH:D018315; SNOMEDCT:4553004
-EFO:1001255,spontaneous abortion,NCIT:C34336,UMLS:C0000786,Spontaneous abortion,agrees,DOID:722; MEDDRA:10041687; MEDDRA:10041699; MEDDRA:10041700; MEDDRA:10041701; MEDDRA:10041702; MEDDRA:10041703; MEDDRA:10041704; MEDDRA:10041705; MEDDRA:10041706; MEDDRA:10041707; MEDDRA:10041708; MEDDRA:10041709; MEDDRA:10041710; MEDDRA:10041711; MEDDRA:10041712; MEDDRA:10041713; MEDDRA:10041714; MEDDRA:10041715; MEDDRA:10041716; MEDDRA:10041717; MEDDRA:10041718; MEDDRA:10041719; MEDDRA:10041720; MEDDRA:10041721; MEDDRA:10041722; MEDDRA:10041723; MEDDRA:10041724; MEDDRA:10041725; MEDDRA:10041726; MESH:D000022
+EFO:1001255,spontaneous abortion,NCIT:C34336,EFO:1001255,spontaneous abortion,agrees,DOID:722; MEDDRA:10041687; MEDDRA:10041699; MEDDRA:10041700; MEDDRA:10041701; MEDDRA:10041702; MEDDRA:10041703; MEDDRA:10041704; MEDDRA:10041705; MEDDRA:10041706; MEDDRA:10041707; MEDDRA:10041708; MEDDRA:10041709; MEDDRA:10041710; MEDDRA:10041711; MEDDRA:10041712; MEDDRA:10041713; MEDDRA:10041714; MEDDRA:10041715; MEDDRA:10041716; MEDDRA:10041717; MEDDRA:10041718; MEDDRA:10041719; MEDDRA:10041720; MEDDRA:10041721; MEDDRA:10041722; MEDDRA:10041723; MEDDRA:10041724; MEDDRA:10041725; MEDDRA:10041726; MESH:D000022
 EFO:1001256,"ACTH Syndrome, Ectopic",MESH:D000182,MONDO:0043472,ectopic ACTH secretion syndrome,agrees,MEDDRA:10014146; MESH:D000182; NCIT:C4387
 EFO:1001257,acute erythroblastic leukemia,UMLS:C0023440,MONDO:0017858,acute erythroid leukemia,agrees,MESH:D004915
-EFO:1001258,"Adenomatosis, Pulmonary",MESH:D018255,UMLS:C0206676,"Adenomatosis, Pulmonary",agrees,MESH:D018255
+EFO:1001258,"Adenomatosis, Pulmonary",MESH:D018255,EFO:1001258,"Adenomatosis, Pulmonary",agrees,MESH:D018255
 EFO:1001259,Adenoviridae Infections,MESH:D000257,MONDO:0043479,adenoviridae infectious disease,agrees,DOID:50298; MESH:D000257
-EFO:1001261,Alien Hand Syndrome,UMLS:C2717760,UMLS:C2717760,Alien Hand Syndrome,disagrees,MEDDRA:10070883; MESH:D055964
+EFO:1001261,Alien Hand Syndrome,UMLS:C2717760,EFO:1001261,Alien Hand Syndrome,disagrees,MEDDRA:10070883; MESH:D055964
 EFO:1001262,Alternariosis,MONDO:0044083,MONDO:0044083,alternariosis,agrees,MESH:D060487; SNOMEDCT:238426005
 EFO:1001263,amniotic fluid embolism,MONDO:0850046,MONDO:0850046,amniotic fluid embolism,agrees,MEDDRA:10001971; MEDDRA:10001972; MEDDRA:10001973; MEDDRA:10001974; MEDDRA:10001975; MEDDRA:10001976; MESH:D004619
 EFO:1001265,"Aneurysm, False",MESH:D017541,HP:0031625,Pseudoaneurysm,agrees,MESH:D017541
 EFO:1001268,Aortic Rupture,MESH:D001019,HP:0031649,Aortic rupture,agrees,DOID:7682; MEDDRA:10060874; MESH:D001019
-EFO:1001270,Arterio-Arterial Fistula,MESH:D001159,UMLS:C0003843,Arterio-Arterial Fistula,agrees,MESH:D001159
+EFO:1001270,Arterio-Arterial Fistula,MESH:D001159,EFO:1001270,Arterio-Arterial Fistula,agrees,MESH:D001159
 EFO:1001275,Bordetella Infections,MESH:D001885,MONDO:0037872,bordetellosis,agrees,DOID:50399; MEDDRA:10006024; MESH:D001885
-EFO:1001276,"Brain Stem Hemorrhage, Traumatic",MESH:D020203,UMLS:C0751803,"Brain Stem Hemorrhage, Traumatic",agrees,MESH:D020203
+EFO:1001276,"Brain Stem Hemorrhage, Traumatic",MESH:D020203,EFO:1001276,"Brain Stem Hemorrhage, Traumatic",agrees,MESH:D020203
 EFO:1001277,Branchioma,MESH:D001935,MONDO:0007233,second branchial cleft anomaly,agrees,MESH:D001935; SNOMEDCT:42362005
 EFO:1001280,Burkholderia Infections,MESH:D019121,MONDO:0043953,burkholderia infectious disease,agrees,DOID:50377; MEDDRA:10074473; MESH:D019121
 EFO:1001282,Candidemia,MONDO:0044070,MONDO:0044070,candidemia,agrees,MEDDRA:10060573; MESH:D058387; SNOMEDCT:432261003
 EFO:1001283,"Candidiasis, Invasive",MONDO:0044067,MONDO:0044067,"candidiasis, invasive",agrees,MESH:D058365
 EFO:1001287,Cestode Infections,MESH:D002590,MONDO:0042488,Cestode infectious disease,agrees,DOID:933; MEDDRA:10008378; MESH:D002590
 EFO:1001289,"Cholecystitis, Acute",MESH:D041881,MONDO:0043994,acute cholecystitis,agrees,MESH:D041881
-EFO:1001292,Circoviridae Infections,MESH:D018173,UMLS:C0206603,Circoviridae Infections,agrees,MESH:D018173
-EFO:1001297,Coronary-Subclavian Steal Syndrome,MESH:D058686,UMLS:C1610620,Coronary-Subclavian Steal Syndrome,agrees,MESH:D058686; SNOMEDCT:234024001
+EFO:1001292,Circoviridae Infections,MESH:D018173,EFO:1001292,Circoviridae Infections,agrees,MESH:D018173
+EFO:1001297,Coronary-Subclavian Steal Syndrome,MESH:D058686,EFO:1001297,Coronary-Subclavian Steal Syndrome,agrees,MESH:D058686; SNOMEDCT:234024001
 EFO:1001299,Crush Syndrome,MONDO:0043549,MONDO:0043549,crush syndrome,agrees,MEDDRA:10050702; MESH:D003444; SNOMEDCT:23697004
 EFO:1001301,Cubital Tunnel Syndrome,MONDO:0043982,MONDO:0043982,cubital tunnel syndrome,agrees,MEDDRA:10056473; MESH:D020430; SNOMEDCT:56177003
 EFO:1001305,"Dermatitis, Perioral",MESH:D019557,HP:0040181,Chapped lip,agrees,MEDDRA:10034541; MESH:D019557; SNOMEDCT:238751002
 EFO:1001308,"Embolism, Paradoxical",MESH:D019320,HP:0033520,Paradoxical embolism,agrees,MESH:D019320
-EFO:1001310,"Encephalitis, Varicella Zoster",MESH:D020804,UMLS:C0153017,Varicella Zoster Encephalitis,agrees,DOID:50182; MESH:D020804
+EFO:1001310,"Encephalitis, Varicella Zoster",MESH:D020804,EFO:1001310,"Encephalitis, Varicella Zoster",agrees,DOID:50182; MESH:D020804
 EFO:1001311,End Stage Liver Disease,MESH:D058625,MONDO:0100193,chronic liver failure,agrees,MEDDRA:10050060; MESH:D058625; NCIT:C84428; SNOMEDCT:708248004
-EFO:1001313,Enterobacteriaceae Infections,MESH:D004756,UMLS:C0014347,Enterobacteriaceae Infections,agrees,DOID:50360; MESH:D004756
+EFO:1001313,Enterobacteriaceae Infections,MESH:D004756,EFO:1001313,Enterobacteriaceae Infections,agrees,DOID:50360; MESH:D004756
 EFO:1001315,Enzootic Bovine Leukosis,MONDO:0025489,MONDO:0025489,enzootic bovine leukosis,agrees,MESH:D016583; SNOMEDCT:38857005
-EFO:1001317,"Epiphyses, Slipped",MESH:D004839,UMLS:C0014571,"Epiphyses, Slipped",agrees,MEDDRA:10041026; MESH:D004839
-EFO:1001319,Euglenozoa Infections,MESH:D056986,UMLS:C2717956,Euglenozoa Infections,agrees,MESH:D056986
+EFO:1001317,"Epiphyses, Slipped",MESH:D004839,EFO:1001317,"Epiphyses, Slipped",agrees,MEDDRA:10041026; MESH:D004839
+EFO:1001319,Euglenozoa Infections,MESH:D056986,EFO:1001319,Euglenozoa Infections,agrees,MESH:D056986
 EFO:1001321,extrinsic allergic alveolitis,DOID:841,MONDO:0017853,hypersensitivity pneumonitis,agrees,DOID:841; MEDDRA:10015887; MESH:D000542; NCIT:C34369; SNOMEDCT:37471005
-EFO:1001323,"Eye Injuries, Penetrating",MESH:D015807,UMLS:C0015409,"Eye Injuries, Penetrating",agrees,MEDDRA:10034284; MESH:D015807; SNOMEDCT:315296002
+EFO:1001323,"Eye Injuries, Penetrating",MESH:D015807,EFO:1001323,"Eye Injuries, Penetrating",agrees,MEDDRA:10034284; MESH:D015807; SNOMEDCT:315296002
 EFO:1001326,Flavivirus Infections,MESH:D018177,MONDO:0005763,Flaviviridae infectious disease,agrees,DOID:993; MESH:D018177
-EFO:1001327,Flavobacteriaceae Infections,MESH:D045826,UMLS:C1258223,Flavobacteriaceae Infections,agrees,DOID:50364; MESH:D045826
-EFO:1001328,fluoride poisoning,MESH:D005458,UMLS:C0016325,Fluoride Poisoning,agrees,MESH:D005458
-EFO:1001329,Follicular Cyst,MESH:D005497,UMLS:C0016427,Follicular cyst,agrees,MESH:D005497; SNOMEDCT:103614000
-EFO:1001336,Hammer Toe Syndrome,MESH:D037801,UMLS:C1136178,Hammer Toe Syndrome,agrees,MESH:D037801
-EFO:1001337,Hand-Arm Vibration Syndrome,MESH:D053421,UMLS:C0340685,Vibration syndrome,agrees,MEDDRA:10064140; MESH:D053421
-EFO:1001343,"Hemangioma, Cavernous, Central Nervous System",MESH:D020786,UMLS:C0752160,"Hemangioma, Cavernous, Central Nervous System",agrees,MESH:D020786
+EFO:1001327,Flavobacteriaceae Infections,MESH:D045826,EFO:1001327,Flavobacteriaceae Infections,agrees,DOID:50364; MESH:D045826
+EFO:1001328,fluoride poisoning,MESH:D005458,EFO:1001328,fluoride poisoning,agrees,MESH:D005458
+EFO:1001329,Follicular Cyst,MESH:D005497,EFO:1001329,Follicular Cyst,agrees,MESH:D005497; SNOMEDCT:103614000
+EFO:1001336,Hammer Toe Syndrome,MESH:D037801,EFO:1001336,Hammer Toe Syndrome,agrees,MESH:D037801
+EFO:1001337,Hand-Arm Vibration Syndrome,MESH:D053421,EFO:1001337,Hand-Arm Vibration Syndrome,agrees,MEDDRA:10064140; MESH:D053421
+EFO:1001343,"Hemangioma, Cavernous, Central Nervous System",MESH:D020786,EFO:1001343,"Hemangioma, Cavernous, Central Nervous System",agrees,MESH:D020786
 EFO:1001350,Immunoblastic Lymphadenopathy,MESH:D007119,MONDO:0004977,angioimmunoblastic T-cell lymphoma,agrees,MESH:D007119
 EFO:1001352,Kartagener Syndrome,DOID:0050144,MONDO:0016575,primary ciliary dyskinesia,agrees,DOID:50144; MESH:D007619; NCIT:C84797; SNOMEDCT:42402006
 EFO:1001353,Klebsiella Infections,MESH:D007710,MONDO:0030603,Klebsiella infectious disease,agrees,DOID:0050479; MEDDRA:10023455; MESH:D007710
-EFO:1001355,Laryngopharyngeal Reflux,MESH:D057045,UMLS:C1168250,Laryngopharyngeal Reflux,agrees,MEDDRA:10059494; MESH:D057045; SNOMEDCT:414581006
-EFO:1001356,"Leiomyoma, Epithelioid",MESH:D018230,UMLS:C0086533,"Leiomyoma, Epithelioid",agrees,MESH:D018230
+EFO:1001355,Laryngopharyngeal Reflux,MESH:D057045,EFO:1001355,Laryngopharyngeal Reflux,agrees,MEDDRA:10059494; MESH:D057045; SNOMEDCT:414581006
+EFO:1001356,"Leiomyoma, Epithelioid",MESH:D018230,EFO:1001356,"Leiomyoma, Epithelioid",agrees,MESH:D018230
 EFO:1001358,"Leprosy, Paucibacillary",MESH:D056005,MONDO:0041752,paucibacillary leprosy,agrees,MESH:D056005; SNOMEDCT:416483009
 EFO:1001359,Leukocyte-Adhesion Deficiency Syndrome,MESH:D018370,MONDO:0017570,leukocyte adhesion deficiency,agrees,DOID:611; MESH:D018370
 EFO:1001360,"Leukoplakia, Hairy",MESH:D017733,MONDO:0000743,oral hairy leukoplakia,agrees,MESH:D017733
 EFO:1001363,"Lupus Vasculitis, Central Nervous System",MESH:D020945,MONDO:0043985,central nervous system lupus,agrees,MESH:D020945
-EFO:1001365,"Lymphoma, AIDS-Related",MESH:D016483,UMLS:C0085090,"Lymphoma, AIDS-Related",agrees,MESH:D016483; NCIT:C3471
-EFO:1001367,Medial Tibial Stress Syndrome,MESH:D058923,UMLS:C1696469,Medial Tibial Stress Syndrome,agrees,MEDDRA:10065303; MESH:D058923
-EFO:1001368,Mediastinal Cyst,MESH:D008476,UMLS:C0025060,Mediastinal Cyst,agrees,MEDDRA:10050168; MESH:D008476; NCIT:C3220
+EFO:1001365,"Lymphoma, AIDS-Related",MESH:D016483,EFO:1001365,"Lymphoma, AIDS-Related",agrees,MESH:D016483; NCIT:C3471
+EFO:1001367,Medial Tibial Stress Syndrome,MESH:D058923,EFO:1001367,Medial Tibial Stress Syndrome,agrees,MEDDRA:10065303; MESH:D058923
+EFO:1001368,Mediastinal Cyst,MESH:D008476,EFO:1001368,Mediastinal Cyst,agrees,MEDDRA:10050168; MESH:D008476; NCIT:C3220
 EFO:1001369,Meningomyelocele,MESH:D008591,MONDO:0019773,myelomeningocele,agrees,MEDDRA:10027287; MESH:D008591; NCIT:C101201; SNOMEDCT:414667000
 EFO:1001371,"Mixed Tumor, Mesodermal",MESH:D018199,MONDO:0002928,carcinosarcoma,agrees,MESH:D018199; SNOMEDCT:112684005
 EFO:1001373,Multiple Organ Failure,MESH:D009102,MONDO:0043726,multiple organ dysfunction syndrome,agrees,MEDDRA:10028237; MEDDRA:10058092; MESH:D009102; NCIT:C75568; SNOMEDCT:57653000
-EFO:1001374,Mycoplasmatales Infections,MESH:D009180,UMLS:C0026945,Mycoplasmatales Infections,agrees,DOID:50403; MESH:D009180
-EFO:1001377,Neisseriaceae Infections,MESH:D016870,UMLS:C0085396,Neisseriaceae Infections,agrees,DOID:50370; MESH:D016870
+EFO:1001374,Mycoplasmatales Infections,MESH:D009180,EFO:1001374,Mycoplasmatales Infections,agrees,DOID:50403; MESH:D009180
+EFO:1001377,Neisseriaceae Infections,MESH:D016870,EFO:1001377,Neisseriaceae Infections,agrees,DOID:50370; MESH:D016870
 EFO:1001381,Nocturnal Paroxysmal Dystonia,MONDO:0043969,MONDO:0043969,nocturnal paroxysmal dystonia,agrees,MESH:D020183
-EFO:1001384,"Panniculitis, Peritoneal",MESH:D015436,UMLS:C0030330,"Panniculitis, Peritoneal",agrees,MESH:D015436
-EFO:1001385,"Paralysis, Obstetric",MESH:D010246,UMLS:C0030445,"Paralysis, Obstetric",agrees,MESH:D010246
-EFO:1001386,Pasteurellaceae Infections,MESH:D016871,UMLS:C0085397,Pasteurellaceae Infections,agrees,DOID:50371; MESH:D016871
-EFO:1001392,Perimeningeal Infections,MESH:D020819,UMLS:C0752195,Perimeningeal Infections,agrees,MESH:D020819
-EFO:1001394,Peritoneal Fibrosis,MESH:D056627,UMLS:C0521607,Peritoneal Fibrosis,agrees,MEDDRA:10034665; MESH:D056627; SNOMEDCT:95550001
+EFO:1001384,"Panniculitis, Peritoneal",MESH:D015436,EFO:1001384,"Panniculitis, Peritoneal",agrees,MESH:D015436
+EFO:1001385,"Paralysis, Obstetric",MESH:D010246,EFO:1001385,"Paralysis, Obstetric",agrees,MESH:D010246
+EFO:1001386,Pasteurellaceae Infections,MESH:D016871,EFO:1001386,Pasteurellaceae Infections,agrees,DOID:50371; MESH:D016871
+EFO:1001392,Perimeningeal Infections,MESH:D020819,EFO:1001392,Perimeningeal Infections,agrees,MESH:D020819
+EFO:1001394,Peritoneal Fibrosis,MESH:D056627,EFO:1001394,Peritoneal Fibrosis,agrees,MEDDRA:10034665; MESH:D056627; SNOMEDCT:95550001
 EFO:1001396,Pinta,MESH:D010874,MONDO:0000979,pinta disease,agrees,DOID:1022; MEDDRA:10035068; MEDDRA:10035069; MESH:D010874; NCIT:C85011; SNOMEDCT:22064009
-EFO:1001397,Piscirickettsiaceae Infections,MESH:D044225,UMLS:C1257878,Piscirickettsiaceae Infections,agrees,MESH:D044225
-EFO:1001398,Pneumocephalus,MESH:D011007,UMLS:C0032268,Pneumocephalus,agrees,MEDDRA:10048736; MESH:D011007; SNOMEDCT:14415006
-EFO:1001400,Pneumopericardium,MESH:D011026,UMLS:C0032319,Pneumopericardium,agrees,DOID:113; MEDDRA:10048731; MESH:D011026; NCIT:C99019; SNOMEDCT:82542004
-EFO:1001401,Pneumovirus Infections,MESH:D018186,UMLS:C0206615,Pneumovirus Infections,agrees,DOID:1275; MESH:D018186
+EFO:1001397,Piscirickettsiaceae Infections,MESH:D044225,EFO:1001397,Piscirickettsiaceae Infections,agrees,MESH:D044225
+EFO:1001398,Pneumocephalus,MESH:D011007,EFO:1001398,Pneumocephalus,agrees,MEDDRA:10048736; MESH:D011007; SNOMEDCT:14415006
+EFO:1001400,Pneumopericardium,MESH:D011026,EFO:1001400,Pneumopericardium,agrees,DOID:113; MEDDRA:10048731; MESH:D011026; NCIT:C99019; SNOMEDCT:82542004
+EFO:1001401,Pneumovirus Infections,MESH:D018186,EFO:1001401,Pneumovirus Infections,agrees,DOID:1275; MESH:D018186
 EFO:1001406,Prosthesis-Related Infections,MESH:D016459,MONDO:0043892,prosthesis-related infectious disease,agrees,MEDDRA:10065011; MESH:D016459
 EFO:1001408,Pulmonary Infarction,MESH:D054060,MONDO:0004597,pulmonary embolism and infarction,agrees,MEDDRA:10037410; MESH:D054060; NCIT:C50714; SNOMEDCT:64662007
 EFO:1001410,Pythiosis,MONDO:1010000,MONDO:1010000,pythiosis,agrees,MEDDRA:10074265; MESH:D058968
-EFO:1001414,Retrobulbar Hemorrhage,MESH:D019315,UMLS:C0302497,Retrobulbar Hemorrhage,agrees,MEDDRA:10057575; MESH:D019315; NCIT:C118745; SNOMEDCT:194179009
-EFO:1001415,Retropharyngeal Abscess,MESH:D017703,UMLS:C0155843,Retropharyngeal Abscess,agrees,MEDDRA:10038984; MESH:D017703; SNOMEDCT:18099001
+EFO:1001414,Retrobulbar Hemorrhage,MESH:D019315,EFO:1001414,Retrobulbar Hemorrhage,agrees,MEDDRA:10057575; MESH:D019315; NCIT:C118745; SNOMEDCT:194179009
+EFO:1001415,Retropharyngeal Abscess,MESH:D017703,EFO:1001415,Retropharyngeal Abscess,agrees,MEDDRA:10038984; MESH:D017703; SNOMEDCT:18099001
 EFO:1001418,Salmonella Infections,MESH:D012480,MONDO:0000827,salmonellosis,agrees,MEDDRA:10039436; MEDDRA:10039438; MESH:D012480; SNOMEDCT:302231008
 EFO:1001419,Schistosomiasis japonica,MESH:D012554,MONDO:0044344,Schistosoma japonicum infectious disease,agrees,DOID:0050597; MESH:D012554
 EFO:1001420,Schistosomiasis mansoni,MESH:D012555,MONDO:0044345,Schistosoma mansoni infectious disease,agrees,MEDDRA:10039609; MESH:D012555
-EFO:1001421,Serratia Infections,MESH:D016868,UMLS:C0085394,Serratia Infections,agrees,MEDDRA:10040115; MESH:D016868
+EFO:1001421,Serratia Infections,MESH:D016868,EFO:1001421,Serratia Infections,agrees,MEDDRA:10040115; MESH:D016868
 EFO:1001422,Sertoli Cell-Only Syndrome,DOID:0050457,MONDO:0056795,X-linked spermatogenic failure 1,agrees,DOID:0050457; MESH:D054331; OMIM:305700
-EFO:1001423,Shaken Baby Syndrome,MESH:D038642,UMLS:C0686721,Shaken baby syndrome,agrees,MEDDRA:10064222; MESH:D038642; SNOMEDCT:102458000
-EFO:1001428,Subacute Combined Degeneration,MESH:D052879,UMLS:C0221065,Subacute Combined Degeneration,agrees,MESH:D052879
-EFO:1001429,Subdural Effusion,MESH:D013353,UMLS:C0038538,Subdural Effusion,agrees,MEDDRA:10054797; MESH:D013353
-EFO:1001432,"Tachycardia, Reciprocating",MESH:D054139,UMLS:C0242514,"Tachycardia, Reciprocating",agrees,MEDDRA:10038012; MESH:D054139
+EFO:1001423,Shaken Baby Syndrome,MESH:D038642,EFO:1001423,Shaken Baby Syndrome,agrees,MEDDRA:10064222; MESH:D038642; SNOMEDCT:102458000
+EFO:1001428,Subacute Combined Degeneration,MESH:D052879,EFO:1001428,Subacute Combined Degeneration,agrees,MESH:D052879
+EFO:1001429,Subdural Effusion,MESH:D013353,EFO:1001429,Subdural Effusion,agrees,MEDDRA:10054797; MESH:D013353
+EFO:1001432,"Tachycardia, Reciprocating",MESH:D054139,EFO:1001432,"Tachycardia, Reciprocating",agrees,MEDDRA:10038012; MESH:D054139
 EFO:1001436,thyroid nodule,MESH:D016606,HP:0025388,Thyroid nodule,agrees,DOID:14313; MEDDRA:10043751; MESH:D016606; NCIT:C3415; SNOMEDCT:237495005
 EFO:1001438,Trematode Infections,MESH:D014201,MONDO:0015675,distomatosis,agrees,DOID:884; MEDDRA:10044560; MEDDRA:10044561; MESH:D014201
 EFO:1001440,"Tuberculosis, Avian",MONDO:0025135,MONDO:0025135,"tuberculosis, avian",agrees,DOID:413; MESH:D014379
 EFO:1001441,"Tuberculosis, Bovine",MONDO:0025136,MONDO:0025136,"tuberculosis, bovine",agrees,DOID:411; MESH:D014380
-EFO:1001448,Ventricular Outflow Obstruction,MESH:D014694,UMLS:C0042512,Ventricular Outflow Obstruction,agrees,MESH:D014694
+EFO:1001448,Ventricular Outflow Obstruction,MESH:D014694,EFO:1001448,Ventricular Outflow Obstruction,agrees,MESH:D014694
 EFO:1001453,Zoster Sine Herpete,MONDO:0043988,MONDO:0043988,zoster sine herpete,agrees,MESH:D031368; SNOMEDCT:449783002
 EFO:1001454,amnesia,MESH:D000647,MONDO:0001152,amnestic disorder,agrees,DOID:4544; MEDDRA:10001949; MESH:D000647
-EFO:1001459,diabetic foot,MESH:D017719,UMLS:C0206172,Diabetic Foot,agrees,MEDDRA:10060734; MESH:D017719
+EFO:1001459,diabetic foot,MESH:D017719,EFO:1001459,diabetic foot,agrees,MEDDRA:10060734; MESH:D017719
 EFO:1001461,endothelial dysfunction,UMLS:C0856169,MONDO:0044875,coronary microvascular disorder,agrees,MEDDRA:10048554
-EFO:1001466,Graves ophthalmopathy,DOID:0081120,MONDO:0018756,euthyroid Graves orbitopathy,disagrees,MESH:D049970
+EFO:1001466,Graves ophthalmopathy,DOID:0081120,MONDO:0001509,endocrine exophthalmos,agrees,MESH:D049970
 EFO:1001474,pneumococcal pneumonia,NCIT:C157959,MONDO:0005972,streptococcal pneumonia,agrees,MEDDRA:10035647; MESH:D011018
+EFO:1001477,Systemic capillary leak syndrome,ORDO:Orphanet_188,MONDO:0001956,capillary leak syndrome,agrees,MESH:D019559
 EFO:1001479,Tumor Lysis Syndrome,MONDO:0043875,MONDO:0043875,tumor lysis syndrome,agrees,MEDDRA:10045152
-EFO:1001482,cardiotoxicity,MESH:D066126,UMLS:C0876994,Cardiotoxicity,agrees,MEDDRA:10048610; MESH:D066126; NCIT:C27994
-EFO:1001487,secondary biliary cirrhosis,NCIT:C173119,UMLS:C0238065,Secondary Biliary Cholangitis,agrees,SNOMEDCT:12368000
-EFO:1001494,psoriasis vulgaris,UMLS:C0263361,UMLS:C0263361,Psoriasis vulgaris,agrees,MEDDRA:10050576; SNOMEDCT:200975007
-EFO:1001498,disseminated atypical mycobacterial infection,UMLS:C0694566,UMLS:C0694566,Disseminated atypical mycobacterial infection,agrees,SNOMEDCT:240413000
+EFO:1001482,cardiotoxicity,MESH:D066126,EFO:1001482,cardiotoxicity,agrees,MEDDRA:10048610; MESH:D066126; NCIT:C27994
+EFO:1001487,secondary biliary cirrhosis,NCIT:C173119,EFO:1001487,secondary biliary cirrhosis,agrees,SNOMEDCT:12368000
+EFO:1001494,psoriasis vulgaris,UMLS:C0263361,EFO:1001494,psoriasis vulgaris,agrees,MEDDRA:10050576; SNOMEDCT:200975007
+EFO:1001498,disseminated atypical mycobacterial infection,UMLS:C0694566,EFO:1001498,disseminated atypical mycobacterial infection,agrees,SNOMEDCT:240413000
 EFO:1001505,cystic liver disease,UMLS:C4551631,HP:0006706,Cystic liver disease,agrees,HP:0006706
 EFO:1001513,liver neoplasm,NCIT:C7103,MONDO:0024477,liver and intrahepatic bile duct neoplasm,agrees,DOID:916; MEDDRA:10019695; MEDDRA:10024702; MESH:D008113
 EFO:1001516,ovarian serous carcinoma,DOID:0050933,MONDO:0005211,ovarian serous adenocarcinoma,no xref in the build,
-EFO:1001753,abdominal abscess,MESH:D018784,UMLS:C0243001,Abdominal Abscess,agrees,MEDDRA:10060921; MESH:D018784; SNOMEDCT:75100008
+EFO:1001753,abdominal abscess,MESH:D018784,EFO:1001753,abdominal abscess,agrees,MEDDRA:10060921; MESH:D018784; SNOMEDCT:75100008
 EFO:1001756,Acrodynia,MESH:D000170,MONDO:0016588,infantile mercury poisoning,agrees,MEDDRA:10000598; MESH:D000170; SNOMEDCT:238735005
 EFO:1001761,Angiofibroma,MESH:D018322,HP:0010615,Angiofibromas,agrees,MEDDRA:10002429; MESH:D018322; NCIT:C3799; SNOMEDCT:60392001
 EFO:1001762,autonomic dysreflexia,MONDO:0043975,MONDO:0043975,autonomic dysreflexia,agrees,MEDDRA:10068196; MESH:D020211; SNOMEDCT:129618003
-EFO:1001764,Birnaviridae Infections,MESH:D018175,UMLS:C0206606,Birnaviridae Infections,agrees,MESH:D018175
+EFO:1001764,Birnaviridae Infections,MESH:D018175,EFO:1001764,Birnaviridae Infections,agrees,MESH:D018175
 EFO:1001768,cadmium poisoning,MONDO:0043523,MONDO:0043523,cadmium poisoning,agrees,MEDDRA:10079961; MESH:D002105; SNOMEDCT:3398004
 EFO:1001769,carcinoid heart disease,MONDO:0043529,MONDO:0043529,carcinoid heart disease,agrees,MEDDRA:10069010; MESH:D002275; SNOMEDCT:36222008
-EFO:1001770,"Carcinoma, Lewis Lung",MESH:D018827,UMLS:C0243038,"Carcinoma, Lewis Lung",agrees,MESH:D018827
-EFO:1001772,Central Cord Syndrome,MESH:D020210,UMLS:C0560651,Central Cord Syndrome,agrees,MEDDRA:10054839; MESH:D020210; SNOMEDCT:282787000
-EFO:1001773,Central Nervous System Helminthiasis,MESH:D020809,UMLS:C0752185,Central Nervous System Helminthiasis,agrees,MESH:D020809
-EFO:1001774,central nervous system venous angioma,MESH:D020787,UMLS:C0752165,Central Nervous System Venous Angioma,agrees,MESH:D020787; SNOMEDCT:192769002
-EFO:1001775,cerebrospinal fluid otorrhea,MESH:D002558,UMLS:C0007814,Cerebrospinal Fluid Otorrhea,agrees,MEDDRA:10008171; MESH:D002558; NCIT:C34461; SNOMEDCT:68382005
+EFO:1001770,"Carcinoma, Lewis Lung",MESH:D018827,EFO:1001770,"Carcinoma, Lewis Lung",agrees,MESH:D018827
+EFO:1001772,Central Cord Syndrome,MESH:D020210,EFO:1001772,Central Cord Syndrome,agrees,MEDDRA:10054839; MESH:D020210; SNOMEDCT:282787000
+EFO:1001773,Central Nervous System Helminthiasis,MESH:D020809,EFO:1001773,Central Nervous System Helminthiasis,agrees,MESH:D020809
+EFO:1001774,central nervous system venous angioma,MESH:D020787,EFO:1001774,central nervous system venous angioma,agrees,MESH:D020787; SNOMEDCT:192769002
+EFO:1001775,cerebrospinal fluid otorrhea,MESH:D002558,EFO:1001775,cerebrospinal fluid otorrhea,agrees,MEDDRA:10008171; MESH:D002558; NCIT:C34461; SNOMEDCT:68382005
 EFO:1001776,Chilaiditi Syndrome,MONDO:0043343,MONDO:0043343,Chilaiditi syndrome,agrees,MESH:D059269
-EFO:1001777,chloracne,MESH:D054506,UMLS:C0263454,Chloracne,agrees,MEDDRA:10008571; MESH:D054506; SNOMEDCT:83684005
+EFO:1001777,chloracne,MESH:D054506,EFO:1001777,chloracne,agrees,MEDDRA:10008571; MESH:D054506; SNOMEDCT:83684005
 EFO:1001780,Chylothorax,MESH:D002916,HP:0010310,Chylothorax,agrees,MEDDRA:10051228; MESH:D002916; NCIT:C79546; SNOMEDCT:83035003
-EFO:1001781,Commotio Cordis,MESH:D056104,UMLS:C2717779,Commotio Cordis,agrees,MESH:D056104
+EFO:1001781,Commotio Cordis,MESH:D056104,EFO:1001781,Commotio Cordis,agrees,MESH:D056104
 EFO:1001782,dental pulp exposure,MESH:D003789,MONDO:0020812,"exposure, dental pulp",agrees,MESH:D003789
 EFO:1001783,desmoplastic fibroma,MONDO:0700292,MONDO:0700292,desmoplastic fibroma,agrees,MESH:D018220; NCIT:C3740; SNOMEDCT:6842002
 EFO:1001784,diffuse cutaneous Leishmaniasis,UMLS:C0085311,MONDO:0043904,"leishmaniasis, diffuse cutaneous",agrees,MEDDRA:10012811; MESH:D016774; SNOMEDCT:38573008
 EFO:1001786,erythroplasia,MESH:D004919,MONDO:0023089,erythroplakia,agrees,MEDDRA:10063121; MESH:D004919; SNOMEDCT:71379006
-EFO:1001790,female athlete triad syndrome,UMLS:C1721053,UMLS:C1721053,Female Athlete Triad Syndrome,agrees,MEDDRA:10051036; MESH:D053716; SNOMEDCT:710072005
+EFO:1001790,female athlete triad syndrome,UMLS:C1721053,EFO:1001790,female athlete triad syndrome,agrees,MEDDRA:10051036; MESH:D053716; SNOMEDCT:710072005
 EFO:1001791,femoral hernia,NCIT:C34689,HP:0100541,Femoral hernia,agrees,MEDDRA:10016434; MEDDRA:10016448; MESH:D006550; NCIT:C34689; SNOMEDCT:50063009
-EFO:1001794,fetomaternal transfusion,MESH:D005331,UMLS:C0015959,Fetomaternal Transfusion,agrees,MESH:D005331; SNOMEDCT:71028008
+EFO:1001794,fetomaternal transfusion,MESH:D005331,EFO:1001794,fetomaternal transfusion,agrees,MESH:D005331; SNOMEDCT:71028008
 EFO:1001796,Glomus Jugulare Tumor,MESH:D005925,MONDO:0021064,jugulotympanic paraganglioma,agrees,MEDDRA:10056573; MESH:D005925; SNOMEDCT:32037004
 EFO:1001797,Hemoglobin SC Disease,MESH:D006450,MONDO:0016669,sickle cell-hemoglobin c disease syndrome,agrees,MEDDRA:10055608; MESH:D006450
 EFO:1001798,immunoproliferative small intestinal disease,MESH:D007161,MONDO:0015045,alpha-heavy chain disease,agrees,MESH:D007161; NCIT:C3132; SNOMEDCT:27461004
-EFO:1001799,incomplete abortion,NCIT:C50608,UMLS:C0812470,Unspecified abortion incomplete,agrees,MEDDRA:10021634; MESH:D000027; NCIT:C50608
+EFO:1001799,incomplete abortion,NCIT:C50608,EFO:1001799,incomplete abortion,agrees,MEDDRA:10021634; MESH:D000027; NCIT:C50608
 EFO:1001800,Intervertebral Disc Displacement,MESH:D007405,HP:0008441,Herniation of intervertebral nuclei,agrees,MEDDRA:10022636; MESH:D007405
-EFO:1001802,isolated noncompaction of the ventricular myocardium,MESH:D056830,UMLS:C2717907,Isolated Noncompaction of the Ventricular Myocardium,agrees,MESH:D056830
+EFO:1001802,isolated noncompaction of the ventricular myocardium,MESH:D056830,EFO:1001802,isolated noncompaction of the ventricular myocardium,agrees,MESH:D056830
 EFO:1001803,lingual thyroid,MESH:D046151,HP:0100029,Lingual thyroid,agrees,MEDDRA:10069122; MESH:D046151; SNOMEDCT:21279007
 EFO:1001804,Livedo reticularis,MONDO:0044037,MONDO:0044037,livedo reticularis,agrees,MEDDRA:10024648; MESH:D054068; NCIT:C74524; SNOMEDCT:238772004
 EFO:1001812,myringosclerosis,MESH:D063371,MONDO:0001443,tympanosclerosis,agrees,MESH:D063371
@@ -611,29 +651,29 @@ EFO:1001813,Nasal Septal Perforation,MESH:D061270,HP:0033434,Nasal septum perfor
 EFO:1001814,nephrogenic fibrosing dermopathy,MESH:D054989,MONDO:0015294,nephrogenic systemic fibrosis,agrees,MEDDRA:10064499; MESH:D054989; NCIT:C84920; SNOMEDCT:424114000
 EFO:1001826,Poroma,MESH:D057091,MONDO:0006738,eccrine acrospiroma,agrees,MESH:D057091; NCIT:C27273
 EFO:1001827,post-concussion syndrome,MESH:D038223,MONDO:0043512,traumatic encephalopathy,agrees,MESH:D038223; SNOMEDCT:40425004
-EFO:1001828,post-exercise hypotension,MESH:D057774,UMLS:C2936233,Post-Exercise Hypotension,agrees,MESH:D057774
+EFO:1001828,post-exercise hypotension,MESH:D057774,EFO:1001828,post-exercise hypotension,agrees,MESH:D057774
 EFO:1001829,Posterior Leukoencephalopathy Syndrome,MONDO:0044033,MONDO:0044033,posterior leukoencephalopathy syndrome,agrees,MEDDRA:10063761; MESH:D054038; NCIT:C78598
-EFO:1001832,Psoas abscess,MESH:D016659,UMLS:C0085222,Psoas Abscess,agrees,MEDDRA:10056517; MESH:D016659; SNOMEDCT:266463007
-EFO:1001833,Pubic Symphysis Diastasis,MESH:D046548,UMLS:C0238442,Pubic Symphysis Diastasis,agrees,MESH:D046548
+EFO:1001832,Psoas abscess,MESH:D016659,EFO:1001832,Psoas abscess,agrees,MEDDRA:10056517; MESH:D016659; SNOMEDCT:266463007
+EFO:1001833,Pubic Symphysis Diastasis,MESH:D046548,EFO:1001833,Pubic Symphysis Diastasis,agrees,MESH:D046548
 EFO:1001837,rectocele,MESH:D020047,HP:0100822,Rectocele,agrees,MEDDRA:10038084; MESH:D020047; SNOMEDCT:447072005
 EFO:1001839,respiratory aspiration,MESH:D053120,HP:0002835,Aspiration,agrees,MESH:D053120; NCIT:C83507; SNOMEDCT:413585005
 EFO:1001840,respiratory paralysis,MONDO:0043775,MONDO:0043775,respiratory paralysis,agrees,MEDDRA:10038708; MESH:D012133; SNOMEDCT:95430002
 EFO:1001845,spinal cord compression,MESH:D013117,HP:0002176,Spinal cord compression,agrees,MEDDRA:10041549; MESH:D013117; NCIT:C3380; SNOMEDCT:71286001
-EFO:1001846,Spinal Osteophytosis,MESH:D013128,UMLS:C0037942,Spinal Osteophytosis,agrees,MESH:D013128
-EFO:1001848,squamous odontogenic tumor,NCIT:C7112,UMLS:C1458142,Squamous odontogenic tumor,agrees,MESH:D051527; NCIT:C7112; SNOMEDCT:9155002
+EFO:1001846,Spinal Osteophytosis,MESH:D013128,EFO:1001846,Spinal Osteophytosis,agrees,MESH:D013128
+EFO:1001848,squamous odontogenic tumor,NCIT:C7112,EFO:1001848,squamous odontogenic tumor,agrees,MESH:D051527; NCIT:C7112; SNOMEDCT:9155002
 EFO:1001850,stomach diverticulum,UMLS:C0038355,HP:0100808,Gastric diverticulum,agrees,MESH:D013273
-EFO:1001851,stomach rupture,MESH:D013275,UMLS:C0038357,Stomach Rupture,agrees,MESH:D013275
-EFO:1001854,subphrenic abscess,MESH:D013369,UMLS:C0038565,Subphrenic Abscess,agrees,MEDDRA:10070184; MESH:D013369
+EFO:1001851,stomach rupture,MESH:D013275,EFO:1001851,stomach rupture,agrees,MESH:D013275
+EFO:1001854,subphrenic abscess,MESH:D013369,EFO:1001854,subphrenic abscess,agrees,MEDDRA:10070184; MESH:D013369
 EFO:1001855,Superior Vena Cava Syndrome,MONDO:0043287,MONDO:0043287,superior vena cava syndrome,agrees,MEDDRA:10042569; MESH:D013479; NCIT:C3396
 EFO:1001858,Tarlov Cysts,MESH:D052958,MONDO:0019000,perineural cyst,agrees,MESH:D052958
 EFO:1001859,testicular hydrocele,MESH:D006848,MONDO:0004920,hydrocele,agrees,MESH:D006848
 EFO:1001860,thymus hyperplasia,MESH:D013952,HP:0010516,Thymus hyperplasia,agrees,MESH:D013952
 EFO:1001862,urinary bladder fistula,MESH:D001747,HP:0004321,Bladder fistula,agrees,MEDDRA:10051263; MESH:D001747; NCIT:C79849; SNOMEDCT:68666001
 EFO:1001864,uterine prolapse,MESH:D014596,HP:0000139,Uterine prolapse,agrees,MEDDRA:10046814; MESH:D014596; NCIT:C35108; SNOMEDCT:24976005
-EFO:1001867,Zenker diverticulum,MESH:D016672,UMLS:C0085232,Zenker Diverticulum,agrees,MEDDRA:10057019; MESH:D016672; SNOMEDCT:399291005
+EFO:1001867,Zenker diverticulum,MESH:D016672,EFO:1001867,Zenker diverticulum,agrees,MEDDRA:10057019; MESH:D016672; SNOMEDCT:399291005
 EFO:1001874,amyloidoma,UMLS:C0544840,MONDO:0017817,primary localized amyloidosis,agrees,MEDDRA:10059047
 EFO:1001883,Dendritic keratitis,NCIT:C34743,MONDO:0015288,herpes simplex virus keratitis,agrees,MEDDRA:10012307; MESH:D007635
-EFO:1001884,dental phobia,NCIT:C35140,UMLS:C5551425,Dentophobia,agrees,NCIT:C35140; UMLS:C0085380
+EFO:1001884,dental phobia,NCIT:C35140,EFO:1001884,dental phobia,agrees,NCIT:C35140; UMLS:C0085380
 EFO:1001888,eye infection,NCIT:C45372,MONDO:0043885,eye infectious disorder,agrees,MEDDRA:10015929; MESH:D015817; NCIT:C45372; UMLS:C0015403
 EFO:1001893,Hand-foot syndrome,MONDO:0700048,MONDO:0700048,hand-foot syndrome,agrees,MESH:D060831
 EFO:1001896,lateral epicondylitis,NCIT:C35067,MONDO:0001875,epicondylitis,agrees,DOID:14088; MEDDRA:10018503; MEDDRA:10024032; MESH:D013716; NCIT:C35067; UMLS:C0039516
@@ -641,28 +681,28 @@ EFO:1001907,panic disorder without agoraphobia,MONDO:0044141,MONDO:0044141,panic
 EFO:1001910,pulmonary amyloidosis,MONDO:0800127,MONDO:0800127,pulmonary amyloidosis,agrees,MEDDRA:10063945
 EFO:1001927,cutaneous squamous cell carcinoma,MESH:D000099314,MONDO:0002529,skin squamous cell carcinoma,no xref in the build,
 EFO:1001932,adult acute megakaryoblastic leukemia,NCIT:C7965,MONDO:0971091,acute megakaryoblastic leukemia in adult,agrees,NCIT:C7965
-EFO:1001934,adult acute myeloid leukemia,NCIT:C9154,UMLS:C0220615,Adult Acute Myeloblastic Leukemia,agrees,NCIT:C9154
+EFO:1001934,adult acute myeloid leukemia,NCIT:C9154,EFO:1001934,adult acute myeloid leukemia,agrees,NCIT:C9154
 EFO:1001943,childhood acute megakaryoblastic leukemia,MONDO:0850267,MONDO:0850267,childhood acute megakaryoblastic leukemia,agrees,NCIT:C7972
-EFO:1001944,childhood acute monocytic leukemia,NCIT:C9163,UMLS:C0279646,Childhood Acute Monocytic Leukemia,agrees,NCIT:C9163
-EFO:1001945,childhood acute myeloid leukemia with maturation,NCIT:C9381,UMLS:C0279636,Childhood Acute Myeloid Leukemia with Maturation,agrees,NCIT:C9381
+EFO:1001944,childhood acute monocytic leukemia,NCIT:C9163,EFO:1001944,childhood acute monocytic leukemia,agrees,NCIT:C9163
+EFO:1001945,childhood acute myeloid leukemia with maturation,NCIT:C9381,EFO:1001945,childhood acute myeloid leukemia with maturation,agrees,NCIT:C9381
 EFO:1001953,"endometrial endometrioid adenocarcinoma, variant with squamous differentiation",NCIT:C6290,MONDO:0005461,endometrium adenocarcinoma,agrees,NCIT:C6290
 EFO:1001955,erythroleukemia,MONDO:0859598,MONDO:0859598,erythroleukemia,agrees,MEDDRA:10015282; NCIT:C7152
 EFO:1001957,hereditary thyroid gland medullary carcinoma,NCIT:C46099,DOID:0050430,multiple endocrine neoplasia type 2A,agrees,NCIT:C46099
 EFO:1001964,pancreatic somatostatinoma,MONDO:0002993,MONDO:0002993,pancreatic somatostatinoma,agrees,NCIT:C95595
-EFO:1001966,rectosigmoid adenocarcinoma,NCIT:C43584,UMLS:C1711390,Rectosigmoid Adenocarcinoma,agrees,NCIT:C43584
+EFO:1001966,rectosigmoid adenocarcinoma,NCIT:C43584,EFO:1001966,rectosigmoid adenocarcinoma,agrees,NCIT:C43584
 EFO:1001971,thyroid gland sarcoma,NCIT:C6041,MONDO:0003028,thyroid sarcoma,agrees,NCIT:C6041
-EFO:1001976,cardioembolic stroke,UMLS:C1531624,UMLS:C1531624,Cardioembolic Stroke,agrees,MEDDRA:10067816
+EFO:1001976,cardioembolic stroke,UMLS:C1531624,EFO:1001976,cardioembolic stroke,agrees,MEDDRA:10067816
 EFO:1001984,cardiac amyloidosis,NCIT:C153217,HP:0030843,Cardiac amyloidosis,agrees,MEDDRA:10007509; SNOMEDCT:16573007; UMLS:C0268407
 EFO:1001985,congenital fibrosis of the extraocular muscles,DOID:0080143,MONDO:0007614,congenital fibrosis of extraocular muscles,agrees,DOID:0080143; MESH:C580012; OMIM:135700; OMIM:600638; OMIM:602078; OMIM:609384; OMIM:609428; OMIM:616219; UMLS:C1302995
-EFO:1001994,Scleroderma Polymyositis Overlap Syndrome,NCIT:C113723,UMLS:C2103575,polymyositis in scleroderma,agrees,NCIT:C113723; UMLS:C2103575
-EFO:1001995,Sclerodermatomyositis,UMLS:C0343102,UMLS:C0343102,Sclerodermatomyositis,agrees,UMLS:C0343102
+EFO:1001994,Scleroderma Polymyositis Overlap Syndrome,NCIT:C113723,EFO:1001994,Scleroderma Polymyositis Overlap Syndrome,agrees,NCIT:C113723; UMLS:C2103575
+EFO:1001995,Sclerodermatomyositis,UMLS:C0343102,EFO:1001995,Sclerodermatomyositis,agrees,UMLS:C0343102
 EFO:1002001,core binding factor acute myeloid leukemia,MONDO:0850269,MONDO:0850269,core binding factor acute myeloid leukemia,agrees,NCIT:C122688
 EFO:1002002,high altitude pulmonary edema,MONDO:0031257,MONDO:0031257,high altitude pulmonary edema,disagrees,MESH:C535833
 EFO:1002004,drug hypersensitivity syndrome,MESH:D063926,MONDO:0015340,drug rash with eosinophilia and systemic symptoms,agrees,MEDDRA:10073508; MESH:D063926; SNOMEDCT:702809001
 EFO:1002009,macular telangiectasia type 2,MONDO:1010183,MONDO:1010183,macular telangiectasia type 2,no xref in the build,
-EFO:1002011,adult onset asthma,UMLS:C0741260,UMLS:C0741260,Adult onset asthma,agrees,MEDDRA:10079507
-EFO:1002012,ligament rupture,UMLS:C0262538,UMLS:C0262538,Ligament rupture,agrees,MEDDRA:10065433
-EFO:1002021,ankle injury,NCIT:C35137,UMLS:C0085111,Ankle Injuries,agrees,MEDDRA:10002545
+EFO:1002011,adult onset asthma,UMLS:C0741260,EFO:1002011,adult onset asthma,agrees,MEDDRA:10079507
+EFO:1002012,ligament rupture,UMLS:C0262538,EFO:1002012,ligament rupture,agrees,MEDDRA:10065433
+EFO:1002021,ankle injury,NCIT:C35137,EFO:1002021,ankle injury,agrees,MEDDRA:10002545
 EFO:1002024,streptococcal pharyngitis,NCIT:C116003,MONDO:0021783,streptococcal sore throat,agrees,MEDDRA:10042182; NCIT:C116003
 EFO:1002027,osteomalacia,MONDO:0001068,MONDO:0001068,osteomalacia,agrees,HP:0002749; MEDDRA:10031250; MEDDRA:10031251; MESH:D010018
-EFO:1002030,chronic rhinosinusitis without nasal polyps,UMLS:C5400439,UMLS:C5400439,Chronic rhinosinusitis without nasal polyps,agrees,MEDDRA:10084742
+EFO:1002030,chronic rhinosinusitis without nasal polyps,UMLS:C5400439,EFO:1002030,chronic rhinosinusitis without nasal polyps,agrees,MEDDRA:10084742

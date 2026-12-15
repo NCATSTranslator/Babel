@@ -8,7 +8,7 @@ how often EFO's own cross-references agree.
 
 EFO's disease classes are concorded through their `exactMatch`es only (see
 [`../README.md`](../README.md)), and only a few dozen have one. Without this concord, the other
-classes ship as single-identifier cliques, and about 670 of them carry a label that an existing
+classes ship as single-identifier cliques, and about 700 of them carry a label that an existing
 clique already has: [`EFO:0009025`](http://www.ebi.ac.uk/efo/EFO_0009025) "Bardet-Biedl syndrome 5"
 beside `MONDO:0014434`, for instance. NameRes would then return both.
 
@@ -35,15 +35,20 @@ of it.
 [`scripts/efo_label_match_report.py`](scripts/efo_label_match_report.py) runs the production
 function over a finished build and checks each row against EFO's xrefs. Its output is in
 [`efo_label_match_report.txt`](efo_label_match_report.txt), and every row is in
-[`label-matches.csv`](label-matches.csv). The run measured here used a local `disease` build of the
-branch of #1332 (2026-12-02, EFO 3.95.0), with these numbers:
+[`label-matches.csv`](label-matches.csv). The numbers here are from a local `disease` build of
+2026-12-15 with EFO 3.95.0:
 
-- Of EFO's 1,100 disease classes, 24 are placed by another concord.
-- Of the remaining 1,076, 667 get a row: 187 to MONDO, 153 to UMLS, 144 to MeSH, 132 to NCIT and
-  51 to DOID.
+- Of EFO's 1,100 disease classes, 26 are placed by another concord.
+- Of the remaining 1,074, 707 get a row: 187 to MONDO, 143 to MeSH, 130 to NCIT, 104 to UMLS, 92 to
+  Orphanet and 51 to DOID.
 
-That build predates #1306, so its Orphanet ids don't match their labels, and Orphanet got no rows.
-In a current build, some rows will go to Orphanet instead of the vocabularies after it.
+In about 220 of the cliques they join, the EFO class becomes the preferred identifier, in place of a
+UMLS or NCIT one. Those cliques have no MONDO, DOID, OMIM or Orphanet member, and the Biolink Model
+lists EFO before UMLS and NCIT for `biolink:Disease`.
+
+About 60 of the classes still share their name with a second clique. Each was joined to one of two
+cliques that already had the same name (one from UMLS and one from Orphanet, for instance), and a
+label match never merges existing cliques.
 
 ## How often EFO's xrefs agree
 
@@ -52,23 +57,44 @@ xref targets:
 
 | Verdict | Rows |
 |---|---|
-| Agrees: the target's clique holds one of the class's xref targets | 533 |
-| Disagrees: the class's xrefs are all in other cliques | 14 |
-| No xref of the class is in the build | 114 |
+| Agrees: the target's clique holds one of the class's xref targets | 622 |
+| Disagrees: the class's xrefs are all in other cliques | 23 |
+| No xref of the class is in the build | 56 |
 | The target is in no compendium | 6 |
 
-So 533 of the 547 rows that can be checked agree, or 97.4%. The six whose target is in no compendium
+So 622 of the 645 rows that can be checked agree, or 96.4%. The six whose target is in no compendium
 are DOID terms in HP-led cliques, such as `DOID:1824` "status epilepticus". Biolink doesn't
 register DOID for `PhenotypicFeature`, so the DOID term isn't written. The EFO class joins that
 phenotype clique, where its xref to the HP term already points.
 
-Most of the 14 disagreements are exact-label targets where EFO's xref names something broader or
-merely related. [`EFO:0004278`](http://www.ebi.ac.uk/efo/EFO_0004278) "sudden cardiac arrest" joins
-`MONDO:0100511` "sudden cardiac arrest", while its xrefs point at "sudden cardiac failure,
-infantile" and "cardiac conduction defect". A few land in a clique that is itself questionable:
-[`EFO:0010956`](http://www.ebi.ac.uk/efo/EFO_0010956) "peroxisome biogenesis disorder,
-complementation group 7" matches a UMLS concept in the clique of "peroxisome biogenesis disorder 6A
-(Zellweger)". The CSV lists all 14 with `verdict` = `disagrees`.
+### The disagreements, reviewed
+
+All 23 were reviewed against EFO's definitions, and in each the label match is at least as good as
+the xref:
+
+- **In 11, EFO's xref names an Orphanet term with a different label, and UMLS has a concept with
+  EFO's exact name.** [`EFO:0700057`](http://www.ebi.ac.uk/efo/EFO_0700057) "autosomal dominant
+  secondary polycythemia" joins the UMLS concept with that name, while its xref is to Orphanet's
+  "Autosomal dominant secondary erythrocytosis". The UMLS and Orphanet terms were already in
+  separate cliques.
+- **In the other 12, the xref names something broader, narrower or merely related.**
+  [`EFO:0004278`](http://www.ebi.ac.uk/efo/EFO_0004278) "sudden cardiac arrest" joins
+  `MONDO:0100511` "sudden cardiac arrest", while its xrefs are in the cliques of "cardiac conduction
+  defect" and two inherited forms. The closest call is
+  [`EFO:1001261`](http://www.ebi.ac.uk/efo/EFO_1001261) "Alien Hand Syndrome", which joins the UMLS
+  concept with that name rather than `HP:0032506` "Alien limb phenomenon".
+
+The same review found three label matches that were wrong, each corrected outside this concord:
+
+| EFO class | What the label matched | Where it belongs | Corrected in |
+|---|---|---|---|
+| [`EFO:1001466`](http://www.ebi.ac.uk/efo/EFO_1001466) "Graves ophthalmopathy" | `DOID:0081120`, which MONDO maps to the euthyroid form | `MONDO:0001509` "endocrine exophthalmos" | `input_data/mondo_badxrefs.txt` ([#1427](https://github.com/NCATSTranslator/Babel/issues/1427)) |
+| [`EFO:1000137`](http://www.ebi.ac.uk/efo/EFO_1000137) "Borderline Ovarian Endometrioid Tumor" | `NCIT:C179251`, the parent of the concept EFO describes | `NCIT:C7983` | `input_data/manual_concords/disease.txt` |
+| [`EFO:0009020`](http://www.ebi.ac.uk/efo/EFO_0009020) "Aymé-Gripp syndrome" | `ORDO:Orphanet_1272`, which MONDO maps to "Fine-Lubinsky syndrome" | `MONDO:0010992` "Ayme-Gripp syndrome" | `input_data/manual_concords/disease.txt` |
+
+When a later run lists a disagreement that isn't covered here, compare EFO's definition with both
+cliques. If the label match is wrong, a row in `input_data/manual_concords/disease.txt` places the
+class and keeps this concord from considering it.
 
 ## Regenerating
 
