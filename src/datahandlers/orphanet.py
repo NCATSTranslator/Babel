@@ -1,4 +1,9 @@
-"""Download Orphanet's nomenclature pack and extract the labels and synonyms of its disorders."""
+"""Orphanet: the rare-disease nomenclature ingest, and the one place Babel's Orphanet CURIE form is decided.
+
+Downloads Orphanet's nomenclature pack and writes the labels and synonyms of its active disorders. Babel writes Orphanet
+as the Biolink Model (v4.4.5 and later) does, ``ORDO:Orphanet_<n>``; sources spell it four other ways (see
+normalize_orphanet_curie()). docs/sources/Orphanet/README.md has the history.
+"""
 
 import re
 import xml.etree.ElementTree as ET
@@ -13,6 +18,12 @@ from src.util import get_logger
 
 logger = get_logger(__name__)
 
+# Every upper-cased prefix a source writes Orphanet under: ORPHANET for MONDO and HP's "Orphanet:558" (and the
+# "Orphanet:558" Text.opt_to_curie() makes of an orpha.net IRI), ORDO for DOID's "ORDO:2822" and Biolink's own form.
+ORPHANET_SOURCE_PREFIXES = ("ORPHANET", ORPHANET)
+# The local-id prefix Biolink's ORDO namespace (http://www.orpha.net/ORDO/) leaves on the code.
+_LOCAL_ID_PREFIX = "Orphanet_"
+
 # Orphanet has moved the nomenclature packs from orphadata.org/data/RD-CODE/Packs/ to orphacode.org;
 # the old host timed out on 2026-11-30. Download page: https://www.orphacode.org/pack-nomenclature/
 ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
@@ -20,7 +31,7 @@ ORPHANET_PACK_BASE_URL = "https://www.orphacode.org/data/packs/"
 # The pack at that URL is always the current release; Orphanet replaces it yearly and moves the old
 # one to previous_versions/Orphanet_Nomenclature_Pack_EN_<year>.zip. Babel takes the current one, as
 # it does for most sources, and records which it read: the XML's name (which carries the year) and
-# its JDBOR ExtractionDate and version go in babel_downloads/Orphanet/metadata.yaml and from there
+# its JDBOR ExtractionDate and version go in babel_downloads/ORDO/metadata.yaml and from there
 # into the disease compendia's metadata. Pinning a year in config.yaml instead would mean finding
 # the pack under one of two URLs depending on whether it had been superseded yet.
 ORPHANET_PACK_FILENAME = "Orphanet_Nomenclature_Pack_EN.zip"
@@ -35,13 +46,36 @@ NOMENCLATURE_XML_PATTERN = re.compile(
 )
 
 
+def normalize_orphanet_curie(curie):
+    """Rewrite any spelling of an Orphanet CURIE to Babel's ``ORDO:Orphanet_<n>``, leaving other CURIEs untouched.
+
+    ``orphanet:558``, ``Orphanet:558``, ``ORDO:558`` and ``ORDO:Orphanet_558`` all become ``ORDO:Orphanet_558``.
+    The prefix is matched case-insensitively, as norm() dispatches on the upper-cased prefix. Used as the ORPHANET
+    entry of diseasephenotype.LOCAL_ID_DEPENDENT_RENAMES, because a plain prefix rename would leave ``ORDO:558``,
+    which matches nothing the ingest writes.
+    """
+    prefix, _, local_id = curie.partition(":")
+    if prefix.upper() not in ORPHANET_SOURCE_PREFIXES or not local_id:
+        return curie
+    return f"{ORPHANET}:{_LOCAL_ID_PREFIX}{local_id.removeprefix(_LOCAL_ID_PREFIX)}"
+
+
+def is_orphanet_curie(text):
+    """True if ``text`` names an Orphanet term under any spelling in ORPHANET_SOURCE_PREFIXES.
+
+    A raw prefix test, so a colonless string (EFO and CLO pass through a term they could not make a CURIE of) is
+    tested too rather than raising.
+    """
+    return text.upper().startswith(ORPHANET_SOURCE_PREFIXES)
+
+
 # Each Disorder's Totalstatus. Only codes with an active status are written to the labels file, and
-# so to ids/Orphanet. Orphanet keeps retired codes in the nomenclature, named "OBSOLETE: ..." or
+# so to ids/ORDO. Orphanet keeps retired codes in the nomenclature, named "OBSOLETE: ..." or
 # "NON RARE IN EUROPE: ...", and typing them all as biolink:Disease made each its own clique in the
 # disease compendium: 1,472 of the 2026 pack's 1,544 inactive codes were singletons in the released
 # build (docs/sources/Orphanet/README.md, with the script that counts them). A deprecated code was
 # "Moved to" an active one, which is ingested in its place; a "non rare in Europe" code is one
-# Orphanet no longer curates as a rare disease (Orphanet:206 "NON RARE IN EUROPE: Crohn disease"),
+# Orphanet no longer curates as a rare disease (ORDO:Orphanet_206 "NON RARE IN EUROPE: Crohn disease"),
 # which the MONDO_Orphanet concord puts in the clique of the MONDO term MONDO says is the same
 # disease. "Historical Entity" codes are still active, and 342 of 344 share a MONDO clique. A code
 # MONDO or another source still maps to keeps its clique through that concord; it only loses its
@@ -55,7 +89,7 @@ def pull_orphanet():
     pull_via_urllib(
         ORPHANET_PACK_BASE_URL,
         ORPHANET_PACK_FILENAME,
-        subpath="Orphanet",
+        subpath=ORPHANET,
         decompress=False,
     )
 
@@ -106,7 +140,7 @@ def read_disorders(root):
 
     The parser reads ``JDBOR/DisorderList/Disorder``. This raises ValueError rather than reading whatever
     it finds, because a release that renamed or re-nested any of those would otherwise yield no records:
-    the labels and synonyms files would be written empty without complaint, emptying ``ids/Orphanet`` and
+    the labels and synonyms files would be written empty without complaint, emptying ``ids/ORDO`` and
     dropping every Orphanet CURIE from the disease compendium. It raises unless the root is JDBOR, it
     holds exactly one DisorderList, and that list holds exactly as many Disorder elements as its
     ``count`` attribute says (and nothing else).
@@ -143,7 +177,7 @@ def parse_nomenclature(root):
     OrphaCode, Totalstatus or Name, on an OrphaCode that isn't a number, and on a Totalstatus in
     neither ACTIVE_STATUSES nor INACTIVE_STATUSES: whether a new status means a live code is a
     decision for whoever updates those sets, not one to default. A Disorder without a name is an
-    error rather than skipped because ``ids/Orphanet`` is made from the labels file, so skipping the
+    error rather than skipped because ``ids/ORDO`` is made from the labels file, so skipping the
     name would silently drop the code from the disease compendium. Blank synonyms are skipped.
     """
     records = []
@@ -167,6 +201,8 @@ def parse_nomenclature(root):
 def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, statusfile, metadata_yaml):
     """Write the labels and synonyms of the active codes of the Orphanet nomenclature in the pack ``infile``.
 
+    Each code is written under Babel's ``ORDO:Orphanet_<n>`` CURIE (normalize_orphanet_curie()).
+
     Inactive codes are left out (see ACTIVE_STATUSES). ``disease_orphanet_ids`` then types every code
     in the labels file as a biolink:Disease. ``statusfile`` gets every code, active or not, with its
     Totalstatus (``CURIE<tab>status``, in file order), so a concord can choose which retired codes to
@@ -181,7 +217,7 @@ def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, statusfile
     label_count = synonym_count = 0
     with open(labelfile, "w") as labels, open(synonymfile, "w") as syns, open(statusfile, "w") as statuses:
         for orphacode, status, name, synonyms in records:
-            curie = f"{ORPHANET}:{orphacode}"
+            curie = normalize_orphanet_curie(f"{ORPHANET}:{orphacode}")
             statuses.write(f"{curie}\t{status}\n")
             if status not in ACTIVE_STATUSES:
                 continue

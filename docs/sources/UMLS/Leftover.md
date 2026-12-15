@@ -43,13 +43,10 @@ to anticipate how a Biolink change will land in real Babel data. The two tables 
   - `T058` "Health Care Activity" → `biolink:ClinicalIntervention` ([#90]; bmt assigns the generic
     `biolink:Activity`).
   - `T045` "Genetic Function" → `biolink:BiologicalProcess` ([#421]; no STY mapping in Biolink).
-  - `T021` "Fully Formed Anatomical Structure" → `biolink:GrossAnatomicalStructure` ([#421]; no STY
-    mapping in Biolink).
-  - `T120` "Chemical Viewed Functionally" → `biolink:ChemicalEntity` ([#421]; no STY mapping in
-    Biolink).
-  - `T122` "Biomedical or Dental Material" → `biolink:ChemicalEntity` ([#421]; no STY mapping in
-    Biolink).
-  - `T168` "Food" → `biolink:Food` ([#421]; no STY mapping in Biolink).
+    The other four semantic types [#421] overrode need no entry from Biolink 4.6.0 on, which maps
+    them to the same types itself: `T021` "Fully Formed Anatomical Structure" to
+    `biolink:GrossAnatomicalStructure`, `T120` "Chemical Viewed Functionally" and `T122` "Biomedical
+    or Dental Material" to `biolink:ChemicalEntity`, and `T168` "Food" to `biolink:Food`.
   - `T072` "Physical Object" and `T073` "Manufactured Object" → `biolink:PhysicalEntity` ([#840]).
     bmt already maps these to `biolink:PhysicalEntity`, so the override is an intentional pin (see
     `GENERIC_TYPES` below) rather than a correction.

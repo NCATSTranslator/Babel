@@ -167,13 +167,13 @@ at the `write_compendium` call site in `src/createcompendia/diseasephenotype.py`
 
 **GARD is named under both classes this pipeline writes**, and that is the point of keying the
 allowlist by class rather than passing one list to all of them. `extra_prefixes` is a per-class
-allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` is argued on
-disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appears under
-`biolink:Disease` only. GARD is argued on "unregistered for *every* Biolink class" grounds, which is
-class-independent, so it appears under both. `disease_gard_ids` types every registry term
-`biolink:Disease`, but six GARD identifiers name concepts HP also names, and the clique type vote
-follows HP; listing GARD under Disease alone deleted those identifiers instead of letting them
-follow their clique.
+allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` was argued on
+disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appeared under
+`biolink:Disease` only, until Biolink 4.6.0 registered it there. GARD is argued on "unregistered for
+*every* Biolink class" grounds, which is class-independent, so it appears under both.
+`disease_gard_ids` types every registry term `biolink:Disease`, but six GARD identifiers name
+concepts HP also names, and the clique type vote follows HP; listing GARD under Disease alone
+deleted those identifiers instead of letting them follow their clique.
 
 Registering GARD with the Biolink team is the long-term fix; once registered, both entries come out
 of `config.yaml`. This is the same situation GTDB is in for `biolink:OrganismTaxon` (PR
