@@ -82,13 +82,15 @@ MONDO:0002046	oio:closeMatch	UMLS:C4236937
 # - includes UMLS:C0001956 "Alcohol Use Disorder"
 # - includes UMLS:C4236929 "Alcohol use disorder, severe"
 # - includes UMLS:C4236928 "Alcohol use disorder, moderate"
+# EFO:0009458 "alcohol use disorder measurement" is deliberately not linked: it is a measurement of the disorder,
+# typed with EFO's other measurement classes, not the disorder itself
+# (https://github.com/NCATSTranslator/Babel/issues/269).
 MONDO:0007079	xref	HP:0030955
 MONDO:0007079	xref	UMLS:C0001956
 MONDO:0007079	oio:closeMatch	UMLS:C0679288
 MONDO:0007079	oio:closeMatch	UMLS:C4236929
 MONDO:0007079	oio:closeMatch	UMLS:C4236928
 MONDO:0007079	oio:closeMatch	UMLS:C0679289
-MONDO:0007079	oio:closeMatch	EFO:0009458
 MONDO:0007079	oio:closeMatch	UMLS:C0679290
 MONDO:0007079	oio:closeMatch	UMLS:C0841000
 MONDO:0007079	oio:closeMatch	UMLS:C0679287
