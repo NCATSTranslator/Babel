@@ -31,6 +31,7 @@ from src.categories import (
     BIOLOGICAL_PROCESS,
     CELL,
     CELLULAR_COMPONENT,
+    CLINICAL_FINDING,
     DISEASE,
     GROSS_ANATOMICAL_STRUCTURE,
     MOLECULAR_ACTIVITY,
@@ -82,8 +83,9 @@ ComputeCliquesFn = Callable[..., tuple[dict, dict]]
 # - ``clique_classifier``: callable that picks a biolink type for one clique given the
 #   types map. Used by the renderer to apply the right prefix-priority list when picking
 #   the preferred CURIE for a sample.
-# - ``biolink_types``: biolink types whose ``id_prefixes`` we look up to determine the
-#   preferred CURIE per clique.
+# - ``biolink_types``: every biolink type the classifier can return, whose ``id_prefixes`` we
+#   look up to determine the preferred CURIE per clique. It can hold more types than
+#   ``compendium_files`` names, when the build writes some type's cliques into another type's file.
 # - ``config_key``: the ``<config_key>_ids`` / ``<config_key>_concords`` lists in config.yaml,
 #   whose order is the order the pipeline's compendium rule passes those files in. The
 #   replay must use the same order, since glom() keeps the first CURIE of a unique prefix it
@@ -116,7 +118,10 @@ PIPELINE_CONFIG: dict[str, dict] = {
         "compendium_files": [f"{bt.split(':')[-1]}.txt" for bt in _DISEASE_BIOLINK_TYPES],
         "compendium_prefixes": get_config()["disease_labelsandsynonyms"],
         "clique_classifier": diseasephenotype.classify_disease_clique,
-        "biolink_types": _DISEASE_BIOLINK_TYPES,
+        # classify_disease_clique() types an EFO measurement clique ClinicalFinding, which the build writes into
+        # PhenotypicFeature.txt (fold_clinical_findings_into_phenotypic_features()), so ClinicalFinding has no
+        # compendium file but needs its id_prefixes: they decide such a clique's preferred CURIE and survival.
+        "biolink_types": [*_DISEASE_BIOLINK_TYPES, CLINICAL_FINDING],
         "config_key": "disease",
     },
     "process": {
