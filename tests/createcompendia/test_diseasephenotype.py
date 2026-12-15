@@ -766,10 +766,13 @@ def test_hp_concord_drops_publication_xrefs(tmp_path):
 
 @pytest.mark.unit
 def test_hp_xref_ignore_prefixes_cover_every_publication_prefix():
-    """HP_XREF_IGNORE_PREFIXES must name PMID, PMC and doi, upper-cased as build_sets() requires."""
+    """HP_XREF_IGNORE_PREFIXES must name every spelling of a publication prefix (PMID, PMC, doi and
+    PMCID), upper-cased as build_sets() requires: an ignore_list fails open, so a missing spelling
+    reaches glom() as an equivalence."""
     from src.prefixes import DOI, PMC, PMID
 
-    assert {PMID.upper(), PMC.upper(), DOI.upper()} <= set(diseasephenotype.HP_XREF_IGNORE_PREFIXES)
+    assert {PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"} <= set(diseasephenotype.PUBLICATION_XREF_PREFIXES)
+    assert set(diseasephenotype.PUBLICATION_XREF_PREFIXES) <= set(diseasephenotype.HP_XREF_IGNORE_PREFIXES)
     assert diseasephenotype.HP_XREF_IGNORE_PREFIXES == [p.upper() for p in diseasephenotype.HP_XREF_IGNORE_PREFIXES]
 
 

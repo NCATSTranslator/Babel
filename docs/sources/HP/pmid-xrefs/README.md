@@ -25,10 +25,13 @@ its label, from [`scripts/count_publication_xrefs.py`](scripts/count_publication
 
 ## What Babel does
 
-`diseasephenotype.HP_XREF_IGNORE_PREFIXES` adds Babel's publication prefixes — `PMID`, `PMC` and
-`doi` — to the `ignore_list` of HP's `build_sets()` call, so these rows are never written. Nothing
-is equivalent to a publication except another publication, so this is a categorical exclusion rather
-than an overuse rule. EFO's citations are dropped the same way (`EFO_EXCLUDED_XREF_PREFIXES`).
+`diseasephenotype.HP_XREF_IGNORE_PREFIXES` adds `PUBLICATION_XREF_PREFIXES` — Babel's `PMID`, `PMC`
+and `doi`, plus `PMCID`, PubMed Central's other spelling (#1044) — to the `ignore_list` of HP's
+`build_sets()` call, so these rows are never written. An `ignore_list` lets through any prefix it
+does not name, so both scripts here import that list: what they count as a citation is what the
+build drops. Nothing is equivalent to a publication except another publication, so this is a
+categorical exclusion rather than an overuse rule. EFO's citations are dropped the same way
+(`EFO_EXCLUDED_XREF_PREFIXES`).
 
 ## What it changes
 

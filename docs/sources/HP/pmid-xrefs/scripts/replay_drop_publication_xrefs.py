@@ -33,12 +33,15 @@ from pathlib import Path
 # Allow running this script directly from a checkout without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-from src.createcompendia.diseasephenotype import DEFAULT_BAD_XREFS, compute_cliques_for_impact_report  # noqa: E402
-from src.prefixes import DOI, PMC, PMID  # noqa: E402
+from src.createcompendia.diseasephenotype import (  # noqa: E402
+    DEFAULT_BAD_XREFS,
+    PUBLICATION_XREF_PREFIXES,
+    compute_cliques_for_impact_report,
+)
 from src.util import Text  # noqa: E402
 
-# Babel's publication prefixes, upper-cased as get_prefix_or_none() returns them, plus PMC's other spelling.
-PUBLICATION_PREFIXES = {PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"}
+# The production list, so what this script counts as a citation is exactly what the build drops.
+PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
 
 
 def is_publication(curie):

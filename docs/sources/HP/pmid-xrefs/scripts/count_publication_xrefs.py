@@ -26,10 +26,11 @@ import pyoxigraph
 # Allow running this script directly from a checkout without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-from src.prefixes import DOI, PMC, PMID  # noqa: E402
+from src.createcompendia.diseasephenotype import PUBLICATION_XREF_PREFIXES  # noqa: E402
 from src.util import Text  # noqa: E402
 
-PUBLICATION_PREFIXES = {PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"}
+# The production list, so what this script counts as a citation is exactly what the build drops.
+PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
 HP_IRI = "http://purl.obolibrary.org/obo/HP_"
 
 CLASS_LEVEL = """
