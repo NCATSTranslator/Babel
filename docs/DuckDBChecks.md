@@ -64,9 +64,17 @@ So write a check as a scan, or a join of small things, not a join of two whole t
 `Node` each have a row per identifier, hundreds of millions in Gene and Protein. The first
 `mixed_taxa_cliques` joined them to work out each clique's taxa. Over 2025dec11 read over HTTP, it
 ran out of memory under DuckDB's defaults, and under these settings without the spill cap it
-spilled 57 GB in half an hour without finishing. Reading `Clique.taxa` answers the same question
-with a scan. When a check needs a value that only a join provides, export the value instead, as
-`Clique.taxa` was (#1315).
+spilled 57 GB in half an hour and was still growing when it was stopped. Reading `Clique.taxa`
+answers the same question with a scan. When a check needs a value that only a join provides, export
+the value instead, as `Clique.taxa` was.
+
+To reproduce the 57 GB, check out commit `7547501d`, which has the join and no spill cap, and run
+the command below. Watch the free space on the disk holding `babel_downloads/tmp`, and stop the run
+with Ctrl-C, which lets DuckDB delete its spill files:
+
+```bash
+uv run babel-duckdb-checks 2025dec11 --check mixed_taxa_cliques --out data/duckdb-checks/2025dec11
+```
 
 ## What the build writes
 

@@ -7,10 +7,10 @@ description: >
   one disease, gene or protein clique. Report-only until a build shows which combinations are
   normal; then give it a bound or split out the combinations that must never appear.
 issue: https://github.com/NCATSTranslator/Babel/issues/1314
-# A scan of Clique.taxa (#1315). Computing a clique's taxa from Edge joined to Node instead touches
+# A scan of Clique.taxa. Computing a clique's taxa from Edge joined to Node instead touches
 # every identifier with a taxon, hundreds of millions in Gene and Protein: over 2025dec11 read over
 # HTTP it ran out of memory under DuckDB's defaults, and under CHECKS_DUCKDB_CONFIG spilled 57 GB
-# in half an hour without finishing.
+# in half an hour without finishing (docs/DuckDBChecks.md, "Keeping a check cheap").
 sql: |
   SELECT filename, list_sort(taxa) AS taxa, count(*) AS cliques,
          list_sort(list(clique_leader))[1:5] AS example_clique_leaders
