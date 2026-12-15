@@ -40,14 +40,15 @@ import sys
 from pathlib import Path
 
 from src.createcompendia.diseasephenotype import DEFAULT_BAD_XREFS, compute_cliques_for_impact_report
-from src.prefixes import DOID, EFO, HP, MESH, MONDO, NCIT, ORPHANET, UMLS
+from src.prefixes import DOID, EFO, HP, MESH, MONDO, MP, NCIT, ORPHANET, UMLS
 from src.util import get_config, get_repo_root
 
 REPO = get_repo_root()
 OUT_CSV = REPO / "docs/sources/DOID/cross-disease-xrefs.csv"
 # Concords read for the "before" state, and for the edges that cross a split. GARD's are excluded so
-# the reference build is the one the over-merges were found in.
-CONCORDS = ["HP", "MP", "MONDO", "UMLS", "DOID", "EFO", "Manual"]
+# the reference build is the one the over-merges were found in. A source's concord file is named for
+# its prefix (config.yaml: disease_concords); "Manual" is the only one here that does not.
+CONCORDS = [HP, MP, MONDO, UMLS, DOID, EFO, "Manual"]
 
 
 def _labels(prefixes):
