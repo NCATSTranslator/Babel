@@ -8,6 +8,10 @@
 # orphanet:<n>: from Biolink 4.5.0 on Babel writes only the ORDO form, and whether NodeNorm still
 # accepts the old one is #1185. In a build that still writes orphanet:<n>, the guards fail, so the
 # issue stays open rather than passing on DoesNotResolve checks of a spelling that build lacks.
+#
+# #1039's own block already carries #1416's change, which is stacked on this pull request: there,
+# orphanet:206 resolves with MONDO:0005011, and orphanet:619360 takes its place among the codes
+# that must not resolve.
 issue: 1039
 pull_request: 1306
 babel_tests:
