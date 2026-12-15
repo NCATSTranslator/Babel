@@ -26,19 +26,15 @@ Usage:
 import argparse
 import csv
 import json
-import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia import diseasephenotype  # noqa: E402
-from src.datahandlers.gard import normalize_gard_curie  # noqa: E402
-from src.datahandlers.orphanet import normalize_orphanet_curie  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.createcompendia import diseasephenotype
+from src.datahandlers.gard import normalize_gard_curie
+from src.datahandlers.orphanet import normalize_orphanet_curie
+from src.util import get_config
 
 OUTPUT_DIR = Path(__file__).resolve().parents[1]
 OWL = "{http://www.w3.org/2002/07/owl#}"
