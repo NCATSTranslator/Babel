@@ -1,10 +1,13 @@
 # Orphanet codes Orphanet has retired (Totalstatus "Inactive: Obsolete", "Inactive: Deprecated" or
 # "Inactive: Non rare disease in Europe") shipped as singleton cliques, which would be named
-# "OBSOLETE: ..." or "NON RARE IN EUROPE: ..." once their labels load (#1309). They should stop
-# normalizing in both the orphanet:<n> spelling of
-# builds before Biolink 4.4.6 and the ORDO:Orphanet_<n> spelling after it (#1309). The guards use
-# the ORDO:Orphanet_<n> spelling, as on the issue: #1309 merges directly after this pull request, so
-# no build will hold this one without it.
+# "OBSOLETE: ..." or "NON RARE IN EUROPE: ..." once their labels load. They should stop normalizing
+# in both the orphanet:<n> spelling of builds before Biolink 4.4.6 and the ORDO:Orphanet_<n>
+# spelling after it (#1309).
+#
+# The guards use only the ORDO:Orphanet_<n> spelling, as on the issue. They can't also use
+# orphanet:<n>: from Biolink 4.4.6 on Babel writes only the ORDO form, and whether NodeNorm still
+# accepts the old one is #1185. In a build that still writes orphanet:<n>, the guards fail, so the
+# issue stays open rather than passing on DoesNotResolve checks of a spelling that build lacks.
 issue: 1039
 pull_request: 1306
 babel_tests:
