@@ -239,12 +239,24 @@ def test_refresh_downloads_from_the_tags_commit_and_writes_the_manifest(fake_dow
 
 
 @pytest.mark.unit
-def test_refresh_fails_on_an_unvendored_import_without_writing_a_manifest(fake_downloads, tmp_path):
+@pytest.mark.parametrize("failure", ["unvendored import", "failed download"])
+def test_failed_refresh_leaves_the_existing_copy_alone(fake_downloads, tmp_path, failure):
+    """New files beside the old manifest would be read as the old version, so a failure must change nothing."""
     contents, _ = fake_downloads
-    contents["biolink-model.yaml"] = b"imports:\n  - linkml:types\n  - attributes\n  - extras\n"
-    with pytest.raises(RuntimeError, match=r"imports \['extras'\]"):
+    fetch_biolink_model_files("9.9.9", tmp_path)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+    contents["biolink-model.yaml"] = b"imports:\n  - linkml:types\n  - attributes\n"
+    if failure == "unvendored import":
+        contents["biolink-model.yaml"] += b"  - extras\n"
+        expected = pytest.raises(RuntimeError, match=r"imports \['extras'\]")
+    else:
+        contents["biolink-model.yaml"] += b"# changed\n"
+        del contents[list(VENDORED_FILES.values())[-1]]  # the last file downloaded
+        expected = pytest.raises(KeyError)
+    with expected:
         fetch_biolink_model_files("9.9.9", tmp_path)
-    assert read_manifest(tmp_path) is None
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
 
 
 @pytest.mark.unit

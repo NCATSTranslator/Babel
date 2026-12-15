@@ -19,9 +19,10 @@ its command line (``docs/tools/BiolinkModel.md``).
 
 import hashlib
 import json
-import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import requests
@@ -167,34 +168,43 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
     leading ``v`` (``"4.4.3"``) or a 40-character commit SHA. The tag is resolved to a commit first and every
     file is downloaded from that commit, so the files are consistent even if the tag is moved meanwhile. Each
     file is written byte for byte as GitHub serves it. Returns the manifest.
+
+    Everything is downloaded and checked in a temporary directory first, so a refresh that fails leaves the
+    existing copy as it was. ``vendored_biolink_file()`` trusts the manifest's version without hashing the
+    files, so new files must never sit beside an old manifest: the old one is deleted before any file is
+    replaced, and the new one written last. Interrupted between the two, there is no manifest, and the model
+    is fetched from GitHub.
     """
     if re.match(r"^[0-3]\.", biolink_version):
         raise ValueError(f"Biolink Model {biolink_version} predates 4.0.0, whose file layout VENDORED_FILES assumes.")
     directory = directory or vendored_directory()
-    directory.mkdir(parents=True, exist_ok=True)
     ref = _biolink_ref(biolink_version)
     commit, committed_at = fetch_commit_for_ref(ref)
     released_at = fetch_release_date(ref)
     logger.info("Biolink Model %s is commit %s (committed %s, released %s)", ref, commit, committed_at, released_at)
 
     files = {}
-    for filename, repository_path in VENDORED_FILES.items():
-        url = raw_github_url(commit, repository_path)
-        response = requests.get(url, timeout=HTTP_TIMEOUT_SECONDS)
-        response.raise_for_status()
-        path = directory / filename
-        part = path.with_name(path.name + ".part")
-        part.write_bytes(response.content)
-        os.replace(part, path)
-        files[filename] = {"path": repository_path, "sha256": sha256_of(path)}
-        logger.info("Wrote %s (%d bytes) from %s", path, len(response.content), url)
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        downloaded = Path(temporary_directory)
+        for filename, repository_path in VENDORED_FILES.items():
+            url = raw_github_url(commit, repository_path)
+            response = requests.get(url, timeout=HTTP_TIMEOUT_SECONDS)
+            response.raise_for_status()
+            (downloaded / filename).write_bytes(response.content)
+            files[filename] = {"path": repository_path, "sha256": sha256_of(downloaded / filename)}
+            logger.info("Downloaded %s (%d bytes) from %s", filename, len(response.content), url)
 
-    missing = unvendored_imports(directory)
-    if missing:
-        raise RuntimeError(
-            f"Biolink Model {ref} imports {missing}, which VENDORED_FILES in {__name__} doesn't list. Add them "
-            "there, so that a Toolkit built from the vendored copy can resolve them without the network."
-        )
+        missing = unvendored_imports(downloaded)
+        if missing:
+            raise RuntimeError(
+                f"Biolink Model {ref} imports {missing}, which VENDORED_FILES in {__name__} doesn't list. Add them "
+                "there, so that a Toolkit built from the vendored copy can resolve them without the network."
+            )
+
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / MANIFEST_FILENAME).unlink(missing_ok=True)
+        for filename in VENDORED_FILES:
+            shutil.copyfile(downloaded / filename, directory / filename)
 
     manifest = {
         "biolink_version": biolink_version,
