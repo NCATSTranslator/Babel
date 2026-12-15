@@ -24,7 +24,8 @@ leave out, each one with all of its subclasses:
   which is also listed on its own.
 
 The list was in the code for years before it took effect: the anatomy wrapper around
-`obo.write_obo_ids()` accepted `exclude` and then passed `exclude=[]`, which PR #1271 fixed.
+`obo.write_obo_ids()` accepted `exclude` and then passed `exclude=[]`, which PR
+[#1271](https://github.com/NCATSTranslator/Babel/pull/1271) fixed.
 
 ## Leaving a branch out of `ids/NCIT` doesn't always remove it
 
@@ -59,12 +60,14 @@ its outcome and, for the ones that stay, one clique partner.
 
 ## Decisions
 
-Both decisions below were reviewed and accepted when this exclusion first took effect (#1271).
+Both decisions below were reviewed and accepted when this exclusion first took effect
+([#1271](https://github.com/NCATSTranslator/Babel/pull/1271)).
 
 - **The 38 procedure sites are dropped.** They describe where a procedure or finding happens
   ("Colostomy Site", "Injection Site", "Primary Tumor Site"), not a structure, and they were on the
   original exclusion list. The ostomy sites are the strongest case for coming back as anatomical
-  locations. Whether any of them should is #1284.
+  locations. Whether any of them should is
+  [#1284](https://github.com/NCATSTranslator/Babel/issues/1284).
 - **Concord pairs naming an excluded CURIE are kept.** Dropping them would remove the 1,144 NCIT
   CURIEs above from Babel without fixing anything, since the UMLS or MeSH identifier would keep
   the clique and its type. Whether a chromosome band should be a `CellularComponent` is a

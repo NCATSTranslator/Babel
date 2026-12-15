@@ -112,5 +112,5 @@ succeeded has no peak to size it from.
 Don't round up a `@pytest.mark.min_memory_gb(n)` guard. The guard skips its test on every machine
 with less than `n` GiB of RAM, so padding it silently stops the test running on machines that could
 have run it, and no benchmark ever corrects it, because tests write no `benchmarks/`. Set it to the
-estimate itself, rounded to a whole GiB. It is already in GiB (`tests/conftest.py` compares it
-against total RAM in GiB), so it needs no conversion.
+estimate itself, rounded to a whole GiB. It is already in GiB (the top-level `conftest.py` compares
+it against total RAM in GiB), so it needs no conversion.
