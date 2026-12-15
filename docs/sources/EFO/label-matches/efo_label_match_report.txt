@@ -1,0 +1,5 @@
+EFO disease classes: 1,100; placed by another concord: 24
+EFO_label rows: 667
+  by target vocabulary: {'MONDO': 187, 'UMLS': 153, 'MESH': 144, 'NCIT': 132, 'DOID': 51}
+  checked against EFO's own xrefs: {'agrees': 533, 'no xref in the build': 114, 'disagrees': 14, 'target in no compendium': 6}
+Rows are in label-matches.csv.
