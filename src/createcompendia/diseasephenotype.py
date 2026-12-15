@@ -996,9 +996,13 @@ def fold_clinical_findings_into_phenotypic_features(typed_sets):
                 f"ClinicalFinding clique {sorted(clique)} has members whose prefixes {sorted(unregistered)} Biolink "
                 "doesn't register for ClinicalFinding; classify_disease_clique() should have kept it PhenotypicFeature."
             )
-    typed_sets[PHENOTYPIC_FEATURE] = [
-        TypedClique(PHENOTYPIC_FEATURE, list(clique)) for clique in typed_sets.get(PHENOTYPIC_FEATURE, ())
-    ] + [TypedClique(CLINICAL_FINDING, list(clique)) for clique in clinical_findings]
+    # Both inputs are sets, which iterate in hash order, and write_compendium() writes a list in the order it is
+    # given, so sort here or PhenotypicFeature.txt changes order from run to run (#1303). The key is each clique's
+    # smallest CURIE, the one write_compendium() sorts a set of cliques by (babel_utils._clique_sort_key()).
+    folded = [TypedClique(PHENOTYPIC_FEATURE, sorted(clique)) for clique in typed_sets.get(PHENOTYPIC_FEATURE, ())]
+    folded += [TypedClique(CLINICAL_FINDING, sorted(clique)) for clique in clinical_findings]
+    folded.sort(key=lambda typed_clique: typed_clique.identifiers[0])
+    typed_sets[PHENOTYPIC_FEATURE] = folded
     return typed_sets
 
 

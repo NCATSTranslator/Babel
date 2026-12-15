@@ -405,9 +405,33 @@ def test_clinical_findings_are_written_to_phenotypic_feature(monkeypatch):
     folded = diseasephenotype.fold_clinical_findings_into_phenotypic_features(typed_sets)
     assert set(folded) == {DISEASE, PHENOTYPIC_FEATURE}
     assert folded[DISEASE] == {frozenset({"MONDO:1"})}
-    assert sorted(folded[PHENOTYPIC_FEATURE]) == [
+    assert folded[PHENOTYPIC_FEATURE] == [
         TypedClique(CLINICAL_FINDING, ["EFO:1"]),
         TypedClique(PHENOTYPIC_FEATURE, ["HP:1"]),
+    ]
+
+
+@pytest.mark.unit
+def test_folded_cliques_are_ordered_by_smallest_curie(monkeypatch):
+    """write_compendium() writes a list in the order it is given, and the folded cliques come from sets, which iterate
+    in an order that changes from run to run (#1303). So the fold sorts them: each clique's members in order, and the
+    cliques by their smallest CURIE, whatever their type. Forty cliques make it vanishingly unlikely that hash
+    order happens to match."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    phenotypes = {frozenset({f"HP:{n:02d}", f"UMLS:C{n:02d}"}) for n in range(0, 40, 2)}
+    findings = {frozenset({f"EFO:{n:02d}", f"NCIT:C{n:02d}"}) for n in range(1, 40, 2)}
+    folded = diseasephenotype.fold_clinical_findings_into_phenotypic_features(
+        {PHENOTYPIC_FEATURE: phenotypes, CLINICAL_FINDING: findings}
+    )
+    expected = [TypedClique(PHENOTYPIC_FEATURE, sorted(clique)) for clique in phenotypes] + [
+        TypedClique(CLINICAL_FINDING, sorted(clique)) for clique in findings
+    ]
+    expected.sort(key=lambda typed_clique: min(typed_clique.identifiers))
+    assert folded[PHENOTYPIC_FEATURE] == expected
+    assert [typed_clique.identifiers[0] for typed_clique in folded[PHENOTYPIC_FEATURE]][:3] == [
+        "EFO:01",
+        "EFO:03",
+        "EFO:05",
     ]
 
 
