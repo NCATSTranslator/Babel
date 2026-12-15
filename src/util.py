@@ -466,9 +466,17 @@ def get_biolink_prefix_map():
             f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/prefix-map/biolink-model-prefix-map.json"
         )
     else:
-        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory.
+        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory. Read the
+        # hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored biolink_model_prefix_map.json,
+        # which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or MOD, and ICD10
+        # expanding to an ICD-9-CM URL).
+        #
+        # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are
+        # both http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix,
+        # so which of the two compress() picks for such an IRI doesn't matter here.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink_model_prefix_map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink-model-prefix-map.json",
+            strict=False,
         )
 
 
