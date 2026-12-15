@@ -306,12 +306,14 @@ def test_vendored_biolink_model_is_latest_release():
     """Fails as soon as Biolink publishes a release newer than the vendored one, so Babel keeps up.
 
     A vendored commit has no release number, so it counts as current if it was committed no earlier than the
-    latest release was published.
+    latest release's own commit. The release's publication date won't do: it is always later than its commit,
+    so the release's own commit would count as out of date.
     """
     latest, latest_released_at = fetch_latest_release()
     vendored = MANIFEST["biolink_version"]
     if re.fullmatch(r"[0-9a-f]{40}", vendored):
-        current = MANIFEST["committed_at"] >= latest_released_at
+        _, latest_committed_at = fetch_commit_for_ref(f"v{latest}")
+        current = MANIFEST["committed_at"] >= latest_committed_at
         vendored_description = f"commit {vendored[:7]} (committed {_day(MANIFEST['committed_at'])})"
     else:
         current = Version(vendored) >= Version(latest)
