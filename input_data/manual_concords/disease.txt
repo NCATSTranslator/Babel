@@ -149,3 +149,10 @@ EFO:1000137	oio:exactMatch	NCIT:C7983
 # MONDO:0010992 (NCATSTranslator/Babel#1429), or MONDO merges the two or moves Orphanet's code
 # (NCATSTranslator/Babel#1428). Neither report has been sent yet.
 EFO:0009020	oio:exactMatch	MONDO:0010992
+
+# EFO:0700100 "vascular anomaly" is ORDO:Orphanet_68419 "Rare vascular anomaly", its xref: EFO defines it as a vascular
+# tumor or a vascular malformation. UMLS has one concept, UMLS:C0158570, for "vascular anomaly" and "vascular
+# malformation", so the EFO_label concord would match the class to it and join MONDO:0024291 "vascular malformation",
+# which leaves out tumors. See NCATSTranslator/Babel#1430. Redundant once EFO gives the class an exactMatch to
+# Orphanet:68419, or UMLS separates the two names.
+EFO:0700100	oio:closeMatch	ORDO:Orphanet_68419

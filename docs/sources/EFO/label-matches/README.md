@@ -38,8 +38,8 @@ function over a finished build and checks each row against EFO's xrefs. Its outp
 [`label-matches.csv`](label-matches.csv). The numbers here are from a local `disease` build of
 2026-12-15 with EFO 3.95.0:
 
-- Of EFO's 1,100 disease classes, 26 are placed by another concord.
-- Of the remaining 1,074, 707 get a row: 187 to MONDO, 143 to MeSH, 130 to NCIT, 104 to UMLS, 92 to
+- Of EFO's 1,100 disease classes, 27 are placed by another concord.
+- Of the remaining 1,073, 706 get a row: 187 to MONDO, 143 to MeSH, 130 to NCIT, 103 to UMLS, 92 to
   Orphanet and 51 to DOID.
 
 In about 220 of the cliques they join, the EFO class becomes the preferred identifier, in place of a
@@ -58,19 +58,19 @@ xref targets:
 | Verdict | Rows |
 |---|---|
 | Agrees: the target's clique holds one of the class's xref targets | 622 |
-| Disagrees: the class's xrefs are all in other cliques | 23 |
+| Disagrees: the class's xrefs are all in other cliques | 22 |
 | No xref of the class is in the build | 56 |
 | The target is in no compendium | 6 |
 
-So 622 of the 645 rows that can be checked agree, or 96.4%. The six whose target is in no compendium
+So 622 of the 644 rows that can be checked agree, or 96.6%. The six whose target is in no compendium
 are DOID terms in HP-led cliques, such as `DOID:1824` "status epilepticus". Biolink doesn't
 register DOID for `PhenotypicFeature`, so the DOID term isn't written. The EFO class joins that
 phenotype clique, where its xref to the HP term already points.
 
 ### The disagreements, reviewed
 
-All 23 were reviewed against EFO's definitions. In 22, the label match is at least as good as the
-xref:
+All 22 were reviewed against EFO's definitions, and in each the label match is at least as good as
+the xref:
 
 - **In 10, EFO's xref names an Orphanet term with a different label, and UMLS has a concept with
   EFO's exact name.** [`EFO:0700057`](http://www.ebi.ac.uk/efo/EFO_0700057) "autosomal dominant
@@ -84,18 +84,14 @@ xref:
   [`EFO:1001261`](http://www.ebi.ac.uk/efo/EFO_1001261) "Alien Hand Syndrome", which joins the UMLS
   concept with that name rather than `HP:0032506` "Alien limb phenomenon".
 
-The exception is [`EFO:0700100`](http://www.ebi.ac.uk/efo/EFO_0700100) "vascular anomaly", which EFO
-defines as a vascular tumor or malformation. It joins `MONDO:0024291` "vascular malformation",
-because UMLS has one concept for both names
-([#1430](https://github.com/NCATSTranslator/Babel/issues/1430)).
-
-The same review found three label matches that were wrong, each corrected outside this concord:
+The same review found four label matches that were wrong, each corrected outside this concord:
 
 | EFO class | What the label matched | Where it belongs | Corrected in |
 |---|---|---|---|
 | [`EFO:1001466`](http://www.ebi.ac.uk/efo/EFO_1001466) "Graves ophthalmopathy" | `DOID:0081120`, which MONDO maps to the euthyroid form | `MONDO:0001509` "endocrine exophthalmos" | `input_data/mondo_badxrefs.txt` ([#1427](https://github.com/NCATSTranslator/Babel/issues/1427)) |
 | [`EFO:1000137`](http://www.ebi.ac.uk/efo/EFO_1000137) "Borderline Ovarian Endometrioid Tumor" | `NCIT:C179251`, the parent of the concept EFO describes | `NCIT:C7983` | `input_data/manual_concords/disease.txt` ([#1429](https://github.com/NCATSTranslator/Babel/issues/1429)) |
 | [`EFO:0009020`](http://www.ebi.ac.uk/efo/EFO_0009020) "Aymé-Gripp syndrome" | `ORDO:Orphanet_1272`, which MONDO maps to "Fine-Lubinsky syndrome" | `MONDO:0010992` "Ayme-Gripp syndrome" | `input_data/manual_concords/disease.txt` ([#1428](https://github.com/NCATSTranslator/Babel/issues/1428)) |
+| [`EFO:0700100`](http://www.ebi.ac.uk/efo/EFO_0700100) "vascular anomaly", which covers tumors too | `UMLS:C0158570`, which UMLS uses for "vascular malformation" as well | `ORDO:Orphanet_68419` "Rare vascular anomaly" | `input_data/manual_concords/disease.txt` ([#1430](https://github.com/NCATSTranslator/Babel/issues/1430)) |
 
 When a later run lists a disagreement that isn't covered here, compare EFO's definition with both
 cliques. If the label match is wrong, a row in `input_data/manual_concords/disease.txt` places the

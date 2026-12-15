@@ -1,7 +1,7 @@
-EFO disease classes: 1,100; placed by another concord: 26
-EFO_label rows: 707
-  by target vocabulary: {'MONDO': 187, 'MESH': 143, 'NCIT': 130, 'UMLS': 104, 'ORDO': 92, 'DOID': 51}
-  checked against EFO's own xrefs: {'agrees': 622, 'no xref in the build': 56, 'disagrees': 23, 'target in no compendium': 6}
+EFO disease classes: 1,100; placed by another concord: 27
+EFO_label rows: 706
+  by target vocabulary: {'MONDO': 187, 'MESH': 143, 'NCIT': 130, 'UMLS': 103, 'ORDO': 92, 'DOID': 51}
+  checked against EFO's own xrefs: {'agrees': 622, 'no xref in the build': 56, 'disagrees': 22, 'target in no compendium': 6}
   joined cliques whose preferred identifier is the EFO class: 224
   rows whose label is still the preferred name of more than one clique: 59
 Rows are in label-matches.csv.
