@@ -21,3 +21,13 @@ MONDO:0003425 SNOMEDCT:78097002
 # 2026jul22 (docs/sources/MONDO/README.md, "Measuring a row of mondo_badxrefs.txt").
 # Remove once MONDO drops the mapping.
 MONDO:0003280 SNOMEDCT:61960001
+#https://github.com/NCATSTranslator/Babel/issues/1427 (not yet reported upstream to MONDO)
+# MONDO:0018756 is "euthyroid Graves orbitopathy", but DOID:0081120 is "Graves ophthalmopathy" in
+# general (synonym "thyroid eye disease", xref MESH:D049970 "Graves Ophthalmopathy"), which is
+# MONDO:0001509 "endocrine exophthalmos". Without this mapping, DOID's own MeSH xref puts
+# DOID:0081120 in the clique of UMLS:C0339143 "Graves Ophthalmopathy", which since 2026jul22 is
+# MONDO:0001509's (UMLS and MONDO both map it to SNOMEDCT:276177000). EFO:1001466 "Graves
+# ophthalmopathy" follows, since the EFO_label concord matches it to DOID:0081120.
+# docs/sources/MONDO/bad-xref-replays/ has the replay.
+# Remove once MONDO drops the mapping.
+MONDO:0018756 DOID:0081120

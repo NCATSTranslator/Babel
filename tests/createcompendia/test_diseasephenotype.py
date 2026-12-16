@@ -1524,6 +1524,159 @@ def test_gard_label_match_prefixes_are_buildable_and_exclude_the_phenotype_ontol
     assert GARD not in pool, "GARD cannot match against itself"
 
 
+def _run_efo_label_concord(tmp_path, *, efo, vocabularies, other_concords=(), bad_matches=""):
+    """Run build_efo_label_concord() over tiny inputs, returning the concord rows it wrote.
+
+    :param efo: {efo_curie: (label, biolink_type)}, written as the ids/EFO and EFO labels files.
+    :param vocabularies: ordered [(name, {curie: label})]; each becomes one ids file and one labels file.
+    :param other_concords: iterable of iterables of (subject, predicate, object) rows.
+    :param bad_matches: the text of the efo_label_badxrefs.txt to apply.
+    """
+    efo_ids = tmp_path / "ids_EFO"
+    efo_ids.write_text("".join(f"{curie}\t{biotype}\n" for curie, (_, biotype) in efo.items()))
+    efo_labels = tmp_path / "labels_EFO"
+    efo_labels.write_text("".join(f"{curie}\t{label}\n" for curie, (label, _) in efo.items()))
+    match_ids, match_labels = [], []
+    for name, members in vocabularies:
+        (tmp_path / f"ids_{name}").write_text("".join(f"{curie}\t{DISEASE}\n" for curie in members))
+        (tmp_path / f"labels_{name}").write_text("".join(f"{c}\t{label}\n" for c, label in members.items()))
+        match_ids.append(str(tmp_path / f"ids_{name}"))
+        match_labels.append(str(tmp_path / f"labels_{name}"))
+    concord_paths = []
+    for i, rows in enumerate(other_concords):
+        concord = tmp_path / f"concord_{i}"
+        concord.write_text("".join("\t".join(row) + "\n" for row in rows))
+        concord_paths.append(str(concord))
+    bad_matches_file = tmp_path / "bad_matches.txt"
+    bad_matches_file.write_text(bad_matches)
+    outfile = tmp_path / "EFO_label"
+    diseasephenotype.build_efo_label_concord(
+        str(efo_ids),
+        str(efo_labels),
+        match_ids,
+        match_labels,
+        concord_paths,
+        str(bad_matches_file),
+        str(outfile),
+        str(tmp_path / "m.yaml"),
+    )
+    return [tuple(line.split("\t")) for line in outfile.read_text().splitlines()]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_walks_the_pool_in_priority_order(tmp_path):
+    """EFO:0009025 "Bardet-Biedl syndrome 5" has no exactMatch, so without this concord it sits alone beside MONDO's
+    clique of the same name. The first vocabulary with a match wins, and only one row is written."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:0009025": ("Bardet-Biedl syndrome 5", DISEASE)},
+        vocabularies=[
+            ("MONDO", {"MONDO:0014434": "Bardet-Biedl Syndrome 5"}),
+            ("NCIT", {"NCIT:C1": "Bardet-Biedl syndrome 5"}),
+        ],
+    )
+    assert rows == [("EFO:0009025", "xref", "MONDO:0014434")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_measurement_and_phenotype_classes_alone(tmp_path):
+    """Only EFO's disease classes are matched. A measurement named like a disease is not that disease, and EFO's
+    phenotype and measurement classes keep the hasDbXref fallback that places them."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={
+            "EFO:1": ("Asthma", DISEASE),
+            "EFO:2": ("alcohol dependence", CLINICAL_FINDING),
+            "EFO:3": ("epistaxis", PHENOTYPIC_FEATURE),
+        },
+        vocabularies=[
+            ("MONDO", {"MONDO:0004979": "asthma", "MONDO:0007079": "alcohol dependence"}),
+            ("NCIT", {"NCIT:C1": "Epistaxis"}),
+        ],
+    )
+    assert rows == [("EFO:1", "xref", "MONDO:0004979")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_classes_another_concord_places(tmp_path):
+    """An EFO class another concord names (its own exactMatch, a manual row) already sits in a curated clique; a
+    label match for it could only merge that clique with another."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:1": ("Asthma", DISEASE), "EFO:2": ("Gout", DISEASE)},
+        vocabularies=[("MONDO", {"MONDO:0004979": "asthma", "MONDO:0005393": "gout"})],
+        other_concords=[[("EFO:1", "skos:exactMatch", "DOID:2841")]],
+    )
+    assert rows == [("EFO:2", "xref", "MONDO:0005393")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_skips_a_label_two_identifiers_of_one_vocabulary_share(tmp_path):
+    """If the first vocabulary with a match holds two identifiers with that label, it doesn't say which is meant, and
+    the class is skipped rather than handed to the next vocabulary."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:1": ("Erythropoietic protoporphyria", DISEASE)},
+        vocabularies=[
+            (
+                "MONDO",
+                {"MONDO:0001676": "Erythropoietic protoporphyria", "MONDO:0008319": "erythropoietic protoporphyria"},
+            ),
+            ("NCIT", {"NCIT:C1": "Erythropoietic protoporphyria"}),
+        ],
+    )
+    assert rows == []
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_out_bad_matches(tmp_path):
+    """MESH:D000783 "Aneurysm" is in the clique of "vascular disorder", so efo_label_badxrefs.txt keeps EFO's aneurysm
+    out of it. The class isn't handed to the next vocabulary, and other classes are still matched."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:0009659": ("aneurysm", DISEASE), "EFO:2": ("Gout", DISEASE)},
+        vocabularies=[
+            ("MESH", {"MESH:D000783": "Aneurysm", "MESH:D006073": "Gout"}),
+            ("NCIT", {"NCIT:C26693": "Aneurysm"}),
+        ],
+        bad_matches="# a comment\nEFO:0009659 MESH:D000783\n",
+    )
+    assert rows == [("EFO:2", "xref", "MESH:D006073")]
+
+
+@pytest.mark.unit
+def test_efo_label_badxrefs_pair_an_efo_class_with_the_match_pool():
+    """Each shipped row must be an EFO class then its target, in that order: a reversed pair would match nothing."""
+    pairs = diseasephenotype.read_badxrefs("input_data/efo_label_badxrefs.txt")
+    assert pairs
+    assert {subject.split(":")[0] for subject, _ in pairs} == {"EFO"}
+    assert {target.split(":")[0] for _, target in pairs} <= set(get_config()["disease_efo_label_match_prefixes"])
+
+
+@pytest.mark.unit
+def test_efo_label_concord_is_registered_just_before_gard_label():
+    """EFO_label must be in disease_concords, right before GARD_label (which stays last).
+
+    Its guard -- skip any EFO class another concord names -- is defined by the concords before it, and the Snakemake
+    rule builds that list by leaving out EFO_label and GARD_label. GARD_label reads every concord before it, this one
+    included; were EFO_label after it, each rule would need the other's output."""
+    concords = get_config()["disease_concords"]
+    assert concords[-2:] == ["EFO_label", "GARD_label"], f"disease_concords is {concords}"
+
+
+@pytest.mark.unit
+def test_efo_label_match_prefixes_are_buildable_and_exclude_phenotypes_and_efo():
+    """Every disease_efo_label_match_prefixes entry needs an ids file and a labels file, as for GARD's pool. HP and MP
+    stay out because EFO's disease classes are typed Disease, and EFO because it would match itself."""
+    config = get_config()
+    pool = config["disease_efo_label_match_prefixes"]
+    assert set(pool) <= set(config["disease_ids"]), sorted(set(pool) - set(config["disease_ids"]))
+    assert set(pool) <= set(config["disease_labelsandsynonyms"]), sorted(
+        set(pool) - set(config["disease_labelsandsynonyms"])
+    )
+    assert not {"HP", "MP", "EFO"} & set(pool)
+
+
 @pytest.mark.unit
 def test_gard_label_concord_rejects_mismatched_pool_lists(tmp_path):
     """The ids and labels lists are positional and must stay in the same priority order; a length
