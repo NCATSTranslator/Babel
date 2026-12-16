@@ -489,6 +489,7 @@ rule get_ensembl:
         organisms_url=config["ensembl_organisms_url"],
         legacy_species_list_url=config["ensembl_legacy_species_list_url"],
         min_genebuilds=config["ensembl_min_genebuilds"],
+        alternate_loci_sources=config["ensembl_alternate_loci_gff3s"],
     run:
         ensembl.pull_ensembl(
             config["download_directory"] + "/ENSEMBL",
@@ -497,6 +498,7 @@ rule get_ensembl:
             params.organisms_url,
             params.legacy_species_list_url,
             params.min_genebuilds,
+            params.alternate_loci_sources,
         )
 
 

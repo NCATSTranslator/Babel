@@ -23,12 +23,20 @@ release 116's frozen ``species_EnsemblVertebrates.txt`` lists (``config.yaml:
 ensembl_legacy_species_list_url``; despite its name it includes yeast, worm and fly):
 :func:`select_genebuilds` matches each by assembly accession. See that function for the rule and
 docs/sources/ENSEMBL/Download.md for what it misses.
+
+Alternate loci
+--------------
+The new platform's GFF3s leave out the alternate loci and patches of an assembly (human MHC haplotypes
+such as HSCHR6_MHC_COX_CTG1, for one), whose genes have stable IDs of their own. BioMart served them, so
+:func:`download_alternate_loci` takes them from release 116's frozen GFF3s instead, for the species in
+``config.yaml: ensembl_alternate_loci_gff3s``.
 """
 
 import csv
 import gzip
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -93,21 +101,32 @@ KNOWN_STALE_MD5SUMS = {
     "GCA/000/325/925/2/ensembl/2019_06/geneset/genes.gff3.gz": "fd6c7ba4894b7efa2931cf510ac9f19d",
 }
 
-# Columns of the manifest pull_ensembl() writes, one row per selected genebuild. `path` is the
-# GFF3's path relative to the manifest's directory (and to ensembl_organisms_url).
+# Names of the sequences release 116's chr_patch_hapl_scaff GFF3s share with the new platform's: chromosomes
+# ("6", "X", "MT") and unplaced or unlocalized scaffolds, named by INSDC accession ("KI270711.1"). Ensembl
+# named every other sequence itself, and each is an alternate locus or a patch ("HSCHR6_MHC_COX_CTG1",
+# "HG76_PATCH", zebrafish "ALT_CTG7_1_14"). Matching by name is safe because the files are frozen: of the
+# 706 human and 1,923 zebrafish sequences, exactly those the new platform's GFF3s lack (512 and 930) don't match.
+PRIMARY_SEQUENCE_NAME = re.compile(r"\d+|X|Y|MT|[A-Z]{2}\d+\.\d+")
+
+# The `provider` of the manifest's alternate-locus rows, to tell them from new-platform genebuilds.
+LEGACY_PROVIDER = "ensembl-legacy"
+
+# Columns of the manifest pull_ensembl() writes, one row per selected genebuild and then one per species'
+# alternate loci. `path` is the GFF3's path relative to the manifest's directory (and, for a genebuild, to
+# ensembl_organisms_url).
 MANIFEST_COLUMNS = ["species", "legacy_assembly", "assembly", "provider", "genebuild", "path"]
 
 
 @dataclass(frozen=True)
 class Genebuild:
-    """One genebuild chosen for a species in the legacy list (a row of the manifest)."""
+    """A row of the manifest: one genebuild chosen for a species in the legacy list, or its alternate loci."""
 
     species: str  # production name in the legacy species list, e.g. "homo_sapiens"
     legacy_assembly: str  # assembly accession the legacy list gives, e.g. "GCA_000001405.29"
     assembly: str  # assembly accession of the chosen genebuild (a newer version, at most)
-    provider: str  # annotation provider, e.g. "ensembl", "community", "wormbase"
-    genebuild: str  # genebuild date, YYYY_MM
-    path: str  # the genebuild's genes.gff3.gz, relative to ensembl_organisms_url
+    provider: str  # annotation provider, e.g. "ensembl", "community", "wormbase"; LEGACY_PROVIDER for alternate loci
+    genebuild: str  # genebuild date, YYYY_MM; "release-116" for alternate loci
+    path: str  # the genebuild's genes.gff3.gz, relative to ensembl_organisms_url; see MANIFEST_COLUMNS
 
 
 def _fetch(url) -> bytes:
@@ -237,14 +256,30 @@ def parse_md5sum(text, filename) -> str:
     raise ValueError(f"md5sum.txt has no entry for {filename}")
 
 
+def _download_verified(url, out_path, algorithm, check_digest):
+    """Save ``url`` to ``out_path``, if ``check_digest(<its hex digest>)`` doesn't raise.
+
+    Written through atomic_hashed_write(), so a rejected, truncated or interrupted download never sits under
+    the final name.
+    """
+    ensure_parent_dir(out_path)
+    request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
+    with (
+        urllib.request.urlopen(request, timeout=600) as response,
+        atomic_hashed_write(out_path, algorithm) as (write, digest),
+    ):
+        for chunk in iter(lambda: response.read(1 << 20), b""):
+            write(chunk)
+        check_digest(digest.hexdigest())
+
+
 def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
     """Download a genebuild's genes.gff3.gz to ``ensembl_dir/<genebuild.path>`` and return that path.
 
-    The file is checked against the MD5 in the md5sum.txt beside it (or its KNOWN_STALE_MD5SUMS entry)
-    and written through atomic_hashed_write(), so a truncated or corrupt download never sits under the
-    final name. A file already at that path was verified when it was written and is kept, as Babel's
-    local runs reuse their downloads; a new genebuild has a new path, since the path names its date,
-    but Ensembl can also rewrite the files of an existing one, which only a fresh download picks up.
+    The file is checked against the MD5 in the md5sum.txt beside it (or its KNOWN_STALE_MD5SUMS entry);
+    one that fails is not kept. A file already at that path was verified when it was written and is kept,
+    as Babel's local runs reuse their downloads; a new genebuild has a new path, since the path names its
+    date, but Ensembl can also rewrite the files of an existing one, which only a fresh download picks up.
     """
     out_path = os.path.join(ensembl_dir, genebuild.path)
     if os.path.exists(out_path):
@@ -253,19 +288,57 @@ def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
     expected_md5 = parse_md5sum(
         _fetch(urllib.parse.urljoin(url, GENESET_MD5SUM)).decode("utf-8"), os.path.basename(genebuild.path)
     )
-    ensure_parent_dir(out_path)
-    request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
-    with (
-        urllib.request.urlopen(request, timeout=600) as response,
-        atomic_hashed_write(out_path, "md5") as (write, md5),
-    ):
-        for chunk in iter(lambda: response.read(1 << 20), b""):
-            write(chunk)
-        actual_md5 = md5.hexdigest()
+
+    def check_md5(actual_md5):
         if actual_md5 != expected_md5:
             if KNOWN_STALE_MD5SUMS.get(genebuild.path) != actual_md5:
                 raise RuntimeError(f"{url} has MD5 {actual_md5}, but md5sum.txt says {expected_md5}")
             logger.info(f"{url} matches its KNOWN_STALE_MD5SUMS entry, not md5sum.txt's {expected_md5}")
+
+    _download_verified(url, out_path, "md5", check_md5)
+    return out_path
+
+
+def alternate_loci_row(source) -> Genebuild:
+    """Return the manifest row for one ``config.yaml: ensembl_alternate_loci_gff3s`` entry.
+
+    Its path is under ``legacy/``, then as on the legacy FTP site from the release on:
+    ``legacy/release-116/gff3/homo_sapiens/alternate_loci.gff3.gz``.
+    """
+    directory = os.path.dirname(source["url"].split("/pub/", 1)[1])
+    path = f"legacy/{directory}/alternate_loci.gff3.gz"
+    release = directory.split("/")[0]
+    return Genebuild(source["species"], source["assembly"], source["assembly"], LEGACY_PROVIDER, release, path)
+
+
+def download_alternate_loci(source, ensembl_dir) -> str:
+    """Write the features of a species' alternate loci, from a frozen legacy GFF3, and return the file's path.
+
+    ``source`` is an entry of ``config.yaml: ensembl_alternate_loci_gff3s``. Its GFF3 is downloaded beside
+    the output, checked against the entry's SHA-256 (a frozen file should never change, and the legacy site's
+    own CHECKSUMS are 16-bit), and kept. The output, at alternate_loci_row()'s path, has only its
+    lines on sequences that aren't PRIMARY_SEQUENCE_NAMEs. The rest are left out because the new platform's
+    genebuild decides which genes the primary assembly has: taking the frozen list too would bring back every
+    gene a later genebuild retires. Files already present are kept, as by download_genebuild().
+    """
+    out_path = os.path.join(ensembl_dir, alternate_loci_row(source).path)
+    if os.path.exists(out_path):
+        return out_path
+    full_path = os.path.join(os.path.dirname(out_path), os.path.basename(source["url"]))
+
+    def check_sha256(actual):
+        if actual != source["sha256"]:
+            raise RuntimeError(f"{source['url']} has SHA-256 {actual}, but config.yaml says {source['sha256']}")
+
+    if not os.path.exists(full_path):
+        _download_verified(source["url"], full_path, "sha256", check_sha256)
+    part_path = f"{out_path}.part"
+    with gzip.open(full_path, "rt") as inf, gzip.open(part_path, "wt") as outf:
+        outf.write("##gff-version 3\n")
+        for line in inf:
+            if not line.startswith("#") and not PRIMARY_SEQUENCE_NAME.fullmatch(line.split("\t", 1)[0]):
+                outf.write(line)
+    os.replace(part_path, out_path)
     return out_path
 
 
@@ -323,14 +396,26 @@ def check_selection(selected, unselected, min_genebuilds):
         )
 
 
-def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, legacy_species_list_url, min_genebuilds):
+def pull_ensembl(
+    ensembl_dir,
+    manifest_file,
+    selection_file,
+    organisms_url,
+    legacy_species_list_url,
+    min_genebuilds,
+    alternate_loci_sources,
+):
     """Select a genebuild for every legacy Ensembl species, download its GFF3, and write the manifest.
 
-    Writes ``selection_file`` (JSON: species.json's last_updated, and every selected and unselected
-    legacy species with the reason) and then ``manifest_file`` (one row per downloaded genebuild; the
-    file the ids writers read). Downloads land under ``ensembl_dir`` at their FTP paths, so a failed
-    run resumes where it stopped. Raises RuntimeError before downloading anything if the selection fails
-    check_selection(), or once every download has been tried if any failed after DOWNLOAD_MAX_ATTEMPTS.
+    Also downloads the alternate loci named by ``alternate_loci_sources`` (``config.yaml:
+    ensembl_alternate_loci_gff3s``; see download_alternate_loci()).
+
+    Writes ``selection_file`` (JSON: species.json's last_updated, every selected and unselected legacy
+    species with the reason, and the alternate loci) and then ``manifest_file`` (one row per downloaded
+    genebuild, then one per alternate-loci file; the file the ids writers read). Downloads land under
+    ``ensembl_dir`` at their FTP paths, so a failed run resumes where it stopped. Raises RuntimeError before
+    downloading anything if the selection fails check_selection(), or once every download has been tried if
+    any failed after DOWNLOAD_MAX_ATTEMPTS.
     """
     species_json = _retry(
         "species.json", partial(fetch_species_json, urllib.parse.urljoin(organisms_url, "species.json"))
@@ -345,6 +430,7 @@ def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, lega
                 "legacy_species_list": legacy_species_list_url,
                 "selected": [asdict(g) for g in selected],
                 "unselected": unselected,
+                "alternate_loci": [asdict(alternate_loci_row(source)) for source in alternate_loci_sources],
             },
             outf,
             indent=2,
@@ -354,15 +440,19 @@ def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, lega
     )
     check_selection(selected, unselected, min_genebuilds)
 
+    downloads = [(g, partial(download_genebuild, organisms_url, g, ensembl_dir)) for g in selected]
+    downloads += [
+        (alternate_loci_row(s), partial(download_alternate_loci, s, ensembl_dir)) for s in alternate_loci_sources
+    ]
     failed = {}
-    for genebuild in selected:
+    for genebuild, download in downloads:
         try:
-            _retry(genebuild.path, partial(download_genebuild, organisms_url, genebuild, ensembl_dir))
+            _retry(genebuild.path, download)
         except Exception as exc:
-            failed[genebuild.species] = exc
+            failed[genebuild.path] = exc
     if failed:
         raise RuntimeError(f"{len(failed)} genebuild download(s) failed: {failed}")
-    write_manifest(manifest_file, selected)
+    write_manifest(manifest_file, [genebuild for genebuild, _ in downloads])
 
 
 def read_gff3_ids(gff3_file) -> tuple[list[str], list[str]]:

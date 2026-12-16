@@ -634,6 +634,20 @@ ensembl_legacy_species_list_url: "https://ftp.ensembl.org/pub/release-116/specie
 # 2026-11-18, so this allows a dozen to go missing (Ensembl retiring some) but not a half-published species.json
 # or a changed layout. Lower it along with the selection if #1389 leaves out the strain and breed genomes.
 ensembl_min_genebuilds: 330
+# Genes on alternate loci and patches (human MHC and KIR haplotypes, zebrafish ALT_CTG sequences), which have
+# Ensembl IDs of their own and which the new platform's GFF3s leave out. Each entry is a frozen release-116
+# GFF3 that has them; ensembl.py's download_alternate_loci() takes only its alternate sequences and checks the
+# file against sha256, which is of the file as downloaded on 2026-12-16. Of the 359 legacy genomes, only these
+# two have such a file. #1436 asks Translator whether to keep these IDs; to drop them, set this to [].
+ensembl_alternate_loci_gff3s:
+  - species: homo_sapiens
+    assembly: GCA_000001405.29
+    url: "https://ftp.ensembl.org/pub/release-116/gff3/homo_sapiens/Homo_sapiens.GRCh38.116.chr_patch_hapl_scaff.gff3.gz"
+    sha256: a89f7947f24a9846b7414423a7415e3c830a97c32e83ba4d4bffad8e0d50c46e
+  - species: danio_rerio
+    assembly: GCA_000002035.4
+    url: "https://ftp.ensembl.org/pub/release-116/gff3/danio_rerio/Danio_rerio.GRCz11.116.chr_patch_hapl_scaff.gff3.gz"
+    sha256: dd0d8643d69207bf28661a03850ff01822c70cead6906a6d2c9c78bc3301254e
 
 # Labels longer than this limit are demoted (not used as preferred label if a shorter alternative exists).
 # Keyed by Biolink type; types not listed here are never demoted. Uses ancestor traversal, so

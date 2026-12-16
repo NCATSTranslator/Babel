@@ -77,11 +77,37 @@ The download fails, rather than building without them, if any of `REQUIRED_SPECI
 one other genome going missing does not. The error lists the species concerned with the reason for
 each, because Snakemake deletes `selection.json` when the rule fails.
 
+### Alternate loci and patches
+
+An assembly can carry alternate versions of a region beside its primary sequence, such as the human
+MHC haplotypes, and patches. Ensembl gives the genes on them stable IDs of their own: TNF is
+`ENSG00000232810` on chromosome 6 and `ENSG00000204490` on the MHC COX haplotype
+(`HSCHR6_MHC_COX_CTG1`). BioMart served these genes, but the new platform's GFF3s leave out every
+such sequence.
+
+Release 116's GFF3 directories have a `chr_patch_hapl_scaff` file that includes them for two of the
+359 legacy genomes, human and zebrafish, so `download_alternate_loci()` takes them from there
+(`config.yaml: ensembl_alternate_loci_gff3s`). It keeps only the alternate sequences, writing them
+to `babel_downloads/ENSEMBL/legacy/release-116/gff3/<species>/alternate_loci.gff3.gz`. The genes on
+the primary assembly come only from the new platform, so that one a later genebuild retires is not
+brought back by the frozen file.
+
+| Species | Genes | Proteins | Proteins named by a 2026jul22 concord |
+|---|---|---|---|
+| Human | 7,470 | 11,513 | 11,414 |
+| Zebrafish | 4,721 | 6,029 | 284 |
+
+These are exactly the human and zebrafish IDs that 2026jul22 had and the new platform's GFF3s lack.
+No gene concord names any of the genes, so each is a single-identifier clique with no label, as in
+2026jul22. [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) asks Translator whether to
+keep them, and [#153](https://github.com/NCATSTranslator/Babel/issues/153) asks for them to join the
+primary gene's clique.
+
 ### Compared with the BioMart download
 
 The legacy list covers more than BioMart served. Against 2026jul22, the last BioMart build, the new
 download has about 5.1M gene and 7.1M protein IDs that build's ids files lacked, and lacks about
-430K gene and 244K protein IDs that only its ids files had (no concord names them).
+418K gene and 238K protein IDs that only its ids files had (no concord names them).
 `scripts/compare_ensembl_ids.py` and `scripts/genome_coverage.py` measure both; their docstrings say
 how to run them.
 
@@ -98,14 +124,16 @@ how to run them.
   reach cliques wherever a concord names them. NCBI or UniProt already cite about 21,000 of the new
   cattle gene IDs. Taking the release-116 GFF3 for these four from the frozen legacy FTP instead is
   the way back, if users need the old IDs.
-- **Dropped:** the 17 unselected genomes above.
+- **Dropped:** the 17 unselected genomes above, and about 2,100 gene IDs that a selected genome's
+  current genebuild no longer has, nearly all of them the greater horseshoe bat's `ENSRFEG…` ones.
 
 ## Download and resumability
 
 `pull_ensembl()` writes `selection.json`, downloads each selected genebuild's `genes.gff3.gz` to
-`babel_downloads/ENSEMBL/<its FTP path>`, and finally writes `genesets.tsv`, the manifest the ids
-writers read. Each file is checked against its `md5sum.txt` and written through
-`atomic_hashed_write()`, so a truncated or corrupt download never sits under its final name.
+`babel_downloads/ENSEMBL/<its FTP path>`, then the alternate loci, and finally writes
+`genesets.tsv`, the manifest the ids writers read. Each genebuild is checked against its
+`md5sum.txt`, and each frozen alternate-loci file against the SHA-256 in `config.yaml`, and written
+through `atomic_hashed_write()`, so a truncated or corrupt download never sits under its final name.
 
 A failed fetch is retried `DOWNLOAD_MAX_ATTEMPTS` times with doubling waits, since `ftp.ebi.ac.uk`
 refuses connections in bursts of several minutes; a genebuild that never succeeds is set aside until
@@ -123,7 +151,7 @@ existing genebuild's files in place, which only a fresh download directory picks
 on the cluster has.
 
 There is no release number to pin: each run takes each genome's latest genebuild, and
-`selection.json` records which.
+`selection.json` records which. The alternate loci are the exception, pinned to release 116.
 
 ## Downstream consumers
 
@@ -152,14 +180,17 @@ line.
 ## Related code and issues
 
 - `src/datahandlers/ensembl.py` — `select_genebuilds()`, `check_selection()`, `pull_ensembl()`,
-  `read_manifest_ids()`.
+  `download_alternate_loci()`, `read_manifest_ids()`.
 - `src/createcompendia/gene.py` — `write_ensembl_gene_ids()`.
 - `src/createcompendia/protein.py` — `write_ensembl_protein_ids()`.
 - `src/snakefiles/datacollect.snakefile` — `get_ensembl` rule.
-- `config.yaml` → `ensembl_organisms_url`, `ensembl_legacy_species_list_url`.
+- `config.yaml` → `ensembl_organisms_url`, `ensembl_legacy_species_list_url`,
+  `ensembl_min_genebuilds`, `ensembl_alternate_loci_gff3s`.
 - [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart, and
   choosing genomes from `species.json` directly.
 - [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to keep the strain and
   breed genomes BioMart never served.
+- [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) — whether to keep the genes on
+  alternate loci.
 - [#1392](https://github.com/NCATSTranslator/Babel/issues/1392) — reporting the Wuzhishan pig's
   stale `md5sum.txt` to Ensembl.

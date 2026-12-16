@@ -208,10 +208,11 @@ a private one in the test file.
   reflected in the fixtures automatically. The single `network` test hits the live EBI listing
   and asserts it returns at least one sorted `.tsv` file.
 
-- **`datahandlers/test_ensembl.py`** (`unit`, one `network`) — The Ensembl data handler:
-  genebuild selection over verbatim `species.json` entries, MD5-checked downloads from a fake
-  FTP tree of `file://` URLs, and GFF3 ID extraction. The `network` test runs the selection
-  against the live `species.json`.
+- **`datahandlers/test_ensembl.py`** (`unit`, two `network`) — The Ensembl data handler:
+  genebuild selection over verbatim `species.json` entries and the checks that fail a broken one,
+  checksummed downloads from a fake FTP tree of `file://` URLs, the filter that takes only alternate
+  loci from release 116's GFF3s, and GFF3 ID extraction. The `network` tests run the selection
+  against the live `species.json` and check that each pinned MD5 is still needed.
 
 - **`datahandlers/pyoxigraph/test_pyoxigraph_api.py`** (`unit`) — Smoke tests for the
   pyoxigraph API used by all RDF-based handlers: `Store.bulk_load()` for RDF/XML, Turtle,

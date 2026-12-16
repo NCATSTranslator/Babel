@@ -1,0 +1,29 @@
+##gff-version 3
+6	GRCh38	chromosome	1	170805979	.	.	.	ID=chromosome:6;Alias=CM000668.2,chr6,NC_000006.12
+6	havana	gene	53041266	53041385	.	-	.	ID=gene:ENSG00000288614;biotype=protein_coding;description=novel protein;gene_id=ENSG00000288614;logic_name=havana_homo_sapiens;version=1
+6	havana	mRNA	53041266	53041385	.	-	.	ID=transcript:ENST00000675098;Parent=gene:ENSG00000288614;biotype=protein_coding;tag=gencode_basic,gencode_primary,Ensembl_canonical,MANE_Select;transcript_id=ENST00000675098;version=1
+6	havana	exon	53041266	53041385	.	-	.	Parent=transcript:ENST00000675098;Name=ENSE00003900524;constitutive=1;ensembl_end_phase=0;ensembl_phase=0;exon_id=ENSE00003900524;rank=1;version=1
+6	havana	CDS	53041266	53041385	.	-	0	ID=CDS:ENSP00000501768;Parent=transcript:ENST00000675098;protein_id=ENSP00000501768;version=1
+HG76_PATCH	GRCh38	scaffold	1	6367528	.	.	.	ID=scaffold:HG76_PATCH;Alias=KZ208915.1,NW_018654717.1,chr8_KZ208915v1_fix
+HG76_PATCH	ensembl_havana	gene	880674	882266	.	-	.	ID=gene:ENSG00000284781;Name=USP17L4;biotype=protein_coding;description=ubiquitin specific peptidase 17 like family member 4 [Source:HGNC Symbol%3BAcc:HGNC:37176];gene_id=ENSG00000284781;logic_name=ensembl_havana_gene_homo_sapiens;version=1
+HG76_PATCH	ensembl_havana	mRNA	880674	882266	.	-	.	ID=transcript:ENST00000643261;Parent=gene:ENSG00000284781;Name=USP17L4-202;biotype=protein_coding;tag=gencode_basic,gencode_primary,Ensembl_canonical;transcript_id=ENST00000643261;version=1
+HG76_PATCH	ensembl_havana	exon	880674	882266	.	-	.	Parent=transcript:ENST00000643261;Name=ENSE00003819826;constitutive=1;ensembl_end_phase=0;ensembl_phase=0;exon_id=ENSE00003819826;rank=1;version=1
+HG76_PATCH	ensembl_havana	CDS	880674	882266	.	-	0	ID=CDS:ENSP00000494492;Parent=transcript:ENST00000643261;protein_id=ENSP00000494492;version=1
+HSCHR6_MHC_COX_CTG1	GRCh38	scaffold	1	4795265	.	.	.	ID=scaffold:HSCHR6_MHC_COX_CTG1;Alias=GL000251.2,chr6_GL000251v2_alt,NT_113891.3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	gene	3052854	3055623	.	+	.	ID=gene:ENSG00000204490;Name=TNF;biotype=protein_coding;description=tumor necrosis factor [Source:HGNC Symbol%3BAcc:HGNC:11892];gene_id=ENSG00000204490;logic_name=ensembl_havana_gene_homo_sapiens;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	mRNA	3052854	3055623	.	+	.	ID=transcript:ENST00000376122;Parent=gene:ENSG00000204490;Name=TNF-201;biotype=protein_coding;tag=gencode_basic,gencode_primary,Ensembl_canonical;transcript_id=ENST00000376122;transcript_support_level=1;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	five_prime_UTR	3052854	3053028	.	+	.	Parent=transcript:ENST00000376122
+HSCHR6_MHC_COX_CTG1	ensembl_havana	exon	3052854	3053214	.	+	.	Parent=transcript:ENST00000376122;Name=ENSE00001949192;constitutive=1;ensembl_end_phase=0;ensembl_phase=-1;exon_id=ENSE00001949192;rank=1;version=1
+HSCHR6_MHC_COX_CTG1	ensembl_havana	CDS	3053029	3053214	.	+	0	ID=CDS:ENSP00000365290;Parent=transcript:ENST00000376122;protein_id=ENSP00000365290;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	exon	3053821	3053866	.	+	.	Parent=transcript:ENST00000376122;Name=ENSE00001655323;constitutive=1;ensembl_end_phase=1;ensembl_phase=0;exon_id=ENSE00001655323;rank=2;version=1
+HSCHR6_MHC_COX_CTG1	ensembl_havana	CDS	3053821	3053866	.	+	0	ID=CDS:ENSP00000365290;Parent=transcript:ENST00000376122;protein_id=ENSP00000365290;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	exon	3054054	3054101	.	+	.	Parent=transcript:ENST00000376122;Name=ENSE00001800973;constitutive=1;ensembl_end_phase=1;ensembl_phase=1;exon_id=ENSE00001800973;rank=3;version=1
+HSCHR6_MHC_COX_CTG1	ensembl_havana	CDS	3054054	3054101	.	+	2	ID=CDS:ENSP00000365290;Parent=transcript:ENST00000376122;protein_id=ENSP00000365290;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	CDS	3054403	3054824	.	+	2	ID=CDS:ENSP00000365290;Parent=transcript:ENST00000376122;protein_id=ENSP00000365290;version=3
+HSCHR6_MHC_COX_CTG1	ensembl_havana	exon	3054403	3055623	.	+	.	Parent=transcript:ENST00000376122;Name=ENSE00001900607;constitutive=1;ensembl_end_phase=-1;ensembl_phase=1;exon_id=ENSE00001900607;rank=4;version=1
+HSCHR6_MHC_COX_CTG1	ensembl_havana	three_prime_UTR	3054825	3055623	.	+	.	Parent=transcript:ENST00000376122
+KI270726.1	GRCh38	scaffold	1	43739	.	.	.	ID=scaffold:KI270726.1;Alias=chr14_KI270726v1_random,NT_187381.1
+KI270726.1	ensembl	gene	26241	26534	.	+	.	ID=gene:ENSG00000277856;biotype=protein_coding;gene_id=ENSG00000277856;logic_name=ensembl_homo_sapiens;version=1
+KI270726.1	ensembl	mRNA	26241	26534	.	+	.	ID=transcript:ENST00000619729;Parent=gene:ENSG00000277856;biotype=protein_coding;tag=gencode_basic,gencode_primary,Ensembl_canonical;transcript_id=ENST00000619729;transcript_support_level=NA;version=1
+KI270726.1	ensembl	exon	26241	26534	.	+	.	Parent=transcript:ENST00000619729;Name=ENSE00003738911;constitutive=1;ensembl_end_phase=0;ensembl_phase=0;exon_id=ENSE00003738911;rank=1;version=1
+KI270726.1	ensembl	CDS	26241	26534	.	+	0	ID=CDS:ENSP00000481152;Parent=transcript:ENST00000619729;protein_id=ENSP00000481152;version=1

@@ -12,6 +12,10 @@ The fixtures in tests/data/ensembl/ are copied verbatim from the files the handl
   GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz.
 - ``saccharomyces_cerevisiae.gff3``: every line of ETS1-1 and YOR125C and their transcripts, from
   GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.gz.
+- ``homo_sapiens_release_116.gff3``: the first line, the sequence lines of chromosome 6, KI270726.1, HG76_PATCH
+  and HSCHR6_MHC_COX_CTG1, and every line of one gene on each (ENSG00000288614, ENSG00000277856, ENSG00000284781
+  and TNF's ENSG00000204490) and its transcript, from https://ftp.ensembl.org/pub/release-116/gff3/homo_sapiens/
+  Homo_sapiens.GRCh38.116.chr_patch_hapl_scaff.gff3.gz.
 """
 
 import gzip
@@ -226,11 +230,29 @@ def pull_inputs(tmp_path, monkeypatch):
     return base_url, legacy.as_uri()
 
 
-def _pull(ensembl_dir, pull_inputs, min_genebuilds=2):
+@pytest.fixture
+def alternate_loci_source(tmp_path):
+    """A config.yaml ensembl_alternate_loci_gff3s entry for the release-116 human fixture, served from file://."""
+    gff3 = tmp_path / "legacy" / "pub" / "release-116" / "gff3" / "homo_sapiens" / "Homo_sapiens.gff3.gz"
+    _gzip_fixture("homo_sapiens_release_116.gff3", gff3)
+    return {
+        "species": "homo_sapiens",
+        "assembly": "GCA_000001405.29",
+        "url": gff3.as_uri(),
+        "sha256": hashlib.sha256(gff3.read_bytes()).hexdigest(),
+    }
+
+
+def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=()):
     """Run pull_ensembl() on the fake site, which has two genebuilds to select; return the manifest's path."""
     manifest = ensembl_dir / "genesets.tsv"
     ensembl.pull_ensembl(
-        str(ensembl_dir), str(manifest), str(ensembl_dir / "selection.json"), *pull_inputs, min_genebuilds
+        str(ensembl_dir),
+        str(manifest),
+        str(ensembl_dir / "selection.json"),
+        *pull_inputs,
+        min_genebuilds,
+        alternate_loci_sources,
     )
     return manifest
 
@@ -248,6 +270,49 @@ def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
     report = json.loads((ensembl_dir / "selection.json").read_text())
     assert report["species_json_last_updated"] == "2026-11-18T14:12:09.833461"
     assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
+
+
+@pytest.mark.unit
+def test_pull_ensembl_adds_only_the_genes_on_alternate_loci(tmp_path, pull_inputs, alternate_loci_source):
+    """Should list a species' alternate loci after the genebuilds, with the genes and translations of the
+    haplotype and patch sequences but not those of chromosome 6 or the unlocalized scaffold KI270726.1, which
+    are the new platform's to keep or retire."""
+    ensembl_dir = tmp_path / "ENSEMBL"
+    manifest = _pull(ensembl_dir, pull_inputs, alternate_loci_sources=[alternate_loci_source])
+    assert list(ensembl.read_manifest_ids(str(manifest)))[2:] == [
+        ("homo_sapiens", ["ENSG00000284781", "ENSG00000204490"], ["ENSP00000494492", "ENSP00000365290"])
+    ]
+    report = json.loads((ensembl_dir / "selection.json").read_text())
+    assert [(a["species"], a["genebuild"]) for a in report["alternate_loci"]] == [("homo_sapiens", "release-116")]
+
+
+@pytest.mark.unit
+def test_download_alternate_loci_rejects_a_checksum_mismatch(tmp_path, alternate_loci_source):
+    """Should raise if the frozen file is not the one config.yaml pins, and leave no file behind."""
+    source = alternate_loci_source | {"sha256": "0" * 64}
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        ensembl.download_alternate_loci(source, str(tmp_path / "ENSEMBL"))
+    assert not list((tmp_path / "ENSEMBL").rglob("*.gff3.gz*"))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "sequence,primary",
+    [
+        ("6", True),
+        ("X", True),
+        ("MT", True),
+        ("KI270711.1", True),  # unlocalized human scaffold, in the new platform's GFF3
+        ("KN147632.2", True),  # unplaced zebrafish scaffold, likewise
+        ("HSCHR6_MHC_COX_CTG1", False),
+        ("HSCHR19KIR_FH05_A_HAP_CTG3_1", False),
+        ("HG76_PATCH", False),
+        ("ALT_CTG7_1_14", False),  # zebrafish
+    ],
+)
+def test_primary_sequence_names(sequence, primary):
+    """Should tell chromosomes and INSDC-named scaffolds from Ensembl's names for alternate loci and patches."""
+    assert bool(ensembl.PRIMARY_SEQUENCE_NAME.fullmatch(sequence)) == primary
 
 
 @pytest.mark.unit
