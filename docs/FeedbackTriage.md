@@ -26,14 +26,18 @@ The page builds on these pieces:
 
 If your checkout has no `docs/issues/AGENTS.md`, read the guide from
 [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) and run its tool from a worktree of it.
-A pull request's `pull/<N>/head` ref outlives its branch:
+A pull request's `refs/pull/<N>/head` ref outlives its branch:
 
 ```bash
-git fetch origin pull/1233/head:refs/remotes/origin/pr/1233
-git show origin/pr/1233:docs/issues/AGENTS.md
-git worktree add --detach ../babel-respond-to-issues origin/pr/1233   # then, there:
+git fetch origin '+refs/pull/1233/head:refs/pr/1233'
+git show pr/1233:docs/issues/AGENTS.md
+git worktree add --detach ../babel-respond-to-issues pr/1233   # then, there:
 uv run babel-compare-resolution --help
 ```
+
+Keep both refs as spelled here. Where `fetch.prune` is set, a pull request stored under
+`refs/remotes/origin/` is deleted by the next `git fetch`, and one fetched as `pull/<N>/head`,
+without the `refs/`, by the next fetch of the same pull request.
 
 ## Why the session runs here
 
@@ -205,7 +209,7 @@ and closed, by CURIE and by name, and search the code itself:
 ```bash
 gh search issues --repo NCATSTranslator/Babel --include-prs "CHEBI:28939"
 git fetch origin                                                # branches pushed to origin
-git fetch origin '+refs/pull/*/head:refs/remotes/origin/pr/*'  # every pull request, forks' too
+git fetch origin '+refs/pull/*/head:refs/pr/*'                  # every pull request, forks' too
 git log --all --oneline -S "CHEBI:28939"                        # commits on any branch or pull request
 git grep -n "CHEBI:28939" origin/main -- input_data/          # a stopgap or bad-xref already on main
 ```
