@@ -124,9 +124,9 @@ branch. So a session can start on any computer set up as above, and pick up wher
 
 1. Read the limits a session works under (see "Rules that come with the reports").
 2. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
-   pull it, and merge into it the branch its pull request is based on, so that this page and the
-   script are the current ones. Pull babel-validation's checkout too. A second session at the same
-   time works in its own worktree (see "Running sessions in parallel").
+   pull it with `git pull --no-rebase`, and merge into it the branch its pull request is based on,
+   so that this page and the script are the current ones. Pull babel-validation's checkout too. A
+   second session at the same time works in its own worktree (see "Running sessions in parallel").
 3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports and
    takes answered ones off the review list: without it, `next` and `claim` work from the last survey
    pushed, and replies already posted still count towards `drafted_cap`.
@@ -181,10 +181,14 @@ a branch of its own that starts from it, and pushes onto it:
 ```bash
 git worktree add ../babel-triage-2 -b feedback-stopgaps-2 origin/feedback-stopgaps
 # ... commit the stopgap in ../babel-triage-2, then:
-git pull --rebase origin feedback-stopgaps && git push origin HEAD:feedback-stopgaps
+git pull --no-rebase origin feedback-stopgaps && git push origin HEAD:feedback-stopgaps
 ```
 
-- **Two stopgaps appended to the same file conflict** in that rebase, since both add lines at its
+- **Always merge `feedback-stopgaps`, never rebase onto it**, and spell out `--no-rebase`, since a
+  computer may have `pull.rebase` set. The branch carries merges from its base, and a rebase drops
+  an unpushed one and replays the base's commits under new hashes, which the push would then add to
+  the stopgap pull request.
+- **Two stopgaps appended to the same file conflict** in that merge, since both add lines at its
   end. Keep both sets of rows, in the order the file asks for.
 - **A worktree shares the triage clone**, which the tool finds through the main checkout, but not
   the main checkout's gitignored directories. Keep build files and downloads in the main checkout's
