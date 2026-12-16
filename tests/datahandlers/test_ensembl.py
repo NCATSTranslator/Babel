@@ -23,12 +23,12 @@ import hashlib
 import json
 import shutil
 import urllib.parse
-from functools import partial
 
 import pytest
 
 from src.datahandlers import ensembl
 from src.util import get_config, get_repo_root
+from src.utils.ebi_ftp import fetch_ebi_bytes
 
 FIXTURES = get_repo_root() / "tests" / "data" / "ensembl"
 
@@ -316,36 +316,6 @@ def test_primary_sequence_names(sequence, primary):
 
 
 @pytest.mark.unit
-def test_retry_doubles_its_wait_and_returns_once_the_call_succeeds(monkeypatch):
-    """Should wait DOWNLOAD_RETRY_DELAY_SECS, then twice that, and return the first successful result."""
-    sleeps, calls = [], []
-    monkeypatch.setattr(ensembl.time, "sleep", sleeps.append)
-
-    def flaky():
-        calls.append(1)
-        if len(calls) < 3:
-            raise ConnectionRefusedError(61, "Connection refused")
-        return "ok"
-
-    assert ensembl._retry("flaky", flaky) == "ok"
-    assert sleeps == [ensembl.DOWNLOAD_RETRY_DELAY_SECS, 2 * ensembl.DOWNLOAD_RETRY_DELAY_SECS]
-
-
-@pytest.mark.unit
-def test_retry_reraises_the_last_error_after_the_last_attempt(monkeypatch):
-    """Should try DOWNLOAD_MAX_ATTEMPTS times, without sleeping after the last, then raise its error."""
-    sleeps = []
-    monkeypatch.setattr(ensembl.time, "sleep", sleeps.append)
-
-    def refused():
-        raise ConnectionRefusedError(61, f"attempt {len(sleeps) + 1}")
-
-    with pytest.raises(ConnectionRefusedError, match=f"attempt {ensembl.DOWNLOAD_MAX_ATTEMPTS}"):
-        ensembl._retry("refused", refused)
-    assert len(sleeps) == ensembl.DOWNLOAD_MAX_ATTEMPTS - 1
-
-
-@pytest.mark.unit
 @pytest.mark.parametrize(
     "required,reason",
     [
@@ -447,13 +417,10 @@ def test_read_manifest_rejects_unexpected_columns(tmp_path):
 @pytest.mark.network
 def test_live_selection_covers_the_required_species():
     """species.json and the legacy species list should still parse, and the selection should find a genebuild
-    for every required species and at least as many as a build requires (342 of 359 on 2026-12-10). Both fetches
-    retry as pull_ensembl()'s do, since ftp.ebi.ac.uk refuses connections in bursts."""
+    for every required species and at least as many as a build requires (342 of 359 on 2026-12-10)."""
     config = get_config()
-    species_json_url = config["ensembl_organisms_url"] + "species.json"
-    species_json = ensembl._retry(species_json_url, partial(ensembl.fetch_species_json, species_json_url))
-    legacy_url = config["ensembl_legacy_species_list_url"]
-    legacy = ensembl._retry(legacy_url, partial(ensembl.fetch_legacy_species_list, legacy_url))
+    species_json = ensembl.fetch_species_json(config["ensembl_organisms_url"] + "species.json")
+    legacy = ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"])
     selected, unselected = ensembl.select_genebuilds(species_json, legacy)
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
     assert len(selected) >= config["ensembl_min_genebuilds"], (
@@ -472,10 +439,8 @@ def test_live_known_stale_md5sums_are_still_needed(path, pinned_md5):
     """
     url = urllib.parse.urljoin(get_config()["ensembl_organisms_url"], path)
     md5sum_url = urllib.parse.urljoin(url, ensembl.GENESET_MD5SUM)
-    listed_md5 = ensembl.parse_md5sum(
-        ensembl._retry(md5sum_url, partial(ensembl._fetch, md5sum_url)).decode("utf-8"), path.rsplit("/", 1)[1]
-    )
-    served_md5 = hashlib.md5(ensembl._retry(url, partial(ensembl._fetch, url))).hexdigest()
+    listed_md5 = ensembl.parse_md5sum(fetch_ebi_bytes(md5sum_url).decode("utf-8"), path.rsplit("/", 1)[1])
+    served_md5 = hashlib.md5(fetch_ebi_bytes(url)).hexdigest()
     assert listed_md5 != served_md5, (
         f"{md5sum_url} now gives {url} its served MD5 {served_md5}: remove its KNOWN_STALE_MD5SUMS entry "
         "and close the issue its comment names"
