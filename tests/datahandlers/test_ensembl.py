@@ -305,6 +305,13 @@ def test_pull_ensembl_rejects_an_excluded_species_it_does_not_know(tmp_path, pul
 
 
 @pytest.mark.unit
+def test_pull_ensembl_rejects_excluding_a_required_species(tmp_path, pull_inputs):
+    """Should say that a required species is excluded, not that it is missing from the legacy species list."""
+    with pytest.raises(ValueError, match="requires: .*saccharomyces_cerevisiae"):
+        _pull(tmp_path / "ENSEMBL", pull_inputs, excluded_species=["saccharomyces_cerevisiae"])
+
+
+@pytest.mark.unit
 def test_pull_ensembl_adds_only_the_genes_on_alternate_loci(tmp_path, pull_inputs, alternate_loci_source):
     """Should list a species' alternate loci after the genebuilds, with the genes and translations of the
     haplotype and patch sequences but not those of chromosome 6 or the unlocalized scaffold KI270726.1, which

@@ -147,8 +147,12 @@ def fetch_legacy_species_list(url) -> list[dict]:
 def exclude_species(legacy_species, excluded_species) -> list[dict]:
     """Return the legacy species rows whose species is not in ``excluded_species`` (production names).
 
-    Raises ValueError if an excluded name is not in the list, since a misspelt one would exclude nothing.
+    Raises ValueError if an excluded name is a REQUIRED_SPECIES, or is not in the list, since a misspelt one
+    would exclude nothing.
     """
+    required = sorted(set(excluded_species) & set(REQUIRED_SPECIES))
+    if required:
+        raise ValueError(f"ensembl_excluded_species names species every Ensembl download requires: {required}")
     unknown = sorted(set(excluded_species) - {row["species"] for row in legacy_species})
     if unknown:
         raise ValueError(f"ensembl_excluded_species names species not in the legacy species list: {unknown}")
