@@ -69,9 +69,13 @@ The `>=` floors are minimums rather than what we test, since every install path 
 honest, resolve down to it, then put the real lockfile back:
 
 ```bash
-uv sync --resolution lowest-direct && uv run pytest -m unit
+uv sync --resolution lowest-direct && uv run --no-sync pytest -m unit -n auto --no-cov
 git checkout uv.lock && uv sync
 ```
+
+`--no-sync` matters: without it, `uv run` discards the lowest-version lockfile and installs the
+latest release of everything, so the floors go untested. `-n auto` is needed because the oldest
+`pytest-xdist` we allow refuses to start without a worker count.
 
 ### Contributing tests
 
