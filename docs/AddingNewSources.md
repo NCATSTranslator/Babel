@@ -54,7 +54,8 @@ names entities at all: the Sequence Ontology's terms are what Biolink uses to de
 classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
 Until Biolink registers it, `write_compendium()` drops every identifier with that prefix from a
-clique of that class, silently and after `glom()` has already merged on it. The stopgap is an entry
+clique of that class, silently and after `glom()` has already merged on it
+([`BiolinkModel.md`](BiolinkModel.md#which-identifiers-are-kept)). The stopgap is an entry
 in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
 class, with a comment saying why and naming the issue that retires it; the comment above
 `disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its

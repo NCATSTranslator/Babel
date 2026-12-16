@@ -121,6 +121,9 @@ session.
 
 ### Biolink Model Usage
 
+[`docs/BiolinkModel.md`](docs/BiolinkModel.md) is the overview of what Babel takes from the model.
+The rules for code that uses it:
+
 The Biolink Model version is set in `config.yaml` — read it via `get_config()["biolink_version"]`
 rather than hard-coding a version — and feeds both `NodeFactory` and `get_biolink_model_toolkit()`.
 That helper takes the version as a **required** argument, and the version may be a git SHA rather
