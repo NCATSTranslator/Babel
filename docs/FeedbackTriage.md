@@ -130,8 +130,10 @@ branch. So a session can start on any computer set up as above, and pick up wher
 1. Read the limits a session works under (see "Rules that come with the reports").
 2. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
    pull it with `git pull --no-rebase`, and merge into it the branch its pull request is based on,
-   so that this page and the script are the current ones. Pull babel-validation's checkout too. A
-   second session at the same time works in its own worktree (see "Running sessions in parallel").
+   so that this page and the script are the current ones. If `origin` has no such branch, its pull
+   request has merged: start it again first (see "When the stopgap pull request has merged"). Pull
+   babel-validation's checkout too. A second session at the same time works in its own worktree (see
+   "Running sessions in parallel").
 3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports and
    takes answered ones off the review list: without it, `next` and `claim` work from the last survey
    pushed, and replies already posted still count towards `drafted_cap`.
@@ -193,6 +195,10 @@ git pull --no-rebase origin feedback-stopgaps && git push origin HEAD:feedback-s
   computer may have `pull.rebase` set. The branch carries merges from its base, and a rebase drops
   an unpushed one and replays the base's commits under new hashes, which the push would then add to
   the stopgap pull request.
+- **If the pull says `couldn't find remote ref feedback-stopgaps`, don't push on its own.** The
+  stopgap pull request has merged and its branch is gone, so the push would bring the branch back
+  with no pull request, and nobody would review the stopgap. Follow "When the stopgap pull request
+  has merged", then run the same line again.
 - **Two stopgaps appended to the same file conflict** in that merge, since both add lines at its
   end. Keep both sets of rows, in the order the file asks for.
 - **A worktree shares the triage clone**, which the tool finds through the main checkout, but not
@@ -371,8 +377,13 @@ failing file.
 
 Many reports can be answered by the next build with a manual fix long before their cause is fixed:
 a row in `input_data/manual_concords/`, an entry in `input_data/obsolete_synonyms.yaml`, a bad-xref
-line. These collect in one draft catch-all pull request, so a reviewer can read them together: it
-is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback-stopgaps` branch.
+line. These collect in one draft catch-all pull request, so a reviewer can read them together. It is
+whichever pull request is open from the `feedback-stopgaps` branch; the first is
+[#1337](https://github.com/NCATSTranslator/Babel/pull/1337). To find the current one:
+
+```bash
+gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
+```
 
 - **A fix that changes how a source is read or how cliques form gets its own pull request**, not a
   place in the catch-all, so it can go to someone who knows that part of the code.
@@ -399,6 +410,25 @@ is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
   `babel_downloads/` or a build, never a report: report text must not reach a script, its output
   or its comments.
+
+### When the stopgap pull request has merged
+
+Merging it deletes `feedback-stopgaps` on GitHub, and the next stopgap needs a new pull request.
+Start the branch again from `main`, under the same name, so that every command on this page still
+works:
+
+```bash
+git fetch origin && git push origin origin/main:refs/heads/feedback-stopgaps
+```
+
+- **This touches no local branch**, so an unpushed stopgap is safe: the next
+  `git pull --no-rebase origin feedback-stopgaps` merges the new branch into yours, and the push
+  after it carries only what `main` doesn't have. If another session has already started the branch
+  and pushed to it, the command is refused, and that branch is the one to use.
+- **Once the first stopgap is pushed, ask the maintainer for a new draft pull request** from the
+  branch onto `main`. GitHub won't open one for a branch with no commits of its own. Until it is
+  open, say under `next` in the report's entry that the stopgap is waiting for one, since a stopgap
+  with no pull request is not reviewed or built.
 
 ## Name-lookup reports: reproduce the UI's order first
 
