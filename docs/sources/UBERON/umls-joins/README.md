@@ -43,7 +43,7 @@ joins too, and an earlier `config.yaml: biolink_version` would drop all of them
 
 ### Wrong xrefs dropped
 
-`input_data/anatomy_badxrefs.txt` drops 111 pairs that the new joins exposed, each with its reason:
+`input_data/anatomy_badxrefs.txt` drops 112 pairs that this work exposed, each with its reason:
 
 - five single wrong UBERON xrefs found in the clique diff:
   [`UBERON:0012456`](http://purl.obolibrary.org/obo/UBERON_0012456) "Merkel nerve ending" →
@@ -63,7 +63,12 @@ joins too, and an earlier `config.yaml: biolink_version` would drop all of them
   `MESH:D002923` "Cilia", the cell organelle (*cilia* is Latin for eyelashes). This predates the
   change: a main build from the same downloads already merges the eyelashes with MeSH "Cilia",
   `NCIT:C32318` "Cilium" and [`FMA:67181`](http://purl.obolibrary.org/obo/FMA_67181) "Cilium", and
-  the review below surfaced it.
+  the review below surfaced it;
+- [`UBERON:0006096`](http://purl.obolibrary.org/obo/UBERON_0006096) "posterior transverse temporal
+  area 42" → `UMLS:C1272506` "Entire Brodmann area 43, subcentral", which also predates the change.
+  [`UBERON:0013561`](http://purl.obolibrary.org/obo/UBERON_0013561) "Brodmann (1909) area 43" xrefs
+  the same CUI, so `remove_overused_xrefs()` dropped it from both and area 43 had no UMLS concept.
+  The review below doesn't check UBERON's direct UMLS xrefs.
 
 ### Reviewing the joins
 
@@ -170,19 +175,19 @@ full build of main at 48070c75 did. The summaries are in [`clique-diff/`](./cliq
 
 | | without the joins | with them |
 |---|---|---|
-| UMLS CUIs in UBERON cliques | 3,551 | 10,158 |
-| `AnatomicalEntity.txt` cliques | 146,207 | 139,614 |
+| UMLS CUIs in UBERON cliques | 3,551 | 10,159 |
+| `AnatomicalEntity.txt` cliques | 146,207 | 139,613 |
 | `GrossAnatomicalStructure.txt` cliques | 12,693 | 12,693 |
 | `Cell.txt` cliques | 9,192 | 9,189 |
 | `CellularComponent.txt` cliques | 9,356 | 9,345 |
 | CURIEs dropped from every anatomy compendium | | 6 |
 
-- **Merges are small.** 4,229 cliques merge two earlier cliques, 1,249 merge three, and 11 merge
+- **Merges are small.** 4,228 cliques merge two earlier cliques, 1,250 merge three, and 11 merge
   four or five. Almost all of the larger ones are an UBERON term with several UMLS synonyms, e.g.
   [`UBERON:0005351`](http://purl.obolibrary.org/obo/UBERON_0005351) "paraflocculus" or
   [`UBERON:0016925`](http://purl.obolibrary.org/obo/UBERON_0016925) "juxtaductal region of aortic
   arch".
-- **Retyping is expected.** 5,018 earlier cliques that hold a UMLS CUI but no UBERON term move from
+- **Retyping is expected.** 5,019 earlier cliques that hold a UMLS CUI but no UBERON term move from
   `AnatomicalEntity.txt` to `GrossAnatomicalStructure.txt` because they now carry UBERON's type. 16
   more move between anatomy and `Cell.txt`/`CellularComponent.txt`, mostly UMLS concepts that UMLS
   types as "Cell Component" (brain nuclei, nerve endings) joining their UBERON term.
@@ -215,8 +220,8 @@ source map and obsolete-atom filter. On main it finds 8,905 candidates:
 | UBERON's SNOMED xref is the CUI's SNOMED code | 2,731 | 2,727 | 2,727 |
 | UBERON's FMA xref is the CUI's FMA code | 2,959 | 0 | 2,942 |
 | both | 251 | 251 | 251 |
-| neither | 2,964 | 0 | 0 |
-| **total** | **8,905** | **2,978** | **5,920** |
+| neither (joined by the area 42 drop) | 2,964 | 1 | 1 |
+| **total** | **8,905** | **2,979** | **5,921** |
 
 [`missed-umls-links-sample.csv`](./missed-umls-links-sample.csv) is a sample spread across these
 groups. The full per-candidate list is regenerated to `data/uberon-umls/missed-umls-links.csv`.

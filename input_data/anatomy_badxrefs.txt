@@ -182,6 +182,9 @@ UBERON:0004876 FMA:321919
 UBERON:0005358 FMA:242770
 # UBERON:0005614 "lens anterior epithelium" -> "Entire anterior surface of lens".
 UBERON:0005614 SNOMEDCT:362521008
+# UBERON:0006096 "posterior transverse temporal area 42" -> UMLS "Brodmann area 43". UBERON:0013561 "Brodmann (1909)
+# area 43" xrefs the same CUI, so remove_overused_xrefs() dropped it from both and area 43 lost its UMLS concept.
+UBERON:0006096 UMLS:C1272506
 # UBERON:0006607 "medial umbilical ligament" -> "Entire medial umbilical fold", the peritoneum over the ligament.
 UBERON:0006607 SNOMEDCT:279427007
 # UBERON:0006904 "head mesenchyme from mesoderm" -> "Head mesoderm", what it derives from.

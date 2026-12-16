@@ -14,8 +14,8 @@
     "AnatomicalEntity.txt": {
       "changed_before_cliques": 4138,
       "clique_count": {
-        "after": 139614,
-        "before": 142838,
+        "after": 139613,
+        "before": 142837,
         "diff": -3224,
         "diff_percent": -2.26
       },

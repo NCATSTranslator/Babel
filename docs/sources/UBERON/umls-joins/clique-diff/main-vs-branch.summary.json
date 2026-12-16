@@ -12,11 +12,11 @@
   },
   "compendia": {
     "AnatomicalEntity.txt": {
-      "changed_before_cliques": 8010,
+      "changed_before_cliques": 8011,
       "clique_count": {
-        "after": 139614,
+        "after": 139613,
         "before": 146207,
-        "diff": -6593,
+        "diff": -6594,
         "diff_percent": -4.51
       },
       "cliques_with_dropped_members": 2,
@@ -24,7 +24,7 @@
       "leader_changed_count": 0,
       "moved_in_clique_count": 28,
       "moved_in_member_count": 30,
-      "moved_member_count": 8187,
+      "moved_member_count": 8188,
       "regrouped_member_count": 2621
     },
     "Cell.txt": {
@@ -71,7 +71,7 @@
       "dropped_member_count": 0,
       "leader_changed_count": 0,
       "moved_in_clique_count": 4070,
-      "moved_in_member_count": 8186,
+      "moved_in_member_count": 8187,
       "moved_member_count": 15,
       "regrouped_member_count": 98
     }
