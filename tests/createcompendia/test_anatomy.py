@@ -9,7 +9,11 @@ from src.createcompendia.anatomy import (
     UBERON_OBO_IGNORE_LIST,
     build_wikidata_cell_relationships,
     find_uberon_snomed_xrefs_to_review,
+    find_uberon_umls_joins_to_review,
+    find_unreviewed_joins,
     get_anatomy_xref_prefix_map,
+    normalize_anatomy_name,
+    read_exact_names,
 )
 from src.prefixes import CL, EMAPA, FMA, GO, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.util import get_biolink_model_toolkit, get_config
@@ -117,6 +121,135 @@ def test_bad_pairs_are_removed_before_flagging(snomed_concords):
         frozenset(("UBERON:0011877", "SNOMEDCT:368572007")),
     }
     assert find_uberon_snomed_xrefs_to_review(*snomed_concords, bad_pairs=bad_pairs) == {}
+
+
+# UBERON/UMLS JOINS WHOSE NAMES DIFFER
+
+# Rows copied verbatim from the anatomy UBERON and UMLS concords (UMLS 2026AA, UberGraph of 2026-11-18), and the
+# names UBERON and UMLS give each side.
+_NAMED_UBERON_CONCORD = """\
+UBERON:0003864\txref\tUMLS:C0223828
+UBERON:0003864\txref\tSNOMEDCT:113223004
+UBERON:0004177\txref\tFMA:7143
+UBERON:0000948\txref\tUMLS:C0018787
+UBERON:0000948\txref\tSNOMEDCT:302509004
+"""
+_NAMED_UMLS_CONCORD = """\
+UMLS:C0223830\teq\tSNOMEDCT:113223004
+UMLS:C0502330\teq\tFMA:7143
+UMLS:C1281570\teq\tSNOMEDCT:302509004
+"""
+_UBERON_NAMES = {
+    "UBERON:0003864": {"middle phalanx of manus", "middle phalanx of finger"},
+    "UBERON:0004177": {"hemopoietic organ"},
+    "UBERON:0000948": {"heart"},
+}
+_UMLS_NAMES = {
+    "UMLS:C0223830": {"Middle phalanx of middle finger", "Structure of middle phalanx of middle finger"},
+    "UMLS:C0502330": {"Lymphoid organ", "Lymphoid organ structure (body structure)"},
+    "UMLS:C1281570": {"Entire heart", "Entire heart (body structure)"},
+}
+_OTHER_NAME = "UMLS concept has no name matching the UBERON term"
+
+
+@pytest.fixture
+def named_concords(tmp_path):
+    """The named UBERON and UMLS concord excerpts above, written to files."""
+    uberon, umls = tmp_path / UBERON, tmp_path / UMLS
+    uberon.write_text(_NAMED_UBERON_CONCORD)
+    umls.write_text(_NAMED_UMLS_CONCORD)
+    return uberon, umls
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "uberon_name, umls_name, same",
+    [
+        ("brain", "Entire brain (body structure)", True),
+        ("phalanx of manus", "Structure of phalanx of manus", True),
+        ("synovial bursa", "Bursae, synovial", False),
+        ("chorda tendinea", "Chordae tendineae", False),
+        ("foramen cecum", "Foramen caecum", True),
+        ("middle phalanx of finger", "Middle phalanx of middle finger", False),
+        ("subdivision of conjunctiva", "Conjunctiva", False),
+    ],
+)
+def test_anatomy_names_are_compared_without_snomed_wording(uberon_name, umls_name, same):
+    """Word order, case, spelling variants and SNOMED's structure/entire wording should not matter; a repeated or
+    extra word should, since "middle phalanx of middle finger" is only one of the middle phalanges of the fingers.
+    Latin plurals are not folded, so they are flagged for a person rather than matched."""
+    assert (normalize_anatomy_name(uberon_name) == normalize_anatomy_name(umls_name)) is same
+
+
+@pytest.mark.unit
+def test_xref_to_a_differently_named_umls_concept_is_flagged(named_concords):
+    """A SNOMED or FMA xref should be flagged when the UMLS concept it reaches shares no name with the UBERON term.
+
+    UBERON:0003864 also xrefs its own UMLS concept directly, so its SNOMED xref adds a second, narrower one; that
+    reaches only one concept through SNOMED, which is why the shape checks alone miss it. The heart's SNOMED xref
+    also reaches a concept other than its direct one, but SNOMED's "Entire heart" is the heart, so it passes."""
+    flagged = find_uberon_umls_joins_to_review(
+        *named_concords, bad_pairs=set(), uberon_names=_UBERON_NAMES, umls_names=_UMLS_NAMES
+    )
+    assert flagged == {
+        ("UBERON:0003864", "SNOMEDCT:113223004"): ({"UMLS:C0223830"}, {_OTHER_NAME}),
+        ("UBERON:0004177", "FMA:7143"): ({"UMLS:C0502330"}, {_OTHER_NAME}),
+    }
+    assert find_uberon_snomed_xrefs_to_review(*named_concords, bad_pairs=set()) == {}
+
+
+@pytest.mark.unit
+def test_shape_reasons_are_kept_beside_the_name_reason(snomed_concords):
+    """The combined check should report the SNOMED shapes too, with every UMLS concept the xref reaches."""
+    flagged = find_uberon_umls_joins_to_review(
+        *snomed_concords,
+        bad_pairs=set(),
+        uberon_names={"UBERON:0003672": {"dentition"}},
+        umls_names={"UMLS:C0011443": {"Dentition"}, "UMLS:C0040426": {"Tooth"}},
+    )
+    umls_ids, reasons = flagged[("UBERON:0003672", "SNOMEDCT:245543004")]
+    assert umls_ids == {"UMLS:C0011443", "UMLS:C0040426"}
+    assert reasons == {
+        "UMLS concept holds other SNOMED codes",
+        "UBERON term reaches several UMLS concepts",
+        _OTHER_NAME,
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "umls_ids, reasons, reviewed",
+    [
+        ({"UMLS:C1"}, {"a"}, True),
+        ({"UMLS:C1"}, {"a", "b"}, True),
+        ({"UMLS:C3"}, {"a"}, False),
+        ({"UMLS:C1", "UMLS:C3"}, {"a"}, False),
+        ({"UMLS:C1"}, {"c"}, False),
+    ],
+)
+def test_a_review_covers_only_what_it_recorded(tmp_path, umls_ids, reasons, reviewed):
+    """A reviewed row should stop covering its xref once the xref reaches a UMLS concept, or is flagged for a reason,
+    that the row doesn't record: a UMLS release that moves a SNOMED code to another concept needs a new review."""
+    csv_path = tmp_path / "review.csv"
+    csv_path.write_text("uberon_id,xref_id,umls_ids,reasons\nUBERON:1,SNOMEDCT:1,UMLS:C1;UMLS:C2,a;b\n")
+    flagged = {("UBERON:1", "SNOMEDCT:1"): (umls_ids, reasons)}
+    assert find_unreviewed_joins(flagged, csv_path) == ([] if reviewed else [("UBERON:1", "SNOMEDCT:1")])
+
+
+@pytest.mark.unit
+def test_exact_names_leave_out_looser_synonyms(tmp_path):
+    """Only labels and exact synonyms should count as a term's names: UBERON lists "lymphoid organ" as a narrow
+    synonym of "hemopoietic organ", and matching on it would hide the wrong join."""
+    oio = "http://www.geneontology.org/formats/oboInOwl#"
+    labels, synonyms = tmp_path / "labels", tmp_path / "synonyms"
+    labels.write_text("UBERON:0004177\themopoietic organ\nUBERON:0000955\tbrain\n")
+    synonyms.write_text(
+        f"UBERON:0004177\t{oio}hasExactSynonym\thematopoietic system organ\n"
+        f"UBERON:0004177\t{oio}hasNarrowSynonym\tlymphoid organ\n"
+    )
+    assert read_exact_names([labels], [synonyms], {"UBERON:0004177"}) == {
+        "UBERON:0004177": {"hemopoietic organ", "hematopoietic system organ"}
+    }
 
 
 # WIKIDATA CELL RELATIONSHIPS
