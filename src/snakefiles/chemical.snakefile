@@ -159,7 +159,7 @@ rule chemical_ncit_food_codes:
 
 rule chemical_ncit_nonfood_codes:
     # Enumerate the NCIt subtrees that are never food (imaging agents, antineoplastics), so that a
-    # botanical flag alone cannot type a plant-derived drug as biolink:Food (issue #828). Queries
+    # botanical flag alone cannot retype a plant-derived drug (issue #828). Queries
     # UberGraph, hence retries.
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ncit/nonfood_codes",
@@ -171,9 +171,9 @@ rule chemical_ncit_nonfood_codes:
 
 
 rule chemical_drugbank_food_extracts:
-    # DRUGBANK food materials and extracts (whole strawberry, scallop, willow bark, ragweed pollen, ...)
-    # that default to biolink:ChemicalEntity but should be biolink:Food, or biolink:ComplexMolecularMixture
-    # when they are a processed "extract" — issue #828. Uses the DrugBank vocabulary CSV's UNII column
+    # DRUGBANK allergenic extracts of foods and plants (strawberry, scallop, willow bark, ragweed pollen,
+    # ...) that default to biolink:ChemicalEntity but should be biolink:ComplexMolecularMixture — issue
+    # #828. They are not foods, so none becomes biolink:Food. Uses the DrugBank vocabulary CSV's UNII column
     # cross-checked against each UNII's NCIt class (both the food and the never-food subtrees) and its
     # botanical-database (PLANTS/GRIN/MPNS) flags; see
     # datahandlers/drugbank.py:write_drugbank_food_extract_types.

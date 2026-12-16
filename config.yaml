@@ -476,9 +476,9 @@ chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK
 chemical_concords:  [wikipedia_mesh_chebi, PUBCHEM_MESH, mesh_cas, mesh_unii, PUBCHEM_CAS, GTOPDB, CHEBI, UMLS, DrugCentral, RXNORM]
 chemical_ids:       [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, DRUGBANK, MESH, UMLS, RXNORM]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 
-# Food.txt holds DRUGBANK food entries retyped from ChemicalEntity to Food (issue #828); it must stay in
-# this list so those cliques flow into DrugChemical conflation and the exports like any other chemical
-# output. (The processed extracts among them go to the already-present ComplexMolecularMixture.)
+# Food.txt used to hold DRUGBANK food entries retyped from ChemicalEntity to Food (issue #828). Those entries
+# are allergenic extracts, not foods, so their evidence now says biolink:ComplexMolecularMixture and chemicals
+# writes an empty Food.txt. It leaves this list when the food pipeline, which owns Food.txt, lands.
 chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt, Food.txt]
 
 # Prefixes glom() keeps to one identifier per chemical clique: a merge that would put two InChIKeys
@@ -505,7 +505,7 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:MolecularMixture: [RXCUI]         # 4,549
   biolink:SmallMolecule: [RXCUI]            # 4,374
   biolink:ComplexMolecularMixture: [RXCUI]  # 377
-  biolink:Food: [RXCUI]                     # 284
+  biolink:Food: [RXCUI]                     # 284 in 2026jul22; 0 since DrugBank food evidence became CMM
   biolink:ChemicalMixture: [RXCUI]          # 0
   biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
 
@@ -523,14 +523,16 @@ chemical_extra_prefixes_by_biolink_class:
 # where we could not merge the formulation with its active small molecule or mixture. Ranking it above
 # ChemicalEntity puts RXCUI CURIEs ahead of chemical entities like UNII:PVI5M0M1GW "Filgrastim".
 #
-# biolink:Food sits below every structure-bearing type -- including the mixture types, which assert a
-# composition a whole food does not -- so food evidence never demotes a defined molecule (NCIt
-# classifies water, riboflavin, isoleucine and beta carotene as foods). It sits above only the
-# uninformative ChemicalEntity it exists to improve on. Note that it therefore outranks Drug: a clique
-# carrying food evidence that votes Drug is typed Food, which is mildly wrong -- a drug formulation is
-# not a food. That is an ACCEPTED tradeoff, not an oversight: it does not occur in any build so far
-# (scripts/replay_type_vote.py reports the count), and both a reorder and a special case cost more
-# than the error does. Revisit only if Food starts appearing where a drug formulation belongs.
+# DRUGBANK food/extract evidence (issue #828) is always biolink:ComplexMolecularMixture: the DrugBank
+# entries it marks are allergenic extracts, not foods. It still never demotes a defined molecule (NCIt
+# classifies water, riboflavin, isoleucine and beta carotene as foods), since SmallMolecule and
+# Polypeptide outrank it. But it does outrank ChemicalMixture and MolecularMixture, so it retypes a
+# clique voting either one. On 2026jul22 that is two cliques, DRUGBANK:DB11133 "Omega-3 fatty acids" and
+# DRUGBANK:DB13168 "Omega-6 fatty acids" (MolecularMixture -> ComplexMolecularMixture), which NCIt files
+# as foods. That is an ACCEPTED tradeoff: a rank for this evidence apart from its type's rank, or a
+# per-entry exception, costs more than two slightly misplaced mixtures. It also outranks Drug, so a
+# clique carrying the evidence that votes Drug is typed ComplexMolecularMixture; no build so far has one
+# (docs/sources/DRUGBANK/food-and-extracts/scripts/replay_food_to_cmm.py reports the count).
 #
 # The types marked "not produced today" never appear in intermediate/chemicals/partials/types, but a
 # type missing from this list raises ValueError mid-build, so they are ranked here in advance. Counts
@@ -545,7 +547,7 @@ chemical_type_order:
   - biolink:MolecularMixture              # 11,924,009
   - biolink:ProcessedMaterial             # not produced today; the eventual home for extracts (#929)
   - biolink:FoodAdditive                  # not produced today
-  - biolink:Food                          # from food evidence only, never from partials/types
+  - biolink:Food                          # not produced today; the food pipeline owns Food.txt
   - biolink:EnvironmentalFoodContaminant  # not produced today
   - biolink:ChemicalEntity                # 862,541
   - biolink:Drug                          # 361,554 -- see above for why this is last
@@ -558,8 +560,8 @@ chemical_type_order:
 # NCIt, not about any one consumer; today the only consumer is the DRUGBANK food-and-extract retype
 # (issue #828), where a structureless entry counts as food material if its UNII is classified under either
 # root OR its UNII carries a botanical-database flag (PLANTS/GRIN/MPNS, which reaches the plant materials
-# NCIt has no food class for). Such material becomes biolink:Food, or biolink:ComplexMolecularMixture when
-# it is an extract (see drugbank_extract_markers).
+# NCIt has no food class for). Such material becomes biolink:ComplexMolecularMixture: in DrugBank these
+# are allergenic extracts, not foods.
 food_ncit_roots:
   - NCIT:C1949 # "Food" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C1949
   - NCIT:C73913 # "Seed" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C73913
@@ -567,8 +569,8 @@ food_ncit_roots:
 # NCIt subtrees whose members are NEVER food, however botanical they are (issue #828). A botanical flag
 # says "plant material", not "food", so on its own it must not overrule an NCIt class that says this is a
 # drug: without this veto DRUGBANK:DB00965 "Ethiodized oil" (an iodinated poppy-seed-oil contrast agent)
-# and DRUGBANK:DB05051 "BZL101" (an antineoplastic) are typed biolink:Food. A vetoed entry stays
-# biolink:ChemicalEntity — we make no claim — and an explicit food_ncit_roots classification still wins, so
+# and DRUGBANK:DB05051 "BZL101" (an antineoplastic) are retyped biolink:ComplexMolecularMixture. A vetoed
+# entry stays biolink:ChemicalEntity — we make no claim — and an explicit food_ncit_roots classification still wins, so
 # a food that is also a diagnostic agent (inulin) is unaffected. Keep these roots NARROW: NCIT:C1909
 # "Pharmacologic Substance" is deliberately absent because NCIt files cocoa butter, garlic oil, rice bran
 # and green tea under it, and vetoing on it would throw out real foods.
@@ -576,10 +578,12 @@ nonfood_ncit_roots:
   - NCIT:C1966 # "Imaging Agent" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C1966
   - NCIT:C274 # "Antineoplastic Agent" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C274
 
-# Case-insensitive name/synonym substrings that mark a DRUGBANK food material as a processed
-# *extract*: such rows become biolink:ComplexMolecularMixture (an interim type — the eventual home is
-# biolink:ProcessedMaterial once issue #929 adds that output) rather than biolink:Food. "allergen" was
-# deliberately dropped as a marker (too broad); "extract" is the reliable signal (issue #828).
+# Case-insensitive name/synonym substrings that mark a DRUGBANK plant material as a processed
+# *extract* (signal "extract"; issue #828). Every retyped entry is biolink:ComplexMolecularMixture, so
+# the marker no longer changes the type; it still records the signal, and an extract is retyped even
+# when its NCIt class is in nonfood_ncit_roots. The eventual home for extracts is
+# biolink:ProcessedMaterial once issue #929 adds that output. "allergen" was deliberately dropped as a
+# marker (too broad); "extract" is the reliable signal.
 drugbank_extract_markers: [extract]
 
 drugchemicalconflated_synonym_outputs: [DrugChemicalConflated.txt]

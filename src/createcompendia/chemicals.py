@@ -1261,11 +1261,11 @@ def build_compendia(
     logger.info(f"Loaded {len(types)} types from {type_file}: {get_memory_usage_summary()}")
 
     # Food/extract evidence (issues #828, #935): each file in food_type_files is CURIE\tbiolink:Type.
-    # Today the only producer is the DRUGBANK food-and-extract retype — foods to biolink:Food, extracts
-    # (pollens/danders/...) to biolink:ComplexMolecularMixture. These CURIEs enter chemical cliques via
-    # the UMLS/RXNORM concords carrying no Babel type of their own, so the per-identifier vote alone
-    # would leave them as ChemicalEntity; create_typed_sets adds this evidence to the vote as an extra
-    # candidate.
+    # Today the only producer is the DRUGBANK food-and-extract retype, which types every entry it picks out
+    # (allergenic extracts of foods, pollens, danders, ...) biolink:ComplexMolecularMixture. These CURIEs
+    # enter chemical cliques via the UMLS/RXNORM concords carrying no Babel type of their own, so the
+    # per-identifier vote alone would leave them as ChemicalEntity; create_typed_sets adds this evidence
+    # to the vote as an extra candidate.
     food_types = {}
     for food_type_file in food_type_files:
         _, file_types = read_identifier_file(food_type_file)

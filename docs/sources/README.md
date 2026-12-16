@@ -52,8 +52,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and the still-open question of DOID's remaining overused xref targets.
 - **DRUGBANK** ([DRUGBANK/food-and-extracts/README.md](./DRUGBANK/food-and-extracts/README.md))
   — retyping DrugBank food-and-extract products (foods, pollens, danders) out of
-  `biolink:ChemicalEntity`: foods become `biolink:Food` via their UNII's NCIt class, non-food
-  allergens become `biolink:ComplexMolecularMixture`.
+  `biolink:ChemicalEntity` and into `biolink:ComplexMolecularMixture`, using their UNII's NCIt
+  class and botanical flags. They are allergenic extracts, so even the ones named for a food are not
+  `biolink:Food`.
 - **EMAPA** ([EMAPA/README.md](./EMAPA/README.md)) — the Mouse Developmental Anatomy Ontology as
   an anatomy source: extracting identifiers from UberGraph via a `part_of` traversal, exporting
   xref concords, and how its terms are typed and routed into the anatomy compendia. The worked

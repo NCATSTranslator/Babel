@@ -32,7 +32,7 @@ three read in one pass by `unii.py:read_unii_flags`, which returns:
 A botanical flag means "plant material", not "food", so it must never overrule an NCIt class that
 says the entry is a drug — hence `config.yaml: nonfood_ncit_roots`, the never-food veto
 that keeps [`DRUGBANK:DB00965`](https://go.drugbank.com/drugs/DB00965) "Ethiodized oil" (a
-poppy-seed-oil contrast agent) out of `biolink:Food`. Keep those roots narrow, and do **not** reach
+poppy-seed-oil contrast agent) from being retyped. Keep those roots narrow, and do **not** reach
 for UMLS semantic types instead: they are far coarser than NCIt's classes here, and the
 UNII→`MTHSPL` route calls almost every one of these products a "Pharmacologic Substance". The
 reasoning, with counts, is in
@@ -51,8 +51,9 @@ DrugBank row itself; it says nothing about the clique that row later gloms into.
 `chemicals.create_typed_sets` used to *force* the whole clique to the retyped value, and in
 `babel-1.18` that shipped D-glucose, ergocalciferol and tocopherol as `biolink:Food` — a
 structureless food row and a real small molecule had reached the same clique through UMLS/RxNorm.
-The evidence is now a **vote** ranked by `config.yaml: chemical_type_order`, where `biolink:Food`
-sits below every structure-bearing type, so a clique that votes `SmallMolecule` keeps it
-(issue #935). When reasoning about which cliques a retype will touch, remember that glom is
-transitive: two identifiers with no direct concord edge still share a clique via a third, so the
-concords cannot answer the question — a finished build can.
+The evidence is now a **vote** ranked by `config.yaml: chemical_type_order`, so a clique that votes
+`SmallMolecule` keeps it (issue #935). The evidence is now always `biolink:ComplexMolecularMixture`
+(DrugBank's food entries are allergenic extracts, not foods), which outranks `MolecularMixture` and
+`ChemicalMixture`, so it does retype cliques voting those. When reasoning about which cliques a
+retype will touch, remember that glom is transitive: two identifiers with no direct concord edge
+still share a clique via a third, so the concords cannot answer the question — a finished build can.

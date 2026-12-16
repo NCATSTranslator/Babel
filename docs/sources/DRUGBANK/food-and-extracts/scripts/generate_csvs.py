@@ -3,10 +3,11 @@
 
 This is the committed generator for the sibling files:
 
-  - ``food-and-extracts.csv`` (File A) — every structureless DrugBank food/material this PR retypes,
-    with the type it ships now (``biolink:Food`` or, for extracts, the interim
-    ``biolink:ComplexMolecularMixture``) and, on the extract rows, the ``future_biolink_type``
-    (``biolink:ProcessedMaterial``) they should become once issue #929 adds that output.
+  - ``food-and-extracts.csv`` (File A) — every structureless DrugBank food/plant material the
+    retype picks out, with the type it ships now (``biolink:ComplexMolecularMixture``: these are
+    allergenic extracts, not foods), the signal that fired, and, on the rows named as extracts, the
+    ``future_biolink_type`` (``biolink:ProcessedMaterial``) they should become once issue #929 adds
+    that output.
   - ``ncbi-only-drugbank-entries.csv`` (File B) — the NCBI-only structureless entries we deliberately
     do *not* retype yet (animals, bacteria, fungi, biologics, danders), the review set for issue #930.
     It carries everything we know about each entry — the UNII's NCBI taxon (with label), its NCIt
@@ -52,10 +53,10 @@ Run (from the repo root):
 
 import argparse
 import csv
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
-from src.categories import COMPLEX_MOLECULAR_MIXTURE, FOOD, PROCESSED_MATERIAL
+from src.categories import PROCESSED_MATERIAL
 from src.datahandlers.drugbank import classify_food_or_extract
 from src.datahandlers.ncit import read_ncit_code_set
 from src.datahandlers.unii import read_unii_flags, read_unii_records
@@ -159,7 +160,7 @@ def generate(
                         "ncit_umls_semantic_types": "",
                         "biolink_type": biolink_type,
                         # ProcessedMaterial is the eventual home for the extracts (issue #929).
-                        "future_biolink_type": PROCESSED_MATERIAL if biolink_type == COMPLEX_MOLECULAR_MIXTURE else "",
+                        "future_biolink_type": PROCESSED_MATERIAL if signal == "extract" else "",
                         "signal": signal,
                     }
                 )
@@ -254,9 +255,8 @@ def main():
         args.mrconso,
         args.mrsty,
     )
-    food = sum(1 for r in a_rows if r["biolink_type"] == FOOD)
-    cmm = sum(1 for r in a_rows if r["biolink_type"] == COMPLEX_MOLECULAR_MIXTURE)
-    print(f"File A {FILE_A.name}: {len(a_rows)} rows ({food} Food + {cmm} ComplexMolecularMixture→ProcessedMaterial)")
+    signals = Counter(r["signal"] for r in a_rows)
+    print(f"File A {FILE_A.name}: {len(a_rows)} ComplexMolecularMixture rows ({dict(sorted(signals.items()))})")
     print(f"File B {FILE_B.name}: {len(b_rows)} NCBI-only deferred rows")
 
 

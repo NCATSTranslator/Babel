@@ -581,7 +581,7 @@ when **retyping** a clique to a different class: members that were valid under t
 not in the new type's `id_prefixes` silently vanish unless they are covered by `extra_prefixes` — a
 quiet way to lose identifiers. The DrugBank food-and-extract retype
 ([`docs/sources/DRUGBANK/food-and-extracts/README.md`](sources/DRUGBANK/food-and-extracts/README.md))
-relies on this to keep `RXCUI` members when moving cliques to `biolink:Food`.
+relies on this to keep `RXCUI` members when moving cliques to `biolink:ComplexMolecularMixture`.
 
 #### Promoted vs. truly added — a common surprise
 
