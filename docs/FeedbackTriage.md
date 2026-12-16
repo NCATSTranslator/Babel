@@ -261,10 +261,11 @@ Compare the two before reading anything. When the deployed build is missing:
 (`conflate`) unless told not to, which merges a protein's clique into its gene's: CI answers
 `UniProtKB:P04637` with `NCBIGene:7157`, a `biolink:Gene`, by default, and with `UniProtKB:P04637`,
 a `biolink:Protein`, without conflation. Read as Babel's clique, the first looks like a wrong merge
-and a wrong type, when it is conflation working as intended. DrugChemical conflation
-(`drug_chemical_conflate`) is off by default, but set both, so the request says what it asked for.
-Then ask with conflation on if that is what the reporter saw, to tell which of the two the report is
-about.
+and a wrong type, when it is conflation working as intended. The default for DrugChemical conflation
+(`drug_chemical_conflate`) depends on the service: NodeNorm ES (`ci`, `test` and `prod`) leaves it
+off, and a GET to NodeNorm Redis (`dev`, `exp`) turns it on. So always set both, or the same request
+to two targets can differ when their cliques don't. Then ask with conflation on if that is what the
+reporter saw, to tell which of the two the report is about.
 
 DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
 answer one question (`docs/DataFormats.md`, "Querying a published build without downloading it",
