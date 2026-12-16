@@ -138,6 +138,17 @@ def test_select_reports_why_each_other_species_was_not_selected(selection):
     ]
 
 
+@pytest.mark.unit
+def test_config_excludes_no_species_a_download_requires():
+    """config.yaml's ensembl_excluded_species should name each genome once, and none that REQUIRED_SPECIES or
+    ensembl_alternate_loci_gff3s needs."""
+    config = get_config()
+    excluded = config["ensembl_excluded_species"]
+    assert len(excluded) == len(set(excluded))
+    alternate_loci_species = {source["species"] for source in config["ensembl_alternate_loci_gff3s"]}
+    assert not set(excluded) & (set(ensembl.REQUIRED_SPECIES) | alternate_loci_species)
+
+
 # DOWNLOAD
 
 # Verbatim from GCA/002/109/545/1/ensembl/2020_03/geneset/md5sum.txt, fetched 2026-12-10.
