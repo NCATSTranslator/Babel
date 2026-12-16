@@ -17,7 +17,7 @@ of that annotation, and an ``md5sum.txt`` for its files. The GFF3, not the geneb
 
 Which genomes
 -------------
-``species.json`` covers ~17,000 species and ~25,000 assembly annotations, most from other providers
+``species.json`` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most from other providers
 (Prokka, BRAKER, RefSeq imports). Babel takes the genomes legacy Ensembl covered, which
 release 116's frozen ``species_EnsemblVertebrates.txt`` lists (``config.yaml:
 ensembl_legacy_species_list_url``; despite its name it includes yeast, worm and fly):

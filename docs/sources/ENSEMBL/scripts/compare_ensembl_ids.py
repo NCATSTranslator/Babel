@@ -3,7 +3,8 @@
 For each of gene and protein, reads the new ``<pipeline>/ids/ENSEMBL`` (e.g. from ``uv run snakemake gene_ensembl_ids
 protein_ensembl_ids``) and the build's from its DuckDB ``Identifier.parquet``, and prints how many IDs are in both,
 only in the build, and only in the new file. The build-only IDs are split by whether any of that pipeline's concords
-name them: those keep reaching the compendium through the concord, and only the rest would disappear.
+name them: those keep reaching the compendium through the concord, and only the rest would disappear. The new-only IDs
+are split the same way: the ones no concord names would become single-identifier cliques.
 
 Both one-sided sets are then grouped by ID space: the ID's alphabetic stem plus its first five digits
 (``ENSMUSG00000`` is the mouse reference genome, ``ENSMUSG00185`` the DBA/2J strain, ``WBGene00000`` all of the worm),
@@ -55,10 +56,12 @@ def compare(duckdb_dir, intermediate_dir):
         db.sql("CREATE OR REPLACE TEMP TABLE new_only AS SELECT * FROM new WHERE curie NOT IN (SELECT curie FROM old)")
         both = db.sql("SELECT count(*) FROM new WHERE curie IN (SELECT curie FROM old)").fetchone()[0]
         n_old_only, n_lost = db.sql("SELECT count(*), count(*) FILTER (WHERE NOT in_concord) FROM old_only").fetchone()
-        n_new_only = db.sql("SELECT count(*) FROM new_only").fetchone()[0]
+        n_new_only, n_alone = db.sql(
+            "SELECT count(*), count(*) FILTER (WHERE curie NOT IN (SELECT curie FROM conc)) FROM new_only"
+        ).fetchone()
         print(
             f"== {pipeline}: {both:,} in both; {n_old_only:,} only in the build ({n_lost:,} of them in no concord); "
-            f"{n_new_only:,} only in the new file"
+            f"{n_new_only:,} only in the new file ({n_alone:,} of them in no concord)"
         )
         for label, one_sided, other in [
             ("only in the build, in no concord", "SELECT * FROM old_only WHERE NOT in_concord", "new"),

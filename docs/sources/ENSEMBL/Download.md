@@ -42,7 +42,7 @@ giving every genebuild's file paths. Its `README.md` describes the layout. Each 
 
 ## Which genomes
 
-`species.json` covers ~17,000 species and ~25,000 assembly annotations, most of them from other
+`species.json` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most of them from other
 providers (Prokka, BRAKER, RefSeq imports), so the download has to choose. It takes the genomes
 legacy Ensembl covered, which its final release lists in `species_EnsemblVertebrates.txt`
 (`config.yaml: ensembl_legacy_species_list_url`, frozen at release 116 on purpose). Despite the
@@ -65,7 +65,7 @@ single-identifier clique. [#1389](https://github.com/NCATSTranslator/Babel/issue
 to add them. The list is explicit because no rule on the names fits: BioMart did serve 12 other pig
 breeds, and some three-part names are a species' only genome (*Colobus angolensis palliatus*).
 
-On `species.json` of 2026-11-18 this selects 267 of the remaining 284 species: 262 `ensembl`
+On `species.json` of 2026-12-09 this selects 267 of the remaining 284 species: 262 `ensembl`
 genebuilds and five imported ones. The other 17 are recorded with their reason in
 `babel_downloads/ENSEMBL/selection.json`:
 
@@ -77,7 +77,8 @@ genebuilds and five imported ones. The other 17 are recorded with their reason i
 Some of the 13 also have a newer assembly on the new platform under another accession, e.g. the
 *Tursiops truncatus* GCA_011762595.1. [#1438](https://github.com/NCATSTranslator/Babel/issues/1438)
 asks how to choose genomes from `species.json` directly, which would pick those up and stop the
-selection depending on a frozen list.
+selection depending on a frozen list. `scripts/species_json_filters.py` measures how close simple
+filters on it come to the current selection.
 
 The download fails, rather than building without them, if any of `REQUIRED_SPECIES` in
 `ensembl.py` goes unselected (human, mouse, rat, zebrafish, yeast, worm and fly), or if fewer than
@@ -105,11 +106,12 @@ brought back by the frozen file.
 | Human | 7,470 | 11,513 | 11,414 |
 | Zebrafish | 4,721 | 6,029 | 284 |
 
-These are exactly the human and zebrafish IDs that 2026jul22 had and the new platform's GFF3s lack.
-No gene concord names any of the genes, so each is a single-identifier clique with no label, as in
-2026jul22. [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) asks Translator whether to
-keep them, and [#153](https://github.com/NCATSTranslator/Babel/issues/153) asks for them to join the
-primary gene's clique.
+`scripts/alternate_loci_cliques.py` recounts these from any build's DuckDB exports; its docstring
+says how. These are exactly the human and zebrafish IDs that 2026jul22 had and the new platform's
+GFF3s lack. No gene concord names any of the genes, so each is a single-identifier clique with no
+label, as in 2026jul22. [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) asks
+Translator whether to keep them, and [#153](https://github.com/NCATSTranslator/Babel/issues/153)
+asks for them to join the primary gene's clique.
 
 ### Compared with the BioMart download
 
