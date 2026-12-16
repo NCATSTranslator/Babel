@@ -132,8 +132,9 @@ There is no release number to pin: each run takes each genome's latest genebuild
 | `gene_ensembl_ids` (gene.snakefile) | `gene.write_ensembl_gene_ids()` | `gene/ids/ENSEMBL` |
 | `protein_ensembl_ids` (protein.snakefile) | `protein.write_ensembl_protein_ids()` | `protein/ids/ENSEMBL` |
 
-Both read the manifest, take each genebuild's IDs with `ensembl.read_gff3_ids()`, and write each
-CURIE once, in manifest order.
+Both take each genebuild's IDs with `ensembl.read_manifest_ids()` and write each CURIE once, in
+manifest order. A genebuild that gives no gene IDs or no protein IDs fails the build: all 342 have
+thousands of both, so none means the provider changed how its GFF3 names them.
 
 ### Yeast protein IDs are gene IDs
 
@@ -150,7 +151,8 @@ line.
 
 ## Related code and issues
 
-- `src/datahandlers/ensembl.py` — `select_genebuilds()`, `pull_ensembl()`, `read_gff3_ids()`.
+- `src/datahandlers/ensembl.py` — `select_genebuilds()`, `check_selection()`, `pull_ensembl()`,
+  `read_manifest_ids()`.
 - `src/createcompendia/gene.py` — `write_ensembl_gene_ids()`.
 - `src/createcompendia/protein.py` — `write_ensembl_protein_ids()`.
 - `src/snakefiles/datacollect.snakefile` — `get_ensembl` rule.

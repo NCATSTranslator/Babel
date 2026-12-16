@@ -32,6 +32,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from functools import partial
 
@@ -389,3 +390,19 @@ def read_gff3_ids(gff3_file) -> tuple[list[str], list[str]]:
             elif columns[2] == "CDS" and "protein_id" in attributes:
                 proteins[urllib.parse.unquote(attributes["protein_id"])] = None
     return list(genes), list(proteins)
+
+
+def read_manifest_ids(manifest_file) -> Iterator[tuple[str, list[str], list[str]]]:
+    """Yield ``(species, gene IDs, translation IDs)`` for each genebuild in a manifest (see read_gff3_ids()).
+
+    Raises ValueError if a genebuild gives no gene IDs or no translation IDs. Every annotation Babel takes
+    has both (the fewest of the 342 downloaded on 2026-12-11 were yeast's 7,127 genes and 6,600 translations),
+    so none means its provider changed how the GFF3 names them, and the genome would drop out of the build
+    with its MD5 still matching.
+    """
+    for species, gff3_file in read_manifest(manifest_file):
+        genes, proteins = read_gff3_ids(gff3_file)
+        for ids, kind, expected in [(genes, "gene", "'ID=gene:<id>'"), (proteins, "protein", "'protein_id' on CDS")]:
+            if not ids:
+                raise ValueError(f"{species}: {gff3_file} has no {kind} IDs (expected {expected} attributes)")
+        yield species, genes, proteins

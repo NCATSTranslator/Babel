@@ -331,6 +331,42 @@ def test_read_gff3_ids_keeps_yeast_gene_ids_that_are_also_translation_ids(tmp_pa
 # MANIFEST
 
 
+def _manifest_of(tmp_path, gff3_text):
+    """Write a manifest naming one yeast genebuild whose genes.gff3.gz holds gff3_text; return its path."""
+    gff3 = tmp_path / YEAST_GFF3_PATH
+    gff3.parent.mkdir(parents=True)
+    with gzip.open(gff3, "wt") as outf:
+        outf.write(gff3_text)
+    genebuild = ensembl.Genebuild("saccharomyces_cerevisiae", "", "", "community", "2018_10", YEAST_GFF3_PATH)
+    ensembl.write_manifest(str(tmp_path / "genesets.tsv"), [genebuild])
+    return str(tmp_path / "genesets.tsv")
+
+
+@pytest.mark.unit
+def test_read_manifest_ids_yields_each_genebuilds_ids(tmp_path):
+    """Should give the species with its gene and translation IDs."""
+    manifest = _manifest_of(tmp_path, (FIXTURES / "saccharomyces_cerevisiae.gff3").read_text())
+    assert list(ensembl.read_manifest_ids(manifest)) == [
+        ("saccharomyces_cerevisiae", ["ETS1-1", "YOR125C"], ["YOR125C"])
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "old,new,missing",
+    [("ID=gene:", "ID=", "no gene IDs"), ("protein_id=", "protein=", "no protein IDs")],
+    ids=["gene prefix dropped", "protein_id dropped"],
+)
+def test_read_manifest_ids_rejects_a_genebuild_without_ids(tmp_path, old, new, missing):
+    """Should raise, naming the species and file, if a provider changes its GFF3 so that no gene or no
+    translation ID is recognised, rather than leave that genome out of the build."""
+    text = (FIXTURES / "saccharomyces_cerevisiae.gff3").read_text()
+    assert old in text
+    manifest = _manifest_of(tmp_path, text.replace(old, new))
+    with pytest.raises(ValueError, match=f"saccharomyces_cerevisiae.*{YEAST_GFF3_PATH}.*{missing}"):
+        list(ensembl.read_manifest_ids(manifest))
+
+
 @pytest.mark.unit
 def test_read_manifest_rejects_unexpected_columns(tmp_path):
     """Should raise on a manifest whose header isn't MANIFEST_COLUMNS, e.g. one from an older handler."""

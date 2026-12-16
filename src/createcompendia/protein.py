@@ -78,7 +78,7 @@ def write_ensembl_protein_ids(manifest_file, outfile):
 
     ``manifest_file`` is the genebuild manifest ``rule get_ensembl`` writes
     (``src.datahandlers.ensembl.pull_ensembl``); each genebuild's IDs come from its genes.gff3.gz, via
-    ``ensembl.read_gff3_ids``. Each CURIE is written once, the first time it is seen.
+    ``ensembl.read_manifest_ids``. Each CURIE is written once, the first time it is seen.
 
     A translation ID that is also a gene ID of the same genebuild is skipped. Ensembl's Saccharomyces
     cerevisiae annotation (imported from SGD) reuses the systematic name as the gene, transcript and
@@ -95,8 +95,7 @@ def write_ensembl_protein_ids(manifest_file, outfile):
     """
     written = set()
     with open(outfile, "w") as outf:
-        for species, gff3_file in ensembl.read_manifest(manifest_file):
-            gene_ids, protein_ids = ensembl.read_gff3_ids(gff3_file)
+        for species, gene_ids, protein_ids in ensembl.read_manifest_ids(manifest_file):
             gene_ids = set(gene_ids)
             skipped_gene_ids = 0
             for protein_id in protein_ids:

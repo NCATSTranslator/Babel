@@ -234,13 +234,12 @@ def write_ensembl_gene_ids(manifest_file, outfile):
 
     ``manifest_file`` is the genebuild manifest ``rule get_ensembl`` writes
     (``src.datahandlers.ensembl.pull_ensembl``); each genebuild's IDs come from its genes.gff3.gz, via
-    ``ensembl.read_gff3_ids``, and cover every gene feature, protein-coding or not. Each CURIE is
+    ``ensembl.read_manifest_ids``, and cover every gene feature, protein-coding or not. Each CURIE is
     written once, the first time it is seen.
     """
     written = set()
     with open(outfile, "w") as outf:
-        for _species, gff3_file in ensembl.read_manifest(manifest_file):
-            gene_ids, _protein_ids = ensembl.read_gff3_ids(gff3_file)
+        for _species, gene_ids, _protein_ids in ensembl.read_manifest_ids(manifest_file):
             for gene_id in gene_ids:
                 gid = f"{ENSEMBL}:{gene_id}"
                 if gid not in written:
