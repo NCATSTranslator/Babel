@@ -7,7 +7,7 @@ queue of drafted replies, and the tool that manages it, stay where they are.
 
 The page builds on these pieces:
 
-- babel-validation has the triage tool (`babel_validation.tools.feedback_triage`) and its runbook,
+- babel-validation has the triage tool, `feedback_triage`, and its runbook,
   [`docs/feedback-triage.md`](https://github.com/TranslatorSRI/babel-validation/blob/main/docs/feedback-triage.md).
   The runbook describes the queue, the claims, the reply drafts, the checks on filing an issue and
   what happens to a report once it is answered, so this page does not repeat them.
