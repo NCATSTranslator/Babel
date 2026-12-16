@@ -445,7 +445,9 @@ Reports in Translator's private Feedback tracker are triaged from this repositor
 lives in babel-validation. Read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) before a session:
 it covers setting up a computer, running a session, where stopgap fixes go, and the confidentiality
 rules every report comes with. Never write the address of that tracker, or of the private triage
-repository, in a file here, as a URL or as `owner/repo`: say "Translator Feedback report N".
+repository, in a file here, as a URL or as `owner/repo`: say "Translator Feedback report N". Issues,
+pull requests and comments should still link to the report they are about, as
+`owner/repo#N`, since that link shows up on the report too.
 
 ## Documentation
 

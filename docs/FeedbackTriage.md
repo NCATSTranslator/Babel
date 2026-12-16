@@ -442,7 +442,9 @@ Working from this repository adds three:
 - **Don't record the address of the tracker or the triage repository in any file here**: no URL, and
   no `owner/repo` or `owner/repo#N`. Neither is a secret, but a public repository shouldn't make
   them easy to find. Say "Translator's Feedback tracker", "the triage repository" or "Translator
-  Feedback report N" instead.
+  Feedback report N" instead. This is about files only: a Babel issue, pull request or comment
+  should link to the report it is about, with the full `owner/repo#N`, because GitHub then shows the
+  link on the report as well. The triage repository is not linked from those either.
 - **Draft reports to other projects; never post them.** When a cause is upstream (the Biolink Model,
   an ontology), put the draft in the entry, and suggest a "Report to <project>" issue here on the
   `Upstream` milestone (root `AGENTS.md`, "GitHub pull requests and issues"). The maintainer sends
