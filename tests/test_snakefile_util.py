@@ -86,10 +86,12 @@ def test_shared_synonym_audit_groups_in_config():
     config = get_config()
     assert set(config["shared_synonym_audit_groups"]) == {"disease", "chemical", "drugchemicalconflated"}
     assert get_shared_synonym_audit_filenames(config, "drugchemicalconflated") == ["DrugChemicalConflated"]
-    # Every pre-conflation chemical output, Food included, so the audit sees every file DrugChemicalConflated merges.
+    # Every pre-conflation chemical output, so the audit sees every file DrugChemicalConflated merges. Food.txt is the
+    # food pipeline's, which DrugChemicalConflated does not merge.
     chemical = get_shared_synonym_audit_filenames(config, "chemical")
     assert chemical == [os.path.splitext(filename)[0] for filename in config["chemical_outputs"]]
-    assert {"Drug", "SmallMolecule", "Food"} <= set(chemical)
+    assert {"Drug", "SmallMolecule"} <= set(chemical)
+    assert "Food" not in chemical
     assert "Disease" in get_shared_synonym_audit_filenames(config, "disease")
 
 

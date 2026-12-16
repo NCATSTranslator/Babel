@@ -163,9 +163,11 @@ umls:
 # claims to that pipeline (umls.compute_mesh_owners() has the rules). Each listed pipeline's *_umls_ids rule
 # adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule skips concord pairs
 # naming a CUI another pipeline owns. Gene and process write an ids/UMLS but no ids/MESH and never concord UMLS
-# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
-# pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
-# (tests/datahandlers/test_umls.py checks they match).
+# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. The food pipeline isn't
+# listed either: it has no ids/MESH, so the same rule gives it CUIs by semantic type instead (food.
+# umls_semantic_type_trees), after every MeSH owner has had its pick. Names are the pipelines' directories under
+# intermediate_directory, and each pipeline's write_umls_ids() passes its own name (tests/datahandlers/test_umls.py
+# checks they match).
 umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
 
 #
@@ -476,10 +478,10 @@ chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK
 chemical_concords:  [wikipedia_mesh_chebi, PUBCHEM_MESH, mesh_cas, mesh_unii, PUBCHEM_CAS, GTOPDB, CHEBI, UMLS, DrugCentral, RXNORM]
 chemical_ids:       [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, DRUGBANK, MESH, UMLS, RXNORM]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 
-# Food.txt used to hold DRUGBANK food entries retyped from ChemicalEntity to Food (issue #828). Those entries
-# are allergenic extracts, not foods, so their evidence now says biolink:ComplexMolecularMixture and chemicals
-# writes an empty Food.txt. It leaves this list when the food pipeline, which owns Food.txt, lands.
-chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt, Food.txt]
+# No Food.txt: the food pipeline writes it (food_outputs). Chemicals wrote one up to 2026jul22, holding DRUGBANK
+# food entries retyped to Food (issue #828); those are allergenic extracts, now ComplexMolecularMixture.
+# chemicals.build_compendia() raises if a clique is typed into a class with no file here.
+chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt]
 
 # Prefixes glom() keeps to one identifier per chemical clique: a merge that would put two InChIKeys
 # (two different structures) in one clique is refused. Used by both chemical glom() steps,
@@ -505,7 +507,6 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:MolecularMixture: [RXCUI]         # 4,549
   biolink:SmallMolecule: [RXCUI]            # 4,374
   biolink:ComplexMolecularMixture: [RXCUI]  # 377
-  biolink:Food: [RXCUI]                     # 284 in 2026jul22; 0 since DrugBank food evidence became CMM
   biolink:ChemicalMixture: [RXCUI]          # 0
   biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
 
@@ -547,7 +548,7 @@ chemical_type_order:
   - biolink:MolecularMixture              # 11,924,009
   - biolink:ProcessedMaterial             # not produced today; the eventual home for extracts (#929)
   - biolink:FoodAdditive                  # not produced today
-  - biolink:Food                          # not produced today; the food pipeline owns Food.txt
+  - biolink:Food                          # never produced by chemicals; the food pipeline writes Food.txt
   - biolink:EnvironmentalFoodContaminant  # not produced today
   - biolink:ChemicalEntity                # 862,541
   - biolink:Drug                          # 361,554 -- see above for why this is last
@@ -594,6 +595,54 @@ geneproteinconflated_synonym_outputs:  [GeneProteinConflated.txt]
 # (docs/conflation/geneprotein-sapbert-pairs/, issue #1263). Its synonym file is still
 # written, since NameRes loads it. Empty this list to export it for SAPBERT again.
 sapbert_excluded_synonym_outputs: [GeneProteinConflated.txt]
+
+#
+# FOOD
+#
+# The food pipeline (src/createcompendia/food.py, src/snakefiles/food.snakefile) writes Food.txt: FoodOn's food
+# classes, FooDB's foods and the UMLS "Food" concepts no other pipeline owns, joined by mappings curated by hand in
+# ArtisanalConcords (#524, #1302). No source of these publishes mappings to any other, so the curated concords are
+# the only edges. DrugBank's food-named entries are allergenic extracts, which the chemical pipeline types
+# biolink:ComplexMolecularMixture (food_ncit_roots above), not foods. docs/sources/FOODON/README.md has the design.
+food_prefixes: [foodb.food, FOODON, UMLS]
+food_labels:   [foodb.food, FOODON, UMLS]
+food_synonyms: [FOODON, UMLS]
+food_ids:      [FOODON, foodb.food, UMLS]
+# Concord names are keys of food.artisanal_concords below.
+food_concords: [FOODON_UMLS, FOODB_FOODON]
+food_outputs:  [Food.txt]
+# No food_unique_prefixes: the food pipeline restricts no prefix. Its only concords are curated exact matches, and
+# the curator accepted one food matching several terms on the other side where neither vocabulary has a better
+# partner ("cheddar cheese food product" and "cheddar cheese" both match UMLS "Cheddar cheese"); 476 of the 1,234
+# curated cliques hold two or more FoodOn classes. A restriction would not make any of those mappings better, only pick an arbitrary winner by row
+# order and strand the rest (docs/AddingNewSources.md, step 3). food.build_compendia() passes unique_prefixes=().
+food:
+  # FoodOn release 2026-09-20. FoodOn's versioned PURL (releases/2026-09-20/foodon.owl) redirects to a tag that
+  # doesn't exist, so this pins the commit that made that release; its foodon.owl declares that versionIRI. It is
+  # the release the ArtisanalConcords curations were made against, so move it together with them.
+  foodon_owl_url: "https://raw.githubusercontent.com/FoodOntology/foodon/cd73540243a84bcd511a500d9a497d12d7dc02f6/foodon.owl"
+  # FoodOn's two food branches, "food product" and "food material". Their FoodOn classes, less deprecated ones and
+  # the EFSA FoodEx2 / GS1 mirror classes (src/datahandlers/foodon.py), are the food pipeline's FOODON ids.
+  foodon_roots:
+    - FOODON:00001002 # "food product"
+    - FOODON:00002403 # "food material"
+  # FooDB's Food.csv, from FooDB's 2020-04-07 CSV archive. FooDB refuses scripted downloads, so the file is mirrored
+  # on stars; FooDB has not released since, so the mirror cannot go stale (src/datahandlers/foodb.py).
+  foodb_food_csv_url: "https://stars.renci.org/var/babel_outputs/foodb/2020_04_07/Food.csv"
+  # UMLS semantic type tree numbers the food pipeline claims CUIs from: T168 "Food" (A1.4.3). Rule
+  # umls_mesh_ownership gives food only the CUIs whose ONLY semantic type is one of these and that no MeSH-owning
+  # pipeline owns, so a CUI typed Food plus something another pipeline selects (Food + Organic Chemical for most
+  # oils) stays where that other type puts it (umls.food_owned_cuis()).
+  umls_semantic_type_trees: [A1.4.3]
+  # ArtisanalConcords releases, each pinned to its release tag; the concord keeps the release's skos:exactMatch rows
+  # (src/datahandlers/artisanal_concords.py). "prefixes" are the only prefixes each release may name.
+  artisanal_concords:
+    FOODON_UMLS:
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-15/concords/food/foodon-umls/release/foodon-umls.sssom.tsv"
+      prefixes: [FOODON, UMLS]
+    FOODB_FOODON:
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-15/concords/food/foodb-foodon/release/foodb-foodon.sssom.tsv"
+      prefixes: [foodb.food, FOODON]
 
 taxon_labels:   [NCBITaxon, MESH, UMLS]
 taxon_synonyms: [NCBITaxon, UMLS]

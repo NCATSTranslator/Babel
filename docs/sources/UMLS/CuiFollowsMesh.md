@@ -114,6 +114,39 @@ type (see the comment in `diseasephenotype.write_umls_ids()` and issue
 [#569](https://github.com/NCATSTranslator/Babel/issues/569)): only a Finding CUI that *is* a disease
 descriptor's own concept joins it.
 
+## Owning by semantic type: the food pipeline
+
+The food pipeline (`src/createcompendia/food.py`, [`FOODON/README.md`](../FOODON/README.md))
+writes no `ids/MESH`, so it cannot own a CUI by descriptor. The same rule gives it CUIs by semantic
+type instead (`umls.compute_semantic_type_owners()`), after every MeSH owner has had its pick. Food
+owns a CUI when:
+
+- every one of the CUI's semantic types is in `config.yaml: food.umls_semantic_type_trees` (T168
+  "Food", `A1.4.3`). A CUI that is also, say, T109 "Organic Chemical" is selected by chemicals on
+  that type, so it stays there. That covers most oils:
+  [`UMLS:C0042438`](https://uts.nlm.nih.gov/uts/umls/concept/C0042438) "Vegetable Oils" is T109 and
+  T168;
+- no MeSH-owning pipeline owns it, and neither gene nor process selects it.
+  [`UMLS:C0006494`](https://uts.nlm.nih.gov/uts/umls/concept/C0006494) "Butter" is T168 only, but
+  its descriptor [`MESH:D002079`](https://meshb.nlm.nih.gov/record/ui?ui=D002079) "Butter" is in
+  chemicals' D-tree, so it follows the descriptor to chemicals;
+- it has at least one English, unsuppressed atom (`umls.read_cuis_with_valid_atoms()`, the test
+  leftover UMLS applies too). UMLS 2026AA has 2,158 T168-only CUIs with none, mostly drug-compendium
+  and Read-code concepts that are all suppressed.
+
+Food's `ids/UMLS` is exactly the CUIs the file gives it (`food.write_umls_ids()`), and its
+compendium build drops any concord pair naming a CUI it doesn't own. Every MeSH-owning pipeline's
+build skips pairs naming a food CUI, as for any CUI owned elsewhere.
+
+Against UMLS 2026AA this gives food 8,768 CUIs. In the 2026jul22 build (checked through Node
+Normalization), 8,767 of them were leftover-UMLS singletons typed `biolink:Food`, so they only move
+from `umls.txt` to `Food.txt`. The other one,
+[`UMLS:C5238172`](https://uts.nlm.nih.gov/uts/umls/concept/C5238172) "Cetotiamine" (NCI, T168
+only), is in the [`CHEBI:135691`](http://purl.obolibrary.org/obo/CHEBI_135691) "cetotiamine"
+SmallMolecule clique, beside that clique's other CUI,
+[`UMLS:C0604237`](https://uts.nlm.nih.gov/uts/umls/concept/C0604237). Food now owns it, so it
+leaves that clique and becomes a Food singleton.
+
 ## What it changes, measured before a build
 
 `scripts/replay_mesh_ownership.py` in `cui-follows-mesh/` runs the production writers with and

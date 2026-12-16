@@ -99,6 +99,7 @@ def get_all_compendia(config):
         + config["process_outputs"]
         + config["protein_outputs"]
         + config["taxon_outputs"]
+        + config["food_outputs"]
         + config["cell_line_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
@@ -122,6 +123,7 @@ def get_all_synonyms(config):
         + config["process_outputs"]
         + config["chemical_outputs"]
         + config["taxon_outputs"]
+        + config["food_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
@@ -149,6 +151,7 @@ def get_all_synonyms_except_drugchemicalconflated(config):
         + config["process_outputs"]
         + config["chemical_outputs"]
         + config["taxon_outputs"]
+        + config["food_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
         +
@@ -175,6 +178,7 @@ def get_all_synonyms_with_drugchemicalconflated(config):
         +
         # config['chemical_outputs'] +
         config["taxon_outputs"]
+        + config["food_outputs"]
         + config["cell_line_outputs"]
         + config["genefamily_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
@@ -229,6 +233,7 @@ ID_PREFIX_LISTS = {
     "process_ids": "process",
     "protein_ids": "protein",
     "taxon_ids": "taxon",
+    "food_ids": "food",
 }
 
 

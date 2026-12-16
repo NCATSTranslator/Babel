@@ -568,17 +568,6 @@ rule check_drug:
         assessments.assess(input.infile, output.outfile)
 
 
-rule check_food:
-    input:
-        infile=config["output_directory"] + "/compendia/Food.txt",
-    output:
-        outfile=config["output_directory"] + "/reports/Food.txt",
-    benchmark:
-        config["output_directory"] + "/benchmarks/check_food.tsv"
-    run:
-        assessments.assess(input.infile, output.outfile)
-
-
 rule chemical:
     input:
         config["output_directory"] + "/reports/chemical_completeness.txt",

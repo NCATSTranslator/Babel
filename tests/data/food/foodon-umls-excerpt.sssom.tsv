@@ -1,0 +1,21 @@
+#mapping_set_id: https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/main/concords/food/foodon-umls/release/foodon-umls.sssom.tsv
+#mapping_set_title: FoodOn to UMLS food concepts
+#mapping_set_version: '2026-12-15'
+#license: https://creativecommons.org/licenses/by/4.0/
+#curie_map:
+#  skos: http://www.w3.org/2004/02/skos/core#
+#  semapv: https://w3id.org/semapv/vocab/
+#  owl: http://www.w3.org/2002/07/owl#
+#  rdfs: http://www.w3.org/2000/01/rdf-schema#
+#  orcid: https://orcid.org/
+#  FOODON: http://purl.obolibrary.org/obo/FOODON_
+#  UMLS: http://identifiers.org/umls/
+#mapping_set_description: Hand-curated exact matches from FoodOn food classes to UMLS
+#  concepts of semantic type T168 (Food), for Babel.
+#creator_id:
+#- orcid:0000-0002-9491-7674
+subject_id	subject_label	predicate_id	object_id	object_label	mapping_justification	author_id	match_string	comment	mapping_date
+FOODON:00001016	cabbage food product	skos:exactMatch	UMLS:C0006619	Cabbage - dietary	semapv:ManualMappingCuration	orcid:0000-0002-9491-7674	cabbage		2026-12-03
+FOODON:00003406	cabbage head	skos:exactMatch	UMLS:C0006619	Cabbage - dietary	semapv:ManualMappingCuration	orcid:0000-0002-9491-7674	cabbage		2026-11-30
+FOODON:03301326	cabbage head (raw)	skos:exactMatch	UMLS:C0006619	Cabbage - dietary	semapv:ManualMappingCuration	orcid:0000-0002-9491-7674	cabbage		2026-12-01
+FOODON:03301826	olive oil	skos:exactMatch	UMLS:C0069449	olive oil	semapv:ManualMappingCuration	orcid:0000-0002-9491-7674	olive oil		2026-12-01

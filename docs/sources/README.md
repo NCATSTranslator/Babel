@@ -63,6 +63,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   downloaded via the BioMart API: per-dataset retry logic, permanently broken datasets and how to
   skip them, the attribute-batching workaround, how partial progress is preserved across
   failed runs, and why yeast protein IDs are not protein ids.
+- **FOODON** ([FOODON/README.md](./FOODON/README.md)) — the food pipeline, which writes
+  `Food.txt` from FoodOn's food classes, FooDB's foods and the UMLS "Food" concepts no other
+  pipeline holds, joined only by hand-curated ArtisanalConcords mappings. Covers which FoodOn
+  classes are taken, how food owns UMLS CUIs by semantic type, and why the curated cliques are
+  unrestricted. FooDB's own notes are in [FooDB/README.md](./FooDB/README.md).
 - **GARD** ([GARD/README.md](./GARD/README.md)) — the NCATS Genetic and Rare Diseases registry as
   a `biolink:Disease` source: a flat CSV of rare-disease terms (labels + pipe-separated synonyms,
   no cross-references), typed Disease and kept via `extra_prefixes=[GARD]` because GARD is not yet

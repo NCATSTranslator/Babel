@@ -8,7 +8,7 @@ The MRSTY and MRCONSO rows are copied verbatim from UMLS 2026AA; each block name
 import pytest
 import yaml
 
-from src.categories import ANATOMICAL_ENTITY, BIOLOGICAL_PROCESS, CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
+from src.categories import ANATOMICAL_ENTITY, BIOLOGICAL_PROCESS, CHEMICAL_ENTITY, FOOD, ORGANISM_TAXON, PROTEIN
 from src.createcompendia import anatomy, chemicals, diseasephenotype, gene, processactivitypathway, protein, taxon
 from src.datahandlers import umls
 from src.datahandlers.umls import DEFAULT_ACCEPTABLE_TTYS, GO_PREFERRED_TTYS, build_sets, pull_umls
@@ -683,3 +683,113 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# OWNERSHIP BY SEMANTIC TYPE (THE FOOD PIPELINE)
+
+# Rows copied verbatim from UMLS 2026AA MRSTY.RRF and MRCONSO.RRF:
+# C0006619 "Cabbage - dietary": T168 Food only. Food should own it.
+# C0069449 "olive oil": T109 Organic Chemical and T168 Food. Chemicals selects it on T109, so food must not own it.
+# C0006494 "Butter": T168 Food only, but its MH atom is D002079 "Butter", which chemicals' ids/MESH claims, so it
+#   follows the descriptor to chemicals.
+FOOD_MRSTY = (
+    "C0006619|T168|A1.4.3|Food|AT17612572||\n"
+    "C0069449|T109|A1.4.1.2.1|Organic Chemical|AT54144596|4096|\n"
+    "C0069449|T168|A1.4.3|Food|AT46386501|4096|\n"
+    "C0006494|T168|A1.4.3|Food|AT17612455|4096|\n"
+)
+# Each CUI needs a valid (English, unsuppressed) atom to be owned by semantic type; cabbage's first atom here is
+# suppressed (O) and its MTH atom is valid.
+FOOD_MRCONSO = (
+    "C0006494|ENG|P|L0006494|PF|S0021120|Y|A0033475||M0003098|D002079|MSH|MH|D002079|Butter|0|N||\n"
+    "C0006619|ENG|P|L2929616|PF|S3203718|N|A28877707|341106019|227224009||SNOMEDCT_US|OAP|227224009|Cabbage - dietary|9|O||\n"
+    "C0006619|ENG|P|L2929616|PF|S3203718|Y|A3825573||||MTH|PN|NOCODE|Cabbage - dietary|0|N||\n"
+    "C0069449|ENG|P|L0069449|PF|S0187834|N|A18669419|0000049936|0000014539||CHV|PT|0000014539|olive oil|0|N||\n"
+)
+CABBAGE, OLIVE_OIL, BUTTER = "UMLS:C0006619", "UMLS:C0069449", "UMLS:C0006494"
+FOOD_TYPES = {"food": {"A1.4.3": FOOD}}
+
+
+@pytest.fixture
+def food_rrf(tmp_path):
+    (tmp_path / "MRSTY.RRF").write_text(FOOD_MRSTY)
+    (tmp_path / "MRCONSO.RRF").write_text(FOOD_MRCONSO)
+    return tmp_path
+
+
+def food_ownership(food_rrf, non_mesh_cuis=()):
+    """Write an ownership file in which chemicals claims D002079 "Butter" and food owns by semantic type."""
+    path = food_rrf / "mesh_ownership.tsv"
+    (food_rrf / "non_mesh_UMLS").write_text("".join(f"{cui}\tbiolink:Gene\n" for cui in non_mesh_cuis))
+    umls.write_mesh_ownership(
+        str(food_rrf / "MRCONSO.RRF"),
+        {"chemicals": mesh_ids(food_rrf, "chemicals", [("MESH:D002079", CHEMICAL_ENTITY)])},
+        str(path),
+        non_mesh_umls_ids_files=[str(food_rrf / "non_mesh_UMLS")],
+        mrsty=str(food_rrf / "MRSTY.RRF"),
+        semantic_type_owners=FOOD_TYPES,
+    )
+    return str(path)
+
+
+@pytest.mark.unit
+def test_semantic_type_owner_takes_only_single_typed_unclaimed_cuis(food_rrf):
+    """Food should own the T168-only cabbage CUI, but not olive oil (also T109, which chemicals selects) and not
+    butter (its descriptor is chemicals'), which stays with chemicals."""
+    owners = umls.read_mesh_ownership(food_ownership(food_rrf))
+    assert owners[CABBAGE] == ("food", "A1.4.3", FOOD)
+    assert OLIVE_OIL not in owners
+    assert owners[BUTTER] == ("chemicals", "MESH:D002079", CHEMICAL_ENTITY)
+
+
+@pytest.mark.unit
+def test_semantic_type_owner_skips_gene_and_process_cuis(food_rrf):
+    """A CUI gene or process selects should get no owner by semantic type, as it gets none by MeSH."""
+    assert CABBAGE not in umls.read_mesh_ownership(food_ownership(food_rrf, non_mesh_cuis=[CABBAGE]))
+
+
+@pytest.mark.unit
+def test_food_owned_cuis_are_owned_elsewhere_for_other_pipelines(food_rrf):
+    """Every other pipeline's compendium build should skip pairs naming a food CUI, and food's ids/UMLS should be
+    exactly the CUIs it owns."""
+    path = food_ownership(food_rrf)
+    assert CABBAGE in umls.read_cuis_owned_elsewhere(path, "chemicals")
+    assert umls.read_cuis_owned_by(path, "food") == {CABBAGE: FOOD}
+    assert BUTTER in umls.read_cuis_owned_elsewhere(path, "food")
+
+
+@pytest.mark.unit
+def test_apply_mesh_ownership_ignores_food_cuis_another_pipeline_never_selected(food_rrf):
+    """Chemicals' write_umls_ids should neither add nor keep the food-owned cabbage CUI."""
+    path = food_ownership(food_rrf)
+    out = food_rrf / "UMLS"
+    umls.write_umls_ids(str(food_rrf / "MRSTY.RRF"), CHEMICAL_MAP, str(out), mesh_ownership=path, pipeline="chemicals")
+    assert read_ids(out) == {OLIVE_OIL: CHEMICAL_ENTITY, BUTTER: CHEMICAL_ENTITY}
+
+
+@pytest.mark.unit
+def test_semantic_type_owners_refuse_a_shared_tree():
+    """Two pipelines claiming one semantic type tree would make ownership depend on dict order, so it should raise."""
+    with pytest.raises(ValueError, match="claimed by both"):
+        umls.compute_semantic_type_owners(
+            {CABBAGE: {"A1.4.3"}}, {"food": {"A1.4.3": FOOD}, "x": {"A1.4.3": FOOD}}, set()
+        )
+
+
+@pytest.mark.unit
+def test_semantic_type_owners_need_mrsty(food_rrf):
+    """Passing semantic_type_owners without MRSTY.RRF (or the reverse) should raise rather than own nothing."""
+    with pytest.raises(ValueError, match="needed together"):
+        umls.write_mesh_ownership(
+            str(food_rrf / "MRCONSO.RRF"), {}, str(food_rrf / "out.tsv"), semantic_type_owners=FOOD_TYPES
+        )
+
+
+@pytest.mark.unit
+def test_semantic_type_owner_skips_cuis_with_no_valid_atom(food_rrf):
+    """A T168-only CUI whose every atom is suppressed should get no owner: it has no label, and leftover UMLS leaves
+    it out too. Dropping cabbage's valid MTH atom leaves only its suppressed SNOMED atom."""
+    (food_rrf / "MRCONSO.RRF").write_text(
+        "".join(line + "\n" for line in FOOD_MRCONSO.splitlines() if "|MTH|PN|" not in line)
+    )
+    assert CABBAGE not in umls.read_mesh_ownership(food_ownership(food_rrf))

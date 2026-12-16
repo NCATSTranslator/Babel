@@ -29,7 +29,7 @@ for prefix, pipelines in by.items():
 
 | Prefix    | Pipelines                                                  | Split by                                                                 | Details                                                                                  |
 |-----------|------------------------------------------------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `UMLS`    | anatomy, chemical, disease, gene, process, protein, taxon  | Semantic type, then the CUI's MeSH descriptor; leftovers to `umls.txt`   | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
+| `UMLS`    | anatomy, chemical, disease, food, gene, process, protein, taxon | Semantic type, then the CUI's MeSH descriptor; food's by semantic type alone; leftovers to `umls.txt` | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
 | `MESH`    | anatomy, chemical, disease, protein, taxon                 | Tree number; any record with an NCBI Taxon registry number goes to taxon | [`MeSH/Ingestion.md`](MeSH/Ingestion.md#how-mesh-is-split-across-compendia)              |
 | `GO`      | anatomy, process                                           | GO aspect (root term)                                                    | below                                                                                    |
 | `NCIT`    | anatomy, disease                                           | Root term, with excluded branches                                        | below                                                                                    |
@@ -118,9 +118,10 @@ In rough order of preference:
    `intermediate/umls/mesh_ownership.tsv`, which every MeSH-owning pipeline reads. A rule each
    pipeline applies on its own loses identifiers: a pipeline drops what another claims, but no
    pipeline is sure to add it. That was the second of three failed drafts recorded in
-   [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#the-rule). The same file gives taxon every
-   MeSH record with an NCBI Taxon registry number, so a rule about one vocabulary can settle
-   another's ownership too.
+   [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#the-rule). The same file gives taxon every MeSH
+   record with an NCBI Taxon registry number, so a rule about one vocabulary can settle another's
+   ownership too, and gives food, which has no MeSH tree to own by, the CUIs only it can type
+   ([`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#owning-by-semantic-type-the-food-pipeline)).
 3. **Filter the concords as well as the ids files.** Leaving an identifier out of an `ids` file
    doesn't keep it out of that pipeline's compendium: a concord alone can put a CURIE there
    ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are two filters:

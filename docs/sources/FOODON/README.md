@@ -1,0 +1,130 @@
+# FoodOn and the food pipeline
+
+[Issue #524](https://github.com/NCATSTranslator/Babel/issues/524)
+
+The food pipeline (`src/createcompendia/food.py`, `src/snakefiles/food.snakefile`) writes
+`Food.txt`, every clique typed `biolink:Food`. It has three identifier sources:
+
+- **FoodOn**'s food classes (`src/datahandlers/foodon.py`): 14,779 classes.
+- **FooDB**'s foods (`src/datahandlers/foodb.py`, [`FooDB/README.md`](../FooDB/README.md)): 992
+  foods.
+- The **UMLS** CUIs whose only semantic type is T168 "Food" and that no other pipeline holds: 8,768
+  CUIs against UMLS 2026AA.
+
+None of the three publishes a mapping to another. FoodOn's cross-references point at LanguaL,
+SIREN, ITIS and the like, none of which Babel ingests, and FooDB foods carry only NCBI Taxon,
+ITIS and Wikipedia ids. So the only edges are mappings curated by hand in
+[ArtisanalConcords](https://github.com/RobokopU24/ArtisanalConcords)
+([#1302](https://github.com/NCATSTranslator/Babel/issues/1302)), each release pinned to a git tag:
+
+- `FOODON_UMLS`: FoodOn → UMLS, 1,475 exact matches.
+- `FOODB_FOODON`: FooDB → FoodOn, 1,121 exact matches.
+
+The rules and decisions behind each curation are in each one's README in that repository
+(`concords/food/foodon-umls/README.md`, `concords/food/foodb-foodon/README.md`).
+
+## Which FoodOn classes
+
+`config.yaml: food.foodon_roots` names FoodOn's two food branches,
+[`FOODON:00001002`](http://purl.obolibrary.org/obo/FOODON_00001002) "food product" and
+[`FOODON:00002403`](http://purl.obolibrary.org/obo/FOODON_00002403) "food material". The pipeline
+takes FoodOn's own classes under either, less two groups:
+
+- deprecated classes;
+- mirrors of other agencies' product lists, whose labels end in "(efsa foodex2)" or "(gs1 gpc)".
+  They restate another vocabulary's codes, and would sit beside FoodOn's own class for the same
+  food as a second clique with nothing to join them. There are about 5,400 in release 2026-09-20.
+
+Everything else in FoodOn is left out: the organisms it imports from NCBITaxon
+([`FOODON:00001155`](http://purl.obolibrary.org/obo/FOODON_00001155) "watermelon plant" is a
+subclass of `NCBITaxon:3654`), plant and animal parts, processes, packaging. Those are not foods,
+and would otherwise compete with the taxon and anatomy pipelines for a name.
+
+This is the same selection the ArtisanalConcords curations were predicted from, so every FoodOn
+class a release names is in the ids file. `food.build_compendia()` fails if one is not, since that
+means the release and the pinned FoodOn have drifted apart.
+
+FoodOn is pinned to release 2026-09-20, the one the curations were made against.
+`config.yaml: food.foodon_owl_url` points at the commit that made it, since FoodOn's versioned PURL
+redirects to a tag that does not exist. Move it together with the curations.
+
+## Which UMLS concepts
+
+UMLS types 11,044 CUIs T168 "Food". Rule `umls_mesh_ownership` gives food the ones nothing else can
+claim, in the same place it decides every other pipeline's CUIs
+([`UMLS/CuiFollowsMesh.md`](../UMLS/CuiFollowsMesh.md#owning-by-semantic-type-the-food-pipeline)):
+
+| T168 CUIs | Count | Where they go |
+| --- | --- | --- |
+| Owned by a MeSH-owning pipeline through their descriptor | 80 | That pipeline (mostly chemicals) |
+| Also typed something another pipeline selects, and not owned | 38 | Where that type puts them (mostly chemicals, as T109 "Organic Chemical") |
+| No English, unsuppressed atom | 2,158 | Nowhere (leftover UMLS skips them too) |
+| The rest | 8,768 | Food |
+
+In the 2026jul22 build, 8,767 of food's 8,768 CUIs were leftover-UMLS singletons already typed
+`biolink:Food`, so they move from `umls.txt` to `Food.txt`. The other is
+[`UMLS:C5238172`](https://uts.nlm.nih.gov/uts/umls/concept/C5238172) "Cetotiamine" (NCI, T168
+only), which leaves the
+[`CHEBI:135691`](http://purl.obolibrary.org/obo/CHEBI_135691) "cetotiamine" SmallMolecule clique
+and becomes a Food singleton.
+
+The curated `FOODON_UMLS` release names 938 CUIs. 57 of them are not food's: 33 follow their MeSH
+descriptor to chemicals ("Coffee", "Tea", "Butter", "olive oil"), 13 are typed Organic Chemical as
+well as Food ("Vegetable Oils", "canola oil", "corn starch"), and 11 follow their descriptor to
+anatomy, taxon or protein. The
+food build drops the 80 curated pairs that name them (`food.foreign_umls_drop_reason()`), so a
+CUI is never in two compendia. Their FoodOn partners stay in `Food.txt` without the CUI.
+
+## The DrugBank "foods" are not here
+
+Up to 2026jul22, `Food.txt` was a chemical output holding 285 DrugBank cliques such as
+[`DRUGBANK:DB10505`](https://go.drugbank.com/drugs/DB10505) "Banana". DrugBank's entries are
+allergenic extracts ("Banana allergenic extract"), not foods, so the chemical pipeline now types
+them `biolink:ComplexMolecularMixture`
+([`DRUGBANK/food-and-extracts/README.md`](../DRUGBANK/food-and-extracts/README.md)) and no longer
+writes `Food.txt`. `chemicals.build_compendia()` raises if it ever types a clique into a class with
+no file in `config.yaml: chemical_outputs`, so it cannot overwrite the food pipeline's file.
+
+## No restricted prefix
+
+The food pipeline passes `unique_prefixes=()`: no prefix is limited to one identifier per clique.
+Its only concords are curated exact matches, and the curator accepted one food matching several
+terms on the other side where neither vocabulary has a better partner. "cheddar cheese food
+product" and "cheddar cheese" both match UMLS "Cheddar cheese", and 476 of the 1,234 curated
+cliques hold two or more FoodOn classes. A restriction would not make any of those matches better;
+it would only pick a winner by row order
+([`docs/AddingNewSources.md`](../../AddingNewSources.md), step 3).
+
+Transitive merging does make some of these cliques broad. FooDB
+[`foodb.food:FOOD00025`](http://foodb.ca/foods/FOOD00025) "Common beet" shares a clique with
+[`FOODON:03315024`](http://purl.obolibrary.org/obo/FOODON_03315024) "beet sugar" and
+[`UMLS:C3811919`](https://uts.nlm.nih.gov/uts/umls/concept/C3811919) "Sugar beet (substance)",
+because each step was accepted as an exact match. The largest cliques have seven identifiers. A
+merge that is wrong is fixed in the curation, not here.
+
+## The build, measured
+
+A local build of `snakemake food` (UMLS 2026AA, FoodOn 2026-09-20, the `food-2026-12-15` releases)
+wrote 22,290 cliques and kept every identifier:
+
+| Clique | Count |
+| --- | --- |
+| FoodOn only | 12,883 |
+| UMLS only | 7,887 |
+| FooDB only | 307 |
+| FoodOn + UMLS | 537 |
+| FoodOn + FooDB | 361 |
+| FoodOn + UMLS + FooDB | 315 |
+
+21,077 cliques are singletons. The source-impact reports
+([`impact-report.md`](impact-report.md), [`FooDB/impact-report.md`](../FooDB/impact-report.md))
+were generated with `--no-detail-files`; their detail CSVs (about 4 MB) can be regenerated with
+`uv run source-impact-report --source FOODON --concord FOODON_UMLS --pipelines food`.
+
+## Downloads
+
+| Download | From | Notes |
+| --- | --- | --- |
+| `babel_downloads/FOODON/foodon.owl` | `config.yaml: food.foodon_owl_url` | Pinned commit |
+| `babel_downloads/foodb.food/Food.csv` | `config.yaml: food.foodb_food_csv_url` | Mirrored on stars; see [`FooDB/README.md`](../FooDB/README.md) |
+| `babel_downloads/ArtisanalConcords/*.sssom.tsv` | `config.yaml: food.artisanal_concords` | Pinned release tag |

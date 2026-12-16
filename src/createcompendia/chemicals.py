@@ -1290,6 +1290,15 @@ def build_compendia(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
 
+    # A type with no chemical_outputs file would be written anyway, as a file no rule declares; for Food that file
+    # would overwrite the food pipeline's Food.txt. chemical_type_order ranks such types in advance, so stop here.
+    outputs = set(get_config()["chemical_outputs"])
+    unexpected = sorted(t for t in typed_sets if f"{t.removeprefix('biolink:')}.txt" not in outputs)
+    if unexpected:
+        raise ValueError(
+            f"Chemical cliques were typed {unexpected}, which have no file in config.yaml: chemical_outputs"
+        )
+
     # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load. RXCUI is kept for every
     # class but Drug (the only one Biolink registers it for); see config.yaml: chemical_extra_prefixes_by_biolink_class.
     write_typed_compendia(

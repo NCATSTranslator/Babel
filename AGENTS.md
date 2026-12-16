@@ -176,9 +176,11 @@ dropped every Orphanet CURIE
   them claims to that pipeline (`umls.compute_mesh_owners()`); each of those pipelines' `*_umls_ids`
   rule then adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule
   skips concord pairs naming a CUI another pipeline owns. Gene's and process's CUIs have no owner
-  (neither concords UMLS to MeSH). The same file gives taxon every MeSH record with an NCBI Taxon
-  registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
-  those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
+  (neither concords UMLS to MeSH). The same file gives food, which writes no `ids/MESH`, the valid
+  CUIs whose only semantic type is T168 "Food" and that nothing above holds
+  (`umls.compute_semantic_type_owners()`). The same file gives taxon every MeSH record with an NCBI
+  Taxon registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()`
+  leaves those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
   pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
   (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
   CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
