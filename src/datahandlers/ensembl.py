@@ -52,11 +52,25 @@ logger = get_logger(__name__)
 GENESET_GFF3 = "genes.gff3.gz"
 GENESET_MD5SUM = "md5sum.txt"
 
-# The annotation provider Ensembl uses for its own genebuilds in species.json. Some genomes legacy
-# Ensembl served carry only an imported annotation instead -- S. cerevisiae ("community", from SGD),
-# C. elegans ("wormbase"), D. melanogaster ("flybase") -- which is what legacy Ensembl served for them
-# too, so select_genebuilds() falls back to an assembly's only provider when this one is absent.
+# The annotation provider Ensembl uses for its own genebuilds in species.json.
 ENSEMBL_PROVIDER = "ensembl"
+
+# The genomes on the legacy species list whose annotation Ensembl imported rather than made -> its provider in
+# species.json, which select_genebuilds() takes when the assembly has no ENSEMBL_PROVIDER genebuild. These are
+# the annotations legacy Ensembl served, so their IDs are the ones other sources call Ensembl IDs. No other
+# provider is ever taken, even as an assembly's only one: the IDs of a "braker" or "refseq" genebuild aren't
+# Ensembl's, but would be written as ENSEMBL CURIEs, and no later check would notice. The map is by species because
+# "community" covers hundreds of unrelated annotations, from E. coli's to barley's. These are all the legacy
+# species with no ENSEMBL_PROVIDER genebuild in species.json of 2026-11-18, including any in config.yaml's
+# ensembl_excluded_species, so that a genome can be added back there without a change here.
+IMPORTED_ANNOTATION_PROVIDERS = {
+    "caenorhabditis_elegans": "wormbase",
+    "cricetulus_griseus_chok1gshd": "community",
+    "drosophila_melanogaster": "flybase",
+    "mus_caroli": "community",
+    "mus_pahari": "community",
+    "saccharomyces_cerevisiae": "community",  # from SGD
+}
 
 # Genomes whose absence means the selection itself is broken, not that one genome has gone missing:
 # the vertebrate model organisms plus the three invertebrate ones that legacy Ensembl served (by
@@ -182,9 +196,9 @@ def select_genebuilds(species_json, legacy_species) -> tuple[list[Genebuild], li
        highest *newer* version of the same accession (``GCA_003047355.1`` -> ``.2``): a new version
        of one assembly is a revision of it, not a different genome. A different accession for the
        same species is not taken, nor is anything for a legacy row with no accession.
-    2. **Provider.** ``ensembl`` if the assembly has it; otherwise the assembly's only provider, which
-       for legacy Ensembl's imported annotations (yeast, worm, fly) is the annotation it served. An
-       assembly with several providers and none of them ``ensembl`` is not guessed at.
+    2. **Provider.** ``ensembl`` if the assembly has it; otherwise the species' provider in
+       IMPORTED_ANNOTATION_PROVIDERS (yeast, worm, fly and a few others). Any other provider's IDs
+       are not Ensembl's, so an assembly with only those is not selected.
     3. **Genebuild.** The provider's latest genebuild date that has a genes.gff3.gz.
 
     Returns ``(selected, unselected)``: Genebuilds in legacy-list order, and for every other legacy
@@ -223,12 +237,9 @@ def _choose_genebuild(species, legacy_accession, assemblies) -> Genebuild | str:
     accession, assembly = candidates[version] if version in candidates else candidates[max(candidates)]
 
     providers = assembly.get("genebuild_providers", {})
-    if ENSEMBL_PROVIDER in providers:
-        provider = ENSEMBL_PROVIDER
-    elif len(providers) == 1:
-        (provider,) = providers
-    else:
-        return f"{accession} has no {ENSEMBL_PROVIDER} genebuild and {len(providers)} other providers"
+    provider = ENSEMBL_PROVIDER if ENSEMBL_PROVIDER in providers else IMPORTED_ANNOTATION_PROVIDERS.get(species)
+    if provider not in providers:
+        return f"{accession} has no {provider or ENSEMBL_PROVIDER} genebuild (it has: {', '.join(sorted(providers)) or 'none'})"
 
     with_gff3 = sorted(date for date, build in providers[provider].items() if _genebuild_gff3(build))
     if not with_gff3:

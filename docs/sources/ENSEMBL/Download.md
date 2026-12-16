@@ -52,9 +52,12 @@ apart from the excluded ones below, in three steps:
 1. **Assembly.** The same accession, or failing that the highest newer version of it
    (`GCA_003047355.1` → `.2`). A different accession for the same species is a different assembly,
    and is not taken.
-2. **Provider.** `ensembl` if present. Otherwise, the assembly's only provider: *S. cerevisiae*
-   has only `community` (SGD's annotation), *C. elegans* `wormbase`, *D. melanogaster* `flybase`,
-   which are the annotations legacy Ensembl served for them.
+2. **Provider.** `ensembl` if present. Otherwise, the provider that `IMPORTED_ANNOTATION_PROVIDERS`
+   in `ensembl.py` names for that species, whose annotation legacy Ensembl imported and served:
+   *S. cerevisiae* has only `community` (SGD's annotation), *C. elegans* `wormbase`,
+   *D. melanogaster* `flybase`, and *Mus caroli* and *Mus pahari* `community`. No other provider is
+   taken, even as the assembly's only one, because its gene IDs would be written as `ENSEMBL` CURIEs
+   without being Ensembl's. The species is listed as unselected instead.
 3. **Genebuild.** The provider's latest genebuild that has a `genes.gff3.gz`.
 
 **Excluded genomes.** `config.yaml: ensembl_excluded_species` leaves out 75 of the 359: further

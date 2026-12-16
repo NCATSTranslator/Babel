@@ -110,13 +110,55 @@ def test_select_takes_a_newer_version_of_the_legacy_accession(selection):
 
 
 @pytest.mark.unit
-def test_select_falls_back_to_the_only_provider(selection):
+def test_select_takes_the_imported_annotation_legacy_ensembl_served(selection):
     """S. cerevisiae S288C has only a 'community' genebuild (SGD's annotation); it should be taken."""
     selected, _ = selection
     assert selected[2] == ensembl.Genebuild(
         "saccharomyces_cerevisiae", "GCA_000146045.2", "GCA_000146045.2", "community", "2018_10", YEAST_GFF3_PATH
     )
     assert len(selected) == 3
+
+
+def _select_with_providers(species, accession, edit_providers):
+    """Select from the fixtures after edit_providers() changes one assembly's genebuild_providers in place.
+
+    Returns ``(provider, reason)`` for ``species``: the provider selected, or None and why there is none.
+    """
+    species_json = json.loads((FIXTURES / "species.json").read_text())
+    (assembly,) = [
+        entry["assemblies"][accession] for entry in species_json["species"].values() if accession in entry["assemblies"]
+    ]
+    edit_providers(assembly["genebuild_providers"])
+    selected, unselected = ensembl.select_genebuilds(species_json, _legacy_species())
+    providers = [g.provider for g in selected if g.species == species]
+    reasons = [u["reason"] for u in unselected if u["species"] == species]
+    return (providers or [None])[0], (reasons or [None])[0]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("provider", ["braker", "refseq", "community"])
+def test_select_refuses_a_provider_legacy_ensembl_did_not_serve(provider):
+    """If Ensembl withdrew its Acanthochromis polyacanthus genebuild, another provider's should not be taken in its
+    place, even as the only one: its gene IDs are not Ensembl's, but would be written as ENSEMBL CURIEs."""
+
+    def replace_ensembl(providers):
+        providers[provider] = providers.pop("ensembl")
+
+    selected, reason = _select_with_providers("acanthochromis_polyacanthus", "GCA_002109545.1", replace_ensembl)
+    assert selected is None
+    assert reason == f"GCA_002109545.1 has no ensembl genebuild (it has: {provider})"
+
+
+@pytest.mark.unit
+def test_select_keeps_the_imported_annotation_beside_another_provider():
+    """A refseq genebuild added beside yeast's 'community' one should not stop yeast, a REQUIRED_SPECIES, from
+    being selected."""
+
+    def add_refseq(providers):
+        providers["refseq"] = providers["community"]
+
+    selected, _ = _select_with_providers("saccharomyces_cerevisiae", "GCA_000146045.2", add_refseq)
+    assert selected == "community"
 
 
 @pytest.mark.unit
