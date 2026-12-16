@@ -7,12 +7,10 @@ queue of drafted replies, and the tool that manages it, stay where they are.
 
 The page builds on these pieces:
 
-- [TranslatorSRI/babel-validation#223](https://github.com/TranslatorSRI/babel-validation/pull/223)
-  and
-  [TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225)
-  add the triage tool (`babel_validation.tools.feedback_triage`) and its runbook,
-  `docs/feedback-triage.md` in that repository. They describe the queue, the claims, the reply
-  drafts and the checks on filing an issue, so this page does not repeat them.
+- babel-validation has the triage tool (`babel_validation.tools.feedback_triage`) and its runbook,
+  [`docs/feedback-triage.md`](https://github.com/TranslatorSRI/babel-validation/blob/main/docs/feedback-triage.md).
+  The runbook describes the queue, the claims, the reply drafts, the checks on filing an issue and
+  what happens to a report once it is answered, so this page does not repeat them.
 - [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) adds `docs/issues/AGENTS.md`, the
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
 - [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) sets the rules and CI check for
@@ -108,12 +106,11 @@ runbook in babel-validation writes the same command as `T`.
 - A claim is recorded as `<checkout directory>@<computer>`, so a claim made from here is named after
   this checkout, not babel-validation's. It is only a label: every session sees every claim.
 
-**Keep the babel-validation checkout up to date.** This page needs the version of the tool in
-[TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225). An
-older one can pass `status` and fail later: `invalid choice: 'file-issue'`, a refusal of a key
-entries have gained since (such as `actions`), or a search for the triage repository inside Babel.
-If that checkout's branch does not have #225, run the tool from a worktree that does, rather than
-switching a checkout someone may be working in. The worktree uses the main checkout's clone too:
+**Keep the babel-validation checkout up to date with its `main`.** An older tool can pass `status`
+and fail later: `invalid choice: 'file-issue'`, a refusal of a key entries have gained since (such
+as `actions`), or a search for the triage repository inside Babel. If that checkout is on a branch
+that is behind `main`, run the tool from a worktree of `main` rather than switching a checkout
+someone may be working in. The worktree uses the main checkout's clone too:
 
 ```bash
 git -C ../babel-validation worktree add --detach ../babel-validation-triage   # once per computer
@@ -131,19 +128,20 @@ branch. So a session can start on any computer set up as above, and pick up wher
 2. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
    pull it with `git pull --no-rebase`, and merge into it the branch its pull request is based on,
    so that this page and the script are the current ones. If `origin` has no such branch, its pull
-   request has merged: start it again first (see "When the stopgap pull request has merged"). Pull
-   babel-validation's checkout too. A second session at the same time works in its own worktree (see
-   "Running sessions in parallel").
-3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports and
-   takes answered ones off the review list: without it, `next` and `claim` work from the last survey
-   pushed, and replies already posted still count towards `drafted_cap`.
+   request has merged: start it again first (see "When the stopgap pull request has merged"). Bring
+   babel-validation's checkout up to date too (see "Setting up"). A second session at the same time
+   works in its own worktree (see "Running sessions in parallel").
+3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports, moves
+   answered ones off the review list to `queue/waiting/`, and notices when one of those needs
+   attention again: without it, `next` and `claim` work from the last survey pushed, and replies
+   already posted still count towards `drafted_cap`.
 4. `scripts/feedback-triage.sh status` lists what is claimed and what waits for review. Review those
    drafts first: `next` stops handing out reports once `drafted_cap` of them are waiting.
 5. `scripts/feedback-triage.sh next` claims the next report nobody has claimed, with the reports
    grouped with it. To take a particular report, use `claim N` instead. A claim is pushed at once,
    so a session on another computer sees it.
-   A group can include reports that are already answered and waiting on an issue. If nothing has
-   changed on one (no new comment, its issues still open), give it back with `release N`.
+   Reports in the group that are already answered and waiting are named, not claimed: read them
+   before filing anything, since the issue they wait on may cover this report too.
 6. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
    earlier work"). Draft the Babel issue and check its BabelTests with `check`, file it with
    `file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
@@ -173,11 +171,14 @@ branch. So a session can start on any computer set up as above, and pick up wher
   missing one, so an issue row added by hand needs its `url` too.
 - **A claim marks a report as taken by one session.** With one person triaging, it only records
   what is in progress, so a claim left on another computer is yours to carry on with or give back.
-  `release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `release N` gives back a bare claim, or puts a report that was answered before back in
+  `queue/waiting/`. An entry with new work in it (a verdict, a reply or a filed issue) needs
   `release N --keep`, which sets that work aside.
-- **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
-  its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
-  report: the services may have changed since they were written.
+- **A report worked on before comes back with that work**, whether it was released with `--keep` or
+  answered and has since changed. Whichever claim takes it next gets its earlier verdict and filed
+  issues, and its reply if that was never posted. Start from them, but check them as you would a new
+  report: the services may have changed since they were written. For an answered one, read what
+  changed since the answer first, because that is why it is back.
 
 ### Running sessions in parallel
 
@@ -405,7 +406,11 @@ gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
   filed at triage describes the cause, so it outlives the stopgap and closes with the real fix. Once
   a build with the stopgap is on the `ci` target, and in the graphs if the report is about results
   (see "Checking what the UI's graphs were built on"), draft a reply saying so (the maintainer posts
-  it and closes the report). If all of the issue's BabelTests now pass on `ci`, add an
+  it and closes the report). Nothing hands the report back at that point, because its issue is still
+  open
+  ([TranslatorSRI/babel-validation#227](https://github.com/TranslatorSRI/babel-validation/issues/227)
+  would), so name the build to wait for under `next` in its entry, and take it with `claim N` once
+  that build is deployed. If all of the issue's BabelTests now pass on `ci`, add an
   `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
   the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
   tests still fail turns an expected failure into a real one.
@@ -508,9 +513,11 @@ Working from this repository adds three:
 ## Learning from each batch
 
 The maintainer edits drafts before posting them, and those edits are the best evidence of what
-triage gets wrong. The plan is to keep each posted entry, with the reply as it was actually posted,
-in the private triage repository, and after each batch to sort the edits by kind. Each kind of
-lesson goes to where the next session will meet it:
+triage gets wrong. The triage repository keeps what is needed to see them: once a reply is posted,
+`queue/waiting/` holds the entry, the reply as drafted and a link to the answer as posted. The plan
+([TranslatorSRI/babel-validation#226](https://github.com/TranslatorSRI/babel-validation/issues/226))
+is to compare the two after each batch and sort the edits by kind. Each kind of lesson goes to where
+the next session will meet it:
 
 - a mistake about a cause, or a new cause, goes into `docs/issues/AGENTS.md` in this repository;
 - a mistake a check could catch (a missed duplicate, a test that passes, text from the report)
