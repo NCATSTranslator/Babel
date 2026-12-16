@@ -1,0 +1,10 @@
+# DOID cross-references that are wrong for one pair, though the target prefix is fine in general. One space-separated
+# "DOID:<id> <CURIE>" pair per line, read by read_badxrefs() and applied to the DOID concord in the disease pipeline
+# (DEFAULT_BAD_XREFS in src/createcompendia/diseasephenotype.py and the disease_compendia rule). Each row cites the issue
+# that found it; remove it once DOID drops the xref.
+#
+#https://github.com/NCATSTranslator/Babel/issues/1445 (not yet reported upstream to DOID)
+# DOID:11832 "visual epilepsy" xrefs MESH:D012640, which is "Seizures" (doid.obo 2026-11-30). The UMLS concord puts
+# that MeSH code on UMLS:C0036572 "Seizures", HP:0001250's CUI, so the xref merges seizure into visual epilepsy.
+# MONDO:0001386 makes the same mapping (input_data/mondo_badxrefs.txt); both rows are needed to separate them.
+DOID:11832 MESH:D012640

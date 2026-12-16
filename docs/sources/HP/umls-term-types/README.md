@@ -68,7 +68,7 @@ build's `intermediate/disease` will give that build's own numbers.
   - 212 hold an HP term, nearly all a phenotype separated from a disease that has it as one feature:
     "Acral overgrowth" from acromegaly, "Reduced factor XI activity" from congenital factor XI
     deficiency, "Rootless teeth" from dentin dysplasia type I, "Seizure" from epilepsy.
-- **57 cliques form that didn't before.** Most are an HP term joining its MONDO twin ("Sinusitis",
+- **56 cliques form that didn't before.** Most are an HP term joining its MONDO twin ("Sinusitis",
   "Erysipelas", "Congestive heart failure", "Periodontitis"): with its extra CUIs gone, the HP term
   no longer brings a second HP term into the clique, which `disease_unique_prefixes` had refused.
 - **11 HP terms lose their UMLS link**: their `PT` is on a CUI the disease pipeline doesn't claim,
@@ -80,14 +80,19 @@ single-identifier cliques beside the HP term rather than joining it. A few real 
 way ("Mondini defect" from "Incomplete partition of the cochlea type II", "Broca Aphasia" from
 "Expressive aphasia").
 
+## Seizure needs two bad xrefs as well
+
+Without the `ET` atom, `HP:0001250` and C0036572 "Seizures" would join
+[`MONDO:0001386`](http://purl.obolibrary.org/obo/MONDO_0001386) "visual epilepsy" instead of
+epilepsy, because both it and [`DOID:11832`](http://purl.obolibrary.org/obo/DOID_11832) "visual
+epilepsy" map to [`MESH:D012640`](http://id.nlm.nih.gov/mesh/D012640) "Seizures" (MONDO in
+UberGraph on 2026-12-16, DOID 2026-11-30), a code the UMLS concord puts on C0036572. Both mappings
+are dropped, in `input_data/mondo_badxrefs.txt` and `input_data/doid_badxrefs.txt`
+([#1445](https://github.com/NCATSTranslator/Babel/issues/1445)). The replay applies them on both
+sides, so with them seizure is a clique of its own: `HP:0001250`, C0036572 and `MESH:D012640`.
+
 ## What it doesn't fix
 
-- **Seizure moves to visual epilepsy.** Without the `ET` atom, `HP:0001250` and C0036572 "Seizures"
-  join [`MONDO:0001386`](http://purl.obolibrary.org/obo/MONDO_0001386) "visual epilepsy" instead,
-  because both it and [`DOID:11832`](http://purl.obolibrary.org/obo/DOID_11832) "visual epilepsy"
-  map to [`MESH:D012640`](http://id.nlm.nih.gov/mesh/D012640) "Seizures" (MONDO in UberGraph on
-  2026-12-16, DOID 2026-11-30). Removing both mappings is needed to give seizure a clique of its
-  own.
 - **Asthma and reactive airway disease stay merged.** The remaining link is MONDO's SNOMED mapping
   ([#1386](https://github.com/NCATSTranslator/Babel/issues/1386)).
 - **HP's lost SNOMED CT links** ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203))

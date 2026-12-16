@@ -139,273 +139,273 @@ clique,clique_size,piece,piece_size,members
 56,28,separated,2,HP:0003125 Reduced factor VIII activity; UMLS:C4025649 Reduced factor VIII activity
 57,28,kept,27,"MONDO:0015129 chronic primary adrenal insufficiency; DOID:13774; UMLS:C0001403 Addison Disease; UMLS:C0266273 Congenital absence of adrenal gland; UMLS:C1868690 Hypoadrenocorticism, familial; UMLS:C5848257 Primary adrenocortical insufficiency"
 57,28,separated,1,HP:0008207 Primary adrenal insufficiency
-58,28,kept,27,MONDO:0011438 acne; HP:0001061 Acne; DOID:6543; UMLS:C0001144 Acne Vulgaris; UMLS:C0152249 Acne varioliformis; UMLS:C0702166 Acne
-58,28,separated,1,UMLS:C4531022 Breaking out
-59,28,kept,27,MONDO:0004241 Osgood-Schlatter disease; DOID:7489; DOID:8125; UMLS:C0029376 Juvenile osteochondrosis of tibial tubercle; UMLS:C0029429 Osteochondrosis; UMLS:C0158445 Other juvenile osteochondrosis; UMLS:C2316563 Osteochondritis of tibial tubercle
-59,28,separated,1,HP:6001345 Tibial tubercle apophysitis
-60,27,kept,26,MONDO:0003060 biliary tract cancer; HP:0100574 Biliary tract neoplasm; DOID:0050625; DOID:4607; UMLS:C0005426 Biliary Tract Neoplasm; UMLS:C0345913 Extrahepatic Bile Duct Neoplasm; UMLS:C0750952 Biliary Tract Cancer
-60,27,separated,1,UMLS:C4020709 Neoplasia of the biliary tract
-61,27,kept,25,"MONDO:0001046 imperforate anus; HP:0002023 Anal atresia; DOID:10488; UMLS:C0003466 Anus, Imperforate"
-61,27,separated,2,UMLS:C0577037 Anus absent
-62,27,kept,24,MONDO:0006527 anhidrosis; HP:0000966 Hypohidrosis; DOID:11155; DOID:11156; UMLS:C0003028 Anhidrosis; UMLS:C0020620 Hypohidrosis
-62,27,separated,3,UMLS:C0553721 Diminished sweating
-63,27,kept,26,MONDO:0009451 Nezelof syndrome; HP:0005359 Aplasia of the thymus; DOID:2012; UMLS:C0152094 Nezelof's syndrome; UMLS:C0685894 Congenital absence of thymus; UMLS:C1744558 T-lymphocyte deficiency
-63,27,separated,1,UMLS:C4531018 Absent thymic shadow
-64,27,kept,13,UMLS:C0235437 Dependent edema
-64,27,separated,7,HP:0010741 Pedal edema; UMLS:C0239340 Edema of lower extremity
-64,27,separated,7,UMLS:C0235886 Leg edema
-65,26,kept,23,MONDO:0007342 clubfoot; HP:0001762 Talipes equinovarus; DOID:11836; UMLS:C0009081 Congenital clubfoot
-65,26,separated,3,UMLS:C0858279 Fetal foot inversion
-66,26,kept,25,MONDO:0002129 bone cancer; HP:0010622 Neoplasm of the skeletal system; DOID:184; UMLS:C0005967 Bone neoplasms; UMLS:C0279530 Malignant Bone Neoplasm; UMLS:C2732838 Neoplasm of skeletal system
-66,26,separated,1,UMLS:C4020771 Neoplasia of the skeletal system
-67,26,kept,25,MONDO:0007130 congenital total pulmonary venous return anomaly; HP:0011626 Scimitar anomaly; DOID:4297; UMLS:C0036400 Scimitar Syndrome; UMLS:C4551903 Total anomalous pulmonary venous return; UMLS:C4551904 Total Anomalous Pulmonary Venous Return 1
-67,26,separated,1,UMLS:C4551905 Pulmonary Venous Return Anomaly
-68,26,kept,23,MONDO:0004785 blepharitis; HP:0000498 Blepharitis; DOID:9423; UMLS:C0005741 Blepharitis; UMLS:C0155181 Infective dermatitis of eyelid of types resulting in deformity; UMLS:C0686366 Marginal blepharitis
-68,26,separated,3,UMLS:C0339063 Cellulitis of eyelid
-69,26,kept,21,MONDO:0005030 fetal growth restriction; HP:0001511 Intrauterine growth retardation; UMLS:C0015934 Fetal Growth Retardation; UMLS:C1855652 Fetus Small for Gestational Age
-69,26,separated,5,"UMLS:C0021296 Infant, Small for Gestational Age"
-70,25,kept,24,"MONDO:0008136 isolated optic nerve hypoplasia; HP:0000609 Optic nerve hypoplasia; DOID:0111531; UMLS:C0338502 Optic Nerve Hypoplasia; UMLS:C1833797 Optic Nerve Hypoplasia, Bilateral; UMLS:C1833798 Optic Nerve Aplasia, Bilateral"
-70,25,separated,1,UMLS:C5936708 Double ring sign
-71,25,kept,24,MONDO:0001999 idiopathic pulmonary arterial hypertension; DOID:14557; UMLS:C0152171 Idiopathic pulmonary hypertension; UMLS:C3203102 Idiopathic pulmonary arterial hypertension
-71,25,separated,1,HP:0002092 Pulmonary arterial hypertension
-72,25,kept,18,MONDO:0002507 gingival overgrowth; HP:0000212 Gingival overgrowth; DOID:3086; DOID:5338; UMLS:C0017567 Gingival Hypertrophy; UMLS:C0376480 Gingival Overgrowth
-72,25,separated,6,UMLS:C0017566 Gingival Hyperplasia
-72,25,separated,1,UMLS:C4476522 Oral soft tissue hyperplasia
-73,25,kept,20,MONDO:0019065 amyloidosis; DOID:9120; UMLS:C0002726 Amyloidosis
-73,25,separated,5,HP:0011034 Amyloid deposition; UMLS:C0011560 Amyloid deposition
-74,25,kept,21,MONDO:0007263 cardiac rhythm disease; HP:0011675 Arrhythmia; UMLS:C0003811 Cardiac Arrhythmia
-74,25,separated,4,UMLS:C1744601 Abnormal cardiac rate
-75,24,kept,14,MONDO:0001442 dysthymic disorder; DOID:12139; UMLS:C0013415 Dysthymic Disorder
-75,24,separated,9,UMLS:C0344315 Depressed mood
-75,24,separated,1,HP:5200273 Pathological sadness
-76,24,kept,17,MONDO:0005181 progressive external ophthalmoplegia; DOID:12558; UMLS:C0162674 Chronic progressive external ophthalmoplegia
-76,24,separated,7,HP:0000544 External ophthalmoplegia; UMLS:C0162292 External Ophthalmoplegia
-77,24,kept,16,MONDO:0001953 pyuria; HP:0012085 Pyuria; DOID:1439; UMLS:C0034359 Pyuria
-77,24,separated,8,UMLS:C0555120 Leukocytes in urine (finding)
-78,24,kept,13,MONDO:0006897 periapical granuloma; DOID:4617; UMLS:C0031029 Periapical Granuloma; UMLS:C0600297 Dental Granulomas
-78,24,separated,8,UMLS:C0034543 Radicular Cyst
-78,24,separated,2,HP:0000700 Periapical bone loss; UMLS:C1852169 Periapical bone loss
-78,24,separated,1,UMLS:C4280609 Bone loss around tooth root
-79,24,kept,23,"MONDO:0003689 familial hemolytic anemia; HP:0004804 Congenital hemolytic anemia; DOID:589; UMLS:C0002881 Anemia, Hemolytic, Congenital"
-79,24,separated,1,UMLS:C4020827 Neonatal hemolytic anaemia
-80,24,kept,23,MONDO:0005277 migraine disorder; HP:0002076 Migraine; DOID:6364; UMLS:C0042331 Migraine Variant; UMLS:C0149931 Migraine Disorders
-80,24,separated,1,UMLS:C0744641 Intermittent migraine headaches
-81,24,kept,22,"MONDO:0005300 chronic kidney disease; HP:0012622 Chronic kidney disease; DOID:784; UMLS:C0022661 Kidney Failure, Chronic; UMLS:C1561643 Chronic Kidney Diseases"
-81,24,separated,2,UMLS:C0748318 Progressive renal failure
-82,24,kept,23,MONDO:0043233 exfoliative dermatitis; HP:0001019 Erythroderma; UMLS:C0011606 Exfoliative dermatitis
-82,24,separated,1,UMLS:C5139033 Red scaly skin caused by inflammatory skin disease
-83,24,kept,16,MONDO:0019356 urogenital tract malformation; HP:0000119 Abnormality of the genitourinary system; UMLS:C0042063 Urogenital Abnormalities
-83,24,separated,7,UMLS:C0080276 Urogenital Diseases
-83,24,separated,1,UMLS:C4020895 Genitourinary dysplasia
-84,23,kept,21,MONDO:0007473 Duane retraction syndrome; HP:0009921 Duane anomaly; DOID:0061027; DOID:12557; UMLS:C0013261 Duane Retraction Syndrome
-84,23,separated,1,UMLS:C1846464 Globe retraction and deviation on adduction
-84,23,separated,1,UMLS:C4072873 Limited eye motility from Duane anomaly
-85,23,kept,19,MONDO:0015998 isolated ectopia lentis; HP:0001083 Ectopia lentis; DOID:0111148; UMLS:C0013581 Ectopia Lentis; UMLS:C2746069 Familial ectopia lentis
-85,23,separated,4,UMLS:C0023309 Lens dislocation
-86,23,kept,18,MONDO:0008364 Raynaud disease; DOID:10300; UMLS:C0034734 Raynaud Disease; UMLS:C1282916 Secondary Raynaud's phenomenon
-86,23,separated,5,HP:0030880 Raynaud phenomenon; UMLS:C0034735 Raynaud Phenomenon
-87,23,kept,22,MONDO:0007488 Lewy body dementia; DOID:12217; UMLS:C0752347 Lewy Body Disease; UMLS:C1851957 Diffuse Lewy Body Disease with Gaze Palsy; UMLS:C1851958 Lewy Body Variant of Alzheimer Disease
-87,23,separated,1,HP:0100315 Lewy bodies
-88,23,kept,20,MONDO:0002050 depressive disorder; HP:0000716 Depression; DOID:1596; UMLS:C0011570 Mental Depression; UMLS:C0011581 Depressive disorder
-88,23,separated,3,"UMLS:C0349217 Depressive episode, unspecified"
-89,23,kept,19,MONDO:0015469 craniosynostosis; HP:0001363 Craniosynostosis; DOID:2340; UMLS:C0010278 Craniosynostosis
-89,23,separated,4,UMLS:C4759713 Deformity of the skull
-90,23,kept,22,MONDO:0005833 lymphatic system disorder; DOID:75; UMLS:C0024228 Lymphatic Diseases; UMLS:C0497156 Lymphadenopathy; UMLS:C0920348 Disorder of lymphatic vessel; UMLS:C4021976 Abnormality of the lymphatic system
-90,23,separated,1,HP:0100763 Abnormality of the lymphatic system
-91,23,kept,22,MONDO:0006608 seborrheic dermatitis; HP:0001051 Seborrheic dermatitis; DOID:8741; UMLS:C0036508 Seborrheic dermatitis
-91,23,separated,1,UMLS:C3806554 Dysseborrheic dermatitis
-92,23,kept,20,"MONDO:0004844 oral mucosa leukoplakia; HP:0002745 Oral leukoplakia; DOID:9655; UMLS:C0023532 Leukoplakia, Oral; UMLS:C1112530 Leukoplakia of oral mucosa, incl tongue"
-92,23,separated,3,UMLS:C1704317 Leukokeratosis
-93,23,kept,17,UMLS:C0038990 Sweating; UMLS:C0700590 Increased sweating
-93,23,separated,6,HP:0000975 Hyperhidrosis; UMLS:C0020458 Hyperhidrosis (disorder)
-94,23,kept,9,HP:0001259 Coma; UMLS:C0009421 Comatose
-94,23,separated,6,UMLS:C0242670 Persistent Vegetative State
-94,23,separated,6,UMLS:C0085628 Stupor
-94,23,separated,2,UMLS:C0855240 Trance state
-95,23,kept,20,HP:0031249 Parageusia; UMLS:C0013378 Dysgeusia; UMLS:C2364111 Ageusia
-95,23,separated,3,"UMLS:C0240327 Taste, Metallic"
-96,22,kept,21,MONDO:0005961 sinusitis; DOID:0050127; UMLS:C0037199 Sinusitis; UMLS:C0149512 Acute sinusitis
-96,22,separated,1,HP:0000255 Acute sinusitis
-97,22,kept,19,"MONDO:0016293 congenital stationary night blindness; HP:0007642 Early-onset non-progressive night blindness; DOID:0050534; DOID:8498; UMLS:C0339535 Night blindness, congenital stationary; UMLS:C1306122 Oguchi disease"
-97,22,separated,2,UMLS:C5848243 Congenital night blindness
-97,22,separated,1,"UMLS:C3551052 Night blindness, stationary"
-98,22,kept,17,MONDO:0016070 hereditary gingival fibromatosis; DOID:0060466; UMLS:C0399440 Hereditary gingival fibromatosis
-98,22,separated,4,"HP:0000169 Gingival fibromatosis; UMLS:C0016049 Fibromatosis, Gingival"
-98,22,separated,1,UMLS:C4280677 Idiopathic gingival hyperplasia
-99,22,kept,16,MONDO:0005291 brain aneurysm; DOID:10941; UMLS:C0007766 Intracranial Aneurysm; UMLS:C0751003 Brain Aneurysm; UMLS:C0917996 Cerebral Aneurysm
-99,22,separated,4,UMLS:C1290398 Cerebral arterial aneurysm
-99,22,separated,2,HP:0004944 Dilatation of the cerebral artery; UMLS:C4476540 Dilatation of the cerebral artery
-100,22,kept,21,MONDO:0009468 pseudotumor cerebri; DOID:11459; UMLS:C0033845 Pseudotumor Cerebri
-100,22,separated,1,HP:0002516 Increased intracranial pressure
-101,22,kept,21,MONDO:0001595 choreatic disease; HP:0002072 Chorea; DOID:12859; UMLS:C0008489 Chorea
-101,22,separated,1,UMLS:C4020858 Choreatic disease
-102,22,kept,20,MONDO:0012897 congenital factor XI deficiency; DOID:2229; UMLS:C0015523 Hereditary Factor XI Deficiency
-102,22,separated,2,HP:0001929 Reduced factor XI activity; UMLS:C4317093 Reduced factor XI activity
-103,22,kept,20,MONDO:0005570 hematologic disorder; DOID:74; UMLS:C0018939 Hematological Disease; UMLS:C1533163 Disorder of cellular component of blood
-103,22,separated,2,HP:0001871 Abnormality of blood and blood-forming tissues; UMLS:C0850715 Abnormality of blood and blood-forming tissues
-104,22,kept,16,MONDO:0004323 muscular atrophy; HP:0003202 Skeletal muscle atrophy; DOID:767; UMLS:C0026846 Muscular Atrophy; UMLS:C0541794 Skeletal muscle atrophy
-104,22,separated,3,UMLS:C0234958 Muscle degeneration
-104,22,separated,2,UMLS:C0270948 Neurogenic Muscular Atrophy
-104,22,separated,1,"UMLS:C1843479 Neurogenic muscle atrophy, especially in the lower limbs"
-105,22,kept,20,MONDO:0004933 hypoplastic left heart syndrome; HP:0004383 Hypoplastic left ventricle; DOID:9955; UMLS:C0152101 Hypoplastic Left Heart Syndrome
-105,22,separated,2,UMLS:C0344906 Left ventricular hypoplasia
-106,22,kept,17,HP:0025406 Asthenia; UMLS:C0004093 Asthenia; UMLS:C3714552 Weakness
-106,22,separated,5,UMLS:C0277794 Extreme exhaustion
-107,22,kept,18,MONDO:0007233 second branchial cleft anomaly; HP:0009796 Branchial cyst; UMLS:C0079037 Branchial Cleft Anomalies; UMLS:C3874315 Second branchial cleft cyst; UMLS:C5979969 Branchial cyst
-107,22,separated,4,UMLS:C0006131 Branchial Cleft Cyst
-108,21,kept,19,MONDO:0000390 vitelliform macular dystrophy; DOID:0050661; UMLS:C0339510 Vitelliform Macular Dystrophy
-108,21,separated,2,HP:0007677 Vitelliform macular lesion; UMLS:C4024817 Vitelliform-like macular lesions
-109,21,kept,15,MONDO:0980735 left ventricular failure; DOID:0051064; UMLS:C0023212 Left-Sided Heart Failure
-109,21,separated,6,"HP:0005162 Abnormal left ventricular function; UMLS:C0242698 Ventricular Dysfunction, Left"
-110,21,kept,19,MONDO:0008377 retinitis pigmentosa 1; DOID:0110390; DOID:10584; UMLS:C0035334 Retinitis Pigmentosa; UMLS:C0220701 RETINITIS PIGMENTOSA 1
-110,21,separated,2,HP:0000510 Rod-cone dystrophy; UMLS:C4551714 Rod-Cone Dystrophy
-111,21,kept,19,MONDO:0021129 microphthalmia; HP:0000568 Microphthalmia; DOID:10629; UMLS:C0026010 Microphthalmos
-111,21,separated,1,UMLS:C4280625 Decreased size of eyeball
-111,21,separated,1,UMLS:C4280808 Abnormally small eyeball
-112,21,kept,17,MONDO:0006713 corneal neovascularization; HP:0011496 Corneal neovascularization; DOID:11382; UMLS:C0085109 Corneal Neovascularization
-112,21,separated,4,UMLS:C0155094 Corneal pannus
-113,21,kept,19,MONDO:0001531 blood coagulation disease; DOID:1247; UMLS:C0005779 Blood Coagulation Disorders
-113,21,separated,2,HP:0001928 Abnormality of coagulation; UMLS:C1846821 Abnormality of coagulation
-114,21,kept,20,"MONDO:0005559 neurodegenerative disease; HP:0002180 Neurodegeneration; DOID:1289; UMLS:C0027746 Nerve Degeneration; UMLS:C0270715 Degenerative Diseases, Central Nervous System; UMLS:C0524851 Neurodegenerative Disorders; UMLS:C1285162 Degenerative disorder"
-114,21,separated,1,UMLS:C4020854 Neuro-degenerative disease
-115,21,kept,19,"MONDO:0005396 thoracic aortic aneurysm; HP:0012727 Thoracic aortic aneurysm; DOID:14004; UMLS:C0162872 Aortic Aneurysm, Thoracic"
-115,21,separated,2,UMLS:C4303697 Ectasia of thoracic aorta
-116,21,kept,20,MONDO:0002021 gingival disorder; DOID:1483; DOID:5337; UMLS:C0017563 Gingival Diseases; UMLS:C0266919 Epulides
-116,21,separated,1,HP:0000704 Periodontitis
-117,21,kept,14,MONDO:0002243 hemorrhagic disease; DOID:2213; UMLS:C0019087 Hemorrhagic Disorders
-117,21,separated,6,UMLS:C1458140 Bleeding tendency
-117,21,separated,1,HP:0001892 Abnormal bleeding
-118,21,kept,19,MONDO:0002356 pancreas disorder; DOID:26; UMLS:C0029771 Other specified diseases of pancreas; UMLS:C0030286 Pancreatic Diseases
-118,21,separated,2,HP:0001732 Abnormality of the pancreas; UMLS:C4025751 Abnormality of the pancreas
-119,21,kept,19,MONDO:0006277 lung lymphangioleiomyomatosis; DOID:3319; UMLS:C0349649 Pulmonary lymphangioleiomyomatosis; UMLS:C0751674 Lymphangioleiomyomatosis
-119,21,separated,2,HP:0012798 Pulmonary lymphangiomyomatosis; UMLS:C0238399 Pulmonary lymphangiomyomatosis
-120,21,kept,19,MONDO:0002869 heart valve disorder; DOID:4079; UMLS:C0018824 Heart valve disease; UMLS:C0079485 Heart Valve Prolapse
-120,21,separated,2,HP:0001654 Abnormal heart valve morphology; UMLS:C0241654 Abnormal heart valve morphology
-121,21,kept,17,MONDO:0003037 hypotrichosis; HP:0008070 Sparse hair; DOID:4535; UMLS:C0020678 Hypotrichosis; UMLS:C4721530 Congenital hypotrichia; UMLS:C5551005 Sparse hair (finding)
-121,21,separated,3,UMLS:C0232411 Decreased hair growth (finding)
-121,21,separated,1,"UMLS:C1860844 Thin, sparse hair"
-122,21,kept,19,"UMLS:C0014571 Epiphyses, Slipped; UMLS:C0021818 Intervertebral Disk Displacement"
-122,21,separated,2,HP:0008441 Herniation of intervertebral nuclei; UMLS:C1832597 Herniation of intervertebral nuclei
-123,21,kept,16,HP:0100832 Vitreous floaters; UMLS:C0016242 Vitreous floaters
-123,21,separated,3,UMLS:C1720491 Vitreous debris
-123,21,separated,1,UMLS:C0848666 Spots in front of eyes
-123,21,separated,1,UMLS:C2202686 Vitreous veils
-124,20,kept,16,MONDO:0018097 infantile spasms; DOID:0050562; DOID:2481; UMLS:C0037769 West Syndrome
-124,20,separated,4,HP:0011097 Epileptic spasm; UMLS:C1527366 Salaam Seizures
-125,20,kept,19,MONDO:0000465 atrioventricular block; HP:0001678 Atrioventricular block; DOID:0050820; UMLS:C0004245 Atrioventricular Block
-125,20,separated,1,UMLS:C1841659 Atrioventricular nodal disease
-126,20,kept,19,MONDO:0008586 esophageal atresia/tracheoesophageal fistula; HP:0002575 Tracheoesophageal fistula; DOID:0080171; UMLS:C0040588 Tracheoesophageal Fistula; UMLS:C1861028 Esophageal atresia with or without tracheoesophageal fistula
-126,20,separated,1,UMLS:C4732737 Abnormal connection between trachea and esophagus
-127,20,kept,17,MONDO:0007150 arcus senilis; HP:0001084 Corneal arcus; DOID:11342; UMLS:C0003742 Arcus Senilis
-127,20,separated,3,UMLS:C0339268 Arcus juvenilis
-128,20,kept,18,MONDO:0007275 carpal tunnel syndrome; DOID:12169; UMLS:C0007286 Carpal Tunnel Syndrome
-128,20,separated,2,HP:0012185 Constrictive median neuropathy; UMLS:C4023009 Constrictive median neuropathy
-129,20,kept,17,MONDO:0004995 cardiovascular disorder; DOID:1287; UMLS:C0007222 Cardiovascular Diseases; UMLS:C0728936 Disorder of circulatory system
-129,20,separated,3,HP:0001626 Abnormality of the cardiovascular system; UMLS:C0243050 Cardiovascular Abnormalities
-130,20,kept,18,MONDO:0010130 dihydropyrimidine dehydrogenase deficiency; DOID:14218; UMLS:C0274576 Poisoning by fluorouracil; UMLS:C1959620 Dihydropyrimidine Dehydrogenase Deficiency; UMLS:C3495551 Dihydropyrimidinuria
-130,20,separated,2,HP:0003654 Reduced dihydropyrimidine dehydrogenase level; UMLS:C4025582 Reduced dihydropyrimidine dehydrogenase level
-131,20,kept,15,MONDO:0001956 capillary leak syndrome; DOID:14400; UMLS:C0343084 Capillary Leak Syndrome
-131,20,separated,5,HP:0030005 Capillary leak; UMLS:C1382398 Increased capillary permeability
-132,20,kept,18,MONDO:0005342 IgA glomerulonephritis; DOID:2986; UMLS:C0017661 IGA Glomerulonephritis; UMLS:C3161650 Primary immunoglobulin A nephropathy (disorder)
-132,20,separated,2,HP:0000794 IgA deposition in the glomerulus; UMLS:C4025827 IgA deposition in the glomerulus
-133,20,kept,19,MONDO:0016175 cutis laxa; HP:0000973 Cutis laxa; DOID:3144; UMLS:C0010495 Cutis Laxa; UMLS:C2930812 Generalized elastolysis
-133,20,separated,1,UMLS:C4280606 Hanging skin
-134,20,kept,16,MONDO:0007179 autoimmune disease; DOID:417; UMLS:C0003089 Ankylosing spondylitis and other inflammatory spondylopathies; UMLS:C0004364 Autoimmune Diseases
-134,20,separated,4,HP:0002960 Autoimmunity; UMLS:C0004368 Autoimmune state
-135,20,kept,19,MONDO:0005240 kidney disorder; HP:0000112 Nephropathy; DOID:557; UMLS:C0022658 Kidney Diseases
-135,20,separated,1,UMLS:C1408258 Kidney damage
-136,20,kept,18,MONDO:0005283 retinal disorder; DOID:5679; UMLS:C0035309 Retinal Diseases
-136,20,separated,2,HP:0000479 Abnormal retinal morphology; UMLS:C0035300 Abnormal retinal morphology
-137,20,kept,19,"MONDO:0005350 abdominal aortic aneurysm; HP:0005112 Abdominal aortic aneurysm; DOID:7693; UMLS:C0162871 Aortic Aneurysm, Abdominal"
-137,20,separated,1,UMLS:C4025248 Dilatation of the abdominal aorta
-138,20,kept,18,MONDO:0005571 polycythemia; HP:0001901 Polycythemia; DOID:8432; UMLS:C0032461 Polycythemia; UMLS:C1527405 Erythrocytosis
-138,20,separated,2,UMLS:C1868945 Polyglobulia
-139,20,kept,19,"MONDO:0009067 cystinuria; HP:0003131 Cystinuria; DOID:9266; UMLS:C0010691 Cystinuria; UMLS:C1857390 Cystinuria, Type A-B"
-139,20,separated,1,UMLS:C5936710 Nitroprusside-cyanide urine test positive
-140,20,kept,16,"UMLS:C0024032 Low Birth Weights; UMLS:C0282667 Infant, Very Low Birth Weight; UMLS:C0302511 Small for gestational age fetus; UMLS:C1313876 Light-for-dates without fetal malnutrition"
-140,20,separated,4,HP:0001518 Small for gestational age; UMLS:C0235991 Small for gestational age
-141,20,kept,13,HP:0000969 Edema; UMLS:C0013604 Edema
-141,20,separated,4,UMLS:C0268000 Body fluid retention
-141,20,separated,3,UMLS:C0037580 Soft tissue swelling
-142,20,kept,18,HP:0002094 Dyspnea; UMLS:C0013404 Dyspnea
-142,20,separated,2,UMLS:C0425488 Rapid shallow breathing
-143,20,kept,8,UMLS:C0263449 Perioral Dermatitis
-143,20,separated,6,HP:0040181 Chapped lip; UMLS:C0424489 Chapping of lips
-143,20,separated,6,UMLS:C2703066 Dry lips (finding)
-144,20,kept,15,HP:0003124 Hypercholesterolemia; UMLS:C0020443 Hypercholesterolemia; UMLS:C1522133 Hypercholesterolemia result
-144,20,separated,5,UMLS:C0595929 Serum cholesterol raised
-145,20,kept,13,UMLS:C0015927 Fetal Death
-145,20,separated,7,HP:0003826 Stillbirth; UMLS:C0595939 Stillbirth
-146,20,kept,14,HP:0006254 Elevated circulating alpha-fetoprotein concentration; UMLS:C0235971 Elevated circulating alpha-fetoprotein concentration
-146,20,separated,6,UMLS:C0476489 Alpha fetoprotein abnormal
-147,19,kept,18,HP:0000421 Epistaxis; UMLS:C0014591 Epistaxis
-147,19,separated,1,UMLS:C4531300 Frequent nosebleeds
-148,19,kept,17,MONDO:0009887 desquamative interstitial pneumonia; HP:0005942 Desquamative interstitial pneumonitis; DOID:0050158; UMLS:C0238378 Desquamative interstitial pneumonia
-148,19,separated,1,UMLS:C5539403 Filling of the alveoli with desquamated epithelial cells
-148,19,separated,1,UMLS:C5539404 Intra-alveolar accumulation of macrophages
-149,19,kept,18,MONDO:0010857 semantic dementia; HP:0030219 Semantic dementia; DOID:0051060; DOID:0081391; UMLS:C0338462 Semantic Dementia; UMLS:C1838313 Pick Complex; UMLS:C3811924 Frontotemporal dementia with parkinsonism-17
-149,19,separated,1,UMLS:C4476841 Trouble remembering words
-150,19,kept,17,MONDO:0015045 alpha-heavy chain disease; DOID:0060126; UMLS:C0021071 Immunoproliferative Small Intestinal Disease
-150,19,separated,2,HP:0020194 IgA heavy chain paraproteinemia; UMLS:C5209276 IgA heavy chain paraproteinemia
-151,19,kept,17,MONDO:0009576 megalocornea; HP:0000485 Megalocornea; DOID:0060305; UMLS:C0344530 Congenital keratoglobus; UMLS:C5574682 Congenital megalocornea; UMLS:C5975700 Megalocornea
-151,19,separated,2,UMLS:C1167712 Corneal diameter increased
-152,19,kept,14,MONDO:0012173 long chain 3-hydroxyacyl-CoA dehydrogenase deficiency; DOID:0061186; UMLS:C3711645 Long chain 3-hydroxyacyl-CoA dehydrogenase deficiency
-152,19,separated,2,HP:0100950 Decreased 3-hydroxyacyl-CoA dehydrogenase level; UMLS:C4477062 Decreased 3-hydroxyacyl-CoA dehydrogenase level
-152,19,separated,2,UMLS:C0342785 Short chain 3-hydroxyacyl-CoA dehydrogenase deficiency
-152,19,separated,1,UMLS:C4477063 Medium and short-chain L-3-hydroxyacyl-coenzyme A dehydrogenase deficiency
-153,19,kept,18,MONDO:0001014 chronic leukemia; HP:0005558 Chronic leukemia; DOID:1036; UMLS:C1279296 Chronic leukemia
-153,19,separated,1,UMLS:C4280478 Chronic blood cancer
-154,19,kept,15,MONDO:0001100 hypertrophy of breast; HP:0010313 Breast hypertrophy; DOID:10688; UMLS:C0020565 Hypertrophy of Breast
-154,19,separated,4,UMLS:C2225524 Macromastia
-155,19,kept,18,MONDO:0005311 atherosclerosis; HP:0002621 Atherosclerosis; DOID:1936; UMLS:C0004153 Atherosclerosis
-155,19,separated,1,UMLS:C4280569 Plaque build-up in arteries
-156,19,kept,16,MONDO:0002545 spinal cord disorder; DOID:319; UMLS:C0037928 Spinal Cord Diseases
-156,19,separated,2,HP:0002143 Abnormal spinal cord morphology; UMLS:C4025722 Abnormal spinal cord morphology
-156,19,separated,1,UMLS:C4477104 Spinal cord pathology
-157,19,kept,16,MONDO:0005638 agnosia; DOID:4090; UMLS:C0001816 Agnosia
-157,19,separated,3,HP:0010524 Disturbed sensory perception; UMLS:C0150075 Disturbed sensory perception
-158,19,kept,18,MONDO:0019280 hypertrichosis; HP:0000998 Hypertrichosis; DOID:420; UMLS:C0020555 Hypertrichosis
-158,19,separated,1,UMLS:C4732731 Increased hair growth on body
-159,19,kept,18,MONDO:0003799 conjunctivitis; HP:0000509 Conjunctivitis; DOID:6195; UMLS:C0009763 Conjunctivitis
-159,19,separated,1,"UMLS:C1864156 Conjunctivitis, recurrent"
-160,19,kept,18,MONDO:0004588 night blindness; HP:0000662 Nyctalopia; DOID:8499; UMLS:C0028077 Nyctalopia
-160,19,separated,1,UMLS:C4020885 Difficulties with night vision
-161,19,kept,17,MONDO:0005275 lung disorder; DOID:850; UMLS:C0024115 Lung diseases
-161,19,separated,2,HP:0002088 Abnormal lung morphology; UMLS:C4021760 Abnormal lung morphology
-162,19,kept,14,MONDO:0005594 severe cutaneous adverse reaction; HP:0100699 Scarring; UMLS:C0008767 Cicatrization; UMLS:C2004491 Cicatrix; UMLS:C5554042 Severe cutaneous adverse reaction
-162,19,separated,5,UMLS:C0241158 Scar Tissue
-163,19,kept,10,UMLS:C0235063 Respiratory Depression
-163,19,separated,9,HP:0002791 Hypoventilation; UMLS:C3203358 Hypoventilation
-164,19,kept,11,HP:0003394 Muscle spasm; UMLS:C0037763 Spasm
-164,19,separated,7,MONDO:0043969 nocturnal paroxysmal dystonia; UMLS:C0393777 Nocturnal Paroxysmal Dystonia
-164,19,separated,1,UMLS:C0028250 Nocturnal Leg Cramps
-165,19,kept,18,"MONDO:0007880 congenital laryngeal web; HP:0005950 Laryngeal web; UMLS:C0281890 Laryngeal web; UMLS:C1835494 Laryngeal Web, Familial; UMLS:C1861439 Subglottic web; UMLS:C2931586 Gay Feinmesser Cohen syndrome"
-165,19,separated,1,UMLS:C5936711 Glottic web
-166,19,kept,12,HP:0000505 Visual impairment; UMLS:C3665347 Visual Impairment; UMLS:C3665386 Abnormal vision
-166,19,separated,7,UMLS:C0042798 Low Vision
-167,19,kept,18,HP:0001649 Tachycardia; UMLS:C0039231 Tachycardia
-167,19,separated,1,UMLS:C4020868 Elevated heart rate
-168,19,kept,5,HP:0030213 Emotional dearth; UMLS:C0233469 Blunted affect
-168,19,separated,4,UMLS:C0233470 Restricted affect
-168,19,separated,4,UMLS:C0233471 Flat affect
-168,19,separated,3,UMLS:C0233484 Emotionally detached
-168,19,separated,3,UMLS:C0235113 Emotional poverty
-169,18,kept,17,MONDO:0009735 Netherton syndrome; HP:0025810 Ichthyosis linearis circumflexa; DOID:0050474; UMLS:C0265962 Ichthyosis linearis circumflexa; UMLS:C5574950 Netherton Syndrome
-169,18,separated,1,UMLS:C6016370 Serpiginous scaling
-170,18,kept,16,"MONDO:0100294 mitochondrial complex II deficiency, nuclear type 1; DOID:0060537; UMLS:C1291270 Deficiency of succinate dehydrogenase; UMLS:C1855008 Mitochondrial Complex II Deficiency; UMLS:C5700310 MITOCHONDRIAL COMPLEX II DEFICIENCY, NUCLEAR TYPE 1"
-170,18,separated,2,HP:0008314 Decreased activity of mitochondrial complex II; UMLS:C4024705 Decreased activity of mitochondrial complex II
-171,18,kept,15,"MONDO:0007934 benign concentric annular macular dystrophy; HP:0011504 Bull's eye maculopathy; DOID:0061106; UMLS:C1828210 Macular dystrophy, concentric annular; UMLS:C5561925 RETINITIS PIGMENTOSA 91"
-171,18,separated,3,UMLS:C0730330 Chloroquine retinopathy
-172,18,kept,16,MONDO:0007744 cholesterol-ester transfer protein deficiency; DOID:0111369; UMLS:C0342883 Cholesteryl Ester Transfer Protein Deficiency; UMLS:C3149462 HYPERALPHALIPOPROTEINEMIA 1; UMLS:C3149463 HIGH DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 10; UMLS:C3875011 Familial hyperalphalipoproteinemia
-172,18,separated,2,HP:0012184 Elevated circulating HDL-C concentration; UMLS:C4551591 Increased HDL cholesterol concentration
-173,18,kept,15,MONDO:0001156 borderline personality disorder; HP:0012076 Borderline personality disorder; DOID:10930; UMLS:C0006012 Borderline Personality Disorder
-173,18,separated,3,UMLS:C0338970 Emotionally unstable personality disorder
-174,18,kept,15,MONDO:0005881 oligohydramnios; HP:0001562 Oligohydramnios; DOID:12215; UMLS:C0079924 Oligohydramnios
-174,18,separated,3,UMLS:C0740948 Decreased amniotic fluid index
-175,18,kept,17,MONDO:0001941 blindness (disorder); HP:0000618 Blindness; DOID:1432; UMLS:C0155020 blindness or low vision (non-specific); UMLS:C0456909 Blindness
-175,18,separated,1,"UMLS:C0271215 Blindness, Legal"
-176,18,kept,17,MONDO:0005027 epilepsy; DOID:1826; UMLS:C0014544 Epilepsy
-176,18,separated,1,HP:0001250 Seizure
+58,28,kept,17,MONDO:0005027 epilepsy; DOID:1826; UMLS:C0014544 Epilepsy
+58,28,separated,11,HP:0001250 Seizure; UMLS:C0036572 Seizures
+59,28,kept,27,MONDO:0011438 acne; HP:0001061 Acne; DOID:6543; UMLS:C0001144 Acne Vulgaris; UMLS:C0152249 Acne varioliformis; UMLS:C0702166 Acne
+59,28,separated,1,UMLS:C4531022 Breaking out
+60,28,kept,27,MONDO:0004241 Osgood-Schlatter disease; DOID:7489; DOID:8125; UMLS:C0029376 Juvenile osteochondrosis of tibial tubercle; UMLS:C0029429 Osteochondrosis; UMLS:C0158445 Other juvenile osteochondrosis; UMLS:C2316563 Osteochondritis of tibial tubercle
+60,28,separated,1,HP:6001345 Tibial tubercle apophysitis
+61,27,kept,26,MONDO:0003060 biliary tract cancer; HP:0100574 Biliary tract neoplasm; DOID:0050625; DOID:4607; UMLS:C0005426 Biliary Tract Neoplasm; UMLS:C0345913 Extrahepatic Bile Duct Neoplasm; UMLS:C0750952 Biliary Tract Cancer
+61,27,separated,1,UMLS:C4020709 Neoplasia of the biliary tract
+62,27,kept,25,"MONDO:0001046 imperforate anus; HP:0002023 Anal atresia; DOID:10488; UMLS:C0003466 Anus, Imperforate"
+62,27,separated,2,UMLS:C0577037 Anus absent
+63,27,kept,24,MONDO:0006527 anhidrosis; HP:0000966 Hypohidrosis; DOID:11155; DOID:11156; UMLS:C0003028 Anhidrosis; UMLS:C0020620 Hypohidrosis
+63,27,separated,3,UMLS:C0553721 Diminished sweating
+64,27,kept,26,MONDO:0009451 Nezelof syndrome; HP:0005359 Aplasia of the thymus; DOID:2012; UMLS:C0152094 Nezelof's syndrome; UMLS:C0685894 Congenital absence of thymus; UMLS:C1744558 T-lymphocyte deficiency
+64,27,separated,1,UMLS:C4531018 Absent thymic shadow
+65,27,kept,13,UMLS:C0235437 Dependent edema
+65,27,separated,7,HP:0010741 Pedal edema; UMLS:C0239340 Edema of lower extremity
+65,27,separated,7,UMLS:C0235886 Leg edema
+66,26,kept,23,MONDO:0007342 clubfoot; HP:0001762 Talipes equinovarus; DOID:11836; UMLS:C0009081 Congenital clubfoot
+66,26,separated,3,UMLS:C0858279 Fetal foot inversion
+67,26,kept,25,MONDO:0002129 bone cancer; HP:0010622 Neoplasm of the skeletal system; DOID:184; UMLS:C0005967 Bone neoplasms; UMLS:C0279530 Malignant Bone Neoplasm; UMLS:C2732838 Neoplasm of skeletal system
+67,26,separated,1,UMLS:C4020771 Neoplasia of the skeletal system
+68,26,kept,25,MONDO:0007130 congenital total pulmonary venous return anomaly; HP:0011626 Scimitar anomaly; DOID:4297; UMLS:C0036400 Scimitar Syndrome; UMLS:C4551903 Total anomalous pulmonary venous return; UMLS:C4551904 Total Anomalous Pulmonary Venous Return 1
+68,26,separated,1,UMLS:C4551905 Pulmonary Venous Return Anomaly
+69,26,kept,23,MONDO:0004785 blepharitis; HP:0000498 Blepharitis; DOID:9423; UMLS:C0005741 Blepharitis; UMLS:C0155181 Infective dermatitis of eyelid of types resulting in deformity; UMLS:C0686366 Marginal blepharitis
+69,26,separated,3,UMLS:C0339063 Cellulitis of eyelid
+70,26,kept,21,MONDO:0005030 fetal growth restriction; HP:0001511 Intrauterine growth retardation; UMLS:C0015934 Fetal Growth Retardation; UMLS:C1855652 Fetus Small for Gestational Age
+70,26,separated,5,"UMLS:C0021296 Infant, Small for Gestational Age"
+71,25,kept,24,"MONDO:0008136 isolated optic nerve hypoplasia; HP:0000609 Optic nerve hypoplasia; DOID:0111531; UMLS:C0338502 Optic Nerve Hypoplasia; UMLS:C1833797 Optic Nerve Hypoplasia, Bilateral; UMLS:C1833798 Optic Nerve Aplasia, Bilateral"
+71,25,separated,1,UMLS:C5936708 Double ring sign
+72,25,kept,24,MONDO:0001999 idiopathic pulmonary arterial hypertension; DOID:14557; UMLS:C0152171 Idiopathic pulmonary hypertension; UMLS:C3203102 Idiopathic pulmonary arterial hypertension
+72,25,separated,1,HP:0002092 Pulmonary arterial hypertension
+73,25,kept,18,MONDO:0002507 gingival overgrowth; HP:0000212 Gingival overgrowth; DOID:3086; DOID:5338; UMLS:C0017567 Gingival Hypertrophy; UMLS:C0376480 Gingival Overgrowth
+73,25,separated,6,UMLS:C0017566 Gingival Hyperplasia
+73,25,separated,1,UMLS:C4476522 Oral soft tissue hyperplasia
+74,25,kept,20,MONDO:0019065 amyloidosis; DOID:9120; UMLS:C0002726 Amyloidosis
+74,25,separated,5,HP:0011034 Amyloid deposition; UMLS:C0011560 Amyloid deposition
+75,25,kept,21,MONDO:0007263 cardiac rhythm disease; HP:0011675 Arrhythmia; UMLS:C0003811 Cardiac Arrhythmia
+75,25,separated,4,UMLS:C1744601 Abnormal cardiac rate
+76,24,kept,14,MONDO:0001442 dysthymic disorder; DOID:12139; UMLS:C0013415 Dysthymic Disorder
+76,24,separated,9,UMLS:C0344315 Depressed mood
+76,24,separated,1,HP:5200273 Pathological sadness
+77,24,kept,17,MONDO:0005181 progressive external ophthalmoplegia; DOID:12558; UMLS:C0162674 Chronic progressive external ophthalmoplegia
+77,24,separated,7,HP:0000544 External ophthalmoplegia; UMLS:C0162292 External Ophthalmoplegia
+78,24,kept,16,MONDO:0001953 pyuria; HP:0012085 Pyuria; DOID:1439; UMLS:C0034359 Pyuria
+78,24,separated,8,UMLS:C0555120 Leukocytes in urine (finding)
+79,24,kept,13,MONDO:0006897 periapical granuloma; DOID:4617; UMLS:C0031029 Periapical Granuloma; UMLS:C0600297 Dental Granulomas
+79,24,separated,8,UMLS:C0034543 Radicular Cyst
+79,24,separated,2,HP:0000700 Periapical bone loss; UMLS:C1852169 Periapical bone loss
+79,24,separated,1,UMLS:C4280609 Bone loss around tooth root
+80,24,kept,23,"MONDO:0003689 familial hemolytic anemia; HP:0004804 Congenital hemolytic anemia; DOID:589; UMLS:C0002881 Anemia, Hemolytic, Congenital"
+80,24,separated,1,UMLS:C4020827 Neonatal hemolytic anaemia
+81,24,kept,23,MONDO:0005277 migraine disorder; HP:0002076 Migraine; DOID:6364; UMLS:C0042331 Migraine Variant; UMLS:C0149931 Migraine Disorders
+81,24,separated,1,UMLS:C0744641 Intermittent migraine headaches
+82,24,kept,22,"MONDO:0005300 chronic kidney disease; HP:0012622 Chronic kidney disease; DOID:784; UMLS:C0022661 Kidney Failure, Chronic; UMLS:C1561643 Chronic Kidney Diseases"
+82,24,separated,2,UMLS:C0748318 Progressive renal failure
+83,24,kept,23,MONDO:0043233 exfoliative dermatitis; HP:0001019 Erythroderma; UMLS:C0011606 Exfoliative dermatitis
+83,24,separated,1,UMLS:C5139033 Red scaly skin caused by inflammatory skin disease
+84,24,kept,16,MONDO:0019356 urogenital tract malformation; HP:0000119 Abnormality of the genitourinary system; UMLS:C0042063 Urogenital Abnormalities
+84,24,separated,7,UMLS:C0080276 Urogenital Diseases
+84,24,separated,1,UMLS:C4020895 Genitourinary dysplasia
+85,23,kept,21,MONDO:0007473 Duane retraction syndrome; HP:0009921 Duane anomaly; DOID:0061027; DOID:12557; UMLS:C0013261 Duane Retraction Syndrome
+85,23,separated,1,UMLS:C1846464 Globe retraction and deviation on adduction
+85,23,separated,1,UMLS:C4072873 Limited eye motility from Duane anomaly
+86,23,kept,19,MONDO:0015998 isolated ectopia lentis; HP:0001083 Ectopia lentis; DOID:0111148; UMLS:C0013581 Ectopia Lentis; UMLS:C2746069 Familial ectopia lentis
+86,23,separated,4,UMLS:C0023309 Lens dislocation
+87,23,kept,18,MONDO:0008364 Raynaud disease; DOID:10300; UMLS:C0034734 Raynaud Disease; UMLS:C1282916 Secondary Raynaud's phenomenon
+87,23,separated,5,HP:0030880 Raynaud phenomenon; UMLS:C0034735 Raynaud Phenomenon
+88,23,kept,22,MONDO:0007488 Lewy body dementia; DOID:12217; UMLS:C0752347 Lewy Body Disease; UMLS:C1851957 Diffuse Lewy Body Disease with Gaze Palsy; UMLS:C1851958 Lewy Body Variant of Alzheimer Disease
+88,23,separated,1,HP:0100315 Lewy bodies
+89,23,kept,20,MONDO:0002050 depressive disorder; HP:0000716 Depression; DOID:1596; UMLS:C0011570 Mental Depression; UMLS:C0011581 Depressive disorder
+89,23,separated,3,"UMLS:C0349217 Depressive episode, unspecified"
+90,23,kept,19,MONDO:0015469 craniosynostosis; HP:0001363 Craniosynostosis; DOID:2340; UMLS:C0010278 Craniosynostosis
+90,23,separated,4,UMLS:C4759713 Deformity of the skull
+91,23,kept,22,MONDO:0005833 lymphatic system disorder; DOID:75; UMLS:C0024228 Lymphatic Diseases; UMLS:C0497156 Lymphadenopathy; UMLS:C0920348 Disorder of lymphatic vessel; UMLS:C4021976 Abnormality of the lymphatic system
+91,23,separated,1,HP:0100763 Abnormality of the lymphatic system
+92,23,kept,22,MONDO:0006608 seborrheic dermatitis; HP:0001051 Seborrheic dermatitis; DOID:8741; UMLS:C0036508 Seborrheic dermatitis
+92,23,separated,1,UMLS:C3806554 Dysseborrheic dermatitis
+93,23,kept,20,"MONDO:0004844 oral mucosa leukoplakia; HP:0002745 Oral leukoplakia; DOID:9655; UMLS:C0023532 Leukoplakia, Oral; UMLS:C1112530 Leukoplakia of oral mucosa, incl tongue"
+93,23,separated,3,UMLS:C1704317 Leukokeratosis
+94,23,kept,17,UMLS:C0038990 Sweating; UMLS:C0700590 Increased sweating
+94,23,separated,6,HP:0000975 Hyperhidrosis; UMLS:C0020458 Hyperhidrosis (disorder)
+95,23,kept,9,HP:0001259 Coma; UMLS:C0009421 Comatose
+95,23,separated,6,UMLS:C0242670 Persistent Vegetative State
+95,23,separated,6,UMLS:C0085628 Stupor
+95,23,separated,2,UMLS:C0855240 Trance state
+96,23,kept,20,HP:0031249 Parageusia; UMLS:C0013378 Dysgeusia; UMLS:C2364111 Ageusia
+96,23,separated,3,"UMLS:C0240327 Taste, Metallic"
+97,22,kept,21,MONDO:0005961 sinusitis; DOID:0050127; UMLS:C0037199 Sinusitis; UMLS:C0149512 Acute sinusitis
+97,22,separated,1,HP:0000255 Acute sinusitis
+98,22,kept,19,"MONDO:0016293 congenital stationary night blindness; HP:0007642 Early-onset non-progressive night blindness; DOID:0050534; DOID:8498; UMLS:C0339535 Night blindness, congenital stationary; UMLS:C1306122 Oguchi disease"
+98,22,separated,2,UMLS:C5848243 Congenital night blindness
+98,22,separated,1,"UMLS:C3551052 Night blindness, stationary"
+99,22,kept,17,MONDO:0016070 hereditary gingival fibromatosis; DOID:0060466; UMLS:C0399440 Hereditary gingival fibromatosis
+99,22,separated,4,"HP:0000169 Gingival fibromatosis; UMLS:C0016049 Fibromatosis, Gingival"
+99,22,separated,1,UMLS:C4280677 Idiopathic gingival hyperplasia
+100,22,kept,16,MONDO:0005291 brain aneurysm; DOID:10941; UMLS:C0007766 Intracranial Aneurysm; UMLS:C0751003 Brain Aneurysm; UMLS:C0917996 Cerebral Aneurysm
+100,22,separated,4,UMLS:C1290398 Cerebral arterial aneurysm
+100,22,separated,2,HP:0004944 Dilatation of the cerebral artery; UMLS:C4476540 Dilatation of the cerebral artery
+101,22,kept,21,MONDO:0009468 pseudotumor cerebri; DOID:11459; UMLS:C0033845 Pseudotumor Cerebri
+101,22,separated,1,HP:0002516 Increased intracranial pressure
+102,22,kept,21,MONDO:0001595 choreatic disease; HP:0002072 Chorea; DOID:12859; UMLS:C0008489 Chorea
+102,22,separated,1,UMLS:C4020858 Choreatic disease
+103,22,kept,20,MONDO:0012897 congenital factor XI deficiency; DOID:2229; UMLS:C0015523 Hereditary Factor XI Deficiency
+103,22,separated,2,HP:0001929 Reduced factor XI activity; UMLS:C4317093 Reduced factor XI activity
+104,22,kept,20,MONDO:0005570 hematologic disorder; DOID:74; UMLS:C0018939 Hematological Disease; UMLS:C1533163 Disorder of cellular component of blood
+104,22,separated,2,HP:0001871 Abnormality of blood and blood-forming tissues; UMLS:C0850715 Abnormality of blood and blood-forming tissues
+105,22,kept,16,MONDO:0004323 muscular atrophy; HP:0003202 Skeletal muscle atrophy; DOID:767; UMLS:C0026846 Muscular Atrophy; UMLS:C0541794 Skeletal muscle atrophy
+105,22,separated,3,UMLS:C0234958 Muscle degeneration
+105,22,separated,2,UMLS:C0270948 Neurogenic Muscular Atrophy
+105,22,separated,1,"UMLS:C1843479 Neurogenic muscle atrophy, especially in the lower limbs"
+106,22,kept,20,MONDO:0004933 hypoplastic left heart syndrome; HP:0004383 Hypoplastic left ventricle; DOID:9955; UMLS:C0152101 Hypoplastic Left Heart Syndrome
+106,22,separated,2,UMLS:C0344906 Left ventricular hypoplasia
+107,22,kept,17,HP:0025406 Asthenia; UMLS:C0004093 Asthenia; UMLS:C3714552 Weakness
+107,22,separated,5,UMLS:C0277794 Extreme exhaustion
+108,22,kept,18,MONDO:0007233 second branchial cleft anomaly; HP:0009796 Branchial cyst; UMLS:C0079037 Branchial Cleft Anomalies; UMLS:C3874315 Second branchial cleft cyst; UMLS:C5979969 Branchial cyst
+108,22,separated,4,UMLS:C0006131 Branchial Cleft Cyst
+109,21,kept,19,MONDO:0000390 vitelliform macular dystrophy; DOID:0050661; UMLS:C0339510 Vitelliform Macular Dystrophy
+109,21,separated,2,HP:0007677 Vitelliform macular lesion; UMLS:C4024817 Vitelliform-like macular lesions
+110,21,kept,15,MONDO:0980735 left ventricular failure; DOID:0051064; UMLS:C0023212 Left-Sided Heart Failure
+110,21,separated,6,"HP:0005162 Abnormal left ventricular function; UMLS:C0242698 Ventricular Dysfunction, Left"
+111,21,kept,19,MONDO:0008377 retinitis pigmentosa 1; DOID:0110390; DOID:10584; UMLS:C0035334 Retinitis Pigmentosa; UMLS:C0220701 RETINITIS PIGMENTOSA 1
+111,21,separated,2,HP:0000510 Rod-cone dystrophy; UMLS:C4551714 Rod-Cone Dystrophy
+112,21,kept,19,MONDO:0021129 microphthalmia; HP:0000568 Microphthalmia; DOID:10629; UMLS:C0026010 Microphthalmos
+112,21,separated,1,UMLS:C4280625 Decreased size of eyeball
+112,21,separated,1,UMLS:C4280808 Abnormally small eyeball
+113,21,kept,17,MONDO:0006713 corneal neovascularization; HP:0011496 Corneal neovascularization; DOID:11382; UMLS:C0085109 Corneal Neovascularization
+113,21,separated,4,UMLS:C0155094 Corneal pannus
+114,21,kept,19,MONDO:0001531 blood coagulation disease; DOID:1247; UMLS:C0005779 Blood Coagulation Disorders
+114,21,separated,2,HP:0001928 Abnormality of coagulation; UMLS:C1846821 Abnormality of coagulation
+115,21,kept,20,"MONDO:0005559 neurodegenerative disease; HP:0002180 Neurodegeneration; DOID:1289; UMLS:C0027746 Nerve Degeneration; UMLS:C0270715 Degenerative Diseases, Central Nervous System; UMLS:C0524851 Neurodegenerative Disorders; UMLS:C1285162 Degenerative disorder"
+115,21,separated,1,UMLS:C4020854 Neuro-degenerative disease
+116,21,kept,19,"MONDO:0005396 thoracic aortic aneurysm; HP:0012727 Thoracic aortic aneurysm; DOID:14004; UMLS:C0162872 Aortic Aneurysm, Thoracic"
+116,21,separated,2,UMLS:C4303697 Ectasia of thoracic aorta
+117,21,kept,20,MONDO:0002021 gingival disorder; DOID:1483; DOID:5337; UMLS:C0017563 Gingival Diseases; UMLS:C0266919 Epulides
+117,21,separated,1,HP:0000704 Periodontitis
+118,21,kept,14,MONDO:0002243 hemorrhagic disease; DOID:2213; UMLS:C0019087 Hemorrhagic Disorders
+118,21,separated,6,UMLS:C1458140 Bleeding tendency
+118,21,separated,1,HP:0001892 Abnormal bleeding
+119,21,kept,19,MONDO:0002356 pancreas disorder; DOID:26; UMLS:C0029771 Other specified diseases of pancreas; UMLS:C0030286 Pancreatic Diseases
+119,21,separated,2,HP:0001732 Abnormality of the pancreas; UMLS:C4025751 Abnormality of the pancreas
+120,21,kept,19,MONDO:0006277 lung lymphangioleiomyomatosis; DOID:3319; UMLS:C0349649 Pulmonary lymphangioleiomyomatosis; UMLS:C0751674 Lymphangioleiomyomatosis
+120,21,separated,2,HP:0012798 Pulmonary lymphangiomyomatosis; UMLS:C0238399 Pulmonary lymphangiomyomatosis
+121,21,kept,19,MONDO:0002869 heart valve disorder; DOID:4079; UMLS:C0018824 Heart valve disease; UMLS:C0079485 Heart Valve Prolapse
+121,21,separated,2,HP:0001654 Abnormal heart valve morphology; UMLS:C0241654 Abnormal heart valve morphology
+122,21,kept,17,MONDO:0003037 hypotrichosis; HP:0008070 Sparse hair; DOID:4535; UMLS:C0020678 Hypotrichosis; UMLS:C4721530 Congenital hypotrichia; UMLS:C5551005 Sparse hair (finding)
+122,21,separated,3,UMLS:C0232411 Decreased hair growth (finding)
+122,21,separated,1,"UMLS:C1860844 Thin, sparse hair"
+123,21,kept,19,"UMLS:C0014571 Epiphyses, Slipped; UMLS:C0021818 Intervertebral Disk Displacement"
+123,21,separated,2,HP:0008441 Herniation of intervertebral nuclei; UMLS:C1832597 Herniation of intervertebral nuclei
+124,21,kept,16,HP:0100832 Vitreous floaters; UMLS:C0016242 Vitreous floaters
+124,21,separated,3,UMLS:C1720491 Vitreous debris
+124,21,separated,1,UMLS:C0848666 Spots in front of eyes
+124,21,separated,1,UMLS:C2202686 Vitreous veils
+125,20,kept,16,MONDO:0018097 infantile spasms; DOID:0050562; DOID:2481; UMLS:C0037769 West Syndrome
+125,20,separated,4,HP:0011097 Epileptic spasm; UMLS:C1527366 Salaam Seizures
+126,20,kept,19,MONDO:0000465 atrioventricular block; HP:0001678 Atrioventricular block; DOID:0050820; UMLS:C0004245 Atrioventricular Block
+126,20,separated,1,UMLS:C1841659 Atrioventricular nodal disease
+127,20,kept,19,MONDO:0008586 esophageal atresia/tracheoesophageal fistula; HP:0002575 Tracheoesophageal fistula; DOID:0080171; UMLS:C0040588 Tracheoesophageal Fistula; UMLS:C1861028 Esophageal atresia with or without tracheoesophageal fistula
+127,20,separated,1,UMLS:C4732737 Abnormal connection between trachea and esophagus
+128,20,kept,17,MONDO:0007150 arcus senilis; HP:0001084 Corneal arcus; DOID:11342; UMLS:C0003742 Arcus Senilis
+128,20,separated,3,UMLS:C0339268 Arcus juvenilis
+129,20,kept,18,MONDO:0007275 carpal tunnel syndrome; DOID:12169; UMLS:C0007286 Carpal Tunnel Syndrome
+129,20,separated,2,HP:0012185 Constrictive median neuropathy; UMLS:C4023009 Constrictive median neuropathy
+130,20,kept,17,MONDO:0004995 cardiovascular disorder; DOID:1287; UMLS:C0007222 Cardiovascular Diseases; UMLS:C0728936 Disorder of circulatory system
+130,20,separated,3,HP:0001626 Abnormality of the cardiovascular system; UMLS:C0243050 Cardiovascular Abnormalities
+131,20,kept,18,MONDO:0010130 dihydropyrimidine dehydrogenase deficiency; DOID:14218; UMLS:C0274576 Poisoning by fluorouracil; UMLS:C1959620 Dihydropyrimidine Dehydrogenase Deficiency; UMLS:C3495551 Dihydropyrimidinuria
+131,20,separated,2,HP:0003654 Reduced dihydropyrimidine dehydrogenase level; UMLS:C4025582 Reduced dihydropyrimidine dehydrogenase level
+132,20,kept,15,MONDO:0001956 capillary leak syndrome; DOID:14400; UMLS:C0343084 Capillary Leak Syndrome
+132,20,separated,5,HP:0030005 Capillary leak; UMLS:C1382398 Increased capillary permeability
+133,20,kept,18,MONDO:0005342 IgA glomerulonephritis; DOID:2986; UMLS:C0017661 IGA Glomerulonephritis; UMLS:C3161650 Primary immunoglobulin A nephropathy (disorder)
+133,20,separated,2,HP:0000794 IgA deposition in the glomerulus; UMLS:C4025827 IgA deposition in the glomerulus
+134,20,kept,19,MONDO:0016175 cutis laxa; HP:0000973 Cutis laxa; DOID:3144; UMLS:C0010495 Cutis Laxa; UMLS:C2930812 Generalized elastolysis
+134,20,separated,1,UMLS:C4280606 Hanging skin
+135,20,kept,16,MONDO:0007179 autoimmune disease; DOID:417; UMLS:C0003089 Ankylosing spondylitis and other inflammatory spondylopathies; UMLS:C0004364 Autoimmune Diseases
+135,20,separated,4,HP:0002960 Autoimmunity; UMLS:C0004368 Autoimmune state
+136,20,kept,19,MONDO:0005240 kidney disorder; HP:0000112 Nephropathy; DOID:557; UMLS:C0022658 Kidney Diseases
+136,20,separated,1,UMLS:C1408258 Kidney damage
+137,20,kept,18,MONDO:0005283 retinal disorder; DOID:5679; UMLS:C0035309 Retinal Diseases
+137,20,separated,2,HP:0000479 Abnormal retinal morphology; UMLS:C0035300 Abnormal retinal morphology
+138,20,kept,19,"MONDO:0005350 abdominal aortic aneurysm; HP:0005112 Abdominal aortic aneurysm; DOID:7693; UMLS:C0162871 Aortic Aneurysm, Abdominal"
+138,20,separated,1,UMLS:C4025248 Dilatation of the abdominal aorta
+139,20,kept,18,MONDO:0005571 polycythemia; HP:0001901 Polycythemia; DOID:8432; UMLS:C0032461 Polycythemia; UMLS:C1527405 Erythrocytosis
+139,20,separated,2,UMLS:C1868945 Polyglobulia
+140,20,kept,19,"MONDO:0009067 cystinuria; HP:0003131 Cystinuria; DOID:9266; UMLS:C0010691 Cystinuria; UMLS:C1857390 Cystinuria, Type A-B"
+140,20,separated,1,UMLS:C5936710 Nitroprusside-cyanide urine test positive
+141,20,kept,16,"UMLS:C0024032 Low Birth Weights; UMLS:C0282667 Infant, Very Low Birth Weight; UMLS:C0302511 Small for gestational age fetus; UMLS:C1313876 Light-for-dates without fetal malnutrition"
+141,20,separated,4,HP:0001518 Small for gestational age; UMLS:C0235991 Small for gestational age
+142,20,kept,13,HP:0000969 Edema; UMLS:C0013604 Edema
+142,20,separated,4,UMLS:C0268000 Body fluid retention
+142,20,separated,3,UMLS:C0037580 Soft tissue swelling
+143,20,kept,18,HP:0002094 Dyspnea; UMLS:C0013404 Dyspnea
+143,20,separated,2,UMLS:C0425488 Rapid shallow breathing
+144,20,kept,8,UMLS:C0263449 Perioral Dermatitis
+144,20,separated,6,HP:0040181 Chapped lip; UMLS:C0424489 Chapping of lips
+144,20,separated,6,UMLS:C2703066 Dry lips (finding)
+145,20,kept,15,HP:0003124 Hypercholesterolemia; UMLS:C0020443 Hypercholesterolemia; UMLS:C1522133 Hypercholesterolemia result
+145,20,separated,5,UMLS:C0595929 Serum cholesterol raised
+146,20,kept,13,UMLS:C0015927 Fetal Death
+146,20,separated,7,HP:0003826 Stillbirth; UMLS:C0595939 Stillbirth
+147,20,kept,14,HP:0006254 Elevated circulating alpha-fetoprotein concentration; UMLS:C0235971 Elevated circulating alpha-fetoprotein concentration
+147,20,separated,6,UMLS:C0476489 Alpha fetoprotein abnormal
+148,19,kept,18,HP:0000421 Epistaxis; UMLS:C0014591 Epistaxis
+148,19,separated,1,UMLS:C4531300 Frequent nosebleeds
+149,19,kept,17,MONDO:0009887 desquamative interstitial pneumonia; HP:0005942 Desquamative interstitial pneumonitis; DOID:0050158; UMLS:C0238378 Desquamative interstitial pneumonia
+149,19,separated,1,UMLS:C5539403 Filling of the alveoli with desquamated epithelial cells
+149,19,separated,1,UMLS:C5539404 Intra-alveolar accumulation of macrophages
+150,19,kept,18,MONDO:0010857 semantic dementia; HP:0030219 Semantic dementia; DOID:0051060; DOID:0081391; UMLS:C0338462 Semantic Dementia; UMLS:C1838313 Pick Complex; UMLS:C3811924 Frontotemporal dementia with parkinsonism-17
+150,19,separated,1,UMLS:C4476841 Trouble remembering words
+151,19,kept,17,MONDO:0015045 alpha-heavy chain disease; DOID:0060126; UMLS:C0021071 Immunoproliferative Small Intestinal Disease
+151,19,separated,2,HP:0020194 IgA heavy chain paraproteinemia; UMLS:C5209276 IgA heavy chain paraproteinemia
+152,19,kept,17,MONDO:0009576 megalocornea; HP:0000485 Megalocornea; DOID:0060305; UMLS:C0344530 Congenital keratoglobus; UMLS:C5574682 Congenital megalocornea; UMLS:C5975700 Megalocornea
+152,19,separated,2,UMLS:C1167712 Corneal diameter increased
+153,19,kept,14,MONDO:0012173 long chain 3-hydroxyacyl-CoA dehydrogenase deficiency; DOID:0061186; UMLS:C3711645 Long chain 3-hydroxyacyl-CoA dehydrogenase deficiency
+153,19,separated,2,HP:0100950 Decreased 3-hydroxyacyl-CoA dehydrogenase level; UMLS:C4477062 Decreased 3-hydroxyacyl-CoA dehydrogenase level
+153,19,separated,2,UMLS:C0342785 Short chain 3-hydroxyacyl-CoA dehydrogenase deficiency
+153,19,separated,1,UMLS:C4477063 Medium and short-chain L-3-hydroxyacyl-coenzyme A dehydrogenase deficiency
+154,19,kept,18,MONDO:0001014 chronic leukemia; HP:0005558 Chronic leukemia; DOID:1036; UMLS:C1279296 Chronic leukemia
+154,19,separated,1,UMLS:C4280478 Chronic blood cancer
+155,19,kept,15,MONDO:0001100 hypertrophy of breast; HP:0010313 Breast hypertrophy; DOID:10688; UMLS:C0020565 Hypertrophy of Breast
+155,19,separated,4,UMLS:C2225524 Macromastia
+156,19,kept,18,MONDO:0005311 atherosclerosis; HP:0002621 Atherosclerosis; DOID:1936; UMLS:C0004153 Atherosclerosis
+156,19,separated,1,UMLS:C4280569 Plaque build-up in arteries
+157,19,kept,16,MONDO:0002545 spinal cord disorder; DOID:319; UMLS:C0037928 Spinal Cord Diseases
+157,19,separated,2,HP:0002143 Abnormal spinal cord morphology; UMLS:C4025722 Abnormal spinal cord morphology
+157,19,separated,1,UMLS:C4477104 Spinal cord pathology
+158,19,kept,16,MONDO:0005638 agnosia; DOID:4090; UMLS:C0001816 Agnosia
+158,19,separated,3,HP:0010524 Disturbed sensory perception; UMLS:C0150075 Disturbed sensory perception
+159,19,kept,18,MONDO:0019280 hypertrichosis; HP:0000998 Hypertrichosis; DOID:420; UMLS:C0020555 Hypertrichosis
+159,19,separated,1,UMLS:C4732731 Increased hair growth on body
+160,19,kept,18,MONDO:0003799 conjunctivitis; HP:0000509 Conjunctivitis; DOID:6195; UMLS:C0009763 Conjunctivitis
+160,19,separated,1,"UMLS:C1864156 Conjunctivitis, recurrent"
+161,19,kept,18,MONDO:0004588 night blindness; HP:0000662 Nyctalopia; DOID:8499; UMLS:C0028077 Nyctalopia
+161,19,separated,1,UMLS:C4020885 Difficulties with night vision
+162,19,kept,17,MONDO:0005275 lung disorder; DOID:850; UMLS:C0024115 Lung diseases
+162,19,separated,2,HP:0002088 Abnormal lung morphology; UMLS:C4021760 Abnormal lung morphology
+163,19,kept,14,MONDO:0005594 severe cutaneous adverse reaction; HP:0100699 Scarring; UMLS:C0008767 Cicatrization; UMLS:C2004491 Cicatrix; UMLS:C5554042 Severe cutaneous adverse reaction
+163,19,separated,5,UMLS:C0241158 Scar Tissue
+164,19,kept,10,UMLS:C0235063 Respiratory Depression
+164,19,separated,9,HP:0002791 Hypoventilation; UMLS:C3203358 Hypoventilation
+165,19,kept,11,HP:0003394 Muscle spasm; UMLS:C0037763 Spasm
+165,19,separated,7,MONDO:0043969 nocturnal paroxysmal dystonia; UMLS:C0393777 Nocturnal Paroxysmal Dystonia
+165,19,separated,1,UMLS:C0028250 Nocturnal Leg Cramps
+166,19,kept,18,"MONDO:0007880 congenital laryngeal web; HP:0005950 Laryngeal web; UMLS:C0281890 Laryngeal web; UMLS:C1835494 Laryngeal Web, Familial; UMLS:C1861439 Subglottic web; UMLS:C2931586 Gay Feinmesser Cohen syndrome"
+166,19,separated,1,UMLS:C5936711 Glottic web
+167,19,kept,12,HP:0000505 Visual impairment; UMLS:C3665347 Visual Impairment; UMLS:C3665386 Abnormal vision
+167,19,separated,7,UMLS:C0042798 Low Vision
+168,19,kept,18,HP:0001649 Tachycardia; UMLS:C0039231 Tachycardia
+168,19,separated,1,UMLS:C4020868 Elevated heart rate
+169,19,kept,5,HP:0030213 Emotional dearth; UMLS:C0233469 Blunted affect
+169,19,separated,4,UMLS:C0233470 Restricted affect
+169,19,separated,4,UMLS:C0233471 Flat affect
+169,19,separated,3,UMLS:C0233484 Emotionally detached
+169,19,separated,3,UMLS:C0235113 Emotional poverty
+170,18,kept,17,MONDO:0009735 Netherton syndrome; HP:0025810 Ichthyosis linearis circumflexa; DOID:0050474; UMLS:C0265962 Ichthyosis linearis circumflexa; UMLS:C5574950 Netherton Syndrome
+170,18,separated,1,UMLS:C6016370 Serpiginous scaling
+171,18,kept,16,"MONDO:0100294 mitochondrial complex II deficiency, nuclear type 1; DOID:0060537; UMLS:C1291270 Deficiency of succinate dehydrogenase; UMLS:C1855008 Mitochondrial Complex II Deficiency; UMLS:C5700310 MITOCHONDRIAL COMPLEX II DEFICIENCY, NUCLEAR TYPE 1"
+171,18,separated,2,HP:0008314 Decreased activity of mitochondrial complex II; UMLS:C4024705 Decreased activity of mitochondrial complex II
+172,18,kept,15,"MONDO:0007934 benign concentric annular macular dystrophy; HP:0011504 Bull's eye maculopathy; DOID:0061106; UMLS:C1828210 Macular dystrophy, concentric annular; UMLS:C5561925 RETINITIS PIGMENTOSA 91"
+172,18,separated,3,UMLS:C0730330 Chloroquine retinopathy
+173,18,kept,16,MONDO:0007744 cholesterol-ester transfer protein deficiency; DOID:0111369; UMLS:C0342883 Cholesteryl Ester Transfer Protein Deficiency; UMLS:C3149462 HYPERALPHALIPOPROTEINEMIA 1; UMLS:C3149463 HIGH DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 10; UMLS:C3875011 Familial hyperalphalipoproteinemia
+173,18,separated,2,HP:0012184 Elevated circulating HDL-C concentration; UMLS:C4551591 Increased HDL cholesterol concentration
+174,18,kept,15,MONDO:0001156 borderline personality disorder; HP:0012076 Borderline personality disorder; DOID:10930; UMLS:C0006012 Borderline Personality Disorder
+174,18,separated,3,UMLS:C0338970 Emotionally unstable personality disorder
+175,18,kept,15,MONDO:0005881 oligohydramnios; HP:0001562 Oligohydramnios; DOID:12215; UMLS:C0079924 Oligohydramnios
+175,18,separated,3,UMLS:C0740948 Decreased amniotic fluid index
+176,18,kept,17,MONDO:0001941 blindness (disorder); HP:0000618 Blindness; DOID:1432; UMLS:C0155020 blindness or low vision (non-specific); UMLS:C0456909 Blindness
+176,18,separated,1,"UMLS:C0271215 Blindness, Legal"
 177,18,kept,16,MONDO:0031332 Glanzmann thrombasthenia 1; DOID:2219; UMLS:C0040015 Thrombasthenia
 177,18,separated,1,HP:0001872 Abnormality of thrombocytes
 177,18,separated,1,UMLS:C4020863 Blood platelet disease

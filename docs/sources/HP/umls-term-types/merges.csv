@@ -38,79 +38,77 @@ clique,clique_size,former_clique_size,members
 18,20,1,HP:0002668 Paraganglioma
 19,20,16,"MONDO:0007753 Frey syndrome; HP:0025277 Gustatory sweating; DOID:11599; UMLS:C0038994 Sweating, Gustatory"
 19,20,4,UMLS:C0162473 Auriculotemporal Syndrome
-20,19,18,MONDO:0001386 visual epilepsy; DOID:11832; UMLS:C0036572 Seizures; UMLS:C0270824 Visual seizure
-20,19,1,HP:0001250 Seizure
-21,19,18,MONDO:0005283 retinal disorder; DOID:5679; UMLS:C0035309 Retinal Diseases
-21,19,1,HP:0000488 Retinopathy
-22,18,17,MONDO:0005181 progressive external ophthalmoplegia; DOID:12558; UMLS:C0162674 Chronic progressive external ophthalmoplegia
-22,18,1,HP:0000590 Progressive external ophthalmoplegia
-23,18,17,MONDO:0004335 digestive system disorder; UMLS:C0017178 Gastrointestinal Diseases; UMLS:C4023588 Abnormality of the gastrointestinal tract
-23,18,1,HP:0011024 Abnormality of the gastrointestinal tract
-24,17,16,MONDO:0002545 spinal cord disorder; DOID:319; UMLS:C0037928 Spinal Cord Diseases
-24,17,1,HP:0002196 Myelopathy
-25,17,9,HP:0031284 Flushing; UMLS:C0016382 Flushing
-25,17,8,UMLS:C0005874 Blushing; UMLS:C5848177 Face goes red
-26,16,14,MONDO:0001266 erysipelas; DOID:11330; UMLS:C0014733 Erysipelas
-26,16,2,HP:0001055 Erysipelas
-27,15,14,"MONDO:0015253 Diamond-Blackfan anemia; DOID:1339; UMLS:C1260899 Anemia, Diamond-Blackfan"
-27,15,1,HP:0004810 Congenital hypoplastic anemia
-28,14,10,"MONDO:0007172 atrial septal defect 1; DOID:0110106; UMLS:C1862389 ATRIAL SEPTAL DEFECT 1; UMLS:C1862392 Atrial Septal Defect, Secundum Type"
-28,14,4,HP:0010445 Primum atrial septal defect; UMLS:C0344735 Atrioventricular septal defect - isolated atrial component
-29,14,13,UMLS:C0037036 Sialorrhea
-29,14,1,HP:0003781 Excessive salivation
-30,14,13,UMLS:C0015927 Fetal Death
-30,14,1,HP:0034241 Prenatal death
-31,13,12,MONDO:0015924 pulmonary arterial hypertension; UMLS:C2973725 Pulmonary arterial hypertension
-31,13,1,HP:0002092 Pulmonary arterial hypertension
-32,13,12,MONDO:0021053 carotid body paraganglioma; UMLS:C0007279 Carotid Body Paraganglioma
-32,13,1,HP:0030074 Chemodectoma
-33,13,8,HP:0000752 Hyperactivity; UMLS:C0424295 Hyperactive behavior
-33,13,5,UMLS:C3887506 Hyperkinesia
-34,11,9,MONDO:0007794 hypogonadotropic hypogonadism 7 with or without anosmia; DOID:0090078; UMLS:C0342384 Idiopathic hypogonadotropic hypogonadism
-34,11,2,"UMLS:C3489396 Hypogonadism, Isolated Hypogonadotropic"
-35,11,10,MONDO:0019638 renal dysplasia; UMLS:C3536714 Renal dysplasia
-35,11,1,HP:0000110 Renal dysplasia
-36,11,10,MONDO:0002245 blood platelet disease; UMLS:C0151854 Abnormal platelets
-36,11,1,HP:0001872 Abnormality of thrombocytes
-37,10,9,UMLS:C0040427 Tooth Abnormalities
-37,10,1,HP:0006482 Abnormal dental morphology
-38,9,8,UMLS:C0242184 Hypoxia
-38,9,1,MP:0005039
-39,9,8,MONDO:0015834 didelphys uterus; UMLS:C0266393 Congenital duplication of uterus
-39,9,1,HP:0003762 Uterus didelphys
-40,9,8,UMLS:C0427055 Facial Paresis
-40,9,1,HP:0030319 Weakness of facial musculature
-41,8,7,MONDO:0000358 orofacial cleft; DOID:0050567; UMLS:C3266076 Orofacial cleft
-41,8,1,HP:0000202 Orofacial cleft
-42,8,7,MONDO:0018991 hepatoportal sclerosis; UMLS:C4273756 Hepatoportal sclerosis; UMLS:C4476911 Intrahepatic portal vein sclerosis
-42,8,1,HP:0031015 Intrahepatic portal vein sclerosis
-43,8,7,MONDO:0019007 vaginal atresia; UMLS:C1321884 Atresia of vagina
-43,8,1,HP:0000148 Vaginal atresia
-44,7,6,MONDO:0015128 primary adrenal insufficiency; UMLS:C3887896 Primary Adrenal Insufficiency
-44,7,1,HP:0008207 Primary adrenal insufficiency
-45,7,6,MONDO:0018971 isolated oxycephaly; UMLS:C0030044 Acrocephaly; UMLS:C5399823 Turricephaly
-45,7,1,HP:0000262 Turricephaly
-46,7,4,HP:0005681 Juvenile idiopathic arthritis; UMLS:C3714757 Juvenile rheumatoid arthritis
-46,7,3,MONDO:0005185 chronic childhood arthritis
-47,7,6,UMLS:C0424323 Physical aggression
-47,7,1,HP:0008760 Violent behavior
-48,7,6,MONDO:0003038 dysgraphia; UMLS:C0234144 Dysgraphia
-48,7,1,HP:0010526 Dysgraphia
-49,7,6,UMLS:C0237326 Dyschezia
-49,7,1,HP:6000222 Painful defecation
-50,6,5,MONDO:0100034 cerebral folate deficiency; UMLS:C4022901 Decreased CSF 5-methyltetrahydrofolate concentration
-50,6,1,HP:0012446 Decreased CSF 5-methyltetrahydrofolate concentration
-51,5,4,UMLS:C0023309 Lens dislocation
-51,5,1,HP:0012019 Lens luxation
-52,5,4,UMLS:C0266609 Accessory tragus
-52,5,1,HP:0030024 Pretragal ectopia
-53,5,4,UMLS:C0231791 Toeing-in
-53,5,1,HP:6001054 Intoeing
-54,4,3,UMLS:C0700078 Decreased tendon reflex
-54,4,1,HP:0001265 Hyporeflexia
-55,3,2,UMLS:C0399385 Early tooth exfoliation
-55,3,1,HP:0006323 Premature loss of primary teeth
-56,3,2,UMLS:C0685924 Adhesions of temporomandibular joint
-56,3,1,HP:0032328 Temporomandibular joint adhesion
-57,2,1,HP:0010772 Anomalous pulmonary venous return
-57,2,1,UMLS:C4551905 Pulmonary Venous Return Anomaly
+20,19,18,MONDO:0005283 retinal disorder; DOID:5679; UMLS:C0035309 Retinal Diseases
+20,19,1,HP:0000488 Retinopathy
+21,18,17,MONDO:0005181 progressive external ophthalmoplegia; DOID:12558; UMLS:C0162674 Chronic progressive external ophthalmoplegia
+21,18,1,HP:0000590 Progressive external ophthalmoplegia
+22,18,17,MONDO:0004335 digestive system disorder; UMLS:C0017178 Gastrointestinal Diseases; UMLS:C4023588 Abnormality of the gastrointestinal tract
+22,18,1,HP:0011024 Abnormality of the gastrointestinal tract
+23,17,16,MONDO:0002545 spinal cord disorder; DOID:319; UMLS:C0037928 Spinal Cord Diseases
+23,17,1,HP:0002196 Myelopathy
+24,17,9,HP:0031284 Flushing; UMLS:C0016382 Flushing
+24,17,8,UMLS:C0005874 Blushing; UMLS:C5848177 Face goes red
+25,16,14,MONDO:0001266 erysipelas; DOID:11330; UMLS:C0014733 Erysipelas
+25,16,2,HP:0001055 Erysipelas
+26,15,14,"MONDO:0015253 Diamond-Blackfan anemia; DOID:1339; UMLS:C1260899 Anemia, Diamond-Blackfan"
+26,15,1,HP:0004810 Congenital hypoplastic anemia
+27,14,10,"MONDO:0007172 atrial septal defect 1; DOID:0110106; UMLS:C1862389 ATRIAL SEPTAL DEFECT 1; UMLS:C1862392 Atrial Septal Defect, Secundum Type"
+27,14,4,HP:0010445 Primum atrial septal defect; UMLS:C0344735 Atrioventricular septal defect - isolated atrial component
+28,14,13,UMLS:C0037036 Sialorrhea
+28,14,1,HP:0003781 Excessive salivation
+29,14,13,UMLS:C0015927 Fetal Death
+29,14,1,HP:0034241 Prenatal death
+30,13,12,MONDO:0015924 pulmonary arterial hypertension; UMLS:C2973725 Pulmonary arterial hypertension
+30,13,1,HP:0002092 Pulmonary arterial hypertension
+31,13,12,MONDO:0021053 carotid body paraganglioma; UMLS:C0007279 Carotid Body Paraganglioma
+31,13,1,HP:0030074 Chemodectoma
+32,13,8,HP:0000752 Hyperactivity; UMLS:C0424295 Hyperactive behavior
+32,13,5,UMLS:C3887506 Hyperkinesia
+33,11,9,MONDO:0007794 hypogonadotropic hypogonadism 7 with or without anosmia; DOID:0090078; UMLS:C0342384 Idiopathic hypogonadotropic hypogonadism
+33,11,2,"UMLS:C3489396 Hypogonadism, Isolated Hypogonadotropic"
+34,11,10,MONDO:0019638 renal dysplasia; UMLS:C3536714 Renal dysplasia
+34,11,1,HP:0000110 Renal dysplasia
+35,11,10,MONDO:0002245 blood platelet disease; UMLS:C0151854 Abnormal platelets
+35,11,1,HP:0001872 Abnormality of thrombocytes
+36,10,9,UMLS:C0040427 Tooth Abnormalities
+36,10,1,HP:0006482 Abnormal dental morphology
+37,9,8,UMLS:C0242184 Hypoxia
+37,9,1,MP:0005039
+38,9,8,MONDO:0015834 didelphys uterus; UMLS:C0266393 Congenital duplication of uterus
+38,9,1,HP:0003762 Uterus didelphys
+39,9,8,UMLS:C0427055 Facial Paresis
+39,9,1,HP:0030319 Weakness of facial musculature
+40,8,7,MONDO:0000358 orofacial cleft; DOID:0050567; UMLS:C3266076 Orofacial cleft
+40,8,1,HP:0000202 Orofacial cleft
+41,8,7,MONDO:0018991 hepatoportal sclerosis; UMLS:C4273756 Hepatoportal sclerosis; UMLS:C4476911 Intrahepatic portal vein sclerosis
+41,8,1,HP:0031015 Intrahepatic portal vein sclerosis
+42,8,7,MONDO:0019007 vaginal atresia; UMLS:C1321884 Atresia of vagina
+42,8,1,HP:0000148 Vaginal atresia
+43,7,6,MONDO:0015128 primary adrenal insufficiency; UMLS:C3887896 Primary Adrenal Insufficiency
+43,7,1,HP:0008207 Primary adrenal insufficiency
+44,7,6,MONDO:0018971 isolated oxycephaly; UMLS:C0030044 Acrocephaly; UMLS:C5399823 Turricephaly
+44,7,1,HP:0000262 Turricephaly
+45,7,4,HP:0005681 Juvenile idiopathic arthritis; UMLS:C3714757 Juvenile rheumatoid arthritis
+45,7,3,MONDO:0005185 chronic childhood arthritis
+46,7,6,UMLS:C0424323 Physical aggression
+46,7,1,HP:0008760 Violent behavior
+47,7,6,MONDO:0003038 dysgraphia; UMLS:C0234144 Dysgraphia
+47,7,1,HP:0010526 Dysgraphia
+48,7,6,UMLS:C0237326 Dyschezia
+48,7,1,HP:6000222 Painful defecation
+49,6,5,MONDO:0100034 cerebral folate deficiency; UMLS:C4022901 Decreased CSF 5-methyltetrahydrofolate concentration
+49,6,1,HP:0012446 Decreased CSF 5-methyltetrahydrofolate concentration
+50,5,4,UMLS:C0023309 Lens dislocation
+50,5,1,HP:0012019 Lens luxation
+51,5,4,UMLS:C0266609 Accessory tragus
+51,5,1,HP:0030024 Pretragal ectopia
+52,5,4,UMLS:C0231791 Toeing-in
+52,5,1,HP:6001054 Intoeing
+53,4,3,UMLS:C0700078 Decreased tendon reflex
+53,4,1,HP:0001265 Hyporeflexia
+54,3,2,UMLS:C0399385 Early tooth exfoliation
+54,3,1,HP:0006323 Premature loss of primary teeth
+55,3,2,UMLS:C0685924 Adhesions of temporomandibular joint
+55,3,1,HP:0032328 Temporomandibular joint adhesion
+56,2,1,HP:0010772 Anomalous pulmonary venous return
+56,2,1,UMLS:C4551905 Pulmonary Venous Return Anomaly
