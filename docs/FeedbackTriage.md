@@ -391,12 +391,29 @@ is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback
 Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
 showing them
 ([NCATSTranslator/NameResolution#314](https://github.com/NCATSTranslator/NameResolution/issues/314)
-describes how): a result with a synonym containing the search text comes first, closest first, and
-ties keep NameRes's order. So a clique NameRes ranks 16th can be third in the UI, and what keeps it
-from first is then the other cliques that carry the same synonym
-([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)), not NameRes's ranking. Work out the
-order the reporter saw before deciding which of the two to blame, and which fix, a Babel stopgap or
-a NameRes issue, would change it.
+describes how, with links to the code). It sorts by a score, lowest first:
+
+- **The score is an edit distance**, between the search text and the first of the result's synonyms
+  that contains it, minus 10. If none contains it, the score is the distance to the closest synonym,
+  with nothing taken off. A gene is scored on its symbol instead, with the 10 taken off if any of
+  its synonyms contains the search text.
+- **Ties put diseases first, then genes, then everything else**, and keep NameRes's order within
+  each group.
+- **Only the first 40 results are shown**, of the 100 the UI asks NameRes for.
+
+The re-sort can move a result either way:
+
+- **Up**: a clique NameRes ranks 16th can be third in the UI because it has the search text as a
+  synonym. What keeps it from first is then the other cliques that carry the same synonym
+  ([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)), not NameRes's ranking.
+- **Down**: containing the search text does not put a result first. For "postural orthostatic" with
+  the Disease filter, NameRes ranks
+  [`MONDO:0011479`](http://purl.obolibrary.org/obo/MONDO_0011479) "postural orthostatic tachycardia
+  syndrome" first, but these rules put it 11th, behind shorter names such as "orthostatic
+  proteinuria" that do not contain the text at all.
+
+Work out the order the reporter saw before deciding which of the two to blame, and which fix, a
+Babel stopgap, a NameRes issue or a change to the UI, would change it.
 
 ## Wrong-type reports: find every member that votes
 
