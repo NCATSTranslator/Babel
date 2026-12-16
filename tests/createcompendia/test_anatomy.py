@@ -2,8 +2,10 @@
 
 import pytest
 
+from src.babel_utils import read_badxrefs
 from src.categories import GROSS_ANATOMICAL_STRUCTURE
 from src.createcompendia.anatomy import (
+    ANATOMY_BAD_XREFS,
     ANATOMY_OBO_IGNORE_LIST,
     ANATOMY_OBO_SOURCES,
     UBERON_OBO_IGNORE_LIST,
@@ -14,9 +16,11 @@ from src.createcompendia.anatomy import (
     get_anatomy_xref_prefix_map,
     normalize_anatomy_name,
     read_exact_names,
+    read_reviewed_joins,
+    review_uberon_umls_joins,
 )
 from src.prefixes import CL, EMAPA, FMA, GO, SNOMEDCT, UBERON, UMLS, WIKIDATA
-from src.util import get_biolink_model_toolkit, get_config
+from src.util import get_biolink_model_toolkit, get_config, get_repo_root
 
 # XREF PREFIX RENAMES AND IGNORE LISTS
 
@@ -250,6 +254,33 @@ def test_exact_names_leave_out_looser_synonyms(tmp_path):
     assert read_exact_names([labels], [synonyms], {"UBERON:0004177"}) == {
         "UBERON:0004177": {"hemopoietic organ", "hematopoietic system organ"}
     }
+
+
+@pytest.mark.unit
+def test_review_reads_names_from_the_download_directory(named_concords, tmp_path):
+    """review_uberon_umls_joins() should flag the same xrefs when it reads the names from a build's labels and
+    synonyms files, matching each vocabulary's names to its own side of the concords."""
+    for vocab, names in ((UBERON, _UBERON_NAMES), (UMLS, _UMLS_NAMES)):
+        directory = tmp_path / "downloads" / vocab
+        directory.mkdir(parents=True)
+        rows = [(curie, name) for curie, curie_names in names.items() for name in sorted(curie_names)]
+        (directory / "labels").write_text("".join(f"{curie}\t{name}\n" for curie, name in rows))
+        (directory / "synonyms").write_text("")
+    flagged = review_uberon_umls_joins(*named_concords, set(), tmp_path / "downloads")
+    assert set(flagged) == {("UBERON:0003864", "SNOMEDCT:113223004"), ("UBERON:0004177", "FMA:7143")}
+
+
+@pytest.mark.unit
+def test_no_join_is_both_dropped_and_kept():
+    """Every row of umls-join-review.csv should record what it covers, and none should also be in
+    anatomy_badxrefs.txt: a pair in both says two things about one xref, and the drop silently wins."""
+    reviewed = read_reviewed_joins(get_repo_root() / "docs/sources/UBERON/umls-joins/umls-join-review.csv")
+    assert reviewed
+    for umls_ids, reasons in reviewed.values():
+        assert all(umls_id.startswith(f"{UMLS}:") for umls_id in umls_ids)
+        assert all(reasons)
+    dropped = {frozenset(pair) for pair in read_badxrefs(ANATOMY_BAD_XREFS)}
+    assert [key for key in reviewed if frozenset(key) in dropped] == []
 
 
 # WIKIDATA CELL RELATIONSHIPS
