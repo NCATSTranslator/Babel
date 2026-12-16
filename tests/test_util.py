@@ -7,49 +7,49 @@ import yaml
 import src.util
 from src.util import (
     Text,
-    _biolink_ref,
+    check_biolink_version,
     curie_format_problem,
     ensure_parent_dir,
+    get_biolink_prefix_map,
     safe_load_yaml_unique_keys,
     sql_list,
     sql_str,
 )
 
+# CHECK_BIOLINK_VERSION
+
+BIOLINK_SHA = "b0d9ef6494af9b3ab931e9505d446ca8c212f50f"
+
 
 @pytest.mark.unit
-class TestBiolinkRef:
-    """Unit tests for _biolink_ref(), which controls the git ref in GitHub raw URLs."""
+@pytest.mark.parametrize("version", ["v4.6.0", "v3.5.4", "v4.2.6-rc5", BIOLINK_SHA])
+def test_check_biolink_version_accepts_tags_and_commits(version):
+    check_biolink_version(version)
 
-    def test_version_number_gets_v_prefix(self):
-        assert _biolink_ref("4.3.6") == "v4.3.6"
 
-    def test_version_number_major_minor_gets_v_prefix(self):
-        assert _biolink_ref("4.0.0") == "v4.0.0"
+@pytest.mark.unit
+@pytest.mark.parametrize("version", ["4.6.0", "4.2.6-rc5"])
+def test_check_biolink_version_says_how_to_write_a_bare_release_number(version):
+    with pytest.raises(ValueError, match=f"Write it as v{version}"):
+        check_biolink_version(version)
 
-    def test_version_3x_gets_v_prefix(self):
-        assert _biolink_ref("3.5.4") == "v3.5.4"
 
-    def test_commit_sha_returned_unchanged(self):
-        sha = "b0d9ef6494af9b3ab931e9505d446ca8c212f50f"
-        assert _biolink_ref(sha) == sha
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "version",
+    ["", "v4.6", "vv4.6.0", "master", "v4.6.0\n", BIOLINK_SHA[:-1], BIOLINK_SHA.upper(), f"v{BIOLINK_SHA}"],
+)
+def test_check_biolink_version_refuses_anything_else(version):
+    with pytest.raises(ValueError, match="is not a Biolink Model release tag") as error:
+        check_biolink_version(version)
+    assert "Write it as" not in str(error.value)
 
-    def test_commit_sha_does_not_get_v_prefix(self):
-        sha = "b0d9ef6494af9b3ab931e9505d446ca8c212f50f"
-        assert not _biolink_ref(sha).startswith("v")
 
-    def test_another_sha_returned_unchanged(self):
-        sha = "a" * 40
-        assert _biolink_ref(sha) == sha
-
-    def test_sha_wrong_length_not_treated_as_sha(self):
-        # 39 hex chars — not a valid SHA, treated as a version string.
-        not_a_sha = "b0d9ef6494af9b3ab931e9505d446ca8c212f50"
-        assert _biolink_ref(not_a_sha) == f"v{not_a_sha}"
-
-    def test_sha_with_uppercase_not_treated_as_sha(self):
-        # git SHAs are lowercase; uppercase hex should get v prefix.
-        uppercase_sha = "B0D9EF6494AF9B3AB931E9505D446CA8C212F50F"
-        assert _biolink_ref(uppercase_sha) == f"v{uppercase_sha}"
+@pytest.mark.unit
+def test_prefix_map_refuses_biolink_2(monkeypatch):
+    monkeypatch.setattr(src.util, "get_config", lambda: {"biolink_version": "v2.4.7"})
+    with pytest.raises(RuntimeError, match="v2.4.7 is not supported"):
+        get_biolink_prefix_map()
 
 
 # GET_BIOLINK_MODEL_TOOLKIT
@@ -69,8 +69,8 @@ def test_toolkit_is_cached_per_version(monkeypatch):
     from src.util import get_biolink_model_toolkit
 
     monkeypatch.setattr(src.util, "Toolkit", lambda schema, predicate_map: object())
-    assert get_biolink_model_toolkit("0.0.1") is get_biolink_model_toolkit("0.0.1")
-    assert get_biolink_model_toolkit("0.0.1") is not get_biolink_model_toolkit("0.0.2")
+    assert get_biolink_model_toolkit("v0.0.1") is get_biolink_model_toolkit("v0.0.1")
+    assert get_biolink_model_toolkit("v0.0.1") is not get_biolink_model_toolkit("v0.0.2")
 
 
 @pytest.mark.unit
@@ -81,8 +81,6 @@ def test_biolink_prefix_map_loads_for_the_configured_version(no_network):
     either a wrong path or a strict curies load fails here. A unit test, since the configured version is read from
     the copy vendored in input_data/biolink_model/.
     """
-    from src.util import get_biolink_prefix_map
-
     converter = get_biolink_prefix_map()
     assert converter.expand("ORDO:Orphanet_558") == "http://www.orpha.net/ORDO/Orphanet_558"
     assert converter.compress("http://www.orpha.net/ORDO/Orphanet_558") == "ORDO:Orphanet_558"

@@ -4,7 +4,7 @@ Downloads ``biolink-model.yaml``, ``predicate_mapping.yaml``, the Biolink prefix
 licence file for one release (or commit) into ``input_data/biolink_model/``, records their source and
 SHA-256 in its ``manifest.yaml``, and sets ``config.yaml: biolink_version`` to match::
 
-    uv run babel-refresh-biolink-model 4.4.6
+    uv run babel-refresh-biolink-model v4.6.0
     uv run babel-refresh-biolink-model 0123456789abcdef0123456789abcdef01234567
 
 Then run the unit tests: tests that assert facts about the model (a class's ancestors or id_prefixes)
@@ -24,7 +24,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "biolink_version",
-        help='A Biolink Model release without the leading "v" (e.g. 4.4.6), or a 40-character commit SHA.',
+        help="A Biolink Model release tag (e.g. v4.6.0), or a 40-character commit SHA.",
     )
     parser.add_argument(
         "--no-config",
@@ -34,7 +34,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     manifest = fetch_biolink_model_files(args.biolink_version)
-    print(f"Vendored Biolink Model {manifest['ref']} (commit {manifest['commit']}) into {vendored_directory()}")
+    print(
+        f"Vendored Biolink Model {manifest['biolink_version']} (commit {manifest['commit']}) into {vendored_directory()}"
+    )
     if not args.no_config:
         config_path = get_repo_root() / "config.yaml"
         set_config_biolink_version(config_path, args.biolink_version)

@@ -64,8 +64,10 @@ KGX export.
 
 ## Where the version is set
 
-`config.yaml: biolink_version` sets the version for the whole build. The files Babel reads are kept
-in [`input_data/biolink_model/`](../input_data/biolink_model/README.md), so a build doesn't download
+`config.yaml: biolink_version` sets the version for the whole build, as the tag of a
+[Biolink Model release](https://github.com/biolink/biolink-model/releases) (`v4.6.0`) or a full
+commit SHA. The files Babel reads are kept in
+[`input_data/biolink_model/`](../input_data/biolink_model/README.md), so a build doesn't download
 them. Code reads them through two functions in [`src/util.py`](../src/util.py):
 
 - `get_biolink_model_toolkit(version)` returns a

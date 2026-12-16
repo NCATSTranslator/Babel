@@ -33,7 +33,7 @@ three say Apache-2.0.
 Don't edit these files by hand. To move to another release, or to a commit:
 
 ```bash
-uv run babel-refresh-biolink-model 4.4.6
+uv run babel-refresh-biolink-model v4.6.0
 uv run pytest -m unit
 ```
 

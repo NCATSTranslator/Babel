@@ -9,7 +9,6 @@ message says how (``docs/tools/RefreshBiolinkModel.md``).
 import hashlib
 import importlib.metadata
 import json
-import re
 import subprocess
 
 import pytest
@@ -19,7 +18,7 @@ from packaging.version import Version
 import src.util
 import src.utils.biolink_model as biolink_model
 from src.categories import PUBLICATION
-from src.util import get_biolink_model_toolkit, get_biolink_prefix_map, get_config
+from src.util import GIT_SHA_RE, get_biolink_model_toolkit, get_biolink_prefix_map, get_config
 from src.utils.biolink_model import (
     HTTP_TIMEOUT_SECONDS,
     VENDORED_FILES,
@@ -101,9 +100,9 @@ def test_other_versions_are_not_served_from_the_vendored_copy():
 @pytest.mark.unit
 def test_set_config_biolink_version_keeps_the_rest_of_the_file(tmp_path):
     config = tmp_path / "config.yaml"
-    config.write_text('# Versions\nbiolink_version: "4.4.3" # note\numls_version: "2026AA"\n')
-    set_config_biolink_version(config, "4.4.6")
-    assert config.read_text() == '# Versions\nbiolink_version: "4.4.6" # note\numls_version: "2026AA"\n'
+    config.write_text('# Versions\nbiolink_version: "v4.4.3" # note\numls_version: "2026AA"\n')
+    set_config_biolink_version(config, "v4.4.6")
+    assert config.read_text() == '# Versions\nbiolink_version: "v4.4.6" # note\numls_version: "2026AA"\n'
 
 
 @pytest.mark.unit
@@ -111,7 +110,7 @@ def test_set_config_biolink_version_fails_without_the_line(tmp_path):
     config = tmp_path / "config.yaml"
     config.write_text('umls_version: "2026AA"\n')
     with pytest.raises(RuntimeError, match="no biolink_version line"):
-        set_config_biolink_version(config, "4.4.6")
+        set_config_biolink_version(config, "v4.4.6")
 
 
 @pytest.mark.unit
@@ -126,7 +125,7 @@ def test_unvendored_imports_finds_a_missing_import(tmp_path):
 @pytest.mark.unit
 def test_refresh_refuses_pre_4_releases(tmp_path):
     with pytest.raises(ValueError, match="predates 4.0.0"):
-        fetch_biolink_model_files("3.6.0", tmp_path)
+        fetch_biolink_model_files("v3.6.0", tmp_path)
 
 
 # GITHUB LOOKUPS AND THE DOWNLOAD, WITH GH AND REQUESTS STUBBED
@@ -182,7 +181,7 @@ def test_release_lookups(fake_gh):
     answers, calls = fake_gh
     answers["releases/latest"] = {"tag_name": "v9.9.9", "published_at": "2030-01-02T03:04:05Z"}
     answers["releases/tags/v9.9.9"] = {"published_at": "2030-01-02T03:04:05Z"}
-    assert fetch_latest_release() == ("9.9.9", "2030-01-02T03:04:05Z")
+    assert fetch_latest_release() == ("v9.9.9", "2030-01-02T03:04:05Z")
     assert fetch_release_date("v9.9.9") == "2030-01-02T03:04:05Z"
     assert fetch_release_date("v9.9.8") is None  # a tag with no release
     calls.clear()
@@ -221,14 +220,13 @@ def fake_downloads(monkeypatch, fake_gh):
 @pytest.mark.unit
 def test_refresh_downloads_from_the_tags_commit_and_writes_the_manifest(fake_downloads, tmp_path):
     contents, urls = fake_downloads
-    manifest = fetch_biolink_model_files("9.9.9", tmp_path)
+    manifest = fetch_biolink_model_files("v9.9.9", tmp_path)
 
     assert all(url.startswith(f"{biolink_model.RAW_BASE_URL}/{FAKE_COMMIT}/") for url in urls)
     for filename, repository_path in VENDORED_FILES.items():
         assert (tmp_path / filename).read_bytes() == contents[repository_path]
     assert manifest == read_manifest(tmp_path)
-    assert manifest["biolink_version"] == "9.9.9"
-    assert manifest["ref"] == "v9.9.9"
+    assert manifest["biolink_version"] == "v9.9.9"
     assert manifest["released_at"] == "2030-01-02T03:04:05Z"
     assert manifest["commit"] == FAKE_COMMIT
     assert manifest["committed_at"] == "2030-01-01T00:00:00Z"
@@ -243,7 +241,7 @@ def test_refresh_downloads_from_the_tags_commit_and_writes_the_manifest(fake_dow
 def test_failed_refresh_leaves_the_existing_copy_alone(fake_downloads, tmp_path, failure):
     """New files beside the old manifest would be read as the old version, so a failure must change nothing."""
     contents, _ = fake_downloads
-    fetch_biolink_model_files("9.9.9", tmp_path)
+    fetch_biolink_model_files("v9.9.9", tmp_path)
     before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
 
     contents["biolink-model.yaml"] = b"imports:\n  - linkml:types\n  - attributes\n"
@@ -255,7 +253,7 @@ def test_failed_refresh_leaves_the_existing_copy_alone(fake_downloads, tmp_path,
         del contents[list(VENDORED_FILES.values())[-1]]  # the last file downloaded
         expected = pytest.raises(KeyError)
     with expected:
-        fetch_biolink_model_files("9.9.9", tmp_path)
+        fetch_biolink_model_files("v9.9.9", tmp_path)
     assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
 
 
@@ -265,7 +263,7 @@ def test_unvendored_version_fetches_schema_and_predicate_map_at_its_own_tag(monk
     would fetch that from its own LATEST_BIOLINK_RELEASE, whatever model the Toolkit is built from."""
     built = []
     monkeypatch.setattr(src.util, "Toolkit", lambda schema, predicate_map: built.append((schema, predicate_map)))
-    get_biolink_model_toolkit.__wrapped__("0.0.1")
+    get_biolink_model_toolkit.__wrapped__("v0.0.1")
     assert built == [
         (raw_github_url("v0.0.1", "biolink-model.yaml"), raw_github_url("v0.0.1", "predicate_mapping.yaml"))
     ]
@@ -287,7 +285,7 @@ def test_vendored_version_builds_toolkit_from_the_vendored_files(monkeypatch):
 @pytest.mark.network
 def test_vendored_files_match_github():
     """The vendored files are what the release's tag serves, and the tag still names the recorded commit."""
-    ref = MANIFEST["ref"]
+    ref = MANIFEST["biolink_version"]
     commit, _ = fetch_commit_for_ref(ref)
     assert commit == MANIFEST["commit"], f"Biolink Model's {ref} tag has moved; `{REFRESH_HINT}`."
     for filename, entry in MANIFEST["files"].items():
@@ -311,8 +309,8 @@ def test_vendored_biolink_model_is_latest_release():
     """
     latest, latest_released_at = fetch_latest_release()
     vendored = MANIFEST["biolink_version"]
-    if re.fullmatch(r"[0-9a-f]{40}", vendored):
-        _, latest_committed_at = fetch_commit_for_ref(f"v{latest}")
+    if GIT_SHA_RE.fullmatch(vendored):
+        _, latest_committed_at = fetch_commit_for_ref(latest)
         current = MANIFEST["committed_at"] >= latest_committed_at
         vendored_description = f"commit {vendored[:7]} (committed {_day(MANIFEST['committed_at'])})"
     else:

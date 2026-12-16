@@ -11,20 +11,20 @@ GitHub. `babel-refresh-biolink-model` replaces it.
 First compare the release with the one Babel uses now:
 
 ```bash
-uv run python releases/scripts/compare_biolink_versions.py 4.4.3 4.4.6   # old, then new
+uv run python releases/scripts/compare_biolink_versions.py v4.5.0 v4.6.0   # old, then new
 ```
 
 It lists the prefixes each class gains and loses, and flags any that Babel writes. A prefix that a
 class no longer registers is one `write_compendium()` drops, without failing the build, so deal with
 it in the same change: [`sources/Orphanet/README.md`](../sources/Orphanet/README.md) is the worked
 example. A class marked `REORDERED` may change which identifier its cliques prefer. The script also
-compares the prefix map, and with `--icrdf` the information-content lookup. It takes releases, not
-commits.
+compares the prefix map, and with `--icrdf` the information-content lookup. It takes release
+tags or full commit SHAs, as the refresh command does.
 
 Then replace the vendored copy and run the unit tests:
 
 ```bash
-uv run babel-refresh-biolink-model 4.4.6         # a release, without the leading "v"
+uv run babel-refresh-biolink-model v4.6.0        # a release tag
 uv run babel-refresh-biolink-model <40-char SHA> # or a commit
 uv run pytest -m unit
 ```

@@ -1,8 +1,7 @@
 # The Biolink Model files in this directory, written by `uv run babel-refresh-biolink-model`.
 # Don't edit this or the files by hand: tests/test_biolink_model_vendoring.py checks each file's
 # SHA-256 against this manifest, and biolink_version against config.yaml's.
-biolink_version: 4.6.0
-ref: v4.6.0
+biolink_version: v4.6.0
 released_at: '2026-12-15T02:38:17Z'
 commit: 1289da687087d988b24f7597efe2e07556d3ced4
 committed_at: '2026-12-15T02:37:45Z'

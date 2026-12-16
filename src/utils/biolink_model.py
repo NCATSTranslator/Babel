@@ -28,7 +28,7 @@ from pathlib import Path
 import requests
 import yaml
 
-from src.util import _biolink_ref, get_logger, get_repo_root
+from src.util import GIT_SHA_RE, check_biolink_version, get_logger, get_repo_root
 
 logger = get_logger(__name__)
 
@@ -56,7 +56,6 @@ VENDORED_FILES = {
 
 GITHUB_REPOSITORY = "biolink/biolink-model"
 RAW_BASE_URL = f"https://raw.githubusercontent.com/{GITHUB_REPOSITORY}"
-_GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 # Seconds before a stalled request to GitHub gives up. The largest file is ~520 KB.
 HTTP_TIMEOUT_SECONDS = 60
@@ -144,28 +143,28 @@ def fetch_commit_for_ref(ref: str) -> tuple[str, str]:
 
 def fetch_release_date(ref: str) -> str | None:
     """When the GitHub release for tag ``ref`` was published, or ``None`` for a commit or an unreleased tag."""
-    if _GIT_SHA.match(ref):
+    if GIT_SHA_RE.fullmatch(ref):
         return None
     release = fetch_github_api(f"releases/tags/{ref}")
     return release["published_at"] if release else None
 
 
 def fetch_latest_release() -> tuple[str, str]:
-    """The newest published Biolink Model release, as its version without the ``v`` and its publication date.
+    """The newest published Biolink Model release, as its tag (``v4.6.0``) and its publication date.
 
     GitHub's ``releases/latest`` skips drafts and pre-releases.
     """
     release = fetch_github_api("releases/latest")
     if release is None:
         raise RuntimeError(f"{GITHUB_REPOSITORY} has no published release")
-    return release["tag_name"].removeprefix("v"), release["published_at"]
+    return release["tag_name"], release["published_at"]
 
 
 def fetch_biolink_model_files(biolink_version: str, directory: Path | None = None) -> dict:
     """Download the vendored files for ``biolink_version`` into ``directory`` and write its manifest.
 
-    ``biolink_version`` is written as ``config.yaml: biolink_version`` takes it: a release number without the
-    leading ``v`` (``"4.4.3"``) or a 40-character commit SHA. The tag is resolved to a commit first and every
+    ``biolink_version`` is written as ``config.yaml: biolink_version`` takes it: a release tag
+    (``"v4.6.0"``) or a 40-character commit SHA. The tag is resolved to a commit first and every
     file is downloaded from that commit, so the files are consistent even if the tag is moved meanwhile. Each
     file is written byte for byte as GitHub serves it. Returns the manifest.
 
@@ -175,13 +174,15 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
     replaced, and the new one written last. Interrupted between the two, there is no manifest, and the model
     is fetched from GitHub.
     """
-    if re.match(r"^[0-3]\.", biolink_version):
+    check_biolink_version(biolink_version)
+    if re.match(r"v[0-3]\.", biolink_version):
         raise ValueError(f"Biolink Model {biolink_version} predates 4.0.0, whose file layout VENDORED_FILES assumes.")
     directory = directory or vendored_directory()
-    ref = _biolink_ref(biolink_version)
-    commit, committed_at = fetch_commit_for_ref(ref)
-    released_at = fetch_release_date(ref)
-    logger.info("Biolink Model %s is commit %s (committed %s, released %s)", ref, commit, committed_at, released_at)
+    commit, committed_at = fetch_commit_for_ref(biolink_version)
+    released_at = fetch_release_date(biolink_version)
+    logger.info(
+        "Biolink Model %s is commit %s (committed %s, released %s)", biolink_version, commit, committed_at, released_at
+    )
 
     files = {}
     with tempfile.TemporaryDirectory() as temporary_directory:
@@ -197,8 +198,8 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
         missing = unvendored_imports(downloaded)
         if missing:
             raise RuntimeError(
-                f"Biolink Model {ref} imports {missing}, which VENDORED_FILES in {__name__} doesn't list. Add them "
-                "there, so that a Toolkit built from the vendored copy can resolve them without the network."
+                f"Biolink Model {biolink_version} imports {missing}, which VENDORED_FILES in {__name__} doesn't "
+                "list. Add them there, so that a Toolkit built from the vendored copy can resolve them without the network."
             )
 
         directory.mkdir(parents=True, exist_ok=True)
@@ -208,7 +209,6 @@ def fetch_biolink_model_files(biolink_version: str, directory: Path | None = Non
 
     manifest = {
         "biolink_version": biolink_version,
-        "ref": ref,
         # When the GitHub release was published; null for a commit, or for a tag with no release.
         "released_at": released_at,
         "commit": commit,
