@@ -463,6 +463,9 @@ rule chemical_compendia:
     resources:
         mem="512G",
         runtime="7h",  # This used to fully happen inside 6h, but after adding Food.txt it takes 5.5h, so let's give it a bit more time.
+    params:
+        # Rerun trigger only: build_compendia() reads it through extra_prefixes_from_config().
+        extra_prefixes=config["chemical_extra_prefixes_by_biolink_class"],
     run:
         chemicals.build_compendia(
             input.typesfile,

@@ -6,11 +6,12 @@ pipeline-wide documentation in the parent `docs/` folder.
 
 ## Layout
 
-One directory per data source, usually named by the source's CURIE prefix (the same prefix used
-in `src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
-differently from its prefix can use that name instead: `PubMed` (prefix `PMID`) and `MeSH` (prefix
-`MESH`). A source directory may contain multiple files when there is enough to say (ingestion,
-synonyms, known issues, etc.).
+One directory per data source, usually named by the source's CURIE prefix (the same prefix used in
+`src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
+differently from its prefix can use that name instead: `PubMed` (prefix `PMID`), `MeSH` (prefix
+`MESH`) and `Orphanet` (prefix `ORDO`, named after an Orphanet ontology Babel does not read). A
+source directory may contain multiple files when there is enough to say (ingestion, synonyms, known
+issues, etc.).
 
 `MeSH/` was `MESH/` until October 2026. On a case-insensitive filesystem (macOS by default),
 pulling or switching branches does not rename a folder that already exists, so a checkout can keep
@@ -23,16 +24,24 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 
 ## Sources documented so far
 
-- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from
-  the [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
+- **PubMed** ([PubMed/README.md](./PubMed/README.md)) — the Publication compendium is built from the
+  [pubmed2db](https://github.com/TranslatorSRI/pubmed2db) NDJSON export pinned by
   `config.yaml: pubmed2db_version` (check for a newer export whenever you touch the PubMed code):
   the export layout and record contract Babel relies on, the per-shard record-count check, how
   titles become labels, how a DOI shared by several PMIDs is resolved, and why Babel keeps writing
-  `PMC:` while the `PMC:` vs `PMCID:` question (#1044) is open.
+  `PMC:` while the `PMC:` vs `PMCID:` question
+  ([#1044](https://github.com/NCATSTranslator/Babel/issues/1044)) is open.
 - **COMPLEXPORTAL** ([COMPLEXPORTAL/Ingestion.md](./COMPLEXPORTAL/Ingestion.md)) — the
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
   deduplication rules (labels, IDs, synonyms, taxa, descriptions).
+- **EFO** ([EFO/README.md](./EFO/README.md)) — which EFO classes the disease/phenotype pipeline
+  ingests: the roots it walks (MONDO's, for disease, since EFO deprecated its own), how a class
+  under two roots is typed, and why disease classes are concorded through `exactMatch` only. Also
+  ([EFO/measurement/README.md](./EFO/measurement/README.md)) why its measurement classes are typed
+  `biolink:ClinicalFinding`, with examples, and which cliques that leaves `PhenotypicFeature`; and
+  ([EFO/label-matches/README.md](./EFO/label-matches/README.md)) how its unplaced disease classes
+  are joined to existing cliques by label, and how often EFO's own xrefs agree.
 - **CHEBI** ([CHEBI/README.md](./CHEBI/README.md)) — which files ChEBI is ingested from, and why
   PubChem *substance* xrefs are deliberately left on the floor while compound xrefs are taken. Also
   ([CHEBI/sdf_tags/README.md](./CHEBI/sdf_tags/README.md)) the data-item tags Babel reads out of
@@ -71,7 +80,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **HP** ([HP/README.md](./HP/README.md)) — the Human Phenotype Ontology as a disease/phenotype
   source: extracting identifiers from the [`HP:0000118`](http://purl.obolibrary.org/obo/HP_0000118)
   "Phenotypic abnormality" subtree, and tagging every ingested term with the taxon
-  [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens".
+  [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens". Also
+  ([HP/pmid-xrefs/README.md](./HP/pmid-xrefs/README.md)) why HP's class-level citations (32 PMIDs on
+  21 terms in hp.owl 2026-09-01) are dropped where its concord is built, with the replay showing
+  they merged no clique.
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
@@ -91,9 +103,13 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
   replay that measures this over a finished build.
-- **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — why Babel writes Orphanet as
-  Biolink's `ORDO:Orphanet_<n>`, the spelling each source uses instead, and the one normalizer they
-  all pass through.
+- **Orphanet** (prefix `ORDO`, written `ORDO:Orphanet_<n>`)
+  ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack from
+  orphacode.org. Why Babel writes Orphanet as Biolink's `ORDO:Orphanet_<n>`, the spelling each
+  source uses instead, and the one normalizer they all pass through; why its downloads live in
+  `ORDO/`; which `Totalstatus` values are ingested and why the 1,544 inactive codes (obsolete,
+  deprecated, non-rare) are left out, with Orphanet's definitions, the counting script and a list of
+  every skipped code; and the layout checks that stop the build instead of writing empty labels.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
@@ -116,10 +132,16 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
+- **VO** ([VO/README.md](./VO/README.md)) — why the Vaccine Ontology is *not* ingested: only about
+  1,000 of its ~14,000 terms join existing cliques. Most of the rest are obsolete RxNorm and OHDSI
+  RxNorm Extension formulations, or pathogen genes and proteins with no identifiers, and VO is not
+  in the Biolink Model. Includes a sampled check of whether the would-be singletons are clique
+  misses or new concepts, the scripts behind every count, and what would change the decision.
 - **NCBIGene** ([NCBIGene/quoting/README.md](./NCBIGene/quoting/README.md)) — an investigation into
   how the two free-text synonym columns (`Synonyms`/`otheraliases`, `Other_designations`/
-  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue #744's `''…''` fragments and
-  the discovery that a trailing `''` is legitimate "double-prime" gene nomenclature.
+  `otherdesignations`) in `gene_info.gz` are quoted, prompted by issue
+  [#744](https://github.com/NCATSTranslator/Babel/issues/744)'s `''…''` fragments and the discovery
+  that a trailing `''` is legitimate "double-prime" gene nomenclature.
 
 ## Cross-cutting patterns
 

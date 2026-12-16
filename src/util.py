@@ -64,11 +64,14 @@ def get_repo_root():
 
     Prefer this to counting ``Path(__file__).parents[n]`` in each caller, where the count is wrong
     as soon as the caller moves. It needs no marker-file search because it counts from this file,
-    whose place in the repo is fixed. Two kinds of script compute the root themselves instead: the
-    analysis scripts under ``docs/`` that put the repo on ``sys.path`` so they can import ``src``
-    (they need the root before this function is importable), and ``releases/scripts/``, which
-    deliberately imports nothing from ``src/`` because release tooling is kept independent of
-    pipeline code.
+    whose place in the repo is fixed.
+
+    That includes the analysis scripts under ``docs/``: ``uv run`` installs this project in
+    editable mode (``[tool.uv] package = true`` in ``pyproject.toml``), so ``from src.util import
+    ...`` works from any script and any working directory, and a script needs no
+    ``sys.path.insert`` of a root counted up from ``__file__``. The exception is
+    ``releases/scripts/``, which deliberately imports nothing from ``src/`` because release tooling
+    is kept independent of pipeline code, and so computes the root itself.
     """
     return Path(__file__).resolve().parents[1]
 
@@ -221,9 +224,6 @@ class Text:
                 new_prefix = cls.prefixmap[p.lower()]
             except KeyError:
                 new_prefix = p
-            if new_prefix == "ORPHANET":
-                print("?")
-                print(text)
         if isinstance(text, LabeledID):
             newident = f"{new_prefix}:{Text.un_curie(text.identifier)}"
             return LabeledID(newident, text.label)
@@ -466,9 +466,17 @@ def get_biolink_prefix_map():
             f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/prefix-map/biolink-model-prefix-map.json"
         )
     else:
-        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory.
+        # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory. Read the
+        # hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored biolink_model_prefix_map.json,
+        # which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or MOD, and ICD10
+        # expanding to an ICD-9-CM URL).
+        #
+        # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are
+        # both http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix,
+        # so which of the two compress() picks for such an IRI doesn't matter here.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink_model_prefix_map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink-model-prefix-map.json",
+            strict=False,
         )
 
 

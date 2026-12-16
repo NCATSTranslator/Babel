@@ -17,7 +17,11 @@ import json
 
 import pytest
 
-from src.tools.source_impact_report.cli import PIPELINE_CONFIG, _list_source_files, main
+import src.createcompendia.diseasephenotype as diseasephenotype
+import src.util as util
+from src.categories import CLINICAL_FINDING, PHENOTYPIC_FEATURE
+from src.reports.source_impact import preferred_curie
+from src.tools.source_impact_report.cli import PIPELINE_CONFIG, _build_lookup_context, _list_source_files, main
 from src.util import get_config
 
 
@@ -200,3 +204,66 @@ def test_list_source_files_follows_config_order(tmp_path):
         (tmp_path / name).write_text("")
     listed = [p.name for p in _list_source_files(tmp_path, ["UMLS", "GO", "EC"])]
     assert listed == ["UMLS", "GO", "EC", "MONDO_close"]
+
+
+# ----
+# DISEASE CLASSIFIER AND THE BIOLINK LOOKUP
+# ----
+
+# An EFO measurement clique: every member typed ClinicalFinding, every prefix one Biolink registers for it.
+_MEASUREMENT_CLIQUE = frozenset({"EFO:0004339", "NCIT:C25347"})
+_MEASUREMENT_TYPES = {"EFO:0004339": CLINICAL_FINDING, "NCIT:C25347": CLINICAL_FINDING}
+
+
+class _FakeToolkit:
+    """Stands in for the Biolink Model toolkit: get_element(name).id_prefixes, for the three disease types."""
+
+    _ID_PREFIXES = {
+        "Disease": ["MONDO", "DOID"],
+        "PhenotypicFeature": ["HP", "EFO", "NCIT"],
+        "ClinicalFinding": ["LOINC", "NCIT", "EFO"],
+    }
+
+    def get_element(self, name):
+        prefixes = self._ID_PREFIXES.get(name)
+        return None if prefixes is None else type("Element", (), {"id_prefixes": prefixes})()
+
+
+def _forbid_model_fetch(monkeypatch):
+    """Make any fetch of the Biolink Model fail the test, as it would fail the report offline."""
+
+    def fetch(*args, **kwargs):
+        raise AssertionError("the report fetched the Biolink Model")
+
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", fetch)
+    monkeypatch.setattr(util, "get_biolink_model_toolkit", fetch)
+    monkeypatch.setattr(util, "get_biolink_prefix_map", fetch)
+
+
+@pytest.mark.unit
+def test_disease_report_looks_up_clinical_finding_prefixes(monkeypatch, tmp_path):
+    """The build writes ClinicalFinding cliques into PhenotypicFeature.txt, so ClinicalFinding has no compendium file,
+    but the report still needs its id_prefixes: they pick the preferred CURIE of a clique it types ClinicalFinding (NCIT
+    before EFO, as NodeFactory orders them) and decide whether its members survive."""
+    _forbid_model_fetch(monkeypatch)
+    monkeypatch.setattr(util, "get_biolink_model_toolkit", lambda version: _FakeToolkit())
+    lookup = _build_lookup_context(
+        pipelines=["disease"], types_by_pipeline={}, downloads_root=tmp_path, skip_biolink=False
+    )
+    assert lookup.prefix_priority_by_type[CLINICAL_FINDING] == ["LOINC", "NCIT", "EFO"]
+    biolink_type = lookup.clique_classifier["disease"](_MEASUREMENT_CLIQUE, _MEASUREMENT_TYPES)
+    assert biolink_type == CLINICAL_FINDING
+    assert preferred_curie(_MEASUREMENT_CLIQUE, biolink_type, lookup.prefix_priority_by_type) == "NCIT:C25347"
+
+
+@pytest.mark.unit
+def test_disease_report_without_biolink_lookup_fetches_nothing(monkeypatch, tmp_path):
+    """--no-biolink-lookup promises no network fetches, so the disease classifier must not ask the Biolink Model which
+    prefixes it registers for ClinicalFinding. Without them a measurement clique is reported as the PhenotypicFeature
+    whose file the build writes it into."""
+    _forbid_model_fetch(monkeypatch)
+    lookup = _build_lookup_context(
+        pipelines=["disease"], types_by_pipeline={}, downloads_root=tmp_path, skip_biolink=True
+    )
+    assert lookup.prefix_priority_by_type == {}
+    assert lookup.clique_classifier["disease"](_MEASUREMENT_CLIQUE, _MEASUREMENT_TYPES) == PHENOTYPIC_FEATURE

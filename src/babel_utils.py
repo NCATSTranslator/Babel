@@ -25,7 +25,7 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -527,9 +527,12 @@ def pull_via_wget(
 
     # Execute wget.
     logger.info(f"Downloading {dl_file_name} using wget: {wget_command_line}")
-    process = subprocess.run(wget_command_line)
-    if process.returncode != 0:
-        raise RuntimeError(f"Could not execute wget {wget_command_line}: {process.stderr}")
+    returncode, wget_output = run_wget(wget_command_line)
+    if returncode != 0:
+        message = f"wget exited with status {returncode}: {wget_command_line}"
+        if redirect_failure := describe_wget_redirect_failure(wget_output, url):
+            message += f"\n{redirect_failure}"
+        raise RuntimeError(message)
 
     # Decompress the downloaded file if needed.
     uncompressed_filename = None
@@ -665,6 +668,46 @@ def get_numerical_curie_suffix(curie):
     return None
 
 
+def _clique_sort_key(clique):
+    """Return the key write_compendium() orders a set of cliques by: the clique's smallest CURIE.
+
+    Most callers hand write_compendium() a set of cliques (`set([frozenset(x) for x in dicts.values()])`,
+    or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
+    per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
+    a different order (#1303). A list is often built by iterating such a set, so write_compendium() sorts
+    every input, whatever its type, unless the caller passes sort_cliques=False.
+    Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
+    smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
+    sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
+    sorted() is stable and would leave them in the set's hash order. Rule check_for_duplicate_curies reports a
+    CURIE in more than one clique, but only after the build, and without failing it.
+
+    The key orders the lines of the file and nothing else. It doesn't reorder a clique's members, which
+    NodeFactory.create_node() lays out in the Biolink Model's id_prefixes order for the clique's type, nor
+    choose its preferred identifier: the smallest CURIE is often not the clique leader (PR:P0DP24 sorts
+    before UniProtKB:P0DP24, but a Protein clique's leader is the UniProtKB CURIE).
+
+    The key is deliberately something that rarely changes from one build to the next, so a clique that
+    changes stays on the same line and a line diff of two builds shows it as one changed line. The smallest
+    CURIE moves only if the clique gains a smaller CURIE or loses that one. Keys that would be handier to
+    browse -- size (largest first, so `head` shows the giant cliques), preferred name, type, information
+    content -- change whenever a clique gains a member or a source revises a label. Every such clique
+    would then move elsewhere in the file and show up in a diff as a deletion in one place and an insertion
+    in another, which buries the real changes. To see cliques by size, query the DuckDB export's Clique
+    table (clique_identifier_count) rather than reordering the compendium.
+    """
+    identifiers = clique.identifiers if isinstance(clique, TypedClique) else clique
+    return min((Text.get_curie(identifier) for identifier in identifiers), default="")
+
+
+def _by_length_then_text(text):
+    """Sort key for synonyms and descriptions: shortest first, ties broken by the text itself.
+
+    Both come from sets, so sorting by length alone leaves equal-length strings in hash order (#1303).
+    """
+    return len(text), text
+
+
 def write_compendium(
     metadata_yamls,
     synonym_list,
@@ -675,6 +718,7 @@ def write_compendium(
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
     ic_factory=None,
+    sort_cliques=True,
 ):
     """
     :param metadata_yaml: The YAML files containing the metadata for this compendium.
@@ -709,6 +753,12 @@ def write_compendium(
         loaded from, so the file is still declared as the rule's input. The factory is passed explicitly
         rather than cached in ``src/node.py`` because a module-level cache keeps the several-hundred-MB
         dict for the life of the process, which in a local Snakemake run is every rule that follows.
+    :param sort_cliques: (OPTIONAL) Write the cliques ordered by _clique_sort_key() (the default), rather than
+        in the order `synonym_list` yields them. Sorting copies the cliques into a list, which costs 8 bytes a
+        clique for a set or list, but loads the whole of a stream into memory, so pass False only for a stream
+        that is already in a reproducible order, such as publications' _PublicationCliques, which reads its
+        shards in sorted order. Every input is sorted by default, lists included, because a list is usually
+        built by iterating a set, and then it has the set's hash order, which changes from run to run (#1303).
     :return:
     """
     # Check the arguments before loading anything: the factories below fetch the Biolink Model over the network.
@@ -799,6 +849,12 @@ def write_compendium(
         # Calculate an estimated time to completion.
         start_time = time.time_ns()
         count_slist = 0
+        # Cliques usually come from a set, which iterates in hash order, which changes from run to run (#1303),
+        # so write them sorted (see sort_cliques above). This sorts the cliques, not the CURIEs inside each one:
+        # create_node() below still puts each clique's members in Biolink prefix order, so every clique keeps its
+        # leader.
+        if sort_cliques:
+            synonym_list = sorted(synonym_list, key=_clique_sort_key)
         total_slist = len(synonym_list)
 
         for slist in synonym_list:
@@ -933,8 +989,8 @@ def write_compendium(
                         id_info["l"] = ""
 
                     if id_info["i"] in descs:
-                        # Sort descriptions from the shortest to the longest.
-                        id_info["d"] = list(sorted(descs[id_info["i"]], key=lambda x: len(x)))
+                        # Sort descriptions from the shortest to the longest, ties by text.
+                        id_info["d"] = sorted(descs[id_info["i"]], key=_by_length_then_text)
                     else:
                         id_info["d"] = []
 
@@ -964,7 +1020,7 @@ def write_compendium(
                 synonyms = [
                     result[1] for result in synonym_factory.get_synonyms(identifier_list, node_types=types) if result[1]
                 ]
-                synonyms_list = sorted(set(synonyms), key=lambda x: len(x))
+                synonyms_list = sorted(set(synonyms), key=_by_length_then_text)
 
                 try:
                     document = {
@@ -1165,7 +1221,12 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
     belongs in config.yaml as ``<pipeline>_unique_prefixes``, read with unique_prefixes_from_config();
     pass ``()`` in code only where it cannot matter (a builder that loads ids files alone) or where
     restricting nothing is the design (the geneprotein conflation).
-    close, if given, maps a prefix to {identifier: identifiers it must not share a clique with}.
+    close, if given, maps a prefix to a mapping of {identifier: identifiers it must not share a
+    clique with}. A prefix is consulted only for members whose prefix (the part before the first
+    colon) equals it exactly, case-sensitively: close={"MONDO": ...} never looks up "MONDOX:1" or
+    "mondo:1". Any mapping works (dict, defaultdict, a read-only view); a member it doesn't list
+    has no such partners, and glom() never modifies it. Each value must be a collection of
+    identifiers: a bare string raises ValueError, as it does for unique_prefixes.
 
     tests/test_glom.py pins this function's whole behavior, quirks included, and restates it as a
     short reference implementation (``reference_glom``) checked against this one over randomized
@@ -1282,15 +1343,28 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             # continue
         # Now check the 'close' dictionary to see if we've accidentally gotten to a close match becoming an exact match
         setok = True
-        for cpref, closedict in close.items():
-            idents = set([e if isinstance(e, str) else e.identifier for e in newset])
-            prefidents = [e for e in idents if e.startswith(cpref)]
-            for pident in prefidents:
-                for cd in closedict[pident]:
-                    if cd in newset:
-                        setok = False
-            if len(prefidents) == 0:
-                continue
+        if close:
+            idents = {e if isinstance(e, str) else e.identifier for e in newset}
+            for cpref, closedict in close.items():
+                for pident in idents:
+                    # Compares the whole prefix, as the unique_prefixes check does, so close={"MONDO": ...}
+                    # never consults MONDOX:1. partition() rather than split(), which would build a list
+                    # for every member of every merge.
+                    if pident.partition(":")[0] != cpref:
+                        continue
+                    # .get() rather than closedict[pident], so glom() never adds an entry to a caller's
+                    # defaultdict and doesn't raise KeyError on a plain dict that doesn't list the
+                    # member. A member with no entry has no partners.
+                    partners = closedict.get(pident, ())
+                    # A bare string would be iterated character by character and never match a partner.
+                    if isinstance(partners, str):
+                        raise ValueError(
+                            f"close partners of {pident} must be a collection, not the string {partners!r}"
+                        )
+                    # idents, not newset: a LabeledID never equals a plain-string partner.
+                    for cd in partners:
+                        if cd in idents:
+                            setok = False
         if not setok:
             continue
         # Now make all the elements point to this new set:

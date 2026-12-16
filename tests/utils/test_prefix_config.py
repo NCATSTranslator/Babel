@@ -1,4 +1,4 @@
-"""Tests for src/utils/prefix_config.py: the xref-rename and extra-prefix readers, and the rule params that rerun on them."""
+"""Tests for src/utils/prefix_config.py: the xref-rename check, and the rule params that rerun on prefix settings."""
 
 import re
 
@@ -29,7 +29,7 @@ class TestValidateXrefPrefixMap:
 class TestPrefixConfigRerunParams:
     """Every rule that reads an extra-prefixes or xref-rename entry declares it as a ``params:`` value.
 
-    The builders read these entries from config.yaml themselves, through get_extra_prefixes() and the
+    The builders read these entries from config.yaml themselves, through extra_prefixes_from_config() and the
     per-pipeline xref map readers, so Snakemake sees an edit only through the rule's params; without one, a
     local build keeps stale outputs. Mirrors the unique_prefixes check in
     tests/babel_utils/test_unique_prefixes_from_config.py.
@@ -46,11 +46,11 @@ class TestPrefixConfigRerunParams:
         }
 
     def test_every_extra_prefixes_entry_is_read_and_declared(self):
-        """Each *_extra_prefixes_by_biolink_class entry is read with get_extra_prefixes() and declared."""
+        """Each *_extra_prefixes_by_biolink_class entry is read with extra_prefixes_from_config() and declared."""
         from src.util import get_config
 
         entries = {key for key in get_config() if key.endswith("_extra_prefixes_by_biolink_class")}
-        reads = self._matches("createcompendia", "*.py", r'get_extra_prefixes\(\s*"(\w+)"')
+        reads = self._matches("createcompendia", "*.py", r'extra_prefixes_from_config\(\s*"(\w+)"')
         params = self._matches("snakefiles", "*.snakefile", r'\bextra_prefixes=config\["(\w+)"\]')
         assert reads == entries
         assert params == entries

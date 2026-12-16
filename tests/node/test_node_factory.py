@@ -34,7 +34,7 @@ def test_get_ancestors(node_factory):
 @pytest.mark.network
 def test_prefixes(node_factory):
     prefixes = node_factory.get_prefixes("biolink:SmallMolecule")
-    # Prefix order and membership reflect biolink 4.3.6; update this list when the
+    # Prefix order and membership reflect biolink 4.6.0; update this list when the
     # model version in config.yaml is bumped.
     expected_prefixes = [
         pref.CHEBI,
@@ -60,7 +60,9 @@ def test_prefixes(node_factory):
         pref.KEGGDRUG,
         pref.KEGGENVIRON,
         pref.KEGG,
+        pref.COMPTOX,
         pref.UMLS,
+        pref.PATHBANK,
     ]
     assert prefixes == expected_prefixes
 
@@ -150,6 +152,24 @@ def test_extra_prefix_does_not_duplicate_identifier_multi(node_factory):
     # CHEBI must still be the preferred identifier despite also appearing in extra_prefixes
     assert node["identifiers"][0]["identifier"] == f"{pref.CHEBI}:1234"
     assert node["id"]["identifier"] == f"{pref.CHEBI}:1234"
+
+
+@pytest.mark.network
+def test_legacy_orphanet_alias_ships_last_and_only_when_exempted(node_factory):
+    """The ORDO_legacy concord puts orphanet:<n> in each Orphanet clique (#1185). Biolink registers only ORDO for
+    Disease, so the alias should ship only through config.yaml's exemption, and then after every registered prefix,
+    never leading the clique."""
+    clique = [f"{pref.ORPHANET_LEGACY}:558", f"{pref.ORPHANET}:Orphanet_558", f"{pref.MONDO}:0007947"]
+
+    exempted = node_factory.create_node(clique, categories.DISEASE, extra_prefixes=[pref.GARD, pref.ORPHANET_LEGACY])
+    assert [x["identifier"] for x in exempted["identifiers"]] == [
+        f"{pref.MONDO}:0007947",
+        f"{pref.ORPHANET}:Orphanet_558",
+        f"{pref.ORPHANET_LEGACY}:558",
+    ]
+
+    plain = node_factory.create_node(clique, categories.DISEASE, extra_prefixes=[pref.GARD])
+    assert f"{pref.ORPHANET_LEGACY}:558" not in [x["identifier"] for x in plain["identifiers"]]
 
 
 @pytest.mark.network

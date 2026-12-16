@@ -146,7 +146,7 @@ rule process_compendia:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["process_unique_prefixes"],
-        # Rerun trigger only: build_compendia() reads it through get_extra_prefixes().
+        # Rerun trigger only: build_compendia() reads it through extra_prefixes_from_config().
         extra_prefixes=config["process_extra_prefixes_by_biolink_class"],
     run:
         pap.build_compendia(input.concords, input.metadata_yamls, input.idlists, input.icrdf_filename)

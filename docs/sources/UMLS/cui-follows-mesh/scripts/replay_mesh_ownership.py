@@ -298,7 +298,9 @@ def main():
         "",
         "Leaders whose descriptor two pipelines' `ids/MESH` both list (a MeSH descriptor cross-listed in two "
         "trees): the duplicate is between ids files, not through UMLS, and needs a stated priority between the "
-        "pipelines (#730, #1123). These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
+        "pipelines ([#730](https://github.com/NCATSTranslator/Babel/issues/730), "
+        "[#1123](https://github.com/NCATSTranslator/Babel/issues/1123)). "
+        "These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
         "",
     ]
     for pair, rows in sorted(cross_listed.items()):

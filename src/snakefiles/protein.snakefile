@@ -168,6 +168,8 @@ rule protein_compendia:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["protein_unique_prefixes"],
+        # Rerun trigger only: build_protein_compendia() reads it through extra_prefixes_from_config().
+        extra_prefixes=config["protein_extra_prefixes_by_biolink_class"],
     run:
         protein.build_protein_compendia(
             input.concords,

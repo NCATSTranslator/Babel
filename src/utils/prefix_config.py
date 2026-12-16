@@ -1,6 +1,6 @@
-"""Readers for the per-pipeline prefix settings in config.yaml: xref prefix renames and per-class extra prefixes."""
+"""Check the xref prefix renames that config.yaml gives a pipeline (e.g. `disease_xref_prefixes`, `anatomy_xref_prefixes`)."""
 
-from src.util import Text, get_config
+from src.util import Text
 
 
 def validate_xref_prefix_map(mapping, config_path):
@@ -28,15 +28,3 @@ def validate_xref_prefix_map(mapping, config_path):
             f"does not define. Add the constant there first, so the rename lands on a prefix Babel uses."
         )
     return dict(mapping)
-
-
-def get_extra_prefixes(config_key, biolink_class):
-    """Return the prefixes to ship for one Biolink class beyond those Biolink registers for it.
-
-    Reads `config.yaml: <config_key>` (e.g. `disease_extra_prefixes_by_biolink_class`), a mapping from
-    Biolink class to prefixes, for the `extra_prefixes` argument of `write_compendium()`. The mapping is
-    looked up per class rather than passed whole because `extra_prefixes` is a per-class allowlist and a
-    pipeline writes several classes: an exemption argued for one class must not be granted to the rest.
-    A class with no entry gets nothing.
-    """
-    return list(get_config()[config_key].get(biolink_class, []))

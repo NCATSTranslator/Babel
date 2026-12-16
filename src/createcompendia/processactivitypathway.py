@@ -13,7 +13,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
 from src.util import get_logger
-from src.utils.prefix_config import get_extra_prefixes
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -175,7 +175,7 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename):
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: get_extra_prefixes("process_extra_prefixes_by_biolink_class", biotype),
+        extra_prefixes_for=extra_prefixes_from_config("process_extra_prefixes_by_biolink_class"),
     )
 
 
