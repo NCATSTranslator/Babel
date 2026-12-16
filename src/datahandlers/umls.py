@@ -554,18 +554,34 @@ def write_rxnorm_ids(
                 outf.write(f"{prefix}:{current_id}\t{DRUG}\n")
 
 
+# The HPO term types build_sets() concords a CUI to: the preferred term (PT) alone. Every HP term has exactly one PT
+# atom in UMLS 2026AA, so this ties each HP term to exactly one CUI. UMLS also files HP's synonyms (SY) and entry
+# terms (ET) under their own CUIs, with the HP term's code, and taking those tied 1,337 HP terms to two or more CUIs:
+# HP:0001250 "Seizure" has its PT on C0036572 "Seizures" but an ET "Epilepsy" on C0014544, which merged seizure into
+# the epilepsy clique; HP:0002099 "Asthma" has an ET "Reactive airway disease" on C3714497 (#1384). Many ET and SY
+# CUIs are a narrower or merely related concept ("Hypomania" under "Mania", "Poor school performance" under
+# "Intellectual disability"). Keeping SY as well was measured and rejected: its splits fixed over-merges ("IgE-mediated
+# dairy allergy", "Urgency of micturition" vs "Overactive bladder") about as often as they lost a real synonym
+# ("Emotionally unstable personality disorder"). Since HP 2026-09-01 dropped its own UMLS xrefs (#1203), these atoms
+# are nearly Babel's only HP-UMLS link; 11 HP terms whose PT CUI the disease pipeline doesn't claim lose theirs.
+# docs/sources/HP/umls-term-types/README.md has the replay and its numbers.
+HPO_CONCORD_TTYS = frozenset({"PT"})
+
+
 # MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
 # too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
 # - MSH: MESH_CONCORD_TTYS, the one "main" name or heading every MeSH entry has. Taking every MeSH atom led to clear
 #   mistakes and logical impossibilities such as cyclical subclasses.
 # - DRUGBANK: DrugBank IDs are for active ingredients, so only take the ingredient term types. Otherwise the same
 #   DrugBank ID maps loosely to several CUIs.
+# - HPO: HPO_CONCORD_TTYS, HP's preferred term only.
 # Read-only (a mappingproxy of frozensets) because build_sets() uses it as its default: a caller that changed it in
 # place would change every later build_sets() call in the process. Build a variant with {**DEFAULT_ACCEPTABLE_TTYS, ...}.
 DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
     {
         "MSH": MESH_CONCORD_TTYS,
         "DRUGBANK": frozenset({"IN", "PIN", "MIN"}),
+        "HPO": HPO_CONCORD_TTYS,
     }
 )
 

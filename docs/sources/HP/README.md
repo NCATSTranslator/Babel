@@ -27,6 +27,12 @@ HP cites the paper behind a definition on the definition axiom, which UberGraph 
 few terms carry the citation on the class itself, where UberGraph reads it as a mapping. Those are
 dropped where `concords/HP` is built; see [`pmid-xrefs/README.md`](pmid-xrefs/README.md).
 
+## UMLS concord term types
+
+The UMLS concord takes only HP's preferred-term atoms from MRCONSO, not its synonyms and entry
+terms, which UMLS often files under other concepts; see
+[`umls-term-types/README.md`](umls-term-types/README.md).
+
 Related implementation files:
 
 - `src/createcompendia/diseasephenotype.py`
