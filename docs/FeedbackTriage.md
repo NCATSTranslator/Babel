@@ -7,12 +7,10 @@ queue of drafted replies, and the tool that manages it, stay where they are.
 
 The page builds on these pieces:
 
-- [TranslatorSRI/babel-validation#223](https://github.com/TranslatorSRI/babel-validation/pull/223)
-  and
-  [TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225)
-  add the triage tool (`babel_validation.tools.feedback_triage`) and its runbook,
-  `docs/feedback-triage.md` in that repository. They describe the queue, the claims, the reply
-  drafts and the checks on filing an issue, so this page does not repeat them.
+- babel-validation has the triage tool, `feedback_triage`, and its runbook,
+  [`docs/feedback-triage.md`](https://github.com/TranslatorSRI/babel-validation/blob/main/docs/feedback-triage.md).
+  The runbook describes the queue, the claims, the reply drafts, the checks on filing an issue and
+  what happens to a report once it is answered, so this page does not repeat them.
 - [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) adds `docs/issues/AGENTS.md`, the
   guide to finding the cause of a normalization report, and `babel-compare-resolution`.
 - [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) sets the rules and CI check for
@@ -108,17 +106,16 @@ runbook in babel-validation writes the same command as `T`.
 - A claim is recorded as `<checkout directory>@<computer>`, so a claim made from here is named after
   this checkout, not babel-validation's. It is only a label: every session sees every claim.
 
-**Keep the babel-validation checkout up to date.** This page needs the version of the tool in
-[TranslatorSRI/babel-validation#225](https://github.com/TranslatorSRI/babel-validation/pull/225). An
-older one can pass `status` and fail later: `invalid choice: 'file-issue'`, a refusal of a key
-entries have gained since (such as `actions`), or a search for the triage repository inside Babel.
-If that checkout's branch does not have #225, run the tool from a worktree that does, rather than
-switching a checkout someone may be working in. The worktree uses the main checkout's clone too:
+**Keep the babel-validation checkout up to date with its `main`.** An older tool can pass `status`
+and fail later: `invalid choice: 'file-issue'`, a refusal of a key entries have gained since (such
+as `actions`), or a search for the triage repository inside Babel. If that checkout is on a branch
+that is behind `main`, run the tool from a worktree of `main` rather than switching a checkout
+someone may be working in. The worktree uses the main checkout's clone too:
 
 ```bash
 git -C ../babel-validation worktree add --detach ../babel-validation-triage   # once per computer
-git -C ../babel-validation-triage fetch origin pull/225/head \
-  && git -C ../babel-validation-triage switch --detach FETCH_HEAD              # each session
+git -C ../babel-validation-triage fetch origin \
+  && git -C ../babel-validation-triage switch --detach origin/main             # each session
 BABEL_VALIDATION_DIR=../babel-validation-triage scripts/feedback-triage.sh status   # every command
 ```
 
@@ -132,18 +129,21 @@ branch. So a session can start on any computer set up as above, and pick up wher
 1. Read the limits a session works under (see "Rules that come with the reports").
 2. Check out the stopgap branch, `feedback-stopgaps` (see "Stopgaps and investigation scripts"),
    pull it with `git pull --no-rebase`, and merge into it the branch its pull request is based on,
-   so that this page and the script are the current ones. Pull babel-validation's checkout too. A
-   second session at the same time works in its own worktree (see "Running sessions in parallel").
-3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports and
-   takes answered ones off the review list: without it, `next` and `claim` work from the last survey
-   pushed, and replies already posted still count towards `drafted_cap`.
+   so that this page and the script are the current ones. If `origin` has no such branch, its pull
+   request has merged: start it again first (see "When the stopgap pull request has merged"). Bring
+   babel-validation's checkout up to date too (see "Setting up"). A second session at the same time
+   works in its own worktree (see "Running sessions in parallel").
+3. `scripts/feedback-triage.sh survey` re-reads the tracker. Only `survey` finds new reports, moves
+   answered ones off the review list to `queue/waiting/`, and notices when one of those needs
+   attention again: without it, `next` and `claim` work from the last survey pushed, and replies
+   already posted still count towards `drafted_cap`.
 4. `scripts/feedback-triage.sh status` lists what is claimed and what waits for review. Review those
    drafts first: `next` stops handing out reports once `drafted_cap` of them are waiting.
 5. `scripts/feedback-triage.sh next` claims the next report nobody has claimed, with the reports
    grouped with it. To take a particular report, use `claim N` instead. A claim is pushed at once,
    so a session on another computer sees it.
-   A group can include reports that are already answered and waiting on an issue. If nothing has
-   changed on one (no new comment, its issues still open), give it back with `release N`.
+   Reports in the group that are already answered and waiting are named, not claimed: read them
+   before filing anything, since the issue they wait on may cover this report too.
 6. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
    earlier work"). Draft the Babel issue and check its BabelTests with `check`, file it with
    `file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
@@ -173,11 +173,14 @@ branch. So a session can start on any computer set up as above, and pick up wher
   missing one, so an issue row added by hand needs its `url` too.
 - **A claim marks a report as taken by one session.** With one person triaging, it only records
   what is in progress, so a claim left on another computer is yours to carry on with or give back.
-  `release N` gives back a bare claim. An entry with a verdict, a reply or a filed issue needs
+  `release N` gives back a bare claim, or puts a report that was answered before back in
+  `queue/waiting/`. An entry with new work in it (a verdict, a reply or a filed issue) needs
   `release N --keep`, which sets that work aside.
-- **A report released with `--keep` comes back with its work.** Whichever claim takes it next gets
-  its earlier verdict, reply and filed issues. Start from them, but check them as you would a new
-  report: the services may have changed since they were written.
+- **A report worked on before comes back with that work**, whether it was released with `--keep` or
+  answered and has since changed. Whichever claim takes it next gets its earlier verdict and filed
+  issues, and its reply if that was never posted. Start from them, but check them as you would a new
+  report: the services may have changed since they were written. For an answered one, read what
+  changed since the answer first, because that is why it is back.
 
 ### Running sessions in parallel
 
@@ -195,6 +198,10 @@ git pull --no-rebase origin feedback-stopgaps && git push origin HEAD:feedback-s
   computer may have `pull.rebase` set. The branch carries merges from its base, and a rebase drops
   an unpushed one and replays the base's commits under new hashes, which the push would then add to
   the stopgap pull request.
+- **If the pull says `couldn't find remote ref feedback-stopgaps`, don't push on its own.** The
+  stopgap pull request has merged and its branch is gone, so the push would bring the branch back
+  with no pull request, and nobody would review the stopgap. Follow "When the stopgap pull request
+  has merged", then run the same line again.
 - **Two stopgaps appended to the same file conflict** in that merge, since both add lines at its
   end. Keep both sets of rows, in the order the file asks for.
 - **A worktree shares the triage clone**, which the tool finds through the main checkout, but not
@@ -244,13 +251,26 @@ and concords, `reports/` the build reports (duplicate identifiers included), and
 
 **The deployed build is often not published there**, since not every build is a public release, and
 `latest/` is then an older build than the one the reporter saw (its `VERSION.txt` says which).
-Compare the two before reading anything. When the deployed build is missing:
+Compare the two before reading anything. Look under
+`https://stars.renci.org/var/babel_outputs/<build>/` as well: 2026jul22 is there, with its DuckDB
+tables, and not under `var/babel/`. When the deployed build is in neither:
 
-- for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build;
+- for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build,
+  with `conflate=false&drug_chemical_conflate=false` (see below);
 - for its summary reports, read `releases/<build>/` in this repository;
 - for its intermediates or tables, ask the maintainer for a copy. A published older build can
   suggest a cause, but cannot confirm one, or a `fixed` verdict, for the deployed build: say in
   `check` which build you read.
+
+**Turn conflation off to see a clique as Babel built it.** NodeNorm applies GeneProtein conflation
+(`conflate`) unless told not to, which merges a protein's clique into its gene's: CI answers
+`UniProtKB:P04637` with `NCBIGene:7157`, a `biolink:Gene`, by default, and with `UniProtKB:P04637`,
+a `biolink:Protein`, without conflation. Read as Babel's clique, the first looks like a wrong merge
+and a wrong type, when it is conflation working as intended. The default for DrugChemical conflation
+(`drug_chemical_conflate`) depends on the service: NodeNorm ES (`ci`, `test` and `prod`) leaves it
+off, and a GET to NodeNorm Redis (`dev`, `exp`) turns it on. So always set both, or the same request
+to two targets can differ when their cliques don't. Then ask with conflation on if that is what the
+reporter saw, to tell which of the two the report is about.
 
 DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
 answer one question (`docs/DataFormats.md`, "Querying a published build without downloading it",
@@ -275,6 +295,13 @@ WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
 - **Ask a build, not the concords, which clique a CURIE is in** (root `AGENTS.md`, "Debugging"):
   `glom()` merges transitively.
 
+**A `null` from NodeNorm ES with conflation on can be another clique's fault.** One malformed clique
+in a conflated group makes every CURIE in the group `null`
+([biothings/NodeNormalizationAPI#65](https://github.com/biothings/NodeNormalizationAPI/issues/65)),
+so ask with conflation off before calling an identifier unknown. And to measure how many groups a
+problem reaches, ask for several members of each, not only its leader, which can be `null` for a
+reason of its own.
+
 ### Comparing a deployment before and after a release
 
 NodeNorm ES (`ci`, `test` and `prod`) can answer from an older Babel release than its default, which
@@ -282,8 +309,11 @@ shows in one request whether a release fixed something. Its `/status` lists the 
 under `babel.available_versions`:
 
 ```bash
-curl -s "https://nodenorm-es.ci.transltr.io/get_normalized_nodes?curie=MONDO:0007915&babel_version=2025sep1"
+curl -s "https://nodenorm-es.ci.transltr.io/get_normalized_nodes?curie=MONDO:0007915&babel_version=2025sep1&conflate=false&drug_chemical_conflate=false"
 ```
+
+The last two parameters turn conflation off, so that the two releases are compared on their cliques
+(see "Checking a build").
 
 - **Only NodeNorm ES does this.** NodeNorm Redis (`dev`, `exp`) and NameRes ignore `babel_version`
   and answer from the release they have, with no error. Check that the response has an
@@ -360,8 +390,13 @@ failing file.
 
 Many reports can be answered by the next build with a manual fix long before their cause is fixed:
 a row in `input_data/manual_concords/`, an entry in `input_data/obsolete_synonyms.yaml`, a bad-xref
-line. These collect in one draft catch-all pull request, so a reviewer can read them together: it
-is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback-stopgaps` branch.
+line. These collect in one draft catch-all pull request, so a reviewer can read them together. It is
+whichever pull request is open from the `feedback-stopgaps` branch; the first is
+[#1337](https://github.com/NCATSTranslator/Babel/pull/1337). To find the current one:
+
+```bash
+gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
+```
 
 - **A fix that changes how a source is read or how cliques form gets its own pull request**, not a
   place in the catch-all, so it can go to someone who knows that part of the code.
@@ -373,7 +408,11 @@ is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback
   filed at triage describes the cause, so it outlives the stopgap and closes with the real fix. Once
   a build with the stopgap is on the `ci` target, and in the graphs if the report is about results
   (see "Checking what the UI's graphs were built on"), draft a reply saying so (the maintainer posts
-  it and closes the report). If all of the issue's BabelTests now pass on `ci`, add an
+  it and closes the report). Nothing hands the report back at that point, because its issue is still
+  open
+  ([TranslatorSRI/babel-validation#227](https://github.com/TranslatorSRI/babel-validation/issues/227)
+  would), so name the build to wait for under `next` in its entry, and take it with `claim N` once
+  that build is deployed. If all of the issue's BabelTests now pass on `ci`, add an
   `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
   the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
   tests still fail turns an expected failure into a real one.
@@ -388,6 +427,25 @@ is [#1337](https://github.com/NCATSTranslator/Babel/pull/1337), on the `feedback
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
   `babel_downloads/` or a build, never a report: report text must not reach a script, its output
   or its comments.
+
+### When the stopgap pull request has merged
+
+Merging it deletes `feedback-stopgaps` on GitHub, and the next stopgap needs a new pull request.
+Start the branch again from `main`, under the same name, so that every command on this page still
+works:
+
+```bash
+git fetch origin && git push origin origin/main:refs/heads/feedback-stopgaps
+```
+
+- **This touches no local branch**, so an unpushed stopgap is safe: the next
+  `git pull --no-rebase origin feedback-stopgaps` merges the new branch into yours, and the push
+  after it carries only what `main` doesn't have. If another session has already started the branch
+  and pushed to it, the command is refused, and that branch is the one to use.
+- **Once the first stopgap is pushed, ask the maintainer for a new draft pull request** from the
+  branch onto `main`. GitHub won't open one for a branch with no commits of its own. Until it is
+  open, say under `next` in the report's entry that the stopgap is waiting for one, since a stopgap
+  with no pull request is not reviewed or built.
 
 ## Name-lookup reports: reproduce the UI's order first
 
@@ -457,9 +515,11 @@ Working from this repository adds three:
 ## Learning from each batch
 
 The maintainer edits drafts before posting them, and those edits are the best evidence of what
-triage gets wrong. The plan is to keep each posted entry, with the reply as it was actually posted,
-in the private triage repository, and after each batch to sort the edits by kind. Each kind of
-lesson goes to where the next session will meet it:
+triage gets wrong. The triage repository keeps what is needed to see them: once a reply is posted,
+`queue/waiting/` holds the entry, the reply as drafted and a link to the answer as posted. The plan
+([TranslatorSRI/babel-validation#226](https://github.com/TranslatorSRI/babel-validation/issues/226))
+is to compare the two after each batch and sort the edits by kind. Each kind of lesson goes to where
+the next session will meet it:
 
 - a mistake about a cause, or a new cause, goes into `docs/issues/AGENTS.md` in this repository;
 - a mistake a check could catch (a missed duplicate, a test that passes, text from the report)

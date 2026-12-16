@@ -19,4 +19,11 @@ if [[ ! -f "$BABEL_VALIDATION_DIR/pyproject.toml" ]]; then
         "or set BABEL_VALIDATION_DIR (docs/FeedbackTriage.md)" >&2
     exit 1
 fi
-exec uv run --project "$BABEL_VALIDATION_DIR" python -m babel_validation.tools.feedback_triage "$@"
+# TranslatorSRI/babel-validation#244 moves the tool out of the library. A checkout from before it has
+# the tool at the old path; once #244 is on main and no such checkout is in use, keep only the new one. The test is
+# for a file, because switching branches can leave the directory behind with only __pycache__ in it.
+module=babel_validation.tools.feedback_triage
+if [[ -f "$BABEL_VALIDATION_DIR/src/feedback_triage/__main__.py" ]]; then
+    module=feedback_triage
+fi
+exec uv run --project "$BABEL_VALIDATION_DIR" python -m "$module" "$@"
