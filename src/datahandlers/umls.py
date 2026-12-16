@@ -567,6 +567,21 @@ def write_rxnorm_ids(
 # docs/sources/HP/umls-term-types/README.md has the replay and its numbers.
 HPO_CONCORD_TTYS = frozenset({"PT"})
 
+# The SNOMED CT term types build_sets() concords a CUI to: the preferred term (PT) and fully specified name (FN). In UMLS
+# 2026AA every SNOMEDCT_US code has its PT on exactly one CUI and its FN on the same one, so this ties each code to one
+# CUI ({PT} alone gives the same concord; FN is kept so a code whose PT atom is suppressed in some release still has a
+# name for itself). UMLS files SNOMED CT's synonyms (SY, SYGB) under whichever CUI they mean, still carrying the code,
+# and taking those tied 1,835 codes to two or more CUIs, 673 of them in the disease pipeline: SNOMEDCT:399955009
+# "Diffuse palmoplantar keratoderma of Thost-Unna" has its PT on C4048704 but a synonym "Tylosis" on C0870082
+# "Hyperkeratosis", which merged hyperkeratosis (and HP:0000962) into MONDO:0007758. In a disease replay the
+# restriction splits 461 cliques, mostly a broader or narrower concept removed ("Depressed mood" from depressive
+# disorder, "Scarring" from severe cutaneous adverse reaction); the cost is SNOMED synonyms UMLS gave a CUI of their
+# own ("Nettle rash", "Ametropia"), which become singletons instead of joining. The anatomy concord changes the same
+# way (72 codes, e.g. "Rough endoplasmic reticulum" with "Endoplasmic Reticulum"). Keeping SY was rejected: every
+# extra CUI comes from a synonym-type atom, so keeping SY would keep every one of these merges.
+# docs/sources/UMLS/snomed-term-types/README.md has the replay and its numbers.
+SNOMEDCT_CONCORD_TTYS = frozenset({"PT", "FN"})
+
 
 # MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
 # too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
@@ -575,6 +590,7 @@ HPO_CONCORD_TTYS = frozenset({"PT"})
 # - DRUGBANK: DrugBank IDs are for active ingredients, so only take the ingredient term types. Otherwise the same
 #   DrugBank ID maps loosely to several CUIs.
 # - HPO: HPO_CONCORD_TTYS, HP's preferred term only.
+# - SNOMEDCT_US: SNOMEDCT_CONCORD_TTYS, SNOMED CT's preferred term and fully specified name.
 # Read-only (a mappingproxy of frozensets) because build_sets() uses it as its default: a caller that changed it in
 # place would change every later build_sets() call in the process. Build a variant with {**DEFAULT_ACCEPTABLE_TTYS, ...}.
 DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
@@ -582,6 +598,7 @@ DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
         "MSH": MESH_CONCORD_TTYS,
         "DRUGBANK": frozenset({"IN", "PIN", "MIN"}),
         "HPO": HPO_CONCORD_TTYS,
+        "SNOMEDCT_US": SNOMEDCT_CONCORD_TTYS,
     }
 )
 

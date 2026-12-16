@@ -1,0 +1,9 @@
+every term type: 170175 UMLS concord rows, 250087 cliques
+SNOMEDCT_CONCORD_TTYS: 169345 UMLS concord rows, 250503 cliques
+PT only gives the same UMLS concord as SNOMEDCT_CONCORD_TTYS: False
+Cliques split: 461, into 978 pieces
+Separated pieces: 362 UMLS CUIs with their codes, 139 a lone UMLS CUI, 14 holds a HP term, 2 holds a MONDO term
+Cliques formed that did not exist before: 43
+SNOMED CT codes in MRCONSO: 386110; by number of CUIs carrying their PT: {1: 386110}; codes whose PT and FN are on different CUIs: 0
+SNOMED CT codes on more than one CUI: 1835 (term types on the extra CUIs: {'SY': 1997, 'SYGB': 173, 'SB': 24, 'MTH_SY': 10, 'PTGB': 5, 'XM': 2, 'MTH_SYGB': 1}); on more than one CUI the disease pipeline claims: 673
+SNOMED CT codes whose PT CUI the pipeline doesn't claim but another of whose CUIs it does (they lose their link): 70

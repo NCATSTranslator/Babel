@@ -126,6 +126,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
   finished build.
+- **UMLS / SNOMED CT** ([UMLS/snomed-term-types/README.md](./UMLS/snomed-term-types/README.md)) —
+  why the disease and anatomy UMLS concords take only SNOMED CT's preferred-term and fully
+  specified-name atoms from MRCONSO, with a replay of the disease cliques that splits and joins and
+  a list of the anatomy codes it stops tying to two CUIs.
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
