@@ -12,7 +12,7 @@ This skill only starts the session and keeps its rhythm; where the two differ, t
 ## 1. Start the session
 
 ```bash
-git checkout feedback-stopgaps && git pull     # or a worktree of your own: "Running sessions in parallel"
+git checkout feedback-stopgaps && git pull --no-rebase   # or a worktree of your own: "Running sessions in parallel"
 BV="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../babel-validation"
 git -C "$BV" pull
 T() { uv run --project "$BV" python -m babel_validation.tools.feedback_triage "$@"; }
@@ -23,7 +23,7 @@ T status
   that runs `T`.
 - **`No module named babel_validation.tools.feedback_triage`** means `BV` is on a branch without
   the tool; "Setting up" in the guide says which branch and how to point `BV` at a worktree of it.
-  A missing `data/babel-triage` is the same section's one-time link.
+  If the tool finds no triage repository, the same section says where its clone belongs.
 - A failed `git pull`, commit or push with a signing or agent error: stop and tell the user which
   one failed. They unlock it; don't work around it.
 
