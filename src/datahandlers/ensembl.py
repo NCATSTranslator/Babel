@@ -21,7 +21,8 @@ Which genomes
 (Prokka, BRAKER, RefSeq imports). Babel takes the genomes legacy Ensembl covered, which
 release 116's frozen ``species_EnsemblVertebrates.txt`` lists (``config.yaml:
 ensembl_legacy_species_list_url``; despite its name it includes yeast, worm and fly):
-:func:`select_genebuilds` matches each by assembly accession. See that function for the rule and
+:func:`select_genebuilds` matches each by assembly accession, apart from those in ``config.yaml:
+ensembl_excluded_species``. See that function for the rule and
 docs/sources/ENSEMBL/Download.md for what it misses.
 
 Alternate loci
@@ -143,6 +144,17 @@ def fetch_legacy_species_list(url) -> list[dict]:
     return parse_legacy_species_list(fetch_ebi_bytes(url).decode("utf-8"))
 
 
+def exclude_species(legacy_species, excluded_species) -> list[dict]:
+    """Return the legacy species rows whose species is not in ``excluded_species`` (production names).
+
+    Raises ValueError if an excluded name is not in the list, since a misspelt one would exclude nothing.
+    """
+    unknown = sorted(set(excluded_species) - {row["species"] for row in legacy_species})
+    if unknown:
+        raise ValueError(f"ensembl_excluded_species names species not in the legacy species list: {unknown}")
+    return [row for row in legacy_species if row["species"] not in excluded_species]
+
+
 def _split_accession(accession):
     """Split an assembly accession into (base, version): "GCA_003047355.1" -> ("GCA_003047355", 1)."""
     base, _, version = accession.rpartition(".")
@@ -175,8 +187,7 @@ def select_genebuilds(species_json, legacy_species) -> tuple[list[Genebuild], li
     row a dict of its species, accession and the reason it was not selected.
 
     This reproduces the coverage of the frozen legacy list rather than choosing from species.json on
-    its own terms; https://github.com/NCATSTranslator/Babel/issues/1381 asks whether species.json can
-    be filtered to roughly the same set instead.
+    its own terms; https://github.com/NCATSTranslator/Babel/issues/1438 asks how to do that instead.
     """
     # Every assembly in species.json, by accession base: {base: {version: (accession, assembly entry)}}.
     assemblies = {}
@@ -355,21 +366,23 @@ def pull_ensembl(
     legacy_species_list_url,
     min_genebuilds,
     alternate_loci_sources,
+    excluded_species,
 ):
     """Select a genebuild for every legacy Ensembl species, download its GFF3, and write the manifest.
 
+    The species in ``excluded_species`` (``config.yaml: ensembl_excluded_species``) are left out.
     Also downloads the alternate loci named by ``alternate_loci_sources`` (``config.yaml:
     ensembl_alternate_loci_gff3s``; see download_alternate_loci()).
 
     Writes ``selection_file`` (JSON: species.json's last_updated, every selected and unselected legacy
-    species with the reason, and the alternate loci) and then ``manifest_file`` (one row per downloaded
-    genebuild, then one per alternate-loci file; the file the ids writers read). Downloads land under
-    ``ensembl_dir`` at their FTP paths, so a failed run resumes where it stopped. Raises RuntimeError before
+    species with the reason, the excluded ones, and the alternate loci) and then ``manifest_file`` (one
+    row per downloaded genebuild, then one per alternate-loci file; the file the ids writers read).
+    Downloads land under ``ensembl_dir`` at their FTP paths, so a failed run resumes where it stopped. Raises RuntimeError before
     downloading anything if the selection fails check_selection(), or once every download has been tried if
     any failed.
     """
     species_json = fetch_species_json(urllib.parse.urljoin(organisms_url, "species.json"))
-    legacy_species = fetch_legacy_species_list(legacy_species_list_url)
+    legacy_species = exclude_species(fetch_legacy_species_list(legacy_species_list_url), excluded_species)
     selected, unselected = select_genebuilds(species_json, legacy_species)
     ensure_parent_dir(selection_file)
     with open(selection_file, "w") as outf:
@@ -379,6 +392,7 @@ def pull_ensembl(
                 "legacy_species_list": legacy_species_list_url,
                 "selected": [asdict(g) for g in selected],
                 "unselected": unselected,
+                "excluded": sorted(excluded_species),
                 "alternate_loci": [asdict(alternate_loci_row(source)) for source in alternate_loci_sources],
             },
             outf,
@@ -437,8 +451,8 @@ def read_manifest_ids(manifest_file) -> Iterator[tuple[str, list[str], list[str]
     """Yield ``(species, gene IDs, translation IDs)`` for each genebuild in a manifest (see read_gff3_ids()).
 
     Raises ValueError if a genebuild gives no gene IDs or no translation IDs. Every annotation Babel takes
-    has both (the fewest of the 342 downloaded on 2026-12-11 were yeast's 7,127 genes and 6,600 translations),
-    so none means its provider changed how the GFF3 names them, and the genome would drop out of the build
+    has both (the fewest of the 342 genebuilds downloaded on 2026-12-11 were yeast's 7,127 genes and 6,600
+    translations), so none means its provider changed how the GFF3 names them, and the genome would drop out of the build
     with its MD5 still matching.
     """
     for species, gff3_file in read_manifest(manifest_file):

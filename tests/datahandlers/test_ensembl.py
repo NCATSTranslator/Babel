@@ -243,7 +243,7 @@ def alternate_loci_source(tmp_path):
     }
 
 
-def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=()):
+def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=(), excluded_species=()):
     """Run pull_ensembl() on the fake site, which has two genebuilds to select; return the manifest's path."""
     manifest = ensembl_dir / "genesets.tsv"
     ensembl.pull_ensembl(
@@ -253,6 +253,7 @@ def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=())
         *pull_inputs,
         min_genebuilds,
         alternate_loci_sources,
+        excluded_species,
     )
     return manifest
 
@@ -270,6 +271,26 @@ def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
     report = json.loads((ensembl_dir / "selection.json").read_text())
     assert report["species_json_last_updated"] == "2026-11-18T14:12:09.833461"
     assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
+
+
+@pytest.mark.unit
+def test_pull_ensembl_leaves_out_excluded_species(tmp_path, pull_inputs):
+    """Should neither download nor list an excluded genome, and record it in the selection report apart from the
+    species that could not be selected."""
+    ensembl_dir = tmp_path / "ENSEMBL"
+    manifest = _pull(ensembl_dir, pull_inputs, min_genebuilds=1, excluded_species=["acanthochromis_polyacanthus"])
+    assert [species for species, _ in ensembl.read_manifest(str(manifest))] == ["saccharomyces_cerevisiae"]
+    assert not (ensembl_dir / APOL_GFF3_PATH).exists()
+    report = json.loads((ensembl_dir / "selection.json").read_text())
+    assert report["excluded"] == ["acanthochromis_polyacanthus"]
+    assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
+
+
+@pytest.mark.unit
+def test_pull_ensembl_rejects_an_excluded_species_it_does_not_know(tmp_path, pull_inputs):
+    """Should raise on a name that is not in the legacy species list, rather than let a typo include the genome."""
+    with pytest.raises(ValueError, match="mus_musculus_dba2"):
+        _pull(tmp_path / "ENSEMBL", pull_inputs, excluded_species=["mus_musculus_dba2"])
 
 
 @pytest.mark.unit
@@ -417,10 +438,14 @@ def test_read_manifest_rejects_unexpected_columns(tmp_path):
 @pytest.mark.network
 def test_live_selection_covers_the_required_species():
     """species.json and the legacy species list should still parse, and the selection should find a genebuild
-    for every required species and at least as many as a build requires (342 of 359 on 2026-12-10)."""
+    for every required species and at least as many as a build requires (267 of the 284 not excluded, on
+    2026-12-16)."""
     config = get_config()
     species_json = ensembl.fetch_species_json(config["ensembl_organisms_url"] + "species.json")
-    legacy = ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"])
+    legacy = ensembl.exclude_species(
+        ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"]),
+        config["ensembl_excluded_species"],
+    )
     selected, unselected = ensembl.select_genebuilds(species_json, legacy)
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
     assert len(selected) >= config["ensembl_min_genebuilds"], (

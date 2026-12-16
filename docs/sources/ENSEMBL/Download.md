@@ -46,8 +46,8 @@ giving every genebuild's file paths. Its `README.md` describes the layout. Each 
 providers (Prokka, BRAKER, RefSeq imports), so the download has to choose. It takes the genomes
 legacy Ensembl covered, which its final release lists in `species_EnsemblVertebrates.txt`
 (`config.yaml: ensembl_legacy_species_list_url`, frozen at release 116 on purpose). Despite the
-name, that list includes yeast, worm and fly. `select_genebuilds()` matches each listed species
-in three steps:
+name, that list includes yeast, worm and fly. `select_genebuilds()` matches each listed species,
+apart from the excluded ones below, in three steps:
 
 1. **Assembly.** The same accession, or failing that the highest newer version of it
    (`GCA_003047355.1` → `.2`). A different accession for the same species is a different assembly,
@@ -57,9 +57,17 @@ in three steps:
    which are the annotations legacy Ensembl served for them.
 3. **Genebuild.** The provider's latest genebuild that has a `genes.gff3.gz`.
 
-On `species.json` of 2026-11-18 this selects 342 of the 359 legacy species: 336 `ensembl`
-genebuilds, five of them on a newer version of the accession, and six imported ones. The other 17
-are recorded with their reason in `babel_downloads/ENSEMBL/selection.json`:
+**Excluded genomes.** `config.yaml: ensembl_excluded_species` leaves out 75 of the 359: further
+strains, breeds and assemblies of a species that has another genome here, such as 16 mouse strains,
+15 pig breeds and 11 sheep breeds. The last BioMart build, 2026jul22, had none of their IDs in its
+ids files, and no concord names any of their 3.3M gene IDs, so each would be an unlabelled
+single-identifier clique. [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) asks whether
+to add them. The list is explicit because no rule on the names fits: BioMart did serve 12 other pig
+breeds, and some three-part names are a species' only genome (*Colobus angolensis palliatus*).
+
+On `species.json` of 2026-11-18 this selects 267 of the remaining 284 species: 262 `ensembl`
+genebuilds and five imported ones. The other 17 are recorded with their reason in
+`babel_downloads/ENSEMBL/selection.json`:
 
 - 13 have no assembly accession in the legacy list. They are old low-coverage genomes, such as
   *Choloepus hoffmanni* and *Tupaia belangeri*.
@@ -67,9 +75,9 @@ are recorded with their reason in `babel_downloads/ENSEMBL/selection.json`:
   *Mustela putorius furo*, *Notamacropus eugenii* and *Pelodiscus sinensis*.
 
 Some of the 13 also have a newer assembly on the new platform under another accession, e.g. the
-*Tursiops truncatus* GCA_011762595.1. [#1381](https://github.com/NCATSTranslator/Babel/issues/1381)
-asks whether `species.json` can be filtered to roughly the same set of species directly, which would
-pick those up and stop the selection depending on a frozen list.
+*Tursiops truncatus* GCA_011762595.1. [#1438](https://github.com/NCATSTranslator/Babel/issues/1438)
+asks how to choose genomes from `species.json` directly, which would pick those up and stop the
+selection depending on a frozen list.
 
 The download fails, rather than building without them, if any of `REQUIRED_SPECIES` in
 `ensembl.py` goes unselected (human, mouse, rat, zebrafish, yeast, worm and fly), or if fewer than
@@ -105,18 +113,15 @@ primary gene's clique.
 
 ### Compared with the BioMart download
 
-The legacy list covers more than BioMart served. Against 2026jul22, the last BioMart build, the new
-download has about 5.1M gene and 7.1M protein IDs that build's ids files lacked, and lacks about
+The selection covers more than BioMart served. Against 2026jul22, the last BioMart build, the new
+download has about 1.8M gene and 2.8M protein IDs that build's ids files lacked, and lacks about
 418K gene and 238K protein IDs that only its ids files had (no concord names them).
 `scripts/compare_ensembl_ids.py` and `scripts/genome_coverage.py` measure both; their docstrings say
 how to run them.
 
-- **Added:** 148 genomes 2026jul22 has no ids-file ID from. 82 are strains, breeds and subspecies
-  (16 mouse strains, 11 sheep and 15 pig breeds, and others) that BioMart's default mart never
-  served. The other 62 are separate species, among them rainbow trout, which the BioMart download
-  skipped; NCBI's `gene2ensembl` or UniProt already brought many of their IDs into cliques.
-  [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) decides whether the strains and
-  breeds should stay, since no concord names most of their IDs.
+- **Added:** 69 species 2026jul22 has no ids-file ID from, among them rainbow trout, which the
+  BioMart download skipped. NCBI's `gene2ensembl` or UniProt already brought many of their IDs into
+  cliques.
 - **Re-annotated:** the new FTP has cattle (`GCA_002263795.4`), sheep (`GCA_016772045.2`),
   *Oryzias melastigma* and *Kryptolebias marmoratus* only as newer annotations whose IDs share
   nothing with release 116's (cattle `ENSBTAG00070…` in place of `ENSBTAG00000…`, sheep
@@ -161,8 +166,8 @@ There is no release number to pin: each run takes each genome's latest genebuild
 | `protein_ensembl_ids` (protein.snakefile) | `protein.write_ensembl_protein_ids()` | `protein/ids/ENSEMBL` |
 
 Both take each genebuild's IDs with `ensembl.read_manifest_ids()` and write each CURIE once, in
-manifest order. A genebuild that gives no gene IDs or no protein IDs fails the build: all 342 have
-thousands of both, so none means the provider changed how its GFF3 names them.
+manifest order. A genebuild that gives no gene IDs or no protein IDs fails the build: all of them
+have thousands of both, so none means the provider changed how its GFF3 names them.
 
 ### Yeast protein IDs are gene IDs
 
@@ -185,10 +190,11 @@ line.
 - `src/createcompendia/protein.py` — `write_ensembl_protein_ids()`.
 - `src/snakefiles/datacollect.snakefile` — `get_ensembl` rule.
 - `config.yaml` → `ensembl_organisms_url`, `ensembl_legacy_species_list_url`,
-  `ensembl_min_genebuilds`, `ensembl_alternate_loci_gff3s`.
-- [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart, and
-  choosing genomes from `species.json` directly.
-- [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to keep the strain and
+  `ensembl_excluded_species`, `ensembl_min_genebuilds`, `ensembl_alternate_loci_gff3s`.
+- [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart.
+- [#1438](https://github.com/NCATSTranslator/Babel/issues/1438) — choosing genomes from
+  `species.json` directly.
+- [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to add the strain and
   breed genomes BioMart never served.
 - [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) — whether to keep the genes on
   alternate loci.
