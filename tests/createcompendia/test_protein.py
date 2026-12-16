@@ -9,9 +9,11 @@ import shutil
 
 import pytest
 
+from src.categories import PROTEIN
 from src.createcompendia import gene, protein
 from src.createcompendia.protein import build_ncit_uniprot_relationships
 from src.datahandlers import ensembl
+from src.prefixes import DRUGBANK
 from src.util import get_repo_root
 
 ENSEMBL_FIXTURES = get_repo_root() / "tests" / "data" / "ensembl"
@@ -113,3 +115,20 @@ def test_ncit_uniprot_rejects_unexpected_header(tmp_path):
     infile.write_bytes(NCIT_SWISSPROT_ROWS.split("\r\n", 1)[1].encode())
     with pytest.raises(ValueError, match="Unexpected header"):
         build_ncit_uniprot_relationships(infile, tmp_path / "out", tmp_path / "metadata.yaml")
+
+
+# EXTRA PREFIXES
+
+
+@pytest.mark.unit
+def test_build_protein_compendia_passes_drugbank_as_an_extra_prefix(monkeypatch):
+    """build_protein_compendia() should give write_compendium config.yaml: protein_extra_prefixes_by_biolink_class's
+    Protein entry, so the DrugBank biotech drugs the UMLS concord joins to proteins are not dropped from Protein.txt."""
+    calls = []
+    monkeypatch.setattr(protein, "write_compendium", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    protein.build_protein_compendia([], ["metadata.yaml"], [], "icRDF.tsv")
+
+    ((args, kwargs),) = calls
+    assert args[3] == PROTEIN
+    assert kwargs["extra_prefixes"] == [DRUGBANK]

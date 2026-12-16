@@ -25,7 +25,7 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -527,9 +527,12 @@ def pull_via_wget(
 
     # Execute wget.
     logger.info(f"Downloading {dl_file_name} using wget: {wget_command_line}")
-    process = subprocess.run(wget_command_line)
-    if process.returncode != 0:
-        raise RuntimeError(f"Could not execute wget {wget_command_line}: {process.stderr}")
+    returncode, wget_output = run_wget(wget_command_line)
+    if returncode != 0:
+        message = f"wget exited with status {returncode}: {wget_command_line}"
+        if redirect_failure := describe_wget_redirect_failure(wget_output, url):
+            message += f"\n{redirect_failure}"
+        raise RuntimeError(message)
 
     # Decompress the downloaded file if needed.
     uncompressed_filename = None
@@ -671,7 +674,8 @@ def _clique_sort_key(clique):
     Most callers hand write_compendium() a set of cliques (`set([frozenset(x) for x in dicts.values()])`,
     or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
     per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
-    a different order (#1303).
+    a different order (#1303). A list is often built by iterating such a set, so write_compendium() sorts
+    every input, whatever its type, unless the caller passes sort_cliques=False.
     Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
     smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
     sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
@@ -714,6 +718,7 @@ def write_compendium(
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
     ic_factory=None,
+    sort_cliques=True,
 ):
     """
     :param metadata_yaml: The YAML files containing the metadata for this compendium.
@@ -748,6 +753,12 @@ def write_compendium(
         loaded from, so the file is still declared as the rule's input. The factory is passed explicitly
         rather than cached in ``src/node.py`` because a module-level cache keeps the several-hundred-MB
         dict for the life of the process, which in a local Snakemake run is every rule that follows.
+    :param sort_cliques: (OPTIONAL) Write the cliques ordered by _clique_sort_key() (the default), rather than
+        in the order `synonym_list` yields them. Sorting copies the cliques into a list, which costs 8 bytes a
+        clique for a set or list, but loads the whole of a stream into memory, so pass False only for a stream
+        that is already in a reproducible order, such as publications' _PublicationCliques, which reads its
+        shards in sorted order. Every input is sorted by default, lists included, because a list is usually
+        built by iterating a set, and then it has the set's hash order, which changes from run to run (#1303).
     :return:
     """
     # Check the arguments before loading anything: the factories below fetch the Biolink Model over the network.
@@ -838,12 +849,11 @@ def write_compendium(
         # Calculate an estimated time to completion.
         start_time = time.time_ns()
         count_slist = 0
-        # A set of cliques iterates in hash order, which changes from run to run (#1303), so write it sorted.
-        # This sorts the cliques, not the CURIEs inside each one: create_node() below still puts each clique's
-        # members in Biolink prefix order, so every clique keeps its leader. That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
-        # A list or a sized stream (publications' _PublicationCliques) keeps the caller's order: the caller
-        # chose it, and sorting a stream would load all of it into memory.
-        if isinstance(synonym_list, (set, frozenset)):
+        # Cliques usually come from a set, which iterates in hash order, which changes from run to run (#1303),
+        # so write them sorted (see sort_cliques above). This sorts the cliques, not the CURIEs inside each one:
+        # create_node() below still puts each clique's members in Biolink prefix order, so every clique keeps its
+        # leader.
+        if sort_cliques:
             synonym_list = sorted(synonym_list, key=_clique_sort_key)
         total_slist = len(synonym_list)
 
