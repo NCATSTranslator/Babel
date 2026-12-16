@@ -54,8 +54,9 @@ ENSEMBL_PROVIDER = "ensembl"
 # Genomes whose absence means the selection itself is broken, not that one genome has gone missing:
 # the vertebrate model organisms plus the three invertebrate ones that legacy Ensembl served (by
 # their production names in the legacy species list). pull_ensembl() raises if any is unselected.
-# Every other unselected genome is listed in the selection report instead, since some (old
-# low-coverage assemblies the new platform never imported) are expected to be missing.
+# Any other unselected genome is only listed in the selection report, since some (old low-coverage
+# assemblies the new platform never imported) are expected to be missing, unless so many are that
+# fewer than config.yaml's ensembl_min_genebuilds are left.
 REQUIRED_SPECIES = (
     "homo_sapiens",
     "mus_musculus",
@@ -299,14 +300,36 @@ def _retry(description, func):
             time.sleep(DOWNLOAD_RETRY_DELAY_SECS * 2 ** (attempt - 1))
 
 
-def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, legacy_species_list_url):
+def check_selection(selected, unselected, min_genebuilds):
+    """Raise RuntimeError if a REQUIRED_SPECIES is unselected, or fewer than min_genebuilds are selected.
+
+    Either means the selection is broken (species.json half-published, or its layout changed), and building
+    from it would drop genomes' IDs without failing. The error gives the reason for each species it names
+    rather than pointing to selection.json, which Snakemake deletes, as a declared output, when the rule fails.
+    """
+    reasons = {u["species"]: f"{u['legacy_assembly'] or 'no accession'}: {u['reason']}" for u in unselected}
+    missing_required = sorted(set(REQUIRED_SPECIES) - {g.species for g in selected})
+    if missing_required:
+        details = "".join(
+            f"\n  {s} {reasons.get(s, '(no row): not in the legacy species list')}" for s in missing_required
+        )
+        raise RuntimeError(f"No genebuild selected for species every Ensembl download must include:{details}")
+    if len(selected) < min_genebuilds:
+        details = "".join(f"\n  {species} {reason}" for species, reason in reasons.items())
+        raise RuntimeError(
+            f"Only {len(selected)} genebuilds were selected, but config.yaml's ensembl_min_genebuilds requires "
+            f"at least {min_genebuilds}. Unselected:{details}"
+        )
+
+
+def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, legacy_species_list_url, min_genebuilds):
     """Select a genebuild for every legacy Ensembl species, download its GFF3, and write the manifest.
 
     Writes ``selection_file`` (JSON: species.json's last_updated, and every selected and unselected
     legacy species with the reason) and then ``manifest_file`` (one row per downloaded genebuild; the
     file the ids writers read). Downloads land under ``ensembl_dir`` at their FTP paths, so a failed
-    run resumes where it stopped. Raises RuntimeError if a REQUIRED_SPECIES genome is not selected, or
-    once every download has been tried if any failed after DOWNLOAD_MAX_ATTEMPTS.
+    run resumes where it stopped. Raises RuntimeError before downloading anything if the selection fails
+    check_selection(), or once every download has been tried if any failed after DOWNLOAD_MAX_ATTEMPTS.
     """
     species_json = _retry(
         "species.json", partial(fetch_species_json, urllib.parse.urljoin(organisms_url, "species.json"))
@@ -328,12 +351,7 @@ def pull_ensembl(ensembl_dir, manifest_file, selection_file, organisms_url, lega
     logger.info(
         f"Selected {len(selected)} genebuilds; {len(unselected)} legacy species unselected (see {selection_file})"
     )
-    missing_required = sorted(set(REQUIRED_SPECIES) - {g.species for g in selected})
-    if missing_required:
-        raise RuntimeError(
-            f"No genebuild selected for {missing_required}, which every Ensembl download must include; "
-            f"see {selection_file} for why."
-        )
+    check_selection(selected, unselected, min_genebuilds)
 
     failed = {}
     for genebuild in selected:

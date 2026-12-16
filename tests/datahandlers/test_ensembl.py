@@ -226,19 +226,26 @@ def pull_inputs(tmp_path, monkeypatch):
     return base_url, legacy.as_uri()
 
 
+def _pull(ensembl_dir, pull_inputs, min_genebuilds=2):
+    """Run pull_ensembl() on the fake site, which has two genebuilds to select; return the manifest's path."""
+    manifest = ensembl_dir / "genesets.tsv"
+    ensembl.pull_ensembl(
+        str(ensembl_dir), str(manifest), str(ensembl_dir / "selection.json"), *pull_inputs, min_genebuilds
+    )
+    return manifest
+
+
 @pytest.mark.unit
 def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
     """Should download both genebuilds and list them in the manifest, with the unselected species in the
     selection report."""
-    base_url, legacy_url = pull_inputs
     ensembl_dir = tmp_path / "ENSEMBL"
-    manifest, selection_file = ensembl_dir / "genesets.tsv", ensembl_dir / "selection.json"
-    ensembl.pull_ensembl(str(ensembl_dir), str(manifest), str(selection_file), base_url, legacy_url)
+    manifest = _pull(ensembl_dir, pull_inputs)
     assert ensembl.read_manifest(str(manifest)) == [
         ("acanthochromis_polyacanthus", str(ensembl_dir / APOL_GFF3_PATH)),
         ("saccharomyces_cerevisiae", str(ensembl_dir / YEAST_GFF3_PATH)),
     ]
-    report = json.loads(selection_file.read_text())
+    report = json.loads((ensembl_dir / "selection.json").read_text())
     assert report["species_json_last_updated"] == "2026-11-18T14:12:09.833461"
     assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
 
@@ -274,16 +281,29 @@ def test_retry_reraises_the_last_error_after_the_last_attempt(monkeypatch):
 
 
 @pytest.mark.unit
-def test_pull_ensembl_raises_when_a_required_species_is_unselected(tmp_path, pull_inputs, monkeypatch):
-    """Should refuse to write a manifest when a required species has no genebuild, rather than build without it."""
-    base_url, legacy_url = pull_inputs
-    monkeypatch.setattr(ensembl, "REQUIRED_SPECIES", ("saccharomyces_cerevisiae", "homo_sapiens"))
-    manifest = tmp_path / "ENSEMBL" / "genesets.tsv"
-    with pytest.raises(RuntimeError, match="homo_sapiens"):
-        ensembl.pull_ensembl(
-            str(tmp_path / "ENSEMBL"), str(manifest), str(manifest.parent / "s.json"), base_url, legacy_url
-        )
-    assert not manifest.exists()
+@pytest.mark.parametrize(
+    "required,reason",
+    [
+        ("choloepus_hoffmanni", "no assembly accession in the legacy species list"),
+        ("homo_sapiens", "not in the legacy species list"),
+    ],
+)
+def test_pull_ensembl_says_why_a_required_species_is_unselected(tmp_path, pull_inputs, monkeypatch, required, reason):
+    """Should refuse to write a manifest when a required species has no genebuild, and give the reason in the
+    error itself, since Snakemake deletes selection.json when the rule fails."""
+    monkeypatch.setattr(ensembl, "REQUIRED_SPECIES", ("saccharomyces_cerevisiae", required))
+    with pytest.raises(RuntimeError, match=f"{required}.*: {reason}"):
+        _pull(tmp_path / "ENSEMBL", pull_inputs)
+    assert not (tmp_path / "ENSEMBL" / "genesets.tsv").exists()
+
+
+@pytest.mark.unit
+def test_pull_ensembl_raises_when_too_few_genebuilds_are_selected(tmp_path, pull_inputs):
+    """Should fail before downloading anything, naming each unselected species and why, when fewer genebuilds
+    are selected than min_genebuilds, even though every required species is among them."""
+    with pytest.raises(RuntimeError, match="(?s)Only 2 genebuilds.*at least 3.*choloepus_hoffmanni.*no assembly"):
+        _pull(tmp_path / "ENSEMBL", pull_inputs, min_genebuilds=3)
+    assert not list((tmp_path / "ENSEMBL").rglob("genes.gff3.gz"))
 
 
 # GFF3 IDS
@@ -326,8 +346,8 @@ def test_read_manifest_rejects_unexpected_columns(tmp_path):
 @pytest.mark.network
 def test_live_selection_covers_the_required_species():
     """species.json and the legacy species list should still parse, and the selection should find a genebuild
-    for every required species and nearly all legacy species (342 of 359 on 2026-12-10). Both fetches retry as
-    pull_ensembl()'s do, since ftp.ebi.ac.uk refuses connections in bursts."""
+    for every required species and at least as many as a build requires (342 of 359 on 2026-12-10). Both fetches
+    retry as pull_ensembl()'s do, since ftp.ebi.ac.uk refuses connections in bursts."""
     config = get_config()
     species_json_url = config["ensembl_organisms_url"] + "species.json"
     species_json = ensembl._retry(species_json_url, partial(ensembl.fetch_species_json, species_json_url))
@@ -335,7 +355,9 @@ def test_live_selection_covers_the_required_species():
     legacy = ensembl._retry(legacy_url, partial(ensembl.fetch_legacy_species_list, legacy_url))
     selected, unselected = ensembl.select_genebuilds(species_json, legacy)
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
-    assert len(selected) >= 330, f"Only {len(selected)} genebuilds selected; unselected: {unselected}"
+    assert len(selected) >= config["ensembl_min_genebuilds"], (
+        f"Only {len(selected)} genebuilds selected; unselected: {unselected}"
+    )
 
 
 @pytest.mark.network

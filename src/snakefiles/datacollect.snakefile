@@ -485,9 +485,10 @@ rule get_ensembl:
         cpus_per_task=1,
         runtime="6h",
     params:
-        # Params, so that repointing either retriggers the download.
+        # Params, so that changing any of them retriggers the download.
         organisms_url=config["ensembl_organisms_url"],
         legacy_species_list_url=config["ensembl_legacy_species_list_url"],
+        min_genebuilds=config["ensembl_min_genebuilds"],
     run:
         ensembl.pull_ensembl(
             config["download_directory"] + "/ENSEMBL",
@@ -495,6 +496,7 @@ rule get_ensembl:
             output.selection,
             params.organisms_url,
             params.legacy_species_list_url,
+            params.min_genebuilds,
         )
 
 

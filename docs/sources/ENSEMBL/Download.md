@@ -72,8 +72,10 @@ asks whether `species.json` can be filtered to roughly the same set of species d
 pick those up and stop the selection depending on a frozen list.
 
 The download fails, rather than building without them, if any of `REQUIRED_SPECIES` in
-`ensembl.py` goes unselected: human, mouse, rat, zebrafish, yeast, worm and fly. Their absence means
-the selection is broken. One other genome going missing does not.
+`ensembl.py` goes unselected (human, mouse, rat, zebrafish, yeast, worm and fly), or if fewer than
+`config.yaml: ensembl_min_genebuilds` genomes are selected. Either means the selection is broken;
+one other genome going missing does not. The error lists the species concerned with the reason for
+each, because Snakemake deletes `selection.json` when the rule fails.
 
 ### Compared with the BioMart download
 
