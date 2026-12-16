@@ -2,8 +2,7 @@
 
 How to answer a report that Babel's output is wrong for a particular identifier. These are reports
 that two results are "the same thing", that one result is two things, or that a CURIE has the wrong
-label or type. They come in through
-[NCATSTranslator/Feedback](https://github.com/NCATSTranslator/Feedback/issues), the ARAX and other
+label or type. They come in through Translator's private Feedback tracker, the ARAX and other
 reasoner trackers, NodeNormalization, and this repository. `docs/issues/CLAUDE.md` imports this
 file, but nothing loads it automatically, because answering a report doesn't mean editing files
 here. The root `AGENTS.md` points to it instead.
@@ -11,7 +10,7 @@ here. The root `AGENTS.md` points to it instead.
 The worked example is the duplicate-drug reports of November 2026:
 
 - reports: [RTXteam/RTX#2952](https://github.com/RTXteam/RTX/issues/2952), #1215 and
-  [NCATSTranslator/Feedback#1438](https://github.com/NCATSTranslator/Feedback/issues/1438);
+  Translator Feedback report 1438;
 - the issues filed by cause: #1206, #1207, #1208, #1209 and #1232;
 - the stopgap: PR #1211.
 
@@ -171,8 +170,9 @@ up:
   posted. A reply speaks for the project.
 - **Fully qualify every cross-repository reference.** In another repository a bare `#1211` means
   *that* repository's #1211, and in this one `Feedback#1438` doesn't link at all. Write
-  `NCATSTranslator/Babel#1211` and `NCATSTranslator/Feedback#1438`. A qualified reference also puts
-  the reply in the linked issue's timeline.
+  `NCATSTranslator/Babel#1211`, and give a Feedback report its owner in the same way. A qualified
+  reference also puts the reply in the linked issue's timeline. (In a file in this repository, write
+  "Translator Feedback report 1438" instead: the tracker's address stays out of those.)
 - **Give one row per drug:** what is going on, what changes in the next release (and whether that
   needs `drug_chemical_conflate=true`), and the issue tracking it. Link a Babel Explorer comparison
   for each row (`babel_explorer_url()`; TranslatorSRI/babel-explorer#76 tracks documenting the
