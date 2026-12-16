@@ -49,6 +49,9 @@ row) and groups by `subject` and `object` alone. The columns are `subject`, `pre
   difference. So a drug whose clique has no `CHEBI` CURIE loses to a vaguer record that has one.
   That is why cyclosporin D has no row: it would put the stereo-unspecified `CHEBI:201420` ahead of
   the drug, `UNII:8ZD3I5M2HF` ([#1232](https://github.com/NCATSTranslator/Babel/issues/1232)).
+- **To see what a row does before a build**, replay `build_conflation()` over a finished one with
+  [`docs/conflation/manual-rows/`](../../docs/conflation/manual-rows/README.md). It says which rows
+  are skipped and why, and which clique leads each group.
 - **Pin each identifier you need with its own row**, paired with a CURIE from the *other* clique.
   One that reaches the conflation only through a clique it happens to share today drops out when
   that clique is fixed. A row that repeats an existing cross-clique pair after normalization
