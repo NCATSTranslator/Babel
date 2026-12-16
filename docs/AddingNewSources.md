@@ -80,28 +80,27 @@ In `src/createcompendia/<pipeline>.py`:
 - Write only well-formed CURIEs, into both the ids file and the concords. `write_compendium()` fails
   the compendium rule if any CURIE it writes has whitespace, `|` or a control character, or lacks a
   prefix or local ID (`curie_format_problem()` in `src/util.py`). A CURIE can reach a compendium
-  through a concord alone: #1109 shipped `UniProtKB:P0DP24|P0DP23|P0DP25` because NCIt lists
-  several accessions in one field. Parse a multi-valued field, and skip what you can't parse, where
-  the source is read.
+  through a concord alone: [#1109](https://github.com/NCATSTranslator/Babel/issues/1109) shipped
+  `UniProtKB:P0DP24|P0DP23|P0DP25` because NCIt lists several accessions in one field. Parse a
+  multi-valued field, and skip what you can't parse, where the source is read.
 - Add the source's prefix to `config.yaml: <pipeline>_unique_prefixes` if its identifiers must
-  remain pairwise-unique within a clique. Every pipeline whose `glom()` can merge anything keeps
-  its restriction there (#882) and reads it with `unique_prefixes_from_config()`, which rejects
-  anything but a list of prefixes defined in `src/prefixes.py`: `UBERON` rather than `[UBERON]`
-  used to restrict the letters U, B, E, R, O and N instead, without a word
-  (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects an empty list. The rule
-  that runs the builder declares the entry as a `params:` value (`unique_prefixes=config[...]`), so
-  that editing it reruns the rule; a new reader needs one too, and
-  `tests/babel_utils/test_unique_prefixes_from_config.py` fails without it.
-  `glom()` has no default for `unique_prefixes`, so a new pipeline must name its restriction; pass
-  `()` in code only where it cannot matter, such as a builder that loads ids files alone
-  (`cell_line`, `genefamily`, `macromolecular_complex`), or where restricting nothing is the
-  design (the GeneProtein conflation).
+  remain pairwise-unique within a clique. Every pipeline whose `glom()` can merge anything keeps its
+  restriction there ([#882](https://github.com/NCATSTranslator/Babel/issues/882)) and reads it with
+  `unique_prefixes_from_config()`, which rejects anything but a list of prefixes defined in
+  `src/prefixes.py`: `UBERON` rather than `[UBERON]` used to restrict the letters U, B, E, R, O and
+  N instead, without a word (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects
+  an empty list. The rule that runs the builder declares the entry as a `params:` value
+  (`unique_prefixes=config[...]`), so that editing it reruns the rule; a new reader needs one too,
+  and `tests/babel_utils/test_unique_prefixes_from_config.py` fails without it. `glom()` has no
+  default for `unique_prefixes`, so a new pipeline must name its restriction; pass `()` in code only
+  where it cannot matter, such as a builder that loads ids files alone (`cell_line`, `genefamily`,
+  `macromolecular_complex`), or where restricting nothing is the design (the GeneProtein
+  conflation).
 
-  **This can silently delete identifiers, so check what it makes compete.** `glom()` keeps
-  whichever CURIE of a restricted prefix it encounters **first** and refuses the rest. A refused
-  CURIE falls back to its own ids-file row and becomes a singleton clique — but a CURIE that
-  appears only in someone else's concord has no row to fall back on and disappears from the
-  compendia entirely.
+  **This can silently delete identifiers, so check what it makes compete.** `glom()` keeps whichever
+  CURIE of a restricted prefix it encounters **first** and refuses the rest. A refused CURIE falls
+  back to its own ids-file row and becomes a singleton clique — but a CURIE that appears only in
+  someone else's concord has no row to fall back on and disappears from the compendia entirely.
 
   EMAPA is the worked example of deciding *not* to restrict a prefix. Adding `EMAPA` to
   `anatomy_unique_prefixes` would have put 263 EMAPA CURIEs into contests over 122 UBERON cliques,
@@ -123,15 +122,14 @@ In `src/createcompendia/<pipeline>.py`:
   Because the winner is "first written", the concord's **row order decides clique membership**.
   `build_sets()` therefore sorts its output; do not reintroduce unordered iteration there (see
   `tests/test_ubergraph_build_sets.py`). Before that sort existed the order came from a set of
-  strings under hash randomization, so the same code and data produced different cliques on each
-  run — one build seated the deprecated, label-less
+  strings under hash randomization, so the same code and data produced different cliques on each run
+  — one build seated the deprecated, label-less
   [`EMAPA:35459`](http://purl.obolibrary.org/obo/EMAPA_35459) in
-  [`UBERON:0005185`](http://purl.obolibrary.org/obo/UBERON_0005185) "renal medulla collecting
-  duct" and stranded the live
-  [`EMAPA:28061`](http://purl.obolibrary.org/obo/EMAPA_28061) "medullary collecting duct" as a
-  singleton; the next build did the reverse. (That specific pairing no longer arises, since EMAPA
-  ended up unrestricted — but UBERON and GO are still restricted, so the ordering guarantee is what
-  makes any such tie-break reproducible.)
+  [`UBERON:0005185`](http://purl.obolibrary.org/obo/UBERON_0005185) "renal medulla collecting duct"
+  and stranded the live [`EMAPA:28061`](http://purl.obolibrary.org/obo/EMAPA_28061) "medullary
+  collecting duct" as a singleton; the next build did the reverse. (That specific pairing no longer
+  arises, since EMAPA ended up unrestricted — but UBERON and GO are still restricted, so the
+  ordering guarantee is what makes any such tie-break reproducible.)
 
 #### Prefer joining an existing clique
 

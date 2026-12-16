@@ -12,7 +12,7 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   `assert_synonyms_file_valid`, `assert_ids_file_valid`, `assert_concordance_file_valid`,
   `assert_taxa_file_valid`, and `assert_descriptions_file_valid` (plus `read_tsv`). Use these
   instead of hand-rolling TSV checks. When a handler adds a new output kind, add the matching helper
-  to the root `conftest.py` rather than a private one in the test file.
+  to `tests/conftest.py` rather than a private one in the test file.
 
 - **Finding the repository root or `tests/data/`** — use `get_repo_root()` from `src/util.py` (or
   `REPO_ROOT`, which `tests/conftest.py` sets from it), not `Path(__file__).parents[n]` or
@@ -23,10 +23,10 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   in tests: E741 (no single-letter ambiguous names like `l`/`O`/`I`) and F841 (no unread
   assignments).
 
-- **A `unit` test under `tests/pipeline/` never runs in CI** — `pytest_collection_modifyitems` in
-  `tests/conftest.py` skips any item with `"pipeline"` in its keywords, and pytest puts the package
-  name there, so everything in that directory needs `--pipeline` whatever its mark. A unit test
-  *about* the pipeline-test machinery belongs beside the code it guards instead: the checks that
+- **A test is skipped by its mark, not its directory** — `pytest_collection_modifyitems` in the
+  top-level `conftest.py` checks `get_closest_marker("pipeline")` (and `"network"`), so a test under
+  `tests/pipeline/` needs `@pytest.mark.pipeline` to wait for `--pipeline`. A unit test *about* the
+  pipeline-test machinery still belongs beside the code it guards: the checks that
   `ec_pipeline_outputs` and `rhea_pipeline_outputs` still call the handlers' entry points correctly
   are in `tests/datahandlers/test_ec.py` and `test_rhea.py`.
 
