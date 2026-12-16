@@ -41,6 +41,14 @@ row) and groups by `subject` and `object` alone. The columns are `subject`, `pre
   restricted by `drugchemical_unique_prefixes` in `config.yaml` (`INCHIKEY`). A pair whose merge
   would put two different `INCHIKEY` clique leaders in one conflation is dropped, so a manual row
   loses to an RxNorm or UMLS pair that got there first, and wins over a PubChem one.
+- **A row doesn't choose which clique leads the conflation, so check that the right one will.** The
+  leader gives the group its identifier and, in name lookup, its preferred name.
+  `build_conflation()` picks it by the prefix of each clique's preferred CURIE, in the Biolink
+  Model's prefix order for `ChemicalEntity` (`CHEBI` comes before `UNII`), then by lowest
+  information content, then by largest clique. Which side of the row is the subject makes no
+  difference. So a drug whose clique has no `CHEBI` CURIE loses to a vaguer record that has one.
+  That is why cyclosporin D has no row: it would put the stereo-unspecified `CHEBI:201420` ahead of
+  the drug, `UNII:8ZD3I5M2HF` ([#1232](https://github.com/NCATSTranslator/Babel/issues/1232)).
 - **Pin each identifier you need with its own row**, paired with a CURIE from the *other* clique.
   One that reaches the conflation only through a clique it happens to share today drops out when
   that clique is fixed. A row that repeats an existing cross-clique pair after normalization
