@@ -90,6 +90,10 @@ AEOLUS = "Aeolus"
 PHARMGKB_DRUG = "PHARMGKB.DRUG"
 BIGG_METABOLITE = "BIGG.METABOLITE"
 FOODB_COMPOUND = "foodb.compound"
+# FooDB foods (FOODnnnnn, Food.csv's public_id), the food pipeline's FooDB source; spelled as biolink:Food registers it.
+FOODB_FOOD = "foodb.food"
+# The Food Ontology (FoodOn), the food pipeline's FoodOn source.
+FOODON = "FOODON"
 PUBCHEMSUBSTANCE = "PUBCHEM.SUBSTANCE"
 SIDERDRUG = "SIDER.DRUG"
 INCHI = "INCHI"

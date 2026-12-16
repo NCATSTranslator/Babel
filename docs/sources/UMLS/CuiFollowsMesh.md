@@ -33,13 +33,13 @@ How the other vocabularies several pipelines claim are kept apart is in
 
 MeSH placement is the tie-breaker. `rule umls_mesh_ownership` (`src/snakefiles/umls.snakefile`)
 reads the `ids/MESH` of every pipeline in `config.yaml`'s `umls_mesh_owning_pipelines` (anatomy,
-chemicals, disease, protein, taxon), and gene's and process's `ids/UMLS`, and writes
+chemicals, disease, protein, taxon, food), and gene's and process's `ids/UMLS`, and writes
 `intermediate/umls/mesh_ownership.tsv`: each CUI that has an *owner*, with the owner and the
 descriptor that decided it (`umls.compute_mesh_owners()`). It also has a row for each MeSH record
 with an NCBI Taxon registry number, owned by taxon and keyed by the MeSH ID itself, so that the
 concord filter below keeps those records out of every other compendium
 ([`MeSH/Ingestion.md`](../MeSH/Ingestion.md#a-record-with-an-ncbi-taxon-registry-number-is-taxons)).
-The five MeSH-owning pipelines read that one file twice. `umls.apply_mesh_ownership()` runs inside
+The six MeSH-owning pipelines read that one file twice. `umls.apply_mesh_ownership()` runs inside
 `write_umls_ids()` after the semantic-type blocklist, and the compendium build filters its concords:
 
 1. A CUI is **owned** by a pipeline when that pipeline's `ids/MESH` is the only one that claims any
@@ -89,7 +89,7 @@ whose term type is in `umls.MESH_CONCORD_TTYS` (`MH`, `NM`, `HT`, `QAB`). Both f
 constant, so a CUI moves exactly when its descriptor would be dragged; a CUI with only entry-term
 atoms (`C0000005` → `D012711` via `PEP`/`ET`) is neither concorded nor moved.
 
-`rule umls_mesh_ownership` parses `MRCONSO.RRF` once for every pipeline. It depends on all five
+`rule umls_mesh_ownership` parses `MRCONSO.RRF` once for every pipeline. It depends on all six
 `ids/MESH` files, which depend only on `mesh.nt`, and on gene's and process's `ids/UMLS`, which
 depend only on the UMLS download, so nothing waits on another pipeline's compendium. But a
 single-target run of a MeSH-owning pipeline (`snakemake anatomy`) now builds all of those (see
@@ -113,6 +113,42 @@ T033 "Finding" CUIs of C-tree descriptors. The disease pipeline still does not m
 type (see the comment in `diseasephenotype.write_umls_ids()` and issue
 [#569](https://github.com/NCATSTranslator/Babel/issues/569)): only a Finding CUI that *is* a disease
 descriptor's own concept joins it.
+
+## Owning by semantic type: the food pipeline
+
+The food pipeline (`src/createcompendia/food.py`, [`FOODON/README.md`](../FOODON/README.md)) owns
+CUIs two ways. Like every MeSH-owning pipeline, it owns the CUIs of its J02 "Food and Beverages"
+descriptors (104 against UMLS 2026AA). But most UMLS food concepts have no MeSH descriptor at all,
+so the same rule also gives food CUIs by semantic type (`umls.compute_semantic_type_owners()`),
+after every MeSH owner has had its pick. Food owns a CUI that way when:
+
+- every one of the CUI's semantic types is in `config.yaml: food.umls_semantic_type_trees` (T168
+  "Food", `A1.4.3`). A CUI that is also, say, T109 "Organic Chemical" is selected by chemicals on
+  that type, so it stays there. That covers most oils:
+  [`UMLS:C0042438`](https://uts.nlm.nih.gov/uts/umls/concept/C0042438) "Vegetable Oils" is T109 and
+  T168;
+- no MeSH-owning pipeline owns it, and neither gene nor process selects it.
+  [`UMLS:C0056060`](https://uts.nlm.nih.gov/uts/umls/concept/C0056060) "coconut oil" is T168 (and
+  T109 and T121), and its descriptor
+  [`MESH:D000074263`](https://meshb.nlm.nih.gov/record/ui?ui=D000074263) "Coconut Oil" is in
+  chemicals' D10 tree but not in J02, so it follows the descriptor to chemicals;
+- it has at least one English, unsuppressed atom (`umls.read_cuis_with_valid_atoms()`, the test
+  leftover UMLS applies too). UMLS 2026AA has 2,158 T168-only CUIs with none, mostly drug-compendium
+  and Read-code concepts that are all suppressed.
+
+Food's `ids/UMLS` is exactly the CUIs the file gives it (`food.write_umls_ids()`), and its
+compendium build drops any concord pair naming a CUI it doesn't own. Every MeSH-owning pipeline's
+build skips pairs naming a food CUI, as for any CUI owned elsewhere.
+
+Against UMLS 2026AA this gives food 8,701 CUIs by semantic type, on top of the 104 it owns through
+J02. Checked through Node Normalization against the 2026jul22 build, all but one of food's T168-only
+CUIs were leftover-UMLS singletons typed `biolink:Food`, so they only move from `umls.txt` to
+`Food.txt`. The other one,
+[`UMLS:C5238172`](https://uts.nlm.nih.gov/uts/umls/concept/C5238172) "Cetotiamine" (NCI, T168
+only), is in the [`CHEBI:135691`](http://purl.obolibrary.org/obo/CHEBI_135691) "cetotiamine"
+SmallMolecule clique, beside that clique's other CUI,
+[`UMLS:C0604237`](https://uts.nlm.nih.gov/uts/umls/concept/C0604237). Food now owns it, so it
+leaves that clique and becomes a Food singleton.
 
 ## What it changes, measured before a build
 

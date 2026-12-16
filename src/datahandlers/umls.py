@@ -176,6 +176,78 @@ def compute_mesh_owners(cui_to_mesh, mesh_types_by_pipeline, never_add=None, uno
     return owners
 
 
+def read_cui_semantic_type_trees(mrsty, prefix=UMLS):
+    """Map every CUI in MRSTY.RRF to the set of its semantic type tree numbers (``A1.4.3``, not ``T168``).
+
+    :param mrsty: The file path of MRSTY.RRF (``CUI|TUI|STN|STY|ATUI|CVF``).
+    :return: A dict of ``UMLS:C...`` -> set of tree numbers.
+    """
+    trees = defaultdict(set)
+    with open(mrsty) as inf:
+        for line in inf:
+            x = line.split("|")
+            trees[f"{prefix}:{x[0]}"].add(x[2])
+    return dict(trees)
+
+
+def read_cuis_with_valid_atoms(mrconso, prefix=UMLS):
+    """The CUIs with at least one MRCONSO atom that check_mrconso_line() accepts (English, not suppressed): the
+    concepts Babel can label, and the ones leftover UMLS would write."""
+    valid = set()
+    with open(mrconso) as inf:
+        for line in inf:
+            cui = line[: line.index("|")]
+            if cui not in valid and check_mrconso_line(line):
+                valid.add(cui)
+    return {f"{prefix}:{cui}" for cui in valid}
+
+
+def compute_semantic_type_owners(cui_trees, types_by_pipeline, taken):
+    """Give a pipeline that writes no ``ids/MESH`` the CUIs it alone can type: those whose *every* semantic type is
+    one of that pipeline's, and that no other pipeline holds.
+
+    This is how the food pipeline gets its UMLS concepts. It has no MeSH tree to own CUIs by, so it owns a CUI by
+    semantic type, but only one nothing else has a claim to:
+
+    - every one of the CUI's semantic type tree numbers is in the pipeline's map. A CUI that is also, say, T109
+      "Organic Chemical" (most oils: "Vegetable Oils", "canola oil") is selected by chemicals on that type, so it stays
+      there rather than appearing in two compendia;
+    - the CUI is not in ``taken``: the CUIs compute_mesh_owners() already gave a MeSH-owning pipeline (a food CUI
+      whose descriptor sits in a chemical D-tree follows the descriptor) and the CUIs gene and process select.
+
+    ``cui_trees`` should hold only CUIs with a valid atom (read_cuis_with_valid_atoms()): UMLS 2026AA has 2,158
+    T168-only CUIs whose every atom is suppressed or not English, which leftover UMLS rightly leaves out, and which
+    would otherwise be shipped here without a label.
+
+    Owning a CUI this way makes it like any owned CUI: the owner's ids/UMLS has it, and every MeSH-owning
+    pipeline's compendium build skips concord pairs naming it (read_cuis_owned_elsewhere()).
+
+    :param cui_trees: The output of read_cui_semantic_type_trees().
+    :param types_by_pipeline: pipeline -> {semantic type tree number -> Biolink type}. Two pipelines must not
+        share a tree number.
+    :param taken: CUIs (``UMLS:C...``) another pipeline already holds.
+    :return: A dict of CUI -> ``(pipeline, tree number, biolink_type)``, in compute_mesh_owners()'s shape; the
+        middle field is the semantic type tree number the CUI was owned by, where a MeSH owner has its descriptor.
+    """
+    owner_of_tree = {}
+    for pipeline, types in types_by_pipeline.items():
+        for tree in types:
+            if tree in owner_of_tree:
+                raise ValueError(f"Semantic type tree {tree} is claimed by both {owner_of_tree[tree]} and {pipeline}")
+            owner_of_tree[tree] = pipeline
+    owners = {}
+    for cui, trees in cui_trees.items():
+        if cui in taken:
+            continue
+        pipelines = {owner_of_tree.get(tree) for tree in trees}
+        if len(pipelines) != 1 or None in pipelines:
+            continue
+        (pipeline,) = pipelines
+        tree = min(trees)
+        owners[cui] = (pipeline, tree, types_by_pipeline[pipeline][tree])
+    return owners
+
+
 def mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline):
     """Return the ownership rows for the MeSH records that mesh.write_ids() gives to mesh.MESH_NCBITAXON_OWNER.
 
@@ -221,12 +293,16 @@ def write_mesh_ownership(
     blocklist_files_by_pipeline=None,
     non_mesh_umls_ids_files=(),
     mesh_registry=None,
+    mrsty=None,
+    semantic_type_owners=None,
 ):
     """Write the identifier -> owning pipeline map that every MeSH-owning pipeline reads.
 
-    Its rows are the CUIs compute_mesh_owners() gives an owner and, given ``mesh_registry``, the MeSH records
-    mesh_records_owned_by_taxon() returns. MRCONSO is parsed once here rather than once per pipeline, and every
-    pipeline reads the same decision, so no CUI can be dropped by one pipeline and not added by another.
+    Its rows are the CUIs compute_mesh_owners() gives an owner, then, given ``mrsty`` and
+    ``semantic_type_owners``, the CUIs compute_semantic_type_owners() gives a pipeline by semantic type, and,
+    given ``mesh_registry``, the MeSH records mesh_records_owned_by_taxon() returns. MRCONSO is parsed once here
+    rather than once per pipeline, and every pipeline reads the same decision, so no CUI can be dropped by one
+    pipeline and not added by another.
 
     :param mrconso: The file path of MRCONSO.RRF.
     :param mesh_ids_files_by_pipeline: pipeline -> that pipeline's ``ids/MESH`` file, for every pipeline in
@@ -239,7 +315,13 @@ def write_mesh_ownership(
         process); their CUIs are compute_mesh_owners()'s ``unownable``.
     :param mesh_registry: rule get_mesh_registry's TSV, for mesh_records_owned_by_taxon(). Rule
         umls_mesh_ownership always passes it; None writes CUI rows only.
+    :param mrsty: The file path of MRSTY.RRF, needed with ``semantic_type_owners``.
+    :param semantic_type_owners: compute_semantic_type_owners()'s ``types_by_pipeline``, for pipelines that own
+        CUIs by semantic type (``{"food": {"A1.4.3": "biolink:Food"}}``). Only CUIs with a valid MRCONSO atom are
+        owned this way. None gives no CUI an owner that way.
     """
+    if (mrsty is None) != (semantic_type_owners is None):
+        raise ValueError("mrsty and semantic_type_owners are needed together")
     never_add = {
         pipeline: {f"{UMLS}:{cui}" for cui in read_cui_blocklist(path)}
         for pipeline, path in (blocklist_files_by_pipeline or {}).items()
@@ -253,18 +335,25 @@ def write_mesh_ownership(
         never_add,
         unownable,
     )
+    type_owners = {}
+    if semantic_type_owners is not None:
+        valid = read_cuis_with_valid_atoms(mrconso)
+        cui_trees = {cui: trees for cui, trees in read_cui_semantic_type_trees(mrsty).items() if cui in valid}
+        type_owners = compute_semantic_type_owners(cui_trees, semantic_type_owners, owners.keys() | unownable)
     mesh_rows = {}
     if mesh_registry is not None:
         mesh_rows = mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline)
-    rows = owners | mesh_rows
+    rows = owners | type_owners | mesh_rows
     with open(outfile, "w") as outf:
         for curie in sorted(rows):
             outf.write("\t".join((curie,) + rows[curie]) + "\n")
     counts = defaultdict(int)
     for pipeline, _, _ in owners.values():
         counts[pipeline] += 1
+    type_counts = Counter(pipeline for pipeline, _, _ in type_owners.values())
     logger.info(
-        f"MeSH ownership: {len(owners)} CUIs have an owning pipeline ({dict(sorted(counts.items()))}), and "
+        f"MeSH ownership: {len(owners)} CUIs have an owning pipeline ({dict(sorted(counts.items()))}), "
+        f"{len(type_owners)} more are owned by semantic type ({dict(sorted(type_counts.items()))}), and "
         f"{len(mesh_rows)} MeSH records with an NCBI Taxon registry number are owned by taxon."
     )
 
@@ -298,6 +387,19 @@ def read_cuis_owned_elsewhere(mesh_ownership, pipeline):
     if mesh_ownership is None:
         return frozenset()
     return frozenset(cui for cui, (owner, _, _) in read_mesh_ownership(mesh_ownership).items() if owner != pipeline)
+
+
+def read_cuis_owned_by(mesh_ownership, pipeline):
+    """The CUIs a write_mesh_ownership() file gives to ``pipeline``, as {``UMLS:C...`` -> Biolink type}.
+
+    For a pipeline that owns CUIs by semantic type (compute_semantic_type_owners()), these are its whole ids/UMLS:
+    it takes no CUI the file doesn't give it, so nothing it writes can be another pipeline's.
+    """
+    return {
+        cui: biolink_type
+        for cui, (owner, _, biolink_type) in read_mesh_ownership(mesh_ownership).items()
+        if owner == pipeline and cui.startswith(f"{UMLS}:")
+    }
 
 
 def names_cui_owned_elsewhere(subject, obj, owned_elsewhere):

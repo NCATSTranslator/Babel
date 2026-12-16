@@ -1,8 +1,8 @@
 """Unit tests for src/model/glom_edges.py: reconstructing what glom() did with each chemical concord edge.
 
 The builds here are synthetic: each is the smallest set of cliques and concord rows that exercises one path through
-the classification (applied, InChIKey refusal, overused filter, the #83 split, CUI ownership, keys dropped from Drug
-and Food) or one way the model can fail to describe a build.
+the classification (applied, InChIKey refusal, overused filter, the #83 split, CUI ownership, keys dropped from Drug)
+or one way the model can fail to describe a build.
 """
 
 import duckdb

@@ -1261,11 +1261,11 @@ def build_compendia(
     logger.info(f"Loaded {len(types)} types from {type_file}: {get_memory_usage_summary()}")
 
     # Food/extract evidence (issues #828, #935): each file in food_type_files is CURIE\tbiolink:Type.
-    # Today the only producer is the DRUGBANK food-and-extract retype — foods to biolink:Food, extracts
-    # (pollens/danders/...) to biolink:ComplexMolecularMixture. These CURIEs enter chemical cliques via
-    # the UMLS/RXNORM concords carrying no Babel type of their own, so the per-identifier vote alone
-    # would leave them as ChemicalEntity; create_typed_sets adds this evidence to the vote as an extra
-    # candidate.
+    # Today the only producer is the DRUGBANK food-and-extract retype, which types every entry it picks out
+    # (allergenic extracts of foods, pollens, danders, ...) biolink:ComplexMolecularMixture. These CURIEs
+    # enter chemical cliques via the UMLS/RXNORM concords carrying no Babel type of their own, so the
+    # per-identifier vote alone would leave them as ChemicalEntity; create_typed_sets adds this evidence
+    # to the vote as an extra candidate.
     food_types = {}
     for food_type_file in food_type_files:
         _, file_types = read_identifier_file(food_type_file)
@@ -1289,6 +1289,15 @@ def build_compendia(
     logger.info(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
+
+    # A type with no chemical_outputs file would be written anyway, as a file no rule declares; for Food that file
+    # would overwrite the food pipeline's Food.txt. chemical_type_order ranks such types in advance, so stop here.
+    outputs = set(get_config()["chemical_outputs"])
+    unexpected = sorted(t for t in typed_sets if f"{t.removeprefix('biolink:')}.txt" not in outputs)
+    if unexpected:
+        raise ValueError(
+            f"Chemical cliques were typed {unexpected}, which have no file in config.yaml: chemical_outputs"
+        )
 
     # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load. RXCUI is kept for every
     # class but Drug (the only one Biolink registers it for); see config.yaml: chemical_extra_prefixes_by_biolink_class.

@@ -1,6 +1,6 @@
-"""Which MeSH trees each Babel pipeline takes, declared once for all five (#735).
+"""Which MeSH trees each Babel pipeline takes, declared once for all six (#735).
 
-Babel puts MeSH descriptors into five pipelines' ``ids/MESH``, chosen by tree number. This module
+Babel puts MeSH descriptors into six pipelines' ``ids/MESH``, chosen by tree number. This module
 is the single declaration of that split: each pipeline's section lists the trees it owns, the
 Biolink type each one gets, and why. :func:`pipeline_spec` turns a section into the arguments of
 :func:`src.datahandlers.mesh.write_ids`, which every ``write_mesh_ids()`` passes on unchanged.
@@ -10,6 +10,13 @@ other pipeline automatically.** Protein owns six subtrees of the D tree, and che
 whole D01–D26 range, so chemicals' ``EXCLUDE`` entries and its ``scr_exclude_trees`` are derived
 from protein's section. Before this module they were a second, hand-synced copy of protein's
 list, and if the two drifted a descriptor went into both compendia or neither.
+
+**A descriptor filed both in food's trees and in another pipeline's goes to food.** MeSH cross-lists foods:
+``MESH:D000069463`` "Olive Oil" is in J02 Food and Beverages and in D10 Lipids, and "Milk" is in J02 and in A12
+Body Fluids. Food's section is marked ``takes_cross_listed``, so every other pipeline excludes whatever food's
+section selects (pipeline_spec()'s ``ceded_to``). That is decided per descriptor, from food's selection, rather
+than by excluding the J02 tree, so a descriptor food carves out (``excluded_trees``: Dietary Proteins, Nutrients,
+...) stays with its other owner.
 
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
 
@@ -31,6 +38,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    FOOD,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -41,7 +49,7 @@ from src.categories import (
 # it beats every real type a term also has.
 EXCLUDE = "EXCLUDE"
 
-# The five pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
+# The six pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
 # entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name) and the
 # pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys against config.yaml. Disease
 # and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the same name.
@@ -50,6 +58,7 @@ CHEMICALS = "chemicals"
 DISEASE_PIPELINE = "disease"
 PROTEIN_PIPELINE = "protein"
 TAXON = "taxon"
+FOOD_PIPELINE = "food"
 
 # How a pipeline's ``extra_vocab`` SCRs are filtered by the trees their descriptors are in. SCRs have
 # no tree numbers of their own, so a pipeline that shares a tree with another needs one of these to
@@ -81,12 +90,20 @@ class PipelinePartition:
     ``trees`` may list a tree twice, once in a range and once more specifically. The later entry
     then overrides the type but keeps the earlier position, exactly as reassigning a dict key does.
     That position matters: mesh.write_ids() writes terms in the order the trees first reach them.
+
+    ``excluded_trees`` are subtrees of the pipeline's own trees that it does not take: their terms are EXCLUDE for
+    this pipeline, so a descriptor with any position in one is left out, whatever other positions it has.
+
+    ``takes_cross_listed`` makes every other pipeline exclude the descriptors this section selects, wherever else
+    MeSH files them. Only food sets it (see the module docstring).
     """
 
     trees: tuple
     order: tuple
     extra_vocab: tuple = ()  # (SCR class, biolink type) pairs
     scr_gating: str = SCR_ALL
+    excluded_trees: tuple = ()  # TreeAssignments whose biolink_type is ignored
+    takes_cross_listed: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,6 +116,9 @@ class MeshIdsSpec:
     extra_vocab: dict
     scr_include_trees: list | None
     scr_exclude_trees: list | None
+    # The (meshmap, order) of each pipeline whose selected descriptors this one must exclude: those marked
+    # takes_cross_listed. mesh.write_ids() selects their terms the same way and marks them EXCLUDE here.
+    ceded_to: tuple = ()
 
 
 def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
@@ -233,6 +253,27 @@ _PROTEIN = PipelinePartition(
     scr_gating=SCR_INCLUDE_OWNED,
 )
 
+# FOOD
+#
+# J02 Food and Beverages, as FOOD. MeSH files many foods in J02 *and* in another pipeline's tree (Olive Oil in D10,
+# Milk in A12, Vegetables in B01), and food takes those (takes_cross_listed). J02 also files classes that are
+# nutrients or concepts rather than foods; these subtrees are carved out, and their descriptors stay with whatever
+# other pipeline owns them, or none:
+_FOOD = PipelinePartition(
+    trees=(TreeAssignment("J02", FOOD, "Food and Beverages"),),
+    order=(FOOD,),
+    excluded_trees=(
+        TreeAssignment("J02.500.428", EXCLUDE, "Dietary Proteins: protein classes, which protein's D12.776 owns"),
+        TreeAssignment("J02.500.681", EXCLUDE, "Nutrients: Vitamins, Micronutrients, Trace Elements"),
+        TreeAssignment("J02.500.514", EXCLUDE, "Food Ingredients: additives, preservatives, flavoring, sweeteners"),
+        TreeAssignment("J02.500.362", EXCLUDE, "Dietary Carbohydrates: sugars, which chemicals' D09 owns"),
+        TreeAssignment("J02.500.400", EXCLUDE, "Dietary Fiber: fiber, resistant starch, prebiotics"),
+        TreeAssignment("J02.750", EXCLUDE, "Sustenance: Food Deserts and the like, concepts rather than foods"),
+        TreeAssignment("J02.500.590", EXCLUDE, "Meals: Breakfast, Lunch, Snacks, which are occasions"),
+    ),
+    takes_cross_listed=True,
+)
+
 # The registry itself: each MeSH-owning pipeline's section, keyed by its config.yaml pipeline name.
 # pipeline_spec() turns one section into mesh.write_ids() arguments; validate_partition() checks the whole.
 MESH_PARTITION = {
@@ -241,6 +282,7 @@ MESH_PARTITION = {
     DISEASE_PIPELINE: _DISEASE,
     PROTEIN_PIPELINE: _PROTEIN,
     TAXON: _TAXON,
+    FOOD_PIPELINE: _FOOD,
 }
 
 # Trees no pipeline claims because MeSH has no terms in them, as opposed to trees left out for a reason that
@@ -288,6 +330,10 @@ def validate_partition(partition=None):
       would need ceded_trees() to subtract the outer pipeline's own subtrees, which nothing needs today.
     """
     partition = partition or MESH_PARTITION
+    for pipeline, section in partition.items():
+        for excluded in section.excluded_trees:
+            if not any(_is_within(excluded.tree, t.tree) and excluded.tree != t.tree for t in section.trees):
+                raise ValueError(f"{pipeline} excludes MeSH tree {excluded.tree}, which is not inside one of its trees")
     owners = {}
     for pipeline, section in partition.items():
         for assignment in section.trees:
@@ -315,7 +361,15 @@ def pipeline_spec(pipeline, partition=None):
     ceded = ceded_trees(pipeline, partition)
     for tree in ceded:
         meshmap[tree] = EXCLUDE
-    order = [EXCLUDE, *section.order] if ceded else list(section.order)
+    for excluded in section.excluded_trees:
+        meshmap[excluded.tree] = EXCLUDE
+    ceded_to = tuple(
+        (_own_meshmap(other_section), [EXCLUDE, *other_section.order])
+        for other, other_section in partition.items()
+        if other != pipeline and other_section.takes_cross_listed
+    )
+    # A ceded_to pipeline's descriptors are marked EXCLUDE by mesh.write_ids(), which ranks EXCLUDE first itself.
+    order = [EXCLUDE, *section.order] if ceded or section.excluded_trees else list(section.order)
     owned = list(dict.fromkeys(a.tree for a in section.trees))
     if section.scr_gating == SCR_INCLUDE_OWNED:
         scr_include_trees, scr_exclude_trees = owned, None
@@ -332,4 +386,14 @@ def pipeline_spec(pipeline, partition=None):
         extra_vocab=dict(section.extra_vocab),
         scr_include_trees=scr_include_trees,
         scr_exclude_trees=scr_exclude_trees,
+        ceded_to=ceded_to,
     )
+
+
+def _own_meshmap(section):
+    """A section's own trees and excluded trees as a meshmap, ignoring what it cedes to others: the trees whose
+    terms it selects, which is what a pipeline that cedes cross-listed descriptors to it must exclude."""
+    meshmap = {a.tree: a.biolink_type for a in section.trees}
+    for excluded in section.excluded_trees:
+        meshmap[excluded.tree] = EXCLUDE
+    return meshmap

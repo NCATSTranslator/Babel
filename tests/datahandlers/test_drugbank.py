@@ -1,13 +1,13 @@
 """Unit tests for the DrugBank food-and-extract retype (issue #828).
 
 Covers datahandlers.drugbank.write_drugbank_food_extract_types (which DRUGBANK ids become
-biolink:Food vs biolink:ComplexMolecularMixture) and the UNII flag reader it and write_unii_ids rely
-on (read_unii_flags).
+biolink:ComplexMolecularMixture, and which signal fired) and the UNII flag reader it and
+write_unii_ids rely on (read_unii_flags).
 """
 
 import pytest
 
-from src.categories import COMPLEX_MOLECULAR_MIXTURE, FOOD
+from src.categories import COMPLEX_MOLECULAR_MIXTURE
 from src.datahandlers.drugbank import classify_food_or_extract, write_drugbank_food_extract_types
 from src.datahandlers.unii import read_unii_flags
 
@@ -115,11 +115,12 @@ def test_write_drugbank_food_extract_types(tmp_path):
     )
 
     lines = set(outfile.read_text().splitlines())
+    # Every retyped entry is an extract product, whichever evidence fired (trout, almond, birch bark extract, radish).
     assert lines == {
-        f"DRUGBANK:DB10626\t{FOOD}",
-        f"DRUGBANK:DB10500\t{FOOD}",
+        f"DRUGBANK:DB10626\t{COMPLEX_MOLECULAR_MIXTURE}",
+        f"DRUGBANK:DB10500\t{COMPLEX_MOLECULAR_MIXTURE}",
         f"DRUGBANK:DB16536\t{COMPLEX_MOLECULAR_MIXTURE}",
-        f"DRUGBANK:DB10650\t{FOOD}",
+        f"DRUGBANK:DB10650\t{COMPLEX_MOLECULAR_MIXTURE}",
     }
 
 
@@ -146,10 +147,14 @@ def test_write_drugbank_food_extract_types_rejects_a_vocabulary_missing_its_colu
 
 
 @pytest.mark.unit
-def test_classify_plant_material_without_extract_is_food():
-    """A plant-flagged structureless material with no 'extract' marker is biolink:Food."""
+def test_classify_plant_material_without_extract_is_cmm():
+    """A plant-flagged structureless material with no 'extract' marker is still an extract product named for its
+    source (DrugBank's "Banana" is banana allergenic extract), so biolink:ComplexMolecularMixture, not Food."""
     row = {"Common name": "Raphanus sativus", "Synonyms": "", "UNII": "RADISH", "Standard InChI Key": ""}
-    assert classify_food_or_extract(row, {}, set(), set(), {"RADISH"}, EXTRACT_MARKERS) == (FOOD, "botanical-flag")
+    assert classify_food_or_extract(row, {}, set(), set(), {"RADISH"}, EXTRACT_MARKERS) == (
+        COMPLEX_MOLECULAR_MIXTURE,
+        "botanical-flag",
+    )
 
 
 @pytest.mark.unit
@@ -179,10 +184,13 @@ def test_classify_extract_marker_beats_ncit_food():
 
 @pytest.mark.unit
 def test_classify_allergen_text_no_longer_triggers_cmm():
-    """'allergen' is no longer a marker: a plant material carrying allergen (but not extract) text is
-    still biolink:Food, not ComplexMolecularMixture."""
+    """'allergen' is not an extract marker, so a plant material carrying allergen (but not extract) text is typed
+    through the botanical-flag branch, not the extract branch."""
     row = {"Common name": "Ragweed pollen", "Synonyms": "allergenic", "UNII": "RAG", "Standard InChI Key": ""}
-    assert classify_food_or_extract(row, {}, set(), set(), {"RAG"}, EXTRACT_MARKERS) == (FOOD, "botanical-flag")
+    assert classify_food_or_extract(row, {}, set(), set(), {"RAG"}, EXTRACT_MARKERS) == (
+        COMPLEX_MOLECULAR_MIXTURE,
+        "botanical-flag",
+    )
 
 
 @pytest.mark.unit
@@ -194,8 +202,8 @@ def test_classify_ncbi_only_is_not_retyped():
 
 @pytest.mark.unit
 def test_classify_botanical_flag_does_not_overrule_a_nonfood_ncit_class():
-    """A botanical flag says 'plant material', not 'food', so it must not type a plant-derived *drug* as
-    Food: DRUGBANK:DB00965 'Ethiodized oil' is a poppy-seed-oil contrast agent (NCIt 'Imaging Agent'),
+    """A botanical flag says 'plant material', so it must not retype a plant-derived *drug*:
+    DRUGBANK:DB00965 'Ethiodized oil' is a poppy-seed-oil contrast agent (NCIt 'Imaging Agent'),
     and should be left alone rather than retyped."""
     row = {"Common name": "Ethiodized oil", "Synonyms": "", "UNII": "KZW0R0686Q", "Standard InChI Key": ""}
     unii_to_ncit = {"KZW0R0686Q": "NCIT:C487"}
@@ -205,14 +213,14 @@ def test_classify_botanical_flag_does_not_overrule_a_nonfood_ncit_class():
 
 @pytest.mark.unit
 def test_classify_ncit_food_beats_a_nonfood_ncit_class():
-    """An explicit NCIt Food/Seed classification outranks the never-food veto, so a food that is also a
-    diagnostic agent (inulin, used to measure GFR) stays biolink:Food."""
+    """An explicit NCIt Food/Seed classification outranks the never-food veto, so an organism material that is
+    also a diagnostic agent (inulin, used to measure GFR) is still retyped."""
     row = {"Common name": "Inulin", "Synonyms": "", "UNII": "JOS53KRJ01", "Standard InChI Key": ""}
     unii_to_ncit = {"JOS53KRJ01": "NCIT:C61506"}
     result = classify_food_or_extract(
         row, unii_to_ncit, {"NCIT:C61506"}, {"NCIT:C61506"}, {"JOS53KRJ01"}, EXTRACT_MARKERS
     )
-    assert result == (FOOD, "ncit-food")
+    assert result == (COMPLEX_MOLECULAR_MIXTURE, "ncit-food")
 
 
 @pytest.mark.unit

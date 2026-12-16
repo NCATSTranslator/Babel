@@ -363,13 +363,15 @@ class Mesh:
             Mesh._active_instances = max(0, Mesh._active_instances - 1)
 
     def get_terms_in_tree(self, top_treenum):
+        # Full IRIs, not mesh:<treenum>: pyoxigraph rejects a prefixed name with three dotted segments
+        # (mesh:J02.500.428), and the food pipeline's carve-outs are that deep.
         s = f"""   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
                 PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
                 SELECT DISTINCT ?term
                 WHERE {{ ?term meshv:treeNumber ?treenum .
-                         ?treenum meshv:parentTreeNumber* mesh:{top_treenum}
+                         ?treenum meshv:parentTreeNumber* <{MESH_IRI_PREFIX}{top_treenum}>
                 }}
                 ORDER BY ?term
         """
@@ -389,7 +391,7 @@ class Mesh:
         Returns an empty set if top_treenums is empty."""
         if not top_treenums:
             return set()
-        values_clause = " ".join(f"mesh:{t}" for t in top_treenums)
+        values_clause = " ".join(f"<{MESH_IRI_PREFIX}{t}>" for t in top_treenums)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
@@ -704,6 +706,7 @@ def write_ids(
     *,
     pipeline,
     mesh_registry,
+    ceded_to=(),
 ):
     """Write the mesh identifiers from a particular set of hierarchies to an output directory.
     This might be a mixed list of types (for instance anatomy and cell).  Also, the same term
@@ -718,8 +721,12 @@ def write_ids(
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
     whatever its tree or record class, and left out of every other pipeline's ids/MESH, whatever selected it
-    (#1240). Deciding that here, for all five pipelines, means a MeSH release that gives a txid to a record in
-    another pipeline's trees moves it to taxon rather than putting it in two compendia."""
+    (#1240). Deciding that here, for all six pipelines, means a MeSH release that gives a txid to a record in
+    another pipeline's trees moves it to taxon rather than putting it in two compendia.
+    ceded_to: the (meshmap, order) of each pipeline that takes cross-listed descriptors (tree_numbers.py's
+    takes_cross_listed: food). Every descriptor that pipeline's trees select (select_tree_terms()) is EXCLUDE
+    here, so a food MeSH files in a chemical, anatomy or taxon tree too is written only by food. A record with an
+    NCBI Taxon registry number is not ceded: it stays taxon's, as above."""
     if scr_exclude_trees is not None and scr_include_trees is not None:
         raise ValueError("scr_exclude_trees and scr_include_trees cannot both be set")
     m = Mesh()
@@ -748,6 +755,12 @@ def write_ids(
             for mt in excluded_scr_terms:
                 terms2type[mt].add("EXCLUDE")
     with_ncbitaxon = read_mesh_ids_with_ncbitaxon(mesh_registry)
+    if ceded_to and "EXCLUDE" not in order:
+        order = ["EXCLUDE", *order]
+    for ceded_meshmap, ceded_order in ceded_to:
+        for term in select_tree_terms(m, ceded_meshmap, ceded_order):
+            if term not in with_ncbitaxon:
+                terms2type[term].add("EXCLUDE")
     if pipeline == MESH_NCBITAXON_OWNER:
         # Sorted: with_ncbitaxon is a set, and a record not already selected by a tree is appended to the ids
         # file in this order. Set order changes with the process's hash seed, and ids-file order is load-bearing
@@ -764,6 +777,17 @@ def write_ids(
             if list_typeset[0] == "EXCLUDE":
                 continue
             idfile.write(f"{term}\t{list_typeset[0]}\n")
+
+
+def select_tree_terms(m, meshmap, order):
+    """The terms a tree map selects, as write_ids() decides for its trees: each term's most preferred type in
+    ``order``, leaving out the terms whose most preferred type is EXCLUDE. SCRs and NCBI Taxon records are not
+    considered; a pipeline that cedes to these terms keeps deciding those itself."""
+    terms2type = defaultdict(set)
+    for treenum, category in meshmap.items():
+        for mt in m.get_terms_in_tree(treenum):
+            terms2type[mt].add(category)
+    return {term for term, types in terms2type.items() if min(types, key=order.index) != "EXCLUDE"}
 
 
 def write_pipeline_ids(pipeline, outfile, mesh_registry):
@@ -783,6 +807,7 @@ def write_pipeline_ids(pipeline, outfile, mesh_registry):
         scr_include_trees=spec.scr_include_trees,
         pipeline=spec.pipeline,
         mesh_registry=mesh_registry,
+        ceded_to=spec.ceded_to,
     )
 
 

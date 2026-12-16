@@ -9,6 +9,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    FOOD,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -187,7 +188,7 @@ def test_empty_range_codes_do_not_expect_terms():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon"])
+@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon", "food"])
 def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
     """Every write_mesh_ids() goes through mesh.write_pipeline_ids(), so it must pass each part of the spec
     to write_ids() under the right keyword, with the pipeline's own name and the caller's registry."""
@@ -210,6 +211,45 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
                 "scr_include_trees": spec.scr_include_trees,
                 "pipeline": pipeline,
                 "mesh_registry": "registry.tsv",
+                "ceded_to": spec.ceded_to,
             },
         )
     ]
+
+
+# FOOD: J02, carve-outs, and the descriptors every other pipeline cedes to it
+
+
+@pytest.mark.unit
+def test_food_spec_takes_j02_less_its_carve_outs():
+    """Food's spec should type J02 Food and mark each carve-out EXCLUDE, ranked first; it cedes nothing itself."""
+    spec = pipeline_spec("food")
+    assert spec.meshmap["J02"] == FOOD
+    carve_outs = {tree for tree, t in spec.meshmap.items() if t == EXCLUDE}
+    assert {"J02.500.428", "J02.500.681", "J02.500.514", "J02.750"} <= carve_outs
+    assert spec.order == [EXCLUDE, FOOD]
+    assert spec.ceded_to == ()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon"])
+def test_every_other_pipeline_cedes_what_food_selects(pipeline):
+    """Every other pipeline should be handed food's own meshmap (J02 and its carve-outs) to exclude, so a
+    descriptor MeSH also files in J02 is written only by food, and a carved-out one stays with its other owner."""
+    food = pipeline_spec("food")
+    ((ceded_meshmap, ceded_order),) = pipeline_spec(pipeline).ceded_to
+    assert ceded_meshmap == food.meshmap
+    assert ceded_order == [EXCLUDE, FOOD]
+
+
+@pytest.mark.unit
+def test_validate_partition_rejects_a_carve_out_outside_the_pipelines_trees():
+    """An excluded tree that isn't inside the pipeline's own trees would exclude nothing it selects, so it is a
+    typo or a stale entry and should be refused."""
+    partition = {
+        "food": PipelinePartition(
+            trees=(TreeAssignment("J02", FOOD),), order=(FOOD,), excluded_trees=(TreeAssignment("D12.776", EXCLUDE),)
+        )
+    }
+    with pytest.raises(ValueError, match="not inside one of its trees"):
+        validate_partition(partition)

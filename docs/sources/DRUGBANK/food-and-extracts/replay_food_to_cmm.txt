@@ -1,0 +1,20 @@
+Evidence as built: biolink:ComplexMolecularMixture=381, biolink:Food=304
+Read 670 evidence cliques (2203 identifiers, 1446 typed).
+OK: all 285 replayed biolink:Food cliques are in the published Food.txt.
+OK: all 378 replayed biolink:ComplexMolecularMixture cliques are in the published ComplexMolecularMixture.txt.
+
+Before: biolink:ComplexMolecularMixture=378, biolink:Food=285, biolink:MolecularMixture=2, biolink:SmallMolecule=5
+After:  biolink:ComplexMolecularMixture=665, biolink:SmallMolecule=5
+
+Moves:
+  biolink:Food -> biolink:ComplexMolecularMixture: 285
+  biolink:MolecularMixture -> biolink:ComplexMolecularMixture: 2
+
+2 clique(s) move from a type other than biolink:Food:
+  biolink:MolecularMixture -> biolink:ComplexMolecularMixture: ['CHEBI:25681', 'DRUGBANK:DB11133', 'INCHIKEY:QPEOIOLHJXXJFN-GNGJDXFDSA-N', 'MESH:D015525', 'PUBCHEM.COMPOUND:56842239', 'RXCUI:4301', 'UMLS:C0015689']
+  biolink:MolecularMixture -> biolink:ComplexMolecularMixture: ['CHEBI:36009', 'DRUGBANK:DB13168', 'INCHIKEY:ZCDMRPMKAQLWAO-PZLFCYFRSA-N', 'MESH:D043371', 'PUBCHEM.COMPOUND:56842208', 'RXCUI:1495153', 'UMLS:C0133860']
+
+Members shipped before but dropped after, by prefix: none
+Evidence cliques holding a biolink:Drug member: 0
+
+Wrote before/after mini compendia to data/drugbank-food-to-cmm/replay-2026jul22.

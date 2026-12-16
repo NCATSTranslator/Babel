@@ -32,7 +32,7 @@ Three steps outside ``glom()`` also have to be modelled for the fates above to h
   xref from the split-off half to a *second* keyed clique was refused by the guard, and would otherwise make the
   parent look ambiguous. These rejoined groups are the **pre-split sets**: the sets ``glom()`` actually built.
 * ``write_compendium()`` dropping the InChIKey from the output types whose Biolink class does not register the
-  ``INCHIKEY`` prefix (``KEY_DROPPING_TYPES``: Drug and Food). Such a clique did hold its key when ``glom()`` ran, so
+  ``INCHIKEY`` prefix (``KEY_DROPPING_TYPES``: Drug). Such a clique did hold its key when ``glom()`` ran, so
   an unfiltered record->key edge (UniChem or GtoPdb) whose record sits in one of these cliques and whose key is in no
   output was applied: it is reported as applied, with the key counted in the record's set. Outside these types a key
   missing from every output means something else (``glom()`` refused the pair, or the overused filter removed every
@@ -53,7 +53,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from src.categories import DRUG, FOOD, MOLECULAR_MIXTURE, SMALL_MOLECULE
+from src.categories import DRUG, MOLECULAR_MIXTURE, SMALL_MOLECULE
 from src.util import get_logger, sql_list, sql_str
 
 logger = get_logger(__name__)
@@ -74,12 +74,12 @@ UNICHEM_CONCORD_DIR = "/chemicals/concords/UNICHEM/"
 # Chemical output types (``chemical_outputs`` names) whose Biolink class does not register the INCHIKEY prefix, so
 # write_compendium() drops a clique's key on the way out. The model infers those dropped keys (see the module
 # docstring), and checks this list against the build: a type here that still holds an InChIKey raises. On 2026jul22
-# no keyed glom set was typed Drug or Food, so the inference applies to no edge there; it is what keeps such a set
+# no keyed glom set was typed Drug, so the inference applies to no edge there; it is what keeps such a set
 # from being audited as all structure-less (one tier A "review" component with no boundary edges) in a build that
 # has one. The 15 UniChem record->key edges of 2026jul22 whose key is in no output sit in SmallMolecule,
 # MolecularMixture and ChemicalEntity cliques: 13 of those cliques hold another key (glom() refused the second), and
 # the other 2 lost their key to the UNII overused filter -- why the inference is not made outside these types.
-KEY_DROPPING_TYPES = frozenset(t.removeprefix("biolink:") for t in (DRUG, FOOD))
+KEY_DROPPING_TYPES = frozenset(t.removeprefix("biolink:") for t in (DRUG,))
 
 # Output types of the two halves of a #83 split (create_typed_sets()), as chemical_outputs names.
 MOLECULAR_MIXTURE_TYPE = MOLECULAR_MIXTURE.removeprefix("biolink:")
@@ -215,7 +215,7 @@ def classify_chemical_glom_edges(
         CREATE OR REPLACE TABLE glom_edge_mapped AS
         SELECT r.*, ns.c AS sc, no.c AS oc,
                coalesce(ns.ambiguous, false) OR coalesce(no.ambiguous, false) AS ambiguous,
-               -- An unfiltered record->key edge (UniChem or GtoPdb; a key is always the object) into a Drug/Food
+               -- An unfiltered record->key edge (UniChem or GtoPdb; a key is always the object) into a Drug
                -- clique whose key is in no output: write_compendium() dropped the key, so glom() applied the edge
                -- (see KEY_DROPPING_TYPES).
                NOT r.overused AND NOT r.badxref AND NOT r.owned_elsewhere AND no.h IS NULL AND r.obj LIKE 'INCHIKEY:%'
@@ -297,7 +297,7 @@ def classify_chemical_glom_edges(
     for verdict, n in con.sql("SELECT verdict, count(*) FROM glom_edge GROUP BY 1 ORDER BY 1").fetchall():
         logger.info("glom edges %s: %d", verdict, n)
     n_dropped = con.sql("SELECT count(*) FROM glom_edge WHERE key_dropped").fetchone()[0]
-    logger.info("glom edges applied to a key write_compendium() dropped (Drug/Food): %d", n_dropped)
+    logger.info("glom edges applied to a key write_compendium() dropped (Drug): %d", n_dropped)
     unexplained = con.sql(f"SELECT count(*) FROM glom_edge WHERE verdict = '{UNEXPLAINED}'").fetchone()[0]
     if unexplained:
         examples = con.sql(f"SELECT base, subj, obj FROM glom_edge WHERE verdict = '{UNEXPLAINED}' LIMIT 5").fetchall()

@@ -43,8 +43,8 @@ def read_unii_flags(records_file):
       NCIt code. This is what lets the DrugBank food-and-extract retype (issue #828) decide that a
       structureless DrugBank entry is a food — its UNII's NCIt class is under NCIt "Food"/"Seed".
     - ``plant_uniis``: UNIIs flagged as plant material (any of UNII_PLANT_COLUMNS populated), which
-      the same retype types biolink:Food, or biolink:ComplexMolecularMixture when the entry is an
-      "extract".
+      the same retype types biolink:ComplexMolecularMixture (DrugBank's plant materials are allergenic
+      extracts, not foods).
     - ``organism_uniis``: UNIIs flagged as a whole organism / crude organism-derived substance (any of
       UNII_ORGANISM_COLUMNS populated), which chemicals.write_unii_ids excludes from the chemical
       compendium, and which the audit CSVs use to find the NCBI-only entries deferred to issue #930.

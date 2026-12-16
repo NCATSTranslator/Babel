@@ -180,7 +180,8 @@ The one manual extra: the per-type report rules in
 a new output without a matching `check_*` rule breaks the DAG (no producer for
 `reports/<Type>.txt`). See the DrugBank food-and-extract retype
 ([`docs/sources/DRUGBANK/food-and-extracts/README.md`](sources/DRUGBANK/food-and-extracts/README.md))
-for a worked example that added `Food.txt`.
+for a worked example that added `Food.txt` (which that retype no longer fills: its entries are now
+`ComplexMolecularMixture`).
 
 ### Which Biolink type a chemical clique gets
 
@@ -193,9 +194,11 @@ DrugBank food/extract evidence — that join the vote rather than overriding it.
 Ties are broken by `config.yaml: chemical_type_order`, most preferred first. Two things about that
 ranking are deliberate and easy to get backwards: `biolink:Drug` is **last**, below
 `biolink:ChemicalEntity`, because it comes almost entirely from RxNorm formulations and is only
-useful where we failed to merge one with its active ingredient; and `biolink:Food` sits below every
-structure-bearing type, so food evidence can improve on a vague `ChemicalEntity` but can never
-demote a defined molecule. That second rule is a bug fix — see
+useful where we failed to merge one with its active ingredient; and the DrugBank evidence, now
+always `biolink:ComplexMolecularMixture`, ranks below `SmallMolecule` and `Polypeptide`, so it can
+improve on a vague `ChemicalEntity` but can never demote a defined molecule. (It does outrank the
+other mixture types, which retypes two `MolecularMixture` cliques; the config comment says why that
+is accepted.) That second rule is a bug fix — see
 [the food-and-extracts README](sources/DRUGBANK/food-and-extracts/README.md) for what happened when
 the evidence was an override instead (issue
 [#935](https://github.com/NCATSTranslator/Babel/issues/935)).
@@ -238,7 +241,7 @@ a build unusable downstream fail it instead:
   or tree position. `rule check_umls_mesh_skew` (`src/snakefiles/reports.snakefile`) reads
   `reports/umls_mesh_skew.json` and raises when more codes are missing than
   `umls_mesh_skew_max_missing_codes`. Unlike the check above, it runs early: `rule
-  umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before building their
+  umls_mesh_ownership` waits for it, so the six MeSH-owning pipelines stop before building their
   compendia. See [`docs/sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md#source-data).
 
 ## Output directories

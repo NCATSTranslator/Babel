@@ -1,0 +1,137 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="http://purl.obolibrary.org/obo/foodon.owl#"
+     xml:base="http://purl.obolibrary.org/obo/foodon.owl"
+     xmlns:cc="http://creativecommons.org/ns#"
+     xmlns:wd="https://www.wikidata.org/wiki/"
+     xmlns:efo="http://www.ebi.ac.uk/efo/"
+     xmlns:obo="http://purl.obolibrary.org/obo/"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:xml="http://www.w3.org/XML/1998/namespace"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+     xmlns:dc11="http://purl.org/dc/elements/1.1/"
+     xmlns:foaf="http://xmlns.com/foaf/0.1/"
+     xmlns:grin="http://www.ars-grin.gov/cgi-bin/npgs/html/taxon.pl?"
+     xmlns:itis="http://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&amp;search_value="
+     xmlns:prov="http://www.w3.org/ns/prov#"
+     xmlns:rdfa="http://www.w3.org/ns/rdfa#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+     xmlns:void="http://rdfs.org/ns/void#"
+     xmlns:asfis="https://www.fao.org/fishery/en/aqspecies/"
+     xmlns:chebi="http://purl.obolibrary.org/obo/chebi/"
+     xmlns:siren="https://bioregistry.io/reference/siren:"
+     xmlns:eolife="http://eol.org/pages/"
+     xmlns:schema="http://schema.org/"
+     xmlns:dcterms="http://purl.org/dc/terms/"
+     xmlns:langual="http://www.langual.org/langual_thesaurus.asp?termid="
+     xmlns:oboInOwl="http://www.geneontology.org/formats/oboInOwl#"
+     xmlns:wikipedia="https://en.wikipedia.org/wiki/"
+     xmlns:indexfungorum="http://www.indexfungorum.org/names/NamesRecord.asp?RecordID=">
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_00002403">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000040"/>
+        <obo:IAO_0000115 xml:lang="en">Any substance that can be consumed by an organism to satisfy nutritional or other health needs, or to provide a social or organoleptic food experience</obo:IAO_0000115>
+        <obo:IAO_0000119 rdf:resource="https://en.wikipedia.org/wiki/Food"/>
+        <obo:IAO_0000412 rdf:resource="http://purl.obolibrary.org/obo/ons.owl"/>
+        <oboInOwl:hasExactSynonym xml:lang="en">food</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym xml:lang="en">foodstuff</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasNarrowSynonym xml:lang="en">nourishment</oboInOwl:hasNarrowSynonym>
+        <oboInOwl:hasNarrowSynonym xml:lang="en">sustenance</oboInOwl:hasNarrowSynonym>
+        <rdfs:comment xml:lang="en">This class is the top of FOODON&apos;s main food product hierarchy which is described in the https://www.foodon.org website, and can be searched in lookup services like https://www.ebi.ac.uk/ols/</rdfs:comment>
+        <rdfs:label xml:lang="en">food material</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_00001002">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_00002403"/>
+        <obo:IAO_0000115 xml:lang="en">Food material for humans and animals which is processed with the intention that it be consumable as a whole or added to other food products.</obo:IAO_0000115>
+        <obo:IAO_0000117 xml:lang="en">Damion Dooley</obo:IAO_0000117>
+        <obo:IAO_0000118 xml:lang="en">Foodon product type</obo:IAO_0000118>
+        <obo:IAO_0000119 rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">https://en.wikipedia.org/wiki/Food</obo:IAO_0000119>
+        <rdfs:comment xml:lang="en">The FoodOn &quot;food product&quot; class is provided as a branch under which new food product categories and food products themselves can be placed. Here classes are provided to differentiate a food product by its food composition, processing and/or consumption characteristics. This avoids brand name products but it may include generic food dish categories. It has a much greater depth and polyhierarchy than other agency product type schemes have in an effort to group related products together.  The upper level basis of this tree originated in the environment ontology (ENVO) and from the US Code of Federal Regulations.</rdfs:comment>
+        <rdfs:label xml:lang="en">food product</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_00001133">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_00001002"/>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="http://purl.obolibrary.org/obo/RO_0002350"/>
+                <owl:someValuesFrom rdf:resource="http://purl.obolibrary.org/obo/FOODON_03400179"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <obo:IAO_0000115>A relish, sauce, or seasoning  added to food to impart a particular flavour or to complement the dish.</obo:IAO_0000115>
+        <obo:IAO_0000119 rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">https://en.wikipedia.org/wiki/Condiment</obo:IAO_0000119>
+        <dcterms:contributor rdf:resource="https://orcid.org/0000-0002-8844-9165"/>
+        <oboInOwl:hasDbXref rdf:resource="https://bioregistry.io/reference/siren:F15708"/>
+        <oboInOwl:hasExactSynonym xml:lang="en">condiment</oboInOwl:hasExactSynonym>
+        <rdfs:label xml:lang="en">condiment</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_00003855">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_00001133"/>
+        <obo:IAO_0000114 rdf:resource="http://purl.obolibrary.org/obo/IAO_0000122"/>
+        <obo:IAO_0000115 xml:lang="en">A condiment made from toasted ground hulled sesame.</obo:IAO_0000115>
+        <obo:IAO_0000117 rdf:resource="https://orcid.org/0000-0001-5275-8866"/>
+        <obo:IAO_0000119 xml:lang="en">https://en.wikipedia.org/wiki/Tahini</obo:IAO_0000119>
+        <dcterms:date rdf:datatype="http://www.w3.org/2001/XMLSchema#dateTime">2021-05-19T13:26:12</dcterms:date>
+        <oboInOwl:hasExactSynonym xml:lang="en">tahina</oboInOwl:hasExactSynonym>
+        <rdfs:label xml:lang="en">tahini</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_03400361">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_00002403"/>
+        <obo:IAO_0000114 rdf:resource="http://purl.obolibrary.org/obo/IAO_0000428"/>
+        <obo:IAO_0000115 xml:lang="en">An agency food product type is a class of food product defined by an agency or consortium.</obo:IAO_0000115>
+        <obo:IAO_0000117 xml:lang="en">Damion Dooley</obo:IAO_0000117>
+        <oboInOwl:hasDbXref rdf:resource="http://www.langual.org/langual_thesaurus.asp?termid=A0361"/>
+        <rdfs:comment xml:lang="en">This class is designed to hold 3rd party food classification schemes which are being mapped to FoodOn classes using the &apos;has member&apos; relation. The two hierarchies are not melded into a subclass polyhierarchy because of possible logical inconsistencies in the agency schemes. The hierarchies of agency schemes are as true to their agency representation as possible.</rdfs:comment>
+        <rdfs:label xml:lang="en">agency food product type</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_03400356">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_03400361"/>
+        <obo:IAO_0000114 rdf:resource="http://purl.obolibrary.org/obo/IAO_0000428"/>
+        <oboInOwl:hasDbXref rdf:resource="http://www.langual.org/langual_thesaurus.asp?termid=A0356"/>
+        <rdfs:comment xml:lang="en">LanguaL curation note: This term is for CLASSIFICATION ONLY; DO NOT USE term in indexing. Use a more precise narrower term.</rdfs:comment>
+        <rdfs:label xml:lang="en">European Union agency food product type</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_03401895">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_03400356"/>
+        <obo:IAO_0000114 rdf:resource="http://purl.obolibrary.org/obo/IAO_0000428"/>
+        <obo:IAO_0000115 xml:lang="en">FoodEx2 is a comprehensive food classification and description system aimed at covering the need to describe food in data collections across different food safety domains. After its first release in 2011, the system was broadly tested in various practical situations, allowing its evaluation and the identification of areas for improvement.
+The present version in LanguaL is based on the FoodEx2 version Matrix 9.0 dated 2018-01-26 (downloaded 2018-02-07) and comprises the FoodEx2 Exposure Hierarchy. The FoodEx2 browser and FoodEx2 catalogue are available at GitHub: https://github.com/openefsa/catalogue-browser/wiki
+
+For further information, see the Data Standardisation pages of the European Food Safety Authority website [https://www.efsa.europa.eu/en/data/data-standardisation].
+
+
+The implementation of EFSA FoodEx2 facet term codes (FTC) in LanguaL follow closely the EFSA FoodEx2 codes; this means that the LanguaL facet term codes for all FoodEx2 descriptors are identical to the original EFSA FoodEx2 codes.
+
+EFSA FoodEx2 is top-down prioritised, meaning that descriptors physically higher in the hierarchy within the same level are preferred to descriptors further down, whereas LanguaL in general does not have a preferred order. In the implementation of EFSA FoodEx2 it has therefore been necessary to implement a forced order of the descriptors by preceeding the original FoodEx2 descriptor names by a numeric serialisation indicator (an order number).</obo:IAO_0000115>
+        <oboInOwl:hasDbXref rdf:resource="http://www.langual.org/langual_thesaurus.asp?termid=A1895"/>
+        <rdfs:comment xml:lang="en">LanguaL curation note: This term is for CLASSIFICATION ONLY; DO NOT USE term in indexing. Use a more precise narrower term.</rdfs:comment>
+        <rdfs:label xml:lang="en">efsa food classification and description system for exposure assessment (efsa foodex2)</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/FOODON_00001155">
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/FOODON_03411283"/>
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_3654"/>
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="http://purl.obolibrary.org/obo/RO_0002162"/>
+                <owl:someValuesFrom rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_3654"/>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <oboInOwl:hasDbXref rdf:resource="http://eol.org/pages/584423"/>
+        <oboInOwl:hasDbXref rdf:resource="http://www.ars-grin.gov/cgi-bin/npgs/html/taxon.pl?10675"/>
+        <oboInOwl:hasDbXref rdf:resource="http://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&amp;search_value=22356"/>
+        <oboInOwl:hasDbXref rdf:resource="http://www.langual.org/langual_thesaurus.asp?termid=B1391"/>
+        <oboInOwl:hasDbXref>MANSFELD:3905</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>PLANTS:CILA3</oboInOwl:hasDbXref>
+        <oboInOwl:hasExactSynonym>watermelon</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>wild melon</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">citrullus lanatus</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">citrullus vulgaris</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">colocynthis citrullus</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">cucurbita citrullus</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">datiro</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">edible seed melon</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">equisi</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">kaffir melon</oboInOwl:hasSynonym>
+        <oboInOwl:hasSynonym xml:lang="en">momordica lanata</oboInOwl:hasSynonym>
+        <rdfs:label xml:lang="en">watermelon plant</rdfs:label>
+    </owl:Class>
+</rdf:RDF>

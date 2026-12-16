@@ -25,7 +25,7 @@ the table and the script that measures it).
 
 That count, leaving out the `U` headings, **fails the build** when it exceeds
 `umls_mesh_skew_max_missing_codes` in `config.yaml` (100). `rule check_umls_mesh_skew` does it,
-and `rule umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before they
+and `rule umls_mesh_ownership` waits for it, so the six MeSH-owning pipelines stop before they
 build compendia on a MeSH dump that is behind UMLS; only their cheap `ids/MESH` rules run first.
 The JSON report survives the failure, to say what is missing. The fix is almost always to move
 `mesh_year` to the MeSH year the UMLS release was built from. Raise the limit only for a build
@@ -131,7 +131,7 @@ clique of its MeSH ID, CUI and NCBITaxon
 ([#1240](https://github.com/NCATSTranslator/Babel/issues/1240)). That is decided in two places,
 both through `mesh.read_mesh_ids_with_ncbitaxon()`:
 
-- `mesh.write_ids()`, which all five MeSH-owning pipelines' `write_mesh_ids()` go through, adds
+- `mesh.write_ids()`, which all six MeSH-owning pipelines' `write_mesh_ids()` go through, adds
   these records to taxon's `ids/MESH` and leaves them out of the other four, whichever tree or
   record class selected them. A MeSH release that gives a `txid` to a record in, say, a protein
   tree moves it to taxon without anyone editing that pipeline.
@@ -198,6 +198,9 @@ descriptor under each tree. The current routing:
 - **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
   are split off to protein (`PROTEIN`).
+- **J02 Food and Beverages** → food (`FOOD`), less seven carve-out subtrees (Dietary Proteins,
+  Nutrients, Food Ingredients, Dietary Carbohydrates, Dietary Fiber, Sustenance, Meals). Food also
+  takes the descriptors MeSH files in J02 *and* in another pipeline's tree (below).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
@@ -228,6 +231,23 @@ To change the split:
   test checks is still empty. A tree left out for a reason that holds whatever it contains (C02,
   C03, D27) doesn't.
 - Update the literal expectations in `tests/datahandlers/test_mesh_tree_numbers.py`.
+
+### A descriptor cross-listed in J02 goes to food
+
+MeSH files many foods twice: "Olive Oil" in D10 Lipids and J02, "Milk" in A12 Body Fluids and J02,
+"Vegetables" in B01 and J02. Neither tree is inside the other, so ceding by tree can't settle them.
+Food's section is marked `takes_cross_listed`, and `pipeline_spec()` hands every other pipeline
+food's own meshmap as `ceded_to`; `mesh.write_ids()` selects those descriptors exactly as food does
+(`select_tree_terms()`) and marks them `EXCLUDE`. It is decided per descriptor from food's
+selection rather than by excluding J02, so a descriptor in one of food's carve-outs stays with its
+other owner: "Milk Proteins" is under Dairy and under Dietary Proteins, food's carve-out excludes
+it, and protein keeps it. A record with an NCBI Taxon registry number stays taxon's even if J02
+files it. Against MeSH 2026 this moves 11 descriptors out of anatomy, 20 out of chemicals and 5 out
+of taxon, and the food pipeline's README lists what that means
+([`FOODON/README.md`](../FOODON/README.md#mesh-food-and-beverages)).
+
+SCRs are not ceded: a supplementary concept record that chemicals takes because it is mapped to a
+cross-listed descriptor (an SCR mapped to "Olive Oil") stays in chemicals.
 
 ### UMLS CUIs follow the descriptor's pipeline
 

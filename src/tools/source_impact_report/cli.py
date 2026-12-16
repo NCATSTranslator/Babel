@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterator
 
 import src.createcompendia.anatomy as anatomy
 import src.createcompendia.diseasephenotype as diseasephenotype
+import src.createcompendia.food as food
 import src.createcompendia.processactivitypathway as processactivitypathway
 from src.categories import (
     ANATOMICAL_ENTITY,
@@ -34,6 +35,7 @@ from src.categories import (
     CELLULAR_COMPONENT,
     CLINICAL_FINDING,
     DISEASE,
+    FOOD,
     GROSS_ANATOMICAL_STRUCTURE,
     MOLECULAR_ACTIVITY,
     PATHWAY,
@@ -149,6 +151,14 @@ PIPELINE_CONFIG: dict[str, dict] = {
         "clique_classifier": processactivitypathway.classify_process_clique,
         "biolink_types": _PROCESS_BIOLINK_TYPES,
         "config_key": "process",
+    },
+    "food": {
+        "compute_fn": food.compute_cliques_for_impact_report,
+        "compendium_files": [f"{FOOD.split(':')[-1]}.txt"],
+        "compendium_prefixes": get_config()["food_prefixes"],
+        "clique_classifier": food.classify_food_clique,
+        "biolink_types": [FOOD],
+        "config_key": "food",
     },
 }
 

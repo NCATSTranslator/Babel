@@ -163,10 +163,12 @@ umls:
 # claims to that pipeline (umls.compute_mesh_owners() has the rules). Each listed pipeline's *_umls_ids rule
 # adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule skips concord pairs
 # naming a CUI another pipeline owns. Gene and process write an ids/UMLS but no ids/MESH and never concord UMLS
-# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
-# pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
-# (tests/datahandlers/test_umls.py checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
+# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Food owns J02 Food and
+# Beverages (src/datahandlers/mesh/tree_numbers.py) and also owns CUIs by semantic type
+# (food.umls_semantic_type_trees), after every MeSH owner has had its pick. Names are the pipelines' directories under
+# intermediate_directory, and each pipeline's write_umls_ids() passes its own name (tests/datahandlers/test_umls.py
+# checks they match).
+umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon, food]
 
 #
 # PROTEINS
@@ -485,10 +487,10 @@ chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK
 chemical_concords:  [wikipedia_mesh_chebi, PUBCHEM_MESH, mesh_cas, mesh_unii, PUBCHEM_CAS, GTOPDB, CHEBI, UMLS, DrugCentral, RXNORM]
 chemical_ids:       [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, DRUGBANK, MESH, UMLS, RXNORM]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 
-# Food.txt holds DRUGBANK food entries retyped from ChemicalEntity to Food (issue #828); it must stay in
-# this list so those cliques flow into DrugChemical conflation and the exports like any other chemical
-# output. (The processed extracts among them go to the already-present ComplexMolecularMixture.)
-chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt, Food.txt]
+# No Food.txt: the food pipeline writes it (food_outputs). Chemicals wrote one up to 2026jul22, holding DRUGBANK
+# food entries retyped to Food (issue #828); those are allergenic extracts, now ComplexMolecularMixture.
+# chemicals.build_compendia() raises if a clique is typed into a class with no file here.
+chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt]
 
 # Prefixes glom() keeps to one identifier per chemical clique: a merge that would put two InChIKeys
 # (two different structures) in one clique is refused. Used by both chemical glom() steps,
@@ -514,7 +516,6 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:MolecularMixture: [RXCUI]         # 4,549
   biolink:SmallMolecule: [RXCUI]            # 4,374
   biolink:ComplexMolecularMixture: [RXCUI]  # 377
-  biolink:Food: [RXCUI]                     # 284
   biolink:ChemicalMixture: [RXCUI]          # 0
   biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
 
@@ -532,14 +533,16 @@ chemical_extra_prefixes_by_biolink_class:
 # where we could not merge the formulation with its active small molecule or mixture. Ranking it above
 # ChemicalEntity puts RXCUI CURIEs ahead of chemical entities like UNII:PVI5M0M1GW "Filgrastim".
 #
-# biolink:Food sits below every structure-bearing type -- including the mixture types, which assert a
-# composition a whole food does not -- so food evidence never demotes a defined molecule (NCIt
-# classifies water, riboflavin, isoleucine and beta carotene as foods). It sits above only the
-# uninformative ChemicalEntity it exists to improve on. Note that it therefore outranks Drug: a clique
-# carrying food evidence that votes Drug is typed Food, which is mildly wrong -- a drug formulation is
-# not a food. That is an ACCEPTED tradeoff, not an oversight: it does not occur in any build so far
-# (scripts/replay_type_vote.py reports the count), and both a reorder and a special case cost more
-# than the error does. Revisit only if Food starts appearing where a drug formulation belongs.
+# DRUGBANK food/extract evidence (issue #828) is always biolink:ComplexMolecularMixture: the DrugBank
+# entries it marks are allergenic extracts, not foods. It still never demotes a defined molecule (NCIt
+# classifies water, riboflavin, isoleucine and beta carotene as foods), since SmallMolecule and
+# Polypeptide outrank it. But it does outrank ChemicalMixture and MolecularMixture, so it retypes a
+# clique voting either one. On 2026jul22 that is two cliques, DRUGBANK:DB11133 "Omega-3 fatty acids" and
+# DRUGBANK:DB13168 "Omega-6 fatty acids" (MolecularMixture -> ComplexMolecularMixture), which NCIt files
+# as foods. That is an ACCEPTED tradeoff: a rank for this evidence apart from its type's rank, or a
+# per-entry exception, costs more than two slightly misplaced mixtures. It also outranks Drug, so a
+# clique carrying the evidence that votes Drug is typed ComplexMolecularMixture; no build so far has one
+# (docs/sources/DRUGBANK/food-and-extracts/scripts/replay_food_to_cmm.py reports the count).
 #
 # The types marked "not produced today" never appear in intermediate/chemicals/partials/types, but a
 # type missing from this list raises ValueError mid-build, so they are ranked here in advance. Counts
@@ -554,7 +557,7 @@ chemical_type_order:
   - biolink:MolecularMixture              # 11,924,009
   - biolink:ProcessedMaterial             # not produced today; the eventual home for extracts (#929)
   - biolink:FoodAdditive                  # not produced today
-  - biolink:Food                          # from food evidence only, never from partials/types
+  - biolink:Food                          # never produced by chemicals; the food pipeline writes Food.txt
   - biolink:EnvironmentalFoodContaminant  # not produced today
   - biolink:ChemicalEntity                # 862,541
   - biolink:Drug                          # 361,554 -- see above for why this is last
@@ -567,8 +570,8 @@ chemical_type_order:
 # NCIt, not about any one consumer; today the only consumer is the DRUGBANK food-and-extract retype
 # (issue #828), where a structureless entry counts as food material if its UNII is classified under either
 # root OR its UNII carries a botanical-database flag (PLANTS/GRIN/MPNS, which reaches the plant materials
-# NCIt has no food class for). Such material becomes biolink:Food, or biolink:ComplexMolecularMixture when
-# it is an extract (see drugbank_extract_markers).
+# NCIt has no food class for). Such material becomes biolink:ComplexMolecularMixture: in DrugBank these
+# are allergenic extracts, not foods.
 food_ncit_roots:
   - NCIT:C1949 # "Food" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C1949
   - NCIT:C73913 # "Seed" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C73913
@@ -576,8 +579,8 @@ food_ncit_roots:
 # NCIt subtrees whose members are NEVER food, however botanical they are (issue #828). A botanical flag
 # says "plant material", not "food", so on its own it must not overrule an NCIt class that says this is a
 # drug: without this veto DRUGBANK:DB00965 "Ethiodized oil" (an iodinated poppy-seed-oil contrast agent)
-# and DRUGBANK:DB05051 "BZL101" (an antineoplastic) are typed biolink:Food. A vetoed entry stays
-# biolink:ChemicalEntity — we make no claim — and an explicit food_ncit_roots classification still wins, so
+# and DRUGBANK:DB05051 "BZL101" (an antineoplastic) are retyped biolink:ComplexMolecularMixture. A vetoed
+# entry stays biolink:ChemicalEntity — we make no claim — and an explicit food_ncit_roots classification still wins, so
 # a food that is also a diagnostic agent (inulin) is unaffected. Keep these roots NARROW: NCIT:C1909
 # "Pharmacologic Substance" is deliberately absent because NCIt files cocoa butter, garlic oil, rice bran
 # and green tea under it, and vetoing on it would throw out real foods.
@@ -585,10 +588,12 @@ nonfood_ncit_roots:
   - NCIT:C1966 # "Imaging Agent" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C1966
   - NCIT:C274 # "Antineoplastic Agent" -- https://ncithesaurus.nci.nih.gov/ncitbrowser/ConceptReport.jsp?dictionary=NCI_Thesaurus&code=C274
 
-# Case-insensitive name/synonym substrings that mark a DRUGBANK food material as a processed
-# *extract*: such rows become biolink:ComplexMolecularMixture (an interim type — the eventual home is
-# biolink:ProcessedMaterial once issue #929 adds that output) rather than biolink:Food. "allergen" was
-# deliberately dropped as a marker (too broad); "extract" is the reliable signal (issue #828).
+# Case-insensitive name/synonym substrings that mark a DRUGBANK plant material as a processed
+# *extract* (signal "extract"; issue #828). Every retyped entry is biolink:ComplexMolecularMixture, so
+# the marker no longer changes the type; it still records the signal, and an extract is retyped even
+# when its NCIt class is in nonfood_ncit_roots. The eventual home for extracts is
+# biolink:ProcessedMaterial once issue #929 adds that output. "allergen" was deliberately dropped as a
+# marker (too broad); "extract" is the reliable signal.
 drugbank_extract_markers: [extract]
 
 drugchemicalconflated_synonym_outputs: [DrugChemicalConflated.txt]
@@ -599,6 +604,54 @@ geneproteinconflated_synonym_outputs:  [GeneProteinConflated.txt]
 # (docs/conflation/geneprotein-sapbert-pairs/, issue #1263). Its synonym file is still
 # written, since NameRes loads it. Empty this list to export it for SAPBERT again.
 sapbert_excluded_synonym_outputs: [GeneProteinConflated.txt]
+
+#
+# FOOD
+#
+# The food pipeline (src/createcompendia/food.py, src/snakefiles/food.snakefile) writes Food.txt: FoodOn's food
+# classes, FooDB's foods, MeSH's J02 Food and Beverages descriptors and the UMLS "Food" concepts, joined by UMLS's own
+# MeSH links and by mappings curated by hand in ArtisanalConcords (#524, #1302). DrugBank's food-named entries are allergenic extracts, which the chemical pipeline types
+# biolink:ComplexMolecularMixture (food_ncit_roots above), not foods. docs/sources/FOODON/README.md has the design.
+food_prefixes: [foodb.food, FOODON, MESH, UMLS]
+food_labels:   [foodb.food, FOODON, MESH, UMLS]
+food_synonyms: [FOODON, UMLS]
+food_ids:      [FOODON, foodb.food, MESH, UMLS]
+# FOODON_UMLS and FOODB_FOODON are keys of food.artisanal_concords below; UMLS links each food CUI to its J02
+# MeSH descriptor, as every MeSH-owning pipeline's UMLS concord does.
+food_concords: [UMLS, FOODON_UMLS, FOODB_FOODON]
+food_outputs:  [Food.txt]
+# No food_unique_prefixes: the food pipeline restricts no prefix. Its only concords are curated exact matches, and
+# the curator accepted one food matching several terms on the other side where neither vocabulary has a better
+# partner ("cheddar cheese food product" and "cheddar cheese" both match UMLS "Cheddar cheese"); 476 of the 1,234
+# curated cliques hold two or more FoodOn classes. A restriction would not make any of those mappings better, only pick an arbitrary winner by row
+# order and strand the rest (docs/AddingNewSources.md, step 3). food.build_compendia() passes unique_prefixes=().
+food:
+  # FoodOn release 2026-09-20. FoodOn's versioned PURL (releases/2026-09-20/foodon.owl) redirects to a tag that
+  # doesn't exist, so this pins the commit that made that release; its foodon.owl declares that versionIRI. It is
+  # the release the ArtisanalConcords curations were made against, so move it together with them.
+  foodon_owl_url: "https://raw.githubusercontent.com/FoodOntology/foodon/cd73540243a84bcd511a500d9a497d12d7dc02f6/foodon.owl"
+  # FoodOn's two food branches, "food product" and "food material". Their FoodOn classes, less deprecated ones and
+  # the EFSA FoodEx2 / GS1 mirror classes (src/datahandlers/foodon.py), are the food pipeline's FOODON ids.
+  foodon_roots:
+    - FOODON:00001002 # "food product"
+    - FOODON:00002403 # "food material"
+  # FooDB's Food.csv, from FooDB's 2020-04-07 CSV archive. FooDB refuses scripted downloads, so the file is mirrored
+  # on stars; FooDB has not released since, so the mirror cannot go stale (src/datahandlers/foodb.py).
+  foodb_food_csv_url: "https://stars.renci.org/var/babel_outputs/foodb/2020_04_07/Food.csv"
+  # UMLS semantic type tree numbers the food pipeline claims CUIs from: T168 "Food" (A1.4.3). Rule
+  # umls_mesh_ownership gives food only the CUIs whose ONLY semantic type is one of these and that no MeSH-owning
+  # pipeline owns, so a CUI typed Food plus something another pipeline selects (Food + Organic Chemical for most
+  # oils) stays where that other type puts it (umls.food_owned_cuis()).
+  umls_semantic_type_trees: [A1.4.3]
+  # ArtisanalConcords releases, each pinned to its release tag; the concord keeps the release's skos:exactMatch rows
+  # (src/datahandlers/artisanal_concords.py). "prefixes" are the only prefixes each release may name.
+  artisanal_concords:
+    FOODON_UMLS:
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-16/concords/food/foodon-umls/release/foodon-umls.sssom.tsv"
+      prefixes: [FOODON, UMLS]
+    FOODB_FOODON:
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-16/concords/food/foodb-foodon/release/foodb-foodon.sssom.tsv"
+      prefixes: [foodb.food, FOODON]
 
 taxon_labels:   [NCBITaxon, MESH, UMLS]
 taxon_synonyms: [NCBITaxon, UMLS]
