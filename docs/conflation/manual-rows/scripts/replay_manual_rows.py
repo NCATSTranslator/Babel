@@ -9,7 +9,7 @@ It first replays the rows as they were when the build was made (`--build-ref`) a
 leader with the build's own conflation, so a wrong input shows up as a mismatch and not as a finding.
 
 Inputs, none of which is downloaded for you:
-- `--duckdb-dir`: the build's `duckdb/` directory, a local path. It needs `Concord.parquet` and, under
+- `--duckdb-dir`: the build's `duckdb/` directory, a path or a URL. It needs `Concord.parquet` and, under
   `parquet/filename=<Type>/`, the `Edge.parquet` and `Clique.parquet` of each chemical type and of Protein,
   and `parquet/filename=DrugChemical/Conflation.parquet`.
 - `--icrdf`: an `icRDF.tsv` (`uv run snakemake -c 1 babel_downloads/icRDF.tsv`). Leaders are ordered by
@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+from urllib.parse import quote
 
 import duckdb
 
@@ -77,6 +78,8 @@ class Build:
         self.dir = duckdb_dir.rstrip("/")
         self.types = [output.removesuffix(".txt") for output in get_config()["chemical_outputs"]]
         self.db = duckdb.connect()
+        if "://" in self.dir:
+            self.db.execute("INSTALL httpfs; LOAD httpfs")
         self.db.execute("CREATE TABLE edges (type VARCHAR, leader VARCHAR, curie VARCHAR)")
 
         self._load(curies, by="curie")
@@ -103,7 +106,10 @@ class Build:
             self.names.update(self.db.execute(names).fetchall())
 
     def _table(self, filename, table):
-        return f"{self.dir}/parquet/filename={filename}/{table}.parquet"
+        partition = f"filename={filename}"
+        if "://" in self.dir:
+            partition = quote(partition)
+        return f"{self.dir}/parquet/{partition}/{table}.parquet"
 
     def _load(self, curies, by):
         for type_ in self.types:
@@ -232,7 +238,7 @@ def report(build, build_ref, rows, build_rows, groups, build_groups):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--duckdb-dir", required=True, help="The build's duckdb/ directory, a local path")
+    parser.add_argument("--duckdb-dir", required=True, help="The build's duckdb/ directory, a path or a URL")
     parser.add_argument("--icrdf", required=True, help="Path to icRDF.tsv")
     parser.add_argument("--build-ref", required=True, help="Git ref the build was made from, e.g. 2026jul22")
     parser.add_argument("--manual", default=os.path.join(REPO_ROOT, MANUAL_TSV), help="The rows to replay")
