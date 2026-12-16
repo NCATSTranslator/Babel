@@ -82,6 +82,9 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 | No InChIKey, with the same name across GtoPdb, ChEMBL and UNII | A biologic with no structure, unlinked across sources | #1209 |
 | An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random | #308 (fix for CUIs whose MeSH descriptor is in a chemical tree: #1124, merged after 2026jul22) |
 | A UMLS CUI alone in a `biolink:Drug` clique, beside the chemical clique holding the DrugBank ID that MRCONSO gives the CUI (a `DRUGBANK` `IN` atom) | The CUI's only semantic type is T121 "Pharmacologic Substance", which the chemical pipeline does not select, so it falls to leftover UMLS. Check its MRSTY and MRCONSO rows. | #1326, under #302 (fix: #1187) |
+| Two cliques that a row of `drugchemical.tsv` joins, still apart with DrugChemical conflation on | The build skips the row, because one of its CURIEs is now only in the Protein compendium (lactase's `MESH:D043322`). 11 of 2026jul22's 35 rows are skipped, eight of them for this. | #1439, under #131 (redesign: #849) |
+| With DrugChemical conflation on, a drug comes back under another drug's name | The group is led by the wrong clique. RxNorm's `has_form` joins trastuzumab to its conjugate trastuzumab emtansine, and the larger clique leads. | #223; choosing the leader: #322 |
+| `null` from NodeNorm ES with conflation on, though the CURIE resolves with it off and on NodeNorm Redis | Another clique in its conflated group leads cliques in two compendia, and NodeNorm ES answers `null` for the whole group. Not the CURIE's own clique. | biothings/NodeNormalizationAPI#65 |
 
 ### Not duplicates
 
@@ -127,6 +130,10 @@ the meantime (PR #1211).
   client that doesn't set the flag sees no change.
 - Each CURIE in a row must resolve to a chemical-compendium clique, or the row is skipped
   (`_validate_and_apply_manual_concords()`). Check them on dev before adding the row.
+- A row can't choose which clique leads the group, and the leader gives the group its identifier and
+  name, so a row can put the wrong record in front of the drug. `docs/conflation/manual-rows/`
+  (PR #1337) replays the file over a finished build and shows each group's leader and each skipped
+  row.
 
 ## 6. Write BabelTests
 
