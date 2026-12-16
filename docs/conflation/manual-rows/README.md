@@ -36,4 +36,6 @@ Run it again after adding or removing a row.
 - **The order of name-lookup results**, which NameRes decides.
 
 It needs a build whose `duckdb/` directory has `Concord.parquet` and the DrugChemical
-`Conflation.parquet`. Older builds, 2025dec11 among them, have neither.
+`Conflation.parquet`. 2026jul22's is at
+<https://stars.renci.org/var/babel_outputs/2026jul22/duckdb>, which `--duckdb-dir` takes as it is,
+so nothing has to be downloaded first. 2025dec11 has neither table.
