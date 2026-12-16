@@ -117,8 +117,8 @@ switching a checkout someone may be working in. The worktree uses the main check
 
 ```bash
 git -C ../babel-validation worktree add --detach ../babel-validation-triage   # once per computer
-git -C ../babel-validation-triage fetch origin pull/225/head \
-  && git -C ../babel-validation-triage switch --detach FETCH_HEAD              # each session
+git -C ../babel-validation-triage fetch origin \
+  && git -C ../babel-validation-triage switch --detach origin/main             # each session
 BABEL_VALIDATION_DIR=../babel-validation-triage scripts/feedback-triage.sh status   # every command
 ```
 
@@ -248,7 +248,9 @@ and concords, `reports/` the build reports (duplicate identifiers included), and
 
 **The deployed build is often not published there**, since not every build is a public release, and
 `latest/` is then an older build than the one the reporter saw (its `VERSION.txt` says which).
-Compare the two before reading anything. When the deployed build is missing:
+Compare the two before reading anything. Look under
+`https://stars.renci.org/var/babel_outputs/<build>/` as well: 2026jul22 is there, with its DuckDB
+tables, and not under `var/babel/`. When the deployed build is in neither:
 
 - for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build,
   with `conflate=false&drug_chemical_conflate=false` (see below);
@@ -289,6 +291,13 @@ WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
   that hangs on one file against `compendia/` or the source.
 - **Ask a build, not the concords, which clique a CURIE is in** (root `AGENTS.md`, "Debugging"):
   `glom()` merges transitively.
+
+**A `null` from NodeNorm ES with conflation on can be another clique's fault.** One malformed clique
+in a conflated group makes every CURIE in the group `null`
+([biothings/NodeNormalizationAPI#65](https://github.com/biothings/NodeNormalizationAPI/issues/65)),
+so ask with conflation off before calling an identifier unknown. And to measure how many groups a
+problem reaches, ask for several members of each, not only its leader, which can be `null` for a
+reason of its own.
 
 ### Comparing a deployment before and after a release
 
