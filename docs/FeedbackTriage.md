@@ -244,11 +244,21 @@ and concords, `reports/` the build reports (duplicate identifiers included), and
 `latest/` is then an older build than the one the reporter saw (its `VERSION.txt` says which).
 Compare the two before reading anything. When the deployed build is missing:
 
-- for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build;
+- for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build,
+  with `conflate=false&drug_chemical_conflate=false` (see below);
 - for its summary reports, read `releases/<build>/` in this repository;
 - for its intermediates or tables, ask the maintainer for a copy. A published older build can
   suggest a cause, but cannot confirm one, or a `fixed` verdict, for the deployed build: say in
   `check` which build you read.
+
+**Turn conflation off to see a clique as Babel built it.** NodeNorm applies GeneProtein conflation
+(`conflate`) unless told not to, which merges a protein's clique into its gene's: CI answers
+`UniProtKB:P04637` with `NCBIGene:7157`, a `biolink:Gene`, by default, and with `UniProtKB:P04637`,
+a `biolink:Protein`, without conflation. Read as Babel's clique, the first looks like a wrong merge
+and a wrong type, when it is conflation working as intended. DrugChemical conflation
+(`drug_chemical_conflate`) is off by default, but set both, so the request says what it asked for.
+Then ask with conflation on if that is what the reporter saw, to tell which of the two the report is
+about.
 
 DuckDB can query a Parquet file over HTTP without downloading it, which is the quickest way to
 answer one question (`docs/DataFormats.md`, "Querying a published build without downloading it",
@@ -280,8 +290,11 @@ shows in one request whether a release fixed something. Its `/status` lists the 
 under `babel.available_versions`:
 
 ```bash
-curl -s "https://nodenorm-es.ci.transltr.io/get_normalized_nodes?curie=MONDO:0007915&babel_version=2025sep1"
+curl -s "https://nodenorm-es.ci.transltr.io/get_normalized_nodes?curie=MONDO:0007915&babel_version=2025sep1&conflate=false&drug_chemical_conflate=false"
 ```
+
+The last two parameters turn conflation off, so that the two releases are compared on their cliques
+(see "Checking a build").
 
 - **Only NodeNorm ES does this.** NodeNorm Redis (`dev`, `exp`) and NameRes ignore `babel_version`
   and answer from the release they have, with no error. Check that the response has an
