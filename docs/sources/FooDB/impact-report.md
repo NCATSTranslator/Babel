@@ -1,7 +1,7 @@
 # Source impact report: foodb.food
 
-- Generated: 2026-12-16 15:03:27 UTC
-- Babel commit: d47eeed42c06711d55efa341c5ca2336c1a25ae8
+- Generated: 2026-12-16 15:47:10 UTC
+- Babel commit: cd4f201db0976f69663572d29f46300b7777fbe2
 - Source pipelines: food
 - Source prefixes: foodb.food
 - Source concords: FOODB_FOODON
@@ -67,9 +67,9 @@ change the source could introduce before that filtering is applied.
 
 ### food
 
-- 307 new cliques composed only of foodb.food identifiers (a 1.40% increase over the 21,985
+- 307 new cliques composed only of foodb.food identifiers (a 1.40% increase over the 21,997
   pre-existing cliques)
-- 676 existing cliques contain foodb.food identifiers in the after state (3.07% of the 21,985
+- 676 existing cliques contain foodb.food identifiers in the after state (3.07% of the 21,997
   pre-existing cliques). Of these, 0 cliques gain at least one structurally new identifier from
   foodb.food, and 676 already contained the foodb.food CURIE via an xref from another source —
   foodb.food's ids file now also lists those existing CURIEs as first-class typed identifiers.
@@ -77,7 +77,7 @@ change the source could introduce before that filtering is applied.
 - 0 structurally-new foodb.food identifiers are added to existing cliques (0 via expansion, 0 via
   merges). This is distinct from the 0 existing cliques that change, since one clique can gain
   several identifiers.
-- Total cliques in this pipeline go from 21,985 to 22,292
+- Total cliques in this pipeline go from 21,997 to 22,304
 
 #### Sample pure-new cliques (up to 3)
 

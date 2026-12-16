@@ -6,7 +6,7 @@ rule umls_mesh_ownership:
     # "A UMLS CUI follows its MeSH descriptor" (config.yaml: umls_mesh_owning_pipelines). Decides once, for every
     # MeSH-owning pipeline, which pipeline owns each CUI, so that a CUI one pipeline drops is always added by
     # another; those pipelines' *_umls_ids and compendium rules read this file. It needs every MeSH-owning
-    # pipeline's ids/MESH, so a single-target run of one of them builds all five (docs/RunningBabel.md,
+    # pipeline's ids/MESH, so a single-target run of one of them builds all six (docs/RunningBabel.md,
     # "Per-target sizing").
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
@@ -24,12 +24,12 @@ rule umls_mesh_ownership:
         # MeSH records with an NCBI Taxon registry number are taxon's (#1240). Recording that here means every other
         # pipeline's compendium build skips a concord pair naming one, as it does for a CUI another pipeline owns.
         mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
-        # The food pipeline writes no ids/MESH, so it owns CUIs by semantic type instead: those whose only types are
-        # config.yaml's food.umls_semantic_type_trees and that nothing above claims
+        # Food also owns CUIs by semantic type: those whose only types are config.yaml's
+        # food.umls_semantic_type_trees and that nothing above claims
         # (umls.compute_semantic_type_owners()).
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         # Not read: a gate. Every MeSH-owning pipeline waits for this rule, so requiring the UMLS/MeSH skew check
-        # here stops all five before they build compendia on a MeSH dump that is behind UMLS.
+        # here stops all six before they build compendia on a MeSH dump that is behind UMLS.
         mesh_skew_checked=config["output_directory"] + "/reports/umls_mesh_skew.checked",
     output:
         outfile=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",

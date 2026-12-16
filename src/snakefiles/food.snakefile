@@ -62,6 +62,36 @@ rule food_foodb_ids:
         foodb.write_foodb_files(input.csv, output.ids, output.labels)
 
 
+rule food_mesh_ids:
+    # J02 Food and Beverages less its carve-outs, including foods MeSH also files in another pipeline's tree
+    # (src/datahandlers/mesh/tree_numbers.py).
+    input:
+        infile=config["download_directory"] + "/MESH/mesh.nt",
+        mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
+    output:
+        outfile=config["intermediate_directory"] + "/food/ids/MESH",
+    benchmark:
+        config["output_directory"] + "/benchmarks/food_mesh_ids.tsv"
+    run:
+        food.write_mesh_ids(output.outfile, input.mesh_registry)
+
+
+rule get_food_umls_relationships:
+    input:
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        umls_ids=config["intermediate_directory"] + "/food/ids/UMLS",
+        mesh_ids=config["intermediate_directory"] + "/food/ids/MESH",
+    output:
+        outfile=config["intermediate_directory"] + "/food/concords/UMLS",
+        metadata_yaml=config["intermediate_directory"] + "/food/concords/metadata-UMLS.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_food_umls_relationships.tsv"
+    run:
+        food.build_umls_relationships(
+            input.mrconso, input.umls_ids, input.mesh_ids, output.outfile, output.metadata_yaml
+        )
+
+
 rule food_umls_ids:
     # Exactly the CUIs rule umls_mesh_ownership gives to food: those whose only UMLS semantic type is T168 "Food"
     # and that no other pipeline holds (config.yaml: food.umls_semantic_type_trees).
@@ -113,7 +143,7 @@ rule food_artisanal_concord:
     benchmark:
         config["output_directory"] + "/benchmarks/food_artisanal_concord_{concord}.tsv"
     wildcard_constraints:
-        concord="|".join(config["food_concords"]),
+        concord="|".join(config["food"]["artisanal_concords"]),
     params:
         url=lambda wildcards: config["food"]["artisanal_concords"][wildcards.concord]["url"],
         prefixes=lambda wildcards: config["food"]["artisanal_concords"][wildcards.concord]["prefixes"],

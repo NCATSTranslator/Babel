@@ -98,3 +98,12 @@ def test_build_compendia_refuses_members_with_no_ids_row(tmp_path, inputs):
     ids[0] = write_lines(tmp_path / "FOODON", [f"{CABBAGE_PRODUCT}\t{FOOD}", f"{FOODON_OLIVE_OIL}\t{FOOD}"])
     with pytest.raises(ValueError, match="no ids-file row.*FOODON:00003406"):
         food.build_compendia(concords, [], ids, "icRDF.tsv", mesh_ownership=ownership)
+
+
+@pytest.mark.unit
+def test_foreign_umls_drop_reason_drops_identifiers_owned_elsewhere():
+    """A pair naming any identifier the ownership file gives another pipeline (taxon's MeSH records with an NCBI
+    Taxon registry number) should be dropped too, not only foreign CUIs."""
+    parts = ("UMLS:C0006619", "skos:exactMatch", "MESH:C000626778")
+    assert food.foreign_umls_drop_reason(parts, frozenset({CABBAGE}), frozenset({"MESH:C000626778"})) is not None
+    assert food.foreign_umls_drop_reason(parts, frozenset({CABBAGE})) is None

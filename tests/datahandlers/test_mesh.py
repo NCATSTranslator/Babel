@@ -271,7 +271,7 @@ def test_write_ids_exclude_flag_suppresses_term_from_output(mock_cls, tmp_path):
 @patch("src.datahandlers.mesh.Mesh")
 def test_write_ids_leaves_ncbitaxon_records_to_taxon(mock_cls, tmp_path, pipeline):
     """A record with an NCBI Taxon registry number should be left out of every pipeline's ids/MESH but taxon's,
-    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all five."""
+    even when it sits in that pipeline's own tree (#1240): write_ids() decides this for all six."""
     mock_cls.return_value = _make_mock_mesh(tree_map={"A01": ["MESH:D000001", "MESH:D000002"]}, scr_chemical_terms=[])
     outfile = tmp_path / "out.txt"
     registry = _registry_file(tmp_path, ["MESH:D000002\ttxid9606", "MESH:D000001\t8A1O1M485B"])
@@ -874,3 +874,71 @@ def test_unpublished_mesh_year_is_reported_missing():
         _open_mesh_url(f"{rdf_dir}{rdf_file}.sha1")
     with pytest.raises(RuntimeError, match="rollover"):
         fetch_mesh_xml_dir("2099")
+
+
+# ---------------------------------------------------------------------------
+# Group 4: descriptors ceded to the food pipeline (tree_numbers.py's takes_cross_listed)
+# ---------------------------------------------------------------------------
+
+# Food's section as a meshmap: J02 is food's, with one carve-out (Dietary Proteins) marked EXCLUDE.
+_FOOD_MESHMAP = {"J02": "biolink:Food", "J02.500.428": "EXCLUDE"}
+_FOOD_ORDER = ["EXCLUDE", "biolink:Food"]
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_cedes_cross_listed_descriptors_to_food(mock_cls, tmp_path):
+    """A descriptor in a chemical tree and in J02 (as Olive Oil is) should be left out of chemicals' ids/MESH;
+    one in J02's Dietary Proteins carve-out (as Milk Proteins is) should stay, because food doesn't select it."""
+    mock_cls.return_value = _make_mock_mesh(
+        tree_map={
+            "D10": ["MESH:D000069463", "MESH:D000002"],
+            "J02": ["MESH:D000069463", "MESH:D008894"],
+            "J02.500.428": ["MESH:D008894"],
+            "D12": ["MESH:D008894"],
+        },
+        scr_chemical_terms=[],
+    )
+    outfile = tmp_path / "out.txt"
+    write_ids(
+        {"D10": CHEMICAL_ENTITY, "D12": CHEMICAL_ENTITY},
+        outfile,
+        order=[CHEMICAL_ENTITY],
+        pipeline="chemicals",
+        mesh_registry=_registry_file(tmp_path),
+        ceded_to=((_FOOD_MESHMAP, _FOOD_ORDER),),
+    )
+    assert sorted(outfile.read_text().splitlines()) == [
+        f"MESH:D000002\t{CHEMICAL_ENTITY}",
+        f"MESH:D008894\t{CHEMICAL_ENTITY}",
+    ]
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_does_not_cede_ncbitaxon_records_to_food(mock_cls, tmp_path):
+    """A record with an NCBI Taxon registry number stays taxon's even if J02 files it (#1240 wins)."""
+    mock_cls.return_value = _make_mock_mesh(
+        tree_map={"B01": ["MESH:D000003"], "J02": ["MESH:D000003"]}, scr_chemical_terms=[]
+    )
+    outfile = tmp_path / "out.txt"
+    write_ids(
+        {"B01": ORGANISM_TAXON},
+        outfile,
+        order=[ORGANISM_TAXON],
+        pipeline="taxon",
+        mesh_registry=_registry_file(tmp_path, ["MESH:D000003\ttxid9606"]),
+        ceded_to=((_FOOD_MESHMAP, _FOOD_ORDER),),
+    )
+    assert outfile.read_text() == f"MESH:D000003\t{ORGANISM_TAXON}\n"
+
+
+@pytest.mark.unit
+def test_get_terms_in_tree_accepts_three_segment_tree_numbers():
+    """pyoxigraph rejects a prefixed name such as mesh:J02.500.428, so get_terms_in_tree() must query by full IRI:
+    food's carve-outs are three segments deep."""
+    store = pyoxigraph.Store()
+    store.add(quad(_mesh("D008894"), _meshv("treeNumber"), _mesh("J02.500.428.159")))
+    store.add(quad(_mesh("J02.500.428.159"), _meshv("parentTreeNumber"), _mesh("J02.500.428")))
+    mesh = make_graph_from_store(Mesh, store)
+    assert mesh.get_terms_in_tree("J02.500.428") == ["MESH:D008894"]

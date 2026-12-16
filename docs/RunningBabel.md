@@ -92,7 +92,7 @@ intermediate directory and Python module are `diseasephenotype`.)
 Concretely, `anatomy` builds end-to-end on a Mac in roughly 25 minutes wall time, with the UMLS
 download dominating the runtime; peak memory is in the low GBs. The other local targets are in the
 same range. Every MeSH-owning target (`anatomy`, `chemical`, `disease`, `protein`, `taxon`) also
-builds all five of those pipelines' `ids/MESH`, and gene's and process's `ids/UMLS`, because
+builds all six of those pipelines' `ids/MESH`, and gene's and process's `ids/UMLS`, because
 `rule umls_mesh_ownership` needs them to decide which pipeline a CUI belongs to
 ([`sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)); `gene` and `process` do not
 depend on it. That adds the `mesh.nt`

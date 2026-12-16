@@ -163,12 +163,12 @@ umls:
 # claims to that pipeline (umls.compute_mesh_owners() has the rules). Each listed pipeline's *_umls_ids rule
 # adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule skips concord pairs
 # naming a CUI another pipeline owns. Gene and process write an ids/UMLS but no ids/MESH and never concord UMLS
-# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. The food pipeline isn't
-# listed either: it has no ids/MESH, so the same rule gives it CUIs by semantic type instead (food.
-# umls_semantic_type_trees), after every MeSH owner has had its pick. Names are the pipelines' directories under
+# to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Food owns J02 Food and
+# Beverages (src/datahandlers/mesh/tree_numbers.py) and also owns CUIs by semantic type
+# (food.umls_semantic_type_trees), after every MeSH owner has had its pick. Names are the pipelines' directories under
 # intermediate_directory, and each pipeline's write_umls_ids() passes its own name (tests/datahandlers/test_umls.py
 # checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
+umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon, food]
 
 #
 # PROTEINS
@@ -600,16 +600,16 @@ sapbert_excluded_synonym_outputs: [GeneProteinConflated.txt]
 # FOOD
 #
 # The food pipeline (src/createcompendia/food.py, src/snakefiles/food.snakefile) writes Food.txt: FoodOn's food
-# classes, FooDB's foods and the UMLS "Food" concepts no other pipeline owns, joined by mappings curated by hand in
-# ArtisanalConcords (#524, #1302). No source of these publishes mappings to any other, so the curated concords are
-# the only edges. DrugBank's food-named entries are allergenic extracts, which the chemical pipeline types
+# classes, FooDB's foods, MeSH's J02 Food and Beverages descriptors and the UMLS "Food" concepts, joined by UMLS's own
+# MeSH links and by mappings curated by hand in ArtisanalConcords (#524, #1302). DrugBank's food-named entries are allergenic extracts, which the chemical pipeline types
 # biolink:ComplexMolecularMixture (food_ncit_roots above), not foods. docs/sources/FOODON/README.md has the design.
-food_prefixes: [foodb.food, FOODON, UMLS]
-food_labels:   [foodb.food, FOODON, UMLS]
+food_prefixes: [foodb.food, FOODON, MESH, UMLS]
+food_labels:   [foodb.food, FOODON, MESH, UMLS]
 food_synonyms: [FOODON, UMLS]
-food_ids:      [FOODON, foodb.food, UMLS]
-# Concord names are keys of food.artisanal_concords below.
-food_concords: [FOODON_UMLS, FOODB_FOODON]
+food_ids:      [FOODON, foodb.food, MESH, UMLS]
+# FOODON_UMLS and FOODB_FOODON are keys of food.artisanal_concords below; UMLS links each food CUI to its J02
+# MeSH descriptor, as every MeSH-owning pipeline's UMLS concord does.
+food_concords: [UMLS, FOODON_UMLS, FOODB_FOODON]
 food_outputs:  [Food.txt]
 # No food_unique_prefixes: the food pipeline restricts no prefix. Its only concords are curated exact matches, and
 # the curator accepted one food matching several terms on the other side where neither vocabulary has a better

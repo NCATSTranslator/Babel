@@ -1,7 +1,7 @@
 # Source impact report: FOODON
 
-- Generated: 2026-12-16 15:03:25 UTC
-- Babel commit: d47eeed42c06711d55efa341c5ca2336c1a25ae8
+- Generated: 2026-12-16 15:47:06 UTC
+- Babel commit: cd4f201db0976f69663572d29f46300b7777fbe2
 - Source pipelines: food
 - Source prefixes: FOODON
 - Source concords: FOODON_UMLS
@@ -68,17 +68,17 @@ change the source could introduce before that filtering is applied.
 
 ### food
 
-- 12,885 new cliques composed only of FOODON identifiers (a 136.97% increase over the 9,407
+- 12,879 new cliques composed only of FOODON identifiers (a 136.65% increase over the 9,425
   pre-existing cliques)
-- 1,213 existing cliques contain FOODON identifiers in the after state (12.89% of the 9,407
+- 1,216 existing cliques contain FOODON identifiers in the after state (12.90% of the 9,425
   pre-existing cliques). Of these, 0 cliques gain at least one structurally new identifier from
-  FOODON, and 1,213 already contained the FOODON CURIE via an xref from another source — FOODON's
+  FOODON, and 1,216 already contained the FOODON CURIE via an xref from another source — FOODON's
   ids file now also lists those existing CURIEs as first-class typed identifiers.
 - 0 existing cliques will be merged because of new FOODON cross-references
 - 0 structurally-new FOODON identifiers are added to existing cliques (0 via expansion, 0 via
   merges). This is distinct from the 0 existing cliques that change, since one clique can gain
   several identifiers.
-- Total cliques in this pipeline go from 9,407 to 22,292
+- Total cliques in this pipeline go from 9,425 to 22,304
 
 #### Sample pure-new cliques (up to 3)
 
@@ -89,14 +89,28 @@ change the source could introduce before that filtering is applied.
 
 #### Sample expanded cliques (up to 3)
 
-Of the 1,213 cliques that contain FOODON identifiers in the after state, 0 would also see their
+Of the 1,216 cliques that contain FOODON identifiers in the after state, 0 would also see their
 preferred identifier change as a result of adding FOODON. The sample below leads with
 preferred-id-change cliques (if any), then structurally grown cliques, then cliques where FOODON
 only adds CURIEs that were already present via xref. Within each clique, identifiers are listed in
 the same order they would appear in the compendium (biolink prefix priority, then lexicographic
 within prefix).
 
-- Clique with 7 identifiers — typed as `biolink:Food` — FOODON CURIE already present via xref:
+- Clique with 9 identifiers — typed as `biolink:Food` — FOODON CURIE already present via xref:
+  - [`FOODON:00001261`](http://purl.obolibrary.org/obo/FOODON_00001261) "vegetable food product"
+    **(existing identifier, also added by FOODON)** **(preferred)**
+  - [`FOODON:00003816`](http://purl.obolibrary.org/obo/FOODON_00003816) "vegetable"
+    **(existing identifier, also added by FOODON)**
+  - [`FOODON:03302008`](http://purl.obolibrary.org/obo/FOODON_03302008) "vegetable (raw)"
+    **(existing identifier, also added by FOODON)**
+  - [`FOODON:03315308`](http://purl.obolibrary.org/obo/FOODON_03315308) "vegetable (whole or
+    pieces)" **(existing identifier, also added by FOODON)**
+  - [`MESH:D000067075`](http://id.nlm.nih.gov/mesh/D000067075) "Vegetable Products"
+  - [`MESH:D014675`](http://id.nlm.nih.gov/mesh/D014675) "Vegetables"
+  - [`UMLS:C0042440`](http://identifiers.org/umls/C0042440) "Vegetables"
+  - [`UMLS:C1281951`](http://identifiers.org/umls/C1281951) "Raw vegetable"
+  - [`UMLS:C4042942`](http://identifiers.org/umls/C4042942) "Vegetable Products"
+- Clique with 8 identifiers — typed as `biolink:Food` — FOODON CURIE already present via xref:
   - [`FOODON:00001131`](http://purl.obolibrary.org/obo/FOODON_00001131) "poultry meat food product"
     **(existing identifier, also added by FOODON)** **(preferred)**
   - [`FOODON:00001283`](http://purl.obolibrary.org/obo/FOODON_00001283) "poultry food product"
@@ -107,6 +121,7 @@ within prefix).
     **(existing identifier, also added by FOODON)**
   - [`FOODON:03317345`](http://purl.obolibrary.org/obo/FOODON_03317345) "poultry meat product (raw)"
     **(existing identifier, also added by FOODON)**
+  - [`MESH:D011202`](http://id.nlm.nih.gov/mesh/D011202) "Poultry Products"
   - [`UMLS:C0032852`](http://identifiers.org/umls/C0032852) "Poultry Products"
   - [`UMLS:C0452888`](http://identifiers.org/umls/C0452888) "Poultry Meat"
 - Clique with 7 identifiers — typed as `biolink:Food` — FOODON CURIE already present via xref:
@@ -121,15 +136,3 @@ within prefix).
     **(existing identifier, also added by FOODON)**
   - [`UMLS:C0162751`](http://identifiers.org/umls/C0162751) "Ginger (dietary)"
   - [`UMLS:C0936048`](http://identifiers.org/umls/C0936048) "Root ginger"
-- Clique with 7 identifiers — typed as `biolink:Food` — FOODON CURIE already present via xref:
-  - [`foodb.food:FOOD00148`](http://foodb.ca/foods/FOOD00148) "Almond" **(preferred)**
-  - [`FOODON:00001587`](http://purl.obolibrary.org/obo/FOODON_00001587) "almond food product"
-    **(existing identifier, also added by FOODON)**
-  - [`FOODON:00003523`](http://purl.obolibrary.org/obo/FOODON_00003523) "almond"
-    **(existing identifier, also added by FOODON)**
-  - [`FOODON:03000218`](http://purl.obolibrary.org/obo/FOODON_03000218) "almond (whole or pieces)"
-    **(existing identifier, also added by FOODON)**
-  - [`FOODON:03301355`](http://purl.obolibrary.org/obo/FOODON_03301355) "almond (raw)"
-    **(existing identifier, also added by FOODON)**
-  - [`UMLS:C0440286`](http://identifiers.org/umls/C0440286) "Almond Nut"
-  - [`UMLS:C1531498`](http://identifiers.org/umls/C1531498) "Almond product"
