@@ -3,7 +3,7 @@
 The unit tests keep the copy consistent with ``config.yaml`` and readable by the installed bmt, offline.
 The network tests check it against GitHub, and fail when Biolink or bmt has published a newer release
 than the one Babel uses. Those two are reminders to upgrade between builds, not faults, and the failure
-message says how (``docs/tools/BiolinkModel.md``).
+message says how (``docs/tools/RefreshBiolinkModel.md``).
 """
 
 import hashlib

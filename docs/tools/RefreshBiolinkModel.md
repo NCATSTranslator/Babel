@@ -8,21 +8,36 @@ GitHub. `babel-refresh-biolink-model` replaces it.
 
 ## Moving to a new Biolink Model release
 
+First compare the release with the one Babel uses now:
+
 ```bash
-uv run babel-refresh-biolink-model 4.4.6        # a release, without the leading "v"
+uv run python releases/scripts/compare_biolink_versions.py 4.4.3 4.4.6   # old, then new
+```
+
+It lists the prefixes each class gains and loses, and flags any that Babel writes. A prefix that a
+class no longer registers is one `write_compendium()` drops, without failing the build, so deal with
+it in the same change: [`sources/Orphanet/README.md`](../sources/Orphanet/README.md) is the worked
+example. A class marked `REORDERED` may change which identifier its cliques prefer. The script also
+compares the prefix map, and with `--icrdf` the information-content lookup. It takes releases, not
+commits.
+
+Then replace the vendored copy and run the unit tests:
+
+```bash
+uv run babel-refresh-biolink-model 4.4.6         # a release, without the leading "v"
 uv run babel-refresh-biolink-model <40-char SHA> # or a commit
 uv run pytest -m unit
 ```
 
-The command looks the release up with `gh api`, so it needs the [`gh` CLI](https://cli.github.com/),
-logged in. That keeps it clear of the unauthenticated API's limit of 60 requests an hour. It
-resolves the release's tag to a commit, downloads every vendored file from that commit, writes
-`manifest.yaml` (which records when the release was published and the commit made), and sets
-`config.yaml: biolink_version`. Pass `--no-config` to leave `config.yaml` alone. It fails if the
-schema imports a file that `VENDORED_FILES` in `src/utils/biolink_model.py` doesn't list, because a
-Toolkit built from the copy couldn't resolve that file without the network.
+The refresh command looks the release up with `gh api`, so it needs the
+[`gh` CLI](https://cli.github.com/), logged in. That keeps it clear of the unauthenticated API's
+limit of 60 requests an hour. It resolves the release's tag to a commit, downloads every vendored
+file from that commit, writes `manifest.yaml` (which records when the release was published and the
+commit made), and sets `config.yaml: biolink_version`. Pass `--no-config` to leave `config.yaml`
+alone. It fails if the schema imports a file that `VENDORED_FILES` in `src/utils/biolink_model.py`
+doesn't list, because a Toolkit built from the copy couldn't resolve that file without the network.
 
-Then run the unit tests. Several of them assert facts about the configured model, such as a class's
+Several of the unit tests assert facts about the configured model, such as a class's
 ancestors or `id_prefixes` (`tests/node/test_node_factory.py`), or that a prefix is still
 unregistered for a class (`test_gard_not_in_biolink_disease_id_prefixes`). They fail on the pull
 request that changes the version, which is the place to deal with a change in the model. Their

@@ -39,5 +39,5 @@ uv run pytest -m unit
 
 The command replaces the files and the manifest and sets `config.yaml: biolink_version`.
 `tests/test_biolink_model_vendoring.py` fails when the two disagree, or when a file no longer
-matches its SHA-256. A weekly network test fails when Biolink publishes a release newer than the
-one vendored here. See [`docs/tools/BiolinkModel.md`](../../docs/tools/BiolinkModel.md).
+matches its SHA-256. A weekly network test fails when Biolink publishes a release newer than the one
+vendored here. See [`docs/tools/RefreshBiolinkModel.md`](../../docs/tools/RefreshBiolinkModel.md).

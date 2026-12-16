@@ -170,7 +170,7 @@ pipeline tests run in a single worker while unit/slow/network tests still parall
 - **`test_biolink_model_vendoring.py`** (`unit`, three `network`) — Keeps the vendored
   Biolink Model consistent with `config.yaml` and readable by the installed bmt, offline.
   The `network` tests check the copy against its GitHub tag, and fail when Biolink or bmt
-  publishes a newer release (see `docs/tools/BiolinkModel.md`). A test that must stay
+  publishes a newer release (see `docs/tools/RefreshBiolinkModel.md`). A test that must stay
   offline can request the `no_network` fixture from `conftest.py`, which refuses every
   socket connection.
 

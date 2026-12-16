@@ -14,7 +14,7 @@ sets a floor on it (bmt 1.5.0 needs ``biolink-model>=4.4.4``), so it can't alway
 ``biolink_version``. A Git commit SHA, which ``biolink_version`` may be, is never on PyPI at all.
 
 ``fetch_biolink_model_files()`` refreshes the copy; ``uv run babel-refresh-biolink-model <version>`` is
-its command line (``docs/tools/BiolinkModel.md``).
+its command line (``docs/tools/RefreshBiolinkModel.md``).
 """
 
 import hashlib

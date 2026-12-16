@@ -94,7 +94,8 @@ in `config.yaml`. On each run it compares the live mapping against the recorded 
 The test reads the Biolink Model vendored in `input_data/biolink_model/`, so it is a `unit` test
 and runs on every PR. That includes the PR that bumps `biolink_version`
 (`uv run babel-refresh-biolink-model <version>`, see
-[`docs/tools/BiolinkModel.md`](../../tools/BiolinkModel.md)), which is when it matters most.
+[`docs/tools/RefreshBiolinkModel.md`](../../tools/RefreshBiolinkModel.md)), which is when it matters
+most.
 
 ## Coverage report
 
