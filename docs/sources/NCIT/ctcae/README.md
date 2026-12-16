@@ -94,27 +94,44 @@ CTCAE terms forms a two-identifier clique with its MedDRA code rather than joini
 **A CTCAE term inherits wherever Babel puts its MedDRA code.** In 283 of the 784 joins the clique's
 name differs from the CTCAE term's. Most are synonyms ("Dry Mouth, CTCAE" joins
 [`HP:0000217`](http://purl.obolibrary.org/obo/HP_0000217) "Xerostomia"), but about two dozen land in
-a broader or a different clique:
+a broader or a different clique. In every one traced, the MedDRA code is on the right CUI and that
+CUI has been merged into the wrong clique, so fixing the merge fixes the CTCAE term with it; a
+bad-xref row for the CTCAE term would leave the MedDRA code where it is. The full list is the rows
+of `ctcae-meddra-joins.csv` whose `clique_label` differs from the `ncit_label`.
 
-| CTCAE term | joins |
-|---|---|
-| "Seizure, CTCAE 5.0" and "6.0" | [`MONDO:0005027`](http://purl.obolibrary.org/obo/MONDO_0005027) "epilepsy" |
-| "Muscle Cramp, CTCAE" | [`MONDO:0043969`](http://purl.obolibrary.org/obo/MONDO_0043969) "nocturnal paroxysmal dystonia" |
-| "Hypomagnesemia, CTCAE" | [`MONDO:0018100`](http://purl.obolibrary.org/obo/MONDO_0018100) "familial primary hypomagnesemia" |
-| "Hyperkeratosis, CTCAE" | [`MONDO:0007758`](http://purl.obolibrary.org/obo/MONDO_0007758) "epidermolytic palmoplantar keratoderma, 1" |
-| "Eosinophilia, CTCAE" | [`MONDO:0015691`](http://purl.obolibrary.org/obo/MONDO_0015691) "hypereosinophilic syndrome" |
-| "Lung Infection, CTCAE" | [`MONDO:0005936`](http://purl.obolibrary.org/obo/MONDO_0005936) "recurrent pneumonia" |
-| "Joint Infection, CTCAE" | [`MONDO:0006816`](http://purl.obolibrary.org/obo/MONDO_0006816) "arthropathy" |
-| "Rhinitis Infective, CTCAE" | [`MONDO:0005709`](http://purl.obolibrary.org/obo/MONDO_0005709) "common cold" |
-| "Ataxia, CTCAE 5.0" and "6.0" | [`HP:0010867`](http://purl.obolibrary.org/obo/HP_0010867) "Dyssynergia" |
-| "Flushing, CTCAE 5.0" and "6.0" | [`HP:0010783`](http://purl.obolibrary.org/obo/HP_0010783) "Erythema" |
-| "Laryngospasm, CTCAE" | [`HP:0006511`](http://purl.obolibrary.org/obo/HP_0006511) "Laryngeal stridor" |
+The cases below were traced in 2026jul22 and then replayed on inputs modelled on the next build
+([`../../HP/umls-term-types/README.md`](../../HP/umls-term-types/README.md) says which), once with
+every HPO term type and once with `umls.HPO_CONCORD_TTYS`:
 
-The MedDRA code is already in that clique, put there by the UMLS concord through a CUI it shares, so
-the error is in the clique, and the CTCAE term only makes it more visible. Fixing the MedDRA
-placement fixes the CTCAE term with it; a bad-xref row for the CTCAE term would leave the MedDRA
-code where it is. The full list is the rows of `ctcae-meddra-joins.csv` whose `clique_label`
-differs from the `ncit_label`.
+- **Fixed by `HPO_CONCORD_TTYS`.** An HPO synonym or entry-term atom tied the HP term to a second
+  CUI. "Seizure, CTCAE 5.0" and "6.0" left
+  [`MONDO:0005027`](http://purl.obolibrary.org/obo/MONDO_0005027) "epilepsy" (an entry term
+  "Epilepsy" of [`HP:0001250`](http://purl.obolibrary.org/obo/HP_0001250)); they also need the
+  visual-epilepsy bad-xref rows of [#1445](https://github.com/NCATSTranslator/Babel/issues/1445),
+  without which they would move to visual epilepsy. "Colonic Ulcer, CTCAE" leaves
+  [`HP:0012425`](http://purl.obolibrary.org/obo/HP_0012425) "Stercoral ulcer", "Urinary Urgency,
+  CTCAE" leaves [`MONDO:0006624`](http://purl.obolibrary.org/obo/MONDO_0006624) "overactive
+  bladder", and "Lung Infection, CTCAE" leaves
+  [`MONDO:0005936`](http://purl.obolibrary.org/obo/MONDO_0005936) "recurrent pneumonia".
+- **Separate either way in the replay.** Dizziness, Vertigo, Laryngospasm, Flushing, Conduction
+  Disorder, Esophageal Ulcer, Dermatitis Psoriasiform, Peripheral Motor Neuropathy and Muscle Cramp
+  stay out of the wrong clique with or without the HPO change. Several of these merges ran through
+  HP's own UMLS and SNOMED xrefs, which HP 2026-09-01 removed
+  ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)); the others weren't traced, and
+  the replay uses January 2026 DOID and EFO concords, so check them in the next build.
+- **Still merged**, each by a mapping in another source:
+
+| CTCAE term | joins | through |
+|---|---|---|
+| "Ataxia, CTCAE 5.0" and "6.0" | [`HP:0010867`](http://purl.obolibrary.org/obo/HP_0010867) "Dyssynergia" | UMLS files HP:0010867's preferred term on C0004134 "Ataxia" |
+| "Hyperkeratosis, CTCAE" | [`MONDO:0007758`](http://purl.obolibrary.org/obo/MONDO_0007758) "epidermolytic palmoplantar keratoderma, 1" | MONDO's SNOMEDCT:399955009, whose synonym "Tylosis" UMLS files on C0870082 "Hyperkeratosis" |
+| "Hypomagnesemia, CTCAE" | [`MONDO:0018100`](http://purl.obolibrary.org/obo/MONDO_0018100) "familial primary hypomagnesemia" | MONDO's exactMatch to C0151723 "Hypomagnesemia" |
+| "Allergic Reaction, CTCAE" | [`MONDO:0005271`](http://purl.obolibrary.org/obo/MONDO_0005271) "allergic disease" | MONDO's exactMatch to NCIT:C114476 "Allergic Reaction" |
+| "Bronchospasm, CTCAE" | [`MONDO:0001358`](http://purl.obolibrary.org/obo/MONDO_0001358) "bronchial disorder" | MONDO's exactMatch to NCIT:C34439 "Bronchospasm" |
+| "Eosinophilia, CTCAE" | [`MONDO:0015691`](http://purl.obolibrary.org/obo/MONDO_0015691) "hypereosinophilic syndrome" | DOID:999's xref to C0014457 "Eosinophilia" |
+| "Joint Infection, CTCAE" | [`MONDO:0006816`](http://purl.obolibrary.org/obo/MONDO_0006816) "arthropathy" | DOID:381's xref to C0157749 "Arthropathy associated with infection" |
+| "Encephalopathy, CTCAE" | [`MONDO:0005560`](http://purl.obolibrary.org/obo/MONDO_0005560) "brain disorder" | DOID:936's xref to C0085584 "Encephalopathies" |
+| "Rhinitis Infective, CTCAE" | [`MONDO:0005709`](http://purl.obolibrary.org/obo/MONDO_0005709) "common cold" | UMLS files MedDRA's "Rhinitis infective" on C0009443 "Common Cold" |
 
 **Merging drops the severity scale.** The grade is not in the CTCAE term's identity, and the grade
 terms stay single-identifier cliques of their own. A grade recorded on an edge belongs there as a
