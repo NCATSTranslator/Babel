@@ -1,11 +1,13 @@
 import functools
 import io
+import re
 from collections import defaultdict
 from os import path
 
 import src.datahandlers.doid as doid
 import src.datahandlers.efo as efo
 import src.datahandlers.mesh as mesh
+import src.datahandlers.ncit as ncit
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
 from src.babel_utils import (
@@ -535,6 +537,87 @@ def build_disease_umls_relationships(mrconso, idfile, outfile, omimfile, ncitfil
         {"SNOMEDCT_US": SNOMEDCT, "MSH": MESH, "NCI": NCIT, "HPO": HP, "MDR": MEDDRA, "OMIM": OMIM},
         acceptable_identifiers=good_ids,
         provenance_metadata_yaml=metadata_yaml,
+    )
+
+
+# NCIt carries each CTCAE (Common Terminology Criteria for Adverse Events) line item as its own class, labelled with
+# the CTCAE suffix: "Hypertension, CTCAE", "Hypertension, CTCAE 6.0". The suffix adds a severity scale, not a new
+# disorder -- NCIt defines NCIT:C55060 as "A disorder characterized by a pathological increase in blood pressure" --
+# and no UMLS CUI carries both a CTCAE code and anything else, so without build_ctcae_meddra_concord() every one ships
+# as a single-identifier clique beside the disease it names. docs/sources/NCIT/ctcae/README.md has the measurements.
+#
+# Only a class whose label ends in this suffix is concorded. NCIt's own `P322 Contributing_Source` "CTCAE" is not a
+# safe test: it also tags plain NCIt concepts ("Heart Failure", "Septicemia") whose MedDRA maps would merge two
+# existing cliques. PRO-CTCAE terms ("Nausea, PRO-CTCAE") fail the pattern too, and carry no MedDRA map anyway.
+CTCAE_LABEL_PATTERN = re.compile(r", CTCAE(?: \d+(?:\.\d+)*)?$")
+# "Grade 1 Hypertension, CTCAE" is one severity step of a CTCAE term. NCIt maps it to the same MedDRA code as the
+# term itself, so without this exclusion 3,516 grade classes would join the disease clique as synonyms of it.
+CTCAE_GRADE_PATTERN = re.compile(r"^Grade \d\b")
+# "Cardiac Disorders - Other, Specify, CTCAE" is a catch-all for an event CTCAE has no term for. NCIt maps each one to
+# the MedDRA system organ class name, whose clique is the whole class ("heart disorder"), not the catch-all.
+CTCAE_OTHER_SPECIFY_PATTERN = re.compile(r"Other, Specify", re.IGNORECASE)
+# The one NCIt-to-MedDRA relationship that asserts equivalence; the others are "Narrower Than", "Broader Than" and
+# "Related To".
+NCIT_MEDDRA_EQUIVALENCE = "Has Synonym"
+
+
+def build_ctcae_meddra_concord(meddra_maps_file, ncit_ids_file, outfile, metadata_yaml):
+    """Concord each NCIt CTCAE term to the MedDRA lowest level term NCIt says it is a synonym of.
+
+    CTCAE terms are MedDRA terms: for every one this keeps, the MedDRA name equals the CTCAE label without its suffix
+    (NCIT:C55060 "Hypertension, CTCAE" -> MEDDRA:10020772 "Hypertension"). The UMLS concord already puts MedDRA codes
+    in the disease cliques, so this row is what carries a CTCAE term into the clique of the disease it names, and
+    gives every version of one term ("Hypertension, CTCAE", "Hypertension, CTCAE 6.0") the same clique.
+
+    A row is kept when its relationship is NCIT_MEDDRA_EQUIVALENCE, its label matches CTCAE_LABEL_PATTERN and neither
+    CTCAE_GRADE_PATTERN nor CTCAE_OTHER_SPECIFY_PATTERN, and its NCIt class is in ``ncit_ids_file``. A term NCIt maps
+    to two different MedDRA codes would bridge their two cliques, so such a term is left out and listed in the
+    metadata; there are none in the NCIt release this was written against. The same code under two MedDRA versions
+    is one code, written once.
+    """
+    ncit_ids = {identifier for (identifier,) in read_identifier_file(ncit_ids_file)[0]}
+    codes_by_term = defaultdict(set)
+    skipped = defaultdict(set)
+    for row in ncit.read_meddra_maps(meddra_maps_file):
+        term, label = row["ncit"], row["ncit_label"]
+        if row["relationship"] != NCIT_MEDDRA_EQUIVALENCE or not CTCAE_LABEL_PATTERN.search(label):
+            continue
+        if CTCAE_GRADE_PATTERN.search(label):
+            skipped["grade"].add(term)
+        elif CTCAE_OTHER_SPECIFY_PATTERN.search(label):
+            skipped["other_specify"].add(term)
+        elif term not in ncit_ids:
+            skipped["not_in_ncit_ids"].add(term)
+        else:
+            codes_by_term[term].add(f"{MEDDRA}:{row['meddra_code']}")
+
+    ambiguous = sorted(term for term, codes in codes_by_term.items() if len(codes) > 1)
+    pairs = sorted((term, next(iter(codes))) for term, codes in codes_by_term.items() if len(codes) == 1)
+    with open(outfile, "w") as outf:
+        for term, code in pairs:
+            outf.write(f"{term}\teq\t{code}\n")
+    logger.info(
+        "CTCAE MedDRA concord: %d terms written; skipped %s; %d mapped to more than one MedDRA code",
+        len(pairs),
+        {reason: len(terms) for reason, terms in skipped.items()},
+        len(ambiguous),
+    )
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_ctcae_meddra_concord()",
+        description=(
+            "Each NCIt CTCAE term (label ending ', CTCAE' or ', CTCAE <version>') paired with the MedDRA code NCIt "
+            "maps it to as 'Has Synonym', from NCIt's P375 Maps_To axioms in UberGraph. Grade terms and "
+            "'Other, Specify' catch-alls are excluded; see build_ctcae_meddra_concord()."
+        ),
+        concord_filename=outfile,
+        sources=[{"type": "UberGraph", "name": "NCIt P375 Maps_To axioms", "filename": meddra_maps_file}],
+        counts={
+            "skipped_grade_terms": len(skipped["grade"]),
+            "skipped_other_specify_terms": len(skipped["other_specify"]),
+            "skipped_not_in_ncit_ids": sorted(skipped["not_in_ncit_ids"]),
+            "skipped_mapped_to_several_meddra_codes": ambiguous,
+        },
     )
 
 

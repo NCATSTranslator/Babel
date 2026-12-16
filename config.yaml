@@ -284,7 +284,13 @@ disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, O
 # It is named for ids/ORDO, not Orphanet, so that `source-impact-report --source ORDO` drops it
 # from its before-run: diseasephenotype.compute_cliques_for_impact_report() skips a concord when a
 # `_`-separated part of its name is the excluded source.
-disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
+#
+# CTCAE pairs each NCIt CTCAE term ("Hypertension, CTCAE") with the MedDRA code NCIt maps it to as a synonym, which
+# carries the term into the clique of the disease it names (build_ctcae_meddra_concord(),
+# docs/sources/NCIT/ctcae/README.md). Its position doesn't matter: it names only NCIT and MEDDRA CURIEs, neither of them in
+# disease_unique_prefixes, and no NCIt CTCAE term is named by another concord. It is named CTCAE rather than
+# NCIT_MEDDRA so that `source-impact-report --source CTCAE` measures it alone.
+disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, CTCAE, Manual, ORDO_legacy, EFO_label, GARD_label]
 disease_outputs:           [Disease.txt, PhenotypicFeature.txt]
 # Prefixes glom() rejects a *same-prefix* merge for: if a clique would end up holding two distinct
 # identifiers of one of these prefixes (e.g. two different MONDO ids, or two different HP/MP ids),

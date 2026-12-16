@@ -104,7 +104,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   NCIT branches the anatomy pipeline leaves out of `ids/NCIT` (genomic locations, chromosome
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
-  replay that measures this over a finished build.
+  replay that measures this over a finished build. Also
+  [NCIT/ctcae/README.md](./NCIT/ctcae/README.md): why NCIt's CTCAE terms ("Hypertension, CTCAE")
+  were single-identifier cliques, the MedDRA map that joins them to the disease they name, which
+  terms it leaves out (grades, "Other, Specify" catch-alls, non-CTCAE classes), and a measurement
+  against the released build.
 - **Orphanet** (prefix `ORDO`, written `ORDO:Orphanet_<n>`)
   ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack from
   orphacode.org. Why Babel writes Orphanet as Biolink's `ORDO:Orphanet_<n>`, the spelling each
