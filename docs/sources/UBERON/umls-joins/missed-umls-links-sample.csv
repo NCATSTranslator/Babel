@@ -1,83 +1,85 @@
 uberon_id,uberon_label,umls_id,umls_string,bridge,joined_after
 UBERON:0001095,caudal vertebra,UMLS:C5441553,Caudal Vertebra,FMA,False
+UBERON:0001551,vein of hindlimb zeugopod,UMLS:C0835228,Set of sural veins,FMA,False
 UBERON:0002869,diffuse reticular nucleus,UMLS:C2330547,Nucleus subparabrachialis,FMA,False
 UBERON:0002891,cortical amygdaloid nucleus,UMLS:C3496488,"Cortical Nucleus, Posterior",FMA,False
 UBERON:0003691,epidural space,UMLS:C0228133,Cranial epidural space,FMA,False
-UBERON:0004321,middle phalanx of manual digit 3,UMLS:C0223830,Middle phalanx middle finger,FMA,False
-UBERON:0004390,epiphysis of metacarpal bone,UMLS:C0730413,Epiphysis of metacarpal,FMA,False
+UBERON:0004090,periorbital region,UMLS:C0459564,Orbital fascia,FMA,False
 UBERON:0004409,distal epiphysis of phalanx of manus,UMLS:C4082211,Distal end of phalanx of hand,FMA,False
 UBERON:0004414,proximal epiphysis of phalanx of manus,UMLS:C0223804,Basal epiphysis of phalanx of hand,FMA,False
-UBERON:0005048,mucosa of fallopian tube,UMLS:C0736937,Mucosa of fallopian tube,FMA,False
 UBERON:0005843,sacral spinal cord,UMLS:C0457849,Pars sacralis,FMA,False
 UBERON:0006607,medial umbilical ligament,UMLS:C0227706,Ligamentum umbilicale mediale,FMA,False
 UBERON:0007118,umbilicus,UMLS:C3887539,Umbilical Region,FMA,False
-UBERON:0007182,muscle layer of infundibulum of uterine tube,UMLS:C0736954,Muscle layer of infundibulum of fallopian tube,FMA,False
+UBERON:0009976,hypothalamo-hypophyseal system,UMLS:C0923887,Portal vein of hypophysis,FMA,False
 UBERON:0013691,buttock,UMLS:C0282082,Gluteal Region,FMA,False
 UBERON:0015865,pancreaticosplenic lymph node,UMLS:C0229781,JPS 11 node,FMA,False
-UBERON:0034703,inflow tract of right ventricle,UMLS:C0225891,Inflow part of right ventricle,FMA,False
-UBERON:0000012,somatic nervous system,UMLS:C0504216,Somatic nervous system,FMA,True
+UBERON:0018391,chemoreceptor,UMLS:C0008010,"Cell, Chemoreceptive",FMA,False
+UBERON:0019210,pole of lens,UMLS:C0929371,Lens zone,FMA,False
 UBERON:0000711,splenius capitis,UMLS:C0224098,Musculus splenius capitis,FMA,True
 UBERON:0002213,cartilaginous joint,UMLS:C0224518,Articulatio cartilaginea,FMA,True
+UBERON:0002229,interparietal bone,UMLS:C0687091,Interparietal Bone,FMA,True
+UBERON:0002327,trunk of intercostal nerve,UMLS:C2329000,Intercostal neural trunk,FMA,True
 UBERON:0002505,spiral modiolar artery,UMLS:C0226244,A. spiralis modioli,FMA,True
-UBERON:0005361,superior glossopharyngeal IX ganglion,UMLS:C1744609,Ehrenritter's ganglion,FMA,True
+UBERON:0003939,transverse gyrus of Heschl,UMLS:C1744621,Gyri temporales transversi,FMA,True
 UBERON:0005611,inner canthus,UMLS:C0229247,Angulus oculi medialis,FMA,True
-UBERON:0006450,L2 segment of lumbar spinal cord,UMLS:C2328941,L2 segment,FMA,True
-UBERON:0006685,pharyngeal tubercle,UMLS:C1184891,Pharyngeal tubercle,FMA,True
 UBERON:0006813,nasal skeleton,UMLS:C0458552,Nasal skeleton,FMA,True
 UBERON:0011908,gastrocnemius lateralis,UMLS:C0224459,Caput laterale (M. gastrocnemius),FMA,True
-UBERON:0016636,supplemental motor cortex,UMLS:C3496173,Juxtapositional lobule cortex,FMA,True
+UBERON:0013599,dorsal accessory nucleus of optic tract,UMLS:C3496531,DT,FMA,True
+UBERON:0014734,allocortex,UMLS:C2331343,Allocortex,FMA,True
+UBERON:0035139,anterior nasal spine of maxilla,UMLS:C1184907,Anterior nasal spine of maxilla,FMA,True
+UBERON:0035820,peritoneal sac,UMLS:C0504217,Peritoneal Sac,FMA,True
 UBERON:0035882,sphenomaxillary suture,UMLS:C0224538,Sphenomaxillary suture,FMA,True
-UBERON:0038093,jejunal lymph node,UMLS:C4247892,Jejunal lymph node,FMA,True
-UBERON:0038923,malar lymph node,UMLS:C0931668,Malar lymph node,FMA,True
-UBERON:0039162,inferior ileocolic lymph node,UMLS:C2331339,Inferior ileocolic lymph node,FMA,True
-UBERON:8920003,right marginal artery,UMLS:C0226050,AM - Acute marginal artery,FMA,True
+UBERON:0038094,inferior rectal lymph node,UMLS:C4247901,Inferior rectal lymph node,FMA,True
+UBERON:0038925,lingual lymph node,UMLS:C0931669,Lingual lymph node,FMA,True
 UBERON:0001021,nerve,UMLS:C1280200,Entire peripheral nerve,SCTID,False
+UBERON:0001140,renal vein,UMLS:C0884306,Structure of vein of kidney,SCTID,False
 UBERON:0004319,distal phalanx of pedal digit 5,UMLS:C0447974,Distal phalanx of fifth toe,SCTID,False
-UBERON:0000332,yellow bone marrow,UMLS:C1282727,All yellow bone marrow,SCTID,True
+UBERON:0015155,conjunctival space,UMLS:C0459807,Structure of subconjunctival space,SCTID,False
 UBERON:0001232,collecting duct of renal tubule,UMLS:C0222607,Collecting duct,SCTID,True
-UBERON:0001875,globus pallidus,UMLS:C1284620,Entire globus pallidus,SCTID,True
-UBERON:0002098,apex of heart,UMLS:C1284306,Entire apex of heart,SCTID,True
-UBERON:0002221,fontanelle,UMLS:C1305726,Entire fontanel of skull,SCTID,True
-UBERON:0002440,inferior cervical ganglion,UMLS:C1281050,Entire inferior cervical ganglion,SCTID,True
-UBERON:0002583,commissure of superior colliculus,UMLS:C1289679,Commissure of superior colliculus,SCTID,True
-UBERON:0002721,lateral sulcus,UMLS:C1289648,Entire fissure of Sylvius,SCTID,True
-UBERON:0004773,superior eyelid tarsus,UMLS:C1289222,Entire superior tarsal plate,SCTID,True
-UBERON:0005193,ethmoidal artery,UMLS:C1305299,Entire ethmoid artery,SCTID,True
+UBERON:0001782,pigmented layer of retina,UMLS:C1305324,Entire RPE - Retinal pigment epithelium,SCTID,True
+UBERON:0001835,lower lip,UMLS:C1280389,Entire lower lip,SCTID,True
+UBERON:0001858,posterior semicircular duct,UMLS:C1281164,Entire posterior semicircular duct,SCTID,True
+UBERON:0001864,scala tympani,UMLS:C1284815,Entire scala tympani,SCTID,True
+UBERON:0002165,endocardium,UMLS:C1284310,Entire endocardium,SCTID,True
+UBERON:0002598,paracentral sulcus,UMLS:C1289650,Entire paracentral sulcus,SCTID,True
+UBERON:0004367,Descemet's membrane,UMLS:C1305730,Descemet's membrane,SCTID,True
+UBERON:0005621,rhomboid,UMLS:C1260952,Rhomboid,SCTID,True
 UBERON:0005734,tunica adventitia of blood vessel,UMLS:C0225987,Structure of tunica adventitia of vessel,SCTID,True
-UBERON:0006587,ligamentum venosum,UMLS:C1268250,Entire ligamentum venosum of liver,SCTID,True
-UBERON:0006719,lateral pterygoid muscle,UMLS:C1321531,Entire lateral pterygoid,SCTID,True
-UBERON:0008805,gingival groove,UMLS:C1280386,Entire gingival crevice,SCTID,True
-UBERON:0009552,distal segment of manual digit,UMLS:C0729895,Fingertip,SCTID,True
-UBERON:0009990,medial condyle of tibia,UMLS:C1279120,Entire medial condyle of tibia,SCTID,True
+UBERON:0006614,aponeurosis,UMLS:C1282761,Aponeurosis,SCTID,True
+UBERON:0008000,sesamoid bone of pes,UMLS:C1280243,Entire sesamoid bone of foot,SCTID,True
+UBERON:0008436,thoracic vertebral arch,UMLS:C0730113,Dorsal arch of thoracic vertebra,SCTID,True
+UBERON:0009468,basiotic bone,UMLS:C1268536,Albrecht's bone,SCTID,True
+UBERON:0015751,inferior tarsal muscle,UMLS:C1289232,Entire inferior tarsal muscle,SCTID,True
+UBERON:0034691,internal spermatic fascia,UMLS:C1281116,Entire internal spermatic fascia,SCTID,True
 UBERON:0000331,ileal mucosa,UMLS:C0227317,Ileal mucosa,SCTID+FMA,True
-UBERON:0000397,colonic epithelium,UMLS:C0227353,Colon epithelium,SCTID+FMA,True
-UBERON:0002222,perichondrium,UMLS:C0225361,Perichondrium,SCTID+FMA,True
 UBERON:0002511,trabecula carnea,UMLS:C0502348,Set of trabeculae carneae of heart,SCTID+FMA,True
-UBERON:0002818,posterolateral fissure of cerebellum,UMLS:C0228502,Dorsolateral fissure of cerebellum,SCTID+FMA,True
 UBERON:0004383,epiphysis of tibia,UMLS:C1282300,Epiphysis of tibia,SCTID+FMA,True
-UBERON:0004415,proximal epiphysis of metatarsal bone,UMLS:C0825672,Base of metatarsal,SCTID+FMA,True
-UBERON:0004441,proximal epiphysis of proximal phalanx of manual digit 3,UMLS:C0448088,Basal epiphysis of proximal phalanx of middle finger,SCTID+FMA,True
-UBERON:0006843,root of cranial nerve,UMLS:C0459226,Cranial nerve root,SCTID+FMA,True
+UBERON:0004437,proximal epiphysis of middle phalanx of manual digit 3,UMLS:C0448092,Basal epiphysis of middle phalanx of middle finger,SCTID+FMA,True
+UBERON:0004654,temporal process of zygomatic bone,UMLS:C0925428,Processus temporalis (os zygomaticum),SCTID+FMA,True
+UBERON:0005039,mucosa of bronchiole,UMLS:C0225663,Bronchiole mucosa,SCTID+FMA,True
+UBERON:0005460,left vitelline vein,UMLS:C1283984,Left vitelline vein,SCTID+FMA,True
 UBERON:0007178,muscularis mucosae of colon,UMLS:C0227350,Lamina muscularis of colonic mucosa,SCTID+FMA,True
-UBERON:0007635,nucleus of medulla oblongata,UMLS:C0582847,CNS nuclei (medulla oblongata),SCTID+FMA,True
+UBERON:0007188,mesothelium of serous pericardium,UMLS:C0225970,Mesothelium of pericardium,SCTID+FMA,True
+UBERON:0007840,spinal cord dorsal white commissure,UMLS:C1827265,Commissura alba posterior medullae spinalis,SCTID+FMA,True
 UBERON:0008607,transverse muscle of auricle,UMLS:C0448323,Entire transversus auriculae,SCTID+FMA,True
-UBERON:0010307,conjunctival fornix,UMLS:C0456207,Conjunctival fornix,SCTID+FMA,True
-UBERON:0011317,nerve to stylopharyngeus from glossopharyngeal nerve,UMLS:C0459309,Branch of glossopharyngeal nerve to stylopharyngeus,SCTID+FMA,True
+UBERON:0010052,mucosa of dorsum of tongue,UMLS:C0447491,Mucosa of dorsal surface of tongue,SCTID+FMA,True
 UBERON:0012401,small intestine smooth muscle circular layer,UMLS:C0227271,Circular layer of small intestine muscularis propria,SCTID+FMA,True
-UBERON:0014473,precentral fissure of cerebellum,UMLS:C0228476,Centrolingual cerebellar fissure,SCTID+FMA,True
+UBERON:0014885,distal epiphysis of distal phalanx of manual digit 5,UMLS:C0448144,Distal end of distal phalanx of fifth finger,SCTID+FMA,True
+UBERON:0016934,marginal ridge of tooth,UMLS:C0227003,Crista marginalis (Dentis),SCTID+FMA,True
+UBERON:0035925,central sulcus of insula,UMLS:C0228260,Central fissure of insula,SCTID+FMA,True
 UBERON:0000094,membrane organ,UMLS:C1959648,Membrane organ structure,none,False
-UBERON:0001580,levator labii superioris,UMLS:C0448295,Entire levator labii superioris,none,False
+UBERON:0000931,proctodeum,UMLS:C1281504,Entire primitive proctodeum,none,False
+UBERON:0000935,anterior commissure,UMLS:C4514138,Entire anterior cerebral commissure,none,False
+UBERON:0002387,pes,UMLS:C4299097,Foot,none,False
 UBERON:0002389,manual digit,UMLS:C0851278,Finger,none,False
+UBERON:0002398,manus,UMLS:C1533572,FF - Forefoot,none,False
 UBERON:0002761,inferior frontal sulcus,UMLS:C4514146,Entire inferior frontal sulcus,none,False
 UBERON:0002887,basal amygdaloid nucleus,UMLS:C3496405,basal nucleus of the amygdala (Amaral),none,False
-UBERON:0004319,distal phalanx of pedal digit 5,UMLS:C4318472,Entire distal phalanx of little toe,none,False
-UBERON:0006461,S2 segment of sacral spinal cord,UMLS:C4514059,Entire second sacral spinal cord segment,none,False
-UBERON:0007177,lamina propria of mucosa of colon,UMLS:C4512641,Entire colonic lamina propria,none,False
-UBERON:0011532,female pubococcygeus muscle,UMLS:C1267097,Entire Pubovaginalis muscle,none,False
+UBERON:0006456,T8 segment of thoracic spinal cord,UMLS:C4514048,Entire eighth thoracic spinal cord segment,none,False
 UBERON:0012401,small intestine smooth muscle circular layer,UMLS:C4512340,Entire circular layer of small intestine muscularis propria,none,False
-UBERON:0013278,canal of Nuck,UMLS:C0392914,Canal of Nuck,none,False
 UBERON:0013477,blowhole,UMLS:C1562974,Blow hole,none,False
+UBERON:0015226,bulbar spiral septum,UMLS:C4515602,Entire bulbar spiral septum,none,False
 UBERON:0027371,striosome,UMLS:C0597968,striosome,none,False
 UBERON:0034688,spermatic fascia,UMLS:C4514271,Entire spermatic fascia,none,False
+UBERON:0035542,upper inner quadrant of breast,UMLS:C4516196,Entire upper inner quadrant of female breast,none,False
 UBERON:0035805,muscle layer of sigmoid colon,UMLS:C5922808,Entire muscularis propria of sigmoid colon,none,False
-UBERON:8480018,posterior pararenal space,UMLS:C2951227,Posterior pararenal space,none,False

@@ -1,17 +1,17 @@
-"""Measure what the SNOMED review check would flag if it were run on UBERON's FMA xrefs, and why it is not.
+"""Measure what the SNOMED shape checks would flag if they were run on UBERON's FMA xrefs, and why they are not.
 
 anatomy.find_uberon_snomed_xrefs_to_review() flags UBERON SNOMED xrefs in two shapes (a UMLS concept that
-lumps several codes, and an UBERON term reaching several UMLS concepts), and a pipeline test makes a person
-review each one. This script runs the same function with target_prefix=FMA and reports:
+lumps several codes, and an UBERON term reaching several UMLS concepts). FMA xrefs are instead reviewed only when
+the UMLS concept they reach shares no name with the UBERON term (anatomy.find_uberon_umls_joins_to_review()). This
+script runs the same function with target_prefix=FMA and reports:
 
 - how many FMA xrefs each shape flags;
 - what the lumped UMLS concepts are: how many hold an FMA "Set of X", "Pair of X" or similar collective term
   beside its member term, with a seeded sample of the rest by name;
-- whether the check flags the wrong FMA xrefs listed in input_data/anatomy_badxrefs.txt, which the clique
-  diff found. Those pairs are left in for this, so the check sees the concords as they were before the drop.
+- whether the shape checks flag the wrong FMA xrefs listed in input_data/anatomy_badxrefs.txt. Those pairs are left in for this, so the checks see the concords as they were before the drop.
 
-Its output, committed as fma-xref-shapes.txt, is why the check stays SNOMED-only (README, "Why FMA xrefs
-are not checked").
+Its output, committed as fma-xref-shapes.txt, is why the shape checks stay SNOMED-only (README, "Why the shape
+checks are SNOMED-only").
 
 Usage (from the repository root, after `uv run snakemake anatomy`):
 
@@ -93,7 +93,8 @@ def main():
     for cui in sorted(random.Random(0).sample(rest, min(SAMPLE_SIZE, len(rest)))):
         print(f"    {cui}: " + " | ".join(f"{f} {names.get(f, '?')}" for f in sorted(cui_fmas[cui])))
 
-    print(f"\nWrong FMA xrefs in {Path(ANATOMY_BAD_XREFS).name}, found by the clique diff: {len(bad_fma)}")
+    caught = sum((uberon, fma) in flagged for fma, uberon in bad_fma)
+    print(f"\nWrong FMA xrefs in {Path(ANATOMY_BAD_XREFS).name}: {len(bad_fma)}, of which flagged: {caught}")
     for pair in bad_fma:
         uberon, fma = sorted(pair, key=lambda c: not c.startswith("UBERON:"))
         rs = flagged.get((uberon, fma))

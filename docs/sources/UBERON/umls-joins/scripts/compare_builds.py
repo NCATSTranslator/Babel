@@ -89,7 +89,7 @@ def main():
         i for name, ids in after if name == "GrossAnatomicalStructure.txt" for i in ids if i.startswith(f"{FMA}:")
     }
     print(
-        f"FMA CURIEs in GrossAnatomicalStructure.txt, which only anatomy_extra_prefixes_by_biolink_class keeps: "
+        f"FMA CURIEs in GrossAnatomicalStructure.txt, shipped because Biolink registers FMA for that class: "
         f"{len(gross_fma)}, of which the baseline ships {len(gross_fma & set(before_of))}"
     )
 

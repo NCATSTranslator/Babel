@@ -17,5 +17,5 @@ to the `UBERON` anatomy concord:
 
 - [`umls-joins/README.md`](./umls-joins/README.md) — how UBERON terms are joined to UMLS concepts
   through their SNOMED CT and FMA xrefs, what that does to the anatomy compendia, why SNOMED's
-  structure and entire concepts are not treated as equivalent, and how SNOMED xrefs that join more
-  than one UMLS concept are reviewed.
+  structure and entire concepts are not treated as equivalent, and how the xrefs that may join the
+  wrong UMLS concept are reviewed.

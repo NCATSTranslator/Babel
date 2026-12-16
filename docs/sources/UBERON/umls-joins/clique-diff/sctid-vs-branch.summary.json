@@ -1,7 +1,7 @@
 {
   "about": {
-    "after": "UBERON/UMLS joins (6ee004ff): adds UBERON's FMA xrefs",
-    "before": "SCTID rename, FMA extra prefix, 27 new anatomy bad xrefs (6ee004ff replayed without UBERON's FMA xrefs)",
+    "after": "replay with the SCTID rename and UBERON's FMA xrefs (--stage joined)",
+    "before": "replay with the SCTID rename only (--stage sctid)",
     "files": [
       "AnatomicalEntity.txt",
       "GrossAnatomicalStructure.txt",
@@ -12,23 +12,23 @@
   },
   "compendia": {
     "AnatomicalEntity.txt": {
-      "changed_before_cliques": 4177,
+      "changed_before_cliques": 4138,
       "clique_count": {
-        "after": 139552,
-        "before": 142804,
-        "diff": -3252,
-        "diff_percent": -2.28
+        "after": 139614,
+        "before": 142838,
+        "diff": -3224,
+        "diff_percent": -2.26
       },
       "cliques_with_dropped_members": 1,
       "dropped_member_count": 1,
       "leader_changed_count": 0,
-      "moved_in_clique_count": 25,
-      "moved_in_member_count": 26,
-      "moved_member_count": 5340,
-      "regrouped_member_count": 1767
+      "moved_in_clique_count": 23,
+      "moved_in_member_count": 24,
+      "moved_member_count": 5295,
+      "regrouped_member_count": 1750
     },
     "Cell.txt": {
-      "changed_before_cliques": 1,
+      "changed_before_cliques": 0,
       "clique_count": {
         "after": 9189,
         "before": 9189,
@@ -38,29 +38,29 @@
       "cliques_with_dropped_members": 0,
       "dropped_member_count": 0,
       "leader_changed_count": 0,
-      "moved_in_clique_count": 1,
-      "moved_in_member_count": 1,
+      "moved_in_clique_count": 0,
+      "moved_in_member_count": 0,
       "moved_member_count": 0,
       "regrouped_member_count": 0
     },
     "CellularComponent.txt": {
-      "changed_before_cliques": 13,
+      "changed_before_cliques": 12,
       "clique_count": {
-        "after": 9344,
+        "after": 9345,
         "before": 9356,
-        "diff": -12,
-        "diff_percent": -0.13
+        "diff": -11,
+        "diff_percent": -0.12
       },
       "cliques_with_dropped_members": 0,
       "dropped_member_count": 0,
       "leader_changed_count": 0,
       "moved_in_clique_count": 1,
       "moved_in_member_count": 1,
-      "moved_member_count": 12,
+      "moved_member_count": 11,
       "regrouped_member_count": 0
     },
     "GrossAnatomicalStructure.txt": {
-      "changed_before_cliques": 2657,
+      "changed_before_cliques": 2633,
       "clique_count": {
         "after": 12693,
         "before": 12693,
@@ -70,10 +70,10 @@
       "cliques_with_dropped_members": 0,
       "dropped_member_count": 0,
       "leader_changed_count": 0,
-      "moved_in_clique_count": 2440,
-      "moved_in_member_count": 5339,
-      "moved_member_count": 15,
-      "regrouped_member_count": 106
+      "moved_in_clique_count": 2421,
+      "moved_in_member_count": 5295,
+      "moved_member_count": 14,
+      "regrouped_member_count": 102
     }
   }
 }
