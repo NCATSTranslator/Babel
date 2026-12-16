@@ -94,7 +94,7 @@ UMLS:C0085872 SNOMEDCT:68989006
 # every SNOMED concept it xrefs into one clique, so the wrong xref merges two different structures. Listed
 # with Babel's SNOMEDCT spelling, since config.yaml: anatomy_xref_prefixes renames SCTID before this filter.
 # Found by anatomy.find_uberon_snomed_xrefs_to_review() ("UBERON term reaches several UMLS concepts"); the
-# ones judged correct are in docs/sources/UBERON/umls-joins/snomed-xref-review.csv.
+# ones judged correct are in docs/sources/UBERON/umls-joins/umls-join-review.csv.
 #
 # UBERON:0000064 "organ part" -> "Body organ structure", which is the organ (UBERON:0000062) or any part of it.
 UBERON:0000064 SNOMEDCT:113343008
@@ -135,3 +135,189 @@ UBERON:0018398 SNOMEDCT:280239000
 # (cilia is Latin for eyelashes). It merged the eyelashes with MeSH "Cilia", NCIT:C32318 "Cilium" and
 # FMA:67181 "Cilium" in a main build of 2026-11-18; found while reviewing the UBERON/UMLS joins.
 UBERON:0010168 MESH:D002923
+
+# UBERON SNOMED CT and FMA xrefs to a UMLS concept for a different, narrower or broader structure. Many of these
+# UBERON terms also have a correct xref, often straight to a UMLS concept, so the wrong one quietly adds a second
+# concept to the clique. Found by anatomy.find_uberon_umls_joins_to_review() ("UMLS concept has no name matching the
+# UBERON term"), except where a homonym hid them (marked "homonym"); those came from reading the joins that match
+# only through a synonym. The flagged xrefs judged correct are in docs/sources/UBERON/umls-joins/umls-join-review.csv.
+#
+# A DIFFERENT STRUCTURE
+#
+# UBERON:0000019 "camera-type eye" -> "Entire orbital region" and FMA "Regio orbitalis" (homonym: UBERON lists it
+# as an exact synonym). The orbital region is UBERON:0004088.
+UBERON:0000019 SNOMEDCT:181143004
+UBERON:0000019 FMA:54448
+# UBERON:0000366 "flexor muscle" -> "Flexor", FMA's anatomical coordinate; it also xrefs FMA:74999 "Flexor muscle".
+UBERON:0000366 FMA:74559
+# UBERON:0001349 "externally connecting tube lumen" -> "Vestibule", which UMLS files under the vestibular apparatus.
+UBERON:0001349 FMA:20192
+# UBERON:0002211 "nerve root" -> "Central zone of nerve".
+UBERON:0002211 FMA:82524
+# UBERON:0002513 "endochondral bone" -> "Cartilage of bone".
+UBERON:0002513 FMA:24321
+# UBERON:0002782 "medial superior olivary nucleus" -> "Superior paraolivary nucleus", its neighbour.
+UBERON:0002782 FMA:226223
+# UBERON:0003453 "large intestine Peyer's patch" -> "Solitary lymphoid follicle of subdivision of large intestine";
+# a Peyer's patch is an aggregate of follicles.
+UBERON:0003453 FMA:15658
+# UBERON:0003689 "sella turcica" -> "Entire suprasellar region", the space above it.
+UBERON:0003689 SNOMEDCT:368554001
+# UBERON:0004090 "periorbital region" -> "Periorbita" (homonym), the orbital fascia.
+UBERON:0004090 FMA:59351
+# UBERON:0004177 "hemopoietic organ" -> "Lymphoid organ", which UBERON lists only as a narrow synonym.
+UBERON:0004177 FMA:7143
+UBERON:0004177 SNOMEDCT:361338006
+# UBERON:0004389 "epiphysis of metatarsal bone" -> "Epiphysis of metacarpal", and UBERON:0004390 "epiphysis of
+# metacarpal bone" -> "Epiphysis of metatarsal": the two codes are swapped.
+UBERON:0004389 SNOMEDCT:313057002
+UBERON:0004390 SNOMEDCT:314907001
+# UBERON:0004739 "pronephric glomerulus" -> "Entire glomus body", an arteriovenous anastomosis.
+UBERON:0004739 SNOMEDCT:360548001
+# UBERON:0004760 "gland of anal canal" -> "Rectal gland"; it also xrefs FMA:15720 "Anal gland".
+UBERON:0004760 FMA:15724
+# UBERON:0004876 "urogenital fold" (the urethral fold) -> "Urogenital ridge".
+UBERON:0004876 FMA:321919
+# UBERON:0005358 "ventricle of nervous system" -> "Region of wall of ventricular system of neuraxis".
+UBERON:0005358 FMA:242770
+# UBERON:0005614 "lens anterior epithelium" -> "Entire anterior surface of lens".
+UBERON:0005614 SNOMEDCT:362521008
+# UBERON:0006607 "medial umbilical ligament" -> "Entire medial umbilical fold", the peritoneum over the ligament.
+UBERON:0006607 SNOMEDCT:279427007
+# UBERON:0006904 "head mesenchyme from mesoderm" -> "Head mesoderm", what it derives from.
+UBERON:0006904 FMA:293859
+# UBERON:0008202 "bone of hip region" -> "Bone tissue of hip bone".
+UBERON:0008202 FMA:42854
+# UBERON:0008330 "vestibule of vagina" -> "Entire introitus of vagina", the opening into it.
+UBERON:0008330 SNOMEDCT:181446000
+# UBERON:0008546 "iliocostalis cervicis muscle" -> "Entire splenius cervicis muscle".
+UBERON:0008546 SNOMEDCT:244851000
+# UBERON:0008842 "suspensory ligament of testis", at the testis's cranial pole -> "Structure of scrotal ligament",
+# at its caudal pole.
+UBERON:0008842 SNOMEDCT:279592009
+# UBERON:0009568 "trunk region of vertebral column" -> "Entire presacral region".
+UBERON:0009568 SNOMEDCT:281699004
+# UBERON:0011298 "submucosa of fallopian tube" -> "Structure of uterine submucosa".
+UBERON:0011298 SNOMEDCT:245489008
+# UBERON:0012236 "intercostal lymph node" -> "Entire intercostal lymphatic vessel".
+UBERON:0012236 SNOMEDCT:204088001
+# UBERON:0012327 "pearly penile papule" -> "Preputial gland of penis".
+UBERON:0012327 FMA:19653
+# UBERON:0012376 "retromolar triangle" -> "Mucosa of retromolar pads".
+UBERON:0012376 SNOMEDCT:245830008
+# UBERON:0012426 "short microvillus layer", a layer of a tissue -> "Short microvillus", part of one cell.
+UBERON:0012426 FMA:70979
+# UBERON:0014764 "anatomical line along groove" -> "Sulcus", the groove itself.
+UBERON:0014764 FMA:75037
+# UBERON:0015155 "conjunctival space" -> "Structure of subconjunctival space" (homonym), which lies beneath the
+# conjunctiva rather than within its sac.
+UBERON:0015155 SNOMEDCT:280957009
+# UBERON:0018391 "chemoreceptor" -> FMA "Chemoreceptor" (homonym), which UMLS files under MeSH "Chemoreceptor Cells".
+# It merged the sensory receptor with CL:0000206 "chemoreceptor cell".
+UBERON:0018391 FMA:85604
+# UBERON:0022352 "medial orbital frontal cortex" -> "Cortex of medial frontal gyrus".
+UBERON:0022352 FMA:273320
+# UBERON:0035122 "interincisive suture", between the two incisive bones -> "Structure of midline of hard palate", and
+# "Incisive suture", between the incisive bone and the maxilla.
+UBERON:0035122 SNOMEDCT:245781007
+UBERON:0035122 FMA:75777
+# Six layers of the fallopian tube wall -> the whole isthmus, muscle layer or mucosa they belong to. Each code was
+# then shared by several UBERON terms, so remove_overused_xrefs() also dropped it from the term it is right for
+# (UBERON:0016632 "isthmus of fallopian tube", UBERON:0007182 and UBERON:0005048).
+UBERON:8930040 FMA:18306
+UBERON:8930070 FMA:18306
+UBERON:8930088 FMA:18306
+UBERON:8930047 FMA:18336
+UBERON:8930078 FMA:18336
+UBERON:8930054 FMA:18319
+#
+# A NARROWER STRUCTURE
+#
+# UBERON:0000061 "anatomical structure" -> "Postnatal anatomical structure" (it also xrefs FMA:305751).
+UBERON:0000061 FMA:67135
+# UBERON:0000411 "visual cortex" -> "Secondary visual cortex" (V2).
+UBERON:0000411 FMA:242644
+# UBERON:0000468 "multicellular organism" -> "Entire body region".
+UBERON:0000468 SNOMEDCT:243928005
+# UBERON:0001551 "vein of hindlimb zeugopod" -> "Sural veins" (homonym), the veins of the calf only.
+UBERON:0001551 FMA:44561
+# UBERON:0001850 "lacrimal drainage system" -> "Lacrimal duct" (it also xrefs "Lacrimal drainage structure").
+UBERON:0001850 FMA:61063
+# UBERON:0001911 "mammary gland" and UBERON:0005200 "thoracic mammary gland" -> "Lobe of breast", which is
+# UBERON:0018140 "mammary lobe".
+UBERON:0001911 SNOMEDCT:361720005
+UBERON:0005200 FMA:62088
+# UBERON:0002002 "interchondral joint", for UBERON the synovial one -> "Non-synovial interchondral joint".
+UBERON:0002002 FMA:10425
+# UBERON:0002186 "bronchiole" -> "Entire lobular bronchiole".
+UBERON:0002186 SNOMEDCT:278982001
+# UBERON:0003241 "epithelium of utricle" and UBERON:0003242 "epithelium of saccule" -> the epithelium of the macula.
+UBERON:0003241 FMA:75604
+UBERON:0003242 FMA:75605
+# UBERON:0003450 "upper jaw incisor" and UBERON:0015847 "upper left incisor tooth" -> the primary and the permanent
+# tooth only.
+UBERON:0003450 SNOMEDCT:421578001
+UBERON:0015847 SNOMEDCT:245585000
+# UBERON:0003823 "hindlimb zeugopod" (the leg from knee to ankle) -> "Entire calf of leg", the back of it.
+UBERON:0003823 SNOMEDCT:244015008
+# UBERON:0003864 "middle phalanx of manus" -> "Structure of middle phalanx of middle finger", UBERON:0004321.
+UBERON:0003864 SNOMEDCT:113223004
+# UBERON:0004081 "cerebellum vermis lobule VII" (folium and tuber) -> "Entire cerebellar folium".
+UBERON:0004081 SNOMEDCT:369044003
+# UBERON:0004529 "anatomical projection" -> "Bone process" (homonym: both are called "processus").
+UBERON:0004529 FMA:67601
+# UBERON:0006610 "tunica albuginea" -> "Tunica albuginea of corpus spongiosum".
+UBERON:0006610 FMA:19631
+# UBERON:0009976 "hypothalamo-hypophyseal system", the circulatory network -> "Portal veins of hypophysis" (homonym),
+# one part of it.
+UBERON:0009976 FMA:70860
+# UBERON:0010366 "conjunctival vasculature" -> "Conjunctival veins" (homonym).
+UBERON:0010366 FMA:70887
+# UBERON:0011392 "blood vessel internal elastic membrane" -> "Structure of aortic internal elastic membrane".
+UBERON:0011392 SNOMEDCT:86405007
+# UBERON:0017641 and 0017642, the meningeal and communicating branches of a spinal nerve -> those of the cauda equina.
+UBERON:0017641 SNOMEDCT:308794007
+UBERON:0017642 SNOMEDCT:310727003
+#
+# A BROADER STRUCTURE
+#
+# UBERON:0000073 "regional part of nervous system" -> "Nervous system" (UBERON:0001016).
+UBERON:0000073 SNOMEDCT:25087005
+# UBERON:0000485 "simple columnar epithelium" -> "Structure of columnar epithelium".
+UBERON:0000485 SNOMEDCT:32210007
+# UBERON:0001140 "renal vein" -> "Structure of venous drainage from and/or within kidney" (homonym: "vein of kidney").
+UBERON:0001140 SNOMEDCT:116358006
+# UBERON:0002090 "postcranial axial skeleton" -> "Axial skeleton" (UBERON:0005944).
+UBERON:0002090 FMA:71221
+# UBERON:0002256 "dorsal horn of spinal cord" -> "Entire dorsal spinal cord".
+UBERON:0002256 SNOMEDCT:180961004
+# UBERON:0002417 "abdominal segment of trunk" -> "Entire lower body".
+UBERON:0002417 SNOMEDCT:362875007
+# UBERON:0003277 and 0003278, the skeletons of the upper and lower jaw -> the whole jaw regions.
+UBERON:0003277 FMA:54397
+UBERON:0003278 FMA:54398
+# UBERON:0005171 "hepatic duct" -> "Hepatic biliary tree".
+UBERON:0005171 FMA:71891
+# UBERON:0005610 "iliac vein" -> "Entire vein of pelvic region".
+UBERON:0005610 SNOMEDCT:281481002
+# UBERON:0009753 "adrenal gland cortex zone" -> "Adrenal cortex" (UBERON:0001235).
+UBERON:0009753 SNOMEDCT:68594002
+# UBERON:0010305 "subdivision of conjunctiva" -> "Conjunctiva" (UBERON:0001811).
+UBERON:0010305 SNOMEDCT:29445007
+# UBERON:0012358 "manual digitopodium bone", which leaves out the carpals -> "Entire bone of hand" (UBERON:0005897).
+UBERON:0012358 SNOMEDCT:265809008
+# UBERON:0014547 "sacral division of spinal cord central canal" -> the lumbosacral one.
+UBERON:0014547 SNOMEDCT:362450003
+# UBERON:0019210 "pole of lens" -> "Zone of lens" (homonym); it also xrefs "Pole of lens".
+UBERON:0019210 FMA:58067
+#
+# UMLS concepts that lump a second structure's FMA code, so the pair dropped is the UMLS one (as above).
+# UMLS:C0227706 "Middle umbilical ligament" is the remnant of the urachus (UBERON:0006638) but also holds FMA's
+# "Medial umbilical ligament", the remnant of an umbilical artery (UBERON:0006607).
+UMLS:C0227706 FMA:14077
+# UMLS:C0223605 "Sacral canal", the part of the vertebral canal in the sacrum, also holds FMA's "Sacral region of
+# central canal of spinal cord" (UBERON:0014547).
+UMLS:C0223605 FMA:321696
+# UMLS:C2331344 "Definitive endoderm" also holds FMA's "Hypoblast" (UBERON:0000089), because FMA calls both
+# "Primitive endoderm".
+UMLS:C2331344 FMA:293873
