@@ -638,10 +638,10 @@ food:
   # (src/datahandlers/artisanal_concords.py). "prefixes" are the only prefixes each release may name.
   artisanal_concords:
     FOODON_UMLS:
-      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-15/concords/food/foodon-umls/release/foodon-umls.sssom.tsv"
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-16/concords/food/foodon-umls/release/foodon-umls.sssom.tsv"
       prefixes: [FOODON, UMLS]
     FOODB_FOODON:
-      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-15/concords/food/foodb-foodon/release/foodb-foodon.sssom.tsv"
+      url: "https://raw.githubusercontent.com/RobokopU24/ArtisanalConcords/food-2026-12-16/concords/food/foodb-foodon/release/foodb-foodon.sssom.tsv"
       prefixes: [foodb.food, FOODON]
 
 taxon_labels:   [NCBITaxon, MESH, UMLS]

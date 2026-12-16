@@ -17,7 +17,7 @@ ITIS and Wikipedia ids. So the only edges are mappings curated by hand in
 [ArtisanalConcords](https://github.com/RobokopU24/ArtisanalConcords)
 ([#1302](https://github.com/NCATSTranslator/Babel/issues/1302)), each release pinned to a git tag:
 
-- `FOODON_UMLS`: FoodOn → UMLS, 1,475 exact matches.
+- `FOODON_UMLS`: FoodOn → UMLS, 1,473 exact matches.
 - `FOODB_FOODON`: FooDB → FoodOn, 1,121 exact matches.
 
 The rules and decisions behind each curation are in each one's README in that repository
@@ -95,28 +95,32 @@ cliques hold two or more FoodOn classes. A restriction would not make any of tho
 it would only pick a winner by row order
 ([`docs/AddingNewSources.md`](../../AddingNewSources.md), step 3).
 
-Transitive merging does make some of these cliques broad. FooDB
-[`foodb.food:FOOD00025`](http://foodb.ca/foods/FOOD00025) "Common beet" shares a clique with
-[`FOODON:03315024`](http://purl.obolibrary.org/obo/FOODON_03315024) "beet sugar" and
+Transitive merging can make a clique broader than any one match. In release `food-2026-12-15`, FooDB
+[`foodb.food:FOOD00025`](http://foodb.ca/foods/FOOD00025) "Common beet" shared a clique with
+[`FOODON:03315024`](http://purl.obolibrary.org/obo/FOODON_03315024) "beet sugar" through
 [`UMLS:C3811919`](https://uts.nlm.nih.gov/uts/umls/concept/C3811919) "Sugar beet (substance)",
-because each step was accepted as an exact match. The largest cliques have seven identifiers. A
-merge that is wrong is fixed in the curation, not here.
+because each step had been accepted as an exact match. That was fixed in the curation (release
+`food-2026-12-16`), which is where a wrong merge is fixed, not here. The largest cliques have seven
+identifiers. A review of the 137 cliques with five or more found them mostly one food's forms
+("apple", "apple (raw)", "apple food product"), with a few broader merges left as curated: FooDB
+"Pepper" (*Capsicum annuum*) with "Pepper (Capsicum)" (the genus), and FooDB "Hamburger" (a
+sandwich) with "ground beef patty".
 
 ## The build, measured
 
-A local build of `snakemake food` (UMLS 2026AA, FoodOn 2026-09-20, the `food-2026-12-15` releases)
-wrote 22,290 cliques and kept every identifier:
+A local build of `snakemake food` (UMLS 2026AA, FoodOn 2026-09-20, the `food-2026-12-16` releases)
+wrote 22,292 cliques and kept every identifier:
 
 | Clique | Count |
 | --- | --- |
-| FoodOn only | 12,883 |
+| FoodOn only | 12,885 |
 | UMLS only | 7,887 |
 | FooDB only | 307 |
 | FoodOn + UMLS | 537 |
 | FoodOn + FooDB | 361 |
 | FoodOn + UMLS + FooDB | 315 |
 
-21,077 cliques are singletons. The source-impact reports
+21,079 cliques are singletons. The source-impact reports
 ([`impact-report.md`](impact-report.md), [`FooDB/impact-report.md`](../FooDB/impact-report.md))
 were generated with `--no-detail-files`; their detail CSVs (about 4 MB) can be regenerated with
 `uv run source-impact-report --source FOODON --concord FOODON_UMLS --pipelines food`.

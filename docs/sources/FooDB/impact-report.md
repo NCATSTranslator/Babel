@@ -1,7 +1,7 @@
 # Source impact report: foodb.food
 
-- Generated: 2026-12-16 02:55:28 UTC
-- Babel commit: 5a4be6938bf7d014eb6379e9664f2a83986288b0
+- Generated: 2026-12-16 15:03:27 UTC
+- Babel commit: d47eeed42c06711d55efa341c5ca2336c1a25ae8
 - Source pipelines: food
 - Source prefixes: foodb.food
 - Source concords: FOODB_FOODON
@@ -67,9 +67,9 @@ change the source could introduce before that filtering is applied.
 
 ### food
 
-- 307 new cliques composed only of foodb.food identifiers (a 1.40% increase over the 21,983
+- 307 new cliques composed only of foodb.food identifiers (a 1.40% increase over the 21,985
   pre-existing cliques)
-- 676 existing cliques contain foodb.food identifiers in the after state (3.08% of the 21,983
+- 676 existing cliques contain foodb.food identifiers in the after state (3.07% of the 21,985
   pre-existing cliques). Of these, 0 cliques gain at least one structurally new identifier from
   foodb.food, and 676 already contained the foodb.food CURIE via an xref from another source —
   foodb.food's ids file now also lists those existing CURIEs as first-class typed identifiers.
@@ -77,7 +77,7 @@ change the source could introduce before that filtering is applied.
 - 0 structurally-new foodb.food identifiers are added to existing cliques (0 via expansion, 0 via
   merges). This is distinct from the 0 existing cliques that change, since one clique can gain
   several identifiers.
-- Total cliques in this pipeline go from 21,983 to 22,290
+- Total cliques in this pipeline go from 21,985 to 22,292
 
 #### Sample pure-new cliques (up to 3)
 
@@ -105,15 +105,6 @@ within prefix).
   - [`UMLS:C0162751`](http://identifiers.org/umls/C0162751) "Ginger (dietary)"
   - [`UMLS:C0936048`](http://identifiers.org/umls/C0936048) "Root ginger"
 - Clique with 7 identifiers — typed as `biolink:Food` — foodb.food CURIE already present via xref:
-  - [`foodb.food:FOOD00025`](http://foodb.ca/foods/FOOD00025) "Common beet"
-    **(existing identifier, also added by foodb.food)** **(preferred)**
-  - [`FOODON:00002289`](http://purl.obolibrary.org/obo/FOODON_00002289) "sugar beet food product"
-  - [`FOODON:00003412`](http://purl.obolibrary.org/obo/FOODON_00003412) "sugar beet"
-  - [`FOODON:03302036`](http://purl.obolibrary.org/obo/FOODON_03302036) "sugar beet (raw)"
-  - [`FOODON:03304296`](http://purl.obolibrary.org/obo/FOODON_03304296) "sugar (beet)"
-  - [`FOODON:03315024`](http://purl.obolibrary.org/obo/FOODON_03315024) "beet sugar"
-  - [`UMLS:C3811919`](http://identifiers.org/umls/C3811919) "Sugar beet (substance)"
-- Clique with 7 identifiers — typed as `biolink:Food` — foodb.food CURIE already present via xref:
   - [`foodb.food:FOOD00148`](http://foodb.ca/foods/FOOD00148) "Almond"
     **(existing identifier, also added by foodb.food)** **(preferred)**
   - [`FOODON:00001587`](http://purl.obolibrary.org/obo/FOODON_00001587) "almond food product"
@@ -122,3 +113,12 @@ within prefix).
   - [`FOODON:03301355`](http://purl.obolibrary.org/obo/FOODON_03301355) "almond (raw)"
   - [`UMLS:C0440286`](http://identifiers.org/umls/C0440286) "Almond Nut"
   - [`UMLS:C1531498`](http://identifiers.org/umls/C1531498) "Almond product"
+- Clique with 7 identifiers — typed as `biolink:Food` — foodb.food CURIE already present via xref:
+  - [`foodb.food:FOOD00025`](http://foodb.ca/foods/FOOD00025) "Common beet"
+    **(existing identifier, also added by foodb.food)** **(preferred)**
+  - [`FOODON:00001638`](http://purl.obolibrary.org/obo/FOODON_00001638) "beet food product"
+  - [`FOODON:00004137`](http://purl.obolibrary.org/obo/FOODON_00004137) "beetroot (raw)"
+  - [`FOODON:03306696`](http://purl.obolibrary.org/obo/FOODON_03306696) "beet (raw)"
+  - [`FOODON:03317254`](http://purl.obolibrary.org/obo/FOODON_03317254) "beetroot"
+  - [`UMLS:C0453112`](http://identifiers.org/umls/C0453112) "Beetroot"
+  - [`UMLS:C0600054`](http://identifiers.org/umls/C0600054) "Beets"
