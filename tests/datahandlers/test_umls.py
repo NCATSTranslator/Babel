@@ -23,6 +23,7 @@ from src.datahandlers.umls import (
     DEFAULT_ACCEPTABLE_TTYS,
     GO_PREFERRED_TTYS,
     HPO_CONCORD_TTYS,
+    SNOMEDCT_CONCORD_TTYS,
     build_sets,
     pull_umls,
 )
@@ -529,6 +530,16 @@ HP_0001250_ROWS = [
     "C0036572|ENG|S|L0299500|PF|S0370507|Y|A32328822|||HP:0001250|HPO|SY|HP:0001250|Epileptic seizure|0|N||",
 ]
 
+# SNOMEDCT:399955009 "Diffuse palmoplantar keratoderma of Thost-Unna": its PT, FN and two SY atoms on C4048704, and a
+# third SY atom, "Tylosis", on C0870082 "Hyperkeratosis".
+SNOMEDCT_399955009_ROWS = [
+    "C0870082|ENG|S|L0405805|PF|S0096234|N|A2887754|1787047012|399955009||SNOMEDCT_US|SY|399955009|Tylosis|9|N||",
+    "C4048704|ENG|P|L2998890|PF|S3258742|N|A3395495|1779237015|399955009||SNOMEDCT_US|PT|399955009|Diffuse palmoplantar keratoderma of Thost-Unna|9|N||",
+    "C4048704|ENG|P|L2998890|VO|S3589439|Y|A3753722|1787048019|399955009||SNOMEDCT_US|SY|399955009|Thost-Unna diffuse palmoplantar keratoderma|9|N||",
+    "C4048704|ENG|S|L0589588|PF|S0745848|Y|A3076882|1787046015|399955009||SNOMEDCT_US|SY|399955009|Thost-Unna keratoderma|9|N||",
+    "C4048704|ENG|S|L2998839|PF|S3258741|Y|A3395494|1767875018|399955009||SNOMEDCT_US|FN|399955009|Diffuse palmoplantar keratoderma of Thost-Unna (disorder)|9|N||",
+]
+
 
 def write_mrconso(tmp_path, rows):
     mrconso = tmp_path / "MRCONSO.RRF"
@@ -597,6 +608,30 @@ def test_build_sets_maps_an_hp_term_only_to_the_cui_of_its_preferred_term(tmp_pa
 
 
 @pytest.mark.unit
+def test_build_sets_maps_a_snomed_code_only_to_the_cui_of_its_preferred_term(tmp_path):
+    """By default a SNOMED CT code should map only to the CUI holding its PT and FN atoms: SNOMEDCT:399955009 to
+    C4048704 "Diffuse palmoplantar keratoderma of Thost-Unna", not to C0870082 "Hyperkeratosis", where UMLS files its
+    synonym "Tylosis". Taking every term type should map it to both, which is the merge SNOMEDCT_CONCORD_TTYS
+    prevents."""
+    mrconso = write_mrconso(tmp_path, SNOMEDCT_399955009_ROWS)
+    idfile = tmp_path / "ids"
+    idfile.write_text(f"UMLS:C0870082\t{DISEASE}\nUMLS:C4048704\t{DISEASE}\n")
+    outfile = str(tmp_path / "concord")
+
+    build_sets(mrconso, str(idfile), outfile, {"SNOMEDCT_US": "SNOMEDCT"})
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C4048704", "eq", "SNOMEDCT:399955009")
+    }
+
+    every_snomed_atom = {source: ttys for source, ttys in DEFAULT_ACCEPTABLE_TTYS.items() if source != "SNOMEDCT_US"}
+    build_sets(mrconso, str(idfile), outfile, {"SNOMEDCT_US": "SNOMEDCT"}, acceptable_ttys=every_snomed_atom)
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C0870082", "eq", "SNOMEDCT:399955009"),
+        ("UMLS:C4048704", "eq", "SNOMEDCT:399955009"),
+    }
+
+
+@pytest.mark.unit
 def test_build_sets_metadata_names_only_non_default_term_types(tmp_path):
     """The concord metadata should name a term-type restriction only when it differs from DEFAULT_ACCEPTABLE_TTYS, so
     pipelines on the defaults keep the description they had before acceptable_ttys existed."""
@@ -635,6 +670,8 @@ def test_default_acceptable_ttys_cannot_be_changed_in_place():
         GO_PREFERRED_TTYS.add("SY")
     with pytest.raises(AttributeError):
         HPO_CONCORD_TTYS.add("ET")
+    with pytest.raises(AttributeError):
+        SNOMEDCT_CONCORD_TTYS.add("SY")
 
 
 # PULL_UMLS
