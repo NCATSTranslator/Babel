@@ -36,15 +36,15 @@ concords in `config.yaml`'s order, as a build does. Its output is
 
 - `concords/EFO` loses 6,105 of its 9,769 rows: 6,104 naming 408 PMIDs, and one doi. None names a
   PMC or PMCID identifier. 6,080 of them are on measurement classes and the other 25 on phenotype
-  classes; disease classes are concorded through `exactMatch` only, so they never wrote any. Every
-  row is listed in
-  [`dropped-publication-xrefs-efo-3.95.0.csv`](dropped-publication-xrefs-efo-3.95.0.csv).
+  classes; disease classes are concorded through `exactMatch` only, so they never wrote any.
+- Nine papers account for 4,847 of those rows, all on measurements of a protein, a lipid or another
+  small molecule: [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488) alone is cited by
+  1,956 classes, from `EFO:0010232` "osteocalcin measurement" on. At the other end, 280 publications
+  are named by one class each. The replay's output has the full spread.
 - **No clique changes**, out of 444,785. The 129 PMIDs named by more than one row were already
-  removed by the unscoped overuse filter on `concords/EFO`; one,
-  [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488), is cited by 1,956 measurement
-  terms. The other 279, and the doi, did reach `glom()` as clique members, but each joined only its
-  own EFO term, and `write_compendium()` drops it, since no disease or phenotype class registers
-  these prefixes.
+  removed by the unscoped overuse filter on `concords/EFO`. The other 279, and the doi, did reach
+  `glom()` as clique members, but each joined only its own EFO term, and `write_compendium()` drops
+  it, since no disease or phenotype class registers these prefixes.
 
 So the defect was latent. It would have turned real the first time a paper that EFO cites once was
 also named by another disease concord: `glom()` would merge the two cliques through the paper.
@@ -84,7 +84,8 @@ uv run python docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py \
   babel_outputs/intermediate babel_downloads data/efo-pmid-xrefs/current
 uv run python docs/sources/EFO/pmid-xrefs/scripts/replay_drop_pmid_xrefs.py \
   data/efo-pmid-xrefs/current > docs/sources/EFO/pmid-xrefs/replay_drop_pmid_xrefs.txt
-uv run babel-overused-xrefs --concord data/efo-pmid-xrefs/current/disease/concords/EFO \
-  --out docs/sources/EFO/pmid-xrefs/dropped-publication-xrefs-efo-<version>.csv --min-subjects 1 \
-  --target-prefixes PMID,PMC,PMCID,DOI
 ```
+
+To see every row, not the summary, run `uv run babel-overused-xrefs` over the assembled
+`concords/EFO` with `--min-subjects 1 --target-prefixes PMID,PMC,PMCID,DOI`. That list isn't
+committed: no citation can be an equivalence, so there is no row in it to judge.

@@ -59,7 +59,7 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **EFO** ([EFO/pmid-xrefs/README.md](./EFO/pmid-xrefs/README.md)) — why EFO's xrefs to PMID, PMC
   and doi are dropped where the concord is built: EFO cites the paper a term was curated from as a
   plain `hasDbXref`, so 6,105 rows asserted that a measurement or phenotype *is* a publication.
-  Includes the replay showing that no clique changes, the record of every dropped row, and EFO's
+  Includes the replay showing that no clique changes, which papers the rows cite, and EFO's
   other non-equivalence xref namespaces (UniProt, HMDB, ORCID, …) still left in.
 - **EMAPA** ([EMAPA/README.md](./EMAPA/README.md)) — the Mouse Developmental Anatomy Ontology as
   an anatomy source: extracting identifiers from UberGraph via a `part_of` traversal, exporting

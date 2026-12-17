@@ -13,7 +13,8 @@ intermediate files twice -- once as built, once with the publication rows remove
   1. the EFO concord's xref targets by prefix (what else EFO writes that is not an equivalence): rows, distinct
      targets, targets only one row names (which the overuse filter keeps), and targets another concord names;
   2. how many publications one EFO row names, and how many 2+ rows name, which the unscoped
-     ``OVERUSE_FILTERED_CONCORDS["EFO"]`` filter already drops;
+     ``OVERUSE_FILTERED_CONCORDS["EFO"]`` filter already drops; how the rows spread over publications, and each
+     publication that ``HEAVILY_CITED`` or more rows name;
   3. how many cliques the publication rows changed, ignoring publication members themselves (which
      ``write_compendium()`` drops, since no disease or phenotype class registers the prefixes). It
      asserts this is zero for the build it was run on;
@@ -51,6 +52,10 @@ def read_rows(path):
 
 # The production list, so what this script counts as a citation is exactly what the build drops.
 PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
+
+# Section 2 names each publication with at least this many rows. Nine have 100 or more in EFO 3.95.0, and they hold
+# four-fifths of the rows; the next has 96, and then the counts fall away.
+HEAVILY_CITED = 100
 
 
 def is_publication(curie):
@@ -114,6 +119,14 @@ def main(argv=None):
     print(
         f"publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)\t{len(cites) - single}"
     )
+    print("\nrows naming it\tpublications\trows")
+    for low, high in ((1, 1), (2, 9), (10, HEAVILY_CITED - 1), (HEAVILY_CITED, None)):
+        counts = [n for n in cites.values() if n >= low and (high is None or n <= high)]
+        print(f"{low}{'+' if high is None else '' if low == high else f'-{high}'}\t{len(counts)}\t{sum(counts)}")
+    print("\npublication\trows\tfirst EFO class")
+    for publication, n in sorted(cites.items(), key=lambda kv: (-kv[1], kv[0])):
+        if n >= HEAVILY_CITED:
+            print(f"{publication}\t{n}\t{min(subj for subj, _pred, obj in efo_rows if obj == publication)}")
 
     print("\n# 4. EFO publications that another disease concord also names")
     shared = Counter()

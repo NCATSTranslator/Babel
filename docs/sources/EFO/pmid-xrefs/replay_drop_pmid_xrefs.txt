@@ -50,6 +50,23 @@ distinct publications	409
 publications named by one EFO row (survive the overuse filter)	280
 publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)	129
 
+rows naming it	publications	rows
+1	280	280
+2-9	95	328
+10-99	25	650
+100+	9	4847
+
+publication	rows	first EFO class
+PMID:29875488	1956	EFO:0010232
+PMID:35347128	1069	EFO:0800002
+PMID:28240269	587	EFO:0005197
+PMID:24816252	435	EFO:0020999
+PMID:33634981	227	EFO:0021542
+PMID:23823483	206	EFO:0010340
+PMID:35995766	134	EFO:0801093
+PMID:36168886	133	EFO:0021904
+PMID:26068415	100	EFO:0801231
+
 # 4. EFO publications that another disease concord also names
 shared	0
 

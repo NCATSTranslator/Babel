@@ -125,7 +125,9 @@ with a `pipeline`-marked check over the real concord asserting every spelling pr
 `--min-subjects 1 --target-prefixes …` enumerates what an exclusion would drop. **Generate that
 record before the change lands** — afterwards the rows are gone and cannot be listed. Worked
 example, including the ~4,800 1:1 rows an overuse filter would have kept:
-`docs/sources/DOID/mappings.md`.
+`docs/sources/DOID/mappings.md`. Commit the full list when someone has to judge its rows. When no
+row could be right and a script can rebuild the old concord, commit a summary instead, as
+`docs/sources/EFO/pmid-xrefs/` does for citations.
 
 ## Bad-xref files
 
