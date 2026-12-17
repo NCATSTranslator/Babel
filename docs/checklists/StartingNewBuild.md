@@ -43,17 +43,27 @@ holds every value that goes stale between builds. Check each against its source,
 change on its own, so its commit message becomes its release-note line.
 
 - [ ] `biolink_version`: the newest Biolink Model release
-      (`gh release list --repo biolink/biolink-model --limit 5`). Before moving it, check that no
+      (`gh release list --repo biolink/biolink-model --limit 5`), leaving out release candidates
+      (`-rc1`), which GitHub may label "Latest". Before moving it, check that no
       prefix a pipeline writes has been dropped from its class's `id_prefixes`, because
-      `write_compendium()` silently drops such CURIEs (AGENTS.md, "Biolink Model Usage").
+      `write_compendium()` silently drops such CURIEs (AGENTS.md, "Biolink Model Usage"):
+      `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` flags them. Then move
+      it with `uv run babel-refresh-biolink-model <new>`, never by hand, since the vendored model
+      has to move with it ([`../tools/RefreshBiolinkModel.md`](../tools/RefreshBiolinkModel.md)).
 - [ ] `umls_version` and `rxnorm_version`: the newest UMLS and RxNorm releases from NLM. Keep
-      `mesh_year` in step with `umls_version`: an AB release can carry next year's MeSH
-      ([`../sources/MeSH/Ingestion.md`](../sources/MeSH/Ingestion.md), "Source data").
+      `mesh_year` in step with `umls_version`: a release late in the year can carry the next
+      year's MeSH, so stay on the previous release until NLM publishes that MeSH year's RDF
+      ([`../sources/MeSH/Ingestion.md`](../sources/MeSH/Ingestion.md), "Source data"). The network
+      tests below fail if `umls_version` is behind a release Babel can build on, or if
+      `rxnorm_version` is more than three monthly releases behind.
 - [ ] `drugbank_version`: downloads are disabled upstream
       ([cthoyt/drugbank-downloader#23](https://github.com/cthoyt/drugbank-downloader/issues/23));
       while that's open, keep the version and its `build.workarounds` entry.
 - [ ] The pubmed2db pins: follow [`../sources/PubMed/README.md`](../sources/PubMed/README.md),
       "Pinning an export", including regenerating the DOI repairs table when the export moves.
+- [ ] `panther_family_version` and `panther_pathway_version`: network tests below fail if PANTHER
+      has a newer release ([`../sources/PANTHER/README.md`](../sources/PANTHER/README.md), "Moving
+      to a new release").
 - [ ] `gard_download_url`: the network tests below check it
       ([`../sources/GARD/README.md`](../sources/GARD/README.md), "Download").
 

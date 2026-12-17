@@ -107,7 +107,7 @@ def written(fake_write_compendium_env, dwarfism_filter, monkeypatch):
 def test_hidden_clique_keeps_its_name_in_the_compendium(written):
     """Should write the clique with every label and a preferred name, though all are filtered names."""
     compendium, _, _ = written
-    levi = compendium[0]
+    levi = next(clique for clique in compendium if clique["identifiers"][0]["i"] == "MONDO:0007479")
     assert levi["preferred_name"] == "dwarfism, Levi type"
     assert {i["i"]: i["l"] for i in levi["identifiers"]} == LEVI
 

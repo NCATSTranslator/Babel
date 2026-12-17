@@ -16,6 +16,7 @@ more; one that writes a concord under another name has to say so, repeatably:
 
 ```bash
 uv run source-impact-report --source GARD --concord GARD --concord GARD_label
+uv run source-impact-report --source EFO --concord EFO --concord EFO_label
 ```
 
 Without it, `GARD_label`'s rows are counted as another source's data: section 3 reports **zero**
@@ -94,10 +95,11 @@ An entry needs **more than just `compute_fn`**:
 | `compendium_files` | The compendium filenames this pipeline writes. |
 | `compendium_prefixes` | The prefixes whose `labels` files are loaded to enrich clique samples. |
 | `clique_classifier` | A `classify_*_clique` callable returning a clique's Biolink type. |
-| `biolink_types` | The types whose `id_prefixes` order decides the preferred CURIE. |
+| `make_clique_classifier` | Instead of `clique_classifier`, for a classifier that needs the Biolink Model: called with the `{type: id_prefixes}` map looked up for `biolink_types` (empty under `--no-biolink-lookup`), it returns the classifier, which must not fetch the model itself. Disease uses it to pass the prefixes registered for `ClinicalFinding` to `classify_disease_clique()`. |
+| `biolink_types` | Every type the classifier can return, whose `id_prefixes` order decides the preferred CURIE. It can name more types than `compendium_files`: disease adds `ClinicalFinding`, whose cliques the build writes into `PhenotypicFeature.txt`. |
 | `config_key` | The prefix of the pipeline's `config.yaml` `*_ids` / `*_concords` lists. The replay reads the files in those lists' order, as the compendium rule does, since `glom()` keeps the first CURIE of a unique prefix it sees. |
 
-Omit `clique_classifier` / `biolink_types` and every clique renders with a blank `biolink_type`,
+Omit the classifier or `biolink_types` and every clique renders with a blank `biolink_type`,
 while `preferred_curie()` silently falls back to the lexicographically-smallest CURIE — a `DOID`
 or `Fyler` leader instead of `MONDO` or `HP`. Extract the classifier from the pipeline's
 `create_typed_sets()` so the report types and orders identifiers exactly like the build does.

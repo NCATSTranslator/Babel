@@ -100,9 +100,46 @@ download and about two minutes and 6 GB per `*_mesh_ids` rule (the 2026jul22 ben
 eight more minutes on one core. A first build is usually dominated by downloads rather than
 computation, so a warm `babel_downloads/` makes a rebuild dramatically faster.
 
+Exporting a finished compendium to DuckDB and Parquet (`rule export_compendia_to_duckdb`) needs far
+less than its `mem="512G"` suggests. 2025dec11's 16 GB `Gene.txt` exported on a 32 GB laptop in 25
+minutes, with DuckDB 1.5.6. Expect the machine to be slow meanwhile: DuckDB's memory limit is kept
+to 75% of RAM (`duckdb_memory_limit_mb()`), but swap use still reached about 31 GB, so leave at
+least that much disk free as well as room for the output. Protein and SmallMolecule, the slowest
+exports, have not been tried on a laptop.
+
 If you only need the intermediates for a single semantic type (for example, to generate a
 source-impact report — see [AddingNewSources.md](./AddingNewSources.md)), building just that
 target is much cheaper than `snakemake --cores N` with no target.
+
+### Reusing another checkout's downloads
+
+A second checkout or git worktree can build from an existing `babel_downloads/` without copying it,
+as long as none of the linked downloads is rebuilt. Symlink each *file*, not each directory, then
+give each link its target's timestamp, because Snakemake compares the links' own timestamps, and
+links created together make outputs look older than their inputs:
+
+```shell
+src=/path/to/other/checkout/babel_downloads
+(cd "$src" && find . -path ./tmp -prune -o -type f -print) | while read -r f; do
+  mkdir -p "babel_downloads/$(dirname "$f")"
+  ln -s "$src/${f#./}" "babel_downloads/$f" && touch -h -r "$src/${f#./}" "babel_downloads/$f"
+done
+```
+
+Then dry-run the target (`-n`) and copy, rather than link, the download directory of every rule it
+would rerun. Snakemake deletes a rule's *declared* outputs before running it, so those links are
+replaced by local files, but many download rules also write files they don't declare, and `open()`
+follows a symlink into the other checkout. `get_unii`, for one, declares only the two
+`Latest_UNII_*.txt` files but rewrites `UNIIs.zip` and `UNII_Data.zip` and extracts both, so
+rerunning it over links overwrites the other checkout's UNII download. To swap a directory's links
+for copies:
+
+```shell
+rm -r babel_downloads/UNII && cp -Rp "$src/UNII" babel_downloads/
+```
+
+Do the same for anything the change under test regenerates, then dry-run again to check that only
+the rules you expect will run.
 
 ### Preloading PubMed downloads
 

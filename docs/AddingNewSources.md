@@ -53,6 +53,28 @@ ordering inside `NodeFactory`. If *no* Biolink class registers it, first check w
 names entities at all: the Sequence Ontology's terms are what Biolink uses to define its own
 classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
+Until Biolink registers it, `write_compendium()` drops every identifier with that prefix from a
+clique of that class, silently and after `glom()` has already merged on it
+([`BiolinkModel.md`](BiolinkModel.md#which-identifiers-are-kept)). The stopgap is an entry
+in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
+class, with a comment saying why and naming the issue that retires it; the comment above
+`disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
+map with `extra_prefixes_from_config()` (`src/utils/extra_prefixes.py`); never pass a list from
+Python, which `tests/test_extra_prefixes.py` refuses. That file also has a network test that fails
+when a `biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in
+the same change. The maps today:
+
+| Map | Class | Prefix | Why | Retired by |
+| --- | --- | --- | --- | --- |
+| `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
+| `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
+| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
+| `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
+
+The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
+stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no
+prefix at all ([`sources/UMLS/Leftover.md`](sources/UMLS/Leftover.md)).
+
 ### 2. Add a data handler (if needed)
 
 Sources that need a non-trivial download, file parse, or external API call get a module
@@ -91,7 +113,7 @@ In `src/createcompendia/<pipeline>.py`:
   N instead, without a word (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects
   an empty list. The rule that runs the builder declares the entry as a `params:` value
   (`unique_prefixes=config[...]`), so that editing it reruns the rule; a new reader needs one too,
-  and `tests/babel_utils/test_unique_prefixes_from_config.py` fails without it. `glom()` has no
+  and `tests/test_config_rerun_params.py` fails without it. `glom()` has no
   default for `unique_prefixes`, so a new pipeline must name its restriction; pass `()` in code only
   where it cannot matter, such as a builder that loads ids files alone (`cell_line`, `genefamily`,
   `macromolecular_complex`), or where restricting nothing is the design (the GeneProtein
@@ -184,11 +206,28 @@ In `src/snakefiles/<pipeline>.snakefile`:
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
-- Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
-  or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
-  not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`
-  silently keeps the old output. `rule filter_unichem` (its source list) and the MeSH download
-  rules (`mesh_year`) are the examples.
+- Put the source's downloads, `labels` and `synonyms` in `babel_downloads/<PREFIX>/`, spelled
+  exactly as its constant in `src/prefixes.py`, not as the source's name. Labels are looked up by
+  the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
+  and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
+  checks the `config.yaml` labels lists.
+- Declare every `config.yaml` value that a rule reads among its `params:`, and any Python constant
+  its output depends on. Snakemake reruns a rule when its params change, but not when a value that
+  its `run:` block, or the Python it calls, looks up does, so a local run that reuses
+  `babel_downloads/` silently keeps the old output.
+  - If the `run:` block uses the value itself, pass it as `params.<name>`, as `rule get_mesh`
+    (`mesh_year`) and `rule filter_unichem` (its source list, a Python constant) do.
+  - If the Python reads it with `get_config()`, declare it all the same, with a "Rerun trigger only"
+    comment, as `rule chemical_compendia` does with `chemical_type_order`. A rule that writes to
+    `compendia/` declares `**util.get_write_compendium_config(config)`, the settings that
+    `write_compendium()` reads.
+  - Directories need no param, because they are part of the rule's input and output paths.
+
+  `tests/test_config_rerun_params.py` follows each rule's code to the config values it reads, and
+  fails for one that isn't declared. It can only follow a key written as a string literal, so write
+  `get_config()["mesh_year"]`, not a key worked out at run time. If a rerun would do harm, list the
+  value in that file's `UNDECLARED_ON_PURPOSE` with the reason. The test doesn't check Python
+  constants.
 
 ### 5. Update `config.yaml`
 
@@ -548,8 +587,9 @@ match the sorted `prefix_1`/`prefix_2` order — `asserted_by` is what says whic
   `input_data/anatomy_badxrefs.txt` broke the two offending merges.
 
 `write_compendium(extra_prefixes=[...])` is the escape hatch for that silent drop: a prefix listed
-there is kept even when the clique's Biolink class doesn't register it (the chemical build passes
-`extra_prefixes=[RXCUI]` because RXCUI is in no chemical class's `id_prefixes`). This matters most
+there is kept even when the clique's Biolink class doesn't register it (the chemical build keeps
+`RXCUI` for every class but `biolink:Drug`, the only one that registers it). A pipeline sets it
+through a `config.yaml` map, as step 1 ("Register the prefix") describes. This matters most
 when **retyping** a clique to a different class: members that were valid under the old type but are
 not in the new type's `id_prefixes` silently vanish unless they are covered by `extra_prefixes` — a
 quiet way to lose identifiers. The DrugBank food-and-extract retype

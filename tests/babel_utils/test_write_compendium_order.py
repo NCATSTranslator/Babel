@@ -60,10 +60,40 @@ def test_sorting_cliques_leaves_each_cliques_member_order_alone(fake_write_compe
     assert written == sorted(CLIQUES, key=min)
 
 
+class _CliqueStream:
+    """A sized iterable that is neither a set nor a list, as publications' _PublicationCliques is."""
+
+    def __init__(self, cliques):
+        self.cliques = cliques
+
+    def __len__(self):
+        return len(self.cliques)
+
+    def __iter__(self):
+        return iter(self.cliques)
+
+
 @pytest.mark.unit
-def test_a_list_of_cliques_keeps_the_callers_order(fake_write_compendium_env):
-    """Should write a list in the order given: the caller chose it, and a stream can't be sorted cheaply."""
-    _write_and_read(fake_write_compendium_env, list(reversed(CLIQUES)))
+@pytest.mark.parametrize("container", [list, tuple, _CliqueStream], ids=["list", "tuple", "stream"])
+def test_cliques_in_any_container_are_written_in_order_of_smallest_curie(fake_write_compendium_env, container):
+    """Should sort a list, tuple or stream as it sorts a set: a list is usually built by iterating a set, so it arrives
+    in that set's hash order."""
+    _write_and_read(fake_write_compendium_env, container(list(reversed(CLIQUES))))
+    assert _smallest_curies(fake_write_compendium_env) == ["NCIT:C12345", "PR:P0DP24", "PR:Q99999", "UniProtKB:P0DP23"]
+
+
+@pytest.mark.unit
+def test_sort_cliques_false_keeps_the_callers_order(fake_write_compendium_env):
+    """Should write the cliques in the order given when told not to sort, for a stream too large to load whose order
+    is already reproducible."""
+    babel_utils.write_compendium(
+        [],
+        _CliqueStream(list(reversed(CLIQUES))),
+        "Protein.txt",
+        PROTEIN,
+        icrdf_filename="icRDF.tsv",
+        sort_cliques=False,
+    )
     assert _smallest_curies(fake_write_compendium_env) == ["NCIT:C12345", "PR:Q99999", "UniProtKB:P0DP23", "PR:P0DP24"]
 
 
