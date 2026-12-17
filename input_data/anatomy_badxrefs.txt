@@ -324,3 +324,88 @@ UMLS:C0223605 FMA:321696
 # UMLS:C2331344 "Definitive endoderm" also holds FMA's "Hypoblast" (UBERON:0000089), because FMA calls both
 # "Primitive endoderm".
 UMLS:C2331344 FMA:293873
+#
+# UBERON/UMLS joins that another UBERON term has a better claim to. A clique holds one UBERON term, so a wrong claim
+# takes a UMLS concept, or an FMA or SNOMED code, away from the term it belongs to. Found by the two reasons of
+# anatomy.find_uberon_umls_joins_to_review() that compare UBERON terms with each other ("another UBERON term also
+# reaches the UMLS concept", "UMLS concept's label names another UBERON term better").
+#
+# The UBERON xref is dropped where it points at the other term's structure:
+#
+# UBERON:0000082 "adult mammalian kidney" -> FMA "Kidney" and SNOMED CT "Entire kidney". Neither vocabulary has a
+# separate adult kidney, and UMLS's "Kidney" is in the clique of UBERON:0002113 "kidney", which FMA:7203 left.
+UBERON:0000082 FMA:7203
+UBERON:0000082 SNOMEDCT:181414000
+# UBERON:0001708 "jaw skeleton" -> "Entire jaw region" (UBERON:0011595), which includes the soft tissue.
+UBERON:0001708 SNOMEDCT:181811001
+# UBERON:0003343 "mucosa of oral region" (of the oral opening) -> "Entire oral mucous membrane", the lining of the
+# mouth (UBERON:0003729).
+UBERON:0003343 SNOMEDCT:362083000
+# UBERON:0003898 "skeletal muscle tissue of trunk" -> "Entire muscle of trunk", the organ (UBERON:0001774).
+UBERON:0003898 SNOMEDCT:244848007
+# UBERON:0005295 "sex cord" -> "Entire primitive sex cord", the cord of the indifferent gonad (UBERON:0010141).
+UBERON:0005295 SNOMEDCT:343823004
+# UBERON:0007589 "ciliated columnar oviduct epithelium" -> "Epithelium of uterine tube" (UBERON:0004804).
+UBERON:0007589 FMA:62016
+# UBERON:0007709 "superior cerebellar peduncle of pons" -> "Superior cerebellar peduncle" (UBERON:0002150), of which
+# it is one part.
+UBERON:0007709 FMA:72495
+# UBERON:0008246 "pyloric stomach", defined as a starfish's second stomach -> "Pyloric structure of stomach"
+# (UBERON:0001166 "pylorus").
+UBERON:0008246 SNOMEDCT:280119005
+# UBERON:0008930 "somatosensory cortex" -> FMA "Somatic sensory cortex", whose other names are all "primary
+# somatosensory cortex" (UBERON:0008933), as is its UMLS concept's.
+UBERON:0008930 FMA:242642
+# UBERON:0009569 "subdivision of trunk" -> "Trunk structure" (UBERON:0002100).
+UBERON:0009569 SNOMEDCT:22943007
+# UBERON:0010232 "placodal ectoderm", the tissue that forms a placode -> "Ectodermal placode" (UBERON:0005085). It
+# merged MeSH "Ectodermal Placodes" with the tissue.
+UBERON:0010232 FMA:293966
+# UBERON:0010375 and 0010376, the dorsal and ventral primordia of the pancreas -> "Dorsal pancreas" and "Ventral
+# pancreas", which they develop into (UBERON:0009708 and 0009709). UBERON marks "dorsal pancreas" as inconsistent here.
+UBERON:0010375 FMA:79793
+UBERON:0010376 FMA:79794
+# UBERON:0012462 "proctodeum portion of cloaca", an adult cloacal compartment -> "Entire primitive proctodeum", the
+# embryonic one (UBERON:0000931).
+UBERON:0012462 SNOMEDCT:298233001
+#
+# The MeSH or NCIt xref is dropped where the joins moved the code's UMLS concept to the right UBERON term and the xref
+# held the code itself back on the wrong one:
+#
+# UBERON:0010545 "metatarsus skeleton" -> MeSH "Metatarsus", "the part of the foot between the tarsa and the toes"
+# (UBERON:0000983); MeSH has "Metatarsal Bones" for the bones.
+UBERON:0010545 MESH:D008684
+# UBERON:0006444 "annulus fibrosus", also the rings of the heart valves -> MeSH "Annulus Fibrosus", which MeSH defines
+# as that of the intervertebral disc (UBERON:0004715).
+UBERON:0006444 MESH:D000070616
+# UBERON:0001193 "hepatic artery" -> "Common Hepatic Artery" (UBERON:0005436).
+UBERON:0001193 NCIT:C32729
+# UBERON:0001015 "musculature" -> "Muscle", "one of the contractile organs of the body" (UBERON:0001630).
+UBERON:0001015 NCIT:C13056
+# UBERON:0010145 "paraurethral gland" (Skene's) -> "Urethral Gland", which NCIt defines as the Cowper, Skene and Littre
+# glands (UBERON:0001338).
+UBERON:0010145 NCIT:C12339
+#
+# The UMLS pair is dropped where the UBERON xref is right but UMLS files the code under the other term's structure, so
+# the code reaches only the UBERON term it names (as above):
+#
+# UMLS:C0917714 "Olfactory tubercle" (UBERON:0001883, with its MeSH descriptor) also holds FMA's "Anterior perforated
+# substance" (UBERON:0018141).
+UMLS:C0917714 FMA:61891
+# UMLS:C0225399 "Nasal meatus structure" (UBERON:0015216) also holds "Common nasal meatus" (UBERON:0015221).
+UMLS:C0225399 FMA:53141
+# UMLS:C0228505 "Nodulus cerebelli" (UBERON:0004083) also holds "Flocculus of cerebellum" (UBERON:0001063).
+UMLS:C0228505 FMA:83881
+# UMLS:C0229837 "Pararectal lymph node group" (UBERON:0037615) also holds "Anorectal lymph node" (UBERON:0037559).
+UMLS:C0229837 FMA:16669
+# UMLS:C1261040 "Hair of scalp" (UBERON:8420000) also holds "Hair of head" (UBERON:0016446), which includes facial hair.
+UMLS:C1261040 FMA:54241
+# UMLS:C0687051 "Structure of dorsal digital artery of hand" (UBERON:0006146) also holds "Set of dorsal digital
+# arteries", those of the hand or foot (UBERON:0006163).
+UMLS:C0687051 FMA:70801
+# UMLS:C0927243 and C0927242, the mandibular and maxillary canine teeth (UBERON:0018622 and 0018621), also hold the
+# secondary ones (UBERON:0018562 and 0018561).
+UMLS:C0927243 FMA:55715
+UMLS:C0927242 FMA:55714
+# UMLS:C0223654 "Structure of superior ischial ramus" (UBERON:0014442) also holds "Ramus of ischium" (UBERON:0014441).
+UMLS:C0223654 FMA:17007
