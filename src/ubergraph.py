@@ -465,15 +465,17 @@ class UberGraph:
         Ancestors come from the redundant (transitively closed) rdfs:subClassOf graph and exclude the
         taxon itself. Only numeric NCBITaxon ancestors are kept, for the same reason as in
         get_subclasses_and_taxa(). A taxon with no ancestors maps to an empty set.
+
+        The rows fetched are checked against a count query, so a short answer raises: a caller can't tell a
+        missing ancestor from one the taxon doesn't have.
         """
         taxa = sorted(set(taxa))
         if not taxa:
             return {}
         values = " ".join(Text.curie_to_obo(taxon) for taxon in taxa)
-        text = """
-        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        select distinct ?taxon ?ancestor
-        from <http://reasoner.renci.org/ontology>
+        prefix = "prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
+        ontology = "from <http://reasoner.renci.org/ontology>\n"
+        where = """
         where {
             values ?taxon { $values }
             graph <http://reasoner.renci.org/redundant> {
@@ -482,13 +484,35 @@ class UberGraph:
             FILTER(REGEX(STR(?ancestor), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
         }
         """
-        ancestors = {taxon: set() for taxon in taxa}
-        for row in self.triplestore.query_template(
+        # POST because the VALUES clause makes these queries too long for a GET URI.
+        count_rows = self.triplestore.query_template(
+            inputs={"values": values},
+            outputs=["count"],
+            template_text=prefix
+            + "select (count(*) as ?count) "
+            + ontology
+            + "{ select distinct ?taxon ?ancestor "
+            + where
+            + " }",
+            post=True,
+        )
+        if len(count_rows) != 1:
+            raise RuntimeError(f"get_taxon_ancestors() count returned {len(count_rows)} rows, not 1")
+        total_count = int(count_rows[0]["count"])
+        rows = self.triplestore.query_template(
             inputs={"values": values},
             outputs=["taxon", "ancestor"],
-            template_text=text,
-            post=True,  # The VALUES clause makes this query too long for a GET URI.
-        ):
+            template_text=prefix + "select distinct ?taxon ?ancestor " + ontology + where,
+            post=True,
+        )
+        if len(rows) != total_count:
+            raise RuntimeError(
+                f"get_taxon_ancestors() for {len(taxa):,} taxa fetched {len(rows):,} rows but UberGraph counted "
+                f"{total_count:,}; the answer was cut short."
+            )
+
+        ancestors = {taxon: set() for taxon in taxa}
+        for row in rows:
             taxon = Text.opt_to_curie(row["taxon"])
             ancestor = Text.opt_to_curie(row["ancestor"])
             if ancestor != taxon:
