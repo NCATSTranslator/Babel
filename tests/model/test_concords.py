@@ -180,6 +180,12 @@ def test_mim_prefix_resolves_against_the_omim_sab(mrconso):
 
 
 @pytest.mark.unit
+def test_ordo_curie_resolves_against_the_orphanet_sab(mrconso):
+    """Babel writes Orphanet as Biolink does, `ORDO:Orphanet_558`, which is CODE 558 under SAB=ORPHANET."""
+    assert load_mrconso_labels(mrconso, {"ORDO:Orphanet_558"}) == {"ORDO:Orphanet_558": "Marfan syndrome"}
+
+
+@pytest.mark.unit
 def test_overused_target_prefix_preserves_case():
     """The audit's target_prefix column must echo the CURIE, not an upper-cased version of it."""
     assert OverusedTarget(target="orphanet:558", subjects={"DOID:1", "DOID:2"}).prefix == "orphanet"

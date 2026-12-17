@@ -151,11 +151,10 @@ and writing the output.
 
 ### Biolink Model integration
 
-All semantic types, valid CURIE prefixes, and naming conventions follow the
-[Biolink Model](https://biolink.github.io/biolink-model/). The
-[Biolink Model Toolkit](https://github.com/biolink/biolink-model-toolkit) is accessed via
-[`src/util.py`](../src/util.py) and is used throughout the codebase to validate types, look up
-preferred prefix orderings, and check whether a given prefix is valid for a type.
+Clique types, the order of a clique's identifiers, and which identifier prefixes it may hold all
+come from the [Biolink Model](https://biolink.github.io/biolink-model/), read through
+[`src/util.py`](../src/util.py). [BiolinkModel.md](./BiolinkModel.md) explains each of these and
+what happens when Biolink doesn't list a prefix.
 
 ### Conflation modules
 

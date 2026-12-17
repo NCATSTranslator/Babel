@@ -78,9 +78,10 @@ then reads it like every other disease concord.
   cliques that each hold one should be one, that is a MONDO issue.
 - **Concord order decides which pair wins.** `glom()` applies the concords in `disease_concords`
   order, and `Manual` comes after `HP`, `MP`, `MONDO`, `MONDO_GARD`, `UMLS`, `DOID` and `EFO` but
-  before `GARD_label`. So a manual row loses to an earlier source that already put a different
-  MONDO, HP or MP term in either clique, and once applied it can block a later `GARD_label` pair
-  that would bring in a second one. Neither shows up as a warning.
+  before the two label-match concords, `EFO_label` and `GARD_label`. So a manual row loses to an
+  earlier source that already put a different MONDO, HP or MP term in either clique, and once
+  applied it can block a later label-match pair that would bring in a second one. Neither shows up
+  as a warning. A manual row naming an EFO disease class also keeps `EFO_label` from matching it.
 - **A CURIE whose prefix Biolink doesn't register for the clique's class is dropped from the
   output**, but only by `write_compendium()`, after it has already merged cliques in `glom()`. So
   the row's merge happens and the CURIE itself is missing from `Disease.txt` or
