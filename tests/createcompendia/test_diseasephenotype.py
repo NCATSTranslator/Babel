@@ -32,6 +32,7 @@ Sections:
 """
 
 import re
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -43,7 +44,7 @@ from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
 from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
 from src.ubergraph import build_sets
-from src.util import Text, get_config
+from src.util import Text, get_config, get_repo_root
 from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
@@ -805,6 +806,45 @@ def test_mp_badxrefs_is_wired_up_and_drops_the_bifid_scrotum_xref():
     assert "MP" in diseasephenotype.DEFAULT_BAD_XREFS
     bad_pairs = diseasephenotype.read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["MP"])
     assert ("MP:0009203", "UMLS:C0341787") in bad_pairs
+
+
+@pytest.mark.unit
+def test_efo_badxrefs_keep_a_symptom_measurement_out_of_the_disease_it_measures(tmp_path):
+    """EFO:0803536 "multiple sclerosis symptom measurement" must not join MONDO:0005301 "multiple sclerosis".
+
+    Runs the production clique building with the shipped input_data/efo_badxrefs.txt over the row EFO 3.95.0
+    gives rise to (``<oboInOwl:hasDbXref>MONDO:0005301</oboInOwl:hasDbXref>`` on EFO_0803536).
+    """
+    efo_ids = _write_lines(tmp_path / "EFO_ids", [f"EFO:0803536\t{CLINICAL_FINDING}"])
+    mondo_ids = _write_lines(tmp_path / "MONDO_ids", [f"MONDO:0005301\t{DISEASE}"])
+    concord = _write_lines(tmp_path / "EFO", ["EFO:0803536\toboInOwl:hasDbXref\tMONDO:0005301"])
+
+    def clique_of_measurement(badxrefs):
+        dicts, _types = diseasephenotype.compute_cliques_for_impact_report(
+            [concord], [mondo_ids, efo_ids], badxrefs=badxrefs
+        )
+        return set(dicts["EFO:0803536"])
+
+    assert clique_of_measurement({}) == {"EFO:0803536", "MONDO:0005301"}  # not vacuous
+    assert clique_of_measurement({"EFO": diseasephenotype.DEFAULT_BAD_XREFS["EFO"]}) == {"EFO:0803536"}
+
+
+@pytest.mark.unit
+def test_disease_compendia_rule_registers_every_default_badxrefs_file():
+    """The disease_compendia rule must pass every file in DEFAULT_BAD_XREFS, under the same key.
+
+    The rule passes its own dict to build_compendium(), so a file added only to DEFAULT_BAD_XREFS filters the
+    replays and impact reports but not the build, with no error anywhere.
+    """
+    snakefile = (get_repo_root() / "src/snakefiles/diseasephenotype.snakefile").read_text()
+    rule = snakefile.split("\nrule disease_compendia:")[1].split("\nrule ")[0]
+    inputs = dict(re.findall(r'(\w+)="(input_data/[^"]+)"', rule))
+    registered = {key: inputs[name] for key, name in re.findall(r'"(\w+)": input\.(\w+)', rule)}
+
+    expected = {
+        key: str(Path(file).relative_to(get_repo_root())) for key, file in diseasephenotype.DEFAULT_BAD_XREFS.items()
+    }
+    assert registered == expected
 
 
 @pytest.mark.unit
