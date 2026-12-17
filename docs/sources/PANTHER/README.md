@@ -29,6 +29,9 @@ than the one pinned. To move to it:
    format has changed, and `pull_labels()` needs to change with it.
 2. Set `panther_family_version`, and record the identifiers that stop normalizing in the pull
    request's `releases/unreleased/` file.
+3. Check that the new release still has the identifiers in
+   [`tests/babel_tests/1457.yaml`](../../../tests/babel_tests/1457.yaml), and replace any it has
+   renumbered.
 
 Only one release is loaded, so an identifier the new release drops stops normalizing, even where
 PANTHER has only renumbered a subfamily.
