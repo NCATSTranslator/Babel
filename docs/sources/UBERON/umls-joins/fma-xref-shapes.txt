@@ -1,32 +1,32 @@
-UBERON FMA xrefs flagged: 912 on 844 UBERON terms
-  UMLS concept holds other FMA codes: 804
+UBERON FMA xrefs flagged: 903 on 835 UBERON terms
+  UMLS concept holds other FMA codes: 795
   UBERON term reaches several UMLS concepts: 126
 
-Lumped UMLS concepts those xrefs reach: 716
-  holding an FMA collective term (Set/Pair/Group/... of X) beside its member: 394
-  others: 322; a seeded sample of 20:
+Lumped UMLS concepts those xrefs reach: 710
+  holding an FMA collective term (Set/Pair/Group/... of X) beside its member: 392
+  others: 318; a seeded sample of 20:
     UMLS:C0018283: FMA:326838 Epiphyseal plate | FMA:75427 Epiphysial plate
     UMLS:C0039485: FMA:312872 Temporal region | FMA:61825 Temporal lobe
     UMLS:C0222718: FMA:328036 Squamous part of fetal occipital bone | FMA:52860 Squamous part of occipital bone
-    UMLS:C0225399: FMA:53141 Common nasal meatus | FMA:53146 Nasal meatus
-    UMLS:C0227300: FMA:14927 Duodenal ampulla | FMA:265213 Duodenal bulb
-    UMLS:C0227481: FMA:13362 Right lobe of liver (classical) | FMA:15809 Right lobe of liver
-    UMLS:C0228443: FMA:72494 Central tegmental tract of pons | FMA:83850 Central tegmental tract
-    UMLS:C0229710: FMA:61212 Lymph node of head | FMA:78570 Lymph node group of head
-    UMLS:C0229807: FMA:12806 Common iliac lymph node | FMA:71819 Common iliac lymph node group
-    UMLS:C0229841: FMA:14189 Central axillary lymph node | FMA:71749 Central axillary lymph node group
-    UMLS:C0230234: FMA:16522 Splenorenal ligament | FMA:76981 Phrenicosplenic ligament
-    UMLS:C0278403: FMA:70544 Hypodermis | FMA:9630 Superficial fascia
-    UMLS:C0588055: FMA:12774 Mediastinal lymph node | FMA:276755 Mediastinal lymph node group
-    UMLS:C0687094: FMA:323203 Premaxillary bone | FMA:76869 Premaxilla | FMA:77231 Incisive bone
-    UMLS:C0815795: FMA:22427 Muscle of posterior compartment of thigh | FMA:51036 Musculature of posterior compartment of thigh
-    UMLS:C0828913: FMA:37348 Muscle of free upper limb | FMA:50396 Musculature of free upper limb
-    UMLS:C0933343: FMA:66167 Superior diaphragmatic lymph node | FMA:71762 Superior diaphragmatic lymph node group
-    UMLS:C2327327: FMA:83852 Trigeminothalamic tract | FMA:84040 Trigeminal lemniscus
-    UMLS:C2362789: FMA:71297 Musculature of lower limb | FMA:9622 Muscle of lower limb
-    UMLS:C4242615: FMA:277618 Intermediate jejunal lymph node | FMA:277641 Intermediate jejunal lymph node group
+    UMLS:C0225557: FMA:51773 Cartilage of cuneiform bone | FMA:55111 Cuneiform cartilage
+    UMLS:C0227348: FMA:14592 Lumen of segment of colon | FMA:18374 Lumen of colon
+    UMLS:C0227496: FMA:14472 Perivascular fibrous sheath of liver | FMA:15813 Fibrous capsule of liver
+    UMLS:C0228448: FMA:272295 Pontine nucleus | FMA:302191 Nucleus of pons | FMA:72512 Pontine nuclear group
+    UMLS:C0229749: FMA:233091 Pulmonary lymph node group | FMA:5968 Pulmonary lymph node | FMA:71770 Intrapulmonary lymph node group
+    UMLS:C0229809: FMA:16642 Intermediate common iliac lymph node | FMA:71821 Intermediate common iliac lymph node group
+    UMLS:C0229850: FMA:44225 Deep inguinal lymph node | FMA:71850 Deep inguinal lymph node group
+    UMLS:C0230321: FMA:24037 Left inguinal part of abdomen | FMA:321949 Left inguinal region
+    UMLS:C0348070: FMA:55654 Secondary tooth | FMA:75152 Secondary dentition
+    UMLS:C0588058: FMA:12787 Parietal lymph node of abdomen | FMA:265333 Lymph node of abdomen | FMA:277233 Lymph node of abdomen proper | FMA:278485 Lymph node group of abdomen | FMA:71773 Lymph node group of abdomen proper
+    UMLS:C0729596: FMA:44226 Inguinal lymph node | FMA:71844 Inguinal lymph node group
+    UMLS:C0817744: FMA:25055 Trunk proper | FMA:326538 Front of trunk
+    UMLS:C0828919: FMA:37368 Muscle of free lower limb | FMA:50399 Musculature of free lower limb
+    UMLS:C0935037: FMA:66193 Parietal lymph node of pelvis | FMA:71818 Parietal pelvic lymph node group
+    UMLS:C2331344: FMA:293123 Embryonic endoderm | FMA:293873 Hypoblast | FMA:85519 Definitive endoderm
+    UMLS:C3266841: FMA:55655 Primary tooth | FMA:75151 Primary dentition
+    UMLS:C5979906: FMA:66187 Splenic lymph node | FMA:71796 Splenic lymph node group
 
-Wrong FMA xrefs in anatomy_badxrefs.txt: 46, of which flagged: 10
+Wrong FMA xrefs in anatomy_badxrefs.txt: 53, of which flagged: 10
   UBERON:0002002 FMA:10425 Interchondral syndesmosis: not flagged
   UBERON:0003453 FMA:15658 Solitary lymphoid follicle of subdivision of large intestine: not flagged
   UBERON:0004760 FMA:15724 Rectal gland: UBERON term reaches several UMLS concepts
@@ -40,11 +40,13 @@ Wrong FMA xrefs in anatomy_badxrefs.txt: 46, of which flagged: 10
   UBERON:0012327 FMA:19653 Preputial gland of penis: not flagged
   UBERON:0001349 FMA:20192 Vestibule: not flagged
   UBERON:0002782 FMA:226223 Superior paraolivary nucleus: UBERON term reaches several UMLS concepts
+  UBERON:0008930 FMA:242642 Somatic sensory cortex: not flagged
   UBERON:0000411 FMA:242644 Secondary visual cortex: not flagged
   UBERON:0005358 FMA:242770 Region of wall of ventricular system of neuraxis: not flagged
   UBERON:0002513 FMA:24321 Cartilage of bone: not flagged
   UBERON:0022352 FMA:273320 Gray matter of medial frontal gyrus: not flagged
   UBERON:0006904 FMA:293859 Head mesoderm: not flagged
+  UBERON:0010232 FMA:293966 Ectodermal placode: not flagged
   UBERON:0004876 FMA:321919 Urogenital ridge: not flagged
   UBERON:0008202 FMA:42854 Bone of hip bone: not flagged
   UBERON:0001551 FMA:44561 Sural vein: UMLS concept holds other FMA codes
@@ -54,6 +56,7 @@ Wrong FMA xrefs in anatomy_badxrefs.txt: 46, of which flagged: 10
   UBERON:0019210 FMA:58067 Zone of lens: not flagged
   UBERON:0004090 FMA:59351 Periorbita: not flagged
   UBERON:0001850 FMA:61063 Lacrimal duct: not flagged
+  UBERON:0007589 FMA:62016 Epithelium of uterine tube: not flagged
   UBERON:0005200 FMA:62088 Lactiferous gland: UMLS concept holds other FMA codes
   UBERON:0008883 FMA:66830 Bone matrix: not flagged
   UBERON:0000061 FMA:67135 Postnatal anatomical structure: UBERON term reaches several UMLS concepts
@@ -65,11 +68,15 @@ Wrong FMA xrefs in anatomy_badxrefs.txt: 46, of which flagged: 10
   UBERON:0003691 FMA:71228 Cranial epidural space: not flagged
   UBERON:0004177 FMA:7143 Lymphoid organ: not flagged
   UBERON:0005171 FMA:71891 Hepatic biliary tree: not flagged
+  UBERON:0000082 FMA:7203 Kidney: not flagged
+  UBERON:0007709 FMA:72495 Superior cerebellar peduncle: not flagged
   UBERON:0000366 FMA:74559 Flexor: UBERON term reaches several UMLS concepts
   UBERON:0014764 FMA:75037 Anatomical fissure: not flagged
   UBERON:0003241 FMA:75604 Epithelium of macula of utricle of membranous labyrinth: not flagged
   UBERON:0003242 FMA:75605 Epithelium of macula of saccule of membranous labyrinth: not flagged
   UBERON:0035122 FMA:75777 Incisive suture: not flagged
+  UBERON:0010375 FMA:79793 Dorsal pancreas: not flagged
+  UBERON:0010376 FMA:79794 Ventral pancreas: not flagged
   UBERON:0002211 FMA:82524 Central zone of nerve: UBERON term reaches several UMLS concepts
   UBERON:0018391 FMA:85604 Chemoreceptor: not flagged
   UBERON:0018143 FMA:9913 Cervical rib: UBERON term reaches several UMLS concepts

@@ -12,20 +12,20 @@
   },
   "compendia": {
     "AnatomicalEntity.txt": {
-      "changed_before_cliques": 4138,
+      "changed_before_cliques": 4128,
       "clique_count": {
-        "after": 139613,
-        "before": 142837,
-        "diff": -3224,
-        "diff_percent": -2.26
+        "after": 139629,
+        "before": 142847,
+        "diff": -3218,
+        "diff_percent": -2.25
       },
       "cliques_with_dropped_members": 1,
       "dropped_member_count": 1,
       "leader_changed_count": 0,
-      "moved_in_clique_count": 23,
-      "moved_in_member_count": 24,
-      "moved_member_count": 5295,
-      "regrouped_member_count": 1750
+      "moved_in_clique_count": 22,
+      "moved_in_member_count": 23,
+      "moved_member_count": 5282,
+      "regrouped_member_count": 1746
     },
     "Cell.txt": {
       "changed_before_cliques": 0,
@@ -60,7 +60,7 @@
       "regrouped_member_count": 0
     },
     "GrossAnatomicalStructure.txt": {
-      "changed_before_cliques": 2633,
+      "changed_before_cliques": 2626,
       "clique_count": {
         "after": 12693,
         "before": 12693,
@@ -70,10 +70,10 @@
       "cliques_with_dropped_members": 0,
       "dropped_member_count": 0,
       "leader_changed_count": 0,
-      "moved_in_clique_count": 2421,
-      "moved_in_member_count": 5295,
-      "moved_member_count": 14,
-      "regrouped_member_count": 102
+      "moved_in_clique_count": 2414,
+      "moved_in_member_count": 5282,
+      "moved_member_count": 13,
+      "regrouped_member_count": 93
     }
   }
 }

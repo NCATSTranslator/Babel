@@ -49,7 +49,8 @@ def test_every_flagged_uberon_umls_join_has_been_reviewed(anatomy_join_concords)
     """Every UBERON SNOMED or FMA xref that may join the wrong UMLS concept should have been reviewed.
 
     find_uberon_umls_joins_to_review() says which those are. Each must be dropped in input_data/anatomy_badxrefs.txt or
-    listed as kept in umls-join-review.csv, for the UMLS concepts and reasons it has now; a new UBERON or UMLS release
+    listed as kept in umls-join-review.csv, for the UMLS concepts, reasons and competing UBERON terms it has now; a
+    new UBERON or UMLS release
     that adds one, or moves a reviewed one to another concept, fails here instead of shipping the merge unseen. To fix
     a failure, run docs/sources/UBERON/umls-joins/scripts/umls_join_review.py, which lists the unreviewed xrefs with
     names; judge each one (docs/sources/UBERON/umls-joins/README.md says how), add the wrong ones to

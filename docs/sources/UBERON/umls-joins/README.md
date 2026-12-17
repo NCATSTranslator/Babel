@@ -36,14 +36,14 @@ UBERON's FMA xref.
 and Biolink registered FMA for `biolink:AnatomicalEntity` but not `biolink:GrossAnatomicalStructure`
 until v4.4.6 ([biolink/biolink-model#1827](https://github.com/biolink/biolink-model/issues/1827)).
 Joining UBERON to UMLS moves thousands of UMLS+FMA cliques into UBERON gross anatomy cliques:
-`GrossAnatomicalStructure.txt` now holds 5,054 FMA CURIEs, 5,011 of which anatomy ships without the
+`GrossAnatomicalStructure.txt` now holds 5,047 FMA CURIEs, 5,004 of which anatomy ships without the
 joins too, and an earlier `config.yaml: biolink_version` would drop all of them
 ([#1134](https://github.com/NCATSTranslator/Babel/issues/1134)). A network test in
 `tests/createcompendia/test_anatomy.py` fails if the configured version stops registering it.
 
 ### Wrong xrefs dropped
 
-`input_data/anatomy_badxrefs.txt` drops 112 pairs that this work exposed, each with its reason:
+`input_data/anatomy_badxrefs.txt` drops 141 pairs that this work exposed, each with its reason:
 
 - five single wrong UBERON xrefs found in the clique diff:
   [`UBERON:0012456`](http://purl.obolibrary.org/obo/UBERON_0012456) "Merkel nerve ending" →
@@ -58,7 +58,7 @@ joins too, and an earlier `config.yaml: biolink_version` would drop all of them
   [`UBERON:0018143`](http://purl.obolibrary.org/obo/UBERON_0018143) "transverse process of cervical
   vertebra" → [`FMA:9913`](http://purl.obolibrary.org/obo/FMA_9913) "Cervical rib", which is
   [`UBERON:0018144`](http://purl.obolibrary.org/obo/UBERON_0018144) "cervical rib";
-- 105 found by reviewing the joins (next section);
+- 134 found by reviewing the joins (next section);
 - [`UBERON:0010168`](http://purl.obolibrary.org/obo/UBERON_0010168) "collection of eyelashes" →
   `MESH:D002923` "Cilia", the cell organelle (*cilia* is Latin for eyelashes). This predates the
   change: a main build from the same downloads already merges the eyelashes with MeSH "Cilia",
@@ -73,8 +73,8 @@ joins too, and an earlier `config.yaml: biolink_version` would drop all of them
 ### Reviewing the joins
 
 An UBERON SNOMED or FMA xref joins the UBERON term to whichever UMLS concept holds that code. That
-is right when the concept is the same thing, and wrong in three shapes, which
-`anatomy.find_uberon_umls_joins_to_review()` flags:
+is right when the concept is the same thing. The five shapes that can be wrong are flagged by
+`anatomy.find_uberon_umls_joins_to_review()`:
 
 - **The UMLS concept has no name matching the UBERON term.** The xref points at a narrower, broader
   or different structure: [`UBERON:0008546`](http://purl.obolibrary.org/obo/UBERON_0008546)
@@ -86,6 +86,14 @@ is right when the concept is the same thing, and wrong in three shapes, which
   names rather than counting concepts. It compares the UBERON label and exact synonyms with every
   UMLS name, ignoring word order, plurals and SNOMED's structure/entire wording
   (`anatomy.normalize_anatomy_name()`). It covers FMA xrefs as well as SNOMED ones.
+- **Another UBERON term also reaches the UMLS concept** (both). A clique holds one UBERON term, so
+  one of the two gets the concept and the other keeps its code without it; see "Two UBERON terms,
+  one UMLS concept" below.
+- **The UMLS concept's label names another UBERON term better** (both). The other term needs no xref
+  of its own. This catches a concept that matches the term only through another of UMLS's names for
+  it: [`UBERON:0008930`](http://purl.obolibrary.org/obo/UBERON_0008930) "somatosensory cortex"
+  reached UMLS's "primary somatosensory cortex", which UMLS also calls "Somatosensory cortex",
+  although [`UBERON:0008933`](http://purl.obolibrary.org/obo/UBERON_0008933) is the primary one.
 - **The UMLS concept lumps several SNOMED codes** (SNOMED only). UMLS files "Structure of dentition"
   under its "Tooth" concept, so [`UBERON:0003672`](http://purl.obolibrary.org/obo/UBERON_0003672)
   "dentition" joined [`UBERON:0001091`](http://purl.obolibrary.org/obo/UBERON_0001091) "calcareous
@@ -100,11 +108,42 @@ is right when the concept is the same thing, and wrong in three shapes, which
 
 Every flagged xref was judged by comparing names and, where those left it open, UBERON's definition;
 a curator has not yet confirmed the judgements. Where UMLS lumps the code, the pair dropped is the
-UMLS one, so the code reaches only the UBERON term it names; ten such pairs, among them "Structure
-of lens vesicle" inside "Optic vesicle" (the optic vesicle is
+UMLS one, so the code reaches only the UBERON term it names; 19 such pairs, among them "Structure of
+lens vesicle" inside "Optic vesicle" (the optic vesicle is
 [`UBERON:0004128`](http://purl.obolibrary.org/obo/UBERON_0004128)) and "Structure of basement
 membrane" inside "Basal lamina". Where the UBERON term xrefs the wrong structure, the UBERON xref is
-dropped; 95 such pairs. These xrefs are wrong upstream too and are worth reporting to UBERON.
+dropped; 110 such pairs. Most of these xrefs are wrong upstream too and are worth reporting to
+UBERON. A few are only wrong for this purpose, such as
+[`UBERON:0000082`](http://purl.obolibrary.org/obo/UBERON_0000082) "adult mammalian kidney" → FMA
+"Kidney", since neither FMA nor UMLS has a separate adult kidney.
+
+**Two UBERON terms, one UMLS concept.** Which term gets a contested concept depends on the order of
+the concord rows, UBERON's before UMLS's, so each case was judged by asking whose structure the
+concept and the code each name:
+
+- Usually both xrefs are right and UMLS is coarser: it files "Set of regional muscles" codes with
+  the muscle, or FMA's "Celiac trunk" with the celiac artery. The concept goes to one term and the
+  code stays with the other, so the xref is kept, and its row says which clique the concept is in.
+  150 of the kept rows are like this.
+- In 43 of those 150, the other term holds the concept through its own direct UMLS xref, although
+  the concept's label fits this row's term better (UMLS "Structure of left gastric vein" on
+  [`UBERON:0004148`](http://purl.obolibrary.org/obo/UBERON_0004148) "cardiac vein"). Their notes
+  cite [#1442](https://github.com/NCATSTranslator/Babel/issues/1442), which reviews the direct
+  xrefs.
+- FMA "Limb", "Upper limb" and "Lower limb" leave the UMLS concepts of the limbs for
+  [`UBERON:0010707`](http://purl.obolibrary.org/obo/UBERON_0010707) "appendage girdle complex",
+  [`UBERON:0010708`](http://purl.obolibrary.org/obo/UBERON_0010708) "pectoral complex" and
+  [`UBERON:0010709`](http://purl.obolibrary.org/obo/UBERON_0010709) "pelvic complex". The names
+  suggest a wrong xref, but FMA's limbs include the girdle, as MeSH's "Upper Extremity" does, and
+  UBERON's limb terms xref FMA's "Free limb" terms
+  ([`FMA:24875`](http://purl.obolibrary.org/obo/FMA_24875),
+  [`FMA:24878`](http://purl.obolibrary.org/obo/FMA_24878),
+  [`FMA:24879`](http://purl.obolibrary.org/obo/FMA_24879)).
+- Where a term took a concept or a code that names the other term's structure, the pair was dropped.
+- Where the joins moved a concept to the right term and its MeSH or NCIt code was held back by a
+  wrong UBERON xref, that xref was dropped as well, so the two stay together: MeSH "Metatarsus" is
+  the region of the foot, not [`UBERON:0010545`](http://purl.obolibrary.org/obo/UBERON_0010545)
+  "metatarsus skeleton". There are five of these.
 
 Dropping a wrong xref sometimes restores a right one: six layers of the fallopian tube wall xref the
 FMA code of the whole isthmus, muscle layer or mucosa, and `remove_overused_xrefs()` then dropped
@@ -114,10 +153,11 @@ each code from the term it belongs to as well.
 synonym of [`UBERON:0004090`](http://purl.obolibrary.org/obo/UBERON_0004090) "periorbital region",
 so its xref to FMA's "Periorbita", the orbital fascia, matched. Ten of the dropped UBERON xrefs were
 hidden this way (marked "homonym" in `anatomy_badxrefs.txt`) and were found by reading the roughly
-650 joins that match only through a synonym unlike the label. The check would not flag a new one.
+650 joins that match only through a synonym unlike the label. The check would flag a new one only if
+another UBERON term is named for the concept or reaches it.
 
-The 532 flagged xrefs that remain were judged correct or not clearly wrong, and are listed in
-[`umls-join-review.csv`](./umls-join-review.csv), with the names and reasons
+The 713 flagged xrefs that remain were judged correct or not clearly wrong, and are listed in
+[`umls-join-review.csv`](./umls-join-review.csv), with the names, competing UBERON terms and reasons
 `scripts/umls_join_review.py` lists. Most are a UBERON name UMLS words differently ("manual digit 2"
 and "Entire index finger"). The `note` column marks the ones open for a curator, because the two
 concepts are distinct in some anatomies and synonyms in others, such as
@@ -130,9 +170,10 @@ Golgi-Mazzoni corpuscle, which some anatomies treat as distinct.
 
 `tests/pipeline/test_uberon_umls_joins.py` fails on any flagged xref that is in neither
 `anatomy_badxrefs.txt` nor the CSV, so one added by a new UBERON or UMLS release is reviewed rather
-than shipped unseen. A row covers only the UMLS concepts and reasons it records: if a UMLS release
-moves the code to another concept, the xref needs reviewing again. To clear a failure, run
-`scripts/umls_join_review.py`, which writes only the flagged xrefs the CSV does not cover, with
+than shipped unseen. A row covers only the UMLS concepts, reasons and competing UBERON terms it
+records: if a UMLS release moves the code to another concept, the xref needs reviewing again. It
+does not check that a contested concept is still in the clique the note names. To clear a failure,
+run `scripts/umls_join_review.py`, which writes only the flagged xrefs the CSV does not cover, with
 names, to `data/uberon-umls-joins/joins-to-review.csv`. Judge each one, add the wrong ones to
 `anatomy_badxrefs.txt`, and copy the kept rows into the CSV by hand. The script never writes the CSV
 itself: the CSV records a judgement, and regenerating it from the flags would approve every new one
@@ -144,16 +185,16 @@ Run on UBERON's FMA xrefs (`target_prefix=FMA`), the two shapes that count codes
 mostly noise and miss most of the real errors. [`fma-xref-shapes.txt`](./fma-xref-shapes.txt), from
 `scripts/fma_xref_shapes.py`, has the figures:
 
-- **They flag 912 FMA xrefs, 804 of them because the UMLS concept holds several FMA codes.** 394 of
-  the 716 lumped concepts pair an FMA collective term with its member ("Coronary artery" with "Set
+- **They flag 903 FMA xrefs, 795 of them because the UMLS concept holds several FMA codes.** 392 of
+  the 710 lumped concepts pair an FMA collective term with its member ("Coronary artery" with "Set
   of coronary arteries", "Vocal fold" with "Pair of vocal folds"). Most of the sampled rest are
   synonyms, spelling variants, or a structure beside its group ("Central axillary lymph node" with
   "Central axillary lymph node group").
-- **They flag only 10 of the 46 wrong FMA xrefs in `anatomy_badxrefs.txt`.** The rest are a single
+- **They flag only 10 of the 53 wrong FMA xrefs in `anatomy_badxrefs.txt`.** The rest are a single
   xref to a single concept, wrong only because that concept is not the UBERON term, which is what
-  the name comparison is for.
+  comparing names is for.
 
-The clique diff is not a substitute either: reading it found only three of the 46.
+The clique diff is not a substitute either: reading it found only three of the 53.
 
 ### UberGraph query filter
 
@@ -175,19 +216,19 @@ full build of main at 48070c75 did. The summaries are in [`clique-diff/`](./cliq
 
 | | without the joins | with them |
 |---|---|---|
-| UMLS CUIs in UBERON cliques | 3,551 | 10,159 |
-| `AnatomicalEntity.txt` cliques | 146,207 | 139,613 |
+| UMLS CUIs in UBERON cliques | 3,551 | 10,143 |
+| `AnatomicalEntity.txt` cliques | 146,207 | 139,629 |
 | `GrossAnatomicalStructure.txt` cliques | 12,693 | 12,693 |
 | `Cell.txt` cliques | 9,192 | 9,189 |
 | `CellularComponent.txt` cliques | 9,356 | 9,345 |
 | CURIEs dropped from every anatomy compendium | | 6 |
 
-- **Merges are small.** 4,228 cliques merge two earlier cliques, 1,250 merge three, and 11 merge
+- **Merges are small.** 4,219 cliques merge two earlier cliques, 1,248 merge three, and 11 merge
   four or five. Almost all of the larger ones are an UBERON term with several UMLS synonyms, e.g.
   [`UBERON:0005351`](http://purl.obolibrary.org/obo/UBERON_0005351) "paraflocculus" or
   [`UBERON:0016925`](http://purl.obolibrary.org/obo/UBERON_0016925) "juxtaductal region of aortic
   arch".
-- **Retyping is expected.** 5,019 earlier cliques that hold a UMLS CUI but no UBERON term move from
+- **Retyping is expected.** 5,010 earlier cliques that hold a UMLS CUI but no UBERON term move from
   `AnatomicalEntity.txt` to `GrossAnatomicalStructure.txt` because they now carry UBERON's type. 16
   more move between anatomy and `Cell.txt`/`CellularComponent.txt`, mostly UMLS concepts that UMLS
   types as "Cell Component" (brain nuclei, nerve endings) joining their UBERON term.
@@ -199,7 +240,7 @@ full build of main at 48070c75 did. The summaries are in [`clique-diff/`](./cliq
   `CellularComponent.txt` clique of MeSH "Cilia" once the eyelash xref is dropped, and four
   `SNOMEDCT:` CURIEs leave `Cell.txt`/`CellularComponent.txt` as their UMLS concepts join UBERON
   structures.
-- **13 UMLS CUIs move from one UBERON term to another**, often to a more specific one, e.g. "Medulla
+- **12 UMLS CUIs move from one UBERON term to another**, often to a more specific one, e.g. "Medulla
   segment of fasciculus gracilis" to
   [`UBERON:0002653`](http://purl.obolibrary.org/obo/UBERON_0002653) "gracile fasciculus of medulla".
 - **No identifier lands in two compendia.** Of the CURIEs this change newly ships in anatomy (104
@@ -261,8 +302,8 @@ SNOMED rename picks it up with no change here.
 
 Following the 690 Structure xrefs directly does not reopen the rejected equivalence. Each joins one
 UBERON term to the concept holding that one code, not every Entire concept to its Structure partner,
-and a Structure code's UMLS concept is usually UMLS's main concept for the thing. Of the 673 (UBERON
-term, UMLS concept) pairs those xrefs join after the drops above, 525 are a concept that also
+and a Structure code's UMLS concept is usually UMLS's main concept for the thing. Of the 671 (UBERON
+term, UMLS concept) pairs those xrefs join after the drops above, 523 are a concept that also
 carries an FMA, MeSH or NCIt code, and 481 are joined anyway by another of the same term's xrefs.
 The broader-CUI failure needs a lumped concept, which the review above flags; the lumps it found,
 such as dentition in "Tooth", are dropped.
