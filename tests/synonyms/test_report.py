@@ -92,6 +92,29 @@ def test_report_includes_a_hidden_clique_that_has_no_synonym_document(tmp_path, 
     assert report.cliques[0] == CliqueReport("Disease", "MONDO:0007479", DISEASE, "", "hidden", (DWARF,), 3, 0, 0, 0)
 
 
+def test_report_looks_up_a_type_that_has_no_synonym_document(tmp_path, synonym_filter):
+    """Should look up the ancestors of a labelled clique's type when no synonym document in the compendium
+    has that type, rather than failing on it."""
+    genetic_disease = "biolink:GeneticDisease"
+    build = write_build(tmp_path / "build", no_synonym_document=("MONDO:0007479",))
+    edge = build / "duckdb" / "parquet" / "filename=Disease" / "Edge.parquet"
+    duckdb.execute(
+        f"COPY (SELECT clique_leader, curie, CASE WHEN clique_leader = 'MONDO:0007479' THEN '{genetic_disease}' "
+        f"ELSE biolink_type END AS biolink_type FROM read_parquet('{edge}')) TO '{edge}.new' (FORMAT PARQUET)"
+    )
+    edge.with_suffix(".parquet.new").replace(edge)
+
+    def ancestors(biolink_type):
+        return (
+            [genetic_disease, *ancestors_of(DISEASE)] if biolink_type == genetic_disease else ancestors_of(biolink_type)
+        )
+
+    report = report_build(build, synonym_filter, ancestors, duckdb.connect())
+    assert report.cliques[0] == CliqueReport(
+        "Disease", "MONDO:0007479", genetic_disease, "", "hidden", (DWARF,), 3, 0, 0, 0
+    )
+
+
 # entry_summary()
 
 

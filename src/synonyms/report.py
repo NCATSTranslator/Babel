@@ -121,15 +121,19 @@ def report_build(build_dir, synonym_filter: SynonymFilter, ancestors_of, db) -> 
         if not any(synonym_filter.applies_to(node_types) for node_types in ancestors.values()):
             report.skipped[compendium] = f"no filter entry applies to {', '.join(sorted(types))}"
             continue
-        _report_compendium(report, compendium, synonym_file, synonym_filter, ancestors, db)
+        _report_compendium(report, compendium, synonym_file, synonym_filter, ancestors, ancestors_of, db)
         report.scanned.append(compendium)
     report.cliques.sort(key=lambda clique: (clique.compendium, clique.clique_leader))
     report.names.sort(key=lambda name: (name.compendium, name.clique_leader, name.name))
     return report
 
 
-def _report_compendium(report, compendium, synonym_file, synonym_filter, ancestors, db):
-    """Add one compendium's touched cliques and removed names to report."""
+def _report_compendium(report, compendium, synonym_file, synonym_filter, ancestors, ancestors_of, db):
+    """Add one compendium's touched cliques and removed names to report.
+
+    ancestors holds the types found in the compendium's Synonyms export; a labelled clique can have a type
+    with no synonym document at all (every clique of it nameless or hidden), so ancestors_of fills the rest.
+    """
     directory = synonym_file.parent
     for needed in ("Node.parquet", "Edge.parquet"):
         if not (directory / needed).exists():
@@ -150,6 +154,8 @@ def _report_compendium(report, compendium, synonym_file, synonym_filter, ancesto
     def removing_entry(biolink_type, text):
         key = (biolink_type, text)
         if key not in verdicts:
+            if biolink_type not in ancestors:
+                ancestors[biolink_type] = ancestors_of(biolink_type)
             entry = synonym_filter.match(text, ancestors[biolink_type])
             verdicts[key] = entry.term if entry is not None and entry.action == "remove" else None
         return verdicts[key]
