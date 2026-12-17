@@ -1,7 +1,7 @@
 """Characterize the malformed DOIs in a pubmed2db export, measure what repairing them would produce, and
 write the table of repairs that Babel applies.
 
-PubMed publishes ``ArticleId[@IdType='doi']`` as the publisher supplied it, so several hundred of the ~37M
+PubMed publishes ``ArticleId[@IdType='doi']`` as the publisher supplied it, so several hundred of the ~33M
 DOIs in an export contain a space or other text. ``write_compendium()`` fails the build on a CURIE that
 ``curie_format_problem()`` rejects, so Babel has to either repair or skip each one
 (https://github.com/NCATSTranslator/Babel/issues/1112). This script is the evidence for which: it streams

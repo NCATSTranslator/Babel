@@ -41,9 +41,9 @@ drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are curre
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
 # its corpus cutoff, its report for the day it was validated: 2026dec07's is dated 20261208) and has moved
 # before (2026aug5 kept a gzipped one at the top level), so check it too. See docs/sources/PubMed/README.md.
-# Checked 2026-12-09: the newest of 7 exports, after 2026nov25, 2026nov08, ..., 2026jun30.
-pubmed2db_version: "2026dec07"
-pubmed2db_validation_report: "manifests/validation_report-20261208.json"
+# Checked 2026-12-17: the newest of 8 exports, after 2026dec07, 2026nov25, ..., 2026jun30.
+pubmed2db_version: "2026dec16"
+pubmed2db_validation_report: "manifests/validation_report-20261216.json"
 # The pubmed2db data model version (https://github.com/TranslatorSRI/pubmed2db/blob/main/docs/data-model/README.md)
 # the pinned export follows, exactly as its metadata.json gives it; the download and the parse both refuse an
 # export that says otherwise. When moving pubmed2db_version changes it, read pubmed2db's data model changelog
