@@ -66,6 +66,10 @@ MONDO_ROOTS = (f"{MONDO}:0000001", f"{MONDO}:0042489")
 MONDO_HUMAN_DISEASE = f"{MONDO}:0700096"
 HUMAN_TAXON = "NCBITaxon:9606"
 
+# The root of the NCBI Taxonomy, an ancestor of every other taxon, so never a term's most specific one.
+# most_specific_taxa() uses that to notice missing ancestry.
+ROOT_TAXON = "NCBITaxon:1"
+
 # Renames whose target prefix depends on the CURIE's *local id*, not just its source prefix, keyed
 # by the Babel prefix `config.yaml: disease_xref_prefixes` names. YAML cannot say "OMIM, unless the
 # id starts with PS, in which case OMIM.PS", so the config states the common case and the exception
@@ -328,6 +332,10 @@ def most_specific_taxa(taxa, ancestors):
     both kept. In MONDO that only happens when a term inherits a second species through a wrong
     ``is_a``, which pick_mondo_taxa() resolves before this runs.
 
+    Raises if NCBITaxon:1 would be kept beside another taxon: it contains them all, so the ancestry must be
+    missing, and the term would be tagged with its whole lineage. The check is not "every taxon has ancestors"
+    because UberGraph has none for a few real ones (NCBITaxon:1167295, the only taxon of MONDO:7770190).
+
     :param taxa: a set of NCBITaxon CURIEs for one term
     :param ancestors: {taxon CURIE -> set of its ancestor CURIEs}, from UberGraph.get_taxon_ancestors()
     :return: the subset of ``taxa`` with no descendant in ``taxa``
@@ -337,7 +345,10 @@ def most_specific_taxa(taxa, ancestors):
         if taxon not in ancestors:
             raise ValueError(f"No ancestry loaded for {taxon}; cannot tell whether it is the most specific taxon.")
         implied |= ancestors[taxon]
-    return set(taxa) - implied
+    specific = set(taxa) - implied
+    if ROOT_TAXON in specific and len(specific) > 1:
+        raise ValueError(f"{ROOT_TAXON} is an ancestor of no taxon in {sorted(specific)}; their ancestry is missing.")
+    return specific
 
 
 def fetch_mondo_taxa(uber):
@@ -396,10 +407,14 @@ def write_mondo_taxa(idfile, outfile):
     Only CURIEs in ``idfile`` (the built ``ids/MONDO``) are written, so the file covers exactly the
     identifiers that reach the compendia.
 
-    Raises rather than writing a short file when UberGraph's answer is unusable: no asserted taxa at
-    all, or "human disease" not coming out as NCBITaxon:9606. An UberGraph page cut short already
-    raises in get_subclasses_and_taxa(). Raising lets the rule's ``retries`` try again; a short file
-    would build a compendium with MONDO's taxa silently missing.
+    Raises rather than writing a wrong or short file when UberGraph's answer is unusable: no asserted
+    taxa at all; a stated taxon missing from the redundant graph, which holds everything the
+    non-redundant one does; no term that gets NCBITaxon:9606 by inheritance alone, as most human
+    diseases do; "human disease" not coming out as NCBITaxon:9606; or missing taxon ancestry
+    (most_specific_taxa()). "Human disease" alone proves little, since it states its own taxon and so
+    comes out right even if nothing was inherited. An answer shorter than UberGraph's own count already
+    raises in src/ubergraph.py. Raising lets the rule's ``retries`` try again; a short file would build
+    a compendium with MONDO's taxa silently missing.
 
     :param idfile: path to the MONDO ids file (``CURIE\\tbiolink:Type`` rows)
     :param outfile: path to the taxa file to write (``CURIE\\tNCBITaxon:NNNN`` rows)
@@ -408,13 +423,24 @@ def write_mondo_taxa(idfile, outfile):
         mondo_ids = {line.split("\t", maxsplit=1)[0] for line in inf if line.strip()}
 
     inherited, asserted, ancestors = fetch_mondo_taxa(UberGraph())
-    term_taxa = pick_mondo_taxa(inherited, asserted, ancestors)
     if not asserted:
         raise RuntimeError("UberGraph returned no in_taxon assertions on any MONDO term; refusing to write MONDO taxa.")
+    lacking = sorted(curie for curie, taxa in asserted.items() if not taxa <= inherited.get(curie, set()))
+    if lacking:
+        raise RuntimeError(
+            f"UberGraph's redundant graph lacks a taxon that {len(lacking):,} MONDO terms state themselves (such as "
+            f"{lacking[0]}); its inherited taxa look incomplete, so MONDO taxa were not written."
+        )
+    term_taxa = pick_mondo_taxa(inherited, asserted, ancestors)
     if term_taxa.get(MONDO_HUMAN_DISEASE) != {HUMAN_TAXON}:
         raise RuntimeError(
             f"{MONDO_HUMAN_DISEASE} 'human disease' got taxa {term_taxa.get(MONDO_HUMAN_DISEASE)}, not "
             f"{{'{HUMAN_TAXON}'}}; UberGraph's answer looks incomplete, so MONDO taxa were not written."
+        )
+    if not any(HUMAN_TAXON in inherited[curie] for curie in inherited.keys() - asserted.keys()):
+        raise RuntimeError(
+            f"No MONDO term inherits {HUMAN_TAXON} from a superclass, though most human diseases should; "
+            "UberGraph's inherited taxa look incomplete, so MONDO taxa were not written."
         )
 
     taxed = sorted(mondo_ids & term_taxa.keys())

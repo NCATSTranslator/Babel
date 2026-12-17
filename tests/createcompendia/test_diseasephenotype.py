@@ -556,6 +556,22 @@ def test_most_specific_taxa_raises_without_ancestry():
 
 
 @pytest.mark.unit
+def test_most_specific_taxa_raises_when_root_survives():
+    """NCBITaxon:1 contains every other taxon, so keeping it beside one means the ancestry came back empty.
+    That must raise rather than tag the term with its whole lineage."""
+    no_ancestry = {taxon: set() for taxon in _closure(HUMAN)}
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        diseasephenotype.most_specific_taxa(_closure(HUMAN), no_ancestry)
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_a_lone_taxon_without_ancestors():
+    """UberGraph has no ancestors for NCBITaxon:1167295, the only taxon of MONDO:7770190; it should be kept."""
+    taxon = "NCBITaxon:1167295"
+    assert diseasephenotype.most_specific_taxa({taxon}, {taxon: set()}) == {taxon}
+
+
+@pytest.mark.unit
 def test_pick_mondo_taxa_own_taxon_beats_inherited():
     """MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" states zebu itself but is_a a dog
     disease, so it inherits dog too. Its own taxon must win; a term stating none keeps what it inherits."""
@@ -570,27 +586,84 @@ def test_pick_mondo_taxa_own_taxon_beats_inherited():
     }
 
 
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    "fetched",
-    [
-        pytest.param(({}, {}, {}), id="empty"),
-        pytest.param(({"MONDO:1011000": _closure(HORSE)}, {"MONDO:1011000": {HORSE}}, _TAXON_ANCESTORS), id="no-human"),
-    ],
-)
-def test_write_mondo_taxa_refuses_incomplete_answer(tmp_path, fetched):
-    """An empty UberGraph answer, or one where "human disease" isn't 9606, must raise (so the rule
-    retries) rather than write a short taxa file."""
+# MONDO:0700096 "human disease" states 9606 itself; MONDO:0010830 "neuronal ceroid lipofuscinosis 8" only inherits it.
+_HUMAN_DISEASE, _INHERITS_HUMAN, _HORSE_DISEASE = "MONDO:0700096", "MONDO:0010830", "MONDO:1011000"
+_INHERITED = {
+    _HUMAN_DISEASE: _closure(HUMAN),
+    _INHERITS_HUMAN: _closure(HUMAN),
+    _HORSE_DISEASE: _closure(HORSE),
+}
+_ASSERTED = {_HUMAN_DISEASE: {HUMAN}, _HORSE_DISEASE: {HORSE}}
+
+
+def _write_mondo_taxa(tmp_path, *fetched):
+    """Run write_mondo_taxa() over the three ids above with ``fetched`` as UberGraph's answer; return the outfile."""
     idfile = tmp_path / "MONDO"
-    idfile.write_text(f"MONDO:1011000\t{DISEASE}\n")
+    idfile.write_text("".join(f"{curie}\t{DISEASE}\n" for curie in _INHERITED))
     outfile = tmp_path / "taxa"
     with (
         patch.object(diseasephenotype, "UberGraph"),
         patch.object(diseasephenotype, "fetch_mondo_taxa", return_value=fetched),
-        pytest.raises(RuntimeError),
     ):
         diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
-    assert not outfile.exists()
+    return outfile
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_writes_a_complete_answer(tmp_path):
+    """A usable answer passes every check, and each id gets its most specific taxon."""
+    outfile = _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, _TAXON_ANCESTORS)
+    assert assert_taxa_file_valid(str(outfile)) == [
+        [_INHERITS_HUMAN, HUMAN],
+        [_HUMAN_DISEASE, HUMAN],
+        [_HORSE_DISEASE, HORSE],
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("inherited", "asserted", "ancestors", "message"),
+    [
+        pytest.param({}, {}, {}, "no in_taxon assertions", id="empty"),
+        pytest.param(
+            {_HORSE_DISEASE: _closure(HORSE)},
+            {_HORSE_DISEASE: {HORSE}},
+            _TAXON_ANCESTORS,
+            "human disease",
+            id="no-human",
+        ),
+        # "human disease" states 9606 itself, so it comes out right in the next three.
+        pytest.param({}, _ASSERTED, _TAXON_ANCESTORS, "redundant graph lacks", id="nothing-inherited"),
+        pytest.param(
+            {_HUMAN_DISEASE: _closure(HUMAN)},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "redundant graph lacks",
+            id="partly-inherited",
+        ),
+        pytest.param(
+            {curie: _INHERITED[curie] for curie in _ASSERTED},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "inherits",
+            id="no-inheritance",
+        ),
+    ],
+)
+def test_write_mondo_taxa_refuses_incomplete_answer(tmp_path, inherited, asserted, ancestors, message):
+    """An UberGraph answer missing the asserted taxa, the inherited ones or "human disease" must raise (so the
+    rule retries) rather than write a short taxa file."""
+    with pytest.raises(RuntimeError, match=message):
+        _write_mondo_taxa(tmp_path, inherited, asserted, ancestors)
+    assert not (tmp_path / "taxa").exists()
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_refuses_missing_ancestry(tmp_path):
+    """Right taxa but no taxon ancestry must raise, not write the human lineage up to NCBITaxon:1."""
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, {taxon: set() for taxon in _TAXON_ANCESTORS})
+    assert not (tmp_path / "taxa").exists()
 
 
 @pytest.mark.network
