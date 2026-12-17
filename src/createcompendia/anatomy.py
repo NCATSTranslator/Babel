@@ -1,4 +1,7 @@
+import csv
+import re
 from collections import Counter, defaultdict
+from typing import NamedTuple
 
 import requests
 
@@ -15,9 +18,11 @@ from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_AN
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
+from src.model.intermediates import read_concords
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
-from src.util import Text, get_logger, get_repo_root
+from src.util import Text, get_config, get_logger, get_repo_root
+from src.utils.prefix_config import validate_xref_prefix_map
 
 logger = get_logger(__name__)
 
@@ -248,7 +253,10 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
 
 # Ignore list notes:
 # The BTO and BAMs and HTTP (braininfo) identifiers promote over-glommed nodes
-# FMA is a specific problem where in CL they use FMA xref to mean 'part of'
+# FMA is a specific problem where in CL they use FMA xref to mean 'part of' (UBERON keeps its FMA xrefs:
+#   see UBERON_OBO_IGNORE_LIST. Most of
+#   CL's FMA xrefs now look exact, and whether to use them, and to keep FMA here for GO and EMAPA, is
+#   https://github.com/NCATSTranslator/Babel/issues/1453)
 # CALOHA is a specific problem where in CL they use FMA xref to mean 'part of'
 # GOC is a specific problem where in CL they use FMA xref to mean 'part of'
 # wikipedia.en is a specific problem where in CL they use FMA xref to mean 'part of'
@@ -256,11 +264,12 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
 # CL only shows up as an xref once in uberon, and it's a mistake.  It doesn't show up in anything else.
 # GO only shows up as an xref once in uberon, and it's a mistake.  It doesn't show up in anything else.
 # PMID is just wrong
-# Target prefixes never written to an anatomy OBO concord: citations (PMID), ontologies Babel
-# does not ingest for anatomy (BTO, BAMS, FMA, CALOHA, OPENCYC, NIF_SUBCELLULAR), bare URLs
-# (HTTP, WIKIPEDIA.EN), provenance annotations (GOC), and CL/GO, whose cliques are built from
-# their own roots rather than from a cross-reference. Matched against Text.get_prefix_or_none(),
-# which upper-cases, so every entry must be upper-case.
+# Target prefixes never written to the GO or EMAPA anatomy OBO concords: citations (PMID),
+# ontologies Babel does not ingest for anatomy (BTO, BAMS, CALOHA, OPENCYC, NIF_SUBCELLULAR), FMA
+# (whose xrefs from these sources have not been reviewed; UBERON's are kept, see
+# UBERON_OBO_IGNORE_LIST), bare URLs (HTTP, WIKIPEDIA.EN), provenance annotations (GOC), and CL/GO,
+# whose cliques are built from their own roots rather than from a cross-reference. Matched against
+# Text.get_prefix_or_none(), which upper-cases, so every entry must be upper-case.
 ANATOMY_OBO_IGNORE_LIST = [
     "PMID",
     "BTO",
@@ -275,6 +284,20 @@ ANATOMY_OBO_IGNORE_LIST = [
     "HTTP",
     "OPENCYC",
 ]
+
+# UBERON's own ignore list: ANATOMY_OBO_IGNORE_LIST minus FMA. FMA was excluded because CL uses FMA
+# xrefs to mean "part of", but CL subclasses are never written from the UBERON root (build_sets drops
+# other ontologies' terms) and CL now comes from Wikidata. UBERON's FMA xrefs are mostly exact, and are
+# the only bridge to the many UMLS concepts whose only anatomy source is FMA: the full-build comparison in
+# docs/sources/UBERON/umls-joins/README.md found ~2,900 more UBERON/UMLS joins from FMA, and the wrong
+# merges it found traced to individual UBERON xrefs now listed in input_data/anatomy_badxrefs.txt.
+# GO and EMAPA keep the shared list; their FMA xrefs have not been reviewed.
+UBERON_OBO_IGNORE_LIST = [prefix for prefix in ANATOMY_OBO_IGNORE_LIST if prefix != FMA]
+
+
+def get_anatomy_xref_prefix_map(source):
+    """Return `config.yaml: anatomy_xref_prefixes[source]`, the renames applied to a source's xref targets."""
+    return validate_xref_prefix_map(get_config()["anatomy_xref_prefixes"][source], f"anatomy_xref_prefixes[{source}]")
 
 
 def build_emapa_obo_relationships(concordfiles):
@@ -294,6 +317,7 @@ def build_emapa_obo_relationships(concordfiles):
         concordfiles,
         "xref",
         ignore_list=ANATOMY_OBO_IGNORE_LIST,
+        other_prefixes=get_anatomy_xref_prefix_map(EMAPA),
         hierarchy_predicate=HIERARCHY_PART_OF,
     )
 
@@ -307,12 +331,13 @@ def build_anatomy_obo_relationships(outdir, metadata_yamls):
         open(f"{outdir}/{EMAPA}", "w") as emapa,
     ):
         source_to_concord = {UBERON: uberon, GO: go, CL: cl, EMAPA: emapa}
-        for source_prefix in [UBERON, GO]:
+        for source_prefix, ignore_list in [(UBERON, UBERON_OBO_IGNORE_LIST), (GO, ANATOMY_OBO_IGNORE_LIST)]:
             build_sets(
                 ANATOMY_OBO_SOURCES[source_prefix]["root"],
                 source_to_concord,
                 "xref",
-                ignore_list=ANATOMY_OBO_IGNORE_LIST,
+                ignore_list=ignore_list,
+                other_prefixes=get_anatomy_xref_prefix_map(source_prefix),
             )
         build_emapa_obo_relationships(source_to_concord)
         # CL is now being handled by Wikidata (build_wikidata_cell_relationships), so we can probably remove it from here.
@@ -332,7 +357,9 @@ def build_anatomy_obo_relationships(outdir, metadata_yamls):
                 "get_subclasses_and_xrefs() of "
                 f"{ANATOMY_OBO_SOURCES[UBERON]['root']}, "
                 f"{ANATOMY_OBO_SOURCES[GO]['root']}, and "
-                f"{ANATOMY_OBO_SOURCES[EMAPA]['root']}"
+                f"{ANATOMY_OBO_SOURCES[EMAPA]['root']}, with renames from config.yaml: anatomy_xref_prefixes; "
+                "UBERON's xrefs filtered by UBERON_OBO_IGNORE_LIST (which keeps FMA), GO's and EMAPA's by "
+                "ANATOMY_OBO_IGNORE_LIST"
             ),
             concord_filename=f"{outdir}/{metadata_name}",
         )
@@ -387,12 +414,20 @@ def build_wikidata_cell_relationships(outdir, metadata_yaml):
     )
 
 
+# The MRCONSO sources (SAB) whose codes the anatomy UMLS concord maps each CUI to, with the Babel prefix
+# each is written as. UWDA is deliberately absent even though its codes are FMA numbers: a CUI whose only
+# FMA-numbered atom comes from UWDA is not joined to UBERON's FMA xrefs. The UBERON/UMLS census
+# (docs/sources/UBERON/umls-joins/scripts/missed_umls_links.py) imports this so it counts only bridges the
+# build can use.
+ANATOMY_UMLS_SOURCES = {"SNOMEDCT_US": SNOMEDCT, "MSH": MESH, "NCI": NCIT, "GO": GO, "FMA": FMA}
+
+
 def build_anatomy_umls_relationships(mrconso, idfile, outfile, umls_metadata):
     umls.build_sets(
         mrconso,
         idfile,
         outfile,
-        {"SNOMEDCT_US": SNOMEDCT, "MSH": MESH, "NCI": NCIT, "GO": GO, "FMA": FMA},
+        ANATOMY_UMLS_SOURCES,
         provenance_metadata_yaml=umls_metadata,
     )
 
@@ -453,6 +488,276 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
     return True
 
 
+def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs, *, target_prefix=SNOMEDCT):
+    """Return {(UBERON CURIE, SNOMEDCT CURIE): {reason, ...}} for UBERON SNOMED xrefs whose join needs review.
+
+    UBERON's SNOMED xrefs (renamed from SCTID by config.yaml: anatomy_xref_prefixes) join an UBERON term to
+    whichever UMLS concept holds that SNOMED code. That is right when the concept is the same thing, and wrong
+    in two shapes, which this flags:
+
+    - "UMLS concept holds other SNOMED codes": UMLS has lumped this SNOMED code with others, so the xref also
+      joins whatever those mean (UMLS files "Structure of dentition" under its "Tooth" concept).
+    - "UBERON term reaches several UMLS concepts": the term's SNOMED xrefs land in more than one concept and
+      merge them all, which is wrong when one is narrower (left and right margin of tongue). A code that two UMLS
+      concepts hold is flagged as well, although remove_overused_xrefs() drops it, so it joins neither.
+
+    Both shapes include many correct joins (synonyms, SNOMED's structure/entire pairs), so a flagged xref is a
+    question for a reviewer, not a drop. They also miss a single xref to the wrong concept, so the review runs
+    find_uberon_umls_joins_to_review(), which adds a comparison of names. `bad_pairs` (frozensets, as in the anatomy concord filter) are removed first, so
+    a pair dropped there neither is flagged nor makes another one look lumped. The build's other drop, pairs
+    naming a CUI another pipeline owns, needs no filter here: the UMLS concord is built from anatomy's
+    ids/UMLS, which apply_mesh_ownership() has already taken those CUIs out of.
+
+    UBERON's FMA xrefs are deliberately not checked for these shapes. `target_prefix=FMA` does it, which
+    docs/sources/UBERON/umls-joins/scripts/fma_xref_shapes.py uses to show why: it flags ~900 FMA xrefs, most
+    because UMLS keeps an FMA "Set of X" or "Pair of X", or a synonym, in the same concept as X, and misses most
+    of the wrong ones (README, "Why the shape checks are SNOMED-only").
+    """
+    source_name = {SNOMEDCT: "SNOMED"}.get(target_prefix, target_prefix)
+
+    def rows(path):
+        for subject, _, target in read_concords(path):
+            if frozenset((subject, target)) not in bad_pairs:
+                yield subject, target
+
+    cui_snomeds, snomed_cuis = defaultdict(set), defaultdict(set)
+    for cui, target in rows(umls_concord):
+        if target.startswith(f"{target_prefix}:"):
+            cui_snomeds[cui].add(target)
+            snomed_cuis[target].add(cui)
+    uberon_snomeds = defaultdict(set)
+    for uberon, target in rows(uberon_concord):
+        if uberon.startswith(f"{UBERON}:") and target.startswith(f"{target_prefix}:"):
+            uberon_snomeds[uberon].add(target)
+
+    flagged = defaultdict(set)
+    for uberon, snomeds in uberon_snomeds.items():
+        reached = {cui for snomed in snomeds for cui in snomed_cuis[snomed]}
+        for snomed in snomeds:
+            if any(len(cui_snomeds[cui]) > 1 for cui in snomed_cuis[snomed]):
+                flagged[(uberon, snomed)].add(f"UMLS concept holds other {source_name} codes")
+            if len(reached) > 1 and snomed_cuis[snomed]:
+                flagged[(uberon, snomed)].add("UBERON term reaches several UMLS concepts")
+    return dict(flagged)
+
+
+# The reasons find_uberon_umls_joins_to_review() gives beside the SNOMED shapes; see its docstring.
+OTHER_NAME_REASON = "UMLS concept has no name matching the UBERON term"
+COMPETING_TERM_REASON = "another UBERON term also reaches the UMLS concept"
+BETTER_NAMED_TERM_REASON = "UMLS concept's label names another UBERON term better"
+
+
+class JoinToReview(NamedTuple):
+    """What a review of one UBERON xref has to consider, and what a row of umls-join-review.csv covers."""
+
+    umls_ids: set[str]  # every UMLS concept the xref reaches
+    reasons: set[str]  # why it is flagged
+    other_uberon_ids: set[str]  # the UBERON terms COMPETING_TERM_REASON and BETTER_NAMED_TERM_REASON refer to
+
+
+# Words normalize_anatomy_name() ignores: SNOMED CT's structure/entire wording ("Structure of X", "Entire X"), which
+# UMLS keeps as separate concepts for the same thing, plus "NOS" and the function words that vary with word order
+# ("vein of kidney", "kidney vein"). Words that change the meaning ("part", "region", "set", "all") must stay out.
+ANATOMY_NAME_IGNORED_WORDS = frozenset(
+    ["entire", "structure", "structures", "nos", "of", "the", "a", "an", "and", "or"]
+)
+
+
+def normalize_anatomy_name(name):
+    """Return the sorted words of an anatomical name, for comparing an UBERON name with a UMLS one.
+
+    Ignores case, word order, possessives, SNOMED's trailing semantic tag ("(body structure)"), British ae/oe
+    spellings, English plurals and ANATOMY_NAME_IGNORED_WORDS. Repeated words are kept, because "middle phalanx of
+    middle finger" is not "middle phalanx of finger". Latin plurals are not folded: a miss there flags a correct join
+    for review, which costs one reading, where an over-eager match would hide a wrong one.
+    """
+    name = re.sub(r"\((body|cell) structure\)", "", name.lower()).replace("'s", "")
+    words = [word.replace("ae", "e").replace("oe", "e") for word in re.findall(r"[a-z0-9]+", name)]
+    words = [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w for w in words]
+    kept = [w for w in words if w not in ANATOMY_NAME_IGNORED_WORDS]
+    return tuple(sorted(kept or words))
+
+
+def read_labels(labels_file, curies=None):
+    """Return {CURIE: label} from a downloaded `labels` file, for ``curies`` or, if None, for every CURIE in it."""
+    labels = {}
+    with open(labels_file) as inf:
+        for line in inf:
+            curie, _, label = line.rstrip("\n").partition("\t")
+            if label and (curies is None or curie in curies):
+                labels[curie] = label
+    return labels
+
+
+def read_exact_names(labels_files, synonyms_files, curies):
+    """Return {CURIE: {name, ...}} for ``curies``, from downloaded `labels` and `synonyms` files.
+
+    Only labels and exact synonyms count. UBERON lists the name of a different structure as a related, broad or
+    narrow synonym often enough ("lymphoid organ" for "hemopoietic organ") that matching on those would hide the
+    wrong joins this is for.
+    """
+    names = defaultdict(set)
+    for path in labels_files:
+        for curie, label in read_labels(path, curies).items():
+            names[curie].add(label)
+    for path in synonyms_files:
+        with open(path) as inf:
+            for line in inf:
+                curie, _, rest = line.rstrip("\n").partition("\t")
+                if curie in curies:
+                    predicate, _, synonym = rest.partition("\t")
+                    if synonym and predicate.endswith("hasExactSynonym"):
+                        names[curie].add(synonym)
+    return dict(names)
+
+
+def find_uberon_umls_joins_to_review(
+    uberon_concord, umls_concord, bad_pairs, uberon_names, umls_names, uberon_labels=None, umls_labels=None
+):
+    """Return {(UBERON CURIE, xref CURIE): JoinToReview} for every UBERON xref to review.
+
+    This is the whole check a pipeline test enforces. It covers UBERON's SNOMED and FMA xrefs, the ones that join
+    UBERON terms to UMLS concepts through the UMLS concord, and flags:
+
+    - the two shapes find_uberon_snomed_xrefs_to_review() finds, for SNOMED only (they are mostly noise for FMA);
+    - OTHER_NAME_REASON: a UMLS concept the xref reaches shares no name with the UBERON term. This is what catches a
+      single xref to a narrower, broader or different structure, including one that adds a second concept beside the
+      term's own direct UMLS xref: counting concepts can't tell that from a SNOMED "Entire X" concept, which is almost
+      always right.
+    - COMPETING_TERM_REASON: another UBERON term reaches the same UMLS concept, by an xref to the concept itself or to
+      any code it holds. A clique holds one UBERON term (config.yaml: anatomy_unique_prefixes), so only one of them
+      gets the concept, and the other keeps its code without it. The row says nothing about which: that depends on
+      the order of the concords' rows.
+    - BETTER_NAMED_TERM_REASON: the concept's label is another UBERON term's label, or its exact synonym, and fits
+      this term less well (an exact synonym, or no name). It needs no xref on the other term, and it catches a concept
+      that matches this term only through one of UMLS's other names for it.
+
+    The last three skip a concept the term also xrefs directly, which is joined whether or not this xref is there. An
+    xref whose target several UBERON terms or several UMLS concepts share joins nothing, because
+    remove_overused_xrefs() drops it, so it neither counts as that direct xref nor as a competing one.
+
+    ``uberon_names`` and ``umls_names`` are read_exact_names() results, and the labels are read_labels() ones;
+    BETTER_NAMED_TERM_REASON is only given with both labels, and looks for the other term among all of
+    ``uberon_names``. What is returned for each xref includes everything find_unreviewed_joins() needs to tell when a
+    release changes what was reviewed.
+
+    A homonym can still pass unflagged: UBERON gives "periorbita" as an exact synonym of "periorbital region", so its
+    xref to FMA's "Periorbita", the orbital fascia, matched by name, and no UBERON term is named for the fascia. Those
+    were found by reading the joins that match only through a synonym (docs/sources/UBERON/umls-joins/README.md).
+    """
+    codes_of, reached = defaultdict(set), defaultdict(set)
+    for cui, _, target in read_concords(umls_concord):
+        if frozenset((cui, target)) not in bad_pairs:
+            codes_of[cui].add(target)
+            reached[target].add(cui)
+    xrefs, claimants = defaultdict(set), defaultdict(set)
+    for uberon, _, target in read_concords(uberon_concord):
+        if uberon.startswith(f"{UBERON}:") and frozenset((uberon, target)) not in bad_pairs:
+            xrefs[uberon].add(target)
+            claimants[target].add(uberon)
+
+    def terms_joined_to(cui):
+        """Return the UBERON terms with an xref the build uses to this concept or to a code only it holds."""
+        targets = {cui} | {code for code in codes_of[cui] if len(reached[code]) == 1}
+        return {uberon for target in targets if len(claimants[target]) == 1 for uberon in claimants[target]}
+
+    normalized = {
+        curie: {normalize_anatomy_name(name) for name in names}
+        for curie_names in (uberon_names, umls_names)
+        for curie, names in curie_names.items()
+    }
+    own_label = {curie: normalize_anatomy_name(label) for curie, label in (uberon_labels or {}).items()}
+    terms_with_label, terms_with_name = defaultdict(set), defaultdict(set)
+    for uberon, label in own_label.items():
+        terms_with_label[label].add(uberon)
+        for name in normalized.get(uberon, set()):
+            terms_with_name[name].add(uberon)
+
+    def better_named_terms(uberon, cui):
+        """Return the other UBERON terms the concept's label fits better: by label, else by exact synonym."""
+        label = normalize_anatomy_name((umls_labels or {}).get(cui, ""))
+        if not label or label == own_label.get(uberon):
+            return set()
+        if label in normalized.get(uberon, set()):
+            return terms_with_label[label]
+        return terms_with_label[label] | terms_with_name[label]
+
+    reasons, others = defaultdict(set), defaultdict(set)
+    for pair, shape_reasons in find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs).items():
+        reasons[pair] |= shape_reasons
+    for uberon, targets in xrefs.items():
+        own_names = normalized.get(uberon, set())
+        direct = {target for target in targets if len(claimants[target]) == 1}
+        for target in targets:
+            if not target.startswith((f"{SNOMEDCT}:", f"{FMA}:")):
+                continue
+            for cui in reached.get(target, set()) - direct:
+                if own_names.isdisjoint(normalized.get(cui, set())):
+                    reasons[(uberon, target)].add(OTHER_NAME_REASON)
+                competing = terms_joined_to(cui) - {uberon}
+                if competing:
+                    reasons[(uberon, target)].add(COMPETING_TERM_REASON)
+                better_named = better_named_terms(uberon, cui)
+                if better_named:
+                    reasons[(uberon, target)].add(BETTER_NAMED_TERM_REASON)
+                others[(uberon, target)] |= competing | better_named
+    return {key: JoinToReview(reached[key[1]], why, others.get(key, set())) for key, why in reasons.items()}
+
+
+def review_uberon_umls_joins(uberon_concord, umls_concord, bad_pairs, download_directory):
+    """Run find_uberon_umls_joins_to_review() with the names in a build's downloads.
+
+    Reads ``<download_directory>/{UBERON,UMLS}/{labels,synonyms}``. The pipeline test and the review script both call
+    this, so they flag the same xrefs. Every UBERON term's names are read, not only those with xrefs, because a UMLS
+    concept can be named for a term that has none; obsolete terms are left out, since none can be in a clique.
+    """
+    uberon_labels = {
+        curie: label
+        for curie, label in read_labels(f"{download_directory}/{UBERON}/labels").items()
+        if curie.startswith(f"{UBERON}:") and not label.startswith("obsolete ")
+    }
+    cuis = {subject for subject, _, _ in read_concords(umls_concord)}
+    uberon_names, umls_names = (
+        read_exact_names([f"{download_directory}/{vocab}/labels"], [f"{download_directory}/{vocab}/synonyms"], curies)
+        for vocab, curies in ((UBERON, uberon_labels.keys()), (UMLS, cuis))
+    )
+    umls_labels = read_labels(f"{download_directory}/{UMLS}/labels", cuis)
+    return find_uberon_umls_joins_to_review(
+        uberon_concord, umls_concord, bad_pairs, uberon_names, umls_names, uberon_labels, umls_labels
+    )
+
+
+def read_reviewed_joins(reviewed_csv):
+    """Return {(UBERON CURIE, xref CURIE): JoinToReview} from umls-join-review.csv."""
+
+    def split(cell):
+        return set(filter(None, cell.split(";")))
+
+    with open(reviewed_csv, newline="") as inf:
+        return {
+            (row["uberon_id"], row["xref_id"]): JoinToReview(
+                split(row["umls_ids"]), split(row["reasons"]), split(row["other_uberon_ids"])
+            )
+            for row in csv.DictReader(inf)
+        }
+
+
+def find_unreviewed_joins(flagged, reviewed_csv):
+    """Return the sorted keys of ``flagged`` (find_uberon_umls_joins_to_review()) that no row of the CSV covers.
+
+    A row covers its xref only while every UMLS concept the xref reaches, every reason it is flagged for, and every
+    other UBERON term those reasons refer to, is one the row records. The (UBERON, xref) pair alone is not enough: a
+    UMLS release can move a SNOMED code to another concept, and the judgement was about the old one.
+    """
+    reviewed = read_reviewed_joins(reviewed_csv)
+    nothing = JoinToReview(set(), set(), set())
+    return sorted(
+        key
+        for key, join in flagged.items()
+        if not all(now <= then for now, then in zip(join, reviewed.get(key, nothing), strict=True))
+    )
+
+
 def compute_cliques_for_impact_report(
     concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None
 ):
@@ -507,7 +812,17 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, b
         concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
-    write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)
+    write_typed_compendia(
+        metadata_yamls,
+        typed_sets,
+        icrdf_filename,
+        # No extra_prefixes_for: Biolink (4.4.6 and later) registers FMA for GrossAnatomicalStructure, which the
+        # UBERON/UMLS joins fill with FMA CURIEs. Six CURIEs those joins move into a class that does not register
+        # their prefix are dropped on purpose, two FMA in CellularComponent cliques and four SNOMEDCT in
+        # GrossAnatomicalStructure ones (which main already drops SNOMEDCT from): neither is a Biolink gap awaiting
+        # a release, so exempting them would be a permanent per-class override rather than a stopgap
+        # (docs/sources/UBERON/umls-joins/README.md, "Six CURIEs are dropped").
+    )
 
 
 def classify_anatomy_clique(equivalent_ids, types):

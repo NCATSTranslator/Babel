@@ -67,6 +67,20 @@ A source not built through `build_sets()` needs the filter threaded into its own
 `excluded_target_prefixes` on `efo.make_concords()` / `doid.build_xrefs()`. Apply it **after**
 `norm()` so it names post-rename prefixes (`ICD10`, not `ICD10CM`).
 
+### Compare names to find the wrong ones
+
+A wrong xref is hardest to see when the term also has a correct one: the clique looks normal and
+quietly holds a second concept. Counting targets doesn't find it, since most second targets are
+right, and neither does reading a clique diff, which found 3 of the 53 wrong UBERON FMA xrefs.
+Comparing the term's names with the target's does. Use labels and **exact** synonyms only, since
+related, broad and narrow ones often name the wrong structure, and compare with the official name of
+the cited code as well as its UMLS concept's. Even exact synonyms include homonyms, so read the
+matches that rest on a synonym unlike the label. Then compare with the source's *other* terms: when
+two of them reach one target and a clique may hold only one, the loser's code leaves the concept it
+shared a clique with, and nothing about the xref itself looks wrong.
+`anatomy.find_uberon_umls_joins_to_review()` is the worked example
+([`UBERON/umls-joins/README.md`](UBERON/umls-joins/README.md)).
+
 ### A missing prefix rename is the same bug, spelled differently
 
 `norm()` renames a source's spelling of another vocabulary (`MSH`, `UMLS_CUI`, `MIM`,
