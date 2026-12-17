@@ -39,8 +39,16 @@ columns matter:
   `biolink:ClinicalFinding` with labels). If a LOINC↔ontology concord becomes available, LOINC
   should move into the `diseasephenotype` pipeline so the equivalences glom into the existing
   disease/phenotype cliques.
-- **No concord in v1.** No comprehensive LOINC↔HP/EFO/UMLS equivalence source is identified; adding
-  one is the main follow-up.
+- **No concord yet, so every term repeats a UMLS concept.** UMLS includes LOINC (`SAB=LNC` in
+  `MRCONSO.RRF`, with the LOINC code in the `CODE` column), and every code in the LOINC file has
+  exactly one CUI in UMLS 2026AA. In the 2026jul22 build, 27,384 of the 27,875 CUIs for the Clinical
+  codes are cliques of their own in `umls.txt`, typed `biolink:ClinicalAttribute`; the other 491 are
+  in no compendium. Until a LOINC↔UMLS concord joins them, each of those concepts has two cliques.
+  Most of these CUIs are LOINC's own concepts, so the concord alone wouldn't reach HP or EFO, or
+  UMLS's general concepts: `LOINC:8480-6` "Systolic blood pressure" is `UMLS:C0488055`, not
+  `UMLS:C0871470` "Systolic Pressure".
+  [`umls-overlap/umls_overlap.txt`](./umls-overlap/umls_overlap.txt) has the counts for every
+  `CLASSTYPE`, and `umls-overlap/scripts/count_umls_overlap.py` regenerates it.
 
 ## Testing — synthetic fixtures for both formats
 
