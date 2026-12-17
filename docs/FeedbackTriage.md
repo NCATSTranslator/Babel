@@ -231,9 +231,18 @@ What each kind of result means for the verdict:
   `babel` release that `releases/releases.yaml` says it was cut from (an `approx: true` entry means
   only the nearest release). If the build is not listed there, compare the merge date with the
   build's date, which its name gives, and say in `check` that the verdict depends on that date.
-- **Merged since the last build** means fixed in the next build. The issue it closed is the one to
-  link, and needs a BabelTest if it lacks one. If it closed none, file one that names the pull
-  request: its tests fail on `ci` until that build is deployed, then pass.
+- **A pull request that looks merged after the build may still be in it.** A yes from
+  `--is-ancestor` is conclusive, but a no is not, and neither is a later merge date: a build is made
+  from a release branch, which can take in a branch before that branch's own pull request merges to
+  `main`. Look for the change itself at the tag, with `git grep "<text it added>" <build tag>`.
+  [#781](https://github.com/NCATSTranslator/Babel/pull/781) merged a week after `2026jul22` was
+  tagged, and neither its merge commit nor its last commit is an ancestor of that tag, yet
+  `git grep EMAPA 2026jul22 -- config.yaml` shows that the build has it. If the change is there and
+  the target still shows the problem, the pull request did not fix it.
+- **Merged since the last build**, with the change absent from the build's tag, means fixed in the
+  next build. The issue it closed is the one to link, and needs a BabelTest if it lacks one. If it
+  closed none, file one that names the pull request: its tests fail on `ci` until that build is
+  deployed, then pass.
 - **Open** means link it from the issue and the entry, and say in `check` that the reply cannot
   promise when it merges.
 
