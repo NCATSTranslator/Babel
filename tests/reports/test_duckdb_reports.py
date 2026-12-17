@@ -549,3 +549,73 @@ def test_check_for_shared_synonyms_null_biolink_type(tmp_path):
     assert summary["by_biolink_types"]["preferred_by_none"] == {f"{no_type}||biolink:Disease": 1, no_type: 1}
     for category, counts in summary["by_category"].items():
         assert sum(summary["by_biolink_types"][category].values()) == counts["synonyms"]
+
+
+# LARGEST CLIQUES REPORT
+
+
+def _write_clique_parquet(root, filename, rows):
+    """Write (clique_leader, preferred_name, clique_identifier_count, biolink_type) rows to
+    root/filename=<filename>/Clique.parquet with the export's column types (an INT count, not the VARCHAR
+    that _write_parquet() gives every column)."""
+    directory = root / f"filename={filename}"
+    directory.mkdir(parents=True)
+    con = duckdb.connect()
+    con.execute(
+        "CREATE TABLE Clique (clique_leader STRING, preferred_name STRING, clique_identifier_count INT, "
+        "biolink_type STRING)"
+    )
+    con.executemany("INSERT INTO Clique VALUES (?, ?, ?, ?)", rows)
+    con.execute(f"COPY Clique TO '{directory / 'Clique.parquet'}' (FORMAT PARQUET)")
+
+
+@pytest.fixture
+def largest_cliques(tmp_path):
+    """Run generate_largest_cliques_report(top_n=3) over two compendia and return the parsed summary.
+
+    Protein has a 10 beside a 9 (a string sort would put 9 first), a tie at the top_n cut-off, and a
+    singleton; CellLine has only singletons.
+    """
+    root = tmp_path / "parquet"
+    _write_clique_parquet(
+        root,
+        "Protein",
+        [
+            ("UniProtKB:B", "beta", 9, "biolink:Protein"),
+            ("UniProtKB:A", "alpha", 10, "biolink:Protein"),
+            ("UniProtKB:D", "delta", 2, "biolink:Protein"),
+            ("UniProtKB:C", "gamma", 2, "biolink:Protein"),
+            ("UniProtKB:E", "epsilon", 1, "biolink:Protein"),
+        ],
+    )
+    _write_clique_parquet(root, "CellLine", [("CLO:1", "one", 1, "biolink:CellLine")])
+    out = tmp_path / "largest_cliques.json"
+    duckdb_reports.generate_largest_cliques_report(str(root), str(tmp_path / "db.duckdb"), str(out), top_n=3)
+    return json.loads(out.read_text())
+
+
+@pytest.mark.unit
+def test_largest_cliques_lists_largest_first_with_ties_broken_by_leader(largest_cliques):
+    """Should list up to top_n cliques by size, numerically, breaking a tie at the cut-off by clique leader."""
+    largest = largest_cliques["by_filename"]["Protein"]["largest"]
+    assert [(c["clique_leader"], c["clique_identifier_count"]) for c in largest] == [
+        ("UniProtKB:A", 10),
+        ("UniProtKB:B", 9),
+        ("UniProtKB:C", 2),
+    ]
+    assert largest[0] == {
+        "clique_leader": "UniProtKB:A",
+        "clique_identifier_count": 10,
+        "biolink_type": "biolink:Protein",
+        "preferred_name": "alpha",
+    }
+
+
+@pytest.mark.unit
+def test_largest_cliques_counts_every_clique_but_lists_none_below_the_minimum(largest_cliques):
+    """Should count all of a compendium's cliques, but list no single-identifier clique."""
+    assert list(largest_cliques["by_filename"]) == ["CellLine", "Protein"]
+    assert largest_cliques["by_filename"]["Protein"]["cliques"] == 5
+    assert largest_cliques["by_filename"]["Protein"]["identifiers"] == 24
+    assert largest_cliques["by_filename"]["CellLine"] == {"cliques": 1, "identifiers": 1, "largest": []}
+    assert (largest_cliques["top_n"], largest_cliques["min_clique_size"]) == (3, 2)

@@ -121,6 +121,7 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `check_for_duplicate_curies` | `duckdb.snakefile` | 1500G | — | GROUP BY curie over all edges; memory_limit 1000G, 1 thread |
 | `check_for_duplicate_clique_leaders` | `duckdb.snakefile` | 512G | — | Two-pass over the smaller Clique table; memory_limit 400G, 4 threads |
 | `generate_prefix_report` | `duckdb.snakefile` | 1500G | — | approx_count_distinct() over all edges, biolink_type read from the denormalized Edge column (no join); memory_limit 1000G, 1 thread. Replaced the former `generate_curie_report` + `generate_clique_leader_report`, scanning the Edge set once instead of twice |
+| `generate_largest_cliques_report` | `duckdb.snakefile` | 16G | 1h | Measured locally on 2026jul22: 37 s / 3.07 GB peak RSS. One top-N `ORDER BY ... LIMIT` per compendium over the Clique tables; memory_limit 8G, 4 threads (`cpus_per_task=4`) |
 | `chembl_labels_and_smiles` | `datacollect.snakefile` | 128G | — | RDF parse |
 | `chemical_unichem_concordia` | `chemical.snakefile` | 192G | — | UniChem merge (119.8 GB peak, was 94% of 128G) |
 | `generate_pubmed_concords` | `publications.snakefile` | 16G | 1h | Parallel parse of the pubmed2db NDJSON export (8 threads, `cpus_per_task=8`); ~10 GB and minutes, extrapolated from shard 0 of 2026sep26 measured locally (31s, 1.27 GB). Replaced the 128G/24h XML parse (20.0h, 32 GB peak on 2026jul22); confirm from the first cluster benchmark |
