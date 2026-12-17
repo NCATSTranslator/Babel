@@ -108,7 +108,8 @@ runbook in babel-validation writes the same command as `T`.
 
 **Keep the babel-validation checkout up to date with its `main`.** An older tool can pass `status`
 and fail later: `invalid choice: 'file-issue'`, a refusal of a key entries have gained since (such
-as `actions`), or a search for the triage repository inside Babel. If that checkout is on a branch
+as `actions`), or a search for the triage repository inside Babel. `No module named feedback_triage`
+means the checkout is from before the tool had a package of its own. If that checkout is on a branch
 that is behind `main`, run the tool from a worktree of `main` rather than switching a checkout
 someone may be working in. The worktree uses the main checkout's clone too:
 
