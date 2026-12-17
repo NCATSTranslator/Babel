@@ -1,10 +1,10 @@
 """Compare the InChIKey UniChem gives each PubChem CID with the one PubChem publishes for it.
 
-Babel takes every PUBCHEM.COMPOUND structure from UniChem (source 22): `write_unichem_concords()`
-writes them to `concords/UNICHEM/UNICHEM_PUBCHEM.COMPOUND`. PubChem publishes its own CID -> InChIKey
-table, `CID-InChI-Key.gz`, which `rule get_pubchem_structures` downloads and nothing reads. This
-script joins the two and classifies every CID by how the keys differ. It is the evidence behind
-#1207 (and #1165, sirolimus); see ../README.md.
+Babel reads PUBCHEM.COMPOUND structures from PubChem's own CID -> InChIKey table, `CID-InChI-Key.gz`,
+because UniChem's (source 22) stopped matching it in 2026. This script is the evidence for that (#1207,
+and #1165, sirolimus): it joins the two and classifies every CID by how the keys differ. UniChem's side is
+the `concords/UNICHEM/UNICHEM_PUBCHEM.COMPOUND` that `write_unichem_concords()` wrote in builds up to
+2026jul22; ../../README.md says how to make one from a later UniChem release.
 
 Usage, from the repository root:
 
