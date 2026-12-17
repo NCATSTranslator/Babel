@@ -1,0 +1,17 @@
+# UniChem's InChIKeys for these CIDs stopped matching PubChem's own in 2026jul22, so each left its
+# drug's ChEBI clique. Conflation is off because #1211's manual DrugChemical rows would join the
+# pairs under conflation whether or not this is fixed. #1207 has the same checks for the general fix.
+issue: 1165
+pull_request: 1213
+babel_tests:
+  ResolvesWith:
+    - ["CHEBI:9168", "PUBCHEM.COMPOUND:5284616", "conflations=none"]  # sirolimus
+    - ["CHEBI:79699", "PUBCHEM.COMPOUND:6918289", "conflations=none"]  # temsirolimus
+  DoesNotResolveWith:
+    - ["PUBCHEM.COMPOUND:5284616", "PUBCHEM.COMPOUND:21944094"]  # sirolimus and its 24Z isomer
+  Resolves:
+    - "CHEBI:9168"
+    - "PUBCHEM.COMPOUND:5284616"
+    - "CHEBI:79699"
+    - "PUBCHEM.COMPOUND:6918289"
+    - "PUBCHEM.COMPOUND:21944094"

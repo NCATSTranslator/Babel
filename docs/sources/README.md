@@ -56,6 +56,11 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   — retyping DrugBank food-and-extract products (foods, pollens, danders) out of
   `biolink:ChemicalEntity`: foods become `biolink:Food` via their UNII's NCIt class, non-food
   allergens become `biolink:ComplexMolecularMixture`.
+- **EFO** ([EFO/pmid-xrefs/README.md](./EFO/pmid-xrefs/README.md)) — why EFO's xrefs to PMID, PMC
+  and doi are dropped where the concord is built: EFO cites the paper a term was curated from as a
+  plain `hasDbXref`, so 6,105 rows asserted that a measurement or phenotype *is* a publication.
+  Includes the replay showing that no clique changes, which papers the rows cite, and EFO's
+  other non-equivalence xref namespaces (UniProt, HMDB, ORCID, …) still left in.
 - **EMAPA** ([EMAPA/README.md](./EMAPA/README.md)) — the Mouse Developmental Anatomy Ontology as
   an anatomy source: extracting identifiers from UberGraph via a `part_of` traversal, exporting
   xref concords, and how its terms are typed and routed into the anatomy compendia. The worked
@@ -110,8 +115,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   `ORDO/`; which `Totalstatus` values are ingested and why the 1,544 inactive codes (obsolete,
   deprecated, non-rare) are left out, with Orphanet's definitions, the counting script and a list of
   every skipped code; and the layout checks that stop the build instead of writing empty labels.
-- **PANTHER** ([PANTHER/README.md](./PANTHER/README.md)) — which PANTHER families and subfamilies
-  Babel takes, why their release is pinned, and how to compare a new one before moving to it.
+- **PANTHER** ([PANTHER/README.md](./PANTHER/README.md)) — which PANTHER families,
+  subfamilies and pathways Babel takes, why their releases are pinned, and how to compare a new
+  family release before moving to it.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
@@ -129,6 +135,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
+  Also why PubChem's and GtoPdb's structures are not read from it: a 2026 UniChem change left its
+  key different from PubChem's own for 2.47 million CIDs (about 800 before), which split sirolimus
+  from its PubChem CID. With the comparison script and its output for three builds.
 - **VO** ([VO/README.md](./VO/README.md)) — why the Vaccine Ontology is *not* ingested: only about
   1,000 of its ~14,000 terms join existing cliques. Most of the rest are obsolete RxNorm and OHDSI
   RxNorm Extension formulations, or pathogen genes and proteins with no identifiers, and VO is not

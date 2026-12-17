@@ -19,7 +19,9 @@ different code and do different things, so check which one you are editing:
 - **Name issues and PRs unambiguously.** Rows here come from both the `TranslatorSRI` and
   `NCATSTranslator` organizations, so a bare `#N` is ambiguous: in a `disease.txt` comment or a
   `drugchemical.tsv` note write `owner/repo#N` or the full URL, and in `drugchemical.tsv`'s `url`
-  column always the full URL.
+  column always the full URL. The exception is a report in Translator's private Feedback tracker:
+  write "Translator Feedback report N", without the tracker's address
+  ([`docs/FeedbackTriage.md`](../../docs/FeedbackTriage.md), "Rules that come with the reports").
 
 ## `drugchemical.tsv`
 

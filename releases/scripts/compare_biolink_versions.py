@@ -12,9 +12,13 @@ A prefix added to a class changes nothing unless Babel writes that prefix, so ad
 
 ``--icrdf`` also replays the one place a build reads the prefix map, ``InformationContentFactory``: it turns each IRI
 in ``icRDF.tsv`` into a CURIE with each version's map and then ``config.yaml: ubergraph_iri_stem_to_prefix_map``, and
-reports the IRIs whose CURIE differs. Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file
-``get_biolink_prefix_map()`` reads; pass ``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against
-the underscored copy that Babel read on v4.4.3 and earlier; v4.5.0 deleted it.
+reports the IRIs whose CURIE differs. It then counts the IRIs that NEW still can't turn into a CURIE, by IRI stem (an
+OBO PURL's stem includes its ontology, ``.../obo/COB_``); those terms get no information content. For that count
+alone, pass the same version twice.
+
+Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file ``get_biolink_prefix_map()`` reads; pass
+``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against the underscored copy that Babel read on
+v4.4.3 and earlier; v4.5.0 deleted it.
 """
 
 import argparse
@@ -74,18 +78,20 @@ def compare_prefix_maps(old_map: dict, new_map: dict, babel: set[str]) -> None:
     print(f"Prefixes added: {sorted(set(new_map) - set(old_map))}")
 
 
-def compare_icrdf(icrdf: str, old_map: dict, new_map: dict) -> None:
+def compare_icrdf(icrdf: str, old_map: dict, new_map: dict, new_label: str) -> None:
     fallback = curies.Converter.from_reverse_prefix_map(
         yaml.safe_load(open("config.yaml"))["ubergraph_iri_stem_to_prefix_map"]
     )
     old = curies.Converter.from_prefix_map(old_map, strict=False)
     new = curies.Converter.from_prefix_map(new_map, strict=False)
-    changes, examples = collections.Counter(), {}
+    changes, examples, unmapped = collections.Counter(), {}, collections.Counter()
     with open(icrdf) as rows:
         for row in rows:
             iri = row.split("\t", 1)[0]
             a = old.compress(iri) or fallback.compress(iri)
             b = new.compress(iri) or fallback.compress(iri)
+            if b is None:
+                unmapped[iri_stem(iri)] += 1
             if a != b:
                 key = (a.split(":")[0] if a else None, b.split(":")[0] if b else None)
                 changes[key] += 1
@@ -93,6 +99,20 @@ def compare_icrdf(icrdf: str, old_map: dict, new_map: dict) -> None:
     print(f"\n## icRDF IRIs whose CURIE changes: {sum(changes.values())}\n")
     for (a, b), count in changes.most_common():
         print(f"- {count}: {a} -> {b}, e.g. {examples[(a, b)]}")
+    print(f"\n## icRDF IRIs {new_label} turns into no CURIE: {sum(unmapped.values())}\n")
+    for stem, count in unmapped.most_common(25):
+        print(f"- {count}: {stem}")
+
+
+def iri_stem(iri: str) -> str:
+    """The part of an IRI before its local id: through the first ``#``, else the last ``/`` or ``=``, but for an OBO
+    PURL without a ``#`` through its ``_`` (``http://purl.obolibrary.org/obo/COB_``)."""
+    if "#" in iri:
+        return iri[: iri.index("#") + 1]
+    last = iri.rsplit("/", 1)[1]
+    if "/obo/" in iri and "_" in last:
+        return iri[: len(iri) - len(last) + last.index("_") + 1]
+    return iri[: max(iri.rfind("/"), iri.rfind("=")) + 1]
 
 
 def main() -> None:
@@ -109,7 +129,7 @@ def main() -> None:
     new_map = fetch_prefix_map(args.new, PREFIX_MAP_FILE)
     compare_prefix_maps(old_map, new_map, babel)
     if args.icrdf:
-        compare_icrdf(args.icrdf, old_map, new_map)
+        compare_icrdf(args.icrdf, old_map, new_map, args.new)
 
 
 if __name__ == "__main__":

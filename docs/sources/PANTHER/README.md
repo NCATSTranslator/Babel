@@ -1,10 +1,9 @@
-# PANTHER families
+# PANTHER families and pathways
 
 Babel takes every PANTHER family (`PANTHER.FAMILY:PTHR10003`) and subfamily
 (`PANTHER.FAMILY:PTHR10003:SF112`) that has a human member, with its label, as `biolink:GeneFamily`
 cliques of one identifier each. The handler is `src/datahandlers/pantherfamily.py`. PANTHER's
-pathways (`PANTHER.PATHWAY`) are a separate download with their own version numbers, in
-`src/datahandlers/pantherpathways.py`.
+pathways are a separate download (see [Pathways](#pathways)).
 
 ## Download
 
@@ -44,3 +43,17 @@ PANTHER has only renumbered a subfamily.
 
 1,200 of the dropped subfamilies have a label that 20.0 still uses, so most look renumbered rather
 than removed: "SUPEROXIDE DISMUTASE [CU-ZN]" went from `PTHR10003:SF71` to `PTHR10003:SF112`.
+
+## Pathways
+
+Babel takes every PANTHER pathway (`PANTHER.PATHWAY:P00005` "Angiogenesis") from one pathway
+release's `SequenceAssociationPathway<version>.txt`, which has a row per protein in a pathway; only
+the first two columns, the pathway's identifier and name, are read. The handler is
+`src/datahandlers/pantherpathways.py`. Pathway releases have their own version numbers, so they have
+their own pin, `config.yaml: panther_pathway_version`, and their own network test,
+`test_panther_pathway_version_is_served_and_current`. They are pinned to a versioned directory for
+the same reason as the families.
+
+A release can appear outside the two directories first: PANTHER has had a `pathway3.6.9.tz` archive
+beside them since October 2026, while `current_release/` still holds 3.6.8 (checked 2026-12-17).
+Babel follows `current_release/`.
