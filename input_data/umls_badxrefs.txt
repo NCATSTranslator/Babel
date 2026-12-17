@@ -19,3 +19,10 @@ UMLS:C0015306 HP:0002762
 # Replayed over 2026jul22 in docs/sources/MONDO/bad-xref-replays/: it splits only that clique.
 # Remove once UMLS no longer files a SNOMEDCT:2776000 atom under C0029221.
 UMLS:C0029221 SNOMEDCT:2776000
+# https://github.com/NCATSTranslator/Babel/issues/1054
+# UMLS:C1621958 "Glioblastoma Multiforme" is the tumour, but UMLS files an OMIM:137800 atom under it, from an
+# alternative title on OMIM's entry for "glioma susceptibility 1". MONDO:0024498 "glioma susceptibility 1" maps to that
+# OMIM entry, so this pair put HP:0012174 "Glioblastoma multiforme" in its clique instead of with MONDO:0018177
+# "glioblastoma". Replayed over a 2026-12-02 disease build, cutting it changes only those two cliques.
+# Remove once UMLS no longer files an OMIM:137800 atom under C1621958.
+UMLS:C1621958 OMIM:137800
