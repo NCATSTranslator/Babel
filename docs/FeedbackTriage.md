@@ -278,10 +278,11 @@ FROM 'https://stars.renci.org/var/babel/<build>/duckdb/parquet/filename=SmallMol
 WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
 ```
 
-- **Expect a few minutes per query.** `curie` is not sorted, so DuckDB reads most of the file (the
-  query above took two minutes on the 5 GB SmallMolecule `Edge.parquet`;
-  [#1374](https://github.com/NCATSTranslator/Babel/issues/1374) would sort it). For more than a few
-  queries, download the file into `data/babel-<build>/` in the main checkout and query that.
+- **Expect a few minutes per query on 2026jul22 or an older build.** Their `curie` column is not
+  sorted, so DuckDB reads most of the file (the query above took two minutes on the 5 GB
+  SmallMolecule `Edge.parquet`). For more than a few queries, download the file into
+  `data/babel-<build>/` in the main checkout and query that. Builds made with
+  [#1451](https://github.com/NCATSTranslator/Babel/pull/1451) sort it, so a lookup reads far less.
 - **`conflation` holds the string `'None'`, not NULL**, in an unconflated table, so
   `conflation IS NULL` silently matches nothing.
 - **Check the dates in a directory listing.** A build's directory can be written to after the build,
