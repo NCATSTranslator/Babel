@@ -36,8 +36,12 @@ SRC_DIR = REPO_ROOT / "src"
 # A config value in a shell command or other format string, e.g. "wget {config[some_url]}".
 _FORMATTED_KEY = re.compile(r"\{config\[[\"']?(\w+)")
 
-# A shell command that starts another Python program, whose reads can't be followed from here.
-_PYTHON_COMMAND = re.compile(r"^\s*(uv run|python3?)\s")
+# A shell command that starts another Python program, whose reads can't be followed from here: at its start, or after a
+# separator, as in "cd dir && uv run tool" or "bash -c 'python ...'".
+_PYTHON_COMMAND = re.compile(r"(?:^|[\s;&|(`'\"])(?:uv run|python3?)\s")
+
+# The same, as the argument list of subprocess.run() and its kin.
+_PYTHON_ARGV = (("uv", "run"), ("python",), ("python3",))
 
 
 # LOADING THE SNAKEFILE
@@ -62,11 +66,17 @@ class LoadedSnakefile:
 
     @functools.cached_property
     def assignments(self):
-        """The variables set at the top level of a snakefile, as {name: [expression assigned to it]}."""
+        """The variables and functions defined at the top level of a snakefile, as {name: [expression or def]}.
+
+        A snakefile's functions need following from here: Snakemake runs a snakefile as module snakemake.workflow, so
+        _ours() doesn't take them for code under src/.
+        """
         found = {}
         for _, code in self.compiled:
             for node in ast.parse(code).body:
-                if isinstance(node, ast.Assign):
+                if isinstance(node, ast.FunctionDef) and not node.name.startswith("__rule_"):
+                    found.setdefault(node.name, []).append(node)
+                elif isinstance(node, ast.Assign):
                     for target in node.targets:
                         if isinstance(target, ast.Name):
                             found.setdefault(target.id, []).append(node.value)
@@ -175,27 +185,39 @@ def trace(body, env, config_names=frozenset(), assignments=None):
     result = Trace()
     assignments = assignments or {}
     # Breadth first, so the first path to reach a read is the shortest.
-    queue = deque([(body, env, frozenset(config_names), ("run",))])
+    # The last item says whether the code is a snakefile's own function, whose callers aren't checked for the keys they
+    # pass it.
+    queue = deque([(body, env, frozenset(config_names), ("run",), False)])
     seen = set()
     while queue:
-        nodes, scope, names, path = queue.popleft()
+        nodes, scope, names, path, from_snakefile = queue.popleft()
         code = _Code(nodes, scope, names)
         for key in code.keys:
             result.reads.setdefault(key, path)
         result.problems += [f"{' → '.join(path)}: {problem}" for problem in code.problems]
+        if from_snakefile and code.key_parameters:
+            result.problems.append(
+                f"{' → '.join(path)}: can't tell which config value it reads, since the key is its parameter "
+                f"{', '.join(sorted(code.key_parameters))}; move it under src/ or read a literal key"
+            )
 
-        for function in code.uncalled:
-            if _analyse(function, frozenset()).key_parameters:
+        for function, unbound in code.uncalled.items():
+            if _analyse(function, frozenset()).key_parameters & unbound:
                 result.problems.append(
                     f"{' → '.join(path)}: can't tell which config value {function.__name__} reads when it is called "
                     "later; call it here with the key as a string literal"
                 )
+            elif keys := _keys_read_from_parameters(function, unbound):
+                result.problems.append(
+                    f"{' → '.join(path)}: {function.__name__} is passed on to be called later, and reads "
+                    f"{', '.join(sorted(map(str, keys)))} from a parameter that may be the config; call it here instead"
+                )
         followed = [(obj, frozenset()) for obj in code.references]
-        for call, function in code.calls:
+        for call, function, passed in code.calls:
             taken = _config_parameters(call, function, code)
             if taken:
                 followed.append((function, taken))
-            for parameter in _analyse(function, frozenset()).key_parameters:
+            for parameter in _analyse(function, frozenset()).key_parameters & passed:
                 key = _argument(call, function, parameter)
                 if isinstance(key, ast.Constant) and isinstance(key.value, str):
                     result.reads.setdefault(key.value, (*path, function.__name__))
@@ -207,12 +229,12 @@ def trace(body, env, config_names=frozenset(), assignments=None):
         for obj, taken in followed:
             if (obj, taken) not in seen:
                 seen.add((obj, taken))
-                queue.append((*_source(obj), taken | _own_config_names(obj), (*path, obj.__qualname__)))
-        if path == ("run",) or path[-1] in assignments:
+                queue.append((*_source(obj), taken | _own_config_names(obj), (*path, obj.__qualname__), False))
+        if path == ("run",) or from_snakefile:
             for name in code.global_names & set(assignments):
                 if name not in seen:
                     seen.add(name)
-                    queue.append((assignments[name], env, frozenset(config_names), (*path, name)))
+                    queue.append((assignments[name], env, frozenset(config_names), (*path, name), True))
     return result
 
 
@@ -259,6 +281,12 @@ def _analyse(obj, config_names):
     return _Code(nodes, scope, config_names | _own_config_names(obj))
 
 
+def _keys_read_from_parameters(function, parameters):
+    """Return the literal keys a function or class reads from some of its parameters, as it would from the config."""
+    as_config = _analyse(function, frozenset(parameters))
+    return as_config.keys - _analyse(function, frozenset()).keys
+
+
 def _parameters(function):
     """Return a function's parameter names, in order. For a class, those of __init__() without self."""
     if isinstance(function, type):
@@ -271,7 +299,10 @@ def _argument(call, function, parameter):
     for keyword in call.keywords:
         if keyword.arg == parameter:
             return keyword.value
-    position = _parameters(function).index(parameter)
+    parameters = _parameters(function)
+    if parameter not in parameters:
+        return None
+    position = parameters.index(parameter)
     return call.args[position] if position < len(call.args) else None
 
 
@@ -295,26 +326,52 @@ class _Code:
         self.problems = []
         tree = ast.Module(list(nodes), [])
         walked = list(ast.walk(tree))
+        self._own = _own_signature(nodes)
+        self._enclosing = _enclosing_functions(tree)
         self._read_imports_and_assignments(walked)
 
         parameters = {arg.arg for node in walked if isinstance(node, ast.arguments) for arg in _all_arguments(node)}
         self.global_names = {node.id for node in walked if isinstance(node, ast.Name)} - parameters
         self.references = []
+        # (call, function or class, the parameters the call passes: all of them, but for partial() only those it binds).
         self.calls = []
-        self.uncalled = set()  # Those of the references that are passed around rather than called.
+        # Those of the references that are passed around rather than called, with the parameters left for later.
+        self.uncalled = {}
         callees = {id(node.func) for node in walked if isinstance(node, ast.Call)}
+        # partial(f, a, b) passes f its first arguments as a call does, and leaves the rest for whoever calls it.
+        partials = {
+            id(node.args[0]): ast.Call(node.args[0], node.args[1:], node.keywords)
+            for node in walked
+            if isinstance(node, ast.Call) and self._resolve(node.func) is functools.partial and node.args
+        }
+        docstrings = {
+            id(node.body[0].value)
+            for node in walked
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body
+            and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+        }
         for node in walked:
             if isinstance(node, (ast.Name, ast.Attribute)) and (obj := _followable(self._resolve(node))):
                 self.references.append(obj)
+                parameters = frozenset(_parameters(obj))
+                if id(node) in partials:
+                    call = partials[id(node)]
+                    bound = frozenset(p for p in parameters if _argument(call, obj, p) is not None)
+                    self.calls.append((call, obj, bound))
+                    parameters -= bound
                 if id(node) not in callees:
-                    self.uncalled.add(obj)
+                    self.uncalled[obj] = self.uncalled.get(obj, frozenset()) | parameters
             if isinstance(node, ast.Call) and (function := _followable(self._resolve(node.func))):
-                self.calls.append((node, function))
+                self.calls.append((node, function, frozenset(_parameters(function))))
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 self.keys |= set(_FORMATTED_KEY.findall(node.value))
-                if _PYTHON_COMMAND.match(node.value):
+                if id(node) not in docstrings and _PYTHON_COMMAND.search(node.value):
                     self.problems.append(f"can't follow the program run by {node.value[:60]!r}")
-        self._find_reads(walked, parameters)
+            if isinstance(node, (ast.List, ast.Tuple)) and _starts_python(node.elts):
+                self.problems.append(f"can't follow the program run by {ast.unparse(node)[:60]}")
+        self._find_reads(walked)
 
     def _read_imports_and_assignments(self, walked):
         """Take in the names that imports inside the code define, and the variables that hold the config."""
@@ -351,7 +408,7 @@ class _Code:
             return True
         return isinstance(node, (ast.Name, ast.Attribute)) and ast.unparse(node) in self.config_names
 
-    def _find_reads(self, walked, parameters):
+    def _find_reads(self, walked):
         understood = set()  # The ids of the nodes holding the whole config whose use is accounted for.
         for node in walked:
             if isinstance(node, ast.Subscript) and self.is_config(node.value):
@@ -369,8 +426,16 @@ class _Code:
             understood.add(id(holder))
             if isinstance(key, ast.Constant):
                 self.keys.add(key.value)
-            elif isinstance(key, ast.Name) and key.id in parameters:
-                self.key_parameters.add(key.id)
+            elif isinstance(key, ast.Name) and (binder := _binder(key.id, self._enclosing[id(node)])):
+                # Only a parameter of the function itself, or of a class's __init__(), is passed by its callers, who are
+                # checked for the key; one of a nested function or another method can't be tied to a call.
+                if binder is self._own:
+                    self.key_parameters.add(key.id)
+                else:
+                    self.problems.append(
+                        f"can't tell which config value {ast.unparse(node)} reads, since {key.id} is a parameter of an "
+                        "inner function or method; use a literal key"
+                    )
             elif isinstance(self._resolve(key), str):
                 self.keys.add(self._resolve(key))
             else:
@@ -378,7 +443,7 @@ class _Code:
         for node in walked:
             if isinstance(node, (ast.Assign, ast.AnnAssign)) and _is_get_config(node.value):
                 understood.add(id(node.value))
-        for call, function in self.calls:
+        for call, function, _ in self.calls:
             for parameter in _config_parameters(call, function, self):
                 understood.add(id(_argument(call, function, parameter)))
         for node in walked:
@@ -386,6 +451,43 @@ class _Code:
                 self.problems.append(
                     f"line {node.lineno} uses the whole config as {ast.unparse(node)}; read one value from it by name"
                 )
+
+
+def _own_signature(nodes):
+    """Return the def whose parameters a caller passes: the function itself, or a class's own __init__(); else None."""
+    if len(nodes) == 1 and isinstance(nodes[0], (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return nodes[0]
+    if len(nodes) == 1 and isinstance(nodes[0], ast.ClassDef):
+        return next((n for n in nodes[0].body if isinstance(n, ast.FunctionDef) and n.name == "__init__"), None)
+    return None
+
+
+def _enclosing_functions(tree):
+    """Return {id(node): the functions and lambdas around it, outermost first} for every node in a tree."""
+    found = {}
+    pending = [(tree, ())]
+    while pending:
+        node, around = pending.pop()
+        found[id(node)] = around
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            around = (*around, node)
+        pending += [(child, around) for child in ast.iter_child_nodes(node)]
+    return found
+
+
+def _binder(name, around):
+    """Return the innermost of the functions ``around`` a name that has it as a parameter, or None."""
+    return next((f for f in reversed(around) if name in {arg.arg for arg in _all_arguments(f.args)}), None)
+
+
+def _starts_python(elements):
+    """Whether a list of AST nodes, read as a command's arguments, starts another Python program."""
+    words = []
+    for element in elements[:2]:
+        if not (isinstance(element, ast.Constant) and isinstance(element.value, str)):
+            break
+        words.append(element.value)
+    return any(tuple(words[: len(argv)]) == argv for argv in _PYTHON_ARGV)
 
 
 def _context(node):
@@ -417,6 +519,14 @@ def module_level_config_reads(root=SRC_DIR):
         while pending:
             node = pending.pop()
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                # Its body runs when it is called, but its decorators, default values and annotations run on import.
+                arguments = node.args
+                pending += [
+                    *getattr(node, "decorator_list", []),
+                    *arguments.defaults,
+                    *filter(None, arguments.kw_defaults),
+                    *filter(None, [getattr(node, "returns", None), *(a.annotation for a in _all_arguments(arguments))]),
+                ]
                 continue
             if _is_get_config(node):
                 found.append(f"{path.relative_to(root)}:{node.lineno}")

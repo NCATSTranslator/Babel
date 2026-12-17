@@ -8,6 +8,8 @@ Snakefile, so a new rule or a new read is checked without being listed here.
 
 import ast
 import functools
+import importlib
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -19,7 +21,8 @@ from src.categories import CHEMICAL_ENTITY
 from src.createcompendia import chemicals
 from src.snakefiles.util import WRITE_COMPENDIUM_CONFIG_KEYS, get_all_compendia
 from src.util import get_config
-from tests.config_reads import load_snakefile, module_level_config_reads, trace, trace_rule
+from tests import config_reads
+from tests.config_reads import LoadedSnakefile, load_snakefile, module_level_config_reads, trace, trace_rule
 
 pytestmark = pytest.mark.unit
 
@@ -151,6 +154,16 @@ def test_every_config_read_can_be_followed(traces):
     )
 
 
+def test_every_unique_prefixes_entry_is_read_by_a_rule(traces):
+    """Should find each ``*_unique_prefixes`` entry read by some rule, or editing it would change nothing.
+
+    The test above checks that what a rule reads is declared, not that what is declared is read: a builder that stopped
+    calling unique_prefixes_from_config() would leave its entry, and its rule's param, doing nothing.
+    """
+    read = set().union(*(found.reads for found in traces.values()))
+    assert {key for key in get_config() if key.endswith("_unique_prefixes")} - read == set()
+
+
 def test_no_config_value_is_read_on_import():
     """Should find no get_config() call that runs on import, since its value would reach a rule unseen."""
     assert module_level_config_reads() == []
@@ -216,7 +229,8 @@ def test_a_rule_that_runs_a_script_is_a_problem():
 
 
 def test_a_config_read_on_import_is_found(tmp_path):
-    """Should find get_config() in a module-level value or class body, but not inside a function or under tools/."""
+    """Should find get_config() in a module-level value, class body, or a def's decorator, default or annotation, but
+    not inside a function's body or under tools/."""
     source = """
 LIMIT = get_config()["limit"]
 
@@ -226,11 +240,24 @@ class Settings:
 
     def later(self):
         return get_config()["later"]
+
+
+@cache(get_config()["size"])
+def defaulted(limit=get_config()["default"], *, other=get_config()["keyword"]) -> get_config()["returns"]:
+    return lambda x=get_config()["lambda"]: x
 """
     (tmp_path / "tools").mkdir()
     (tmp_path / "module.py").write_text(source)
     (tmp_path / "tools" / "cli.py").write_text(source)
-    assert sorted(module_level_config_reads(tmp_path)) == ["module.py:2", "module.py:6"]
+    assert sorted(module_level_config_reads(tmp_path)) == [f"module.py:{n}" for n in (12, 13, 13, 13, 2, 6)]
+
+
+def test_a_snakefile_function_is_followed():
+    """Should find the reads in a function a snakefile defines, which a ``run:`` block then calls."""
+    snakefile = LoadedSnakefile({}, [("x.snakefile", 'def pick_roots():\n    return config["food_ncit_roots"]\n')])
+    found = trace(ast.parse("write(pick_roots())").body, {}, {"config"}, snakefile.assignments)
+    assert found.reads == {"food_ncit_roots": ("run", "pick_roots")}
+    assert found.problems == []
 
 
 def test_a_snakefile_variable_is_followed():
@@ -251,11 +278,80 @@ def test_a_snakefile_variable_is_followed():
         pytest.param("elsewhere(config)", {}, id="config-passed-out-of-src"),
         pytest.param("config.items()", {}, id="config-read-whole"),
         pytest.param('shell("uv run some-tool")', {}, id="another-program"),
+        pytest.param('shell("cd {params.dir} && uv run some-tool")', {}, id="another-program-after-cd"),
+        pytest.param("shell(\"bash -c 'python -m tool'\")", {}, id="another-program-in-bash"),
+        pytest.param('subprocess.run(["uv", "run", "tool"])', {}, id="another-program-as-a-list"),
+        pytest.param('def get(key):\n    return config[key]\nget("x")', {}, id="key-is-a-parameter-of-a-def-in-run"),
     ],
 )
 def test_a_read_that_cannot_be_followed_is_a_problem(source, names):
     """Should report a read whose key can't be told from the source, rather than leave it out."""
     assert _trace(source, **names).problems
+
+
+def test_a_snakefile_function_taking_the_key_is_a_problem():
+    """Should report a snakefile function that reads the key it is passed, since its callers aren't checked."""
+    snakefile = LoadedSnakefile({}, [("x.snakefile", "def get(key):\n    return config[key]\n")])
+    assert trace(ast.parse('get("release_name")').body, {}, {"config"}, snakefile.assignments).problems
+
+
+# Shapes no code under src/ has yet, in a scratch module that the tracer is told is under src/.
+SCRATCH_SHAPES = """
+from src.util import get_config
+
+
+def nested_key():
+    def inner(key):
+        return get_config()[key]
+
+    return inner("release_name")
+
+
+class Reader:
+    def __init__(self):
+        self.config = get_config()
+
+    def value(self, key):
+        return self.config[key]
+
+
+def needs_config(config):
+    return config["secret_key"]
+"""
+
+
+@pytest.fixture
+def scratch(tmp_path, monkeypatch):
+    """The module SCRATCH_SHAPES, imported as if it were under src/."""
+    (tmp_path / "scratch_shapes.py").write_text(SCRATCH_SHAPES)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(config_reads, "SRC_DIR", tmp_path)
+    module = importlib.import_module("scratch_shapes")
+    yield module
+    del sys.modules["scratch_shapes"]
+
+
+@pytest.mark.parametrize(
+    "source, name",
+    [
+        pytest.param("thing()", "nested_key", id="key-is-a-parameter-of-a-nested-def"),
+        pytest.param("thing()", "Reader", id="key-is-a-parameter-of-a-method"),
+        pytest.param("run(thing)", "needs_config", id="config-reader-passed-uncalled"),
+        pytest.param("run(partial(thing))", "needs_config", id="config-reader-in-a-partial"),
+    ],
+)
+def test_a_read_in_src_that_cannot_be_followed_is_a_problem(scratch, source, name):
+    """Should report, rather than crash on or skip, a read in src/ whose key can't be tied to a call."""
+    assert _trace(source, thing=getattr(scratch, name), partial=functools.partial).problems
+
+
+def test_a_partial_that_binds_the_key_is_followed():
+    """Should read partial(reader, "key") as a call that passes the key, with nothing left to report."""
+    found = _trace(
+        'run(partial(read, "gene_unique_prefixes"))', read=unique_prefixes_from_config, partial=functools.partial
+    )
+    assert "gene_unique_prefixes" in found.reads
+    assert found.problems == []
 
 
 # SETTINGS write_compendium() READS
