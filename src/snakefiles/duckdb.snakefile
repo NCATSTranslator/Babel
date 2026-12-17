@@ -63,7 +63,7 @@ rule export_compendia_to_duckdb:
             # 64 GB, well below mem, because memory is not the only limit. DuckDB's memory mappings grow with its
             # peak buffer-pool memory, and check_for_identically_labeled_cliques hit the kernel's limit on them
             # at about 85 GiB with memory to spare (issue #846). The sorts spill to disk beyond this, and the
-            # rest of the export needs less: before the sorts, its highest peak RSS was 41 GiB (SmallMolecule on
+            # rest of the export needs less: before the sorts, its highest peak RSS was 43 GB (SmallMolecule on
             # 2026jul22).
             memory_limit_mb=64_000,
         )
