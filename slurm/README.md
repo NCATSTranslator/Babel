@@ -113,13 +113,14 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `chemical_compendia` | `chemical.snakefile` | 512G | 7h | Full chemical graph; raised from 6h when Food.txt pushed it to 5.5h |
 | `untyped_chemical_compendia` | `chemical.snakefile` | 256G | — | Pre-typing step; 132 GiB = 141.8 GB peak on both babel-1.17 and 2026jul22. Cut from 512G to the peak plus the standard 1.5x safety factor; revisit after the next full run |
 | `gene_compendia` | `gene.snakefile` | 256G | 6h | Gene graph |
-| `export_compendia_to_duckdb` | `duckdb.snakefile` | 512G | 4h | Per-compendium DuckDB export; `cpus_per_task=4` (DuckDB auto-threads) |
+| `export_compendia_to_duckdb` | `duckdb.snakefile` | 512G | 6h | Per-compendium DuckDB export; `cpus_per_task=4` (DuckDB auto-threads). Sorts each Parquet file, with memory_limit **64 GB** to stay clear of vm.max_map_count (see Known Issues) and spill beyond it. Raised from 4h when the sorts were added (Protein took 2.5h without them); right-size `mem` and `runtime` from the first benchmark with them |
 | `export_synonyms_to_duckdb` | `duckdb.snakefile` | 512G / 128G | 1h | Per-synonyms DuckDB export (512G for Protein/GeneProteinConflated); `cpus_per_task=4` |
 | `check_for_identically_labeled_cliques` | `duckdb.snakefile` | 512G | — | Two-pass: GROUP BY hash(LOWER(preferred_name)) + streaming-join pair output; memory_limit **16G**, 1 thread — capped low to bound the buffer-pool mapping count under vm.max_map_count (see Known Issues) |
 | `export_audit_synonyms_to_duckdb` | `duckdb.snakefile` | 128G | 1h | `export_synonyms_to_duckdb` for the pre-conflation chemical files the shared-synonym audit reads; temp() output under `duckdb/audit_parquet/`; `cpus_per_task=4` |
 | `check_for_shared_synonyms` | `duckdb.snakefile` | 64G | 1h | Measured locally on 2026jul22: `chemical` 2.8 min / 16.7 GB peak RSS, `drugchemicalconflated` 2.5 min / 16.1 GB. Two-pass: GROUP BY hashed (string, clique) pairs, then a join restricted to the shared hashes; memory_limit **16G**, 1 thread, for the same mmap-count reason as the rule above |
 | `check_for_duplicate_curies` | `duckdb.snakefile` | 1500G | — | GROUP BY curie over all edges; memory_limit 1000G, 1 thread |
 | `check_for_duplicate_clique_leaders` | `duckdb.snakefile` | 512G | — | Two-pass over the smaller Clique table; memory_limit 400G, 4 threads |
+| `run_duckdb_checks` | `duckdb.snakefile` | 32G | 2h | Runs every declarative check in `src/reports/duckdb_checks/`, each a scan today. `run_checks()` holds every check to memory_limit **16G**, 1 thread (the mmap-count reason above) and a **50GB** spill cap, and interrupts one still running after 30 min, failing the rule and naming the check (`CHECKS_DUCKDB_CONFIG`, `CHECK_TIME_LIMIT_SECONDS`). Estimate; replace with the benchmark |
 | `generate_prefix_report` | `duckdb.snakefile` | 1500G | — | approx_count_distinct() over all edges, biolink_type read from the denormalized Edge column (no join); memory_limit 1000G, 1 thread. Replaced the former `generate_curie_report` + `generate_clique_leader_report`, scanning the Edge set once instead of twice |
 | `chembl_labels_and_smiles` | `datacollect.snakefile` | 128G | — | RDF parse |
 | `chemical_unichem_concordia` | `chemical.snakefile` | 192G | — | UniChem merge (119.8 GB peak, was 94% of 128G) |
@@ -128,7 +129,7 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `geneprotein_conflated_synonyms` | `geneprotein.snakefile` | 512G | 6h | Conflated synonym merge |
 | `drugchemical_conflation` | `drugchemical.snakefile` | 96G | — | Drug/chemical conflation (61.2 GB peak, was 96% of 64G) |
 | `geneprotein_conflation` | `geneprotein.snakefile` | 64G | — | Gene/protein conflation (~48G peak) |
-| `generate_sapbert_training_data` | `exports.snakefile` | 64G | 3h | Slowest wildcard instance 1.9h; estimate for the pair deduplication set, recheck against the benchmarks |
+| `generate_sapbert_training_data` | `exports.snakefile` | 64G | 3h | Sized for GeneProteinConflated (1.9h on 2026jul22), which is no longer exported; the slowest instance left was DrugChemicalConflated at 1.6h. Memory is an estimate for the pair deduplication set, recheck against the benchmarks |
 | `get_uniprotkb_labels` | `datacollect.snakefile` | 48G | — | UniProtKB label parse (~40G peak) |
 | `check_protein_completeness` | `protein.snakefile` | 24G | — | Loads full Protein compendium (~21G peak) |
 | `get_chemical_unichem_relationships` | `chemical.snakefile` | 32G | — | UniChem structure parse (22.4 GB peak, was 93% of 24G) |
@@ -251,8 +252,9 @@ snapshot adjudicated:
   query just spills the rest to disk.
 
 The **definitive** fix is for the cluster to raise `vm.max_map_count` (it is the old default of
-65530; 262144+ is typical for data-heavy mmap workloads — tracking issue #846). The `memory_limit`
-cap keeps the rule running until then. `mem` stays at 512G (the cgroup was never the constraint).
+65530; 262144+ is typical for data-heavy mmap workloads — tracking issue
+[#846](https://github.com/NCATSTranslator/Babel/issues/846)). The `memory_limit` cap keeps the rule
+running until then. `mem` stays at 512G (the cgroup was never the constraint).
 
 The memory snapshot is built to tell these shapes apart. `connect_duckdb()` logs a connect-time
 `DuckDB memory headroom: memory_limit=…, cgroup hard limit=…` line (the only memory record that

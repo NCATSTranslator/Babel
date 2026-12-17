@@ -13,8 +13,14 @@ Sections:
   checks that excluding MONDO also skips its own MONDO_close close-match data.
 - ``# --- classify_disease_clique ---`` checks the per-clique biolink typing used
   by both the real build and the source-impact report.
+- ``# --- ClinicalFinding (EFO measurement classes) ---`` checks when a clique holding an EFO
+  measurement class becomes a ClinicalFinding, and that those cliques are written to
+  PhenotypicFeature.txt.
 - ``# --- write_phenotype_taxa ---`` checks the per-prefix taxa file (HP->human,
   MP->mammal) derived from a phenotype ids file.
+- ``# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---`` checks the reduction of
+  UberGraph's in_taxon closure to the most specific taxa, and (``--network``) the MONDO taxa file
+  built from MONDO's own in_taxon assertions.
 - ``# --- split_mutually_exclusive_cliques (HP/MP disjointness) ---`` checks that a
   glommed clique holding both HP and MP is split (MP peeled out, HP side kept).
 - ``# --- MP data-quality guards ---`` checks that MP gets the same same-prefix
@@ -28,20 +34,21 @@ Sections:
   unknown one raises, and that DOID's map covers every prefix DOID actually emits.
 """
 
+import json
 import re
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.babel_utils import glom, norm, remove_overused_xrefs, unique_prefixes_from_config
-from src.categories import DISEASE, PHENOTYPIC_FEATURE
+from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, unique_prefixes_from_config
+from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
-from src.prefixes import DOID, GARD, ICD10CM, MONDO
+from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
-from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
+from tests.conftest import REPO_ROOT, assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
 
@@ -235,6 +242,29 @@ def test_excluding_either_side_skips_mondo_gard(tmp_path, excluded):
 
 
 @pytest.mark.unit
+def test_excluding_ordo_skips_the_orphanet_legacy_concord(tmp_path):
+    """``--source ORDO`` must skip the concord that writes each ORDO identifier's orphanet:<n> alias.
+
+    That concord names every ``ORDO:Orphanet_<n>`` in ids/ORDO, so a before-run that kept it would
+    already hold Orphanet's active codes and under-report what adding Orphanet does. Its name is read
+    from config.yaml, so renaming it to something without an ``ORDO`` part fails here.
+    """
+    [legacy] = [c for c in get_config()["disease_concords"] if c.endswith("_legacy")]
+    ids = _write_lines(tmp_path / "HP", [f"HP:0000001\t{PHENOTYPIC_FEATURE}"])
+    concord = _write_lines(tmp_path / legacy, ["ORDO:Orphanet_558\toio:exactMatch\torphanet:558"])
+
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], badxrefs={}
+    )
+    assert dicts["ORDO:Orphanet_558"] == {"ORDO:Orphanet_558", "orphanet:558"}
+
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], excluded_sources={"ORDO"}, badxrefs={}
+    )
+    assert set(dicts.keys()) == {"HP:0000001"}
+
+
+@pytest.mark.unit
 def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
     """Excluding MONDO must skip MONDO_close even when `mondoclose` is passed explicitly
     (the production build_compendium() call shape), not only when auto-discovered."""
@@ -319,6 +349,141 @@ def test_create_typed_sets_drops_untypable_clique_with_warning(caplog):
     assert any("untypeable" in r.message.lower() for r in caplog.records), "expected a warning about the dropped clique"
 
 
+# --- ClinicalFinding (EFO measurement classes) ---
+
+# The prefixes Biolink registers for biolink:ClinicalFinding (as of 4.6.0), fixed here so that these tests of the
+# classifier's rules don't change with the model. The prefixes the rules depend on are checked against the vendored
+# model by test_biolink_registers_efo_but_not_umls_for_clinical_finding.
+CLINICAL_FINDING_PREFIXES = frozenset({"LOINC", "NCIT", "EFO"})
+
+
+def classify(clique, types):
+    return diseasephenotype.classify_disease_clique(
+        frozenset(clique), types, registered_clinical_finding_prefixes=CLINICAL_FINDING_PREFIXES
+    )
+
+
+@pytest.mark.unit
+def test_efo_measurement_root_is_typed_clinical_finding():
+    """EFO's measurement classes are GWAS traits, typed ClinicalFinding; its phenotype classes stay PhenotypicFeature."""
+    roots = dict(diseasephenotype.EFO_ID_ROOTS)
+    assert roots["EFO:0001444"] == CLINICAL_FINDING
+    assert roots["EFO:0000651"] == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_lone_measurement_class_is_a_clinical_finding():
+    """A clique of one EFO measurement class (EFO:0004340 "body mass index") is a ClinicalFinding."""
+    assert classify({"EFO:0004340"}, {"EFO:0004340": CLINICAL_FINDING}) == CLINICAL_FINDING
+
+
+@pytest.mark.unit
+def test_measurement_with_ncit_phenotype_is_a_clinical_finding():
+    """A tie between a ClinicalFinding and a PhenotypicFeature goes to the more specific ClinicalFinding when every
+    member's prefix is registered for it, as NCIT is."""
+    types = {"EFO:1": CLINICAL_FINDING, "NCIT:C1": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "NCIT:C1"}, types) == CLINICAL_FINDING
+
+
+@pytest.mark.unit
+def test_measurement_outvoted_by_phenotypes_stays_phenotypic_feature():
+    """More PhenotypicFeature members than ClinicalFinding ones keep the clique a PhenotypicFeature."""
+    types = {"EFO:1": CLINICAL_FINDING, "NCIT:C1": PHENOTYPIC_FEATURE, "NCIT:C2": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "NCIT:C1", "NCIT:C2"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_with_umls_member_stays_phenotypic_feature():
+    """Biolink doesn't register UMLS for ClinicalFinding, so typing this clique ClinicalFinding would drop the CUI.
+    It stays a PhenotypicFeature, though the ClinicalFinding member ties the vote."""
+    types = {"EFO:1": CLINICAL_FINDING, "UMLS:C1": PHENOTYPIC_FEATURE}
+    assert classify({"EFO:1", "UMLS:C1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_with_untyped_unregistered_member_stays_phenotypic_feature():
+    """A member with no declared type (a SNOMED CT code from a concord) still counts: it would be dropped too."""
+    assert classify({"EFO:1", "SNOMEDCT:1"}, {"EFO:1": CLINICAL_FINDING}) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_measurement_member_does_not_turn_a_phenotype_into_a_disease():
+    """ClinicalFinding votes as a PhenotypicFeature. Counted as a type of its own, it would split the phenotype vote
+    and hand this 2-1 PhenotypicFeature clique to Disease on the tie-break."""
+    types = {"EFO:1": CLINICAL_FINDING, "UMLS:C1": PHENOTYPIC_FEATURE, "MESH:D1": DISEASE}
+    assert classify({"EFO:1", "UMLS:C1", "MESH:D1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_hp_led_clique_with_a_measurement_keeps_hp_type():
+    """HP is trusted before any vote, so an HP clique an EFO measurement class joins stays a PhenotypicFeature."""
+    types = {"HP:0001": PHENOTYPIC_FEATURE, "EFO:1": CLINICAL_FINDING}
+    assert classify({"HP:0001", "EFO:1"}, types) == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
+def test_clinical_findings_are_written_to_phenotypic_feature(monkeypatch):
+    """ClinicalFinding cliques go into PhenotypicFeature.txt as TypedCliques, beside the PhenotypicFeature ones."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    typed_sets = {
+        DISEASE: {frozenset({"MONDO:1"})},
+        PHENOTYPIC_FEATURE: {frozenset({"HP:1"})},
+        CLINICAL_FINDING: {frozenset({"EFO:1"})},
+    }
+    folded = diseasephenotype.fold_clinical_findings_into_phenotypic_features(typed_sets)
+    assert set(folded) == {DISEASE, PHENOTYPIC_FEATURE}
+    assert folded[DISEASE] == {frozenset({"MONDO:1"})}
+    assert folded[PHENOTYPIC_FEATURE] == [
+        TypedClique(CLINICAL_FINDING, ["EFO:1"]),
+        TypedClique(PHENOTYPIC_FEATURE, ["HP:1"]),
+    ]
+
+
+@pytest.mark.unit
+def test_folded_cliques_are_ordered_by_smallest_curie(monkeypatch):
+    """write_compendium() writes a list in the order it is given, and the folded cliques come from sets, which iterate
+    in an order that changes from run to run (#1303). So the fold sorts them: each clique's members in order, and the
+    cliques by their smallest CURIE, whatever their type. Forty cliques make it vanishingly unlikely that hash
+    order happens to match."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    phenotypes = {frozenset({f"HP:{n:02d}", f"UMLS:C{n:02d}"}) for n in range(0, 40, 2)}
+    findings = {frozenset({f"EFO:{n:02d}", f"NCIT:C{n:02d}"}) for n in range(1, 40, 2)}
+    folded = diseasephenotype.fold_clinical_findings_into_phenotypic_features(
+        {PHENOTYPIC_FEATURE: phenotypes, CLINICAL_FINDING: findings}
+    )
+    expected = [TypedClique(PHENOTYPIC_FEATURE, sorted(clique)) for clique in phenotypes] + [
+        TypedClique(CLINICAL_FINDING, sorted(clique)) for clique in findings
+    ]
+    expected.sort(key=lambda typed_clique: min(typed_clique.identifiers))
+    assert folded[PHENOTYPIC_FEATURE] == expected
+    assert [typed_clique.identifiers[0] for typed_clique in folded[PHENOTYPIC_FEATURE]][:3] == [
+        "EFO:01",
+        "EFO:03",
+        "EFO:05",
+    ]
+
+
+@pytest.mark.unit
+def test_folding_refuses_a_clinical_finding_with_an_unregistered_member(monkeypatch):
+    """PhenotypicFeature's extra_prefixes apply to the whole file, so a ClinicalFinding clique holding an unregistered
+    prefix (GARD) would be written only because of an exemption argued for PhenotypicFeature. That must fail."""
+    monkeypatch.setattr(diseasephenotype, "clinical_finding_prefixes", lambda: CLINICAL_FINDING_PREFIXES)
+    with pytest.raises(RuntimeError, match="GARD"):
+        diseasephenotype.fold_clinical_findings_into_phenotypic_features(
+            {CLINICAL_FINDING: {frozenset({"EFO:1", "GARD:1"})}}
+        )
+
+
+@pytest.mark.unit
+def test_biolink_registers_efo_but_not_umls_for_clinical_finding():
+    """classify_disease_clique() keeps a measurement clique PhenotypicFeature when a member's prefix isn't registered
+    for ClinicalFinding. If Biolink registers UMLS, MESH, SNOMEDCT or MEDDRA for it, more of those cliques can become
+    ClinicalFindings: rerun docs/sources/EFO/measurement/scripts/replay_clinical_finding.py and update the README."""
+    registered = diseasephenotype.clinical_finding_prefixes()
+    assert "EFO" in registered
+    assert not registered & {"UMLS", "MESH", "SNOMEDCT", "MEDDRA"}
+
+
 # --- write_phenotype_taxa ---
 
 
@@ -353,6 +518,181 @@ def test_write_phenotype_taxa_rejects_non_ncbitaxon(tmp_path):
     idfile.write_text(f"HP:0000118\t{PHENOTYPIC_FEATURE}\n")
     with pytest.raises(ValueError, match="NCBITaxon"):
         diseasephenotype.write_phenotype_taxa(str(idfile), "9606", str(tmp_path / "taxa"))
+
+
+# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---
+
+# UberGraph.get_taxon_ancestors() for human, dog, horse and zebu and every ancestor of them, copied
+# verbatim from a live query (provenance in the file's "_source").
+with open(REPO_ROOT / "tests" / "data" / "ncbitaxon_ancestors_sample.json") as _f:
+    _TAXON_ANCESTORS = {taxon: set(ancestors) for taxon, ancestors in json.load(_f)["ancestors"].items()}
+HUMAN, DOG, HORSE, ZEBU = "NCBITaxon:9606", "NCBITaxon:9615", "NCBITaxon:9796", "NCBITaxon:9915"
+
+
+def _closure(*taxa):
+    """The in_taxon closure UberGraph's redundant graph gives a term in ``taxa``: each taxon and all its ancestors."""
+    return set(taxa).union(*(_TAXON_ANCESTORS[taxon] for taxon in taxa))
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_drops_ancestors():
+    """UberGraph's in_taxon closure lists a horse disease under horse and every ancestor of horse;
+    only the horse should be kept."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE), _TAXON_ANCESTORS) == {HORSE}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_unrelated_taxa():
+    """A term in two taxa neither of which contains the other should keep both."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE, HUMAN), _TAXON_ANCESTORS) == {HORSE, HUMAN}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_without_ancestry():
+    """A taxon whose ancestry was never loaded can't be judged most specific; that must raise
+    rather than keep it and maybe write an ancestor alongside its descendant."""
+    with pytest.raises(ValueError, match="NCBITaxon:9685"):
+        diseasephenotype.most_specific_taxa({"NCBITaxon:9685", "NCBITaxon:1"}, _TAXON_ANCESTORS)
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_when_root_survives():
+    """NCBITaxon:1 contains every other taxon, so keeping it beside one means the ancestry came back empty.
+    That must raise rather than tag the term with its whole lineage."""
+    no_ancestry = {taxon: set() for taxon in _closure(HUMAN)}
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        diseasephenotype.most_specific_taxa(_closure(HUMAN), no_ancestry)
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_a_lone_taxon_without_ancestors():
+    """UberGraph has no ancestors for NCBITaxon:1167295, the only taxon of MONDO:7770190; it should be kept."""
+    taxon = "NCBITaxon:1167295"
+    assert diseasephenotype.most_specific_taxa({taxon}, {taxon: set()}) == {taxon}
+
+
+@pytest.mark.unit
+def test_pick_mondo_taxa_own_taxon_beats_inherited():
+    """MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" states zebu itself but is_a a dog
+    disease, so it inherits dog too. Its own taxon must win; a term stating none keeps what it inherits."""
+    inherited = {"MONDO:7770508": _closure(DOG, ZEBU), "MONDO:1012741": _closure(DOG)}
+    asserted = {"MONDO:7770508": {ZEBU}, "MONDO:1012741": {DOG}}
+    assert diseasephenotype.pick_mondo_taxa(inherited, asserted, _TAXON_ANCESTORS) == {
+        "MONDO:7770508": {ZEBU},
+        "MONDO:1012741": {DOG},
+    }
+    assert diseasephenotype.pick_mondo_taxa({"MONDO:1011000": _closure(HORSE)}, {}, _TAXON_ANCESTORS) == {
+        "MONDO:1011000": {HORSE}
+    }
+
+
+# MONDO:0700096 "human disease" states 9606 itself; MONDO:0010830 "neuronal ceroid lipofuscinosis 8" only inherits it.
+_HUMAN_DISEASE, _INHERITS_HUMAN, _HORSE_DISEASE = "MONDO:0700096", "MONDO:0010830", "MONDO:1011000"
+_INHERITED = {
+    _HUMAN_DISEASE: _closure(HUMAN),
+    _INHERITS_HUMAN: _closure(HUMAN),
+    _HORSE_DISEASE: _closure(HORSE),
+}
+_ASSERTED = {_HUMAN_DISEASE: {HUMAN}, _HORSE_DISEASE: {HORSE}}
+
+
+def _write_mondo_taxa(tmp_path, *fetched):
+    """Run write_mondo_taxa() over the three ids above with ``fetched`` as UberGraph's answer; return the outfile."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text("".join(f"{curie}\t{DISEASE}\n" for curie in _INHERITED))
+    outfile = tmp_path / "taxa"
+    with (
+        patch.object(diseasephenotype, "UberGraph"),
+        patch.object(diseasephenotype, "fetch_mondo_taxa", return_value=fetched),
+    ):
+        diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    return outfile
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_writes_a_complete_answer(tmp_path):
+    """A usable answer passes every check, and each id gets its most specific taxon."""
+    outfile = _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, _TAXON_ANCESTORS)
+    assert assert_taxa_file_valid(str(outfile)) == [
+        [_INHERITS_HUMAN, HUMAN],
+        [_HUMAN_DISEASE, HUMAN],
+        [_HORSE_DISEASE, HORSE],
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("inherited", "asserted", "ancestors", "message"),
+    [
+        pytest.param({}, {}, {}, "no in_taxon assertions", id="empty"),
+        pytest.param(
+            {_HORSE_DISEASE: _closure(HORSE)},
+            {_HORSE_DISEASE: {HORSE}},
+            _TAXON_ANCESTORS,
+            "human disease",
+            id="no-human",
+        ),
+        # "human disease" states 9606 itself, so it comes out right in the next three.
+        pytest.param({}, _ASSERTED, _TAXON_ANCESTORS, "redundant graph lacks", id="nothing-inherited"),
+        pytest.param(
+            {_HUMAN_DISEASE: _closure(HUMAN)},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "redundant graph lacks",
+            id="partly-inherited",
+        ),
+        pytest.param(
+            {curie: _INHERITED[curie] for curie in _ASSERTED},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "inherits",
+            id="no-inheritance",
+        ),
+    ],
+)
+def test_write_mondo_taxa_refuses_incomplete_answer(tmp_path, inherited, asserted, ancestors, message):
+    """An UberGraph answer missing the asserted taxa, the inherited ones or "human disease" must raise (so the
+    rule retries) rather than write a short taxa file."""
+    with pytest.raises(RuntimeError, match=message):
+        _write_mondo_taxa(tmp_path, inherited, asserted, ancestors)
+    assert not (tmp_path / "taxa").exists()
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_refuses_missing_ancestry(tmp_path):
+    """Right taxa but no taxon ancestry must raise, not write the human lineage up to NCBITaxon:1."""
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, {taxon: set() for taxon in _TAXON_ANCESTORS})
+    assert not (tmp_path / "taxa").exists()
+
+
+@pytest.mark.network
+def test_write_mondo_taxa_against_ubergraph(tmp_path):
+    """Against live UberGraph: a human disease should get NCBITaxon:9606 alone, a species-specific
+    animal disease its species alone, and the "non-human animal disease" and "disease" roots no row
+    (MONDO asserts no single taxon for them). A CURIE missing from the ids file gets no row even if
+    MONDO taxes it."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text(
+        "".join(
+            f"{curie}\t{DISEASE}\n"
+            for curie in (
+                "MONDO:0010830",  # neuronal ceroid lipofuscinosis 8
+                "MONDO:1011000",  # syringomyelia, horse
+                "MONDO:7770508",  # Arnold-Chiari malformation, zebu cattle (is_a a dog disease)
+                "MONDO:0005583",  # non-human animal disease
+                "MONDO:0000001",  # disease
+            )
+        )
+    )
+    outfile = tmp_path / "taxa"
+    diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    rows = assert_taxa_file_valid(str(outfile))
+    assert rows == [
+        ["MONDO:0010830", "NCBITaxon:9606"],
+        ["MONDO:1011000", "NCBITaxon:9796"],
+        ["MONDO:7770508", "NCBITaxon:9915"],
+    ]
 
 
 # --- split_mutually_exclusive_cliques (HP/MP disjointness) ---
@@ -434,7 +774,7 @@ def test_split_applies_each_group_to_the_previous_group_s_remainder():
 @pytest.mark.unit
 def test_split_matches_prefixes_case_insensitively():
     """Group prefixes should be matched case-insensitively, so a lower-case constant (as
-    prefixes.ORPHANET is) still triggers a split rather than silently failing open."""
+    prefixes.UNIPROTKB is) still triggers a split rather than silently failing open."""
     dicts = _glom_dict(["HP:0001638", "orphanet:12345"])
     diseasephenotype.split_mutually_exclusive_cliques(dicts, exclusive_prefix_groups=[["HP", "orphanet"]])
     assert dicts["HP:0001638"] == {"HP:0001638"}
@@ -590,17 +930,63 @@ def test_build_disease_doid_relationships_keeps_icd_in_the_concord():
     assert "overuse-filtered at glom" in mock_meta.call_args.kwargs["description"]
 
 
-# --- EFO->MP xref exclusion (MP disjointness at the EFO source) ---
+# --- EFO xref exclusions (MP disjointness, and publication citations, at the EFO source) ---
 
 
 @pytest.mark.unit
-def test_efo_excluded_xref_prefixes_is_mp():
+def test_efo_excluded_xref_prefixes_are_mp_and_publications():
     """EFO_EXCLUDED_XREF_PREFIXES must list MP so EFO's untrusted direct xrefs to Mammalian
-    Phenotype terms are dropped at the source, keeping MP disjoint from EFO. Regression guard
-    against the constant being emptied or repointed. See docs/sources/MP/disjointness.md."""
+    Phenotype terms are dropped at the source, keeping MP disjoint from EFO, and every spelling in
+    PUBLICATION_XREF_PREFIXES so its citations never reach glom() as equivalences. Regression guard
+    against the constant being emptied, repointed, or given its own list of publication prefixes that
+    falls behind the shared one. See docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/."""
     from src.prefixes import MP
 
-    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP]
+    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP, *diseasephenotype.PUBLICATION_XREF_PREFIXES]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "efo_number,citation",
+    [
+        # EFO_0020008 "campesterol measurement" is the only EFO term to cite this PMID, so the
+        # overuse filter would have kept the row.
+        ("0020008", "PMID:11432711"),
+        # EFO_0011031 cites one paper twice, as PMID:31251335 and as this doi.
+        ("0011031", "doi:10.1111/nmo.12871"),
+    ],
+)
+def test_efo_publication_citation_is_not_written_to_the_concord(efo_number, citation):
+    """An EFO term's citation of the paper it was curated from must not become a concord row.
+
+    Each xref is copied verbatim from EFO 3.95.0's efo.owl, e.g.
+    ``<oboInOwl:hasDbXref>PMID:11432711</oboInOwl:hasDbXref>`` on EFO_0020008.
+    """
+    import io
+
+    import pyoxigraph
+
+    from src.datahandlers.efo import EFOgraph
+    from tests.datahandlers.conftest import lit, make_graph_from_store, nn, quad
+
+    store = pyoxigraph.Store()
+    store.add(
+        quad(
+            nn(f"http://www.ebi.ac.uk/efo/EFO_{efo_number}"),
+            nn("http://www.geneontology.org/formats/oboInOwl#hasDbXref"),
+            lit(citation),
+        )
+    )
+    graph = make_graph_from_store(EFOgraph, store)
+    efo_id = f"EFO:{efo_number}"
+
+    unfiltered = io.StringIO()
+    graph.get_xrefs(efo_id, unfiltered)
+    assert unfiltered.getvalue() == f"{efo_id}\toboInOwl:hasDbXref\t{citation}\n"  # not vacuous
+
+    filtered = io.StringIO()
+    graph.get_xrefs(efo_id, filtered, excluded_target_prefixes=diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES)
+    assert filtered.getvalue() == ""
 
 
 @pytest.mark.unit
@@ -755,6 +1141,53 @@ def test_mondo_gard_concord_keeps_only_unpadded_gard_targets(tmp_path):
     assert rows == [f"{MONDO}:0018660\txref\t{GARD}:10418"]
 
 
+# --- HP publication xrefs ---
+
+
+@pytest.mark.unit
+def test_hp_concord_drops_publication_xrefs(tmp_path):
+    """build_disease_obo_relationships must keep HP's citations out of concords/HP.
+
+    hp.owl 2026-09-01 puts a few PMIDs on HP classes themselves rather than on their definition
+    axioms, and UberGraph serves those as xrefs. The two below are the ones 2025dec11's concord
+    carried, copied from it verbatim, beside a real NCIT mapping that must survive. A doi and a PMC
+    citation (synthetic; HP has none today) check the other two publication prefixes. Exercises
+    the real call site, because the ignore_list it passes is the whole fix.
+    See docs/sources/HP/pmid-xrefs/README.md.
+    """
+    xrefs = {
+        "HP:0032417": {"PMID:32866505"},  # "Periglomerular fibrosis" -> its definition's source paper
+        "HP:0034421": {"PMID:21250045"},  # "Ejection click" -> ditto
+        "HP:0000030": {"NCIT:C3754", "doi:10.1000/example", "PMC:PMC0000001"},  # "Testicular gonadoblastoma"
+    }
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs.return_value = xrefs
+    fake_uber.get_subclasses_and_exacts.return_value = {}
+    fake_uber.get_subclasses_and_close.return_value = {}
+
+    outdir = tmp_path / "concords"
+    outdir.mkdir()
+    metadata_yamls = {
+        name: str(tmp_path / f"metadata-{name}.yaml") for name in ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MP")
+    }
+    with patch("src.ubergraph.UberGraph", return_value=fake_uber):
+        diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
+
+    assert (outdir / HP).read_text().splitlines() == [f"{HP}:0000030\txref\tNCIT:C3754"]
+
+
+@pytest.mark.unit
+def test_hp_xref_ignore_prefixes_cover_every_publication_prefix():
+    """HP_XREF_IGNORE_PREFIXES must name every spelling of a publication prefix (PMID, PMC, doi and
+    PMCID), upper-cased as build_sets() requires: an ignore_list fails open, so a missing spelling
+    reaches glom() as an equivalence."""
+    from src.prefixes import DOI, PMC, PMID
+
+    assert {PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"} <= set(diseasephenotype.PUBLICATION_XREF_PREFIXES)
+    assert set(diseasephenotype.PUBLICATION_XREF_PREFIXES) <= set(diseasephenotype.HP_XREF_IGNORE_PREFIXES)
+    assert diseasephenotype.HP_XREF_IGNORE_PREFIXES == [p.upper() for p in diseasephenotype.HP_XREF_IGNORE_PREFIXES]
+
+
 # --- MP xref allowlist ---
 
 
@@ -883,8 +1316,10 @@ def test_doid_xref_prefix_map_covers_every_prefix_doid_emits():
     assert norm("SNOMEDCT_US_2026_03_01:267692008", mapping) == "SNOMEDCT:267692008"
     assert norm("MIM:PS303350", mapping) == "OMIM.PS:303350"
     assert norm("MIM:115210", mapping) == "OMIM:115210"
-    # Lower-case target: the rename must land on Babel's spelling, which MONDO and HP already use.
-    assert norm("ORDO:2822", mapping) == "orphanet:2822"
+    # Local-id rename too: Biolink's ORDO keeps the IRI's Orphanet_, and MONDO and HP must land on the same CURIE.
+    assert norm("ORDO:2822", mapping) == "ORDO:Orphanet_2822"
+    for source in (HP, MONDO):
+        assert norm("Orphanet:2822", diseasephenotype.get_xref_prefix_map(source)) == "ORDO:Orphanet_2822"
     # Local-id rename: the prefix stays, the padding goes (the 28 padded ones are all this shape).
     assert norm("GARD:0018564", mapping) == "GARD:18564"
     assert norm("GARD:6038", mapping) == "GARD:6038"
@@ -901,11 +1336,11 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
     entries must be real prefixes from src/prefixes.py, and ICD0 must stay out of every class: an
     ICD-O code is a tumour morphology, so emitting one asserts a disease equivalence nobody has
     decided (#1037). Update this test alongside the config, not instead of it."""
-    from src.prefixes import GARD, ICD0, ICD10CM
+    from src.prefixes import GARD, ICD0, ORPHANET_LEGACY
 
     allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert allowlist == {DISEASE: [ICD10CM, GARD], PHENOTYPIC_FEATURE: [GARD]}, (
+    assert allowlist == {DISEASE: [GARD, ORPHANET_LEGACY], PHENOTYPIC_FEATURE: [GARD]}, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
     for biolink_class, prefixes in allowlist.items():
@@ -913,28 +1348,6 @@ def test_disease_extra_prefixes_are_registered_and_deliberate():
             f"every entry under {biolink_class} must be a src/prefixes.py constant"
         )
         assert ICD0 not in prefixes
-
-
-@pytest.mark.unit
-def test_icd10cm_override_expires_when_the_spelling_is_unified():
-    """The ICD10CM override must not outlive the reason for it.
-
-    It exists only because MONDO emits `ICD10CM:` while DOID/EFO/HP emit `ICD10:`, and Biolink
-    registers only the latter -- so without it MONDO's ~2,030 curated ICD-10 mappings merge cliques
-    in glom() and are then dropped by write_compendium(). When
-    https://github.com/NCATSTranslator/Babel/issues/1033 lands and MONDO's map renames ICD10CM to
-    ICD10, the override becomes dead weight that keeps a non-Biolink prefix alive for no reason.
-
-    Nothing else would notice, so this fails the moment the two config entries disagree: if MONDO
-    renames ICD10CM away, ICD10CM must come out of the allowlist in the same change."""
-    mondo_renames = get_config()["disease_xref_prefixes"][MONDO]
-    extra = get_config()["disease_extra_prefixes_by_biolink_class"][DISEASE]
-
-    if "ICD10CM" in mondo_renames:
-        assert ICD10CM not in extra, (
-            "MONDO now renames ICD10CM, so nothing emits that prefix any more -- drop it from "
-            "config.yaml: disease_extra_prefixes_by_biolink_class (see issues #1033 and #1060)."
-        )
 
 
 @pytest.mark.unit
@@ -953,17 +1366,19 @@ def test_build_compendium_passes_the_extra_prefixes_through():
 
 
 @pytest.mark.unit
-def test_extra_prefixes_are_looked_up_per_biolink_class():
+def test_extra_prefixes_are_looked_up_per_biolink_class(monkeypatch):
     """Each class gets its own list, and never another class's.
 
     extra_prefixes is a per-class allowlist and this loop writes two classes, so passing one list
-    to both grants each of them an exemption argued for the other -- which is what `main` does.
-    ICD10CM is argued on disease grounds (an ICD-10 code names a disease family, not a phenotype)
-    and must not reach PhenotypicFeature; GARD is argued on "unregistered for every class" grounds
-    and must reach both, or its identifiers are deleted from whichever compendium their clique
-    lands in."""
-    from src.prefixes import GARD, ICD10CM
+    to both grants each of them an exemption argued for the other. The real map lists GARD under
+    both classes, which cannot tell the two lookups apart, so this stubs a map whose classes
+    differ: the shape it had before Biolink 4.6.0 registered ICD10CM, which was argued on disease
+    grounds (an ICD-10 code names a disease family, not a phenotype) and listed under Disease
+    only."""
+    from src.utils import extra_prefixes
 
+    stub = {DISEASE: [ICD10CM, GARD], PHENOTYPIC_FEATURE: [GARD]}
+    monkeypatch.setattr(extra_prefixes, "get_config", lambda: {"disease_extra_prefixes_by_biolink_class": stub})
     typed = {DISEASE: [["MONDO:1"]], PHENOTYPIC_FEATURE: [["HP:1"]]}
     with (
         patch.object(diseasephenotype, "compute_cliques_for_impact_report", return_value=({}, {})),
@@ -974,12 +1389,8 @@ def test_extra_prefixes_are_looked_up_per_biolink_class():
         diseasephenotype.build_compendium([], {}, [], None, {}, "icRDF.tsv")
 
     by_type = {call.args[3]: call.kwargs["extra_prefixes"] for call in mock_write.call_args_list}
-    allowlist = get_config()["disease_extra_prefixes_by_biolink_class"]
 
-    assert by_type[DISEASE] == allowlist[DISEASE]
-    assert by_type[PHENOTYPIC_FEATURE] == allowlist[PHENOTYPIC_FEATURE]
-    assert ICD10CM in by_type[DISEASE] and ICD10CM not in by_type[PHENOTYPIC_FEATURE]
-    assert GARD in by_type[DISEASE] and GARD in by_type[PHENOTYPIC_FEATURE]
+    assert by_type == stub
 
 
 @pytest.mark.unit
@@ -1297,9 +1708,6 @@ def test_extra_prefixes_allowlist_is_keyed_by_biolink_class():
     )
     for biolink_class, prefixes in allowlist.items():
         assert GARD in prefixes, f"GARD must be allowed for {biolink_class} or its identifiers are dropped there"
-    assert "ICD10CM" not in allowlist[PHENOTYPIC_FEATURE], (
-        "ICD-10 codes name disease families, not phenotypes; that entry is argued on disease grounds only"
-    )
 
 
 @pytest.mark.unit
@@ -1339,6 +1747,159 @@ def test_gard_label_match_prefixes_are_buildable_and_exclude_the_phenotype_ontol
     )
     assert "HP" not in pool and "MP" not in pool, "the phenotype ontologies must not be label-match targets"
     assert GARD not in pool, "GARD cannot match against itself"
+
+
+def _run_efo_label_concord(tmp_path, *, efo, vocabularies, other_concords=(), bad_matches=""):
+    """Run build_efo_label_concord() over tiny inputs, returning the concord rows it wrote.
+
+    :param efo: {efo_curie: (label, biolink_type)}, written as the ids/EFO and EFO labels files.
+    :param vocabularies: ordered [(name, {curie: label})]; each becomes one ids file and one labels file.
+    :param other_concords: iterable of iterables of (subject, predicate, object) rows.
+    :param bad_matches: the text of the efo_label_badxrefs.txt to apply.
+    """
+    efo_ids = tmp_path / "ids_EFO"
+    efo_ids.write_text("".join(f"{curie}\t{biotype}\n" for curie, (_, biotype) in efo.items()))
+    efo_labels = tmp_path / "labels_EFO"
+    efo_labels.write_text("".join(f"{curie}\t{label}\n" for curie, (label, _) in efo.items()))
+    match_ids, match_labels = [], []
+    for name, members in vocabularies:
+        (tmp_path / f"ids_{name}").write_text("".join(f"{curie}\t{DISEASE}\n" for curie in members))
+        (tmp_path / f"labels_{name}").write_text("".join(f"{c}\t{label}\n" for c, label in members.items()))
+        match_ids.append(str(tmp_path / f"ids_{name}"))
+        match_labels.append(str(tmp_path / f"labels_{name}"))
+    concord_paths = []
+    for i, rows in enumerate(other_concords):
+        concord = tmp_path / f"concord_{i}"
+        concord.write_text("".join("\t".join(row) + "\n" for row in rows))
+        concord_paths.append(str(concord))
+    bad_matches_file = tmp_path / "bad_matches.txt"
+    bad_matches_file.write_text(bad_matches)
+    outfile = tmp_path / "EFO_label"
+    diseasephenotype.build_efo_label_concord(
+        str(efo_ids),
+        str(efo_labels),
+        match_ids,
+        match_labels,
+        concord_paths,
+        str(bad_matches_file),
+        str(outfile),
+        str(tmp_path / "m.yaml"),
+    )
+    return [tuple(line.split("\t")) for line in outfile.read_text().splitlines()]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_walks_the_pool_in_priority_order(tmp_path):
+    """EFO:0009025 "Bardet-Biedl syndrome 5" has no exactMatch, so without this concord it sits alone beside MONDO's
+    clique of the same name. The first vocabulary with a match wins, and only one row is written."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:0009025": ("Bardet-Biedl syndrome 5", DISEASE)},
+        vocabularies=[
+            ("MONDO", {"MONDO:0014434": "Bardet-Biedl Syndrome 5"}),
+            ("NCIT", {"NCIT:C1": "Bardet-Biedl syndrome 5"}),
+        ],
+    )
+    assert rows == [("EFO:0009025", "xref", "MONDO:0014434")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_measurement_and_phenotype_classes_alone(tmp_path):
+    """Only EFO's disease classes are matched. A measurement named like a disease is not that disease, and EFO's
+    phenotype and measurement classes keep the hasDbXref fallback that places them."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={
+            "EFO:1": ("Asthma", DISEASE),
+            "EFO:2": ("alcohol dependence", CLINICAL_FINDING),
+            "EFO:3": ("epistaxis", PHENOTYPIC_FEATURE),
+        },
+        vocabularies=[
+            ("MONDO", {"MONDO:0004979": "asthma", "MONDO:0007079": "alcohol dependence"}),
+            ("NCIT", {"NCIT:C1": "Epistaxis"}),
+        ],
+    )
+    assert rows == [("EFO:1", "xref", "MONDO:0004979")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_classes_another_concord_places(tmp_path):
+    """An EFO class another concord names (its own exactMatch, a manual row) already sits in a curated clique; a
+    label match for it could only merge that clique with another."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:1": ("Asthma", DISEASE), "EFO:2": ("Gout", DISEASE)},
+        vocabularies=[("MONDO", {"MONDO:0004979": "asthma", "MONDO:0005393": "gout"})],
+        other_concords=[[("EFO:1", "skos:exactMatch", "DOID:2841")]],
+    )
+    assert rows == [("EFO:2", "xref", "MONDO:0005393")]
+
+
+@pytest.mark.unit
+def test_efo_label_concord_skips_a_label_two_identifiers_of_one_vocabulary_share(tmp_path):
+    """If the first vocabulary with a match holds two identifiers with that label, it doesn't say which is meant, and
+    the class is skipped rather than handed to the next vocabulary."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:1": ("Erythropoietic protoporphyria", DISEASE)},
+        vocabularies=[
+            (
+                "MONDO",
+                {"MONDO:0001676": "Erythropoietic protoporphyria", "MONDO:0008319": "erythropoietic protoporphyria"},
+            ),
+            ("NCIT", {"NCIT:C1": "Erythropoietic protoporphyria"}),
+        ],
+    )
+    assert rows == []
+
+
+@pytest.mark.unit
+def test_efo_label_concord_leaves_out_bad_matches(tmp_path):
+    """MESH:D000783 "Aneurysm" is in the clique of "vascular disorder", so efo_label_badxrefs.txt keeps EFO's aneurysm
+    out of it. The class isn't handed to the next vocabulary, and other classes are still matched."""
+    rows = _run_efo_label_concord(
+        tmp_path,
+        efo={"EFO:0009659": ("aneurysm", DISEASE), "EFO:2": ("Gout", DISEASE)},
+        vocabularies=[
+            ("MESH", {"MESH:D000783": "Aneurysm", "MESH:D006073": "Gout"}),
+            ("NCIT", {"NCIT:C26693": "Aneurysm"}),
+        ],
+        bad_matches="# a comment\nEFO:0009659 MESH:D000783\n",
+    )
+    assert rows == [("EFO:2", "xref", "MESH:D006073")]
+
+
+@pytest.mark.unit
+def test_efo_label_badxrefs_pair_an_efo_class_with_the_match_pool():
+    """Each shipped row must be an EFO class then its target, in that order: a reversed pair would match nothing."""
+    pairs = diseasephenotype.read_badxrefs("input_data/efo_label_badxrefs.txt")
+    assert pairs
+    assert {subject.split(":")[0] for subject, _ in pairs} == {"EFO"}
+    assert {target.split(":")[0] for _, target in pairs} <= set(get_config()["disease_efo_label_match_prefixes"])
+
+
+@pytest.mark.unit
+def test_efo_label_concord_is_registered_just_before_gard_label():
+    """EFO_label must be in disease_concords, right before GARD_label (which stays last).
+
+    Its guard -- skip any EFO class another concord names -- is defined by the concords before it, and the Snakemake
+    rule builds that list by leaving out EFO_label and GARD_label. GARD_label reads every concord before it, this one
+    included; were EFO_label after it, each rule would need the other's output."""
+    concords = get_config()["disease_concords"]
+    assert concords[-2:] == ["EFO_label", "GARD_label"], f"disease_concords is {concords}"
+
+
+@pytest.mark.unit
+def test_efo_label_match_prefixes_are_buildable_and_exclude_phenotypes_and_efo():
+    """Every disease_efo_label_match_prefixes entry needs an ids file and a labels file, as for GARD's pool. HP and MP
+    stay out because EFO's disease classes are typed Disease, and EFO because it would match itself."""
+    config = get_config()
+    pool = config["disease_efo_label_match_prefixes"]
+    assert set(pool) <= set(config["disease_ids"]), sorted(set(pool) - set(config["disease_ids"]))
+    assert set(pool) <= set(config["disease_labelsandsynonyms"]), sorted(
+        set(pool) - set(config["disease_labelsandsynonyms"])
+    )
+    assert not {"HP", "MP", "EFO"} & set(pool)
 
 
 @pytest.mark.unit
