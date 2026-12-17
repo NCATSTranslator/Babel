@@ -26,8 +26,9 @@ import src.datahandlers.zfs as zfs
 from src.babel_utils import glom, read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import LIFE_STAGE
 from src.model.intermediates import read_concord_pairs
-from src.prefixes import FBDV, HSAPDV, MESH, MMUSDV, NCBITAXON, UBERON, UMLS, WBLS, ZFS
+from src.prefixes import FBDV, HSAPDV, MESH, MMUSDV, NCBITAXON, UBERON, WBLS, ZFS
 from src.util import get_logger
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -158,14 +159,14 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, m
         )
     sets = {frozenset(x) for x in dicts.values()}
     baretype = LIFE_STAGE.split(":")[-1]
-    # biolink:LifeStage registers UBERON and the five species ontologies but not MESH or UMLS, so without
-    # extra_prefixes write_compendium() would silently drop the MeSH stages and their CUIs.
+    # MESH and UMLS, which Biolink does not register for LifeStage: see config.yaml:
+    # lifestage_extra_prefixes_by_biolink_class.
     write_compendium(
         metadata_yamls,
         sets,
         f"{baretype}.txt",
         LIFE_STAGE,
         {},
-        extra_prefixes=[MESH, UMLS],
+        extra_prefixes=extra_prefixes_from_config("lifestage_extra_prefixes_by_biolink_class")(LIFE_STAGE),
         icrdf_filename=icrdf_filename,
     )

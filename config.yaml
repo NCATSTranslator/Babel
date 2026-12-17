@@ -354,7 +354,7 @@ disease_efo_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS]
 #
 # THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
 # Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
-# process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
+# process, chemical, protein and lifestage. tests/test_extra_prefixes.py reads every key ending in
 # _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
 # pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
 # src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
@@ -664,6 +664,16 @@ lifestage_outputs:  [LifeStage.txt]
 # four-row manual MESH-UBERON file and UMLS-MESH, so nothing competes today; the restriction makes a future
 # bad row fail closed instead of merging two stages. The species prefixes need none: nothing concords them.
 lifestage_unique_prefixes: [UBERON, MESH]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+lifestage_extra_prefixes_by_biolink_class:
+  biolink:LifeStage:
+    # biolink:LifeStage registers UBERON and the five species ontologies but not MESH or UMLS, so
+    # without these write_compendium() would drop the MeSH stage descriptors in lifestage_ids and
+    # the CUIs that follow them.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1485.
+    - MESH
+    - UMLS
 
 cell_line_outputs: [CellLine.txt]
 
