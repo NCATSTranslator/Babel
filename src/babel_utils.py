@@ -10,7 +10,6 @@ from collections import ChainMap, Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import Enum
-from ftplib import FTP
 from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
@@ -25,7 +24,13 @@ from src.node import DescriptionFactory, InformationContentFactory, NodeFactory,
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
+from src.utils.download import (
+    atomic_hashed_write,
+    connect_ftp,
+    describe_wget_redirect_failure,
+    retrieve_ftp_file,
+    run_wget,
+)
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -171,8 +176,9 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     If outfilename is None (default) then the data will be returned.
     Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
-    a later run to mistake for a finished download."""
-    ftp = FTP(ftpsite)
+    a later run to mistake for a finished download.
+    Raises TimeoutError if the server stops responding, at any point, for FTP_TIMEOUT_SECS."""
+    ftp = connect_ftp(ftpsite)
     ftp.login()
     ftp.cwd(ftpdir)
     print("   getting data")

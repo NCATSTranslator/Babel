@@ -15,7 +15,9 @@ the other way round, without a problem to fix.
 - **FTP is the easier way to find out which files exist.** `NLST` or `MLSD` returns a listing meant
   for programs, where over HTTPS the only listing is an HTML index page to parse.
   `get_latest_chembl_name()` in `src/datahandlers/chembl.py` is the example. `pull_via_ftp()`
-  downloads a file whose name is known.
+  downloads a file whose name is known. Anything else that opens an FTP connection should do it with
+  `connect_ftp()` in `src/utils/download.py`, which sets a timeout: `ftplib.FTP()` alone waits for
+  ever for a server that has stopped responding.
 - **HTTPS is the more reliable for large files.** FTP can be slower, and its connections can stall
   or time out on a transfer of hundreds of megabytes. `download_url()` in
   `src/utils/http_download.py` retries, and checks the file against a published checksum if given
