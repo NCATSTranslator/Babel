@@ -17,7 +17,7 @@ import os
 import sys
 from urllib.request import urlretrieve
 
-from src.datahandlers.pantherfamily import HTTP_ROOT, family_file_location
+from src.datahandlers.pantherfamily import family_file_location
 
 COLUMNS = 11
 
@@ -28,7 +28,7 @@ def read_labels(version):
     path = os.path.join("data", "panther", name)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        urlretrieve(HTTP_ROOT + directory + name, path + ".part")
+        urlretrieve(directory + name, path + ".part")
         os.replace(path + ".part", path)
     families, subfamilies = {}, {}
     rows = malformed = conflicting = empty = 0
