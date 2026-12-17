@@ -60,7 +60,7 @@ class InstanceResult:
     """What one NodeNorm deployment serves for each CURIE, without and with conflation.
 
     ``unconflated`` has GeneProtein and DrugChemical conflation both off, so it shows the cliques Babel built;
-    ``conflated`` has both on, which is what a BabelTest sees.
+    ``conflated`` has both on, which is what a BabelTest sees unless it has a ``conflations=`` parameter.
     ``error`` is set, and both maps are empty, when the deployment could not be queried.
     """
 
@@ -338,7 +338,8 @@ def render_report(
         "## Draft BabelTests",
         "",
         "Edit before use: assert what the fix should produce. BabelTests run with both conflations on, so they "
-        "see the last column of the tables above. Run the block with babel-validation before posting.",
+        "see the last column of the tables above; add `conflations=none` to a line to test the cliques instead. "
+        "Run the block with babel-validation before posting.",
         "",
         "```yaml",
         draft_babel_tests(same_groups, different_groups, resolving).rstrip("\n"),

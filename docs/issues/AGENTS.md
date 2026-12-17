@@ -93,7 +93,9 @@ conflates them:
 
 - a class and its member: ChEBI's class of erythromycins, and erythromycin A;
 - an HCPCS procedure code ("INJECTION, AZITHROMYCIN, 500 MG ADMINISTERED") and the drug;
-- an RxNorm combination product (omeprazole / sodium bicarbonate) and one of its ingredients;
+- an RxNorm combination product (omeprazole / sodium bicarbonate) and one of its ingredients, though
+  DrugChemical conflation joins some of these by mistake (#1459), and a guard for one of those
+  fails;
 - a racemate and an enantiomer that is a separate drug: omeprazole and esomeprazole (#559),
   citalopram and escitalopram;
 - a PubChem deposit that really is another stereoisomer, whatever its depositor named it.
@@ -101,9 +103,9 @@ conflates them:
 The racemate case also runs the other way. Milnacipran is sold as the racemate, so its
 stereo-unspecified clique *is* the drug. #1232 records this so its conflation rule leaves it alone.
 
-**Don't guard a pair that a conflation is meant to join**, such as a drug and its stereo-unspecified
-record, even though Babel keeps them in separate cliques on purpose. BabelTests run with conflation
-on (section 6), so the guard fails as soon as #1232 or a stopgap row joins the two.
+**Guard a pair that a conflation is meant to join with `conflations=none`** (section 6), such as a
+drug and its stereo-unspecified record, which Babel keeps in separate cliques on purpose. Without it
+the guard fails as soon as #1232 or a stopgap row joins the two.
 
 ## 4. File one Babel issue per cause
 
@@ -131,12 +133,12 @@ the meantime (PR #1211).
   `tests/createcompendia/test_drugchemical.py` fails without one. A temporary row cites the issue
   whose fix makes it redundant, and says so in its `notes`, so that one `grep` finds the set to
   delete. #1210 asks for a build report that flags redundant rows.
-- Search the issues for a `DoesNotResolveWith` that names the same pair, closed issues included: the
-  row makes it fail, and in a closed issue that is reported as a regression.
-- A row can make every assertion in the issue it cites pass before the cause is fixed, which reads
-  as an issue ready to close. To keep the issue open for its cause, add an `expect: pass` entry for
-  it, naming the row as the reason, to babel-validation's `tests/expectations.yaml` once a build
-  with the row is on `ci`.
+- Search the issues for a `DoesNotResolveWith` that names the same pair without `conflations=none`,
+  closed issues included: the row makes it fail, and in a closed issue that is reported as a
+  regression.
+- Check that the issue a row cites tests the cliques with `conflations=none` (section 6). Otherwise
+  the row makes its assertions pass before the cause is fixed, which reads as an issue ready to
+  close. Add the same pair with `conflations=DrugChemical` to test the row itself.
 - A row only takes effect with `drug_chemical_conflate=true`. Say that in the reply, because a
   client that doesn't set the flag sees no change.
 - Each CURIE in a row must resolve to a chemical-compendium clique, or the row is skipped
@@ -155,20 +157,28 @@ up:
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
-- **Every assertion runs with GeneProtein and DrugChemical conflation both on**
-  (TranslatorSRI/babel-validation#247), whatever the deployment's default, so it sees the "With
-  conflation" column of `babel-compare-resolution`, not the cliques beside it:
-  - A fix that works through DrugChemical conflation (a manual row, #1232) is tested with a plain
-    `ResolvesWith`. #1214's ChemicalParent conflation is not one of the two, so it isn't covered.
-  - A `ResolvesWith` that passes doesn't show that the CURIEs share a clique, and a
-    `DoesNotResolveWith` fails for separate cliques that a conflation joins.
-  - `HasLabel` and `ResolvesWithType` see the conflated group's label and type: a protein grouped
-    with its gene is a `biolink:Gene`.
-- **It can't turn a conflation off**, so a problem with the cliques themselves that conflation hides
-  can't be tested yet. Use a `Needed` assertion, say which conflation must be off to see the
-  problem, and add this exact sentence, so that every deferral can be found once the issue it names
-  is fixed: "BabelTests can't cover this until TranslatorSRI/babel-validation#169 lets a test turn
-  conflation off."
+- **Decide whether the test is about the cliques or about what users see.** A NodeNorm assertion
+  runs with GeneProtein and DrugChemical conflation both on, whatever the deployment's default, so
+  it sees the "With conflation" column of `babel-compare-resolution`. Add `conflations=none` as the
+  last parameter to ask about the cliques beside it, or name the one conflation to turn on
+  ([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)):
+
+  ```yaml
+  babel_tests:
+    ResolvesWith:
+      - ['MESH:D017328', 'RXCUI:50166', conflations=none]          # one clique (#1208)
+      - ['MESH:D017328', 'RXCUI:50166', conflations=DrugChemical]  # joined by a stopgap row (#1211)
+  ```
+
+  - **An issue about cliques needs `conflations=none`**: two CURIEs that should share one, or a
+    clique's own label or type. Without it, two cliques that a conflation joins pass a
+    `ResolvesWith`, and `HasLabel` and `ResolvesWithType` see the whole group: a protein with its
+    gene is a `biolink:Gene`.
+  - **Leave it out when a conflation is an acceptable answer**, as for a rule that conflates (#1232)
+    or two results that users should see as one.
+  - #1214's ChemicalParent conflation isn't one the option can name, so it can't be tested yet.
+  - NameRes assertions and `Needed` don't take the option, and a misspelled one is an error for the
+    whole issue.
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a

@@ -37,8 +37,10 @@ same CURIEs across the same deployments, and a draft `babel_tests` block. `--sam
 `ResolvesWith`, `--different A,B` groups become `DoesNotResolveWith`, and every CURIE that resolves
 somewhere gets a `Resolves` guard. The draft is a starting point. Edit it to assert what the fix
 should produce, then check it with babel-validation before it goes in an issue. BabelTests run with
-both conflations on, so read the table's last column for what a test will see: two cliques that a
-conflation joins pass a `ResolvesWith` and fail a `DoesNotResolveWith`.
+both conflations on, so the draft tests what the table's last column shows: two cliques that a
+conflation joins pass a `ResolvesWith` and fail a `DoesNotResolveWith`. Add `conflations=none` to a
+line to test the cliques in the rest of the table instead
+([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
 
 ## Usage
 
