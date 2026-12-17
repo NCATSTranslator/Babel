@@ -138,8 +138,11 @@ rule disease_hp_taxa:
         outfile=config["download_directory"] + "/HP/taxa",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_hp_taxa.tsv"
+    params:
+        # A param, so that changing this taxon in disease_phenotype_taxa rewrites the file.
+        taxon=config["disease_phenotype_taxa"]["HP"],
     run:
-        diseasephenotype.write_phenotype_taxa(input.idfile, config["disease_phenotype_taxa"]["HP"], output.outfile)
+        diseasephenotype.write_phenotype_taxa(input.idfile, params.taxon, output.outfile)
 
 
 rule disease_mp_taxa:
@@ -150,8 +153,11 @@ rule disease_mp_taxa:
         outfile=config["download_directory"] + "/MP/taxa",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_mp_taxa.tsv"
+    params:
+        # A param, so that changing this taxon in disease_phenotype_taxa rewrites the file.
+        taxon=config["disease_phenotype_taxa"]["MP"],
     run:
-        diseasephenotype.write_phenotype_taxa(input.idfile, config["disease_phenotype_taxa"]["MP"], output.outfile)
+        diseasephenotype.write_phenotype_taxa(input.idfile, params.taxon, output.outfile)
 
 
 rule disease_mondo_taxa:
