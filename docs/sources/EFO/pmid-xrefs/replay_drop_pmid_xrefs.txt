@@ -1,47 +1,48 @@
-# 1. EFO concord targets by prefix (predicate, prefix, rows)
-oboInOwl:hasDbXref	PMID	6104
-oboInOwl:hasDbXref	uniprot	2560
-oboInOwl:hasDbXref	NCIT	269
-oboInOwl:hasDbXref	SNOMEDCT	155
-oboInOwl:hasDbXref	MEDDRA	152
-oboInOwl:hasDbXref	MESH	107
-oboInOwl:hasDbXref	HMDB	90
-oboInOwl:hasDbXref	ICD10	42
-oboInOwl:hasDbXref	UMLS	34
-oboInOwl:hasDbXref	Wikipedia	26
-oboInOwl:hasDbXref	PubChem	24
-oboInOwl:hasDbXref	DOID	23
-oboInOwl:hasDbXref	https	21
-oboInOwl:hasDbXref	CAS	20
-oboInOwl:hasDbXref	CMO	19
-oboInOwl:hasDbXref	ICD9	17
-skos:exactMatch	NCIT	14
-oboInOwl:hasDbXref	HP	10
-oboInOwl:hasDbXref	T3DB	9
-oboInOwl:hasDbXref	MO	7
-oboInOwl:hasDbXref	OMIM	7
-skos:exactMatch	DOID	7
-oboInOwl:hasDbXref	http	6
-skos:exactMatch	UMLS	6
-oboInOwl:hasDbXref	ORCID	5
-skos:exactMatch	MESH	5
-skos:exactMatch	SNOMEDCT	5
-oboInOwl:hasDbXref	NIFSTD	4
-oboInOwl:hasDbXref	SCTID	3
-oboInOwl:hasDbXref	MONDO	2
-oboInOwl:hasDbXref	OMIT	2
-oboInOwl:hasDbXref	SYMP	2
-skos:exactMatch	MEDDRA	2
-oboInOwl:hasDbXref	ADO	1
-oboInOwl:hasDbXref	CHEBI	1
-oboInOwl:hasDbXref	EFO	1
-oboInOwl:hasDbXref	GO	1
-oboInOwl:hasDbXref	MEDGEN	1
-oboInOwl:hasDbXref	MPATH	1
-oboInOwl:hasDbXref	PR	1
-oboInOwl:hasDbXref	SCDO	1
-oboInOwl:hasDbXref	doi	1
-skos:exactMatch	OMIM	1
+# 1. EFO concord targets by prefix
+predicate	prefix	rows	targets	named by one row	named by another concord
+oboInOwl:hasDbXref	PMID	6104	408	279	0
+oboInOwl:hasDbXref	uniprot	2560	2558	2556	0
+oboInOwl:hasDbXref	NCIT	269	268	267	60
+oboInOwl:hasDbXref	SNOMEDCT	155	155	155	56
+oboInOwl:hasDbXref	MEDDRA	152	152	152	105
+oboInOwl:hasDbXref	MESH	107	107	107	70
+oboInOwl:hasDbXref	HMDB	90	90	90	0
+oboInOwl:hasDbXref	ICD10	42	42	42	3
+oboInOwl:hasDbXref	UMLS	34	34	34	5
+oboInOwl:hasDbXref	Wikipedia	26	25	24	0
+oboInOwl:hasDbXref	PubChem	24	24	24	0
+oboInOwl:hasDbXref	DOID	23	23	23	21
+oboInOwl:hasDbXref	https	21	19	18	0
+oboInOwl:hasDbXref	CAS	20	20	20	0
+oboInOwl:hasDbXref	CMO	19	18	17	0
+oboInOwl:hasDbXref	ICD9	17	17	17	3
+skos:exactMatch	NCIT	14	14	14	11
+oboInOwl:hasDbXref	HP	10	9	8	4
+oboInOwl:hasDbXref	T3DB	9	9	9	0
+oboInOwl:hasDbXref	MO	7	7	7	0
+oboInOwl:hasDbXref	OMIM	7	7	7	5
+skos:exactMatch	DOID	7	7	7	6
+oboInOwl:hasDbXref	http	6	4	3	0
+skos:exactMatch	UMLS	6	6	6	5
+oboInOwl:hasDbXref	ORCID	5	2	1	0
+skos:exactMatch	MESH	5	5	5	5
+skos:exactMatch	SNOMEDCT	5	5	5	5
+oboInOwl:hasDbXref	NIFSTD	4	4	4	0
+oboInOwl:hasDbXref	SCTID	3	3	3	0
+oboInOwl:hasDbXref	MONDO	2	2	2	2
+oboInOwl:hasDbXref	OMIT	2	2	2	0
+oboInOwl:hasDbXref	SYMP	2	2	2	0
+skos:exactMatch	MEDDRA	2	2	2	2
+oboInOwl:hasDbXref	ADO	1	1	1	0
+oboInOwl:hasDbXref	CHEBI	1	1	1	0
+oboInOwl:hasDbXref	EFO	1	1	1	0
+oboInOwl:hasDbXref	GO	1	1	1	0
+oboInOwl:hasDbXref	MEDGEN	1	1	1	0
+oboInOwl:hasDbXref	MPATH	1	1	1	0
+oboInOwl:hasDbXref	PR	1	1	1	0
+oboInOwl:hasDbXref	SCDO	1	1	1	0
+oboInOwl:hasDbXref	doi	1	1	1	0
+skos:exactMatch	OMIM	1	1	1	1
 
 # 2. EFO publication xrefs (PMID, PMC, PMCID, doi)
 rows	6105
@@ -55,7 +56,14 @@ shared	0
 # 3. Cliques changed by dropping EFO's publication rows (publication members ignored)
 publication members of cliques before	280
 publication members of cliques after	0
-cliques before	444880
-cliques after	444880
+cliques before	444785
+cliques after	444785
 only before	0
 only after	0
+
+# 5. Measurement classes in a clique with a disease identifier
+EFO:0003965	UMLS:C0282667
+EFO:0009172	OMIM:300932
+EFO:0020902	OMIM:616754
+EFO:0020980	UMLS:C0015333
+EFO:0803536	DOID:2377	MESH:D009103	MONDO:0005301	NCIT:C3243	UMLS:C0026769

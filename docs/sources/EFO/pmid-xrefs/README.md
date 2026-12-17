@@ -30,8 +30,8 @@ filtering or a prefix exclusion?").
 
 Measured on EFO 3.95.0 and a disease build of 2026-12-02 by
 [`scripts/replay_drop_pmid_xrefs.py`](scripts/replay_drop_pmid_xrefs.py), which replays the
-production `compute_cliques_for_impact_report()` with and without the publication rows. Its output
-is
+production `compute_cliques_for_impact_report()` with and without the publication rows. It reads the
+concords in `config.yaml`'s order, as a build does. Its output is
 [`replay_drop_pmid_xrefs.txt`](replay_drop_pmid_xrefs.txt).
 
 - `concords/EFO` loses 6,105 of its 9,769 rows: 6,104 naming 408 PMIDs, and one doi. None names a
@@ -39,7 +39,7 @@ is
   classes; disease classes are concorded through `exactMatch` only, so they never wrote any. Every
   row is listed in
   [`dropped-publication-xrefs-efo-3.95.0.csv`](dropped-publication-xrefs-efo-3.95.0.csv).
-- **No clique changes**, out of 444,880. The 129 PMIDs named by more than one row were already
+- **No clique changes**, out of 444,785. The 129 PMIDs named by more than one row were already
   removed by the unscoped overuse filter on `concords/EFO`; one,
   [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488), is cited by 1,956 measurement
   terms. The other 279, and the doi, did reach `glom()` as clique members, but each joined only its
@@ -65,6 +65,11 @@ a separate change, [#1200](https://github.com/NCATSTranslator/Babel/issues/1200)
 EFO's other unusual namespaces look like genuine equivalences and need checking before anything is
 dropped, such as `CMO` (a measurement to a measurement). An allowlist there, as MP has, would also
 drop the URLs.
+
+**A measurement that merges with a disease.** [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536)
+"multiple sclerosis symptom measurement" has `hasDbXref MONDO:0005301` "multiple sclerosis", so it
+normalizes to that disease. No exclusion by prefix can catch it. The replay's last section lists
+every measurement class that shares a clique with a disease identifier; #1200 covers this one.
 
 ## Re-running
 

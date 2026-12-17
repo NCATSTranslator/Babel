@@ -23,17 +23,13 @@ Usage, with the ``babel_downloads`` the build was made from::
 
 import argparse
 import shutil
-import sys
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia import diseasephenotype  # noqa: E402
-from src.datahandlers import efo, orphanet  # noqa: E402
-from src.model.intermediates import parse_concord_line  # noqa: E402
-from src.prefixes import MP  # noqa: E402
-from src.util import Text, get_config  # noqa: E402
+from src.createcompendia import diseasephenotype
+from src.datahandlers import efo, orphanet
+from src.model.intermediates import parse_concord_line
+from src.prefixes import MP
+from src.util import Text, get_config
 
 
 def names_publication(line):

@@ -10,14 +10,18 @@ This replays the production ``compute_cliques_for_impact_report()`` over a compl
 intermediate files twice -- once as built, once with the publication rows removed from
 ``concords/EFO``, as ``EFO_EXCLUDED_XREF_PREFIXES`` now does -- and reports:
 
-  1. the EFO concord's xref targets by prefix (what else EFO writes that is not an equivalence);
+  1. the EFO concord's xref targets by prefix (what else EFO writes that is not an equivalence): rows, distinct
+     targets, targets only one row names (which the overuse filter keeps), and targets another concord names;
   2. how many publications one EFO row names, and how many 2+ rows name, which the unscoped
      ``OVERUSE_FILTERED_CONCORDS["EFO"]`` filter already drops;
   3. how many cliques the publication rows changed, ignoring publication members themselves (which
      ``write_compendium()`` drops, since no disease or phenotype class registers the prefixes). It
      asserts this is zero for the build it was run on;
   4. which publications EFO cites that another disease concord also names -- the rows that *would* merge
-     two otherwise-unrelated cliques. Zero when measured, which is why the defect was latent.
+     two otherwise-unrelated cliques. Zero when measured, which is why the defect was latent;
+  5. the measurement classes that share a clique with a disease, once the publication rows are gone (#1200).
+
+Concords and ids go to glom() in ``config.yaml``'s order, as in a build, since the order decides which merges win.
 
 Usage, against a directory holding a build's ``disease/concords/`` and ``disease/ids/``, whose ``concords/EFO`` must
 still have the publication rows (``assemble_current_inputs.py`` makes one for today's code)::
@@ -27,20 +31,17 @@ still have the publication rows (``assemble_current_inputs.py`` makes one for to
 
 import argparse
 import shutil
-import sys
 import tempfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia.diseasephenotype import (  # noqa: E402
+from src.categories import CLINICAL_FINDING, DISEASE
+from src.createcompendia.diseasephenotype import (
     DEFAULT_BAD_XREFS,
     PUBLICATION_XREF_PREFIXES,
     compute_cliques_for_impact_report,
 )
-from src.util import Text  # noqa: E402
+from src.util import Text, get_config
 
 
 def read_rows(path):
@@ -67,14 +68,16 @@ def cliques_without_publications(dicts):
 
 
 def replay(concords_dir, ids_dir, mesh_ownership):
-    concords = sorted(str(p) for p in concords_dir.iterdir() if p.is_file() and not p.name.startswith("metadata"))
-    ids = sorted(str(p) for p in ids_dir.iterdir() if p.is_file() and not p.name.startswith("metadata"))
-    # An older build lacks some concords today's bad-xrefs files name (2025dec11 has no MP), and the
-    # replay refuses a key that names no concord, so pass only the keys this build can use.
-    names = {Path(c).name for c in concords}
-    badxrefs = {name: path for name, path in DEFAULT_BAD_XREFS.items() if name in names}
-    dicts, _types = compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs, mesh_ownership=mesh_ownership)
-    return cliques_without_publications(dicts), sum(1 for curie in dicts if is_publication(curie))
+    """The cliques and types the build would make of these files, read in config.yaml's order as the build reads them."""
+    config = get_config()
+    # MONDO_close is not in disease_concords: the build passes it to glom() separately, and it is found by name here.
+    concords = [str(concords_dir / name) for name in [*config["disease_concords"], "MONDO_close"]]
+    ids = [str(ids_dir / name) for name in config["disease_ids"]]
+    return compute_cliques_for_impact_report(concords, ids, badxrefs=DEFAULT_BAD_XREFS, mesh_ownership=mesh_ownership)
+
+
+def publication_members(dicts):
+    return sum(1 for curie in dicts if is_publication(curie))
 
 
 def main(argv=None):
@@ -88,10 +91,19 @@ def main(argv=None):
     mesh_ownership = str(ownership_file) if ownership_file.exists() else None
 
     efo_rows = read_rows(concords_dir / "EFO")
-    print("# 1. EFO concord targets by prefix (predicate, prefix, rows)")
-    by_prefix = Counter((pred, (obj.split(":", 1)[0] if ":" in obj else obj)) for _subj, pred, obj in efo_rows)
-    for (pred, prefix), n in sorted(by_prefix.items(), key=lambda kv: (-kv[1], kv[0])):
-        print(f"{pred}\t{prefix}\t{n}")
+    other_concords = [
+        p for p in concords_dir.iterdir() if p.is_file() and p.name != "EFO" and not p.name.startswith("metadata")
+    ]
+    named_elsewhere = {curie for p in other_concords for row in read_rows(p) for curie in (row[0], row[-1])}
+    print("# 1. EFO concord targets by prefix")
+    print("predicate\tprefix\trows\ttargets\tnamed by one row\tnamed by another concord")
+    by_prefix = defaultdict(Counter)
+    for _subj, pred, obj in efo_rows:
+        by_prefix[pred, obj.split(":", 1)[0]][obj] += 1
+    for (pred, prefix), targets in sorted(by_prefix.items(), key=lambda kv: (-kv[1].total(), kv[0])):
+        single = sum(1 for n in targets.values() if n == 1)
+        shared = len(targets.keys() & named_elsewhere)
+        print(f"{pred}\t{prefix}\t{targets.total()}\t{len(targets)}\t{single}\t{shared}")
 
     cites = Counter(obj for _subj, _pred, obj in efo_rows if is_publication(obj))
     print("\n# 2. EFO publication xrefs (PMID, PMC, PMCID, doi)")
@@ -105,9 +117,7 @@ def main(argv=None):
 
     print("\n# 4. EFO publications that another disease concord also names")
     shared = Counter()
-    for other in sorted(p for p in concords_dir.iterdir() if p.is_file() and p.name != "EFO"):
-        if other.name.startswith("metadata"):
-            continue
+    for other in sorted(other_concords):
         for row in read_rows(other):
             for curie in (row[0], row[-1]):
                 if is_publication(curie) and curie in cites:
@@ -117,7 +127,8 @@ def main(argv=None):
         print(f"{name}\t{curie}\t{n}")
 
     print("\n# 3. Cliques changed by dropping EFO's publication rows (publication members ignored)")
-    before, publications_before = replay(concords_dir, ids_dir, mesh_ownership)
+    dicts, _types = replay(concords_dir, ids_dir, mesh_ownership)
+    before, publications_before = cliques_without_publications(dicts), publication_members(dicts)
     with tempfile.TemporaryDirectory() as tmp:
         tmp_concords = Path(tmp) / "concords"
         shutil.copytree(concords_dir, tmp_concords)
@@ -125,7 +136,8 @@ def main(argv=None):
             for row in efo_rows:
                 if not is_publication(row[-1]):
                     outf.write("\t".join(row) + "\n")
-        after, publications_after = replay(tmp_concords, ids_dir, mesh_ownership)
+        dicts, types = replay(tmp_concords, ids_dir, mesh_ownership)
+    after, publications_after = cliques_without_publications(dicts), publication_members(dicts)
     only_before, only_after = before - after, after - before
     # Shows the replay is sensitive: the publications really did reach glom() as clique members.
     print(f"publication members of cliques before\t{publications_before}")
@@ -138,6 +150,12 @@ def main(argv=None):
         print("before:\t" + " ".join(members))
     for members in sorted(sorted(c) for c in only_after)[:20]:
         print("after:\t" + " ".join(members))
+
+    print("\n# 5. Measurement classes in a clique with a disease identifier")
+    for curie in sorted(c for c, biolink_type in types.items() if biolink_type == CLINICAL_FINDING):
+        diseases = sorted(c for c in dicts.get(curie, ()) if types.get(c) == DISEASE)
+        if diseases:
+            print("\t".join([curie, *diseases]))
     if only_before or only_after:
         raise SystemExit("Dropping EFO's publication xrefs changed cliques; see the rows above.")
 

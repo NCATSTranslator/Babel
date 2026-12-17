@@ -305,7 +305,10 @@ unique-prefix merges win, so the totals move. Over 2026jul22's disease intermedi
 alphabetical order gave 441,021 cliques and config order 440,963. A replay over an older build
 also feeds today's code inputs that an older handler wrote, so bring them up to what the next
 build will write first; `docs/sources/MONDO/scripts/replay_bad_xref.py` strips padded concord
-columns and renames release-stamped prefixes.
+columns and renames release-stamped prefixes. That includes `Manual`, which is a copy of
+`input_data/manual_concords/` as it was for that build;
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` rewrites it along with everything
+that depends on EFO.
 
 A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
 has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
