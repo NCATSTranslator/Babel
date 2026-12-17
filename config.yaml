@@ -34,7 +34,7 @@ umls_mesh_skew_max_missing_codes: 100
 # The RxNorm monthly release (MMDDYYYY), from https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html.
 # tests/datahandlers/test_umls_releases.py, a network test, fails once this is more than three releases behind, or once
 # umls_version is behind a UMLS release whose MeSH year NLM has published.
-rxnorm_version: "07062026"
+rxnorm_version: "12072026"
 drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are currently not allowed, we need to reuse our most recent download.
 # The pubmed2db NDJSON export (https://github.com/TranslatorSRI/pubmed2db) this build reads PubMed from:
 # one record per PMID, latest version only, deletions applied. Before every release, and whenever you touch
