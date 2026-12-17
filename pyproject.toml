@@ -6,7 +6,6 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "apybiomart",
     "beautifulsoup4>=4.14.2",
     "biopython>=1.85",
     "bmt>=1.5.0", # earlier releases fetch predicate_map with requests, so can't read the vendored file

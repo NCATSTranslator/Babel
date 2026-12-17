@@ -471,21 +471,37 @@ rule get_ncbigene_labels_synonyms_and_taxa:
 
 
 rule get_ensembl:
+    input:
+        # An input, so that editing the genome list reruns the rule; downloads already present are reused.
+        genomes=config["input_directory"] + "/ensembl_genomes.tsv",
     output:
-        # Declare only the sentinel file, not the directory. Snakemake deletes all declared
-        # outputs on failure; keeping the directory out of outputs preserves already-downloaded
-        # per-dataset TSV files so the job can resume from where it left off on retry.
-        complete_file=config["download_directory"] + "/ENSEMBL/BioMartDownloadComplete",
+        # Declare the manifest and selection report, not the directory. Snakemake deletes all
+        # declared outputs on failure; keeping the directory out of outputs preserves
+        # already-downloaded genes.gff3.gz files so a retry resumes where it stopped.
+        manifest=config["download_directory"] + "/ENSEMBL/genesets.tsv",
+        selection=config["download_directory"] + "/ENSEMBL/selection.json",
     benchmark:
         config["output_directory"] + "/benchmarks/get_ensembl.tsv"
-    retries: 3  # BioMart occasionally returns an HTML error page instead of TSV data.
+    retries: 3  # Hundreds of FTP downloads; each is also retried inside pull_ensembl().
     resources:
         mem="8G",
         cpus_per_task=1,
         runtime="6h",
+    params:
+        # Params, so that changing any of them retriggers the download.
+        organisms_url=config["ensembl_organisms_url"],
+        min_genebuilds=config["ensembl_min_genebuilds"],
+        alternate_loci_sources=config["ensembl_alternate_loci_gff3s"],
     run:
-        ensembl_dir = config["download_directory"] + "/ENSEMBL"
-        ensembl.pull_ensembl(ensembl_dir, output.complete_file)
+        ensembl.pull_ensembl(
+            config["download_directory"] + "/ENSEMBL",
+            input.genomes,
+            output.manifest,
+            output.selection,
+            params.organisms_url,
+            params.min_genebuilds,
+            params.alternate_loci_sources,
+        )
 
 
 ### HGNC
