@@ -427,6 +427,28 @@ DOIs that are well-formed CURIEs but not DOIs (`doi:20026430`), and the PubMed C
 publisher article numbers, are a different problem:
 [Babel#1111](https://github.com/NCATSTranslator/Babel/issues/1111).
 
+## What a release changes
+
+A pull request that moves the pin measures from the last pin, which may never have shipped. For the
+release notes, compare the pinned export with the last *release* instead:
+
+```shell
+uv run python docs/sources/PubMed/release_comparison/compare_with_release.py --release 2026jul22
+```
+
+From 2026jul22, the last release built with Babel's own XML parser, to 2026dec16
+([`counts.json`](release_comparison/counts.json)):
+
+| Change | Count |
+| --- | ---: |
+| PMIDs added | 751,526 |
+| PMIDs removed | 6,384 |
+| PMIDs whose label was only the start of the title, and is now longer | 855,403 |
+| PMIDs that had no label, and now have one | 64,102 |
+| Malformed DOIs in the release, which published them as they were | 894 |
+
+The label changes are explained in "Titles" and the DOIs in "Malformed DOIs".
+
 ## `PMC:` versus `PMCID:`
 
 Every Babel release so far has written PubMed Central identifiers as `PMC:PMC1234567`, and
