@@ -106,6 +106,17 @@ def test_mixed_taxa_cliques_finds_each_combination(committed_results):
 
 
 @pytest.mark.unit
+def test_disease_cliques_have_one_taxon_fails_on_a_mixed_clique(committed_results):
+    """Both mixed-taxa Disease cliques fail the check by name; the single-taxon clique isn't listed."""
+    result = committed_results[0]["disease_cliques_have_one_taxon"]
+    assert [(row["clique_leader"], row["taxa"]) for row in result["sample"]] == [
+        ("MONDO:0000101", [MAMMALIA, HUMAN]),
+        ("MONDO:0000102", [HUMAN, DOG]),
+    ]
+    assert not result["passed"]
+
+
+@pytest.mark.unit
 def test_mondo_ids_have_taxa_fails_below_its_bound(committed_results):
     """Four MONDO identifiers with taxa is far below the check's minimum, so the build would fail on it."""
     result = committed_results[0]["mondo_ids_have_taxa"]

@@ -4,8 +4,9 @@ description: >
   `t`), so merging identifiers from two taxa gives the clique both. Some combinations are expected,
   such as a MONDO human disease (NCBITaxon:9606) merged with an MP phenotype (NCBITaxon:40674
   Mammalia), which is an ancestor of human. Others point to a bad merge: two unrelated species in
-  one disease, gene or protein clique. Report-only until a build shows which combinations are
-  normal; then give it a bound or split out the combinations that must never appear.
+  one disease, gene or protein clique. Report-only until a full build shows which combinations are
+  normal; then give it a bound or split out the combinations that must never appear, as
+  disease_cliques_have_one_taxon already does for Disease and PhenotypicFeature.
 issue: https://github.com/NCATSTranslator/Babel/issues/1314
 # A scan of Clique.taxa. Computing a clique's taxa from Edge joined to Node instead touches
 # every identifier with a taxon, hundreds of millions in Gene and Protein: over 2025dec11 read over
