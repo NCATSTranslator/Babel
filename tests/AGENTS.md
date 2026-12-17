@@ -51,6 +51,20 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   file's size, such as swapping two names, made within the same second as the last import leaves
   Python's `.pyc` looking current, so the test runs the unbroken code and the probe "passes".
 
+- **Never put a blanket `xfail` on a `network`-marked test** — the mark already keeps it out of CI,
+  so all a blanket `xfail` adds is that the test stops reporting failures once the service comes
+  back. A test of the old BioMart download had one, and a stale assertion of its own was reported as
+  a routine xfail for months (#1098). Call `pytest.xfail()` from inside the test instead, only for
+  the error that means the service can't be reached, so that every assertion stays live.
+  `test_panther_ftp_accessible` in `tests/datahandlers/test_pantherfamily.py` is the worked example:
+  it xfails when the connection can't be opened and fails on anything after that.
+
+- **Assert a count that comes from a live source as a bound, not an equality** — how many files,
+  rows or attributes a service has can change without notice, and the failure then looks like a bug
+  in Babel. Write `>= 2`, not `== 2`, and where a test needs an exact figure, derive it from the
+  source in the same test. A value pinned in `config.yaml` is the exception: a test that fails when
+  the source moves past the pin is doing its job.
+
 - **Pin known-imperfect behavior, don't leave it unasserted** — when shipping a partial fix, assert
   the wrong-but-harmless behavior that remains, with a comment saying it pins current behavior, a
   link to the tracking issue, and an instruction to **invert** the assertion when the fix lands
