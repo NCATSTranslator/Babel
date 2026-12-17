@@ -1078,7 +1078,7 @@ def clinical_finding_prefixes():
     write_compendium() drops a clique member whose prefix isn't registered for the clique's type, and
     ClinicalFinding registers far fewer than PhenotypicFeature (LOINC, NCIT and EFO in Biolink 4.6.0; not
     UMLS, MESH, SNOMEDCT or MEDDRA), so classify_disease_clique() checks a clique against this before typing
-    it ClinicalFinding. Cached because it is asked once per clique; building the toolkit fetches the model.
+    it ClinicalFinding. Cached because it is asked once per clique; building the toolkit parses the model.
     """
     toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
     return frozenset(toolkit.get_element(CLINICAL_FINDING).id_prefixes)

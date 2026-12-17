@@ -347,8 +347,9 @@ def test_create_typed_sets_drops_untypable_clique_with_warning(caplog):
 
 # --- ClinicalFinding (EFO measurement classes) ---
 
-# The prefixes Biolink 4.6.0 registers for biolink:ClinicalFinding, passed in so these tests stay offline;
-# test_biolink_registers_efo_but_not_umls_for_clinical_finding checks them against the model.
+# The prefixes Biolink registers for biolink:ClinicalFinding (as of 4.6.0), fixed here so that these tests of the
+# classifier's rules don't change with the model. The prefixes the rules depend on are checked against the vendored
+# model by test_biolink_registers_efo_but_not_umls_for_clinical_finding.
 CLINICAL_FINDING_PREFIXES = frozenset({"LOINC", "NCIT", "EFO"})
 
 
@@ -469,7 +470,7 @@ def test_folding_refuses_a_clinical_finding_with_an_unregistered_member(monkeypa
         )
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_biolink_registers_efo_but_not_umls_for_clinical_finding():
     """classify_disease_clique() keeps a measurement clique PhenotypicFeature when a member's prefix isn't registered
     for ClinicalFinding. If Biolink registers UMLS, MESH, SNOMEDCT or MEDDRA for it, more of those cliques can become

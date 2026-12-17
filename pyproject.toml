@@ -9,12 +9,13 @@ dependencies = [
     "apybiomart",
     "beautifulsoup4>=4.14.2",
     "biopython>=1.85",
-    "bmt>=1.4.6",
+    "bmt>=1.5.0", # earlier releases fetch predicate_map with requests, so can't read the vendored file
     "curies>=0.12.1",
     "duckdb>=1.4.1",
     "humanfriendly>=10.0",
     "jsonlines>=4.0.0",
     "more-itertools>=10.8.0",
+    "packaging>=25.0",
     "psutil>=7.1.1",
     "psycopg2-binary>=2.9.12",
     "pyoxigraph>=0.5.8",
@@ -53,6 +54,7 @@ source-impact-report = "src.tools.source_impact_report.cli:main"
 babel-overused-xrefs = "src.tools.overused_xrefs.cli:main"
 babel-inchikey-audit = "src.tools.inchikey_audit.cli:main"
 babel-check-concords = "src.tools.check_concords.cli:main"
+babel-refresh-biolink-model = "src.tools.biolink_model.cli:main"
 
 [tool.uv]
 package = true

@@ -159,7 +159,7 @@ def tui_to_biolink_type(umls_tui: str, toolkit=None, biolink_version: str | None
 
     :param umls_tui: The UMLS TUI to look up (e.g. ``"T047"``).
     :param toolkit: A BMT Toolkit instance.  Ignored when ``biolink_version`` is given.
-    :param biolink_version: Biolink Model version string (e.g. ``"4.3.6"``), used to build
+    :param biolink_version: Biolink Model version string (e.g. ``"v4.6.0"``), used to build
         a toolkit when ``toolkit`` is not provided.
     :return: A formatted Biolink type string (e.g. ``"biolink:Disease"``), or ``None`` if
         no mapping exists for the TUI.
