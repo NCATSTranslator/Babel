@@ -18,7 +18,8 @@ determined by the Biolink Model. For example, for a
 [biolink:SmallMolecule](https://biolink.github.io/biolink-model/SmallMolecule/#valid-id-prefixes),
 any CHEBI identifiers will appear first, followed by any UNII identifiers, and
 so on. The first identifier in this list is the preferred identifier for the
-clique.
+clique. An identifier whose prefix isn't on the Biolink Model's list for that type
+is usually left out: see [How Babel uses the Biolink Model](./BiolinkModel.md).
 
 [Conflations](./Conflation.md) are lists of identifiers that are merged in
 that order when that conflation is applied. The preferred identifier for the
@@ -69,13 +70,17 @@ conflated.
 
 ## Where do the clique descriptions come from?
 
-Currently, all descriptions for NodeNorm concepts come from
+Currently, all descriptions come from
 [UberGraph](https://github.com/INCATools/ubergraph/). You will note that
 descriptions are collected for every identifier within a clique, and then the
 description associated with the most preferred identifier is provided for the
-preferred identifier. Descriptions are not included in NameRes, but the
-`description` flag can be used to include any descriptions when returning
-cliques from NodeNorm.
+preferred identifier.
+
+Descriptions are written to the [compendium files](./DataFormats.md#compendia-files)
+only: the [synonym files](./DataFormats.md#synonym-files) have no description field.
+Whether a frontend exposes them therefore depends on which files it is built from —
+NodeNorm reads the compendia and can return them via its `description` flag, while
+anything built from the synonym files has nothing to return.
 
 ## What are "information content" values?
 

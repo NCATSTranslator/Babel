@@ -88,3 +88,92 @@ def test_pull_uber_synonyms_raises_for_missing_prefix(tmp_path, monkeypatch):
         obo.pull_uber_synonyms(str(common_file), [str(mp_synonyms_file)])
 
     assert not mp_synonyms_file.exists()
+
+
+# ---------------------------------------------------------------------------
+# write_obo_ids
+# ---------------------------------------------------------------------------
+
+
+class _FakeSubclassUberGraph:
+    """Stand-in for src.ubergraph.UberGraph returning a fixed subclass closure per root.
+
+    Like the real redundant graph, each root's closure includes the root itself and can cross into
+    other ontologies (CL:0000000 "cell" has UBERON superclasses, so UBERON roots reach CL terms).
+    """
+
+    def __init__(self, closures):
+        self._closures = closures
+
+    def get_subclasses_of(self, iri):
+        return [{"descendent": curie} for curie in self._closures.get(iri, [])]
+
+
+@pytest.mark.unit
+def test_write_obo_ids_keeps_every_root_prefix(tmp_path, monkeypatch):
+    """Regression test: write_obo_ids() used to keep only descendants with the prefix of the *last*
+    root, so a UBERON root followed by a CL root wrote the CL terms and silently dropped every UBERON
+    one. Each root's own prefix should be kept, and a prefix no root has (NCBITaxon here) dropped."""
+    closures = {
+        "UBERON:0001062": ["UBERON:0001062", "UBERON:0000955", "CL:0000540", "NCBITaxon:9606"],
+        "CL:0000000": ["CL:0000000", "CL:0000540"],
+    }
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "ids"
+
+    obo.write_obo_ids(
+        [("UBERON:0001062", "biolink:AnatomicalEntity"), ("CL:0000000", "biolink:Cell")],
+        str(outfile),
+        ["biolink:Cell", "biolink:AnatomicalEntity"],
+    )
+
+    rows = dict(line.split("\t") for line in outfile.read_text().splitlines())
+    assert rows == {
+        "UBERON:0001062": "biolink:AnatomicalEntity",
+        "UBERON:0000955": "biolink:AnatomicalEntity",
+        "CL:0000000": "biolink:Cell",
+        "CL:0000540": "biolink:Cell",  # under both roots: Cell comes first in ``order``
+    }
+
+
+@pytest.mark.unit
+def test_write_obo_ids_prefix_match_needs_the_colon(tmp_path, monkeypatch):
+    """The prefix check used to be a bare startswith(), so an NCIT root also kept an "NCITX:" term."""
+    closures = {"NCIT:C12219": ["NCIT:C12219", "NCITX:1"]}
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "ids"
+
+    obo.write_obo_ids([("NCIT:C12219", "biolink:AnatomicalEntity")], str(outfile), ["biolink:AnatomicalEntity"])
+
+    assert outfile.read_text() == "NCIT:C12219\tbiolink:AnatomicalEntity\n"
+
+
+@pytest.mark.unit
+def test_write_obo_ids_applies_exclude(tmp_path, monkeypatch):
+    """Every subclass of an excluded CURIE, the CURIE itself included, is left out."""
+    closures = {
+        "NCIT:C12219": ["NCIT:C12219", "NCIT:C64389", "NCIT:C41631", "NCIT:C12345"],
+        "NCIT:C64389": ["NCIT:C64389", "NCIT:C41631"],
+    }
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "ids"
+
+    obo.write_obo_ids(
+        [("NCIT:C12219", "biolink:AnatomicalEntity")],
+        str(outfile),
+        ["biolink:AnatomicalEntity"],
+        exclude=["NCIT:C64389"],
+    )
+
+    assert {line.split("\t")[0] for line in outfile.read_text().splitlines()} == {"NCIT:C12219", "NCIT:C12345"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("irisandtypes", [[], [("not-a-curie", "biolink:AnatomicalEntity")]])
+def test_write_obo_ids_rejects_bad_roots(tmp_path, monkeypatch, irisandtypes):
+    """An empty root list used to raise NameError from a loop variable read after the loop; it and a
+    root that isn't a CURIE now raise ValueError before UberGraph is queried."""
+    monkeypatch.setattr(obo, "UberGraph", lambda: pytest.fail("UberGraph should not be queried"))
+
+    with pytest.raises(ValueError):
+        obo.write_obo_ids(irisandtypes, str(tmp_path / "ids"), ["biolink:AnatomicalEntity"])

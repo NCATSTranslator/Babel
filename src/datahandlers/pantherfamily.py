@@ -11,25 +11,37 @@ from src.util import ensure_parent_dir, get_logger
 logger = get_logger(__name__)
 
 FTP_HOST = "ftp.pantherdb.org"
-FTP_DIR = "/sequence_classifications/current_release/PANTHER_Sequence_Classification_files/"
-FTP_FILE = "PTHR19.0_human"
-HTTP_BASE = (
-    "http://data.pantherdb.org/ftp/sequence_classifications/current_release/PANTHER_Sequence_Classification_files/"
-)
+# PANTHER's HTTP mirror of FTP_HOST: the same paths, below this.
+HTTP_ROOT = "https://data.pantherdb.org/ftp"
 
 
-def pull_pantherfamily():
+def family_file_location(version) -> tuple[str, str]:
+    """Return (directory, file name) of a PANTHER release's human sequence classification file, on FTP_HOST.
+
+    The directory is the release's own rather than current_release/: the file name has the version in it, so
+    under current_release/ it stops existing on the day PANTHER publishes the next release.
+    """
+    return f"/sequence_classifications/{version}/PANTHER_Sequence_Classification_files/", f"PTHR{version}_human"
+
+
+def pull_pantherfamily(version):
+    """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
+
+    version is config.yaml's panther_family_version. Tries FTP first, then the HTTP mirror, since HPC nodes
+    often firewall outbound FTP, and raises RuntimeError with a manual-download command if both fail.
+    """
+    ftp_dir, ftp_file = family_file_location(version)
     outfile = f"{PANTHERFAMILY}/family.csv"
     config = get_config()
     ofilename = os.path.join(config["download_directory"], outfile)
 
     try:
-        pull_via_ftp(FTP_HOST, FTP_DIR, FTP_FILE, outfilename=outfile)
+        pull_via_ftp(FTP_HOST, ftp_dir, ftp_file, outfilename=outfile)
         return
     except ftplib.all_errors as e:
         logger.warning(f"FTP download from {FTP_HOST} failed ({e}); falling back to HTTP mirror.")
 
-    http_url = HTTP_BASE + FTP_FILE
+    http_url = HTTP_ROOT + ftp_dir + ftp_file
     logger.info(f"Downloading {http_url} → {ofilename}")
     ensure_parent_dir(ofilename)
     req = urllib.request.Request(http_url, headers={"User-Agent": get_user_agent()})
@@ -49,7 +61,12 @@ def pull_pantherfamily():
         ) from e
 
 
-def pull_labels(infile, outfile, metadata_yaml):
+def pull_labels(infile, outfile, metadata_yaml, version):
+    """Write the label of every family and subfamily in infile, and their provenance to metadata_yaml.
+
+    infile is the file pull_pantherfamily() downloaded, and version the release it is from.
+    """
+    ftp_dir, ftp_file = family_file_location(version)
     SUBFAMILY_COLUMN = 3
     MAINFAMILY_NAME_COLUMN = 4
     SUBFAMILY_NAME_COLUMN = 5
@@ -86,7 +103,7 @@ def pull_labels(infile, outfile, metadata_yaml):
             {
                 "type": "download",
                 "name": "PANTHER Sequence Classification: Human",
-                "url": "ftp://ftp.pantherdb.org/sequence_classifications/current_release/PANTHER_Sequence_Classification_files/PTHR19.0_human",
+                "url": f"ftp://{FTP_HOST}{ftp_dir}{ftp_file}",
             }
         ],
     )

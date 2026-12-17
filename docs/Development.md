@@ -9,14 +9,24 @@ This document describes the current development workflow for Babel and ideas for
 If a needed constant is missing, add it to `src/categories.py` first. This keeps all Biolink class
 names in one place so a rename only requires a single-file update.
 
+**Why some constants stay in Python** — `AGENTS.md` states the rule ("configuration over
+constants", with source-cleaning rules staying beside the parsing code). The reason that split is
+safe is that the provenance is captured elsewhere, twice over. The whole package is git-tagged when
+a pipeline run takes place, so the exact cleaning rules used for any given build can always be
+recovered from the tag. And important or variable information can be recorded in a `metadata.yaml`:
+per-source metadata YAMLs are folded into a pipeline's final `metadata.yaml`, preserving that
+information alongside the results. If a constant matters enough that someone reading the output
+would want to know its value, write it into the source's concord metadata rather than moving it
+into `config.yaml`.
+
 ## Enhancing a data source ingest
 
 When you add a new data source or extend an existing one (the
 [ComplexPortal PR #831](https://github.com/NCATSTranslator/Babel/pull/831) is a worked example of
 all of this), these lessons are worth applying. The Babel-specific conventions referenced here are
-spelled out for Claude Code in [`../src/datahandlers/CLAUDE.md`](../src/datahandlers/CLAUDE.md) (and
-[`../tests/CLAUDE.md`](../tests/CLAUDE.md) for the test rules); this section is the human-readable
-overview.
+spelled out for coding agents in [`../src/datahandlers/AGENTS.md`](../src/datahandlers/AGENTS.md)
+(and [`../tests/AGENTS.md`](../tests/AGENTS.md) for the test rules); this section is the
+human-readable overview.
 
 ### Emit the attribute files your source supports
 

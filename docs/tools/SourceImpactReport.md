@@ -8,9 +8,52 @@ diffing the two clique states.
 uv run source-impact-report --source EMAPA
 ```
 
-Writes `docs/sources/<SOURCE>/impact-report.md` plus an `impact-report/` subdirectory holding
-the full detail files. Commit `new-cliques.csv`, `modified-cliques.csv`, and `new-xrefs.tsv`;
-`modified-cliques.json` is gitignored because it grows roughly linearly with the source.
+## Naming a source's concords
+
+The tool finds a source's contributions at `intermediate/<pipeline>/ids/<source>` and
+`intermediate/<pipeline>/concords/<source>`. A source whose concord is named after it needs nothing
+more; one that writes a concord under another name has to say so, repeatably:
+
+```bash
+uv run source-impact-report --source GARD --concord GARD --concord GARD_label
+uv run source-impact-report --source EFO --concord EFO --concord EFO_label
+```
+
+Without it, `GARD_label`'s rows are counted as another source's data: section 3 reports **zero**
+cross-references added and the join-pathway table marks the rows `from_other_source`. Naming them
+is deliberately a CLI choice rather than a naming rule, because no rule separates the two cases —
+`GARD_label` is GARD's own label-match concord, while `MONDO_GARD` is MONDO's data *about* GARD and
+belongs to MONDO, and both contain "GARD". The report header records the concords it counted
+(`- Source concords: GARD_label`), so a regeneration that forgets the flag is visible in the diff
+rather than silent.
+
+The *before* state does not need the flag: `compute_cliques_for_impact_report()` excludes a concord
+when any `_`-separated part of its basename names an excluded source, so `GARD_label` and
+`MONDO_GARD` are both correctly held out of the baseline for `--source GARD`.
+
+## Output files
+
+Writes `docs/sources/<SOURCE>/impact-report.md` plus an `impact-report/` subdirectory holding six
+detail files: two reductions that are **committed**, and the four full tables they reduce, which are
+gitignored. The unqualified filename is always the full table; the qualified one is the reduction.
+
+| file | committed? | what it is |
+|---|---|---|
+| `new-cliques-top-100.csv` | yes | ranked slice of the pure-new cliques |
+| `new-xrefs-summary.csv` | yes | xrefs aggregated into join pathways, with example rows |
+| `new-cliques.csv` | no | every pure-new clique |
+| `new-xrefs.csv` | no | every cross-reference row touching a source CURIE |
+| `modified-cliques.csv` / `.json` | no | every existing clique the source expands or merges |
+
+Each reduction takes the shape its data calls for. The cliques file is a **slice**, ranked so that
+identifiers the Biolink prefix filter would drop come first, then the largest cliques, then CURIE
+order; `NEW_CLIQUES_TOP_N` is the knob. The xrefs file is an **aggregate**, because a source's 4,336
+xrefs can be a single join pathway (EMAPA's are) and the pathway is what a reviewer needs — so it
+enumerates every pathway with its total plus `XREF_EXAMPLES_PER_GROUP` examples each. Both constants
+live in `src/reports/source_impact_details.py` / `src/model/source.py`.
+
+Re-run the tool to regenerate the full tables for SME review; see
+[`docs/AddingNewSources.md`](../AddingNewSources.md) for the rationale and the upload convention.
 
 [`docs/AddingNewSources.md`](../AddingNewSources.md) is the workflow guide — when to run this,
 how to read it, and how to assemble the intermediate inputs from a `stars.renci.org` snapshot
@@ -48,13 +91,15 @@ An entry needs **more than just `compute_fn`**:
 
 | Key | What it is |
 |-----|------------|
-| `compute_fn` | The pipeline's `compute_cliques_for_impact_report`, returning `(clique_dict, types_dict)` and accepting `excluded_sources`. |
+| `compute_fn` | The pipeline's `compute_cliques_for_impact_report`, returning `(clique_dict, types_dict)` and accepting `excluded_sources` and `mesh_ownership` (the `umls_mesh_ownership` rule's file, or `None`). |
 | `compendium_files` | The compendium filenames this pipeline writes. |
 | `compendium_prefixes` | The prefixes whose `labels` files are loaded to enrich clique samples. |
 | `clique_classifier` | A `classify_*_clique` callable returning a clique's Biolink type. |
-| `biolink_types` | The types whose `id_prefixes` order decides the preferred CURIE. |
+| `make_clique_classifier` | Instead of `clique_classifier`, for a classifier that needs the Biolink Model: called with the `{type: id_prefixes}` map looked up for `biolink_types` (empty under `--no-biolink-lookup`), it returns the classifier, which must not fetch the model itself. Disease uses it to pass the prefixes registered for `ClinicalFinding` to `classify_disease_clique()`. |
+| `biolink_types` | Every type the classifier can return, whose `id_prefixes` order decides the preferred CURIE. It can name more types than `compendium_files`: disease adds `ClinicalFinding`, whose cliques the build writes into `PhenotypicFeature.txt`. |
+| `config_key` | The prefix of the pipeline's `config.yaml` `*_ids` / `*_concords` lists. The replay reads the files in those lists' order, as the compendium rule does, since `glom()` keeps the first CURIE of a unique prefix it sees. |
 
-Omit `clique_classifier` / `biolink_types` and every clique renders with a blank `biolink_type`,
+Omit the classifier or `biolink_types` and every clique renders with a blank `biolink_type`,
 while `preferred_curie()` silently falls back to the lexicographically-smallest CURIE — a `DOID`
 or `Fyler` leader instead of `MONDO` or `HP`. Extract the classifier from the pipeline's
 `create_typed_sets()` so the report types and orders identifiers exactly like the build does.

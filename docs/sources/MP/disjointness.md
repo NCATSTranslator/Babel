@@ -66,7 +66,8 @@ reproduced all 33. General order-sensitivity is tracked in
 to fix it at the source, but is deliberately not part of this branch — it changes contested-xref
 tie-breaking build-wide, which is a broader, separately-measured effect.
 
-This page sidesteps that problem instead of waiting on #901: holding the concords fixed and only
+This page sidesteps that problem instead of waiting on
+[#901](https://github.com/NCATSTranslator/Babel/pull/901): holding the concords fixed and only
 toggling the split means both builds share one glom state right up until
 `split_mutually_exclusive_cliques()` runs, so the diff **cannot** contain ordering noise by
 construction — verified below (zero non-`kept` rows lack an MP identifier). The trade-off is that,
@@ -112,14 +113,15 @@ number substitutes for the other.
 MP is also kept out of EFO cliques, but by a different mechanism. The source-impact report
 surfaced ~15 cliques where an EFO phenotype term and an MP term co-occurred, every one of them
 created by a **direct `oboInOwl:hasDbXref` row asserted by EFO** in
-`intermediate/disease/concords/EFO` (see the impact report's `new-xrefs.tsv`).
+`intermediate/disease/concords/EFO` (see the impact report's `new-xrefs-summary.csv`, where such
+rows appear as an `EFO ↔ MP` pathway asserted by `EFO`).
 
 EFO is a species-agnostic / human-leaning ontology, so an EFO term xref'd to an MP term is
 ambiguous: it may denote a human-specific phenotype (which, like HP, must stay disjoint from MP)
 or a genuinely mammalian one. It is *not impossible* for EFO to carry an MP-specific identifier,
 but there is no reliable signal to distinguish those cases. Since no individual EFO→MP xref can
 be trusted, Babel drops them all **at the EFO source**: `efo.make_concords()` is called with
-`excluded_target_prefixes=[MP]` (the constant `diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES`), so
+`excluded_target_prefixes` set to `diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES`, which lists MP, so
 `concords/EFO` never emits an EFO↔MP link (neither `skos:exactMatch` nor `oboInOwl:hasDbXref`).
 
 ### Why source-filtering rather than another post-glom split
@@ -136,7 +138,9 @@ xrefs."
 
 This removes *direct* evidence only. The regenerated source-impact report is the check that it is
 enough: after filtering, no EFO-led `expanded` rows remain in `modified-cliques.csv` and no EFO→MP
-rows remain in `new-xrefs.tsv`. If a future EFO/MP release introduced a transitive bridge (a shared
+rows remain in `new-xrefs-summary.csv` — an absent pathway row means zero such xrefs, which the
+summary answers more directly than the full table did. If a future EFO/MP release introduced a
+transitive bridge (a shared
 MESH/UMLS/SNOMED identifier), it would reappear there, at which point adding `[EFO, MP]` to
 `MUTUALLY_EXCLUSIVE_PREFIX_GROUPS` is the backstop. (HP→MP direct xrefs are unaffected by this
 filter and continue to be handled by the `[HP, MP]` split above.)
@@ -147,13 +151,15 @@ filter and continue to be handled by the `[HP, MP]` split above.)
   ingestion with HP/MP overlap allowed; preserved as the fallback.
 - [#300](https://github.com/NCATSTranslator/Babel/pull/300) — the earlier
   `add-mammal-phenotype-ontology` attempt and its SSSOM MP↔HP/NCIT bridging questions.
-- [#885](https://github.com/NCATSTranslator/Babel/pull/885) — the `babel-clique-diff` tool used
-  to measure the impact above (split out of the original combined #883).
-- [#888](https://github.com/NCATSTranslator/Babel/pull/888) (`fix-mondo-close-guard`) — the
-  deferred MONDO close-match-guard fix (keying glom's `close=` map on the object rather than the
-  predicate), also split out of #883. The numbers on this page were measured against the current
-  predicate-keyed, effectively no-op close behavior that this branch preserves, so #888 activating
-  the guard and changing disease merging will not contradict them.
+- [#885](https://github.com/NCATSTranslator/Babel/pull/885) — the `babel-clique-diff` tool used to
+  measure the impact above (split out of the original combined
+  [#883](https://github.com/NCATSTranslator/Babel/pull/883)).
+- [#888](https://github.com/NCATSTranslator/Babel/pull/888) (`fix-mondo-close-guard`) — the deferred
+  MONDO close-match-guard fix (keying glom's `close=` map on the object rather than the predicate),
+  also split out of [#883](https://github.com/NCATSTranslator/Babel/pull/883). The numbers on this
+  page were measured against the current predicate-keyed, effectively no-op close behavior that this
+  branch preserves, so [#888](https://github.com/NCATSTranslator/Babel/pull/888) activating the
+  guard and changing disease merging will not contradict them.
 - [#900](https://github.com/NCATSTranslator/Babel/issues/900) — the bad MONDO `exactMatch`
   (`MONDO:0003425` → `SNOMEDCT:78097002`) worked around in `input_data/mondo_badxrefs.txt`, to be
   reported upstream to MONDO.

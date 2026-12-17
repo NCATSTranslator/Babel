@@ -46,6 +46,20 @@ The constraints that shape this strategy:
 The big gap is pipeline tests: they only run when someone remembers to run them, and they cost
 nothing to run on a machine that already has the downloads.
 
+### "It passes locally but fails on the PR"
+
+Usually this means the branch is behind `main`, not that a test is flaky. The `pull_request` event
+runs against your branch **merged with `main`**, so it includes tests and files that only exist on
+`main`; a branch-push run and your local checkout do not. The same commit can therefore produce one
+passing run and one failing run, differing only in `event`, and `pytest` will collect a different
+number of tests in each.
+
+Check with `gh run view <id> --json event,headSha`. The fix is to merge `main` into the branch, at
+which point local runs collect what CI does — worth doing as soon as the two disagree rather than
+diagnosing each failure in turn. A branch that is behind sees none of `main`'s new guards, which is
+how `tests/test_docs_links.py` first ran against PR
+[#983](https://github.com/NCATSTranslator/Babel/pull/983)'s new files only on the merge.
+
 ## Recommended cadence by environment
 
 ### Per PR — GitHub Actions (unchanged from today)
@@ -265,7 +279,7 @@ friction without meaningfully improving signal.
 
 #### Cross-Python-version matrix
 
-Babel currently advertises support for Python 3.11 through 3.13. Snakemake and bmt both
+Babel currently advertises support for Python 3.12 and 3.13. Snakemake and bmt both
 have specific version constraints, and a full cross-version matrix would add CI cost for a
 project that controls its own runtime closely. Running the unit suite under multiple Python
 versions could still catch portability bugs, but this is probably not worth making a regular

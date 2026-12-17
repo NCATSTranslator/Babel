@@ -8,9 +8,10 @@ from collections import defaultdict
 import jsonlines
 from humanfriendly import format_timespan
 
-from src.babel_utils import get_numerical_curie_suffix, glom
+from src.babel_utils import get_numerical_curie_suffix, glom, unique_prefixes_from_config
 from src.categories import CHEMICAL_ENTITY
 from src.metadata.provenance import write_combined_metadata, write_concord_metadata
+from src.model.intermediates import read_concords
 from src.node import InformationContentFactory
 from src.prefixes import PUBCHEMCOMPOUND, RXCUI, UMLS
 from src.util import LoggingUtil, Text, get_biolink_model_toolkit, get_config, get_memory_usage_summary
@@ -336,6 +337,30 @@ def _validate_and_apply_manual_concords(
     return skipped, applied_curies
 
 
+def _get_conflation_prefix_sort_order(biolink_model_toolkit) -> dict[str, int]:
+    """
+    The order in which a conflation's cliques are sorted by the prefix of their preferred identifier.
+
+    This is the order of biolink:ChemicalEntity's id_prefixes in the Biolink Model, with RXCUI, which
+    the model doesn't list for that class, at the bottom.
+
+    :param biolink_model_toolkit: The Toolkit from get_biolink_model_toolkit(). It is left unchanged.
+    :return: A dictionary of each prefix to its position, 0 being the most preferred.
+    :raises RuntimeError: If the Biolink Model lists no prefixes for biolink:ChemicalEntity.
+    """
+    biolink_chemical_entity = biolink_model_toolkit.get_element(CHEMICAL_ENTITY)
+    # A copy, because the Toolkit is cached and shared by the whole process: appending to its own list would
+    # register RXCUI for biolink:ChemicalEntity in every later caller.
+    conflation_prefix_order = list(biolink_chemical_entity["id_prefixes"])
+    if not conflation_prefix_order:
+        raise RuntimeError(f"The Biolink Model doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}")
+
+    # Add RXCUI at the bottom.
+    conflation_prefix_order.append("RXCUI")
+
+    return {prefix: i for i, prefix in enumerate(conflation_prefix_order)}
+
+
 def build_conflation(
     manual_concord_filename,
     rxn_concord,
@@ -360,6 +385,7 @@ def build_conflation(
     logger.info("Loading information content values...")
     ic_factory = InformationContentFactory(icrdf_filename)
 
+    # How to write a row of this file, and what one really joins: input_data/manual_concords/README.md.
     logger.info("Loading manual concords ...")
     manual_concords = []
     manual_concords_curies = set()
@@ -416,30 +442,25 @@ def build_conflation(
 
     pairs = []
     for concfile in [rxn_concord, umls_concord]:
-        with open(concfile) as infile:
-            for line in infile:
-                x = line.strip().split("\t")
-                subject_curie = x[0]
-                object_curie = x[2]
-
-                # While we do this, we will also normalize all chemicals to their preferred clique IDs.
-                if subject_curie in drug_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
-                    subject_curie = drug_rxcui_to_clique[subject_curie]
-                    object_curie = chemical_rxcui_to_clique[object_curie]
-                    pairs.append((subject_curie, object_curie))
-                elif subject_curie in chemical_rxcui_to_clique and object_curie in drug_rxcui_to_clique:
-                    subject_curie = chemical_rxcui_to_clique[subject_curie]
-                    object_curie = drug_rxcui_to_clique[object_curie]
-                    pairs.append((subject_curie, object_curie))
-                # OK, this is possible, and it's OK, as long as we get real clique leaders
-                elif subject_curie in drug_rxcui_to_clique and object_curie in drug_rxcui_to_clique:
-                    subject_curie = drug_rxcui_to_clique[subject_curie]
-                    object_curie = drug_rxcui_to_clique[object_curie]
-                    pairs.append((subject_curie, object_curie))
-                elif subject_curie in chemical_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
-                    subject_curie = chemical_rxcui_to_clique[subject_curie]
-                    object_curie = chemical_rxcui_to_clique[object_curie]
-                    pairs.append((subject_curie, object_curie))
+        for subject_curie, _predicate, object_curie in read_concords(concfile):
+            # While we do this, we will also normalize all chemicals to their preferred clique IDs.
+            if subject_curie in drug_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
+                subject_curie = drug_rxcui_to_clique[subject_curie]
+                object_curie = chemical_rxcui_to_clique[object_curie]
+                pairs.append((subject_curie, object_curie))
+            elif subject_curie in chemical_rxcui_to_clique and object_curie in drug_rxcui_to_clique:
+                subject_curie = chemical_rxcui_to_clique[subject_curie]
+                object_curie = drug_rxcui_to_clique[object_curie]
+                pairs.append((subject_curie, object_curie))
+            # OK, this is possible, and it's OK, as long as we get real clique leaders
+            elif subject_curie in drug_rxcui_to_clique and object_curie in drug_rxcui_to_clique:
+                subject_curie = drug_rxcui_to_clique[subject_curie]
+                object_curie = drug_rxcui_to_clique[object_curie]
+                pairs.append((subject_curie, object_curie))
+            elif subject_curie in chemical_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
+                subject_curie = chemical_rxcui_to_clique[subject_curie]
+                object_curie = chemical_rxcui_to_clique[object_curie]
+                pairs.append((subject_curie, object_curie))
 
     # Add the manual concords, normalizing CURIEs to their preferred form.
     manual_concords_skipped, manual_concords_applied_curies = _validate_and_apply_manual_concords(
@@ -457,77 +478,72 @@ def build_conflation(
         )
     )
     logger.info(f"Filtering RxCUI pairs to those in these Biolink chemical types: {sorted(biolink_chemical_types)}")
-    with open(pubchem_rxn_concord) as infile:
-        for line in infile:
-            x = line.strip().split("\t")
-            subject_curie = x[0]
-            object_curie = x[2]
+    for subject_curie, _predicate, object_curie in read_concords(pubchem_rxn_concord):
+        if subject_curie in drug_rxcui_to_clique:
+            subject_curie = drug_rxcui_to_clique[subject_curie]
+        elif subject_curie in chemical_rxcui_to_clique:
+            subject_curie = chemical_rxcui_to_clique[subject_curie]
+        else:
+            logger.warning(
+                f"Subject in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
+            )
+            continue
+            # raise RuntimeError(f"Unknown identifier in drugchemical conflation as subject: {subject_curie}")
 
-            if subject_curie in drug_rxcui_to_clique:
-                subject_curie = drug_rxcui_to_clique[subject_curie]
-            elif subject_curie in chemical_rxcui_to_clique:
-                subject_curie = chemical_rxcui_to_clique[subject_curie]
-            else:
-                logger.warning(
-                    f"Subject in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
-                )
-                continue
-                # raise RuntimeError(f"Unknown identifier in drugchemical conflation as subject: {subject_curie}")
+        if object_curie in drug_rxcui_to_clique:
+            object_curie = drug_rxcui_to_clique[object_curie]
+        elif object_curie in chemical_rxcui_to_clique:
+            object_curie = chemical_rxcui_to_clique[object_curie]
+        else:
+            logger.warning(
+                f"Object in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
+            )
+            # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
+            continue
 
-            if object_curie in drug_rxcui_to_clique:
-                object_curie = drug_rxcui_to_clique[object_curie]
-            elif object_curie in chemical_rxcui_to_clique:
-                object_curie = chemical_rxcui_to_clique[object_curie]
-            else:
-                logger.warning(
-                    f"Object in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
-                )
-                # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
-                continue
+        # Normalize both the subject and object, otherwise skip them.
+        if subject_curie not in preferred_curie_for_curie:
+            logger.warning(
+                f"Subject in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
+            )
+            continue
+        subject_curie = preferred_curie_for_curie[subject_curie]
 
-            # Normalize both the subject and object, otherwise skip them.
-            if subject_curie not in preferred_curie_for_curie:
-                logger.warning(
-                    f"Subject in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
-                )
-                continue
-            subject_curie = preferred_curie_for_curie[subject_curie]
+        if object_curie not in preferred_curie_for_curie:
+            logger.warning(
+                f"Object in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
+            )
+            continue
+        object_curie = preferred_curie_for_curie[object_curie]
 
-            if object_curie not in preferred_curie_for_curie:
-                logger.warning(
-                    f"Object in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
-                )
-                continue
-            object_curie = preferred_curie_for_curie[object_curie]
+        if subject_curie == object_curie:
+            logger.warning(
+                f"Subject and object in subject-object pair ({subject_curie}, {object_curie}) normalize to the same identifier ({subject_curie}), skipping."
+            )
+            continue
 
-            if subject_curie == object_curie:
-                logger.warning(
-                    f"Subject and object in subject-object pair ({subject_curie}, {object_curie}) normalize to the same identifier ({subject_curie}), skipping."
-                )
-                continue
+        # Either the subject or the object might not be a chemical -- for example, MESH:C415772 shows up here,
+        # but it's a gene, not a chemical.
+        subject_type = type_for_preferred_curie[subject_curie]
+        if subject_type not in biolink_chemical_types:
+            logger.warning(
+                f"Subject in subject-object pair ({subject_curie}, {object_curie}) has type {subject_type}, which is is not a chemical type, skipping."
+            )
+            continue
 
-            # Either the subject or the object might not be a chemical -- for example, MESH:C415772 shows up here,
-            # but it's a gene, not a chemical.
-            subject_type = type_for_preferred_curie[subject_curie]
-            if subject_type not in biolink_chemical_types:
-                logger.warning(
-                    f"Subject in subject-object pair ({subject_curie}, {object_curie}) has type {subject_type}, which is is not a chemical type, skipping."
-                )
-                continue
+        object_type = type_for_preferred_curie[object_curie]
+        if object_type not in biolink_chemical_types:
+            logger.warning(
+                f"Object in subject-object pair ({subject_curie}, {object_curie}) has type {object_type}, which is is not a chemical type, skipping."
+            )
+            continue
 
-            object_type = type_for_preferred_curie[object_curie]
-            if object_type not in biolink_chemical_types:
-                logger.warning(
-                    f"Object in subject-object pair ({subject_curie}, {object_curie}) has type {object_type}, which is is not a chemical type, skipping."
-                )
-                continue
-
-            pairs.append((subject_curie, object_curie))
+        pairs.append((subject_curie, object_curie))
 
     # Glommin' time
     logger.info(f"glom: {get_memory_usage_summary()}")
     gloms = {}
-    glom(gloms, pairs)
+    glom(gloms, pairs, unique_prefixes=unique_prefixes_from_config("drugchemical_unique_prefixes"))
 
     # Set up the preferred conflation type order.
     # preferred_conflation_type_order = PREFERRED_CONFLATION_TYPE_ORDER
@@ -540,22 +556,7 @@ def build_conflation(
     #
     # So, instead, I'm going to group them by prefix and then to sort it using the ChemicalEntity
     # prefix sort order.
-    biolink_model_toolkit = get_biolink_model_toolkit(config["biolink_version"])
-    biolink_chemical_entity = biolink_model_toolkit.get_element(CHEMICAL_ENTITY)
-    conflation_prefix_order = biolink_chemical_entity["id_prefixes"]
-    if not conflation_prefix_order:
-        raise RuntimeError(
-            f"Biolink model {config['biolink_version']} doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}"
-        )
-
-    # Add RXCUI at the bottom.
-    conflation_prefix_order.append("RXCUI")
-
-    # Turn it into a sort order.
-    conflation_prefix_sort_order = {}
-    for i, prefix in enumerate(conflation_prefix_order):
-        conflation_prefix_sort_order[prefix] = i
-
+    conflation_prefix_sort_order = _get_conflation_prefix_sort_order(biolink_model_toolkit)
     logger.info(f"Using prefix sort order: {json.dumps(conflation_prefix_sort_order, indent=2)}")
 
     # Write out all the resulting cliques.
