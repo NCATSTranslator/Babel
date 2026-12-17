@@ -852,7 +852,8 @@ rule get_SMPDB_labels:
 
 rule get_panther_pathways:
     output:
-        outfile=config["download_directory"] + "/PANTHER.PATHWAY/SequenceAssociationPathway3.6.8.txt",
+        outfile=config["download_directory"]
+        + f"/PANTHER.PATHWAY/SequenceAssociationPathway{config['panther_pathway_version']}.txt",
     benchmark:
         config["output_directory"] + "/benchmarks/get_panther_pathways.tsv"
     retries: 3  # PANTHER pathway download occasionally fails transiently.
@@ -860,12 +861,13 @@ rule get_panther_pathways:
         mem="8G",
         cpus_per_task=1,
     run:
-        pantherpathways.pull_panther_pathways()
+        pantherpathways.pull_panther_pathways(config["panther_pathway_version"])
 
 
 rule get_panther_pathway_labels:
     input:
-        infile=config["download_directory"] + "/PANTHER.PATHWAY/SequenceAssociationPathway3.6.8.txt",
+        infile=config["download_directory"]
+        + f"/PANTHER.PATHWAY/SequenceAssociationPathway{config['panther_pathway_version']}.txt",
     output:
         labelfile=config["download_directory"] + "/PANTHER.PATHWAY/labels",
     benchmark:

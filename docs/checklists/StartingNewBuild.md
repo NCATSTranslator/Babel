@@ -58,8 +58,9 @@ change on its own, so its commit message becomes its release-note line.
       while that's open, keep the version and its `build.workarounds` entry.
 - [ ] The pubmed2db pins: follow [`../sources/PubMed/README.md`](../sources/PubMed/README.md),
       "Pinning an export", including regenerating the DOI repairs table when the export moves.
-- [ ] `panther_family_version`: a network test below fails if PANTHER has a newer release
-      ([`../sources/PANTHER/README.md`](../sources/PANTHER/README.md), "Moving to a new release").
+- [ ] `panther_family_version` and `panther_pathway_version`: network tests below fail if PANTHER
+      has a newer release ([`../sources/PANTHER/README.md`](../sources/PANTHER/README.md), "Moving
+      to a new release").
 - [ ] `gard_download_url`: the network tests below check it
       ([`../sources/GARD/README.md`](../sources/GARD/README.md), "Download").
 
