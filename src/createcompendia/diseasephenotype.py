@@ -399,10 +399,11 @@ def write_mondo_taxa(idfile, outfile):
     pick_mondo_taxa() chooses: its own if it states any, else the most specific it inherits.
 
     Terms MONDO gives no taxon get no row, and that is deliberate rather than a gap to fill: the
-    roots and cross-species grouping classes ("disease", "infectious disease") apply to any species;
-    the generic "<disorder>, non-human animal" terms name no species; and the "disease
-    susceptibility" branch (MONDO:0042489) sits outside "human disease" in MONDO's hierarchy.
-    Babel does not add a taxon MONDO does not state.
+    roots ("disease", "non-human animal disease") apply to any species; most species' own grouping
+    classes ("dog disease", "horse disease") have no taxon in MONDO, though "bird disease" does; the
+    generic "<disorder>, non-human animal" terms name no species; and the "disease susceptibility"
+    branch (MONDO:0042489) sits outside "human disease" in MONDO's hierarchy. Babel does not add a
+    taxon MONDO does not state.
 
     Only CURIEs in ``idfile`` (the built ``ids/MONDO``) are written, so the file covers exactly the
     identifiers that reach the compendia.

@@ -384,8 +384,8 @@ class UberGraph:
         """Return the ``RO:0002162`` "in taxon" taxa of every subclass of ``iri``, as {CURIE -> {taxon CURIE}}.
 
         By default this reads the *redundant* graph, so a term inherits the taxon asserted on any of its
-        superclasses ("syringomyelia, horse" is in_taxon horse because "horse disease" is). The price is
-        that the reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back
+        superclasses ("neuronal ceroid lipofuscinosis 8" is in_taxon human because "human disease" is). The
+        price is that the reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back
         in_taxon every ancestor of it up to ``NCBITaxon:1`` as well. Callers that want the specific taxon
         must reduce each set with get_taxon_ancestors(); see diseasephenotype.most_specific_taxa().
 

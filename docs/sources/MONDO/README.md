@@ -151,6 +151,9 @@ which get one fixed taxon each (`disease_phenotype_taxa`), MONDO's taxa vary by 
   their species ([`MONDO:1011000`](http://purl.obolibrary.org/obo/MONDO_1011000) "syringomyelia,
   horse" is [`NCBITaxon:9796`](http://purl.obolibrary.org/obo/NCBITaxon_9796) "Equus caballus");
 - terms MONDO assigns no taxon get no row. These are the roots and cross-species grouping classes;
+  most species' own grouping classes, such as
+  [`MONDO:0024919`](http://purl.obolibrary.org/obo/MONDO_0024919) "dog disease" and
+  [`MONDO:0024950`](http://purl.obolibrary.org/obo/MONDO_0024950) "horse disease";
   the generic "<disorder>, non-human animal" terms, which name no species; and the
   [`MONDO:0042489`](http://purl.obolibrary.org/obo/MONDO_0042489) "disease susceptibility" branch,
   which MONDO does not place under "human disease". Babel adds no taxon that MONDO doesn't state.
