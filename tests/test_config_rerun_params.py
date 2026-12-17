@@ -7,6 +7,8 @@ Snakefile, so a new rule or a new read is checked without being listed here.
 """
 
 import ast
+import functools
+from types import SimpleNamespace
 
 import pytest
 
@@ -193,6 +195,42 @@ def test_a_config_read_is_found(source, names, key):
     found = _trace(source, **names)
     assert key in found.reads
     assert found.problems == []
+
+
+@pytest.mark.parametrize(
+    "obj, key",
+    [
+        pytest.param(functools.partial(chemicals.create_typed_sets, None), "chemical_type_order", id="partial"),
+        pytest.param(object.__new__(node.SynonymFactory), "common", id="instance"),
+    ],
+)
+def test_an_object_is_followed_to_the_code_behind_it(obj, key):
+    """Should find the reads of the function a partial() wraps, and of the class a ready-made object belongs to."""
+    assert key in _trace("thing.run()", thing=obj).reads
+
+
+def test_a_rule_that_runs_a_script_is_a_problem():
+    """Should report a rule with a script:, whose code is in a file that trace_rule() doesn't open."""
+    rule = SimpleNamespace(run_func=print, norun=False, script="analyse.py", notebook=None, wrapper=None)
+    assert trace_rule(None, rule).problems
+
+
+def test_a_config_read_on_import_is_found(tmp_path):
+    """Should find get_config() in a module-level value or class body, but not inside a function or under tools/."""
+    source = """
+LIMIT = get_config()["limit"]
+
+
+class Settings:
+    prefixes = {"all": get_config()["prefixes"]}
+
+    def later(self):
+        return get_config()["later"]
+"""
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "module.py").write_text(source)
+    (tmp_path / "tools" / "cli.py").write_text(source)
+    assert sorted(module_level_config_reads(tmp_path)) == ["module.py:2", "module.py:6"]
 
 
 def test_a_snakefile_variable_is_followed():

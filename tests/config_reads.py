@@ -405,20 +405,20 @@ def _is_get_config(node):
     )
 
 
-def module_level_config_reads():
-    """Return each ``get_config()`` call under ``src/`` that runs on import, as ``path:line``.
+def module_level_config_reads(root=SRC_DIR):
+    """Return each ``get_config()`` call under ``src/`` that runs on import, as ``path:line`` relative to it.
 
     A value read on import ends up in a constant, which trace() doesn't follow. Leaves out src/tools/, whose command
     lines no ``run:`` block imports.
     """
     found = []
-    for path in sorted(set(SRC_DIR.rglob("*.py")) - set((SRC_DIR / "tools").rglob("*.py"))):
+    for path in sorted(set(root.rglob("*.py")) - set((root / "tools").rglob("*.py"))):
         pending = list(ast.parse(path.read_text()).body)
         while pending:
             node = pending.pop()
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
                 continue
             if _is_get_config(node):
-                found.append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
+                found.append(f"{path.relative_to(root)}:{node.lineno}")
             pending += ast.iter_child_nodes(node)
     return found
