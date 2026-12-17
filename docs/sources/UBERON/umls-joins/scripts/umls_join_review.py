@@ -1,12 +1,17 @@
 """List the UBERON SNOMED and FMA xrefs whose UMLS join is flagged for review but has not been reviewed yet.
 
 An UBERON SNOMED or FMA xref joins the UBERON term to whichever UMLS concept holds that code. The check,
-anatomy.find_uberon_umls_joins_to_review(), flags the xrefs where that may merge more than the UBERON term means: a
-UMLS concept that shares no name with the term, and, for SNOMED, a concept that lumps several codes or a term that
-reaches several concepts. Each flagged xref is judged: a wrong one goes in input_data/anatomy_badxrefs.txt, a kept
+anatomy.find_uberon_umls_joins_to_review(), flags the xrefs where that may merge more than the UBERON term means, or
+take the concept from the UBERON term it belongs to: a UMLS concept that shares no name with the term, that another
+UBERON term also reaches, or that is named for another UBERON term, and, for SNOMED, a concept that lumps several codes
+or a term that reaches several concepts. Each flagged xref is judged: a wrong one goes in input_data/anatomy_badxrefs.txt, a kept
 one in docs/sources/UBERON/umls-joins/umls-join-review.csv, and tests/pipeline/test_uberon_umls_joins.py fails on a
-flagged xref in neither. A kept row covers only the UMLS concepts and reasons it records, so an xref whose code a
-UMLS release moves to another concept is listed here again.
+flagged xref in neither. A kept row covers only the UMLS concepts, reasons and competing UBERON terms it records, so an
+xref whose code a UMLS release moves to another concept is listed here again.
+
+A flagged xref does not always join its UMLS concept: a clique holds one UBERON term, so when two terms reach a concept
+only one gets it. The script builds the anatomy cliques from the same intermediates (a few seconds) and starts the
+`note` of each listed row with where the concept went, if not to the row's own term. Keep that text when copying a row.
 
 This script never writes umls-join-review.csv. That file records a judgement, and a script that regenerated it from
 the flags would approve every new one unread. Instead it writes the flagged xrefs the file doesn't cover, with names
@@ -33,16 +38,18 @@ from pathlib import Path
 from src.babel_utils import read_badxrefs
 from src.createcompendia.anatomy import (
     ANATOMY_BAD_XREFS,
+    compute_cliques_for_impact_report,
     find_unreviewed_joins,
     read_reviewed_joins,
     review_uberon_umls_joins,
 )
 from src.model.intermediates import read_concords
-from src.prefixes import FMA, MESH, NCIT, SNOMEDCT, UMLS
-from src.util import ensure_parent_dir
+from src.prefixes import FMA, MESH, NCIT, SNOMEDCT, UBERON, UMLS
+from src.util import ensure_parent_dir, get_config
 
 REPO = Path(__file__).resolve().parents[5]
-COLUMNS = ["uberon_id", "uberon_label", "xref_id", "xref_name", "umls_ids", "umls_names", "reasons", "note"]
+COLUMNS = ["uberon_id", "uberon_label", "xref_id", "xref_name", "umls_ids", "umls_names"]
+COLUMNS += ["other_uberon_ids", "other_uberon_labels", "reasons", "note"]
 
 
 def summarize_structure_xrefs(structure_csv, uberon_concord, umls_concord, bad_pairs):
@@ -95,25 +102,45 @@ def read_names(mrconso, xrefs, cuis):
     return xref_name, cui_name
 
 
+def build_cliques(intermediate_dir):
+    """Return {CURIE: clique} for the anatomy pipeline over a build's intermediates, as build_compendia() makes them."""
+    cfg = get_config()
+    dicts, _ = compute_cliques_for_impact_report(
+        [str(intermediate_dir / "anatomy/concords" / name) for name in cfg["anatomy_concords"]],
+        [str(intermediate_dir / "anatomy/ids" / name) for name in cfg["anatomy_ids"]],
+        mesh_ownership=str(intermediate_dir / "umls/mesh_ownership.tsv"),
+    )
+    return dicts
+
+
+def describe_lost_concepts(uberon, cuis, cliques):
+    """Say which of the UMLS concepts an xref reaches are not in its UBERON term's clique, and where they are."""
+    lost = []
+    for cui in sorted(cuis - set(cliques.get(uberon, ()))):
+        holders = sorted(curie for curie in cliques.get(cui, ()) if curie.startswith(f"{UBERON}:"))
+        lost.append(f"{cui} is in the clique of {holders[0]}" if holders else f"{cui} joins no UBERON term")
+    return "; ".join(lost)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--uberon-concord", default=REPO / "babel_outputs/intermediate/anatomy/concords/UBERON")
-    parser.add_argument("--umls-concord", default=REPO / "babel_outputs/intermediate/anatomy/concords/UMLS")
+    parser.add_argument("--intermediate-dir", type=Path, default=REPO / "babel_outputs/intermediate")
     parser.add_argument("--download-dir", type=Path, default=REPO / "babel_downloads")
     parser.add_argument("--reviewed", default=REPO / "docs/sources/UBERON/umls-joins/umls-join-review.csv")
     parser.add_argument("--out", default=REPO / "data/uberon-umls-joins/joins-to-review.csv")
     parser.add_argument("--structure-csv", default=REPO / "docs/sources/UBERON/umls-joins/sctid-structure-entire.csv")
     args = parser.parse_args()
 
+    concords = [args.intermediate_dir / "anatomy/concords" / vocab for vocab in (UBERON, UMLS)]
     bad_pairs = {frozenset(pair) for pair in read_badxrefs(ANATOMY_BAD_XREFS)}
-    flagged = review_uberon_umls_joins(args.uberon_concord, args.umls_concord, bad_pairs, args.download_dir)
+    flagged = review_uberon_umls_joins(*concords, bad_pairs, args.download_dir)
     new = find_unreviewed_joins(flagged, args.reviewed)
     stale = sorted(set(read_reviewed_joins(args.reviewed)) - set(flagged))
 
     print(f"{len(flagged)} UBERON xrefs on {len({u for u, _ in flagged})} UBERON terms flagged, after")
     print(f"the {len(bad_pairs)} pairs in {Path(ANATOMY_BAD_XREFS).relative_to(REPO)}:")
     for (prefix, reason), n in Counter(
-        (xref.split(":", 1)[0], reason) for (_, xref), (_, reasons) in flagged.items() for reason in reasons
+        (xref.split(":", 1)[0], reason) for (_, xref), join in flagged.items() for reason in join.reasons
     ).most_common():
         print(f"  {prefix}, {reason}: {n}")
     print(f"{len(flagged) - len(new)} already reviewed in {Path(args.reviewed).name}")
@@ -128,24 +155,26 @@ def main():
         xref_name, cui_name = read_names(
             args.download_dir / "UMLS/MRCONSO.RRF",
             {xref for _, xref in new},
-            {cui for key in new for cui in flagged[key][0]},
+            {cui for key in new for cui in flagged[key].umls_ids},
         )
+        cliques = build_cliques(args.intermediate_dir)
         ensure_parent_dir(args.out)
         with open(args.out, "w", newline="") as outf:
             w = csv.writer(outf, lineterminator="\n")
             w.writerow(COLUMNS)
             for uberon, xref in new:
-                cuis, reasons = flagged[(uberon, xref)]
-                names = ";".join(cui_name.get(cui, "") for cui in sorted(cuis))
+                cuis, reasons, others = flagged[(uberon, xref)]
                 w.writerow(
                     [uberon, labels.get(uberon, ""), xref, xref_name.get(xref, "")]
-                    + [";".join(sorted(cuis)), names, ";".join(sorted(reasons)), ""]
+                    + [";".join(sorted(cuis)), ";".join(cui_name.get(cui, "") for cui in sorted(cuis))]
+                    + [";".join(sorted(others)), ";".join(labels.get(other, "") for other in sorted(others))]
+                    + [";".join(sorted(reasons)), describe_lost_concepts(uberon, cuis, cliques)]
                 )
         print(f"{len(new)} flagged xrefs not yet reviewed, written to {args.out}. Judge each one: add the wrong ones")
         print(f"to {Path(ANATOMY_BAD_XREFS).name} and copy the kept rows into {Path(args.reviewed).name}.")
     else:
         print("No flagged xref is waiting for review.")
-    summarize_structure_xrefs(args.structure_csv, args.uberon_concord, args.umls_concord, bad_pairs)
+    summarize_structure_xrefs(args.structure_csv, *concords, bad_pairs)
 
 
 if __name__ == "__main__":

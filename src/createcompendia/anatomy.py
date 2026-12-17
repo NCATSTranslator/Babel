@@ -1,6 +1,7 @@
 import csv
 import re
 from collections import Counter, defaultdict
+from typing import NamedTuple
 
 import requests
 
@@ -537,8 +538,19 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs, 
     return dict(flagged)
 
 
-# The reason find_uberon_umls_joins_to_review() gives for an xref whose UMLS concept is named for something else.
+# The reasons find_uberon_umls_joins_to_review() gives beside the SNOMED shapes; see its docstring.
 OTHER_NAME_REASON = "UMLS concept has no name matching the UBERON term"
+COMPETING_TERM_REASON = "another UBERON term also reaches the UMLS concept"
+BETTER_NAMED_TERM_REASON = "UMLS concept's label names another UBERON term better"
+
+
+class JoinToReview(NamedTuple):
+    """What a review of one UBERON xref has to consider, and what a row of umls-join-review.csv covers."""
+
+    umls_ids: set[str]  # every UMLS concept the xref reaches
+    reasons: set[str]  # why it is flagged
+    other_uberon_ids: set[str]  # the UBERON terms COMPETING_TERM_REASON and BETTER_NAMED_TERM_REASON refer to
+
 
 # Words normalize_anatomy_name() ignores: SNOMED CT's structure/entire wording ("Structure of X", "Entire X"), which
 # UMLS keeps as separate concepts for the same thing, plus "NOS" and the function words that vary with word order
@@ -563,6 +575,17 @@ def normalize_anatomy_name(name):
     return tuple(sorted(kept or words))
 
 
+def read_labels(labels_file, curies=None):
+    """Return {CURIE: label} from a downloaded `labels` file, for ``curies`` or, if None, for every CURIE in it."""
+    labels = {}
+    with open(labels_file) as inf:
+        for line in inf:
+            curie, _, label = line.rstrip("\n").partition("\t")
+            if label and (curies is None or curie in curies):
+                labels[curie] = label
+    return labels
+
+
 def read_exact_names(labels_files, synonyms_files, curies):
     """Return {CURIE: {name, ...}} for ``curies``, from downloaded `labels` and `synonyms` files.
 
@@ -572,11 +595,8 @@ def read_exact_names(labels_files, synonyms_files, curies):
     """
     names = defaultdict(set)
     for path in labels_files:
-        with open(path) as inf:
-            for line in inf:
-                curie, _, label = line.rstrip("\n").partition("\t")
-                if label and curie in curies:
-                    names[curie].add(label)
+        for curie, label in read_labels(path, curies).items():
+            names[curie].add(label)
     for path in synonyms_files:
         with open(path) as inf:
             for line in inf:
@@ -588,74 +608,133 @@ def read_exact_names(labels_files, synonyms_files, curies):
     return dict(names)
 
 
-def find_uberon_umls_joins_to_review(uberon_concord, umls_concord, bad_pairs, uberon_names, umls_names):
-    """Return {(UBERON CURIE, xref CURIE): ({UMLS CURIE, ...}, {reason, ...})} for every UBERON xref to review.
+def find_uberon_umls_joins_to_review(
+    uberon_concord, umls_concord, bad_pairs, uberon_names, umls_names, uberon_labels=None, umls_labels=None
+):
+    """Return {(UBERON CURIE, xref CURIE): JoinToReview} for every UBERON xref to review.
 
     This is the whole check a pipeline test enforces. It covers UBERON's SNOMED and FMA xrefs, the ones that join
     UBERON terms to UMLS concepts through the UMLS concord, and flags:
 
     - the two shapes find_uberon_snomed_xrefs_to_review() finds, for SNOMED only (they are mostly noise for FMA);
-    - OTHER_NAME_REASON, for both: a UMLS concept the xref reaches, and the term does not also xref directly, shares
-      no name with the UBERON term. This is what catches a single xref to a narrower, broader or different structure,
-      including one that adds a second concept beside the term's own direct UMLS xref: counting concepts can't tell
-      that from a SNOMED "Entire X" concept, which is almost always right.
+    - OTHER_NAME_REASON: a UMLS concept the xref reaches shares no name with the UBERON term. This is what catches a
+      single xref to a narrower, broader or different structure, including one that adds a second concept beside the
+      term's own direct UMLS xref: counting concepts can't tell that from a SNOMED "Entire X" concept, which is almost
+      always right.
+    - COMPETING_TERM_REASON: another UBERON term reaches the same UMLS concept, by an xref to the concept itself or to
+      any code it holds. A clique holds one UBERON term (config.yaml: anatomy_unique_prefixes), so only one of them
+      gets the concept, and the other keeps its code without it. The row says nothing about which: that depends on
+      the order of the concords' rows.
+    - BETTER_NAMED_TERM_REASON: the concept's label is another UBERON term's label, or its exact synonym, and fits
+      this term less well (an exact synonym, or no name). It needs no xref on the other term, and it catches a concept
+      that matches this term only through one of UMLS's other names for it.
 
-    ``uberon_names`` and ``umls_names`` are read_exact_names() results. The UMLS CURIEs returned are every concept
-    the xref reaches, so that find_unreviewed_joins() can tell when a UMLS release changes them.
+    The last three skip a concept the term also xrefs directly, which is joined whether or not this xref is there. An
+    xref whose target several UBERON terms or several UMLS concepts share joins nothing, because
+    remove_overused_xrefs() drops it, so it neither counts as that direct xref nor as a competing one.
 
-    A homonym passes unflagged: UBERON gives "periorbita" as an exact synonym of "periorbital region", so its xref to
-    FMA's "Periorbita", the orbital fascia, matched by name. Those were found by reading the joins that match only
-    through a synonym (docs/sources/UBERON/umls-joins/README.md).
+    ``uberon_names`` and ``umls_names`` are read_exact_names() results, and the labels are read_labels() ones;
+    BETTER_NAMED_TERM_REASON is only given with both labels, and looks for the other term among all of
+    ``uberon_names``. What is returned for each xref includes everything find_unreviewed_joins() needs to tell when a
+    release changes what was reviewed.
+
+    A homonym can still pass unflagged: UBERON gives "periorbita" as an exact synonym of "periorbital region", so its
+    xref to FMA's "Periorbita", the orbital fascia, matched by name, and no UBERON term is named for the fascia. Those
+    were found by reading the joins that match only through a synonym (docs/sources/UBERON/umls-joins/README.md).
     """
-    reached = defaultdict(set)
+    codes_of, reached = defaultdict(set), defaultdict(set)
     for cui, _, target in read_concords(umls_concord):
-        if target.startswith((f"{SNOMEDCT}:", f"{FMA}:")) and frozenset((cui, target)) not in bad_pairs:
+        if frozenset((cui, target)) not in bad_pairs:
+            codes_of[cui].add(target)
             reached[target].add(cui)
+    xrefs, claimants = defaultdict(set), defaultdict(set)
+    for uberon, _, target in read_concords(uberon_concord):
+        if uberon.startswith(f"{UBERON}:") and frozenset((uberon, target)) not in bad_pairs:
+            xrefs[uberon].add(target)
+            claimants[target].add(uberon)
 
-    reasons = defaultdict(set)
-    for pair, shape_reasons in find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs).items():
-        reasons[pair] |= shape_reasons
+    def terms_joined_to(cui):
+        """Return the UBERON terms with an xref the build uses to this concept or to a code only it holds."""
+        targets = {cui} | {code for code in codes_of[cui] if len(reached[code]) == 1}
+        return {uberon for target in targets if len(claimants[target]) == 1 for uberon in claimants[target]}
 
     normalized = {
         curie: {normalize_anatomy_name(name) for name in names}
         for curie_names in (uberon_names, umls_names)
         for curie, names in curie_names.items()
     }
-    xrefs = defaultdict(set)
-    for uberon, _, target in read_concords(uberon_concord):
-        if uberon.startswith(f"{UBERON}:") and frozenset((uberon, target)) not in bad_pairs:
-            xrefs[uberon].add(target)
+    own_label = {curie: normalize_anatomy_name(label) for curie, label in (uberon_labels or {}).items()}
+    terms_with_label, terms_with_name = defaultdict(set), defaultdict(set)
+    for uberon, label in own_label.items():
+        terms_with_label[label].add(uberon)
+        for name in normalized.get(uberon, set()):
+            terms_with_name[name].add(uberon)
+
+    def better_named_terms(uberon, cui):
+        """Return the other UBERON terms the concept's label fits better: by label, else by exact synonym."""
+        label = normalize_anatomy_name((umls_labels or {}).get(cui, ""))
+        if not label or label == own_label.get(uberon):
+            return set()
+        if label in normalized.get(uberon, set()):
+            return terms_with_label[label]
+        return terms_with_label[label] | terms_with_name[label]
+
+    reasons, others = defaultdict(set), defaultdict(set)
+    for pair, shape_reasons in find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs).items():
+        reasons[pair] |= shape_reasons
     for uberon, targets in xrefs.items():
         own_names = normalized.get(uberon, set())
-        for target in targets & reached.keys():
-            # A concept the term also xrefs directly is joined whether or not this xref is there.
-            if any(own_names.isdisjoint(normalized.get(cui, set())) for cui in reached[target] - targets):
-                reasons[(uberon, target)].add(OTHER_NAME_REASON)
-    return {(uberon, target): (reached[target], why) for (uberon, target), why in reasons.items()}
+        direct = {target for target in targets if len(claimants[target]) == 1}
+        for target in targets:
+            if not target.startswith((f"{SNOMEDCT}:", f"{FMA}:")):
+                continue
+            for cui in reached.get(target, set()) - direct:
+                if own_names.isdisjoint(normalized.get(cui, set())):
+                    reasons[(uberon, target)].add(OTHER_NAME_REASON)
+                competing = terms_joined_to(cui) - {uberon}
+                if competing:
+                    reasons[(uberon, target)].add(COMPETING_TERM_REASON)
+                better_named = better_named_terms(uberon, cui)
+                if better_named:
+                    reasons[(uberon, target)].add(BETTER_NAMED_TERM_REASON)
+                others[(uberon, target)] |= competing | better_named
+    return {key: JoinToReview(reached[key[1]], why, others.get(key, set())) for key, why in reasons.items()}
 
 
 def review_uberon_umls_joins(uberon_concord, umls_concord, bad_pairs, download_directory):
     """Run find_uberon_umls_joins_to_review() with the names in a build's downloads.
 
     Reads ``<download_directory>/{UBERON,UMLS}/{labels,synonyms}``. The pipeline test and the review script both call
-    this, so they flag the same xrefs.
+    this, so they flag the same xrefs. Every UBERON term's names are read, not only those with xrefs, because a UMLS
+    concept can be named for a term that has none; obsolete terms are left out, since none can be in a clique.
     """
-    names = [
-        read_exact_names(
-            [f"{download_directory}/{vocab}/labels"],
-            [f"{download_directory}/{vocab}/synonyms"],
-            {subject for subject, _, _ in read_concords(concord)},
-        )
-        for vocab, concord in ((UBERON, uberon_concord), (UMLS, umls_concord))
-    ]
-    return find_uberon_umls_joins_to_review(uberon_concord, umls_concord, bad_pairs, *names)
+    uberon_labels = {
+        curie: label
+        for curie, label in read_labels(f"{download_directory}/{UBERON}/labels").items()
+        if curie.startswith(f"{UBERON}:") and not label.startswith("obsolete ")
+    }
+    cuis = {subject for subject, _, _ in read_concords(umls_concord)}
+    uberon_names, umls_names = (
+        read_exact_names([f"{download_directory}/{vocab}/labels"], [f"{download_directory}/{vocab}/synonyms"], curies)
+        for vocab, curies in ((UBERON, uberon_labels.keys()), (UMLS, cuis))
+    )
+    umls_labels = read_labels(f"{download_directory}/{UMLS}/labels", cuis)
+    return find_uberon_umls_joins_to_review(
+        uberon_concord, umls_concord, bad_pairs, uberon_names, umls_names, uberon_labels, umls_labels
+    )
 
 
 def read_reviewed_joins(reviewed_csv):
-    """Return {(UBERON CURIE, xref CURIE): ({UMLS CURIE, ...}, {reason, ...})} from umls-join-review.csv."""
+    """Return {(UBERON CURIE, xref CURIE): JoinToReview} from umls-join-review.csv."""
+
+    def split(cell):
+        return set(filter(None, cell.split(";")))
+
     with open(reviewed_csv, newline="") as inf:
         return {
-            (row["uberon_id"], row["xref_id"]): (set(row["umls_ids"].split(";")), set(row["reasons"].split(";")))
+            (row["uberon_id"], row["xref_id"]): JoinToReview(
+                split(row["umls_ids"]), split(row["reasons"]), split(row["other_uberon_ids"])
+            )
             for row in csv.DictReader(inf)
         }
 
@@ -663,16 +742,16 @@ def read_reviewed_joins(reviewed_csv):
 def find_unreviewed_joins(flagged, reviewed_csv):
     """Return the sorted keys of ``flagged`` (find_uberon_umls_joins_to_review()) that no row of the CSV covers.
 
-    A row covers its xref only while every UMLS concept the xref reaches, and every reason it is flagged for, is one
-    the row records. The (UBERON, xref) pair alone is not enough: a UMLS release can move a SNOMED code to another
-    concept, and the judgement was about the old one.
+    A row covers its xref only while every UMLS concept the xref reaches, every reason it is flagged for, and every
+    other UBERON term those reasons refer to, is one the row records. The (UBERON, xref) pair alone is not enough: a
+    UMLS release can move a SNOMED code to another concept, and the judgement was about the old one.
     """
     reviewed = read_reviewed_joins(reviewed_csv)
-    nothing = (set(), set())
+    nothing = JoinToReview(set(), set(), set())
     return sorted(
         key
-        for key, (umls_ids, reasons) in flagged.items()
-        if not (umls_ids <= reviewed.get(key, nothing)[0] and reasons <= reviewed.get(key, nothing)[1])
+        for key, join in flagged.items()
+        if not all(now <= then for now, then in zip(join, reviewed.get(key, nothing), strict=True))
     )
 
 

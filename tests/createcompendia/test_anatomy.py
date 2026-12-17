@@ -8,7 +8,10 @@ from src.createcompendia.anatomy import (
     ANATOMY_BAD_XREFS,
     ANATOMY_OBO_IGNORE_LIST,
     ANATOMY_OBO_SOURCES,
+    BETTER_NAMED_TERM_REASON,
+    COMPETING_TERM_REASON,
     UBERON_OBO_IGNORE_LIST,
+    JoinToReview,
     build_wikidata_cell_relationships,
     find_uberon_snomed_xrefs_to_review,
     find_uberon_umls_joins_to_review,
@@ -196,8 +199,8 @@ def test_xref_to_a_differently_named_umls_concept_is_flagged(named_concords):
         *named_concords, bad_pairs=set(), uberon_names=_UBERON_NAMES, umls_names=_UMLS_NAMES
     )
     assert flagged == {
-        ("UBERON:0003864", "SNOMEDCT:113223004"): ({"UMLS:C0223830"}, {_OTHER_NAME}),
-        ("UBERON:0004177", "FMA:7143"): ({"UMLS:C0502330"}, {_OTHER_NAME}),
+        ("UBERON:0003864", "SNOMEDCT:113223004"): JoinToReview({"UMLS:C0223830"}, {_OTHER_NAME}, set()),
+        ("UBERON:0004177", "FMA:7143"): JoinToReview({"UMLS:C0502330"}, {_OTHER_NAME}, set()),
     }
     assert find_uberon_snomed_xrefs_to_review(*named_concords, bad_pairs=set()) == {}
 
@@ -211,7 +214,7 @@ def test_shape_reasons_are_kept_beside_the_name_reason(snomed_concords):
         uberon_names={"UBERON:0003672": {"dentition"}},
         umls_names={"UMLS:C0011443": {"Dentition"}, "UMLS:C0040426": {"Tooth"}},
     )
-    umls_ids, reasons = flagged[("UBERON:0003672", "SNOMEDCT:245543004")]
+    umls_ids, reasons, _ = flagged[("UBERON:0003672", "SNOMEDCT:245543004")]
     assert umls_ids == {"UMLS:C0011443", "UMLS:C0040426"}
     assert reasons == {
         "UMLS concept holds other SNOMED codes",
@@ -220,23 +223,134 @@ def test_shape_reasons_are_kept_beside_the_name_reason(snomed_concords):
     }
 
 
+# UBERON/UMLS JOINS ANOTHER UBERON TERM HAS A BETTER CLAIM TO
+
+# Rows copied verbatim from the anatomy UBERON and UMLS concords (UMLS 2026AA, UberGraph of 2026-11-18), and the
+# names UBERON and UMLS give each side. UBERON:0000435 and UBERON:0001937 both xref UMLS:C0086527 directly.
+_CONTESTED_UBERON_CONCORD = """\
+UBERON:0002113\txref\tUMLS:C0022646
+UBERON:0000082\txref\tFMA:7203
+UBERON:0001883\txref\tMESH:D066208
+UBERON:0018141\txref\tFMA:61891
+UBERON:0008930\txref\tFMA:242642
+UBERON:0000435\txref\tUMLS:C0086527
+UBERON:0001937\txref\tUMLS:C0086527
+UBERON:0001937\txref\tFMA:62337
+"""
+_CONTESTED_UMLS_CONCORD = """\
+UMLS:C0022646\teq\tFMA:7203
+UMLS:C0917714\teq\tFMA:61891
+UMLS:C0917714\teq\tMESH:D066208
+UMLS:C3496281\teq\tFMA:242642
+UMLS:C0086527\teq\tFMA:62337
+"""
+_CONTESTED_UBERON_NAMES = {
+    "UBERON:0002113": {"kidney"},
+    "UBERON:0000082": {"adult mammalian kidney"},
+    "UBERON:0001883": {"olfactory tubercle"},
+    "UBERON:0018141": {"anterior perforated substance"},
+    "UBERON:0008930": {"somatosensory cortex"},
+    "UBERON:0008933": {"primary somatosensory cortex"},
+    "UBERON:0000435": {"lateral tuberal nucleus"},
+    "UBERON:0001937": {"lateral hypothalamic nucleus"},
+}
+_CONTESTED_UMLS_NAMES = {
+    "UMLS:C0022646": {"Kidney"},
+    "UMLS:C0917714": {"Olfactory tubercle", "Anterior perforated substance"},
+    "UMLS:C3496281": {"primary somatosensory cortex", "Somatosensory cortex"},
+    "UMLS:C0086527": {"Lateral Hypothalamic Nucleus"},
+}
+_CONTESTED_LABELS = {
+    "uberon_labels": {curie: min(names) for curie, names in _CONTESTED_UBERON_NAMES.items()},
+    "umls_labels": {
+        "UMLS:C0022646": "Kidney",
+        "UMLS:C0917714": "Olfactory tubercle",
+        "UMLS:C3496281": "primary somatosensory cortex",
+        "UMLS:C0086527": "Lateral Hypothalamic Nucleus",
+    },
+}
+
+
+@pytest.fixture
+def contested_concords(tmp_path):
+    """The contested UBERON and UMLS concord excerpts above, written to files."""
+    uberon, umls = tmp_path / UBERON, tmp_path / UMLS
+    uberon.write_text(_CONTESTED_UBERON_CONCORD)
+    umls.write_text(_CONTESTED_UMLS_CONCORD)
+    return uberon, umls
+
+
+def _review_contested(concords, bad_pairs=frozenset()):
+    return find_uberon_umls_joins_to_review(
+        *concords, bad_pairs, _CONTESTED_UBERON_NAMES, _CONTESTED_UMLS_NAMES, **_CONTESTED_LABELS
+    )
+
+
+@pytest.mark.unit
+def test_xref_to_a_umls_concept_another_uberon_term_claims_is_flagged(contested_concords):
+    """An xref should be flagged when another UBERON term also reaches its UMLS concept, since a clique holds one
+    UBERON term: FMA:7203 "Kidney" leaves UMLS "Kidney" for the adult mammalian kidney, and UMLS "Olfactory tubercle"
+    leaves its MeSH descriptor for the anterior perforated substance, although every name matches there."""
+    flagged = _review_contested(contested_concords)
+    kidney = flagged[("UBERON:0000082", "FMA:7203")]
+    assert COMPETING_TERM_REASON in kidney.reasons
+    assert kidney.other_uberon_ids == {"UBERON:0002113"}
+    tubercle = flagged[("UBERON:0018141", "FMA:61891")]
+    assert tubercle.reasons == {COMPETING_TERM_REASON, BETTER_NAMED_TERM_REASON}
+    assert tubercle.other_uberon_ids == {"UBERON:0001883"}
+
+
+@pytest.mark.unit
+def test_xref_to_a_umls_concept_named_for_another_uberon_term_is_flagged(contested_concords):
+    """An xref should be flagged when another UBERON term's label is the UMLS concept's, even if that term has no
+    xref and a UMLS synonym matches this one: UMLS calls the primary somatosensory cortex "Somatosensory cortex" too."""
+    assert _review_contested(contested_concords)[("UBERON:0008930", "FMA:242642")] == JoinToReview(
+        {"UMLS:C3496281"}, {BETTER_NAMED_TERM_REASON}, {"UBERON:0008933"}
+    )
+
+
+@pytest.mark.unit
+def test_xref_targets_the_build_drops_as_overused_do_not_compete(contested_concords):
+    """A UMLS concept two UBERON terms xref directly is dropped by remove_overused_xrefs(), so neither direct xref
+    should count as a competing claim to the FMA xref that does join it."""
+    assert ("UBERON:0001937", "FMA:62337") not in _review_contested(contested_concords)
+
+
+@pytest.mark.unit
+def test_dropping_the_losing_pair_settles_a_contested_concept(contested_concords):
+    """Dropping either side's pair should leave the other UBERON term unopposed, and nothing to review."""
+    bad_pairs = {
+        frozenset(("UBERON:0000082", "FMA:7203")),
+        frozenset(("UMLS:C0917714", "FMA:61891")),
+        frozenset(("UBERON:0008930", "FMA:242642")),
+    }
+    assert _review_contested(contested_concords, bad_pairs) == {}
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "umls_ids, reasons, reviewed",
+    "umls_ids, reasons, others, reviewed",
     [
-        ({"UMLS:C1"}, {"a"}, True),
-        ({"UMLS:C1"}, {"a", "b"}, True),
-        ({"UMLS:C3"}, {"a"}, False),
-        ({"UMLS:C1", "UMLS:C3"}, {"a"}, False),
-        ({"UMLS:C1"}, {"c"}, False),
+        ({"UMLS:C1"}, {"a"}, set(), True),
+        ({"UMLS:C1"}, {"a", "b"}, {"UBERON:2"}, True),
+        ({"UMLS:C3"}, {"a"}, set(), False),
+        ({"UMLS:C1", "UMLS:C3"}, {"a"}, set(), False),
+        ({"UMLS:C1"}, {"c"}, set(), False),
+        ({"UMLS:C1"}, {"a"}, {"UBERON:2", "UBERON:3"}, False),
     ],
 )
-def test_a_review_covers_only_what_it_recorded(tmp_path, umls_ids, reasons, reviewed):
-    """A reviewed row should stop covering its xref once the xref reaches a UMLS concept, or is flagged for a reason,
-    that the row doesn't record: a UMLS release that moves a SNOMED code to another concept needs a new review."""
+def test_a_review_covers_only_what_it_recorded(tmp_path, umls_ids, reasons, others, reviewed):
+    """A reviewed row should stop covering its xref once the xref reaches a UMLS concept, is flagged for a reason, or
+    competes with another UBERON term, that the row doesn't record: a UMLS release that moves a SNOMED code to another
+    concept needs a new review."""
     csv_path = tmp_path / "review.csv"
-    csv_path.write_text("uberon_id,xref_id,umls_ids,reasons\nUBERON:1,SNOMEDCT:1,UMLS:C1;UMLS:C2,a;b\n")
-    flagged = {("UBERON:1", "SNOMEDCT:1"): (umls_ids, reasons)}
+    csv_path.write_text(
+        "uberon_id,xref_id,umls_ids,reasons,other_uberon_ids\n"
+        "UBERON:1,SNOMEDCT:1,UMLS:C1;UMLS:C2,a;b,UBERON:2\n"
+        "UBERON:9,SNOMEDCT:9,UMLS:C9,a,\n"
+    )
+    assert read_reviewed_joins(csv_path)[("UBERON:9", "SNOMEDCT:9")].other_uberon_ids == set()
+    flagged = {("UBERON:1", "SNOMEDCT:1"): JoinToReview(umls_ids, reasons, others)}
     assert find_unreviewed_joins(flagged, csv_path) == ([] if reviewed else [("UBERON:1", "SNOMEDCT:1")])
 
 
@@ -276,9 +390,10 @@ def test_no_join_is_both_dropped_and_kept():
     anatomy_badxrefs.txt: a pair in both says two things about one xref, and the drop silently wins."""
     reviewed = read_reviewed_joins(get_repo_root() / "docs/sources/UBERON/umls-joins/umls-join-review.csv")
     assert reviewed
-    for umls_ids, reasons in reviewed.values():
+    for umls_ids, reasons, others in reviewed.values():
         assert all(umls_id.startswith(f"{UMLS}:") for umls_id in umls_ids)
-        assert all(reasons)
+        assert all(uberon_id.startswith(f"{UBERON}:") for uberon_id in others)
+        assert reasons and all(reasons)
     dropped = {frozenset(pair) for pair in read_badxrefs(ANATOMY_BAD_XREFS)}
     assert [key for key in reviewed if frozenset(key) in dropped] == []
 
