@@ -16,6 +16,7 @@ working on, which most coding agents do by default. They live in the directories
   `src/tools/source_impact_report/`) — the "thin CLI frontend" convention and per-tool notes.
 - `docs/sources/` — cross-cutting xref / source-data conventions.
 - `docs/sources/DRUGBANK/` — DrugBank ingest gotchas (CC-0 vocabulary only, the UNII typing bridge).
+- `docs/issues/` — answering a normalization report (also read it before starting one; see below).
 - `input_data/manual_concords/` — how each manual concord file is read, and what a row really
   merges. This one is a pointer to the directory's `README.md`, since curators read the guide too.
 
@@ -302,6 +303,15 @@ repo-wide lint or scan must exclude `reports/` and `metadata/` — but not the n
 A release is also the natural cadence for re-checking SLURM sizing against the run's benchmarks
 (`docs/tools/Resources.md`), and for the archive/pin steps in `docs/RunningBabel.md`.
 
+## Responding to a normalization report
+
+**Read [`docs/issues/AGENTS.md`](docs/issues/AGENTS.md) before answering a report that a CURIE
+splits, merges, or has the wrong label or type** — from the Feedback repository, a reasoner's
+tracker, or here. It covers finding which build a deployment serves,
+`uv run babel-compare-resolution`, the causes seen so far, filing one issue per cause, manual
+DrugChemical stopgaps, the BabelTests that can and can't be written, and drafting the reply for
+review before it is posted.
+
 ## Adding a new data source
 
 **Read [`docs/AddingNewSources.md`](docs/AddingNewSources.md) end to end before writing any code.**
@@ -524,18 +534,20 @@ code that would have to change to undo it, and let the description point there.
 clique, type, label, or whether it normalizes at all. The
 [babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
 of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
-against live NodeNorm and NameRes; its README documents the assertion types. It never reads
-comments, so add or fix a block by editing the issue description, not by commenting. For an issue
-you can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
-(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
-(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
-break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
-of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
-open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
-*every* assertion passes. That red result means the issue can be closed, not that the block is
-broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
-regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
-them, before closing one as a duplicate or not planned. Check a new block with
+against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
+with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
+`conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
+editing the issue description, not by commenting. For an issue you can't edit, file a sub-issue that
+carries the block and close that sub-issue with its parent (`docs/Triage.md`, "Adding automated
+tests to issues"). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
+`HasLabel`, …), plus `Resolves` guards for what the fix must not break. Leave out an interim state
+that the final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the
+fix lands it fails, and the issue never reads as closeable. An open issue is one strict expected
+failure, so pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red
+result means the issue can be closed, not that the block is broken, so don't weaken its assertions
+to make it go away. A closed issue's assertions become regression tests, whatever it was closed as,
+so move them into the issue that stays open, or delete them, before closing one as a duplicate or
+not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
