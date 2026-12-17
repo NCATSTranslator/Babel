@@ -36,11 +36,9 @@ It ends with a [Babel Explorer](https://translatorsri.github.io/babel-explorer/)
 same CURIEs across the same deployments, and a draft `babel_tests` block. `--same A,B` groups become
 `ResolvesWith`, `--different A,B` groups become `DoesNotResolveWith`, and every CURIE that resolves
 somewhere gets a `Resolves` guard. The draft is a starting point. Edit it to assert what the fix
-should produce, then check it with babel-validation before it goes in an issue. BabelTests match
-neither half of the table exactly for genes and proteins: they run with GeneProtein conflation on
-and DrugChemical conflation off
-([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)), so a gene
-and its protein resolve together in a test though the table lists two cliques.
+should produce, then check it with babel-validation before it goes in an issue. BabelTests run with
+both conflations on, so read the table's last column for what a test will see: two cliques that a
+conflation joins pass a `ResolvesWith` and fail a `DoesNotResolveWith`.
 
 ## Usage
 
@@ -51,8 +49,8 @@ uv run babel-compare-resolution CHEBI:66919 CHEBI:91405 GTOPDB:5688 --target dev
 # Every NameRes hit labelled pregabalin or milnacipran, written to a file
 uv run babel-compare-resolution --name pregabalin --name milnacipran --out data/feedback-1438/compare.md
 
-# Draft tests: the ligand should join the drug; the stereo-less record should stay apart
-uv run babel-compare-resolution --same GTOPDB:5688,CHEBI:66919 --different CHEBI:66919,CHEBI:91405
+# Draft tests: esomeprazole's ligand should join it, and omeprazole should stay apart
+uv run babel-compare-resolution --same GTOPDB:5488,CHEBI:50275 --different CHEBI:50275,CHEBI:77260
 ```
 
 `--name` adds every NameRes hit whose label is the name, ignoring case and punctuation but not Greek

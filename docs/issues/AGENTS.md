@@ -88,7 +88,8 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 
 ### Not duplicates
 
-Say so in the reply, and guard them with `DoesNotResolveWith` so that no future fix merges them:
+Say so in the reply, and guard them with `DoesNotResolveWith` so that no future fix merges or
+conflates them:
 
 - a class and its member: ChEBI's class of erythromycins, and erythromycin A;
 - an HCPCS procedure code ("INJECTION, AZITHROMYCIN, 500 MG ADMINISTERED") and the drug;
@@ -99,6 +100,10 @@ Say so in the reply, and guard them with `DoesNotResolveWith` so that no future 
 
 The racemate case also runs the other way. Milnacipran is sold as the racemate, so its
 stereo-unspecified clique *is* the drug. #1232 records this so its conflation rule leaves it alone.
+
+**Don't guard a pair that a conflation is meant to join**, such as a drug and its stereo-unspecified
+record, even though Babel keeps them in separate cliques on purpose. BabelTests run with conflation
+on (section 6), so the guard fails as soon as #1232 or a stopgap row joins the two.
 
 ## 4. File one Babel issue per cause
 
@@ -126,6 +131,12 @@ the meantime (PR #1211).
   `tests/createcompendia/test_drugchemical.py` fails without one. A temporary row cites the issue
   whose fix makes it redundant, and says so in its `notes`, so that one `grep` finds the set to
   delete. #1210 asks for a build report that flags redundant rows.
+- Search the issues for a `DoesNotResolveWith` that names the same pair, closed issues included: the
+  row makes it fail, and in a closed issue that is reported as a regression.
+- A row can make every assertion in the issue it cites pass before the cause is fixed, which reads
+  as an issue ready to close. To keep the issue open for its cause, add an `expect: pass` entry for
+  it, naming the row as the reason, to babel-validation's `tests/expectations.yaml` once a build
+  with the row is on `ci`.
 - A row only takes effect with `drug_chemical_conflate=true`. Say that in the reply, because a
   client that doesn't set the flag sees no change.
 - Each CURIE in a row must resolve to a chemical-compendium clique, or the row is skipped
@@ -144,15 +155,20 @@ up:
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
-- **It can't turn on DrugChemical conflation** (GeneProtein conflation is always on;
-  TranslatorSRI/babel-validation#218 proposes turning both on), so a fix that
-  only works as a conflation (a manual DrugChemical row, #1232, #1214) can't be tested yet. Say so
-  with this exact sentence, so that every deferral can be found from that issue once it is fixed:
-  "BabelTests can't cover this until TranslatorSRI/babel-validation#169 lets a test turn on
-  conflation." NameRes can sometimes stand in, since it indexes conflated cliques and `SearchByName`
-  normalizes the expected CURIE with DrugChemical on: search a name only one clique carries (a brand
-  name, "Ozempic") and expect the other clique's CURIE. That fails until the two are
-  conflated. #1232's tests are the example.
+- **Every assertion runs with GeneProtein and DrugChemical conflation both on**
+  (TranslatorSRI/babel-validation#247), whatever the deployment's default, so it sees the "With
+  conflation" column of `babel-compare-resolution`, not the cliques beside it:
+  - A fix that works through DrugChemical conflation (a manual row, #1232) is tested with a plain
+    `ResolvesWith`. #1214's ChemicalParent conflation is not one of the two, so it isn't covered.
+  - A `ResolvesWith` that passes doesn't show that the CURIEs share a clique, and a
+    `DoesNotResolveWith` fails for separate cliques that a conflation joins.
+  - `HasLabel` and `ResolvesWithType` see the conflated group's label and type: a protein grouped
+    with its gene is a `biolink:Gene`.
+- **It can't turn a conflation off**, so a problem with the cliques themselves that conflation hides
+  can't be tested yet. Use a `Needed` assertion, say which conflation must be off to see the
+  problem, and add this exact sentence, so that every deferral can be found once the issue it names
+  is fixed: "BabelTests can't cover this until TranslatorSRI/babel-validation#169 lets a test turn
+  conflation off."
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a

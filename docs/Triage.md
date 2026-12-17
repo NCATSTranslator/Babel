@@ -54,11 +54,12 @@ is fixed reports `[XPASS(strict)]` every run, and its assertions never become re
 
 The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
 babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the
-Babel issue it points to. Tests run with GeneProtein conflation on and DrugChemical conflation off,
-and a test can't change either, so a fix that only works as a DrugChemical conflation can't be
-tested yet ([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)).
-For the full workflow of answering a normalization report, including writing and checking these
-tests, see
+Babel issue it points to. Tests run with GeneProtein and DrugChemical conflation both on, whatever
+the deployment's default, so a `ResolvesWith` passes for two cliques that a conflation joins. A test
+can't turn either off yet
+([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)), so use
+`Needed` for a problem that shows only without conflation. For the full workflow of answering a
+normalization report, including writing and checking these tests, see
 [docs/issues/AGENTS.md](./issues/AGENTS.md).
 
 #### Wiki syntax (single assertion)
