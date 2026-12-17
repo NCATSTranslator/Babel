@@ -8,8 +8,8 @@ from src.exporters.duckdb_exporters import (
     export_compendia_to_parquet,
     export_conflation_to_parquet,
     export_intermediates_to_parquet,
-    log_duckdb_settings_on_error,
 )
+from src.utils.duckdb_setup import connect_duckdb
 from tests.conftest import CONFLATION_FIXTURE_ROWS
 
 # A minimal two-clique compendium in the same format write_compendium() produces.
@@ -78,32 +78,179 @@ def test_export_compendia_to_parquet_edge_columns(compendium_file, tmp_path):
     assert columns == {"clique_leader", "curie", "conflation", "clique_leader_prefix", "curie_prefix", "biolink_type"}
 
 
+# Cliques, and the identifiers within each, listed in an order that is not the sort order of either column: the
+# UNII-led clique comes first, and each clique lists its preferred identifier ahead of one that sorts before it.
+_UNSORTED_COMPENDIUM_FIXTURE = [
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": None,
+        "identifiers": [
+            {"i": "UNII:2SPH1IMO2V", "l": "third", "d": [], "t": []},
+            {"i": "CAS:50-00-0", "l": "", "d": [], "t": []},
+        ],
+        "preferred_name": "third",
+        "taxa": [],
+    },
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": 42.0,
+        "identifiers": [
+            {"i": "PUBCHEM.COMPOUND:5957", "l": "second", "d": ["a description"], "t": []},
+            {"i": "INCHIKEY:ZKHQWZAMYRWXGA-KQYNXXCUSA-N", "l": "", "d": [], "t": []},
+            {"i": "DRUGBANK:DB00171", "l": "", "d": [], "t": []},
+        ],
+        "preferred_name": "second",
+        "taxa": [],
+    },
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": None,
+        "identifiers": [{"i": "CHEBI:15903", "l": "first", "d": [], "t": []}],
+        "preferred_name": "first",
+        "taxa": [],
+    },
+]
+
+
 @pytest.mark.unit
-def test_log_duckdb_settings_on_error_reraises_and_logs(caplog):
-    """On failure the helper should log the operation name and effective settings, then re-raise."""
-    con = duckdb.connect()
-    con.execute("SET threads=3")
-    with caplog.at_level("INFO"):
-        with pytest.raises(duckdb.Error):
-            with log_duckdb_settings_on_error(con, "my-test-operation"):
-                con.execute("SELECT * FROM a_table_that_does_not_exist")
+@pytest.mark.parametrize(
+    "table, sort_column",
+    [("Edge", "curie"), ("Node", "curie"), ("Clique", "clique_leader")],
+)
+def test_export_compendia_to_parquet_sorts_parquet_but_not_duckdb(table, sort_column, tmp_path):
+    """Each Parquet file is sorted by the column it is looked up by, so a lookup can skip row groups (#1374), while the
+    Edge and Clique tables in the .duckdb file keep the compendium's order, which is where a clique's identifier order
+    survives. The .duckdb file's Node table has never kept that order, so nothing is asserted about it."""
+    compendium = tmp_path / "Chemical.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in _UNSORTED_COMPENDIUM_FIXTURE))
+    duckdb_file = str(tmp_path / "compendium.duckdb")
+    export_compendia_to_parquet(
+        str(compendium), str(tmp_path / "Clique.parquet"), str(tmp_path / "Edge.parquet"), duckdb_file
+    )
 
-    assert "my-test-operation" in caplog.text
-    assert "effective settings" in caplog.text
-    # A couple of the diagnostic settings should be reported back.
-    assert "memory_limit=" in caplog.text
-    assert "threads=3" in caplog.text
-    # The on-error path also emits a memory snapshot for the failed operation.
-    assert "Memory snapshot (at failure of my-test-operation)" in caplog.text
+    if table == "Clique":
+        compendium_order = [record["identifiers"][0]["i"] for record in _UNSORTED_COMPENDIUM_FIXTURE]
+    else:
+        compendium_order = [i["i"] for record in _UNSORTED_COMPENDIUM_FIXTURE for i in record["identifiers"]]
+    assert compendium_order != sorted(compendium_order), "the fixture must be out of order to test anything"
+
+    parquet_rows = duckdb.execute(
+        f"SELECT * EXCLUDE (file_row_number) FROM read_parquet('{tmp_path / table}.parquet', file_row_number=true) "
+        "ORDER BY file_row_number"
+    )
+    column = [col[0] for col in parquet_rows.description].index(sort_column)
+    parquet_rows = parquet_rows.fetchall()
+    assert [row[column] for row in parquet_rows] == sorted(compendium_order)
+
+    with duckdb.connect(duckdb_file, read_only=True) as db:
+        duckdb_rows = db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+    if table != "Node":
+        assert [row[column] for row in duckdb_rows] == compendium_order
+
+    # Sorting moves whole rows: nothing is lost, and no column is separated from its row.
+    assert sorted(map(repr, parquet_rows)) == sorted(map(repr, duckdb_rows))
 
 
 @pytest.mark.unit
-def test_log_duckdb_settings_on_error_passes_through_on_success():
-    """When the wrapped block succeeds the helper must not interfere with the result."""
-    con = duckdb.connect()
-    with log_duckdb_settings_on_error(con, "ok-operation"):
-        result = con.execute("SELECT 42").fetchone()
-    assert result == (42,)
+def test_export_compendia_to_parquet_row_groups_do_not_overlap(tmp_path):
+    """What the sort is for: a CURIE falls in the curie range of one row group, so a lookup can skip the others."""
+    compendium = tmp_path / "Chemical.txt"
+    cliques = 300_000  # more than two of DuckDB's 122,880-row row groups
+    with open(compendium, "w") as fout:
+        for i in range(cliques):
+            # Multiplying by a number coprime to `cliques` visits every ID once, in a scattered order.
+            curie = f"PUBCHEM.COMPOUND:{i * 7919 % cliques}"
+            fout.write(
+                f'{{"type": "biolink:SmallMolecule", "ic": null, "identifiers": [{{"i": "{curie}", "l": "", "d": [], '
+                f'"t": []}}], "preferred_name": "", "taxa": []}}\n'
+            )
+    edge_parquet = str(tmp_path / "Edge.parquet")
+    export_compendia_to_parquet(
+        str(compendium), str(tmp_path / "Clique.parquet"), edge_parquet, str(tmp_path / "compendium.duckdb")
+    )
+
+    ranges = duckdb.execute(
+        "SELECT stats_min_value, stats_max_value FROM parquet_metadata(?) WHERE path_in_schema = 'curie' "
+        "ORDER BY row_group_id",
+        [edge_parquet],
+    ).fetchall()
+    assert len(ranges) > 2
+    for (_, previous_max), (next_min, _) in zip(ranges, ranges[1:]):
+        assert previous_max < next_min
+
+
+@pytest.mark.unit
+def test_export_compendia_to_parquet_memory_limit(compendium_file, tmp_path, monkeypatch):
+    """memory_limit_mb reaches DuckDB: without it, the sort may use most of the node's RAM, not the job's share."""
+    configs = []
+
+    def recording_connect(filename, duckdb_config=None):
+        configs.append(duckdb_config)
+        return connect_duckdb(filename, duckdb_config)
+
+    monkeypatch.setattr("src.exporters.duckdb_exporters.connect_duckdb", recording_connect)
+    export_compendia_to_parquet(
+        compendium_file,
+        str(tmp_path / "Clique.parquet"),
+        str(tmp_path / "Edge.parquet"),
+        str(tmp_path / "compendium.duckdb"),
+        memory_limit_mb=2000,
+    )
+    assert configs == [{"memory_limit": "2000MB"}]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "clique_taxa",
+    [
+        # One clique with two taxa and one with none.
+        [["NCBITaxon:9606", "NCBITaxon:40674"], []],
+        # Every clique without taxa: read_json then infers no element type, and the column must still be STRING[].
+        [[], []],
+    ],
+)
+def test_export_compendia_to_parquet_clique_taxa(tmp_path, clique_taxa):
+    """Clique.parquet must carry each record's top-level taxa, so a clique's taxa need no Edge-Node join."""
+    compendium = tmp_path / "Disease.txt"
+    records = [
+        {**record, "taxa": taxa, "type": "biolink:Disease"}
+        for record, taxa in zip(_COMPENDIUM_FIXTURE, clique_taxa, strict=True)
+    ]
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in records))
+    clique_parquet = str(tmp_path / "Clique.parquet")
+    export_compendia_to_parquet(
+        str(compendium), clique_parquet, str(tmp_path / "Edge.parquet"), str(tmp_path / "compendium.duckdb")
+    )
+
+    rows = duckdb.execute(f"SELECT clique_leader, taxa FROM read_parquet('{clique_parquet}') ORDER BY clique_leader")
+    assert rows.fetchall() == [("CHEBI:15422", clique_taxa[0]), ("CHEBI:15903", clique_taxa[1])]
+    column_types = {
+        row[0]: row[1] for row in duckdb.execute(f"DESCRIBE SELECT * FROM read_parquet('{clique_parquet}')").fetchall()
+    }
+    assert column_types["taxa"] == "VARCHAR[]"
+
+
+@pytest.mark.unit
+def test_export_compendia_to_parquet_clique_taxa_after_the_inference_sample(tmp_path):
+    """Clique.taxa should hold plain CURIEs even when the file's first taxon comes after the records read_json samples
+    to infer types. An all-empty sample makes it infer JSON[], and casting that to STRING[] keeps each string's JSON
+    quotes ('"NCBITaxon:9606"'), so every comparison with a taxon would silently match nothing."""
+    taxa = ["NCBITaxon:9606", "NCBITaxon:10090"]
+    # read_json samples 20,480 records by default; this is comfortably more.
+    records = [
+        {**_COMPENDIUM_FIXTURE[1], "identifiers": [{"i": f"CHEBI:{n}", "l": "", "d": [], "t": []}]}
+        for n in range(50_000)
+    ]
+    records.append({**_COMPENDIUM_FIXTURE[0], "taxa": taxa})
+    compendium = tmp_path / "Protein.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in records))
+    clique_parquet = str(tmp_path / "Clique.parquet")
+    export_compendia_to_parquet(
+        str(compendium), clique_parquet, str(tmp_path / "Edge.parquet"), str(tmp_path / "compendium.duckdb")
+    )
+
+    rows = duckdb.execute(f"SELECT taxa, count(*) FROM read_parquet('{clique_parquet}') GROUP BY taxa ORDER BY ALL")
+    assert rows.fetchall() == [([], 50_000), (taxa, 1)]
 
 
 @pytest.mark.unit
