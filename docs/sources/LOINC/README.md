@@ -90,8 +90,8 @@ site refuses scripted downloads, so open it in a browser to check them.
   pipeline uses as the label, is one.
 - **Some codes also need a third party's copyright notice**, from the `EXTERNAL_COPYRIGHT_NOTICE`
   column, or that party's content has to be removed. That is 596 of the Clinical codes and 6,677 of
-  the Surveys ones ([`umls-overlap/umls_overlap.txt`](./umls-overlap/umls_overlap.txt)). The pipeline
-  doesn't read that column.
+  the Surveys ones ([`umls-overlap/umls_overlap.txt`](./umls-overlap/umls_overlap.txt)). The
+  pipeline doesn't read that column.
 - **LOINC may not be used to develop "a different standard for identifying patient observations"**
   (section 1). Questions go to <loinc@loinc.org>.
 
