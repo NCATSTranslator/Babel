@@ -24,7 +24,7 @@ Three things make the replay an approximation of the next build rather than of t
   ``config.yaml: disease_xref_prefixes`` map, as the next build's handlers will write it. Builds
   up to 2026jul22 wrote DOID's SNOMED xrefs stamped, so they joined nothing.
 * Concords that ``config.yaml: disease_concords`` lists but the build lacks (2026jul22 has no
-  ``MONDO_GARD`` or ``GARD_label``) are skipped and named on stderr, and so is a missing
+  ``MONDO_GARD`` or ``GARD_label``, and 2025dec11 no ``MP`` either) are skipped and named on stderr, and so is a missing
   ``umls/mesh_ownership.tsv``.
 
 Usage::
@@ -35,7 +35,7 @@ Usage::
 
 where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is in. A build's
 ``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
-``https://stars.renci.org/var/babel_outputs/<build>/intermediate/``.
+``https://stars.renci.org/var/babel/<build>/intermediate/``.
 """
 
 import argparse
@@ -192,7 +192,10 @@ def main():
         concords, mondoclose, renamed = copy_concords(disease_dir, workdir, args.as_built)
         without_row = workdir / "badxrefs_without_row.txt"
         without_row.write_text("".join(line for line in lines if line.split() != row))
-        badxrefs = dict(diseasephenotype.DEFAULT_BAD_XREFS)
+        # A concord the build lacks takes its bad-xrefs file with it: the production function raises on a file that
+        # matches no concord, since in a build that means a misspelled key.
+        in_build = {concord.name for concord in concords}
+        badxrefs = {name: path for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items() if name in in_build}
         before = cliques(concords, ids, mondoclose, {**badxrefs, args.badxrefs_file: str(without_row)}, mesh_ownership)
         after = cliques(concords, ids, mondoclose, badxrefs, mesh_ownership)
 

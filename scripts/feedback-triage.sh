@@ -19,4 +19,4 @@ if [[ ! -f "$BABEL_VALIDATION_DIR/pyproject.toml" ]]; then
         "or set BABEL_VALIDATION_DIR (docs/FeedbackTriage.md)" >&2
     exit 1
 fi
-exec uv run --project "$BABEL_VALIDATION_DIR" python -m babel_validation.tools.feedback_triage "$@"
+exec uv run --project "$BABEL_VALIDATION_DIR" python -m feedback_triage "$@"

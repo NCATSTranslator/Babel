@@ -1,0 +1,10 @@
+# EFO's "vascular anomaly" covers vascular tumors as well as malformations, so it belongs with Orphanet's "Rare vascular
+# anomaly", its xref, not in the clique of MONDO's "vascular malformation", where its label alone would put it.
+issue: 1430
+pull_request: 1420
+babel_tests:
+  ResolvesWith:
+    - ["EFO:0700100", "ORDO:Orphanet_68419"]
+    - ["UMLS:C0158570", "MONDO:0024291"]
+  DoesNotResolveWith:
+    - ["EFO:0700100", "MONDO:0024291"]
