@@ -576,6 +576,8 @@ chemical_extra_prefixes_by_biolink_class:
 # The types marked "not produced today" never appear in intermediate/chemicals/partials/types, but a
 # type missing from this list raises ValueError mid-build, so they are ranked here in advance. Counts
 # are identifiers, not cliques, from the babel-1.18 build.
+#
+# Declared as a `params:` value of rule chemical_compendia, so an edit here reruns it.
 chemical_type_order:
   - biolink:SmallMolecule                 # 115,171,614 identifiers
   - biolink:Polypeptide                   # 15,282

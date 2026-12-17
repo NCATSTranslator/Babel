@@ -479,6 +479,9 @@ rule chemical_compendia:
     resources:
         mem="512G",
         runtime="7h",  # This used to fully happen inside 6h, but after adding Food.txt it takes 5.5h, so let's give it a bit more time.
+    params:
+        # Rerun trigger only: build_compendia() and create_typed_sets() read it from config.yaml themselves.
+        type_order=config["chemical_type_order"],
     run:
         chemicals.build_compendia(
             input.typesfile,
