@@ -1,4 +1,5 @@
-"""Offline tests for how ``UberGraph.get_subclasses_and_taxa()`` pages its query and checks what it fetched.
+"""Offline tests for how ``UberGraph.get_subclasses_and_taxa()`` pages its query, and for how it and
+``get_taxon_ancestors()`` check what they fetched.
 
 ``tests/test_uber.py`` runs the real query against UberGraph; these stub the triple store so the paging and the
 row-count check run in the default (offline) CI pass.
@@ -70,3 +71,39 @@ def test_no_rows_means_no_page_queries(uber):
     uber.triplestore = _StubTripleStore([])
     assert uber.get_subclasses_and_taxa("MONDO:0000001") == {}
     assert uber.triplestore.pages == []
+
+
+class _StubAncestorStore:
+    """Answers get_taxon_ancestors()'s count query with ``count`` and its data query with ``rows``."""
+
+    def __init__(self, rows, count):
+        self.rows, self.count = rows, count
+
+    def query_template(self, template_text, outputs, inputs=None, post=False):
+        return [{"count": str(self.count)}] if "count(*)" in template_text else self.rows
+
+
+_ANCESTOR_ROWS = [
+    {
+        "taxon": "http://purl.obolibrary.org/obo/NCBITaxon_9606",
+        "ancestor": f"http://purl.obolibrary.org/obo/NCBITaxon_{ancestor}",
+    }
+    for ancestor in (9606, 40674, 1)
+]
+
+
+def test_taxon_ancestors_exclude_the_taxon_itself(uber):
+    """A complete answer gives each taxon its ancestors without itself, and a taxon with none an empty set."""
+    uber.triplestore = _StubAncestorStore(_ANCESTOR_ROWS, count=3)
+    assert uber.get_taxon_ancestors(["NCBITaxon:9606", "NCBITaxon:1167295"]) == {
+        "NCBITaxon:9606": {"NCBITaxon:40674", "NCBITaxon:1"},
+        "NCBITaxon:1167295": set(),
+    }
+
+
+@pytest.mark.parametrize("rows", [_ANCESTOR_ROWS[:2], []], ids=["short", "empty"])
+def test_short_taxon_ancestors_raise(uber, rows):
+    """A truncated ancestry must raise: a missing ancestor would be kept as if it were a specific taxon."""
+    uber.triplestore = _StubAncestorStore(rows, count=3)
+    with pytest.raises(RuntimeError, match=f"fetched {len(rows)} rows but UberGraph counted 3"):
+        uber.get_taxon_ancestors(["NCBITaxon:9606"])

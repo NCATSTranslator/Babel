@@ -1,0 +1,22 @@
+# The Ensembl ids come from the new Ensembl platform's FTP site instead of BioMart. The first three
+# genes are in genomes whose ids 2026jul22 lacked: Asiatic black bear, rainbow trout, and cattle's newer
+# annotation. No concord names them, so only the download can make them normalize. YOR125C is a yeast gene
+# whose id Ensembl also gives its protein; 2026jul22 had it in Protein as well as Gene (#276).
+issue: 1381
+pull_request: 1382
+babel_tests:
+  Resolves:
+    - ENSEMBL:ENSUTTG00000000002
+    - ENSEMBL:ENSOMYG00000000039
+    - ENSEMBL:ENSBTAG00070000002
+    # Genes on alternate loci, which the new platform leaves out and the download takes from release 116:
+    # TNF on a human MHC haplotype, and a zebrafish gene. Not on #1381, because #1436 may decide to
+    # delete them; if it does, remove these two.
+    - ENSEMBL:ENSG00000204490
+    - ENSEMBL:ENSDARG00000111928
+  ResolvesWithType:
+    - [biolink:Gene, ENSEMBL:YOR125C]
+  ResolvesWith:
+    - [ENSEMBL:ENSG00000232810, NCBIGene:7124]
+    - [ENSEMBL:ENSMUSG00000027168, NCBIGene:18508]
+    - [ENSEMBL:ENSP00000365290, UniProtKB:P01375]

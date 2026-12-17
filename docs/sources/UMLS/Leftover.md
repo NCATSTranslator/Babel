@@ -43,13 +43,10 @@ to anticipate how a Biolink change will land in real Babel data. The two tables 
   - `T058` "Health Care Activity" → `biolink:ClinicalIntervention` ([#90]; bmt assigns the generic
     `biolink:Activity`).
   - `T045` "Genetic Function" → `biolink:BiologicalProcess` ([#421]; no STY mapping in Biolink).
-  - `T021` "Fully Formed Anatomical Structure" → `biolink:GrossAnatomicalStructure` ([#421]; no STY
-    mapping in Biolink).
-  - `T120` "Chemical Viewed Functionally" → `biolink:ChemicalEntity` ([#421]; no STY mapping in
-    Biolink).
-  - `T122` "Biomedical or Dental Material" → `biolink:ChemicalEntity` ([#421]; no STY mapping in
-    Biolink).
-  - `T168` "Food" → `biolink:Food` ([#421]; no STY mapping in Biolink).
+    The other four semantic types [#421] overrode need no entry from Biolink 4.6.0 on, which maps
+    them to the same types itself: `T021` "Fully Formed Anatomical Structure" to
+    `biolink:GrossAnatomicalStructure`, `T120` "Chemical Viewed Functionally" and `T122` "Biomedical
+    or Dental Material" to `biolink:ChemicalEntity`, and `T168` "Food" to `biolink:Food`.
   - `T072` "Physical Object" and `T073` "Manufactured Object" → `biolink:PhysicalEntity` ([#840]).
     bmt already maps these to `biolink:PhysicalEntity`, so the override is an intentional pin (see
     `GENERIC_TYPES` below) rather than a correction.
@@ -85,19 +82,20 @@ Every `STY_OVERRIDES` entry must cite the GitHub issue that motivates it.
 
 ## Keeping overrides honest: the drift test
 
-`tests/createcompendia/test_leftover_umls.py` (marked `network`, because building a bmt toolkit
-fetches the Biolink model) records, in `RECORDED_STY_BASELINE`, the Biolink `STY:<code>` mapping
-that was current when each override was added, for the `biolink_version` pinned in `config.yaml`. On
-each run it compares the live mapping against the recorded baseline:
+`tests/createcompendia/test_leftover_umls.py` records, in `RECORDED_STY_BASELINE`, the Biolink
+`STY:<code>` mapping that was current when each override was added, for the `biolink_version` pinned
+in `config.yaml`. On each run it compares the live mapping against the recorded baseline:
 
 - **Hard fail** when the live mapping diverges from the recorded baseline — Biolink changed
   underneath us, so the override (and the baseline) must be re-reviewed.
 - **Warning only** when the live mapping has come to equal the override — Biolink now agrees, so the
   override is redundant and can be removed.
 
-Because the test is `network`-marked it runs in the nightly/weekly cadences and on demand
-(`uv run pytest tests/createcompendia/test_leftover_umls.py --network`), not on every PR. The most
-important time to run it is when bumping `biolink_version`.
+The test reads the Biolink Model vendored in `input_data/biolink_model/`, so it is a `unit` test
+and runs on every PR. That includes the PR that bumps `biolink_version`
+(`uv run babel-refresh-biolink-model <version>`, see
+[`docs/tools/RefreshBiolinkModel.md`](../../tools/RefreshBiolinkModel.md)), which is when it matters
+most.
 
 ## Coverage report
 

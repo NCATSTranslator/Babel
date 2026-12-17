@@ -151,6 +151,9 @@ which get one fixed taxon each (`disease_phenotype_taxa`), MONDO's taxa vary by 
   their species ([`MONDO:1011000`](http://purl.obolibrary.org/obo/MONDO_1011000) "syringomyelia,
   horse" is [`NCBITaxon:9796`](http://purl.obolibrary.org/obo/NCBITaxon_9796) "Equus caballus");
 - terms MONDO assigns no taxon get no row. These are the roots and cross-species grouping classes;
+  most species' own grouping classes, such as
+  [`MONDO:0024919`](http://purl.obolibrary.org/obo/MONDO_0024919) "dog disease" and
+  [`MONDO:0024950`](http://purl.obolibrary.org/obo/MONDO_0024950) "horse disease";
   the generic "<disorder>, non-human animal" terms, which name no species; and the
   [`MONDO:0042489`](http://purl.obolibrary.org/obo/MONDO_0042489) "disease susceptibility" branch,
   which MONDO does not place under "human disease". Babel adds no taxon that MONDO doesn't state.
@@ -177,9 +180,10 @@ Reported upstream as
 [monarch-initiative/mondo#10939](https://github.com/monarch-initiative/mondo/issues/10939);
 the override stays useful once that is fixed, since it catches the next error of the same kind.
 
-`write_mondo_taxa()` fails the rule, rather than writing a short file, if UberGraph returns no
-asserted taxa, if "human disease" doesn't come out as 9606, or if a page of the closure comes back
-shorter than UberGraph's own count.
+`write_mondo_taxa()` fails the rule, rather than writing a wrong or short file, if UberGraph's
+answer looks incomplete: fewer rows than its own count, no asserted taxa, no inherited ones, missing
+taxon ancestry, or "human disease" not coming out as 9606. Its docstring says how each is
+recognized.
 
 `docs/sources/MONDO/scripts/analyze_taxa.py` regenerates the counts below into
 [`taxa-counts.json`](taxa-counts.json) by running the same functions. Against UberGraph on
@@ -191,9 +195,17 @@ a new cross-species `is_a` shows up in one of them.
 
 A clique's `taxa` are the union of its members' `t`, so a MONDO human disease glommed with an MP
 term carries both `NCBITaxon:9606` and
-[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia". In NameRes, a tagged
-clique becomes `taxon_specific: true` and matches an `only_taxa` filter, which untaxed disease
-cliques did not.
+[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia".
+
+In NameRes, a tagged clique becomes `taxon_specific: true`, which narrows what an `only_taxa` filter
+returns. That filter keeps every clique with `taxon_specific: false` as well as those naming a
+requested taxon, so an untaxed disease matches whatever taxon is asked for. Tagging MONDO's terms
+therefore drops animal diseases from a search limited to `NCBITaxon:9606`, and drops human diseases
+from one limited to any other taxon, such as mouse
+([`NCBITaxon:10090`](http://purl.obolibrary.org/obo/NCBITaxon_10090) "Mus musculus"). NameRes
+compares taxon CURIEs literally, so a clique tagged human and Mammalia doesn't match a mouse filter
+either. HP's and MP's cliques already behave this way; a caller who wants human diseases alongside
+mouse results asks for both taxa.
 
 Two DuckDB checks ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) watch this in every build.
 `mixed_taxa_cliques` counts cliques whose identifiers carry more than one taxon, by compendium
@@ -231,7 +243,9 @@ uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate
 It replays the production disease clique building with and without the row, and writes every member
 of every clique that differs, one per row, with its label from Node Normalization (`--no-labels` to
 skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
-build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`.
+build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`. Only
+public releases are there ([Downloads](../../Downloads.md)), and 2026jul22 is not one of them, so
+replay over a public build where you can: anyone can then rerun it.
 The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
 replay brings an older build's concords up to what the next build will read.
 
@@ -241,3 +255,10 @@ replay brings an older build's concords up to what the next build will read.
 2026jul22, the row splits one 15-member clique into swayback's five identifiers and the ten of
 [`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
 clique.
+
+For [`MONDO:0018756`](http://purl.obolibrary.org/obo/MONDO_0018756) "euthyroid Graves orbitopathy"
+([#1427](https://github.com/NCATSTranslator/Babel/issues/1427)) over 2025dec11, the row splits one
+clique into the euthyroid identifiers and those of Graves ophthalmopathy in general, and changes no
+other. In builds from 2026jul22 on, the general ones are in the clique of
+[`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
+SNOMED CT code that 2025dec11's UMLS concord lacks.

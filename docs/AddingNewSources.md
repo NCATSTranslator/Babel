@@ -54,7 +54,8 @@ names entities at all: the Sequence Ontology's terms are what Biolink uses to de
 classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
 Until Biolink registers it, `write_compendium()` drops every identifier with that prefix from a
-clique of that class, silently and after `glom()` has already merged on it. The stopgap is an entry
+clique of that class, silently and after `glom()` has already merged on it
+([`BiolinkModel.md`](BiolinkModel.md#which-identifiers-are-kept)). The stopgap is an entry
 in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
 class, with a comment saying why and naming the issue that retires it; the comment above
 `disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
@@ -65,7 +66,6 @@ the same change. The maps today:
 
 | Map | Class | Prefix | Why | Retired by |
 | --- | --- | --- | --- | --- |
-| `disease_…` | `biolink:Disease` | `ICD10CM` | MONDO's spelling of ICD-10 | [#1060](https://github.com/NCATSTranslator/Babel/issues/1060) |
 | `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
 | `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
@@ -206,6 +206,11 @@ In `src/snakefiles/<pipeline>.snakefile`:
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
+- Put the source's downloads, `labels` and `synonyms` in `babel_downloads/<PREFIX>/`, spelled
+  exactly as its constant in `src/prefixes.py`, not as the source's name. Labels are looked up by
+  the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
+  and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
+  checks the `config.yaml` labels lists.
 - Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
   or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
   not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`

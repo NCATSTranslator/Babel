@@ -127,6 +127,21 @@ record before the change lands** — afterwards the rows are gone and cannot be 
 example, including the ~4,800 1:1 rows an overuse filter would have kept:
 `docs/sources/DOID/mappings.md`.
 
+**Give that list to the developer to review before the change lands**, even when you are sure that
+every row is wrong, since the review is what tests that. Committing the file doesn't ask anyone to
+read it:
+
+1. Write it to scratch space (`data/<task>/`), not to `docs/`.
+2. Tell the developer where it is, by full path, and that you are waiting for their review. Until it
+   is done, keep it as an unticked `- [ ]` in the pull request description.
+3. Say what to check: the claim the exclusion rests on ("no EFO class is the same thing as a
+   paper"), what a row that disproves it would look like, and which rows to read first if there are
+   too many to read them all. Those are the rows most likely to be real equivalences, and the ones
+   no other filter would have dropped.
+4. Once they have reviewed it, commit the full list if its rows were judged one by one, so that the
+   judgements can be checked. If the whole namespace was wrong and a script can rebuild the old
+   concord, commit a summary instead, as `docs/sources/EFO/pmid-xrefs/` does for citations.
+
 ## Bad-xref files
 
 `input_data/*_badxrefs.txt` drop individual `subject object` pairs (**space** separated, `#`
@@ -141,6 +156,9 @@ must be added in **both** places. `compute_cliques_for_impact_report()` now rais
 no concord basename (a typo), but a key added to one dict and not the other — or forgotten
 entirely — still fails open, so a unit test asserting a new key exists and its pairs parse remains
 the cheap guard for that.
+
+`input_data/efo_label_badxrefs.txt` is applied earlier, by `build_efo_label_concord()` as it writes
+the `EFO_label` concord, so it isn't in `DEFAULT_BAD_XREFS`: that function's docstring says why.
 
 Anatomy uses a simpler shape worth copying for a new pipeline: one file
 (`input_data/anatomy_badxrefs.txt`, `anatomy.ANATOMY_BAD_XREFS`) applied to **every** concord, with
@@ -302,7 +320,16 @@ unique-prefix merges win, so the totals move. Over 2026jul22's disease intermedi
 alphabetical order gave 441,021 cliques and config order 440,963. A replay over an older build
 also feeds today's code inputs that an older handler wrote, so bring them up to what the next
 build will write first; `docs/sources/MONDO/scripts/replay_bad_xref.py` strips padded concord
-columns and renames release-stamped prefixes.
+columns and renames release-stamped prefixes. That includes `Manual`, which is a copy of
+`input_data/manual_concords/` as it was for that build;
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` rewrites it along with everything
+that depends on EFO.
+
+A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
+has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
+`compendium.duckdb` `Edge` table gives the clique membership. That export is often the only part of
+a published build on hand. `docs/sources/EFO/measurement/scripts/replay_clinical_finding.py` is the
+worked example. It replays `classify_disease_clique()` over 2026jul22 that way in seconds.
 
 This complements `babel-clique-diff`, it does not replace it. A replay only sees the cliques the
 build already produced, so it cannot show cliques that a change *creates, splits, or moves between

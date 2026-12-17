@@ -113,7 +113,7 @@ These rules have hard-coded `resources:` overrides and should not be reduced wit
 | `chemical_compendia` | `chemical.snakefile` | 512G | 7h | Full chemical graph; raised from 6h when Food.txt pushed it to 5.5h |
 | `untyped_chemical_compendia` | `chemical.snakefile` | 256G | — | Pre-typing step; 132 GiB = 141.8 GB peak on both babel-1.17 and 2026jul22. Cut from 512G to the peak plus the standard 1.5x safety factor; revisit after the next full run |
 | `gene_compendia` | `gene.snakefile` | 256G | 6h | Gene graph |
-| `export_compendia_to_duckdb` | `duckdb.snakefile` | 512G | 4h | Per-compendium DuckDB export; `cpus_per_task=4` (DuckDB auto-threads) |
+| `export_compendia_to_duckdb` | `duckdb.snakefile` | 512G | 6h | Per-compendium DuckDB export; `cpus_per_task=4` (DuckDB auto-threads). Sorts each Parquet file, with memory_limit **64 GB** to stay clear of vm.max_map_count (see Known Issues) and spill beyond it. Raised from 4h when the sorts were added (Protein took 2.5h without them); right-size `mem` and `runtime` from the first benchmark with them |
 | `export_synonyms_to_duckdb` | `duckdb.snakefile` | 512G / 128G | 1h | Per-synonyms DuckDB export (512G for Protein/GeneProteinConflated); `cpus_per_task=4` |
 | `check_for_identically_labeled_cliques` | `duckdb.snakefile` | 512G | — | Two-pass: GROUP BY hash(LOWER(preferred_name)) + streaming-join pair output; memory_limit **16G**, 1 thread — capped low to bound the buffer-pool mapping count under vm.max_map_count (see Known Issues) |
 | `export_audit_synonyms_to_duckdb` | `duckdb.snakefile` | 128G | 1h | `export_synonyms_to_duckdb` for the pre-conflation chemical files the shared-synonym audit reads; temp() output under `duckdb/audit_parquet/`; `cpus_per_task=4` |
