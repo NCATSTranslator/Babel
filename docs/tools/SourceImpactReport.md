@@ -16,6 +16,7 @@ more; one that writes a concord under another name has to say so, repeatably:
 
 ```bash
 uv run source-impact-report --source GARD --concord GARD --concord GARD_label
+uv run source-impact-report --source EFO --concord EFO --concord EFO_label
 ```
 
 Without it, `GARD_label`'s rows are counted as another source's data: section 3 reports **zero**

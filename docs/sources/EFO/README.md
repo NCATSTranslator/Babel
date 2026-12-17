@@ -30,5 +30,6 @@ given a build's compendium DuckDBs, it also says where that build put each root'
   [`EFO:0003895`](http://www.ebi.ac.uk/efo/EFO_0003895) "epistaxis", stay `PhenotypicFeature`.
 - **Disease classes are concorded through `exactMatch` only** (`EFO_EXACT_MATCH_ONLY_TYPES`). Other
   EFO classes fall back to their `oboInOwl:hasDbXref` xrefs when they have no `exactMatch`; for
-  disease classes those xrefs merged unrelated cliques. A disease class with no `exactMatch` becomes
-  a clique of its own unless another source's xref to it puts it in one.
+  disease classes those xrefs merged unrelated cliques. A disease class no concord places is joined
+  to an identically labelled identifier by the `EFO_label` concord, if one vocabulary has exactly
+  one ([label-matches/](label-matches/README.md)), and is otherwise a clique of its own.

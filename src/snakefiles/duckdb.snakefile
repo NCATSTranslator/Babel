@@ -46,8 +46,9 @@ rule export_compendia_to_duckdb:
     benchmark:
         config["output_directory"] + "/benchmarks/export_compendia_to_duckdb_{filename}.tsv"
     resources:
-        # Slowest of the 25 wildcard instances on 2026jul22 was Protein at 2.5h.
-        runtime="4h",
+        # Slowest of the 25 wildcard instances on 2026jul22 was Protein at 2.5h. The three sorts were added
+        # after that build, so 6h (from 4h) is headroom until they have a cluster benchmark.
+        runtime="6h",
         mem="512G",
         # DuckDB auto-threads and used up to ~2.6 cores on babel-1.17; the cpus_per_task=1 default
         # would pin it to one core. Packing here is memory-bound (512G), so the cores are ~free.
@@ -55,7 +56,16 @@ rule export_compendia_to_duckdb:
     run:
         print(f"Exporting {input.compendium_file} to {output.duckdb_filename}...")
         duckdb_exporters.export_compendia_to_parquet(
-            input.compendium_file, output.clique_parquet_file, output.edge_parquet_file, output.duckdb_filename
+            input.compendium_file,
+            output.clique_parquet_file,
+            output.edge_parquet_file,
+            output.duckdb_filename,
+            # At most 64 GB, well below mem, because memory is not the only limit. DuckDB's memory mappings grow with
+            # its peak buffer-pool memory, and check_for_identically_labeled_cliques hit the kernel's limit on them
+            # at about 85 GiB with memory to spare (issue #846). The sorts spill to disk beyond this, and the
+            # rest of the export needs less: before the sorts, its highest peak RSS was 43 GB (SmallMolecule on
+            # 2026jul22). A machine with under about 85 GB of RAM gets less: see duckdb_memory_limit_mb().
+            memory_limit_mb=duckdb_memory_limit_mb(resources.mem_mb, max_mb=64_000),
         )
 
 
