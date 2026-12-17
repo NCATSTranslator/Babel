@@ -109,6 +109,29 @@ def test_export_compendia_to_parquet_clique_taxa(tmp_path, clique_taxa):
 
 
 @pytest.mark.unit
+def test_export_compendia_to_parquet_clique_taxa_after_the_inference_sample(tmp_path):
+    """Clique.taxa should hold plain CURIEs even when the file's first taxon comes after the records read_json samples
+    to infer types. An all-empty sample makes it infer JSON[], and casting that to STRING[] keeps each string's JSON
+    quotes ('"NCBITaxon:9606"'), so every comparison with a taxon would silently match nothing."""
+    taxa = ["NCBITaxon:9606", "NCBITaxon:10090"]
+    # read_json samples 20,480 records by default; this is comfortably more.
+    records = [
+        {**_COMPENDIUM_FIXTURE[1], "identifiers": [{"i": f"CHEBI:{n}", "l": "", "d": [], "t": []}]}
+        for n in range(50_000)
+    ]
+    records.append({**_COMPENDIUM_FIXTURE[0], "taxa": taxa})
+    compendium = tmp_path / "Protein.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in records))
+    clique_parquet = str(tmp_path / "Clique.parquet")
+    export_compendia_to_parquet(
+        str(compendium), clique_parquet, str(tmp_path / "Edge.parquet"), str(tmp_path / "compendium.duckdb")
+    )
+
+    rows = duckdb.execute(f"SELECT taxa, count(*) FROM read_parquet('{clique_parquet}') GROUP BY taxa ORDER BY ALL")
+    assert rows.fetchall() == [([], 50_000), (taxa, 1)]
+
+
+@pytest.mark.unit
 def test_export_conflation_to_parquet(geneprotein_conflation_file, tmp_path):
     duckdb_file = str(tmp_path / "conflation.duckdb")
     parquet_file = str(tmp_path / "Conflation.parquet")

@@ -165,7 +165,10 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                             ic AS information_content,
                             -- The clique's taxa: write_compendium() writes the union of its identifiers' taxa,
                             -- an empty list if none, so a question about a clique's taxa needs no Edge-Node join.
-                            taxa
+                            -- Extracted as strings rather than cast, because read_json infers the type from the first
+                            -- records: if none of those has a taxon it is JSON[], and a cast to STRING[] would keep
+                            -- each CURIE's JSON quotes.
+                            json_extract_string(to_json(taxa), '$[*]') AS taxa
                         FROM read_json(?, format='newline_delimited')""",
                 [compendium_filename],
             )
