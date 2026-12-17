@@ -41,6 +41,9 @@ row) and groups by `subject` and `object` alone. The columns are `subject`, `pre
   restricted by `drugchemical_unique_prefixes` in `config.yaml` (`INCHIKEY`). A pair whose merge
   would put two different `INCHIKEY` clique leaders in one conflation is dropped, so a manual row
   loses to an RxNorm or UMLS pair that got there first, and wins over a PubChem one.
+- **To see what a row does before a build**, replay `build_conflation()` over a finished one with
+  [`docs/conflation/manual-rows/`](../../docs/conflation/manual-rows/README.md). It says which rows
+  are skipped and why, and which clique leads each group.
 - **Pin each identifier you need with its own row**, paired with a CURIE from the *other* clique.
   One that reaches the conflation only through a clique it happens to share today drops out when
   that clique is fixed. A row that repeats an existing cross-clique pair after normalization
