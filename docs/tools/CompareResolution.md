@@ -25,7 +25,9 @@ For each `--target` (default `dev`; also `exp`, `ci`, `test`, `prod`) it:
   several drugs can be compared at once;
 - lists any identifier that is a member of more than one of the cliques. Two compendia both claim
   such an identifier, which is [#308](https://github.com/NCATSTranslator/Babel/issues/308)'s
-  signature for UMLS CUIs typed T116;
+  signature for UMLS CUIs typed T116. Include `dev` or `exp` when looking for this: the
+  ElasticSearch deployments (`ci`, `test`, `prod`) return such an identifier in only one of its
+  cliques, so none is ever listed for them;
 - lists any `INCHIKEY` member that isn't a well-formed InChIKey, which is left out of the
   comparison;
 - lists any CURIE whose clique differs between deployments.

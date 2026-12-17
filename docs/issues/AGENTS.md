@@ -74,13 +74,13 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 | What the tool shows | Cause | Tracked in |
 |---|---|---|
 | Same skeleton; one has no stereo layer | A stereo-unspecified record beside the stereo-specific drug. Babel keeps them apart on purpose; joining them is a conflation. | #1232 (rule 2 of #1173) |
-| The same, and the drug's GtoPdb ID is in the stereo-less clique | UniChem's stereo-stripped GtoPdb structures | #1206 (fix: #1212) |
+| The same, and the drug's GtoPdb ID is in the stereo-less clique | UniChem's stereo-stripped GtoPdb structures | #1206 (fixed by #1212, merged after 2026jul22) |
 | A PubChem CID in a clique of its own, whose key differs from what PubChem publishes | UniChem's InChIKey for the CID is wrong | #1207 (fix: #1213) |
 | A PubChem CID in a clique of its own, whose key PubChem itself publishes, with a different first block from the drug's | A tautomer: PubChem and ChEBI draw the drug differently (tetracycline) | #1208 |
 | Same skeleton, different stereo layers, with the drug's MeSH and RxNorm IDs split between the cliques | Two sources give the drug two different specified structures | #1208 |
 | Same structure, different protonation; or a salt or hydrate | A charge state or a salt | #1173, #1214 (ChemicalParent conflation) |
 | No InChIKey, with the same name across GtoPdb, ChEMBL and UNII | A biologic with no structure, unlinked across sources | #1209 |
-| An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random | #308 (fix for CUIs whose MeSH descriptor is in a chemical tree: #1124, merged after 2026jul22) |
+| An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random. Only dev and exp show it in both cliques, so compare there. | #308 (fix for CUIs whose MeSH descriptor is in a chemical tree: #1124, merged after 2026jul22) |
 | A UMLS CUI alone in a `biolink:Drug` clique, beside the chemical clique holding the DrugBank ID that MRCONSO gives the CUI (a `DRUGBANK` `IN` atom) | The CUI's only semantic type is T121 "Pharmacologic Substance", which the chemical pipeline does not select, so it falls to leftover UMLS. Check its MRSTY and MRCONSO rows. | #1326, under #302 (fix: #1187) |
 | Two cliques that a row of `drugchemical.tsv` joins, still apart with DrugChemical conflation on | The build skips the row, because one of its CURIEs is now only in the Protein compendium (lactase's `MESH:D043322`). 11 of 2026jul22's 35 rows are skipped, eight of them for this. | #1439, under #131 (redesign: #849) |
 | With DrugChemical conflation on, a drug comes back under another drug's name | The group is led by the wrong clique. RxNorm's `has_form` joins trastuzumab to its conjugate trastuzumab emtansine, and the larger clique leads. | #223; choosing the leader: #322 |
@@ -144,7 +144,8 @@ up:
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
-- **It can't turn on DrugChemical conflation** (GeneProtein conflation is always on), so a fix that
+- **It can't turn on DrugChemical conflation** (GeneProtein conflation is always on;
+  TranslatorSRI/babel-validation#218 proposes turning both on), so a fix that
   only works as a conflation (a manual DrugChemical row, #1232, #1214) can't be tested yet. Say so
   with this exact sentence, so that every deferral can be found from that issue once it is fixed:
   "BabelTests can't cover this until TranslatorSRI/babel-validation#169 lets a test turn on

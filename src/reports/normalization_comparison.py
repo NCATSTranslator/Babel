@@ -152,6 +152,10 @@ def shared_identifiers(cliques: list[CliqueSummary]) -> dict[str, list[str]]:
     NodeNorm serves only one clique per identifier, so a shared identifier means two compendia both claim it
     and NodeNorm picks one arbitrarily. That breaks Babel's rule that compendia never share an identifier,
     and is the signature of a UMLS CUI typed T116 sitting in both Protein and a chemical compendium (#308).
+
+    Only the Redis deployments (dev, exp) show this. NodeNorm ES (ci, test, prod) returns the identifier in one
+    clique and leaves it out of the other, so an empty result there says nothing: pregabalin's
+    ``MESH:D000069583`` is in both ``CHEBI:64356`` and ``UMLS:C0657912`` on dev, and only the second on test.
     """
     holders: dict[str, list[str]] = {}
     for clique in cliques:
