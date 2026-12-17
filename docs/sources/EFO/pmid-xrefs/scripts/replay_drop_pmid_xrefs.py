@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Measure what dropping EFO's publication xrefs (PMID, PMC, doi) does to the disease/phenotype cliques.
+"""Measure what dropping EFO's publication xrefs (PMID, PMC, PMCID, doi) does to the disease/phenotype cliques.
 
 EFO cites the paper a term was curated from as a class-level ``oboInOwl:hasDbXref``, e.g. EFO 3.95.0
 has ``EFO_0007836`` "coenzyme Q10 measurement" ``hasDbXref "PMID:27149984 "``. ``efo.make_concords()``
@@ -17,9 +17,10 @@ intermediate files twice -- once as built, once with the publication rows remove
      ``write_compendium()`` drops, since no disease or phenotype class registers the prefixes). It
      asserts this is zero for the build it was run on;
   4. which publications EFO cites that another disease concord also names -- the rows that *would* merge
-     two otherwise-unrelated cliques. Zero today, which is why the defect was latent.
+     two otherwise-unrelated cliques. Zero when measured, which is why the defect was latent.
 
-Usage, against a directory holding a build's ``disease/concords/`` and ``disease/ids/``::
+Usage, against a directory holding a build's ``disease/concords/`` and ``disease/ids/``, whose ``concords/EFO`` must
+still have the publication rows (``assemble_current_inputs.py`` makes one for today's code)::
 
     uv run python docs/sources/EFO/pmid-xrefs/scripts/replay_drop_pmid_xrefs.py <intermediate>
 """
@@ -34,8 +35,11 @@ from pathlib import Path
 # Allow running this script directly from a checkout without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-from src.createcompendia.diseasephenotype import DEFAULT_BAD_XREFS, compute_cliques_for_impact_report  # noqa: E402
-from src.prefixes import DOI, PMC, PMID  # noqa: E402
+from src.createcompendia.diseasephenotype import (  # noqa: E402
+    DEFAULT_BAD_XREFS,
+    PUBLICATION_XREF_PREFIXES,
+    compute_cliques_for_impact_report,
+)
 from src.util import Text  # noqa: E402
 
 
@@ -44,35 +48,33 @@ def read_rows(path):
         return [line.rstrip("\r\n").split("\t") for line in inf if line.strip()]
 
 
-# The publication prefixes EFO_EXCLUDED_XREF_PREFIXES drops, upper-cased as get_prefix_or_none() returns them.
-PUBLICATION_PREFIXES = {PMID.upper(), PMC.upper(), DOI.upper()}
+# The production list, so what this script counts as a citation is exactly what the build drops.
+PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
 
 
-def is_pmid(curie):
-    """True for any publication CURIE (PMID, PMC, doi); the name predates the doi and PMC rows."""
-    # str.strip(): 2025dec11's EFO concord carries a few PMIDs with a trailing space.
-    return (Text.get_prefix_or_none(curie.strip()) or "") in PUBLICATION_PREFIXES
+def is_publication(curie):
+    return (Text.get_prefix_or_none(curie) or "") in PUBLICATION_PREFIXES
 
 
-def cliques_without_pmids(dicts):
+def cliques_without_publications(dicts):
     """Each distinct clique as a frozenset of its non-publication members; publication-only cliques vanish."""
     seen = {id(members): members for members in dicts.values()}
     return {
-        frozenset(c for c in members if not is_pmid(c))
+        frozenset(c for c in members if not is_publication(c))
         for members in seen.values()
-        if any(not is_pmid(c) for c in members)
+        if any(not is_publication(c) for c in members)
     }
 
 
-def replay(concords_dir, ids_dir):
+def replay(concords_dir, ids_dir, mesh_ownership):
     concords = sorted(str(p) for p in concords_dir.iterdir() if p.is_file() and not p.name.startswith("metadata"))
     ids = sorted(str(p) for p in ids_dir.iterdir() if p.is_file() and not p.name.startswith("metadata"))
     # An older build lacks some concords today's bad-xrefs files name (2025dec11 has no MP), and the
     # replay refuses a key that names no concord, so pass only the keys this build can use.
     names = {Path(c).name for c in concords}
     badxrefs = {name: path for name, path in DEFAULT_BAD_XREFS.items() if name in names}
-    dicts, _types = compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
-    return cliques_without_pmids(dicts), sum(1 for curie in dicts if is_pmid(curie))
+    dicts, _types = compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs, mesh_ownership=mesh_ownership)
+    return cliques_without_publications(dicts), sum(1 for curie in dicts if is_publication(curie))
 
 
 def main(argv=None):
@@ -81,6 +83,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     concords_dir = args.intermediate / "disease" / "concords"
     ids_dir = args.intermediate / "disease" / "ids"
+    # The build skips concord pairs naming a CUI another pipeline owns; older builds have no ownership file.
+    ownership_file = args.intermediate / "umls" / "mesh_ownership.tsv"
+    mesh_ownership = str(ownership_file) if ownership_file.exists() else None
 
     efo_rows = read_rows(concords_dir / "EFO")
     print("# 1. EFO concord targets by prefix (predicate, prefix, rows)")
@@ -88,14 +93,14 @@ def main(argv=None):
     for (pred, prefix), n in sorted(by_prefix.items(), key=lambda kv: (-kv[1], kv[0])):
         print(f"{pred}\t{prefix}\t{n}")
 
-    pmid_cites = Counter(obj.strip() for _subj, _pred, obj in efo_rows if is_pmid(obj))
-    print("\n# 2. EFO publication xrefs (PMID, PMC, doi)")
-    print(f"rows\t{sum(pmid_cites.values())}")
-    print(f"distinct publications\t{len(pmid_cites)}")
-    single = sum(1 for n in pmid_cites.values() if n == 1)
+    cites = Counter(obj for _subj, _pred, obj in efo_rows if is_publication(obj))
+    print("\n# 2. EFO publication xrefs (PMID, PMC, PMCID, doi)")
+    print(f"rows\t{sum(cites.values())}")
+    print(f"distinct publications\t{len(cites)}")
+    single = sum(1 for n in cites.values() if n == 1)
     print(f"publications named by one EFO row (survive the overuse filter)\t{single}")
     print(
-        f"publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)\t{len(pmid_cites) - single}"
+        f"publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)\t{len(cites) - single}"
     )
 
     print("\n# 4. EFO publications that another disease concord also names")
@@ -105,26 +110,26 @@ def main(argv=None):
             continue
         for row in read_rows(other):
             for curie in (row[0], row[-1]):
-                if is_pmid(curie) and curie.strip() in pmid_cites:
-                    shared[(other.name, curie.strip())] += 1
+                if is_publication(curie) and curie in cites:
+                    shared[(other.name, curie)] += 1
     print(f"shared\t{len(shared)}")
     for (name, curie), n in sorted(shared.items()):
         print(f"{name}\t{curie}\t{n}")
 
     print("\n# 3. Cliques changed by dropping EFO's publication rows (publication members ignored)")
-    before, pmids_before = replay(concords_dir, ids_dir)
+    before, publications_before = replay(concords_dir, ids_dir, mesh_ownership)
     with tempfile.TemporaryDirectory() as tmp:
         tmp_concords = Path(tmp) / "concords"
         shutil.copytree(concords_dir, tmp_concords)
         with open(tmp_concords / "EFO", "w") as outf:
             for row in efo_rows:
-                if not is_pmid(row[-1]):
+                if not is_publication(row[-1]):
                     outf.write("\t".join(row) + "\n")
-        after, pmids_after = replay(tmp_concords, ids_dir)
+        after, publications_after = replay(tmp_concords, ids_dir, mesh_ownership)
     only_before, only_after = before - after, after - before
     # Shows the replay is sensitive: the publications really did reach glom() as clique members.
-    print(f"publication members of cliques before\t{pmids_before}")
-    print(f"publication members of cliques after\t{pmids_after}")
+    print(f"publication members of cliques before\t{publications_before}")
+    print(f"publication members of cliques after\t{publications_after}")
     print(f"cliques before\t{len(before)}")
     print(f"cliques after\t{len(after)}")
     print(f"only before\t{len(only_before)}")

@@ -18,59 +18,67 @@ measurement or phenotype *is* a paper.
 
 ## What Babel does
 
-The publication prefixes `PMID`, `PMC` and `doi` are in
-`diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES`, so `efo.make_concords()` drops these rows where the
-concord is built, alongside EFO's xrefs to MP. It is a categorical exclusion, not an overuse rule,
-because no row naming a publication could be an equivalence however few terms cite the paper (see
-[`../../AGENTS.md`](../../AGENTS.md), "Overuse filtering or a prefix exclusion?").
+`diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES` includes `PUBLICATION_XREF_PREFIXES` — Babel's `PMID`,
+`PMC` and `doi`, plus `PMCID`, PubMed Central's other spelling — so `efo.make_concords()` drops
+these rows where the concord is built, alongside EFO's xrefs to MP. HP's citations are dropped with
+the same list ([`../../HP/pmid-xrefs/README.md`](../../HP/pmid-xrefs/README.md)). It is a
+categorical exclusion, not an overuse rule, because no row naming a publication could be an
+equivalence however few terms cite the paper (see [`../../AGENTS.md`](../../AGENTS.md), "Overuse
+filtering or a prefix exclusion?").
 
 ## What it changes
 
-Measured over the 2025dec11 build's disease intermediate files by
+Measured on EFO 3.95.0 and a disease build of 2026-12-02 by
 [`scripts/replay_drop_pmid_xrefs.py`](scripts/replay_drop_pmid_xrefs.py), which replays the
-production `compute_cliques_for_impact_report()` with and without the publication rows; its output
+production `compute_cliques_for_impact_report()` with and without the publication rows. Its output
 is
 [`replay_drop_pmid_xrefs.txt`](replay_drop_pmid_xrefs.txt).
 
-- `concords/EFO` loses 6,205 rows (6,199 distinct pairs; six rows were written twice): 6,204 naming
-  460 PMIDs and the one doi. There were no PMC rows. Every one is listed in
-  [`dropped-publication-xrefs-2025dec11.csv`](dropped-publication-xrefs-2025dec11.csv), from
-  `uv run babel-overused-xrefs --min-subjects 1 --target-prefixes PMID,PMC,DOI`.
-- **No clique changes.** The 136 PMIDs named by more than one row were already removed by the
-  unscoped overuse filter on `concords/EFO`; one,
-  [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488), is cited by 1,978 measurement
-  terms. The other 324, and the doi, did reach `glom()` as clique members, but each joined only its
-  own EFO term, and `write_compendium()` dropped it, since no disease or phenotype class registers
-  these prefixes. No PMID appears in 2025dec11's `Disease` or `PhenotypicFeature` `Edge` tables.
+- `concords/EFO` loses 6,105 of its 9,769 rows: 6,104 naming 408 PMIDs, and one doi. None names a
+  PMC or PMCID identifier. 6,080 of them are on measurement classes and the other 25 on phenotype
+  classes; disease classes are concorded through `exactMatch` only, so they never wrote any. Every
+  row is listed in
+  [`dropped-publication-xrefs-efo-3.95.0.csv`](dropped-publication-xrefs-efo-3.95.0.csv).
+- **No clique changes**, out of 444,879. The 129 PMIDs named by more than one row were already
+  removed by the unscoped overuse filter on `concords/EFO`; one,
+  [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488), is cited by 1,956 measurement
+  terms. The other 279, and the doi, did reach `glom()` as clique members, but each joined only its
+  own EFO term, and `write_compendium()` drops it, since no disease or phenotype class registers
+  these prefixes.
 
-So the defect was latent. It turns real the first time a PMID that EFO cites once is also named by
-another disease concord: `glom()` would merge the two cliques through the paper. HP already writes
-PMID xrefs ([`HP:0032417`](http://purl.obolibrary.org/obo/HP_0032417) → `PMID:32866505`), though
-neither of its two is one EFO cites.
+So the defect was latent. It would have turned real the first time a paper that EFO cites once was
+also named by another disease concord: `glom()` would merge the two cliques through the paper.
 
 ## What is still open
 
-The replay's first section tabulates everything else EFO's hasDbXref points at, and several
-namespaces have the same shape: measurement terms xref the analyte they measure (2,581 `uniprot`
-rows, plus `HMDB`, `KEGG COMPOUND`, `PubChem`, `CAS`), and a few xref their curator (`ORCID`).
-None of these reached a 2025dec11 disease or phenotype clique either, but none is an equivalence, so
-each is a candidate for the same exclusion. They are left for a separate change,
-[#1200](https://github.com/NCATSTranslator/Babel/issues/1200), because some of EFO's other unusual
-namespaces look like genuine equivalences and need checking before anything is dropped: `RRID`
-(`EFO:0022578` "G-292" → `RRID:CVCL_2909`, the Cellosaurus record for the same cell line) and `CMO`
-(a measurement to a measurement).
+**Papers cited by URL.** The exclusion matches CURIE prefixes, and four rows name a paper by its web
+address instead: `EFO:0600081`, `EFO:0600082` and `EFO:0600085` →
+`https://doi.org/10.1101/2021.09.02.21262942`, and `EFO:0009961` →
+`https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/`. They are still written. No other disease
+source names either URL, and `write_compendium()` drops `https:` members, which no class registers.
+
+**Other namespaces.** The replay's first section tabulates everything else EFO's hasDbXref points
+at, and several namespaces have the same shape: measurement terms xref the analyte they measure
+(2,560 `uniprot` rows, plus `HMDB`, `PubChem`, `CAS` and `T3DB`), and a few xref their curator
+(`ORCID`). None is an equivalence, so each is a candidate for the same exclusion. They are left for
+a separate change, [#1200](https://github.com/NCATSTranslator/Babel/issues/1200), because some of
+EFO's other unusual namespaces look like genuine equivalences and need checking before anything is
+dropped, such as `CMO` (a measurement to a measurement). An allowlist there, as MP has, would also
+drop the URLs.
 
 ## Re-running
 
-Assemble a build's `intermediate/disease/` (`concords/` and `ids/`; 2025dec11's are published at
-`https://stars.renci.org/var/babel/2025dec11/intermediate/disease/`), then:
+The replay needs a `concords/EFO` that still has its publication rows, which no build with this
+exclusion does. [`scripts/assemble_current_inputs.py`](scripts/assemble_current_inputs.py) makes one
+from any finished disease build and the `babel_downloads/` it read: it rebuilds the EFO files from
+`efo.owl` with the production code, excluding only MP.
 
 ```bash
-uv run python docs/sources/EFO/pmid-xrefs/scripts/replay_drop_pmid_xrefs.py <intermediate>
-uv run babel-overused-xrefs --concord <intermediate>/disease/concords/EFO \
-  --out docs/sources/EFO/pmid-xrefs/dropped-publication-xrefs-<build>.csv --min-subjects 1 \
-  --target-prefixes PMID,PMC,DOI
+uv run python docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py \
+  babel_outputs/intermediate babel_downloads data/efo-pmid-xrefs/current
+uv run python docs/sources/EFO/pmid-xrefs/scripts/replay_drop_pmid_xrefs.py \
+  data/efo-pmid-xrefs/current > docs/sources/EFO/pmid-xrefs/replay_drop_pmid_xrefs.txt
+uv run babel-overused-xrefs --concord data/efo-pmid-xrefs/current/disease/concords/EFO \
+  --out docs/sources/EFO/pmid-xrefs/dropped-publication-xrefs-efo-<version>.csv --min-subjects 1 \
+  --target-prefixes PMID,PMC,PMCID,DOI
 ```
-
-Both need a concord built *before* this exclusion; a build with it has no publication rows to
-measure.
