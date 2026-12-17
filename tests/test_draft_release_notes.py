@@ -103,6 +103,26 @@ def test_version_bumps_flag_a_key_the_baseline_config_lacks():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "current, expected",
+    [
+        ("v4.4.3", []),
+        ("v4.6.0", ["- Updated the Biolink Model from v4.4.3 to v4.6.0."]),
+    ],
+)
+def test_version_bumps_read_a_bare_baseline_biolink_version_as_its_tag(current, expected):
+    """config.yaml at the 2026jul22 tag and earlier has biolink_version without its v."""
+    previous = drn.read_config_versions('biolink_version: "4.4.3"\n')
+    assert drn.version_bump_bullets(previous, {"biolink_version": current}, "2026jul22") == expected
+
+
+@pytest.mark.unit
+def test_read_config_versions_leaves_a_biolink_commit_alone():
+    sha = "1" * 40
+    assert drn.read_config_versions(f'biolink_version: "{sha}"\n') == {"biolink_version": sha}
+
+
+@pytest.mark.unit
 def test_pull_request_markdown_is_an_unchecked_checklist_item():
     line = _pr("Add MP, kept disjoint from HP", number=886).as_markdown()
     assert line == (
@@ -267,7 +287,13 @@ def test_every_release_note_is_listed_in_the_manifest():
     # is not a README is keyed by its own stem instead. Top-level `*.md` is deliberately out of
     # scope: README.md and ARTIFACTS.md are not notes, and the transitional redirect stubs left
     # behind by https://github.com/NCATSTranslator/Babel/issues/1021 are not either.
-    on_disk = {p.parent.name if p.stem == "README" else p.stem for p in releases_dir.glob("*/*.md")}
+    # `releases/unreleased/` is not a build either: its files are what pull requests leave for the
+    # *next* note, one file each.
+    on_disk = {
+        p.parent.name if p.stem == "README" else p.stem
+        for p in releases_dir.glob("*/*.md")
+        if p.parent.name != "unreleased"
+    }
     # Keyed by build, because that is what the directory is named; entries with no build (v1.11) are
     # keyed by id, which is the name their note file carries.
     in_manifest = {entry.get("build") or entry["id"] for entry in drn.load_manifest(releases_dir / "releases.yaml")}

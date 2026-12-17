@@ -30,10 +30,10 @@ from src.datahandlers.gard import (
 )
 from src.node import NodeFactory
 from src.prefixes import GARD, OIO
-from src.util import get_biolink_model_toolkit, get_config
-from tests.conftest import assert_labels_file_valid, assert_synonyms_file_valid
+from src.util import get_config
+from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
 
-FIXTURE = Path(__file__).resolve().parent.parent / "data" / "gard_sample.csv"
+FIXTURE = REPO_ROOT / "tests" / "data" / "gard_sample.csv"
 
 # Verbatim rows from the GARD distribution CSV. The distribution zero-pads local ids to seven
 # digits; Babel emits the unpadded form (what DOID's xrefs use), so the expected output ids drop
@@ -47,21 +47,21 @@ _NO_SYNS_NAME = "10p13-p14 deletion syndrome"
 # The `ids=` value of the currently configured gard_download_url: a Salesforce ContentVersion id,
 # naming one uploaded file. Kept here because it is both an input and an expected value across the
 # provenance tests, where the same literal appearing in two places reads as a coincidence.
-# A repoint of gard_download_url does not need to touch this -- these tests only need *a* realistic
-# id -- but test_find_gard_download_links_decodes_href_and_reads_link_text will fail until
-# _ABOUT_PAGE_ANCHOR below is recopied, which is the intended prompt.
-_CONTENT_VERSION_ID = "068SJ00001HZAaEYAX"
+# A repoint of gard_download_url fails test_find_gard_download_links_decodes_href_and_reads_link_text
+# until _ABOUT_PAGE_ANCHOR below is recopied, which is the intended prompt; the recopied anchor then
+# fails test_the_shared_fixture_constants_match_the_real_distribution until this is updated to match.
+_CONTENT_VERSION_ID = "068SJ00001fNiYRYA0"
 
 # A distribution URL of the real shape, abbreviated (the live one also carries a long `d=` blob).
 # Built from the parser's own _DISTRIBUTION_URL_STEM so a change there cannot leave these fixtures
 # matching a host find_gard_download_links no longer looks for.
 _DISTRIBUTION_URL = f"https://{_DISTRIBUTION_URL_STEM}?oid=00Dt0&ids={_CONTENT_VERSION_ID}"
 
-# The Content-Disposition header of the live response on 2026-08-26, and the filename it decodes to.
+# The Content-Disposition header of the live response on 2026-12-10, and the filename it decodes to.
 # Salesforce percent-encodes it, and this is the only place in the whole exchange where the dated
 # label appears -- there is no Last-Modified and no ETag -- so it stands in for a version string.
-_CONTENT_DISPOSITION = 'attachment; filename="GARD%20Disease%20List%20Website%20Jun2026.csv"'
-_PUBLISHED_FILENAME = "GARD Disease List Website Jun2026.csv"
+_CONTENT_DISPOSITION = 'attachment; filename="GARD%20Disease%20List%20Website%20Dec2026.csv"'
+_PUBLISHED_FILENAME = "GARD Disease List Website Dec2026.csv"
 
 
 @pytest.mark.unit
@@ -245,33 +245,26 @@ def test_pull_gard_labels_and_synonyms_raises_when_no_terms_parsed(tmp_path):
 
 # --- extra_prefixes regression -------------------------------------------------
 #
-# GARD is not in the Biolink Model's `disease` id_prefixes, so the disease compendium build passes
-# extra_prefixes=[GARD] at its write_compendium call site (src/createcompendia/diseasephenotype.py).
-# These two tests lock that linchpin in: the first asserts the precondition that makes the escape
-# hatch necessary (and flips to prompt removing the line once GARD is registered upstream); the
-# second asserts NodeFactory tolerates extra_prefixes=[GARD] for biolink:Disease without raising
-# (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). Both are
-# network-marked because building the Biolink Model Toolkit fetches biolink-model.yaml on first
-# use (for the biolink_version pinned in config.yaml).
+# GARD is not in the Biolink Model's `disease` id_prefixes, so config.yaml:
+# disease_extra_prefixes_by_biolink_class exempts it and the disease build passes it to write_compendium
+# as an extra prefix. The test below asserts NodeFactory keeps a GARD CURIE for biolink:Disease only
+# when it does (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). The
+# precondition -- that Biolink still does not register GARD -- is checked for every exempted prefix by
+# test_no_entry_is_already_registered_in_biolink in tests/test_extra_prefixes.py. It reads the Biolink Model
+# vendored in input_data/biolink_model/ (for the biolink_version pinned in config.yaml), so it runs offline.
 
 
-@pytest.mark.network
-def test_gard_not_in_biolink_disease_id_prefixes():
-    """GARD is not in the Biolink Model's `disease` `id_prefixes` for the pinned biolink_version.
-
-    This is why extra_prefixes=[GARD] is required. When GARD is registered upstream this assertion
-    fails -- drop the extra_prefixes=[GARD] line in diseasephenotype.py and update the GARD docs.
-    """
-    tk = get_biolink_model_toolkit(get_config()["biolink_version"])
-    assert GARD not in tk.get_element(DISEASE).id_prefixes
-
-
-@pytest.mark.network
+@pytest.mark.unit
 def test_disease_node_factory_keeps_gard_only_with_extra_prefixes():
     """A GARD CURIE survives NodeFactory.create_node() for biolink:Disease only when the build's
     extra_prefixes=[GARD] escape hatch is passed; without it the identifier is dropped and the
     clique disappears entirely. This is the behavior the disease build depends on."""
     factory = NodeFactory(label_dir=None, biolink_version=get_config()["biolink_version"])
+    # apply_labels() loads config["common"]["labels"] from babel_downloads/ on first use and raises
+    # FileNotFoundError when that pipeline output is absent, which is every machine without a build.
+    # Pre-seeding the cache is the same thing the shared `node_factory` fixture does (tests/conftest.py);
+    # it costs nothing here because the label below is passed explicitly rather than looked up.
+    factory.common_labels = {}
     # GARD:6038 "Chikungunya fever" -- the registry term DOID:0050012 "chikungunya" xrefs. The
     # label is passed explicitly, as the build does; NodeFactory(label_dir=None) cannot read one.
     curie = "GARD:6038"
@@ -289,7 +282,7 @@ def test_disease_node_factory_keeps_gard_only_with_extra_prefixes():
 def test_labels_and_synonyms_are_written_utf8_under_a_c_locale(tmp_path, monkeypatch):
     """Non-ASCII rare-disease names must survive the write whatever the process locale is.
 
-    ``open(..., "w")`` inherits the locale encoding on Python < 3.14 (this repo pins >=3.11,<3.14),
+    ``open(..., "w")`` inherits the locale encoding on Python < 3.14 (this repo pins >=3.12,<3.14),
     so on an HPC batch node running under LC_ALL=C an unqualified open() raises UnicodeEncodeError
     partway through and leaves a truncated labels file. GARD is full of names like these, so the
     writers pass encoding="utf-8" explicitly.
@@ -323,7 +316,7 @@ def test_labels_and_synonyms_are_written_utf8_under_a_c_locale(tmp_path, monkeyp
 # NCATS publishes the list only as a link on its About page, and each upload is a new Salesforce
 # ContentVersion URL. The config pins one; these tests notice when the page has moved on.
 
-# The anchor, verbatim from https://rarediseases.info.nih.gov/about on 2026-08-21.
+# The anchor, verbatim from https://rarediseases.info.nih.gov/about on 2026-12-10.
 #
 # Deliberately NOT built from _DISTRIBUTION_URL / _CONTENT_VERSION_ID, though it repeats both. The
 # test below asserts the parsed href equals config.yaml's gard_download_url byte-for-byte, and that
@@ -333,9 +326,9 @@ def test_labels_and_synonyms_are_written_utf8_under_a_c_locale(tmp_path, monkeyp
 # tests/AGENTS.md warns about ("fixtures for a real-data bug must be copied verbatim"). Recopy it
 # from the page when the link is repointed.
 _ABOUT_PAGE_ANCHOR = (
-    '<a href="https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&amp;ids=068SJ00001HZAaEYAX'
-    '&amp;d=%2Fa%2FSJ00000BC4Xl%2FUj7U9WuHII571Akz5AUBLe6WSCeelaMBynbjWybmhuA&amp;asPdf=false" target="_blank" '
-    'rel="noopener noreferrer">GARD Rare Disease List Jun2026.csv <i class="icon-gard-open-link"></i></a>'
+    '<a href="https://ncats.file.force.com/sfc/dist/version/download/?oid=00Dt00000004XG2&amp;ids=068SJ00001fNiYRYA0'
+    '&amp;d=%2Fa%2FSJ00000Ff4bh%2F4VdDryl7RNkcrbXGSnsTCok8Sg6qIyx2YwNlRBDatI8&amp;asPdf=false" target="_blank" '
+    'rel="noopener noreferrer">GARD Rare Disease List Dec2026.csv <i class="icon-gard-open-link"></i></a>'
 )
 
 
@@ -345,7 +338,7 @@ def test_find_gard_download_links_decodes_href_and_reads_link_text():
     parsed URL must equal the config value byte-for-byte and the text must carry the version."""
     page = f"<html><body><p>downloaded here: {_ABOUT_PAGE_ANCHOR}</p><a href='/other'>x</a></body></html>"
     assert find_gard_download_links(page) == [
-        (get_config()["gard_download_url"], "GARD Rare Disease List Jun2026.csv"),
+        (get_config()["gard_download_url"], "GARD Rare Disease List Dec2026.csv"),
     ]
 
 

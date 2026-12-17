@@ -12,11 +12,23 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   `assert_synonyms_file_valid`, `assert_ids_file_valid`, `assert_concordance_file_valid`,
   `assert_taxa_file_valid`, and `assert_descriptions_file_valid` (plus `read_tsv`). Use these
   instead of hand-rolling TSV checks. When a handler adds a new output kind, add the matching helper
-  to the root `conftest.py` rather than a private one in the test file.
+  to `tests/conftest.py` rather than a private one in the test file.
+
+- **Finding the repository root or `tests/data/`** — use `get_repo_root()` from `src/util.py` (or
+  `REPO_ROOT`, which `tests/conftest.py` sets from it), not `Path(__file__).parents[n]` or
+  `.parent.parent`, whose depth breaks silently when a test file moves to another directory. A
+  fixture is `REPO_ROOT / "tests" / "data" / "<file>"`.
 
 - **Ruff lint in test code** — all Python must pass `uv run ruff check`. Two rules are easy to trip
   in tests: E741 (no single-letter ambiguous names like `l`/`O`/`I`) and F841 (no unread
   assignments).
+
+- **A test is skipped by its mark, not its directory** — `pytest_collection_modifyitems` in the
+  top-level `conftest.py` checks `get_closest_marker("pipeline")` (and `"network"`), so a test under
+  `tests/pipeline/` needs `@pytest.mark.pipeline` to wait for `--pipeline`. A unit test *about* the
+  pipeline-test machinery still belongs beside the code it guards: the checks that
+  `ec_pipeline_outputs` and `rhea_pipeline_outputs` still call the handlers' entry points correctly
+  are in `tests/datahandlers/test_ec.py` and `test_rhea.py`.
 
 - **Fixtures for a real-data bug must be copied verbatim** — when a test stands in for a specific
   record from a source file, paste that record's row exactly as it appears in the downloaded file
@@ -38,6 +50,20 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   bytecode cache** (`PYTHONPYCACHEPREFIX=$(mktemp -d) uv run pytest ...`): an edit that keeps the
   file's size, such as swapping two names, made within the same second as the last import leaves
   Python's `.pyc` looking current, so the test runs the unbroken code and the probe "passes".
+
+- **Never put a blanket `xfail` on a `network`-marked test** — the mark already keeps it out of CI,
+  so all a blanket `xfail` adds is that the test stops reporting failures once the service comes
+  back. A test of the old BioMart download had one, and a stale assertion of its own was reported as
+  a routine xfail for months (#1098). Call `pytest.xfail()` from inside the test instead, only for
+  the error that means the service can't be reached, so that every assertion stays live.
+  `test_panther_ftp_accessible` in `tests/datahandlers/test_pantherfamily.py` is the worked example:
+  it xfails when the connection can't be opened and fails on anything after that.
+
+- **Assert a count that comes from a live source as a bound, not an equality** — how many files,
+  rows or attributes a service has can change without notice, and the failure then looks like a bug
+  in Babel. Write `>= 2`, not `== 2`, and where a test needs an exact figure, derive it from the
+  source in the same test. A value pinned in `config.yaml` is the exception: a test that fails when
+  the source moves past the pin is doing its job.
 
 - **Pin known-imperfect behavior, don't leave it unasserted** — when shipping a partial fix, assert
   the wrong-but-harmless behavior that remains, with a comment saying it pins current behavior, a

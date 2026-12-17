@@ -26,6 +26,9 @@ Downstream, Redis NodeNorm served whichever compendium loaded last, and NodeNorm
 cliques into one document whose `type` listed both Biolink classes
 ([biothings/NodeNormalizationAPI#41](https://github.com/biothings/NodeNormalizationAPI/issues/41)).
 
+How the other vocabularies several pipelines claim are kept apart is in
+[`CrossPipelineVocabularies.md`](../CrossPipelineVocabularies.md).
+
 ## The rule
 
 MeSH placement is the tie-breaker. `rule umls_mesh_ownership` (`src/snakefiles/umls.snakefile`)
@@ -106,9 +109,10 @@ descriptor a pipeline owns used to fall to the leftover compendium (`umls.txt`) 
 separated from the descriptor it stands for; now it joins that descriptor's clique. Against
 2026jul22 this adds about 4,900 such CUIs to chemicals (T121 "Pharmacologic Substance" and T123
 "Biologically Active Substance" CUIs of chemical descriptors) and 178 to disease, of which 150 are
-T033 "Finding" CUIs of C-tree descriptors. The disease pipeline still does not map T033 by
-semantic type (see the comment in `diseasephenotype.write_umls_ids()` and issue #569): only a
-Finding CUI that *is* a disease descriptor's own concept joins it.
+T033 "Finding" CUIs of C-tree descriptors. The disease pipeline still does not map T033 by semantic
+type (see the comment in `diseasephenotype.write_umls_ids()` and issue
+[#569](https://github.com/NCATSTranslator/Babel/issues/569)): only a Finding CUI that *is* a disease
+descriptor's own concept joins it.
 
 ## What it changes, measured before a build
 

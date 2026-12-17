@@ -53,25 +53,28 @@ uv sync
 uv run pytest     # then the four linter commands above
 ```
 
-No `npm-check-updates`-style step is needed: every dependency in `pyproject.toml` is an unbounded
-`>=`, so nothing caps a package below its latest release and `uv lock --upgrade` already goes
-there. Run the formatters as well as the tests — a `ruff` or `rumdl` bump can change their output,
-and reformatting for it is part of the upgrade. The ruff job reads its version from `uv.lock`, so
-that reformatting is due in the upgrade PR itself rather than landing on whichever unrelated PR
-opens next.
+No `npm-check-updates`-style step is needed: every dependency in `pyproject.toml` but `duckdb` is an
+unbounded `>=`, so `uv lock --upgrade` already goes to its latest release. `duckdb` is capped below
+2.0 until Babel supports it ([#1434](https://github.com/NCATSTranslator/Babel/issues/1434)). Run the
+formatters as well as the tests — a `ruff` or `rumdl` bump can change their output, and reformatting
+for it is part of the upgrade. CI takes all three formatters from `uv.lock`, so that reformatting is
+due in the upgrade PR itself rather than landing on whichever unrelated PR opens next.
 
 When a package refuses to move, `uv lock --upgrade-package 'name==version' --dry-run` prints the
-conflict. `bmt` is held at 1.4.6 this way: 1.4.8 pulls in `biolink-model`, which requires
-`click<8.2`, while `snakefmt` requires `click>=8.2`.
+conflict.
 
 The `>=` floors are minimums rather than what we test, since every install path uses `uv.lock` —
 `uv sync` locally and in the `Dockerfile`, `uv sync --frozen` in CI. To check a floor is still
 honest, resolve down to it, then put the real lockfile back:
 
 ```bash
-uv sync --resolution lowest-direct && uv run pytest -m unit
+uv sync --resolution lowest-direct && uv run --no-sync pytest -m unit -n auto --no-cov
 git checkout uv.lock && uv sync
 ```
+
+`--no-sync` matters: without it, `uv run` discards the lowest-version lockfile and installs the
+latest release of everything, so the floors go untested. `-n auto` is needed because the oldest
+`pytest-xdist` we allow refuses to start without a worker count.
 
 ### Contributing tests
 

@@ -107,7 +107,7 @@ rule get_process_rhea_relationships:
     benchmark:
         config["output_directory"] + "/benchmarks/get_process_rhea_relationships.tsv"
     run:
-        pap.build_process_rhea_relationships(output.outfile, output.metadata_yaml)
+        pap.build_process_rhea_relationships(input.infile, output.outfile, output.metadata_yaml)
 
 
 rule get_process_umls_relationships:
@@ -144,6 +144,8 @@ rule process_compendia:
     benchmark:
         config["output_directory"] + "/benchmarks/process_compendia.tsv"
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["process_unique_prefixes"],
     run:
