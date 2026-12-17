@@ -10,7 +10,9 @@ dependencies = [
     "biopython>=1.85",
     "bmt>=1.5.0", # earlier releases fetch predicate_map with requests, so can't read the vendored file
     "curies>=0.12.1",
-    "duckdb>=1.4.1",
+    # 1.5.0 is the first release with write_buffer_row_group_count, which config.yaml's duckdb_config sets. 2.0 rejects
+    # how Babel reads single-row results (https://github.com/NCATSTranslator/Babel/issues/1434).
+    "duckdb>=1.5.0,<2",
     "humanfriendly>=10.0",
     "jsonlines>=4.0.0",
     "more-itertools>=10.8.0",
