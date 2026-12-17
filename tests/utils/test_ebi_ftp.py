@@ -126,6 +126,31 @@ def test_download_ebi_file_writes_the_file_and_returns_its_sha1(tmp_path):
 
 
 @pytest.mark.unit
+def test_download_ebi_file_hashes_with_the_algorithm_asked_for(tmp_path):
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"#Complex ac\tRecommended name\n")
+    checked = []
+    md5 = ebi_ftp.download_ebi_file(source.as_uri(), str(tmp_path / "out.tsv"), "md5", checked.append)
+    assert md5 == hashlib.md5(source.read_bytes()).hexdigest()
+    assert checked == [md5]
+
+
+@pytest.mark.unit
+def test_download_ebi_file_neither_keeps_nor_retries_a_file_its_check_rejects(tmp_path, sleeps):
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"#Complex ac\tRecommended name\n")
+    out_path = tmp_path / "out.tsv"
+
+    def reject(digest):
+        raise RuntimeError(f"unexpected digest {digest}")
+
+    with pytest.raises(RuntimeError, match="unexpected digest"):
+        ebi_ftp.download_ebi_file(source.as_uri(), str(out_path), check_digest=reject)
+    assert list(tmp_path.iterdir()) == [source]
+    assert sleeps == []
+
+
+@pytest.mark.unit
 def test_download_ebi_file_does_not_retry_a_local_write_error(tmp_path, sleeps):
     source = tmp_path / "source.tsv"
     source.write_bytes(b"#Complex ac\tRecommended name\n")
