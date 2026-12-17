@@ -37,8 +37,10 @@ with no label or hierarchy), so `src/datahandlers/zfs.py` reads ZFIN's `zfs.owl`
 ZFS's labels too.
 
 UBERON's stage branch lies outside the "anatomical entity" root the anatomy pipeline walks, so no
-other pipeline took these terms. Biolink 4.4.3 registers UBERON and the five species prefixes for
-`LifeStage`, but not MESH or UMLS, so the compendium is written with `extra_prefixes=[MESH, UMLS]`.
+other pipeline took these terms. Biolink registers UBERON and the five species prefixes for
+`LifeStage`, but not MESH or UMLS, so `config.yaml: lifestage_extra_prefixes_by_biolink_class`
+exempts those two until [#1485](https://github.com/NCATSTranslator/Babel/issues/1485) gets them
+registered.
 
 ## Species stages stay their own cliques
 
