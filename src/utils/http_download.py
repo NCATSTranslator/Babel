@@ -1,7 +1,7 @@
 """Fetching files and Apache directory listings over HTTP(S), retrying the failures that pass on their own.
 
 Written for EBI's FTP server, ftp.ebi.ac.uk, which several sources Babel downloads live on (ComplexPortal,
-ChEMBL, ChEBI, HGNC, UniChem, and the new Ensembl platform). The server is reachable over HTTPS as well as
+ChEMBL, ChEBI, UniChem, and the new Ensembl platform). The server is reachable over HTTPS as well as
 FTP, and Babel uses both (docs/sources/DownloadPatterns.md); this module is for HTTPS. What the server does
 not do reliably is accept connections: it refuses them ("Connection refused", Errno 61/111) in bursts that
 can last minutes, which a single attempt, or a retry a few seconds later, does not survive. Every function
