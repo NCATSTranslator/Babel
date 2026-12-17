@@ -1,0 +1,8 @@
+MONDO concord rows, and distinct rows	108573	107391
+MONDO terms with repeated rows	261
+  alone in their clique before	11
+  alone in their clique after	0
+  with members they did not have before	261
+cliques before, and after	444784	444545
+identifiers whose Biolink type changes	25
+  biolink:PhenotypicFeature to biolink:Disease	25

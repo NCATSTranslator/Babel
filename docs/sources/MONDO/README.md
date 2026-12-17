@@ -52,9 +52,11 @@ Three things scope the exception:
    and `tests/pipeline/test_mondo_gard.py` pins that against the real built concord. But MONDO is
    a unique prefix, so a future release mapping one GARD id to two MONDO terms would make `glom()`
    hand it to whichever row sorts first, silently. `OVERUSE_FILTERED_CONCORDS["MONDO_GARD"] =
-   [GARD]` turns that into "neither claims it" instead. (The file is deduplicated when written —
-   a term under both MONDO roots would otherwise be a doubled row, which the row-counting filter
-   would read as a double claim.)
+   [GARD]` turns that into "neither claims it" instead. (Like MONDO's other two concords, the file
+   is deduplicated when written: a term under both MONDO roots would otherwise be a doubled row,
+   which the row-counting filter would read as a double claim. What that did to the exactMatch
+   concord ([#1054](https://github.com/NCATSTranslator/Babel/issues/1054)), and every identifier
+   that changed clique when it was fixed, is in [`duplicate-rows/`](duplicate-rows/summary.txt).)
 4. **Glommed before DOID.** 148 of DOID's GARD xref rows disagree with MONDO about which MONDO
    clique a GARD id belongs to (`docs/sources/GARD/scripts/count_doid_mondo_gard_disagreements.py`);
    listing `MONDO_GARD` before `DOID` in `disease_concords` is what makes MONDO the authority. A
