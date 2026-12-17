@@ -126,6 +126,42 @@ def test_same_label_curies_matches_whole_labels_only():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("label", "name"),
+    [
+        ("β-Tocopherol", "α-tocopherol"),
+        ("(-)-epicatechin", "(+)-epicatechin"),
+        ("(−)-epicatechin", "(+)-epicatechin"),  # U+2212 MINUS SIGN
+        ("(±)-epicatechin", "(+)-epicatechin"),
+        ("Iron(3+)", "iron(3-)"),
+        ("Na+", "Na"),
+        ("Tramadol(+-)", "tramadol"),  # PUBCHEM.COMPOUND:91898401
+        ("", "---"),
+        ("", ""),
+    ],
+)
+def test_same_label_curies_keeps_different_substances_apart(label, name):
+    """Should not match labels that differ in a Greek letter or a sign, nor any two labels with nothing in them."""
+    assert nc.same_label_curies([{"curie": "X:1", "label": label}], name) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("label", "name"),
+    [
+        ("Α-TOCOPHEROL", "α-tocopherol"),  # a Greek capital alpha
+        ("(−)-Epicatechin", "(-)-epicatechin"),  # U+2212 MINUS SIGN
+        ("(+/-)-epicatechin", "(±)-epicatechin"),
+        ("5‐fluorouracil", "5-Fluorouracil"),  # U+2010 HYPHEN
+        ("omeprazole / sodium bicarbonate", "omeprazole + sodium bicarbonate"),
+    ],
+)
+def test_same_label_curies_ignores_case_and_punctuation(label, name):
+    """Should match labels that differ only in case, in punctuation, or in how the same sign is written."""
+    assert nc.same_label_curies([{"curie": "X:1", "label": label}], name) == ["X:1"]
+
+
+@pytest.mark.unit
 def test_shared_identifiers_flags_a_member_of_two_cliques():
     """Should report an identifier two cliques both carry, as when two compendia claim one (#308)."""
     a = nc.CliqueSummary("CHEBI:64356", "Pregabalin", "", 3, (), (), ("CHEBI:64356", "MESH:D000069583"))
@@ -161,6 +197,70 @@ def test_draft_babel_tests_is_valid_yaml_in_babel_validation_shape():
             "Resolves": [["CHEBI:66919", "CHEBI:91405"]],
         }
     }
+
+
+# RENDERED INSTANCE
+
+
+def _clique(leader, label="", inchikeys=()):
+    """A clique with only the parts the rendered relations depend on."""
+    return nc.CliqueSummary(leader, label, "", 1, tuple(inchikeys), (), (leader, *inchikeys))
+
+
+def _render(unconflated, conflated=None):
+    """Render one instance as a single string; conflation changes nothing unless ``conflated`` is given."""
+    instance = nc.InstanceResult("dev", unconflated=unconflated, conflated=conflated or unconflated)
+    return "\n".join(nc._render_instance(instance, list(unconflated), ("MESH",)))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("unconflated", "expected"),
+    [
+        ({"A:1": _clique("A:1"), "A:2": _clique("A:1")}, "All of these CURIEs are in one clique."),
+        (
+            {"A:1": _clique("A:1"), "A:2": _clique("A:1"), "A:3": None},
+            "1 of these 3 CURIEs does not normalize; the rest are in one clique.",
+        ),
+        ({"A:1": None, "A:2": None}, "None of these CURIEs normalize."),
+    ],
+)
+def test_render_instance_says_one_clique_only_of_curies_that_normalize(unconflated, expected):
+    """Should say every CURIE is in one clique only when every CURIE normalizes."""
+    out = _render(unconflated)
+    assert expected in out
+    assert ("All of these CURIEs" in out) == (None not in unconflated.values())
+
+
+@pytest.mark.unit
+def test_render_instance_leaves_out_unrelated_unlabelled_cliques():
+    """Should not treat two cliques with no label as having the same name."""
+    out = _render({"RXCUI:1": _clique("RXCUI:1"), "RXCUI:2": _clique("RXCUI:2")})
+    assert "`RXCUI:1` and `RXCUI:2`" not in out
+    assert "1 more pair" in out
+
+
+@pytest.mark.unit
+def test_render_instance_lists_a_pair_that_conflation_joins():
+    """Should list a pair that shares neither a skeleton nor a label when conflation joins it, as a gene and its protein."""
+    gene, protein = _clique("NCBIGene:3630", "INS"), _clique("UniProtKB:P01308", "INS_HUMAN Insulin (sprot)")
+    out = _render(
+        {"NCBIGene:3630": gene, "UniProtKB:P01308": protein}, {"NCBIGene:3630": gene, "UniProtKB:P01308": gene}
+    )
+    assert "`NCBIGene:3630` and `UniProtKB:P01308`: at least one has no InChIKey; joined by conflation" in out
+
+
+@pytest.mark.unit
+def test_render_instance_reports_a_malformed_inchikey():
+    """Should compare the InChIKeys that parse and list the one that doesn't, rather than raise."""
+    good, stereoless = "INCHIKEY:HFNKQEVNSGCOJV-OAHLLOKOSA-N", "INCHIKEY:HFNKQEVNSGCOJV-UHFFFAOYSA-N"
+    a = _clique("CHEBI:66919", "Ruxolitinib", [good, "INCHIKEY:HFNKQEVNSGCOJV"])
+    b = _clique("CHEBI:91405", "ruxolitinib", [stereoless])
+    out = _render({"CHEBI:66919": a, "CHEBI:91405": b})
+    assert "`CHEBI:66919` and `CHEBI:91405`: same skeleton; one has no stereo layer" in out
+    assert "- `INCHIKEY:HFNKQEVNSGCOJV` in `CHEBI:66919`" in out
+    # One clique is not compared with anything, but its malformed key is still worth reporting.
+    assert "- `INCHIKEY:HFNKQEVNSGCOJV` in `CHEBI:66919`" in _render({"CHEBI:66919": a})
 
 
 # CLI

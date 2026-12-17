@@ -5,7 +5,7 @@ Every key is a real one, as dev NodeNorm (Babel 2026jul22) returned it for the C
 
 import pytest
 
-from src.model.inchikeys import InchikeyRelation, classify_inchikey_pair, split_inchikey
+from src.model.inchikeys import InchikeyRelation, classify_inchikey_pair, is_inchikey, split_inchikey
 
 RUXOLITINIB = "INCHIKEY:HFNKQEVNSGCOJV-OAHLLOKOSA-N"  # CHEBI:66919, the drug
 RUXOLITINIB_NO_STEREO = "INCHIKEY:HFNKQEVNSGCOJV-UHFFFAOYSA-N"  # CHEBI:91405
@@ -22,6 +22,7 @@ ETHANOL_D6 = "INCHIKEY:LFQSCWFLJHTTHZ-LIDOUZCJSA-N"  # CHEBI:193043
 @pytest.mark.unit
 def test_split_accepts_a_bare_key_or_a_curie():
     """Should return the three blocks whether or not the key carries its INCHIKEY: prefix."""
+    assert is_inchikey(RUXOLITINIB)
     assert split_inchikey(RUXOLITINIB) == ("HFNKQEVNSGCOJV", "OAHLLOKOSA", "N")
     assert split_inchikey("HFNKQEVNSGCOJV-OAHLLOKOSA-N") == ("HFNKQEVNSGCOJV", "OAHLLOKOSA", "N")
 
@@ -32,6 +33,7 @@ def test_split_rejects_what_is_not_an_inchikey(bad):
     """Should raise ValueError rather than classify a malformed key."""
     with pytest.raises(ValueError):
         split_inchikey(bad)
+    assert not is_inchikey(bad)
 
 
 # CLASSIFYING

@@ -20,11 +20,14 @@ For each `--target` (default `dev`; also `exp`, `ci`, `test`, `prod`) it:
   and its members with the prefixes in `--show-prefix` (default `GTOPDB`, `MESH`, `DRUGBANK`,
   in any case);
 - says how each pair of separate cliques' InChIKeys relate (`classify_inchikey_pair()` in
-  [`src/model/inchikeys.py`](../../src/model/inchikeys.py)). A pair that shares neither a
-  skeleton nor a label is left out, so several drugs can be compared at once;
+  [`src/model/inchikeys.py`](../../src/model/inchikeys.py)). A pair that shares
+  neither a skeleton nor a label, and that conflation doesn't join, is counted but not listed, so
+  several drugs can be compared at once;
 - lists any identifier that is a member of more than one of the cliques. Two compendia both claim
   such an identifier, which is [#308](https://github.com/NCATSTranslator/Babel/issues/308)'s
   signature for UMLS CUIs typed T116;
+- lists any `INCHIKEY` member that isn't a well-formed InChIKey, which is left out of the
+  comparison;
 - lists any CURIE whose clique differs between deployments.
 
 It ends with a [Babel Explorer](https://translatorsri.github.io/babel-explorer/) link comparing the
@@ -50,10 +53,13 @@ uv run babel-compare-resolution --name pregabalin --name milnacipran --out data/
 uv run babel-compare-resolution --same GTOPDB:5688,CHEBI:66919 --different CHEBI:66919,CHEBI:91405
 ```
 
-`--name` adds every NameRes hit whose label is the name, ignoring case and punctuation. These are
-the "same name, separate result" nodes that a duplicate report describes. NameRes indexes the
-DrugChemical-conflated cliques, so two hits there are separate even with conflation on. A hit that
-only contains the name ("ruxolitinib phosphate") is a different substance and is left out.
+`--name` adds every NameRes hit whose label is the name, ignoring case and punctuation but not Greek
+letters or the signs in names like "(+)-epicatechin" and "iron(3+)", which tell substances apart.
+These are the "same name, separate result" nodes that a duplicate report describes. NameRes indexes
+the DrugChemical-conflated cliques, so two hits there are separate even with conflation on. A hit
+that only contains the name ("ruxolitinib phosphate") is a different substance and is left out. So
+is one that adds a sign: `--name tramadol` does not find "Tramadol(+-)", so name that label too if
+the report is about it.
 
 A deployment that can't be reached is reported as unreachable, and the rest of the report is still
 written.

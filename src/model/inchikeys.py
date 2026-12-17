@@ -49,6 +49,15 @@ def split_inchikey(key: str) -> tuple[str, str, str]:
     return blocks[0], blocks[1], blocks[2]
 
 
+def is_inchikey(key: str) -> bool:
+    """Whether ``key`` splits into an InChIKey's three blocks, i.e. :func:`split_inchikey` accepts it."""
+    try:
+        split_inchikey(key)
+    except ValueError:
+        return False
+    return True
+
+
 def classify_inchikey_pair(a: str | None, b: str | None) -> InchikeyRelation:
     """How InChIKey ``a`` relates to ``b``; either may be ``None`` (a clique with no structure)."""
     if not a or not b:

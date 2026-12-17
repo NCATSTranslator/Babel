@@ -12,9 +12,10 @@ It does no network access itself: ``src/tools/compare_resolution/cli.py`` fetche
 
 import itertools
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
-from src.model.inchikeys import InchikeyRelation, classify_inchikey_pair
+from src.model.inchikeys import InchikeyRelation, classify_inchikey_pair, is_inchikey
 from src.util import Text
 
 # Prefixes whose members are listed for each clique by default. They are the ones that decided today's
@@ -26,6 +27,18 @@ DEFAULT_HIGHLIGHT_PREFIXES = ("GTOPDB", "MESH", "DRUGBANK")
 # Order in which relations are "most alike", used to pick one relation for two cliques that carry several
 # InChIKeys each (a few cliques do; #1068).
 _RELATION_ORDER = list(InchikeyRelation)
+
+# Relations that don't by themselves tie two cliques together: any two unrelated chemicals have one of these.
+_UNRELATED_RELATIONS = (InchikeyRelation.DIFFERENT_SKELETON, InchikeyRelation.MISSING)
+
+# A sign that is part of a chemical's name rather than punctuation: one that ends a bracket or the label, as in
+# "(+)-epicatechin", "iron(3+)" and "Na+". A hyphen or plus anywhere else ("5-fluorouracil", "a + b") is
+# punctuation. Each is replaced by a word, so that it survives dropping everything but letters and digits.
+_SIGNS = (
+    (re.compile(r"±|\+\s*/?\s*[-\u2212](?=\s*(?:[)\]]|$))"), " plusminus "),
+    (re.compile(r"\+(?=\s*(?:[)\]]|$))"), " plus "),
+    (re.compile(r"[-\u2212](?=\s*(?:[)\]]|$))"), " minus "),
+)
 
 
 @dataclass(frozen=True)
@@ -98,11 +111,20 @@ def summarize_instance(
 
 
 def relate_cliques(a: CliqueSummary, b: CliqueSummary) -> InchikeyRelation:
-    """How two cliques' structures relate: the most alike relation over every pair of their InChIKeys."""
-    if not a.inchikeys or not b.inchikeys:
-        return InchikeyRelation.MISSING
-    relations = [classify_inchikey_pair(x, y) for x in a.inchikeys for y in b.inchikeys]
-    return min(relations, key=_RELATION_ORDER.index)
+    """How two cliques' structures relate: the most alike relation over every pair of their InChIKeys.
+
+    A malformed InChIKey is passed over, and listed by :func:`malformed_inchikeys`: bad source data is what this
+    report looks into, so it must not stop the report being written.
+    """
+    relations = [
+        classify_inchikey_pair(x, y) for x in filter(is_inchikey, a.inchikeys) for y in filter(is_inchikey, b.inchikeys)
+    ]
+    return min(relations, key=_RELATION_ORDER.index, default=InchikeyRelation.MISSING)
+
+
+def malformed_inchikeys(cliques: list[CliqueSummary]) -> list[tuple[str, str]]:
+    """Each ``INCHIKEY`` member that doesn't parse as an InChIKey, with the leader of the clique it is in."""
+    return [(key, clique.leader) for clique in cliques for key in clique.inchikeys if not is_inchikey(key)]
 
 
 def distinct_cliques(summaries: dict[str, CliqueSummary | None]) -> list[CliqueSummary]:
@@ -129,7 +151,21 @@ def shared_identifiers(cliques: list[CliqueSummary]) -> dict[str, list[str]]:
 
 
 def _normalize_label(label: str) -> str:
-    return re.sub(r"[^0-9a-z]+", "", label.casefold())
+    """Reduce a label to its letters and digits, in any script, and the signs that are part of a name.
+
+    Greek letters and signs are kept because they tell substances apart: α- and β-tocopherol, (+)- and
+    (-)-epicatechin. NFKC first folds the different encodings of one character, such as superscript digits.
+    """
+    label = unicodedata.normalize("NFKC", label).casefold()
+    for sign, word in _SIGNS:
+        label = sign.sub(word, label)
+    return "".join(character for character in label if character.isalnum())
+
+
+def _same_label(a: str, b: str) -> bool:
+    """Whether two labels are the same name. A missing label is no evidence, so it matches nothing."""
+    normalized = _normalize_label(a)
+    return bool(normalized) and normalized == _normalize_label(b)
 
 
 def same_label_curies(lookup_hits: list[dict], name: str) -> list[str]:
@@ -137,9 +173,9 @@ def same_label_curies(lookup_hits: list[dict], name: str) -> list[str]:
 
     These are the "same name, separate result" nodes a duplicate report is about. A hit whose label only
     contains the name ("ruxolitinib phosphate") is a different substance and is left out.
+    :func:`_normalize_label` says which characters count.
     """
-    wanted = _normalize_label(name)
-    return [hit["curie"] for hit in lookup_hits if _normalize_label(hit.get("label", "")) == wanted]
+    return [hit["curie"] for hit in lookup_hits if _same_label(hit.get("label", ""), name)]
 
 
 def instance_disagreements(instances: list[InstanceResult], curies: list[str]) -> dict[str, dict[str, str | None]]:
@@ -175,6 +211,33 @@ def _cell(values) -> str:
     return ", ".join(f"`{v}`" for v in values) if values else ""
 
 
+def _render_relations(instance: InstanceResult, cliques: list[CliqueSummary]) -> list[str]:
+    """Say how each pair of separate cliques relates, counting rather than listing the pairs nothing ties together.
+
+    A shared skeleton, the same label, or being joined by conflation ties a pair together. Without the rest left
+    out, comparing several drugs at once would list every drug against every other.
+    """
+    conflated_leader = {
+        summary.leader: instance.conflated[curie].leader
+        for curie, summary in instance.unconflated.items()
+        if summary and instance.conflated.get(curie)
+    }
+    out = ["How the separate cliques' structures relate:", ""]
+    unrelated = 0
+    for a, b in itertools.combinations(cliques, 2):
+        relation = relate_cliques(a, b)
+        joined = a.leader in conflated_leader and conflated_leader.get(a.leader) == conflated_leader.get(b.leader)
+        if relation in _UNRELATED_RELATIONS and not joined and not _same_label(a.label, b.label):
+            unrelated += 1
+            continue
+        note = "; joined by conflation" if joined else ""
+        out.append(f"- `{a.leader}` and `{b.leader}`: {relation.value}{note}")
+    if unrelated:
+        pairs = "1 more pair shares" if unrelated == 1 else f"{unrelated} more pairs share"
+        out.append(f"- ({pairs} no skeleton, label or conflation, so left out)")
+    return out + [""]
+
+
 def _render_instance(instance: InstanceResult, curies: list[str], highlight_prefixes) -> list[str]:
     version = f"Babel {instance.babel_version}" if instance.babel_version else "Babel version unknown"
     out = [f"## {instance.target} ({version})", ""]
@@ -202,34 +265,27 @@ def _render_instance(instance: InstanceResult, curies: list[str], highlight_pref
             f"| `{curie}` | `{summary.leader}` | {summary.label} | {summary.biolink_type} | {summary.size} "
             f"| {_cell(summary.inchikeys)} | {_cell(summary.highlighted)} | {with_conflation} |"
         )
-    cliques = distinct_cliques(instance.unconflated)
-    conflated_leader = {
-        summary.leader: instance.conflated[curie].leader
-        for curie, summary in instance.unconflated.items()
-        if summary and instance.conflated.get(curie)
-    }
     out.append("")
-    if len(cliques) < 2:
-        return out + ["All of these CURIEs are in one clique.", ""]
-    out += ["How the separate cliques' structures relate:", ""]
-    unrelated = 0
-    for a, b in itertools.combinations(cliques, 2):
-        relation = relate_cliques(a, b)
-        unrelated_kinds = (InchikeyRelation.DIFFERENT_SKELETON, InchikeyRelation.MISSING)
-        if relation in unrelated_kinds and _normalize_label(a.label) != _normalize_label(b.label):
-            # Nothing ties these two together, as when several drugs are compared at once: not a duplicate.
-            unrelated += 1
-            continue
-        joined = a.leader in conflated_leader and conflated_leader.get(a.leader) == conflated_leader.get(b.leader)
-        note = "; joined by conflation" if joined else ""
-        out.append(f"- `{a.leader}` and `{b.leader}`: {relation.value}{note}")
-    if unrelated:
-        out.append(f"- ({unrelated} more pairs share neither a skeleton nor a label, so are left out)")
+    cliques = distinct_cliques(instance.unconflated)
+    missing = sum(1 for curie in curies if not instance.unconflated.get(curie))
+    if not cliques:
+        out += ["None of these CURIEs normalize.", ""]
+    elif len(cliques) > 1:
+        out += _render_relations(instance, cliques)
+    elif missing:
+        do = "does" if missing == 1 else "do"
+        out += [f"{missing} of these {len(curies)} CURIEs {do} not normalize; the rest are in one clique.", ""]
+    else:
+        out += ["All of these CURIEs are in one clique.", ""]
     shared = shared_identifiers(cliques)
     if shared:
-        out += ["", "Identifiers in more than one of these cliques (two compendia claim them; see #308):", ""]
-        out += [f"- `{member}`: {_cell(leaders)}" for member, leaders in shared.items()]
-    return out + [""]
+        out += ["Identifiers in more than one of these cliques (two compendia claim them; see #308):", ""]
+        out += [f"- `{member}`: {_cell(leaders)}" for member, leaders in shared.items()] + [""]
+    malformed = malformed_inchikeys(cliques)
+    if malformed:
+        out += ["Malformed InChIKeys, left out of the comparison:", ""]
+        out += [f"- `{key}` in `{leader}`" for key, leader in malformed] + [""]
+    return out
 
 
 def render_report(
