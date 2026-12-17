@@ -153,8 +153,11 @@ rule chemical_ncit_food_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_food_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing food_ncit_roots reruns the query.
+        ncit_roots=config["food_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["food_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_ncit_nonfood_codes:
@@ -166,8 +169,11 @@ rule chemical_ncit_nonfood_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_nonfood_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing nonfood_ncit_roots reruns the query.
+        ncit_roots=config["nonfood_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["nonfood_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_drugbank_food_extracts:
@@ -186,13 +192,16 @@ rule chemical_drugbank_food_extracts:
         outfile=config["intermediate_directory"] + "/chemicals/ids/DRUGBANK_food_extracts",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_drugbank_food_extracts.tsv"
+    params:
+        # A param, so that changing drugbank_extract_markers retypes the extracts.
+        extract_markers=config["drugbank_extract_markers"],
     run:
         drugbank.write_drugbank_food_extract_types(
             input.vocab_csv,
             input.unii_records,
             input.food_ncit_codes,
             input.nonfood_ncit_codes,
-            config["drugbank_extract_markers"],
+            params.extract_markers,
             output.outfile,
         )
 
@@ -325,6 +334,22 @@ rule get_chemical_pubchem_cas_concord:
         chemicals.make_pubchem_cas_concord(input.pubchemsynonyms, output.outfile, output.metadata_yaml)
 
 
+# PubChem's own InChIKeys. This is the only source of PubChem structures: UniChem's keys for 2.47 million
+# CIDs stopped matching PubChem's in 2026 and are no longer read (#1207). Listed in config.yaml's
+# chemical_structure_concords, so chemical_unichem_concordia gloms it with the UniChem structures. It
+# writes no metadata, as the UNICHEM_* concords do not (#648): write_concord_metadata() counts distinct
+# CURIEs in memory, which 250 million of them would not survive.
+rule get_pubchem_inchikey_concord:
+    input:
+        infile=config["download_directory"] + "/PUBCHEM.COMPOUND/CID-InChI-Key.gz",
+    output:
+        outfile=config["intermediate_directory"] + "/chemicals/concords/PUBCHEM_INCHIKEY",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_pubchem_inchikey_concord.tsv"
+    run:
+        chemicals.make_pubchem_inchikey_concord(input.infile, output.outfile)
+
+
 # GtoPdb's own InChIKeys, from ligands.tsv. This is the only source of GtoPdb structures: UniChem's
 # GtoPdb assignments lost their stereochemistry in 2026 and are no longer read (#1206). The concord is
 # listed in config.yaml's chemical_structure_concords, so chemical_unichem_concordia gloms it with the
@@ -372,7 +397,7 @@ rule chemical_unichem_concordia:
             dd=config["intermediate_directory"],
             ucc=config["unichem_datasources"],
         ),
-        # Sources whose own InChIKeys we trust over UniChem's (GtoPdb, #1206).
+        # Sources whose own InChIKeys we trust over UniChem's (PubChem #1207, GtoPdb #1206).
         structure_concords=expand(
             "{dd}/chemicals/concords/{cc}",
             dd=config["intermediate_directory"],
@@ -464,6 +489,10 @@ rule chemical_compendia:
         mem="512G",
         runtime="7h",  # This used to fully happen inside 6h, but after adding Food.txt it takes 5.5h, so let's give it a bit more time.
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
+        # Rerun trigger only: build_compendia() and create_typed_sets() read it from config.yaml themselves.
+        type_order=config["chemical_type_order"],
         # Rerun trigger only: build_compendia() reads it through extra_prefixes_from_config().
         extra_prefixes=config["chemical_extra_prefixes_by_biolink_class"],
     run:

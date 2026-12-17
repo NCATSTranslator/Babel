@@ -89,3 +89,30 @@ def test_get_sub_exact_no_exact(ubergraph):
     assert k in subs
     assert len(subs[k]) == 0
     print(subs)
+
+
+def test_get_subclasses_and_taxa(ubergraph):
+    """MONDO:1011000 "syringomyelia, horse" has no subclasses and states in_taxon horse
+    (NCBITaxon:9796) itself. The redundant graph closes the taxon side, so horse's
+    ancestors come back too, but nothing that isn't a numeric NCBITaxon (BFO, CARO,
+    NCBITaxon_Union_*) should."""
+    with _server_errors_are_xfail():
+        taxa = ubergraph.get_subclasses_and_taxa("MONDO:1011000")
+    assert set(taxa) == {"MONDO:1011000"}
+    assert {"NCBITaxon:9796", "NCBITaxon:40674", "NCBITaxon:1"} <= taxa["MONDO:1011000"]
+    for taxon in taxa["MONDO:1011000"]:
+        assert taxon.startswith("NCBITaxon:") and taxon.split(":")[1].isdigit(), taxon
+    # The non-redundant graph gives only what the term states: horse, without its ancestors.
+    with _server_errors_are_xfail():
+        assert ubergraph.get_subclasses_and_taxa("MONDO:1011000", asserted_only=True) == {
+            "MONDO:1011000": {"NCBITaxon:9796"}
+        }
+
+
+def test_get_taxon_ancestors(ubergraph):
+    """Human (NCBITaxon:9606) should have Mammalia and the root among its ancestors, not itself."""
+    with _server_errors_are_xfail():
+        ancestors = ubergraph.get_taxon_ancestors(["NCBITaxon:9606"])
+    assert set(ancestors) == {"NCBITaxon:9606"}
+    assert {"NCBITaxon:40674", "NCBITaxon:1"} <= ancestors["NCBITaxon:9606"]
+    assert "NCBITaxon:9606" not in ancestors["NCBITaxon:9606"]

@@ -14,7 +14,10 @@ build:
 # Versions that need to be updated on every release. Only values that are rechecked every build belong here,
 # flat; a pipeline's settings that don't change between releases go in its own mapping further down
 # (https://github.com/NCATSTranslator/Babel/issues/1192).
-biolink_version: "4.6.0"
+# Biolink Model release tag, with its "v" (v4.6.0), or 40-character commit SHA: a git ref, used as is in GitHub URLs.
+# Its files are vendored in input_data/biolink_model/, so change it with
+# `uv run babel-refresh-biolink-model <version>`, which refreshes them too (docs/tools/RefreshBiolinkModel.md).
+biolink_version: "v4.6.0"
 umls_version: "2026AA"
 # MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
 # To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
@@ -38,9 +41,9 @@ drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are curre
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
 # its corpus cutoff, its report for the day it was validated: 2026dec07's is dated 20261208) and has moved
 # before (2026aug5 kept a gzipped one at the top level), so check it too. See docs/sources/PubMed/README.md.
-# Checked 2026-12-09: the newest of 7 exports, after 2026nov25, 2026nov08, ..., 2026jun30.
-pubmed2db_version: "2026dec07"
-pubmed2db_validation_report: "manifests/validation_report-20261208.json"
+# Checked 2026-12-17: the newest of 8 exports, after 2026dec07, 2026nov25, ..., 2026jun30.
+pubmed2db_version: "2026dec16"
+pubmed2db_validation_report: "manifests/validation_report-20261216.json"
 # The pubmed2db data model version (https://github.com/TranslatorSRI/pubmed2db/blob/main/docs/data-model/README.md)
 # the pinned export follows, exactly as its metadata.json gives it; the download and the parse both refuse an
 # export that says otherwise. When moving pubmed2db_version changes it, read pubmed2db's data model changelog
@@ -48,6 +51,17 @@ pubmed2db_validation_report: "manifests/validation_report-20261208.json"
 # (src/createcompendia/publications.py), and a unit test fails if this names another, so a major version
 # needs a code change too.
 pubmed2db_data_model_version: "1.0.0"
+# The PANTHER release whose families and subfamilies Babel takes, downloaded from
+# https://data.pantherdb.org/ftp/sequence_classifications/<version>/. Pinned to a release's own directory because the
+# file name contains the version, so it disappears from current_release/ when the next release comes out, as 19.0's did
+# when 20.0 replaced it. tests/datahandlers/test_pantherfamily.py::test_panther_family_version_is_current, a network
+# test, fails once there is a newer one. Before moving it, see what changes: docs/sources/PANTHER/README.md.
+panther_family_version: "20.0"
+# The PANTHER pathway release, which has version numbers of its own, downloaded from
+# https://data.pantherdb.org/ftp/pathway/<version>/ and pinned for the same reason. tests/datahandlers/
+# test_pantherpathways.py::test_panther_pathway_version_is_served_and_current, a network test, fails once there is a
+# newer one.
+panther_pathway_version: "3.6.8"
 # GARD has no version number to bump, only a link that goes stale: this is the "GARD Rare Disease
 # List <Mon><Year>.csv" link on https://rarediseases.info.nih.gov/about (under "Which rare diseases
 # are included in GARD?"); NCATS publishes no stable data URL. The Salesforce `ids=068...` value is
@@ -464,6 +478,19 @@ disease_xref_prefixes:
 disease_phenotype_taxa:
   HP: NCBITaxon:9606 # Homo sapiens
   MP: NCBITaxon:40674 # Mammalia
+# Disease prefixes whose taxa are read per term from the ontology's own RO:0002162 "in taxon"
+# assertions rather than fixed for the whole prefix (disease_phenotype_taxa above). MONDO is not
+# taxon-scoped as a whole: it asserts NCBITaxon:9606 on everything under "human disease" and a
+# species on each term under "non-human animal disease" (dog, cattle, horse, ...), and leaves
+# cross-species grouping classes untaxed. diseasephenotype.write_mondo_taxa() writes
+# babel_downloads/MONDO/taxa from that; docs/sources/MONDO/README.md ("Taxa"). A clique's taxa are
+# the union of its members', so a MONDO human disease glommed with an MP term would carry both 9606
+# and 40674. Two DuckDB checks (src/reports/duckdb_checks/) fail the build on a problem here:
+# disease_cliques_have_one_taxon on any disease or phenotype clique with several taxa, and
+# mondo_ids_have_taxa if MONDO's taxa go missing. Each prefix listed here needs its own rule
+# writing <download_directory>/<PREFIX>/taxa (MONDO's is disease_mondo_taxa); listing one without a
+# rule fails with MissingInputException.
+disease_asserted_taxa: [MONDO]
 
 process_labels:   [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]
 process_ids:      [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]
@@ -493,15 +520,20 @@ process_extra_prefixes_by_biolink_class:
 
 # The UniChem sources whose structures (InChIKeys) seed the chemical cliques: rule chemical_unichem_concordia
 # gloms them into partials/UNICHEM before any xref concord is read. Must match data_sources in
-# src/datahandlers/unichem.py. KEGG.COMPOUND was removed from UniChem (#834). GTOPDB is left out on purpose:
-# UniChem began stripping stereochemistry from GtoPdb ligands in 2026, so its structures come from GtoPdb's
-# own ligands.tsv through chemical_structure_concords instead (#1206, docs/sources/GTOPDB/README.md).
-unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral]
-# Concords, named as in chemical_concords, that give a source's own InChIKeys and are glommed with the
-# UniChem structures rather than after them. Order matters because INCHIKEY is a unique prefix: an
-# identifier keeps the first key it is given. Each must also stay in chemical_concords, which is where
-# its metadata is collected; its pairs are already applied by then, so reading it again changes nothing.
-chemical_structure_concords: [GTOPDB]
+# src/datahandlers/unichem.py. KEGG.COMPOUND was removed from UniChem (#834). GTOPDB and PUBCHEM.COMPOUND are
+# left out on purpose: a UniChem change in 2026 stripped the stereochemistry from GtoPdb ligands and altered
+# the stereo layer of 2.47 million PubChem CIDs, so both sources' structures come from their own files
+# through chemical_structure_concords instead (#1206, #1207, docs/sources/GTOPDB/README.md,
+# docs/sources/UniChem/README.md).
+unichem_datasources: [CHEMBL.COMPOUND, DRUGBANK, CHEBI, UNII, HMDB, DrugCentral]
+# Concords under intermediate/chemicals/concords/ that give a source's own InChIKeys and are glommed with
+# the UniChem structures rather than after them. Order matters because INCHIKEY is a unique prefix: an
+# identifier keeps the first key it is given.
+#   PUBCHEM_INCHIKEY - from PubChem's CID-InChI-Key.gz. Like the UNICHEM_* concords it is far too large
+#       (125 million rows) to read a second time or to count for metadata, so it is NOT in chemical_concords.
+#   GTOPDB - from GtoPdb's ligands.tsv. Small, so it stays in chemical_concords too, which is where its
+#       metadata is collected; its pairs are already applied by then, so that second read changes nothing.
+chemical_structure_concords: [PUBCHEM_INCHIKEY, GTOPDB]
 
 chemical_labels:    [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, DrugCentral, UMLS, DRUGBANK]  # KEGG.COMPOUND removed from UniChem — https://github.com/NCATSTranslator/Babel/issues/834
 chemical_synonyms:  [GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUND, UMLS, DRUGBANK]
@@ -567,6 +599,8 @@ chemical_extra_prefixes_by_biolink_class:
 # The types marked "not produced today" never appear in intermediate/chemicals/partials/types, but a
 # type missing from this list raises ValueError mid-build, so they are ranked here in advance. Counts
 # are identifiers, not cliques, from the babel-1.18 build.
+#
+# Declared as a `params:` value of rule chemical_compendia, so an edit here reruns it.
 chemical_type_order:
   - biolink:SmallMolecule                 # 115,171,614 identifiers
   - biolink:Polypeptide                   # 15,282
@@ -649,7 +683,10 @@ macromolecularcomplex_outputs: [MacromolecularComplex.txt]
 
 # IRI stems that UberGraph's icRDF.tsv uses and the Biolink prefix map does not compress, mapped to Babel's prefix for
 # each. InformationContentFactory (src/node.py) tries the Biolink map first and this one second, and skips an IRI
-# neither compresses, so its term gets no information content.
+# neither compresses, so its term gets no information content. To see which IRIs that leaves out, run
+# `uv run python releases/scripts/compare_biolink_versions.py <version> <version> --icrdf babel_downloads/icRDF.tsv`.
+# A stem needs an entry only if Babel writes its prefix into a compendium. http://www.wikidata.org/entity/ (197 rows)
+# has none because Babel writes no WIKIDATA CURIEs: the anatomy concord of that name pairs UMLS with CL.
 ubergraph_iri_stem_to_prefix_map:
   "https://identifiers.org/ncbigene/": NCBIGene
   # icRDF names genes this way (4,570 rows). The Biolink prefix map expanded NCBIGene to it until v4.5.0,
@@ -663,6 +700,8 @@ ubergraph_iri_stem_to_prefix_map:
   "http://flybase.org/reports/": FB
   "http://www.ecogene.org/gene/": ecogene
   "http://zfin.org/action/marker/view/": ZFIN
+  # 5,952 yeast genes. Their local IDs (S000000001) are the ones Babel writes after SGD:.
+  "http://www.yeastgenome.org/locus/": SGD
   "http://birdgenenames.org/cgnc/GeneReport?id=": cgnc
   "http://www.ensemblgenomes.org/id/": ENSEMBL
   "http://www.ensembl.org/id/": ENSEMBL
@@ -705,13 +744,32 @@ drugchemical_unique_prefixes: [INCHIKEY]
 preferred_name_boost_prefixes:
   biolink:ChemicalEntity: [DRUGBANK, DrugCentral, CHEBI, MESH, GTOPDB]
 
-ensembl_datasets_to_skip:
-#  - elucius_gene_ensembl
-#  - hgfemale_gene_ensembl
-#  - charengus_gene_ensembl
-#  - otshawytscha_gene_ensembl
-#  - aocellaris_gene_ensembl
-  - omykiss_gene_ensembl        # 2026jun5: keeps getting stuck with this dataset for some reason.
+# Ensembl gene and translation ids come from the new Ensembl platform's FTP site, which holds every
+# genebuild by assembly accession and indexes them all in species.json (src/datahandlers/ensembl.py,
+# docs/sources/ENSEMBL/Download.md). Legacy Ensembl ended with release 116 and its BioMart is frozen
+# there, so this is the only place new genebuilds appear. There is no release to pin: rule get_ensembl
+# takes each chosen genome's latest genebuild and records which in ENSEMBL/selection.json.
+ensembl_organisms_url: "https://ftp.ebi.ac.uk/pub/ensemblorganisms/"
+# Which genomes to take is listed in input_data/ensembl_genomes.tsv, a file of its own because it has hundreds of rows.
+# This is the fewest genebuilds a download may select from it; with fewer, rule get_ensembl fails before downloading
+# and lists what was not selected and why. All 267 genomes listed were selected from species.json of 2026-12-09, so
+# this allows a dozen to go missing (Ensembl retiring some) but not a half-published species.json or a changed
+# layout. Keep it about a dozen below the number listed.
+ensembl_min_genebuilds: 255
+# Genes on alternate loci and patches (human MHC and KIR haplotypes, zebrafish ALT_CTG sequences), which have
+# Ensembl IDs of their own and which the new platform's GFF3s leave out. Each entry is a frozen release-116
+# GFF3 that has them; ensembl.py's download_alternate_loci() takes only its alternate sequences and checks the
+# file against sha256, which is of the file as downloaded on 2026-12-16. Of the 359 legacy genomes, only these
+# two have such a file. #1436 asks Translator whether to keep these IDs; to drop them, set this to [].
+ensembl_alternate_loci_gff3s:
+  - species: homo_sapiens
+    assembly: GCA_000001405.29
+    url: "https://ftp.ensembl.org/pub/release-116/gff3/homo_sapiens/Homo_sapiens.GRCh38.116.chr_patch_hapl_scaff.gff3.gz"
+    sha256: a89f7947f24a9846b7414423a7415e3c830a97c32e83ba4d4bffad8e0d50c46e
+  - species: danio_rerio
+    assembly: GCA_000002035.4
+    url: "https://ftp.ensembl.org/pub/release-116/gff3/danio_rerio/Danio_rerio.GRCz11.116.chr_patch_hapl_scaff.gff3.gz"
+    sha256: dd0d8643d69207bf28661a03850ff01822c70cead6906a6d2c9c78bc3301254e
 
 # Labels longer than this limit are demoted (not used as preferred label if a shorter alternative exists).
 # Keyed by Biolink type; types not listed here are never demoted. Uses ancestor traversal, so

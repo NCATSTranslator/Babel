@@ -1,9 +1,10 @@
-"""Tests for src/utils/prefix_config.py: the xref-rename check, and the rule params that rerun on prefix settings."""
+"""Tests for src/utils/prefix_config.py: the xref-rename check, and the params that declare each source's renames."""
 
 import re
 
 import pytest
 
+from src.util import get_repo_root
 from src.utils.prefix_config import validate_xref_prefix_map
 
 
@@ -26,44 +27,17 @@ class TestValidateXrefPrefixMap:
 
 
 @pytest.mark.unit
-class TestPrefixConfigRerunParams:
-    """Every rule that reads an extra-prefixes or xref-rename entry declares it as a ``params:`` value.
+def test_every_disease_xref_source_read_is_declared():
+    """Should declare a disease_xref_prefixes[source] param for each source whose renames diseasephenotype reads.
 
-    The builders read these entries from config.yaml themselves, through extra_prefixes_from_config() and the
-    per-pipeline xref map readers, so Snakemake sees an edit only through the rule's params; without one, a
-    local build keeps stale outputs. Mirrors the unique_prefixes check in
-    tests/babel_utils/test_unique_prefixes_from_config.py.
+    tests/test_config_rerun_params.py checks that a rule declares each config.yaml entry it reads, but only as a whole,
+    and these rules each declare the part for their own sources.
     """
 
-    @staticmethod
-    def _matches(subdir, glob, pattern):
-        from src.util import get_repo_root
+    def matches(path, pattern):
+        return set(re.findall(pattern, (get_repo_root() / "src" / path).read_text()))
 
-        return {
-            match
-            for path in (get_repo_root() / "src" / subdir).glob(glob)
-            for match in re.findall(pattern, path.read_text())
-        }
-
-    def test_every_extra_prefixes_entry_is_read_and_declared(self):
-        """Each *_extra_prefixes_by_biolink_class entry is read with extra_prefixes_from_config() and declared."""
-        from src.util import get_config
-
-        entries = {key for key in get_config() if key.endswith("_extra_prefixes_by_biolink_class")}
-        reads = self._matches("createcompendia", "*.py", r'extra_prefixes_from_config\(\s*"(\w+)"')
-        params = self._matches("snakefiles", "*.snakefile", r'\bextra_prefixes=config\["(\w+)"\]')
-        assert reads == entries
-        assert params == entries
-
-    def test_every_disease_xref_source_read_is_declared(self):
-        """Each source whose renames diseasephenotype reads has a disease_xref_prefixes[source] param."""
-        reads = self._matches("createcompendia", "diseasephenotype.py", r"(?<!def )get_xref_prefix_map\((\w+)\)")
-        params = self._matches(
-            "snakefiles", "diseasephenotype.snakefile", r'config\["disease_xref_prefixes"\]\["(\w+)"\]'
-        )
-        assert reads == params
-
-    def test_anatomy_xref_prefixes_is_declared(self):
-        """anatomy_xref_prefixes is read through get_anatomy_xref_prefix_map() and declared whole."""
-        assert self._matches("createcompendia", "anatomy.py", r"get_anatomy_xref_prefix_map\((\w+)\)")
-        assert self._matches("snakefiles", "anatomy.snakefile", r'\bxref_prefixes=config\["(anatomy_xref_prefixes)"\]')
+    reads = matches("createcompendia/diseasephenotype.py", r"(?<!def )get_xref_prefix_map\((\w+)\)")
+    params = matches("snakefiles/diseasephenotype.snakefile", r'config\["disease_xref_prefixes"\]\["(\w+)"\]')
+    assert reads
+    assert reads == params

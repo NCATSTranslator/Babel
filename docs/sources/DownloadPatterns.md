@@ -14,8 +14,9 @@ service and as an HTTP mirror whose URLs look like
 directory and then download them, we parse the HTTP directory listing rather than connecting via
 FTP. For EBI's server, `src/utils/ebi_ftp.py` does both: `list_ebi_directory()` scrapes the
 `<a href>` tags of the Apache autoindex page, and `download_ebi_file()` downloads a file over
-HTTPS. `src/datahandlers/complexportal.py` is the example caller, which lists the ComplexTAB TSVs
-and downloads each one.
+HTTPS, checking it against a published checksum if given one. `src/datahandlers/complexportal.py` is
+the example caller, which lists the ComplexTAB TSVs and downloads each one;
+`src/datahandlers/ensembl.py` is the one that verifies checksums.
 
 **Why HTTP over FTP for the actual download** — FTP connections can stall or time out on large
 files, especially through firewalls and NAT. HTTPS is more reliable for multi-hundred-megabyte
@@ -42,6 +43,18 @@ outlast a burst.
 
 **When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
 autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.
+
+## Files named for a version under `current_release/`
+
+Some sources publish the newest release under a fixed path such as `current_release/`, with the
+version in the file name. A URL built from the two works until the next release, when the file
+disappears and the build stops with a 404. That happened to PANTHER's families when 20.0 replaced
+19.0 in 2026 ([#1457](https://github.com/NCATSTranslator/Babel/pull/1457)).
+
+Where the source also keeps each release in a directory of its own, download from there, with the
+version in `config.yaml` beside the other values rechecked every release. A build on a superseded
+release then succeeds without saying so, so add a network test that compares the pin with the newest
+release. [`PANTHER/README.md`](./PANTHER/README.md) is the worked example.
 
 ## Sources behind a Cloudflare bot challenge
 

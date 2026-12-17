@@ -1,11 +1,13 @@
 # Replaying conflate_synonyms() over a finished build
 
-`conflate_synonyms()` (`src/synonyms/synonymconflation.py`) writes `GeneProteinConflated.txt.gz`
-and `DrugChemicalConflated.txt.gz`. To see what a change to it does to real output without a
-rebuild, [`scripts/replay_conflated_synonyms.py`](scripts/replay_conflated_synonyms.py) runs the
-old and the new function over a finished build's own inputs and diffs them. The inputs are the
-conflation file, each compendium rebuilt from the DuckDB `Edge` Parquet exports, and each type's
-synonym file, all read in place.
+`conflate_synonyms()` (`src/synonyms/synonymconflation.py`) writes `GeneProteinConflated.txt.gz` and
+`DrugChemicalConflated.txt.gz`. To see what a change to it does to real output without a rebuild,
+[`scripts/replay_conflated_synonyms.py`](scripts/replay_conflated_synonyms.py) runs the old and the
+new function over a finished build's own inputs and diffs them. The inputs are the conflation file,
+each compendium rebuilt from the DuckDB `Edge` Parquet exports, and each type's synonym file, all
+read in place. It needs a build up to 2026jul22: later builds sort `Edge.parquet` by `curie`
+([#1374](https://github.com/NCATSTranslator/Babel/issues/1374)), so a compendium can't be rebuilt in
+its own order from that file.
 
 The script is a one-off. Turning it into a reusable `babel-replay-conflated-synonyms` tool, with
 its logic in `src/`, is [#1229](https://github.com/NCATSTranslator/Babel/issues/1229).

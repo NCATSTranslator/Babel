@@ -18,6 +18,9 @@ Sections:
   PhenotypicFeature.txt.
 - ``# --- write_phenotype_taxa ---`` checks the per-prefix taxa file (HP->human,
   MP->mammal) derived from a phenotype ids file.
+- ``# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---`` checks the reduction of
+  UberGraph's in_taxon closure to the most specific taxa, and (``--network``) the MONDO taxa file
+  built from MONDO's own in_taxon assertions.
 - ``# --- split_mutually_exclusive_cliques (HP/MP disjointness) ---`` checks that a
   glommed clique holding both HP and MP is split (MP peeled out, HP side kept).
 - ``# --- MP data-quality guards ---`` checks that MP gets the same same-prefix
@@ -31,6 +34,7 @@ Sections:
   unknown one raises, and that DOID's map covers every prefix DOID actually emits.
 """
 
+import json
 import re
 from unittest.mock import MagicMock, patch
 
@@ -44,7 +48,7 @@ from src.model.intermediates import MalformedConcordRowError
 from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
-from tests.conftest import assert_taxa_file_valid, glom_dict_from_cliques
+from tests.conftest import REPO_ROOT, assert_taxa_file_valid, glom_dict_from_cliques
 
 # --- UMLS semantic-type tree mapping ---
 
@@ -347,8 +351,9 @@ def test_create_typed_sets_drops_untypable_clique_with_warning(caplog):
 
 # --- ClinicalFinding (EFO measurement classes) ---
 
-# The prefixes Biolink 4.6.0 registers for biolink:ClinicalFinding, passed in so these tests stay offline;
-# test_biolink_registers_efo_but_not_umls_for_clinical_finding checks them against the model.
+# The prefixes Biolink registers for biolink:ClinicalFinding (as of 4.6.0), fixed here so that these tests of the
+# classifier's rules don't change with the model. The prefixes the rules depend on are checked against the vendored
+# model by test_biolink_registers_efo_but_not_umls_for_clinical_finding.
 CLINICAL_FINDING_PREFIXES = frozenset({"LOINC", "NCIT", "EFO"})
 
 
@@ -469,7 +474,7 @@ def test_folding_refuses_a_clinical_finding_with_an_unregistered_member(monkeypa
         )
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_biolink_registers_efo_but_not_umls_for_clinical_finding():
     """classify_disease_clique() keeps a measurement clique PhenotypicFeature when a member's prefix isn't registered
     for ClinicalFinding. If Biolink registers UMLS, MESH, SNOMEDCT or MEDDRA for it, more of those cliques can become
@@ -513,6 +518,181 @@ def test_write_phenotype_taxa_rejects_non_ncbitaxon(tmp_path):
     idfile.write_text(f"HP:0000118\t{PHENOTYPIC_FEATURE}\n")
     with pytest.raises(ValueError, match="NCBITaxon"):
         diseasephenotype.write_phenotype_taxa(str(idfile), "9606", str(tmp_path / "taxa"))
+
+
+# --- MONDO taxa (most_specific_taxa, pick_mondo_taxa, write_mondo_taxa) ---
+
+# UberGraph.get_taxon_ancestors() for human, dog, horse and zebu and every ancestor of them, copied
+# verbatim from a live query (provenance in the file's "_source").
+with open(REPO_ROOT / "tests" / "data" / "ncbitaxon_ancestors_sample.json") as _f:
+    _TAXON_ANCESTORS = {taxon: set(ancestors) for taxon, ancestors in json.load(_f)["ancestors"].items()}
+HUMAN, DOG, HORSE, ZEBU = "NCBITaxon:9606", "NCBITaxon:9615", "NCBITaxon:9796", "NCBITaxon:9915"
+
+
+def _closure(*taxa):
+    """The in_taxon closure UberGraph's redundant graph gives a term in ``taxa``: each taxon and all its ancestors."""
+    return set(taxa).union(*(_TAXON_ANCESTORS[taxon] for taxon in taxa))
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_drops_ancestors():
+    """UberGraph's in_taxon closure lists a horse disease under horse and every ancestor of horse;
+    only the horse should be kept."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE), _TAXON_ANCESTORS) == {HORSE}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_unrelated_taxa():
+    """A term in two taxa neither of which contains the other should keep both."""
+    assert diseasephenotype.most_specific_taxa(_closure(HORSE, HUMAN), _TAXON_ANCESTORS) == {HORSE, HUMAN}
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_without_ancestry():
+    """A taxon whose ancestry was never loaded can't be judged most specific; that must raise
+    rather than keep it and maybe write an ancestor alongside its descendant."""
+    with pytest.raises(ValueError, match="NCBITaxon:9685"):
+        diseasephenotype.most_specific_taxa({"NCBITaxon:9685", "NCBITaxon:1"}, _TAXON_ANCESTORS)
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_raises_when_root_survives():
+    """NCBITaxon:1 contains every other taxon, so keeping it beside one means the ancestry came back empty.
+    That must raise rather than tag the term with its whole lineage."""
+    no_ancestry = {taxon: set() for taxon in _closure(HUMAN)}
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        diseasephenotype.most_specific_taxa(_closure(HUMAN), no_ancestry)
+
+
+@pytest.mark.unit
+def test_most_specific_taxa_keeps_a_lone_taxon_without_ancestors():
+    """UberGraph has no ancestors for NCBITaxon:1167295, the only taxon of MONDO:7770190; it should be kept."""
+    taxon = "NCBITaxon:1167295"
+    assert diseasephenotype.most_specific_taxa({taxon}, {taxon: set()}) == {taxon}
+
+
+@pytest.mark.unit
+def test_pick_mondo_taxa_own_taxon_beats_inherited():
+    """MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" states zebu itself but is_a a dog
+    disease, so it inherits dog too. Its own taxon must win; a term stating none keeps what it inherits."""
+    inherited = {"MONDO:7770508": _closure(DOG, ZEBU), "MONDO:1012741": _closure(DOG)}
+    asserted = {"MONDO:7770508": {ZEBU}, "MONDO:1012741": {DOG}}
+    assert diseasephenotype.pick_mondo_taxa(inherited, asserted, _TAXON_ANCESTORS) == {
+        "MONDO:7770508": {ZEBU},
+        "MONDO:1012741": {DOG},
+    }
+    assert diseasephenotype.pick_mondo_taxa({"MONDO:1011000": _closure(HORSE)}, {}, _TAXON_ANCESTORS) == {
+        "MONDO:1011000": {HORSE}
+    }
+
+
+# MONDO:0700096 "human disease" states 9606 itself; MONDO:0010830 "neuronal ceroid lipofuscinosis 8" only inherits it.
+_HUMAN_DISEASE, _INHERITS_HUMAN, _HORSE_DISEASE = "MONDO:0700096", "MONDO:0010830", "MONDO:1011000"
+_INHERITED = {
+    _HUMAN_DISEASE: _closure(HUMAN),
+    _INHERITS_HUMAN: _closure(HUMAN),
+    _HORSE_DISEASE: _closure(HORSE),
+}
+_ASSERTED = {_HUMAN_DISEASE: {HUMAN}, _HORSE_DISEASE: {HORSE}}
+
+
+def _write_mondo_taxa(tmp_path, *fetched):
+    """Run write_mondo_taxa() over the three ids above with ``fetched`` as UberGraph's answer; return the outfile."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text("".join(f"{curie}\t{DISEASE}\n" for curie in _INHERITED))
+    outfile = tmp_path / "taxa"
+    with (
+        patch.object(diseasephenotype, "UberGraph"),
+        patch.object(diseasephenotype, "fetch_mondo_taxa", return_value=fetched),
+    ):
+        diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    return outfile
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_writes_a_complete_answer(tmp_path):
+    """A usable answer passes every check, and each id gets its most specific taxon."""
+    outfile = _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, _TAXON_ANCESTORS)
+    assert assert_taxa_file_valid(str(outfile)) == [
+        [_INHERITS_HUMAN, HUMAN],
+        [_HUMAN_DISEASE, HUMAN],
+        [_HORSE_DISEASE, HORSE],
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("inherited", "asserted", "ancestors", "message"),
+    [
+        pytest.param({}, {}, {}, "no in_taxon assertions", id="empty"),
+        pytest.param(
+            {_HORSE_DISEASE: _closure(HORSE)},
+            {_HORSE_DISEASE: {HORSE}},
+            _TAXON_ANCESTORS,
+            "human disease",
+            id="no-human",
+        ),
+        # "human disease" states 9606 itself, so it comes out right in the next three.
+        pytest.param({}, _ASSERTED, _TAXON_ANCESTORS, "redundant graph lacks", id="nothing-inherited"),
+        pytest.param(
+            {_HUMAN_DISEASE: _closure(HUMAN)},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "redundant graph lacks",
+            id="partly-inherited",
+        ),
+        pytest.param(
+            {curie: _INHERITED[curie] for curie in _ASSERTED},
+            _ASSERTED,
+            _TAXON_ANCESTORS,
+            "inherits",
+            id="no-inheritance",
+        ),
+    ],
+)
+def test_write_mondo_taxa_refuses_incomplete_answer(tmp_path, inherited, asserted, ancestors, message):
+    """An UberGraph answer missing the asserted taxa, the inherited ones or "human disease" must raise (so the
+    rule retries) rather than write a short taxa file."""
+    with pytest.raises(RuntimeError, match=message):
+        _write_mondo_taxa(tmp_path, inherited, asserted, ancestors)
+    assert not (tmp_path / "taxa").exists()
+
+
+@pytest.mark.unit
+def test_write_mondo_taxa_refuses_missing_ancestry(tmp_path):
+    """Right taxa but no taxon ancestry must raise, not write the human lineage up to NCBITaxon:1."""
+    with pytest.raises(ValueError, match="NCBITaxon:1 "):
+        _write_mondo_taxa(tmp_path, _INHERITED, _ASSERTED, {taxon: set() for taxon in _TAXON_ANCESTORS})
+    assert not (tmp_path / "taxa").exists()
+
+
+@pytest.mark.network
+def test_write_mondo_taxa_against_ubergraph(tmp_path):
+    """Against live UberGraph: a human disease should get NCBITaxon:9606 alone, a species-specific
+    animal disease its species alone, and the "non-human animal disease" and "disease" roots no row
+    (MONDO asserts no single taxon for them). A CURIE missing from the ids file gets no row even if
+    MONDO taxes it."""
+    idfile = tmp_path / "MONDO"
+    idfile.write_text(
+        "".join(
+            f"{curie}\t{DISEASE}\n"
+            for curie in (
+                "MONDO:0010830",  # neuronal ceroid lipofuscinosis 8
+                "MONDO:1011000",  # syringomyelia, horse
+                "MONDO:7770508",  # Arnold-Chiari malformation, zebu cattle (is_a a dog disease)
+                "MONDO:0005583",  # non-human animal disease
+                "MONDO:0000001",  # disease
+            )
+        )
+    )
+    outfile = tmp_path / "taxa"
+    diseasephenotype.write_mondo_taxa(str(idfile), str(outfile))
+    rows = assert_taxa_file_valid(str(outfile))
+    assert rows == [
+        ["MONDO:0010830", "NCBITaxon:9606"],
+        ["MONDO:1011000", "NCBITaxon:9796"],
+        ["MONDO:7770508", "NCBITaxon:9915"],
+    ]
 
 
 # --- split_mutually_exclusive_cliques (HP/MP disjointness) ---
@@ -750,17 +930,63 @@ def test_build_disease_doid_relationships_keeps_icd_in_the_concord():
     assert "overuse-filtered at glom" in mock_meta.call_args.kwargs["description"]
 
 
-# --- EFO->MP xref exclusion (MP disjointness at the EFO source) ---
+# --- EFO xref exclusions (MP disjointness, and publication citations, at the EFO source) ---
 
 
 @pytest.mark.unit
-def test_efo_excluded_xref_prefixes_is_mp():
+def test_efo_excluded_xref_prefixes_are_mp_and_publications():
     """EFO_EXCLUDED_XREF_PREFIXES must list MP so EFO's untrusted direct xrefs to Mammalian
-    Phenotype terms are dropped at the source, keeping MP disjoint from EFO. Regression guard
-    against the constant being emptied or repointed. See docs/sources/MP/disjointness.md."""
+    Phenotype terms are dropped at the source, keeping MP disjoint from EFO, and every spelling in
+    PUBLICATION_XREF_PREFIXES so its citations never reach glom() as equivalences. Regression guard
+    against the constant being emptied, repointed, or given its own list of publication prefixes that
+    falls behind the shared one. See docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/."""
     from src.prefixes import MP
 
-    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP]
+    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP, *diseasephenotype.PUBLICATION_XREF_PREFIXES]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "efo_number,citation",
+    [
+        # EFO_0020008 "campesterol measurement" is the only EFO term to cite this PMID, so the
+        # overuse filter would have kept the row.
+        ("0020008", "PMID:11432711"),
+        # EFO_0011031 cites one paper twice, as PMID:31251335 and as this doi.
+        ("0011031", "doi:10.1111/nmo.12871"),
+    ],
+)
+def test_efo_publication_citation_is_not_written_to_the_concord(efo_number, citation):
+    """An EFO term's citation of the paper it was curated from must not become a concord row.
+
+    Each xref is copied verbatim from EFO 3.95.0's efo.owl, e.g.
+    ``<oboInOwl:hasDbXref>PMID:11432711</oboInOwl:hasDbXref>`` on EFO_0020008.
+    """
+    import io
+
+    import pyoxigraph
+
+    from src.datahandlers.efo import EFOgraph
+    from tests.datahandlers.conftest import lit, make_graph_from_store, nn, quad
+
+    store = pyoxigraph.Store()
+    store.add(
+        quad(
+            nn(f"http://www.ebi.ac.uk/efo/EFO_{efo_number}"),
+            nn("http://www.geneontology.org/formats/oboInOwl#hasDbXref"),
+            lit(citation),
+        )
+    )
+    graph = make_graph_from_store(EFOgraph, store)
+    efo_id = f"EFO:{efo_number}"
+
+    unfiltered = io.StringIO()
+    graph.get_xrefs(efo_id, unfiltered)
+    assert unfiltered.getvalue() == f"{efo_id}\toboInOwl:hasDbXref\t{citation}\n"  # not vacuous
+
+    filtered = io.StringIO()
+    graph.get_xrefs(efo_id, filtered, excluded_target_prefixes=diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES)
+    assert filtered.getvalue() == ""
 
 
 @pytest.mark.unit

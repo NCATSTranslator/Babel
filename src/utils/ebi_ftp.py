@@ -15,10 +15,10 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from html.parser import HTMLParser
 
 from src.babel_utils import get_user_agent
 from src.util import get_logger
+from src.utils.directory_listing import parse_directory_listing
 from src.utils.download import atomic_hashed_write
 
 logger = get_logger(__name__)
@@ -86,7 +86,7 @@ def _open(url):
 
 
 def fetch_ebi_bytes(url: str) -> bytes:
-    """Return the body at url, retrying transient failures. For small files and listings only."""
+    """Return the body at url, retrying transient failures. For listings and files small enough to hold in memory."""
 
     def fetch():
         with _open(url) as response:
@@ -119,36 +119,6 @@ def check_received_length(url: str, headers, received: int) -> None:
         raise TruncatedDownloadError(f"{url}: received {received} of the {expected} bytes its Content-Length declared")
 
 
-class _DirectoryListingParser(HTMLParser):
-    """Collect the href of every anchor tag in an HTML page."""
-
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag != "a":
-            return
-        for name, value in attrs:
-            if name == "href" and value is not None:
-                self.hrefs.append(value)
-
-
-def parse_directory_listing(html: str) -> list[str]:
-    """Return the entries of an Apache autoindex page, sorted: file names, and directory names ending in "/".
-
-    The column-sorting links (`?C=N;O=D`), the absolute link to the parent directory, and any link
-    with a scheme (`https:`, `mailto:`) are left out: none of them names an entry. EBI appends some
-    directories' README to the listing page, and those links are left out by the same rules.
-    """
-    parser = _DirectoryListingParser()
-    parser.feed(html)
-    entries = {
-        href for href in parser.hrefs if href and not href.startswith(("?", "/", "#", "../")) and ":" not in href
-    }
-    return sorted(entries)
-
-
 def list_ebi_directory(url: str) -> list[str]:
     """Return the entries of the EBI FTP directory at url (which must end in "/"), as parse_directory_listing() does.
 
@@ -160,8 +130,15 @@ def list_ebi_directory(url: str) -> list[str]:
     return parse_directory_listing(fetch_ebi_bytes(url).decode("utf-8"))
 
 
-def download_ebi_file(url: str, out_path: str) -> str:
-    """Download url to out_path, retrying transient failures; return the file's SHA-1 hex digest.
+def download_ebi_file(
+    url: str, out_path: str, algorithm: str = "sha1", check_digest: Callable[[str], None] | None = None
+) -> str:
+    """Download url to out_path, retrying transient failures; return the file's hex digest.
+
+    The digest is SHA-1 unless algorithm names another hashlib one. check_digest, if given, is called with it
+    before the file is moved to out_path, and rejects the file by raising. That error is not retried: every
+    byte the server declared has arrived by then, so the likelier causes are a file or a published checksum
+    that is wrong upstream, which waiting several minutes does not mend.
 
     The file is written through atomic_hashed_write(), so out_path appears only once the whole file
     has arrived (check_received_length() says why that needs checking), and each retry starts from an
@@ -170,12 +147,14 @@ def download_ebi_file(url: str, out_path: str) -> str:
     logger.info("Downloading %s to %s", url, out_path)
 
     def download():
-        with _open(url) as response, atomic_hashed_write(out_path) as (write, sha1):
+        with _open(url) as response, atomic_hashed_write(out_path, algorithm) as (write, digest):
             received = 0
             while chunk := response.read(1024 * 1024):
                 write(chunk)
                 received += len(chunk)
             check_received_length(url, response.headers, received)
-        return sha1.hexdigest()
+            if check_digest is not None:
+                check_digest(digest.hexdigest())
+        return digest.hexdigest()
 
     return retry_ebi_request(url, download)
