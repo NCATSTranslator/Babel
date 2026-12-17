@@ -106,6 +106,14 @@ def get_xref_prefix_map(source):
 # a split. See docs/sources/MP/disjointness.md.
 MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
 
+# Every spelling of a publication identifier a disease source might use as an xref target, upper-cased
+# as Text.get_prefix_or_none() returns them: Babel's PMID, PMC and doi, plus "PMCID", the spelling
+# publications.py writes for PubMed Central ids. An ignore_list fails open, so a spelling missing here
+# would reach glom() as an equivalence; the analysis scripts in docs/sources/HP/pmid-xrefs/ and
+# docs/sources/EFO/pmid-xrefs/ import this list rather than keeping their own, so what they count as a
+# citation is what the build drops.
+PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
+
 # EFO's direct xrefs to MP are dropped when building concords/EFO. EFO is a species-agnostic /
 # human-leaning ontology, so an EFO phenotype term xref'd to an MP term is ambiguous: it may be
 # human-scoped (which, like HP, must stay disjoint from MP) or genuinely mammalian, and we have
@@ -114,23 +122,15 @@ MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
 # [HP, MP] post-glom split above (HP->MP is handled there); it is applied via
 # efo.make_concords(..., excluded_target_prefixes=...). See docs/sources/MP/disjointness.md.
 #
-# EFO's xrefs to publications (PMID, PMC, doi) are dropped too, for a different reason: no such row
-# is an equivalence. EFO cites the paper a term was curated from as a class-level hasDbXref,
-# indistinguishable in the OWL from a mapping (EFO 3.95.0: EFO_0020008 "campesterol measurement"
-# hasDbXref PMID:11432711; EFO_0011031 cites one paper as both PMID:31251335 and
-# doi:10.1111/nmo.12871), and every concord row reaches glom() as "is the same as". In 2025dec11 the
-# 6,204 PMID rows and 1 doi row changed no clique -- the overuse filter dropped the PMIDs several
-# terms cite and write_compendium() dropped the rest as unregistered -- but one paper that EFO and
-# any other disease source both cite would merge their cliques. HP already xrefs PMIDs. See
-# docs/sources/EFO/pmid-xrefs/README.md.
-EFO_EXCLUDED_XREF_PREFIXES = [MP, PMID, PMC, DOI]
-
-# Every spelling of a publication identifier a disease source might use as an xref target, upper-cased
-# as Text.get_prefix_or_none() returns them: Babel's PMID, PMC and doi, plus "PMCID", the spelling
-# publications.py writes for PubMed Central ids. An ignore_list fails open, so a spelling missing here
-# would reach glom() as an equivalence; the analysis scripts in docs/sources/HP/pmid-xrefs/ import this
-# list rather than keeping their own, so what they count as a citation is what the build drops.
-PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
+# EFO's xrefs to publications are dropped too, for a different reason: no such row is an equivalence.
+# EFO cites the paper a term was curated from as a class-level hasDbXref, indistinguishable in the OWL
+# from a mapping (EFO 3.95.0: EFO_0020008 "campesterol measurement" hasDbXref PMID:11432711;
+# EFO_0011031 cites one paper as both PMID:31251335 and doi:10.1111/nmo.12871), and every concord row
+# reaches glom() as "is the same as". They changed no clique when measured -- the overuse filter drops
+# the papers several terms cite and write_compendium() drops the rest as unregistered -- but one paper
+# that EFO and another disease source both cited would merge their cliques. HP's are dropped for the
+# same reason (HP_XREF_IGNORE_PREFIXES, below). See docs/sources/EFO/pmid-xrefs/README.md.
+EFO_EXCLUDED_XREF_PREFIXES = [MP, *PUBLICATION_XREF_PREFIXES]
 
 # Target prefixes dropped from HP's UberGraph xrefs (build_sets()'s ignore_list, which matches
 # upper-cased prefixes). The publication prefixes are there because nothing is equivalent to a
@@ -139,7 +139,7 @@ PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
 # 21 classes themselves (HP_0032417 "Periglomerular fibrosis" hasDbXref PMID:32866505), and those
 # reach concords/HP as equivalences. They merged no clique (docs/sources/HP/pmid-xrefs/README.md),
 # but one paper HP and another disease source both cited would. "ICD" is a long-standing entry that
-# matches nothing, since HP writes ICD10:/ICD9:/ICD0: (docs/sources/CLAUDE.md); left as it was.
+# matches nothing, since HP writes ICD10:/ICD9:/ICD0: (docs/sources/AGENTS.md); left as it was.
 HP_XREF_IGNORE_PREFIXES = ["ICD", *PUBLICATION_XREF_PREFIXES]
 
 # Target prefixes we accept from MP's UberGraph xrefs; every other target is dropped. MP uses

@@ -751,19 +751,19 @@ def test_build_disease_doid_relationships_keeps_icd_in_the_concord():
     assert "overuse-filtered at glom" in mock_meta.call_args.kwargs["description"]
 
 
-# --- EFO xref exclusions (MP disjointness, and PMID citations, at the EFO source) ---
+# --- EFO xref exclusions (MP disjointness, and publication citations, at the EFO source) ---
 
 
 @pytest.mark.unit
 def test_efo_excluded_xref_prefixes_are_mp_and_publications():
     """EFO_EXCLUDED_XREF_PREFIXES must list MP so EFO's untrusted direct xrefs to Mammalian
-    Phenotype terms are dropped at the source, keeping MP disjoint from EFO, and the publication
-    prefixes (PMID, PMC, doi) so its citations never reach glom() as equivalences. Regression guard
-    against the constant being emptied or repointed. See docs/sources/MP/disjointness.md and
-    docs/sources/EFO/pmid-xrefs/."""
-    from src.prefixes import DOI, MP, PMC, PMID
+    Phenotype terms are dropped at the source, keeping MP disjoint from EFO, and every spelling in
+    PUBLICATION_XREF_PREFIXES so its citations never reach glom() as equivalences. Regression guard
+    against the constant being emptied, repointed, or given its own list of publication prefixes that
+    falls behind the shared one. See docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/."""
+    from src.prefixes import MP
 
-    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP, PMID, PMC, DOI]
+    assert diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES == [MP, *diseasephenotype.PUBLICATION_XREF_PREFIXES]
 
 
 @pytest.mark.unit
