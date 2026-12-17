@@ -19,6 +19,7 @@ from tests.pipeline.conftest import cached_umls_release
 
 
 @pytest.mark.pipeline
+@pytest.mark.slow  # the first test to use UMLS may download it (5.5 GB), which can outrun `pipeline`'s 15 min
 def test_cached_umls_is_the_configured_release(umls_rrf_files):
     """The UMLS files the other pipeline tests read should be config.yaml's umls_version and subset, not a
     release left over from before a version bump."""
@@ -30,6 +31,7 @@ def test_cached_umls_is_the_configured_release(umls_rrf_files):
 
 
 @pytest.mark.pipeline
+@pytest.mark.slow  # the first test to use UMLS may download it (5.5 GB), which can outrun `pipeline`'s 15 min
 def test_configured_mesh_year_is_not_behind_configured_umls(umls_rrf_files, mesh_nt, mesh_labels, tmp_path):
     """The build's own skew check should pass on the configured UMLS and MeSH releases: at most
     umls_mesh_skew_max_missing_codes MSH codes in MRCONSO.RRF may lack a record in the mesh_year dump. If this

@@ -995,7 +995,14 @@ def efo_ids_outputs(efo_pipeline_outputs):
     return {"diseasephenotype": efo_pipeline_outputs["ids"]}
 
 
-@pytest.fixture(scope="session", params=list(VOCABULARY_REGISTRY.keys()))
+@pytest.fixture(
+    scope="session",
+    params=[
+        # `slow` for its hour-long timeout: the first test to use UMLS may download it (5.5 GB).
+        pytest.param(vocab, marks=pytest.mark.slow) if vocab == "UMLS" else vocab
+        for vocab in VOCABULARY_REGISTRY
+    ],
+)
 def vocab_outputs(request):
     """Parametrized fixture yielding (vocab_name, outputs_dict) for each registered vocabulary.
 
