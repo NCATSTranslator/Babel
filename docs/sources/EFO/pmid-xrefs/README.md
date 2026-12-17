@@ -66,10 +66,11 @@ EFO's other unusual namespaces look like genuine equivalences and need checking 
 dropped, such as `CMO` (a measurement to a measurement). An allowlist there, as MP has, would also
 drop the URLs.
 
-**A measurement that merges with a disease.** [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536)
-"multiple sclerosis symptom measurement" has `hasDbXref MONDO:0005301` "multiple sclerosis", so it
-normalizes to that disease. No exclusion by prefix can catch it. The replay's last section lists
-every measurement class that shares a clique with a disease identifier; #1200 covers this one.
+**Measurements that share a clique with a disease.** The replay's last section lists them. No
+exclusion by prefix can catch a wrong one, such as
+[`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536) "multiple sclerosis symptom measurement" →
+`MONDO:0005301` "multiple sclerosis", since EFO's good mappings use the same prefixes. It needs a
+bad-xrefs row of its own ([#1461](https://github.com/NCATSTranslator/Babel/pull/1461)).
 
 ## Re-running
 
