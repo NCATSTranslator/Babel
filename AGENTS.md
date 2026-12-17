@@ -308,8 +308,10 @@ A release is also the natural cadence for re-checking SLURM sizing against the r
 ## Responding to a normalization report
 
 **Read [`docs/issues/AGENTS.md`](docs/issues/AGENTS.md) before answering a report that a CURIE
-splits, merges, or has the wrong label or type** — from the Feedback repository, a reasoner's
-tracker, or here. It covers finding which build a deployment serves,
+splits, merges, or has the wrong label or type, or that a name lookup ranks the wrong result
+first** — from Translator's Feedback tracker, a reasoner's tracker, or here. For one from the
+Feedback tracker, read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) first (see "Triaging
+Translator Feedback reports" below). The guide covers finding which build a deployment serves,
 `uv run babel-compare-resolution`, the causes seen so far, filing one issue per cause, manual
 DrugChemical stopgaps, the BabelTests that can and can't be written, and drafting the reply for
 review before it is posted.
@@ -469,15 +471,28 @@ When a bug fix is easy to cover with a test, suggest adding one as part of the f
 
 To see what type or clique Babel currently assigns a CURIE in the **last released** build without a
 local build, query the development Node Normalization service, e.g.
-`https://nodenormalization-sri.renci.org/get_normalized_nodes?curie=DRUGBANK:DB00965&conflate=true&drug_chemical_conflate=true`
+`https://nodenormalization-sri.renci.org/get_normalized_nodes?curie=DRUGBANK:DB00965&conflate=false&drug_chemical_conflate=false`
 — it returns the clique's `type` and `equivalent_identifiers`, so you can check current typing or
 whether two CURIEs already share a clique (the released-build analogue of the DuckDB `Edge` table).
+Always set both conflation parameters: with conflation on, the answer can be several of Babel's
+cliques merged (a protein comes back as its gene), and the defaults differ between NodeNorm Redis
+and NodeNorm ES. Set one to `true` only to see what conflation does.
 
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
 every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
 more than one pipeline; how each is split, and what to check when changing one, is in
 [`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md).
+
+## Triaging Translator Feedback reports
+
+Reports in Translator's private Feedback tracker are triaged from this repository with a tool that
+lives in babel-validation. Read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) before a session:
+it covers setting up a computer, running a session, where stopgap fixes go, and the confidentiality
+rules every report comes with. Never write the address of that tracker, or of the private triage
+repository, in a file here, as a URL or as `owner/repo`: say "Translator Feedback report N". Issues,
+pull requests and comments should still link to the report they are about, as
+`owner/repo#N`, since that link shows up on the report too.
 
 ## Documentation
 
