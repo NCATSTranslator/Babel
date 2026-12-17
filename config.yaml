@@ -638,6 +638,8 @@ macromolecularcomplex_outputs: [MacromolecularComplex.txt]
 # each. InformationContentFactory (src/node.py) tries the Biolink map first and this one second, and skips an IRI
 # neither compresses, so its term gets no information content. To see which IRIs that leaves out, run
 # `uv run python releases/scripts/compare_biolink_versions.py <version> <version> --icrdf babel_downloads/icRDF.tsv`.
+# A stem needs an entry only if Babel writes its prefix into a compendium. http://www.wikidata.org/entity/ (197 rows)
+# has none because Babel writes no WIKIDATA CURIEs: the anatomy concord of that name pairs UMLS with CL.
 ubergraph_iri_stem_to_prefix_map:
   "https://identifiers.org/ncbigene/": NCBIGene
   # icRDF names genes this way (4,570 rows). The Biolink prefix map expanded NCBIGene to it until v4.5.0,
@@ -651,6 +653,8 @@ ubergraph_iri_stem_to_prefix_map:
   "http://flybase.org/reports/": FB
   "http://www.ecogene.org/gene/": ecogene
   "http://zfin.org/action/marker/view/": ZFIN
+  # 5,952 yeast genes. Their local IDs (S000000001) are the ones Babel writes after SGD:.
+  "http://www.yeastgenome.org/locus/": SGD
   "http://birdgenenames.org/cgnc/GeneReport?id=": cgnc
   "http://www.ensemblgenomes.org/id/": ENSEMBL
   "http://www.ensembl.org/id/": ENSEMBL
