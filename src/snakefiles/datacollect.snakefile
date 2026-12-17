@@ -961,6 +961,9 @@ rule chembl_labels_and_smiles:
 
 ### DrugBank requires a login... but not for basic vocabulary information.
 rule get_drugbank_vocabulary:
+    # drugbank_version is deliberately not a param, so changing it doesn't rerun this rule. Snakemake deletes a rule's
+    # output before running it, and DrugBank's downloads are disabled (cthoyt/drugbank-downloader#23), so a rerun would
+    # lose the reused file with no way to fetch it again. Declare it once downloads work.
     output:
         outfile=config["download_directory"] + "/DRUGBANK/drugbank vocabulary.csv",
     benchmark:
