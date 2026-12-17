@@ -471,12 +471,14 @@ rule generate_prefix_report:
         mem="1500G",
     params:
         parquet_dir=config["output_directory"] + "/duckdb/parquet/",
+        # A param, so that changing release_name rewrites the report, which records it.
+        release_name=config["release_name"],
     run:
         src.reports.duckdb_reports.generate_prefix_report(
             params.parquet_dir,
             output.duckdb_filename,
             output.prefix_report_json,
-            config["release_name"],
+            params.release_name,
             {
                 "memory_limit": "1000G",
                 "threads": 1,

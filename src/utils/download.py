@@ -2,6 +2,7 @@
 output), the MeSH HTTPS downloader and src.utils.http_download; and running wget for pull_via_wget() so that a failure can
 say what went wrong."""
 
+import ftplib
 import hashlib
 import os
 import re
@@ -33,6 +34,24 @@ def atomic_hashed_write(out_path, algorithm="sha1"):
     finally:
         if os.path.exists(part_path):
             os.remove(part_path)
+
+
+# How long an FTP connection waits for the server before raising TimeoutError. ftplib sets no limit of its own, so
+# without this a server that goes quiet partway through a file hangs the rule, and its `retries:` never run (#1472).
+# The limit is on each wait, not on the whole download, so a large file needs no longer one. A minute is far longer
+# than a working server pauses for, and short enough that a rule's retries soon follow. Connecting tries each of a
+# host's addresses in turn, so a host with two that are both silent takes twice as long to fail.
+FTP_TIMEOUT_SECS = 60
+
+
+def connect_ftp(host: str, timeout: float | None = None) -> ftplib.FTP:
+    """Connect to an FTP server, without logging in. Use this, not ftplib.FTP(), which waits for the server for ever.
+
+    timeout is how many seconds each wait for the server may last before TimeoutError is raised; None means
+    FTP_TIMEOUT_SECS. It is read here, on each call, rather than as the parameter's default, which Python fixes when
+    the function is defined: tests/test_ftp.py shortens it by monkeypatching FTP_TIMEOUT_SECS.
+    """
+    return ftplib.FTP(host, timeout=FTP_TIMEOUT_SECS if timeout is None else timeout)
 
 
 def retrieve_ftp_file(ftp, ftpfile, out_path) -> str:
