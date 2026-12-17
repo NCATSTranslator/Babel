@@ -54,11 +54,15 @@ def pull_pantherfamily(version, source_url_file):
         # An HTTPError such as a 404 is not transient, but it is still the mirror failing, not the local disk.
         if not (isinstance(e, urllib.error.HTTPError) or is_transient_error(e)):
             raise
+        # The command has to leave both of get_pantherfamily's outputs: if either is missing, Snakemake deletes the other
+        # and reruns the rule. It makes the directory because Snakemake removes an empty one when the rule fails.
         raise RuntimeError(
             f"Both FTP and HTTP downloads failed for PANTHER family file.\n"
             f"  URL: {http_url}\n"
             f"  Local path: {ofilename}\n"
-            f"  To download manually: wget '{http_url}' -O '{ofilename}'"
+            f"  To download manually: mkdir -p '{os.path.dirname(ofilename)}' && wget '{http_url}' -O '{ofilename}'"
+            f" && echo '{http_url}' > '{source_url_file}'\n"
+            f"  If you get the file from another URL, put that one in both places: the build records it as the source."
         ) from e
     _write_source_url(source_url_file, http_url)
 

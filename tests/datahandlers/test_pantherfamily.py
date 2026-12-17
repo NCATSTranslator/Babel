@@ -10,6 +10,9 @@ Run the network tests with: uv run pytest --network tests/datahandlers/test_pant
 
 import contextlib
 import ftplib
+import re
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 
@@ -345,9 +348,36 @@ def test_pull_pantherfamily_reports_a_failed_mirror_with_a_manual_command(monkey
         raise mirror_error
 
     monkeypatch.setattr(pantherfamily, "download_url", mirror_fails)
-    with pytest.raises(RuntimeError, match="To download manually: wget") as excinfo:
+    with pytest.raises(RuntimeError, match="To download manually: .*wget") as excinfo:
         pantherfamily.pull_pantherfamily(VERSION, tmp_path / "family.csv.source_url")
     assert excinfo.value.__cause__ is mirror_error
+
+
+@pytest.mark.unit
+def test_manual_download_command_creates_every_output_of_the_rule(monkeypatch, tmp_path):
+    """The command in the error leaves both of get_pantherfamily's outputs, so a restarted build accepts them.
+
+    Runs the command itself, with a stand-in for wget, after removing the output directory as Snakemake does when the
+    rule fails.
+    """
+    _ftp_blocked(monkeypatch, tmp_path)
+
+    def mirror_fails(url, out_path):
+        raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+
+    monkeypatch.setattr(pantherfamily, "download_url", mirror_fails)
+    family_dir = tmp_path / "PANTHER.FAMILY"
+    source_url_file = family_dir / "family.csv.source_url"
+    with pytest.raises(RuntimeError) as excinfo:
+        pantherfamily.pull_pantherfamily(VERSION, source_url_file)
+    command = re.search(r"To download manually: (.*)", str(excinfo.value)).group(1)
+
+    shutil.rmtree(family_dir)
+    fake_wget = 'wget() { echo "downloaded from $1" > "$3"; }; '  # Called as: wget URL -O FILE
+    subprocess.run(["sh", "-c", fake_wget + command], check=True)
+
+    assert (family_dir / "family.csv").read_text().strip() == f"downloaded from {HTTP_URL}"
+    assert source_url_file.read_text().strip() == HTTP_URL
 
 
 @pytest.mark.unit
