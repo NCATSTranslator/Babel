@@ -44,12 +44,14 @@ def atomic_hashed_write(out_path, algorithm="sha1"):
 FTP_TIMEOUT_SECS = 60
 
 
-def connect_ftp(host: str, timeout: float = FTP_TIMEOUT_SECS) -> ftplib.FTP:
+def connect_ftp(host: str, timeout: float | None = None) -> ftplib.FTP:
     """Connect to an FTP server, without logging in. Use this, not ftplib.FTP(), which waits for the server for ever.
 
-    timeout is how many seconds each wait for the server may last before TimeoutError is raised.
+    timeout is how many seconds each wait for the server may last before TimeoutError is raised; None means
+    FTP_TIMEOUT_SECS. It is read here, on each call, rather than as the parameter's default, which Python fixes when
+    the function is defined: tests/test_ftp.py shortens it by monkeypatching FTP_TIMEOUT_SECS.
     """
-    return ftplib.FTP(host, timeout=timeout)
+    return ftplib.FTP(host, timeout=FTP_TIMEOUT_SECS if timeout is None else timeout)
 
 
 def retrieve_ftp_file(ftp, ftpfile, out_path) -> str:
