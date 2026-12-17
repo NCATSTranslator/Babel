@@ -54,7 +54,9 @@ failure messages say what to update.
 - **Network tests**, run weekly and before a build:
   - The vendored files must still match the release's tag on GitHub.
   - The vendored release must be the latest Biolink Model release. A vendored commit counts as
-    current if it is no older than that release's commit.
+    current if it is no older than that release's commit. Release candidates (`v4.4.0-rc1`) don't
+    count as releases. The test goes by the tag to spot them, because most aren't flagged as
+    pre-releases on GitHub, which can then show one as the latest release.
   - The locked bmt must be the latest bmt on PyPI.
 
   The last two are reminders, not faults, and their failure messages give the release dates. They

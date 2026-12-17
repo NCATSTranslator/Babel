@@ -43,7 +43,8 @@ holds every value that goes stale between builds. Check each against its source,
 change on its own, so its commit message becomes its release-note line.
 
 - [ ] `biolink_version`: the newest Biolink Model release
-      (`gh release list --repo biolink/biolink-model --limit 5`). Before moving it, check that no
+      (`gh release list --repo biolink/biolink-model --limit 5`), leaving out release candidates
+      (`-rc1`), which GitHub may label "Latest". Before moving it, check that no
       prefix a pipeline writes has been dropped from its class's `id_prefixes`, because
       `write_compendium()` silently drops such CURIEs (AGENTS.md, "Biolink Model Usage"):
       `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` flags them. Then move
