@@ -256,6 +256,6 @@ DrugCentral:5718 PUBCHEM.COMPOUND:32051
 
 # CHLORDANE -- wrong upstream registry number (#1368). MeSH 2026 (supp2026.gz) gives supplementary record C112772
 # "ginsenoside compound K" the registry number A9RLM212CY, FDA's UNII for chlordane; ginsenoside compound K's UNII
-# is G8D4792Q7K. Remove this row once MeSH corrects the record.
+# is G8D4792Q7K. Remove this row once MeSH corrects the record (#1486 is the report to MeSH).
 #   mesh_unii: MESH:C112772 "ginsenoside compound K" -> UNII:A9RLM212CY "CHLORDANE"
 MESH:C112772 UNII:A9RLM212CY
