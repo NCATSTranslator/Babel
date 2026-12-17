@@ -177,9 +177,10 @@ Reported upstream as
 [monarch-initiative/mondo#10939](https://github.com/monarch-initiative/mondo/issues/10939);
 the override stays useful once that is fixed, since it catches the next error of the same kind.
 
-`write_mondo_taxa()` fails the rule, rather than writing a short file, if UberGraph returns no
-asserted taxa, if "human disease" doesn't come out as 9606, or if a page of the closure comes back
-shorter than UberGraph's own count.
+`write_mondo_taxa()` fails the rule, rather than writing a wrong or short file, if UberGraph's
+answer looks incomplete: fewer rows than its own count, no asserted taxa, no inherited ones, missing
+taxon ancestry, or "human disease" not coming out as 9606. Its docstring says how each is
+recognized.
 
 `docs/sources/MONDO/scripts/analyze_taxa.py` regenerates the counts below into
 [`taxa-counts.json`](taxa-counts.json) by running the same functions. Against UberGraph on
@@ -191,9 +192,17 @@ a new cross-species `is_a` shows up in one of them.
 
 A clique's `taxa` are the union of its members' `t`, so a MONDO human disease glommed with an MP
 term carries both `NCBITaxon:9606` and
-[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia". In NameRes, a tagged
-clique becomes `taxon_specific: true` and matches an `only_taxa` filter, which untaxed disease
-cliques did not.
+[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia".
+
+In NameRes, a tagged clique becomes `taxon_specific: true`, which narrows what an `only_taxa` filter
+returns. That filter keeps every clique with `taxon_specific: false` as well as those naming a
+requested taxon, so an untaxed disease matches whatever taxon is asked for. Tagging MONDO's terms
+therefore drops animal diseases from a search limited to `NCBITaxon:9606`, and drops human diseases
+from one limited to any other taxon, such as mouse
+([`NCBITaxon:10090`](http://purl.obolibrary.org/obo/NCBITaxon_10090) "Mus musculus"). NameRes
+compares taxon CURIEs literally, so a clique tagged human and Mammalia doesn't match a mouse filter
+either. HP's and MP's cliques already behave this way; a caller who wants human diseases alongside
+mouse results asks for both taxa.
 
 ## Non-human animal diseases
 
