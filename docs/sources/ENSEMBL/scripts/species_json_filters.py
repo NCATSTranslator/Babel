@@ -19,7 +19,7 @@ from collections import Counter, defaultdict
 
 from src.datahandlers import ensembl
 from src.util import get_config
-from src.utils.ebi_ftp import fetch_ebi_bytes
+from src.utils.http_download import fetch_url_bytes
 
 # Release 116's species list: tab-separated, with a header line starting "#name". Frozen, as legacy Ensembl ended there.
 LEGACY_SPECIES_LIST_URL = "https://ftp.ensembl.org/pub/release-116/species_EnsemblVertebrates.txt"
@@ -33,7 +33,7 @@ def unmatched_legacy_species(species_json):
     bases = {
         accession.rpartition(".")[0] for entry in species_json["species"].values() for accession in entry["assemblies"]
     }
-    text = fetch_ebi_bytes(LEGACY_SPECIES_LIST_URL).decode("utf-8")
+    text = fetch_url_bytes(LEGACY_SPECIES_LIST_URL).decode("utf-8")
     return {
         row["species"]: int(row["taxonomy_id"])
         for row in csv.DictReader(text.removeprefix("#").splitlines(), delimiter="\t")

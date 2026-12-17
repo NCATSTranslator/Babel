@@ -1,12 +1,12 @@
 import ftplib
 import os
 import urllib.error
-import urllib.request
 
-from src.babel_utils import get_config, get_user_agent, pull_via_ftp
+from src.babel_utils import get_config, pull_via_ftp
 from src.metadata.provenance import write_metadata
 from src.prefixes import PANTHERFAMILY
 from src.util import ensure_parent_dir, get_logger
+from src.utils.http_download import download_url, is_transient_error
 
 logger = get_logger(__name__)
 
@@ -24,11 +24,16 @@ def family_file_location(version) -> tuple[str, str]:
     return f"/sequence_classifications/{version}/PANTHER_Sequence_Classification_files/", f"PTHR{version}_human"
 
 
-def pull_pantherfamily(version):
+def pull_pantherfamily(version, source_url_file):
     """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
 
-    version is config.yaml's panther_family_version. Tries FTP first, then the HTTP mirror, since HPC nodes
-    often firewall outbound FTP, and raises RuntimeError with a manual-download command if both fail.
+    version is config.yaml's panther_family_version. Tries FTP first, then PANTHER's HTTPS mirror of the same file,
+    since ftp.pantherdb.org may not answer (docs/sources/PANTHER/README.md, "Download"). The mirror goes through
+    download_url(), which retries transient failures with doubling waits and writes the file atomically. If the mirror
+    also fails with a network error, raises RuntimeError with a manual-download command; an error writing the local
+    file propagates unchanged.
+
+    Writes the URL the file actually came from to source_url_file, so pull_labels() can record it as the source.
     """
     ftp_dir, ftp_file = family_file_location(version)
     outfile = f"{PANTHERFAMILY}/family.csv"
@@ -37,36 +42,45 @@ def pull_pantherfamily(version):
 
     try:
         pull_via_ftp(FTP_HOST, ftp_dir, ftp_file, outfilename=outfile)
+        _write_source_url(source_url_file, f"ftp://{FTP_HOST}{ftp_dir}{ftp_file}")
         return
     except ftplib.all_errors as e:
         logger.warning(f"FTP download from {FTP_HOST} failed ({e}); falling back to HTTP mirror.")
 
     http_url = HTTP_ROOT + ftp_dir + ftp_file
-    logger.info(f"Downloading {http_url} → {ofilename}")
     ensure_parent_dir(ofilename)
-    req = urllib.request.Request(http_url, headers={"User-Agent": get_user_agent()})
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp, open(ofilename, "wb") as outf:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                outf.write(chunk)
-    except (urllib.error.URLError, TimeoutError) as e:
+        download_url(http_url, ofilename)
+    except Exception as e:
+        # An HTTPError such as a 404 is not transient, but it is still the mirror failing, not the local disk.
+        if not (isinstance(e, urllib.error.HTTPError) or is_transient_error(e)):
+            raise
+        # The command has to leave both of get_pantherfamily's outputs: if either is missing, Snakemake deletes the
+        # other and reruns the rule. It makes the directory because Snakemake removes an empty one when the rule fails.
         raise RuntimeError(
             f"Both FTP and HTTP downloads failed for PANTHER family file.\n"
             f"  URL: {http_url}\n"
             f"  Local path: {ofilename}\n"
-            f"  To download manually: wget '{http_url}' -O '{ofilename}'"
+            f"  To download manually: mkdir -p '{os.path.dirname(ofilename)}' && wget '{http_url}' -O '{ofilename}'"
+            f" && echo '{http_url}' > '{source_url_file}'\n"
+            f"  If you get the file from another URL, put that one in both places: the build records it as the source."
         ) from e
+    _write_source_url(source_url_file, http_url)
 
 
-def pull_labels(infile, outfile, metadata_yaml, version):
-    """Write the label of every family and subfamily in infile, and their provenance to metadata_yaml.
+def _write_source_url(source_url_file, url):
+    with open(source_url_file, "w") as f:
+        f.write(url + "\n")
 
-    infile is the file pull_pantherfamily() downloaded, and version the release it is from.
+
+def pull_labels(infile, source_url_file, outfile, metadata_yaml):
+    """Write PANTHER main-family and subfamily labels from infile to outfile, and their provenance to metadata_yaml.
+
+    source_url_file is the file pull_pantherfamily() wrote: the URL infile was downloaded from, FTP or the HTTPS
+    mirror, which the metadata records as the source.
     """
-    ftp_dir, ftp_file = family_file_location(version)
+    with open(source_url_file) as f:
+        source_url = f.read().strip()
     SUBFAMILY_COLUMN = 3
     MAINFAMILY_NAME_COLUMN = 4
     SUBFAMILY_NAME_COLUMN = 5
@@ -103,7 +117,7 @@ def pull_labels(infile, outfile, metadata_yaml, version):
             {
                 "type": "download",
                 "name": "PANTHER Sequence Classification: Human",
-                "url": f"ftp://{FTP_HOST}{ftp_dir}{ftp_file}",
+                "url": source_url,
             }
         ],
     )

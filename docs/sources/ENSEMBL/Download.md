@@ -155,7 +155,7 @@ how to run them.
 `md5sum.txt`, and each frozen alternate-loci file against the SHA-256 in `config.yaml`, and written
 through `atomic_hashed_write()`, so a truncated or corrupt download never sits under its final name.
 
-Every fetch goes through `src/utils/ebi_ftp.py`, which retries with doubling waits, since
+Every fetch goes through `src/utils/http_download.py`, which retries with doubling waits, since
 `ftp.ebi.ac.uk` refuses connections in bursts of several minutes. A genebuild that never succeeds,
 or whose checksum is wrong, is set aside until the rest are done, and the job then fails. A
 `md5sum.txt` can be out of date upstream: `KNOWN_STALE_MD5SUMS` pins the MD5 actually served for

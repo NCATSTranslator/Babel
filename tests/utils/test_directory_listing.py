@@ -1,6 +1,6 @@
 """Tests for src/utils/directory_listing.py: crawling an Apache or nginx autoindex listing over HTTP.
 
-parse_directory_listing() itself is tested against a real EBI listing in tests/utils/test_ebi_ftp.py.
+parse_directory_listing() itself is tested against a real EBI listing in tests/utils/test_http_download.py.
 """
 
 import urllib.request

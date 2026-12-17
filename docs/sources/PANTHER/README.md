@@ -9,9 +9,10 @@ pathways are a separate download (see [Pathways](#pathways)).
 
 The source is one release's human sequence classification file, e.g.
 <https://data.pantherdb.org/ftp/sequence_classifications/20.0/PANTHER_Sequence_Classification_files/>`PTHR20.0_human`.
-Babel tries `ftp.pantherdb.org` first and falls back to that HTTP mirror, since HPC nodes often
-block FTP. The file has a row per human protein, with 11 tab-separated columns. Babel reads three:
-the subfamily identifier (the family is the part before the colon), the family's name and the
+Babel tries `ftp.pantherdb.org` first and falls back to that HTTPS mirror. As of 2026-12-17 the FTP
+attempt always times out, because `ftp.pantherdb.org` points at Cloudflare's web proxy, which
+doesn't serve FTP. The file has a row per human protein, with 11 tab-separated columns. Babel reads
+three: the subfamily identifier (the family is the part before the colon), the family's name and the
 subfamily's name.
 
 `config.yaml: panther_family_version` names the release, and Babel downloads it from the release's
