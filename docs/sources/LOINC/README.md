@@ -77,6 +77,24 @@ same 104,672 LOINC codes and `CLASSTYPE` values as the official release — just
 (on-disk, headerless) layout. The `_loinc_has_header` helper detects this layout and switches
 `_iter_clinical_loinc` to positional column access (col 0 / 2 / 11).
 
+## License
+
+The [LOINC license](https://loinc.org/kb/license/) allows LOINC codes and names in other products,
+with conditions. These were read on 2026-12-17, and the section numbers are the license's own. The
+site refuses scripted downloads, so open it in a browser to check them.
+
+- **LOINC's notice has to go with the data** (section 10). For a download, it must be on the page
+  the files are downloaded from; for an API, in its license or terms of use. So it applies to
+  Babel's output directory, and to NodeNorm and NameRes.
+- **Each code needs one of LOINC's own names with it** (section 10). `LONG_COMMON_NAME`, which this
+  pipeline uses as the label, is one.
+- **Some codes also need a third party's copyright notice**, from the `EXTERNAL_COPYRIGHT_NOTICE`
+  column, or that party's content has to be removed. That is 596 of the Clinical codes and 6,677 of
+  the Surveys ones ([`umls-overlap/umls_overlap.txt`](./umls-overlap/umls_overlap.txt)). The pipeline
+  doesn't read that column.
+- **LOINC may not be used to develop "a different standard for identifying patient observations"**
+  (section 1). Questions go to <loinc@loinc.org>.
+
 ## Registration in the build
 
 `clinicalfinding_labels` / `clinicalfinding_ids` / `clinicalfinding_outputs`
