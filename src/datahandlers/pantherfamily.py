@@ -28,9 +28,10 @@ def pull_pantherfamily(version, source_url_file):
     """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
 
     version is config.yaml's panther_family_version. Tries FTP first, then PANTHER's HTTPS mirror of the same file,
-    since ftp.pantherdb.org may not answer (docs/sources/PANTHER/README.md, "Download"). The mirror goes through download_url(), which retries transient
-    failures with doubling waits and writes the file atomically. If the mirror also fails with a network error,
-    raises RuntimeError with a manual-download command; an error writing the local file propagates unchanged.
+    since ftp.pantherdb.org may not answer (docs/sources/PANTHER/README.md, "Download"). The mirror goes through
+    download_url(), which retries transient failures with doubling waits and writes the file atomically. If the mirror
+    also fails with a network error, raises RuntimeError with a manual-download command; an error writing the local
+    file propagates unchanged.
 
     Writes the URL the file actually came from to source_url_file, so pull_labels() can record it as the source.
     """
@@ -54,8 +55,8 @@ def pull_pantherfamily(version, source_url_file):
         # An HTTPError such as a 404 is not transient, but it is still the mirror failing, not the local disk.
         if not (isinstance(e, urllib.error.HTTPError) or is_transient_error(e)):
             raise
-        # The command has to leave both of get_pantherfamily's outputs: if either is missing, Snakemake deletes the other
-        # and reruns the rule. It makes the directory because Snakemake removes an empty one when the rule fails.
+        # The command has to leave both of get_pantherfamily's outputs: if either is missing, Snakemake deletes the
+        # other and reruns the rule. It makes the directory because Snakemake removes an empty one when the rule fails.
         raise RuntimeError(
             f"Both FTP and HTTP downloads failed for PANTHER family file.\n"
             f"  URL: {http_url}\n"

@@ -81,6 +81,11 @@ download when the file is already present, or the manual copy is wiped and the r
 identically forever. `pull_hmdb()` (`src/datahandlers/hmdb.py`) is the worked example; copy that
 shape rather than relying on `pull_via_urllib()` alone.
 
+The instructions also have to create *every* output the rule declares. If one is missing, Snakemake
+reruns the rule, and first deletes the file that was placed by hand. A command should make the
+directory too, since Snakemake removes an empty one when the rule fails. `pull_pantherfamily()`
+(`src/datahandlers/pantherfamily.py`) prints such a command, and its unit test runs it.
+
 **A challenge still burns the rule's Snakemake `retries`.** Snakemake has no way to mark a failure
 as non-retryable from inside the rule, so `get_HMDB` re-runs its three times. Each one fails in
 well under a second, without backoff, and the last error the operator sees is the actionable one —
