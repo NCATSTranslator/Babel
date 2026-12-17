@@ -156,6 +156,11 @@ local UMLS download. The replay itself takes about a minute. Read `VERSION.txt` 
 
 ## What it does not fix
 
+- A CUI whose semantic types select it for both gene and protein. Rule 3 leaves gene's CUIs with no
+  owner, so `protein.write_umls_ids()` drops any CUI in gene's `ids/UMLS` itself. UMLS 2026AB has
+  one: [`UMLS:C1419638`](https://uts.nlm.nih.gov/uts/umls/concept/C1419638) "RPL21P1 gene", a
+  pseudogene typed both T028 "Gene or Genome" and T116 "Amino Acid, Peptide, or Protein"
+  ([#1242](https://github.com/NCATSTranslator/Babel/issues/1242)).
 - `protein/concords/UMLS_UniProtKB` is a downloaded mapping, not keyed on `protein/ids/UMLS`. Rule 4
   keeps a re-homed CUI out of the UniProtKB-led Protein clique it maps to, so the CUI and its
   descriptor are a chemical clique and the accession stays a Protein clique. Whether a protein drug

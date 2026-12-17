@@ -469,7 +469,9 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
 
     writers = {
         "chemicals": lambda: chemicals.write_umls_ids(mrsty, p("chemicals"), mesh_ownership=ownership),
-        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), mesh_ownership=ownership),
+        "protein": lambda: protein.write_umls_ids(
+            mrsty, p("protein"), mesh_ownership=ownership, gene_umls_ids=p("gene")
+        ),
         "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), mesh_ownership=ownership),
         "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
             mrsty, p("diseasephenotype"), badumlsfile, mesh_ownership=ownership

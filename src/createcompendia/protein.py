@@ -8,7 +8,7 @@ from src.babel_utils import Text, glom, read_identifier_file, unique_prefixes_fr
 from src.categories import PROTEIN
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import read_concord_pairs
-from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UNIPROTKB
+from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UMLS, UNIPROTKB
 from src.ubergraph import UberGraph
 from src.util import get_logger, get_memory_usage_summary
 
@@ -29,13 +29,19 @@ def extract_taxon_ids_from_uniprotkb(idmapping_filename, uniprotkb_taxa_filename
                 outf.write(f"{UNIPROTKB}:{x[0]}\t{NCBITAXON}:{x[2]}\n")
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, mesh_ownership=None, gene_umls_ids=None):
     """Select the UMLS CUIs the protein pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
     (umls.apply_mesh_ownership): a CUI another pipeline owns is dropped here and a CUI this pipeline owns is added.
     Re-homing T116 CUIs whose descriptor is in a chemical D-tree is https://github.com/NCATSTranslator/Babel/issues/308.
+
+    ``gene_umls_ids`` (the gene pipeline's ids/UMLS) lists CUIs protein must never claim: a CUI typed both T028
+    "Gene or Genome" and T116 is a gene, so that it isn't in both compendia. UMLS 2026AB has one, the pseudogene
+    UMLS:C1419638 "RPL21P1 gene". MeSH ownership can't decide these, because gene's CUIs never have an owner
+    (umls.compute_mesh_owners()'s ``unownable``). https://github.com/NCATSTranslator/Babel/issues/1242
     """
+    gene_cuis = umls.read_umls_ids(gene_umls_ids) if gene_umls_ids else set()
     # Compare with src/createcompendia/chemicals.py (see source code at
     # https://github.com/NCATSTranslator/Babel/blob/c91654411923b86300cc2f6b5a21b96ea857817f/src/createcompendia/chemicals.py#L54-L76)
     #
@@ -53,6 +59,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        blocklist_umls_ids={curie.removeprefix(f"{UMLS}:") for curie in gene_cuis},
         mesh_ownership=mesh_ownership,
         pipeline="protein",
     )

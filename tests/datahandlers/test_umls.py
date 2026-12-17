@@ -392,6 +392,31 @@ def test_gene_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     }
 
 
+# C1419638 "RPL21P1 gene", from UMLS 2026AB: a pseudogene typed both T028 (gene) and T116 (protein), with no MeSH code.
+GENE_AND_PROTEIN_MRSTY = (
+    "C1419638|T028|A1.2.3.5|Gene or Genome|AT40057737||\n"
+    "C1419638|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT320361784||\n"
+)
+GENE_AND_PROTEIN_MRCONSO = (
+    "C1419638|ENG|P|L5145141|PF|S5862443|N|A20816911||HGNC:10314||HGNC|MTH_ACR|HGNC:10314|RPL21P1 gene|0|N||\n"
+)
+
+
+@pytest.mark.unit
+def test_cui_typed_as_both_gene_and_protein_is_left_to_gene(tmp_path):
+    """Protein should drop a CUI the gene pipeline claims, or it would be in both compendia (#1242), and keep
+    the CUIs gene doesn't claim."""
+    (tmp_path / "MRSTY.RRF").write_text(MRSTY + GENE_AND_PROTEIN_MRSTY)
+    (tmp_path / "MRCONSO.RRF").write_text(GENE_AND_PROTEIN_MRCONSO)
+    gene.write_umls_ids(str(tmp_path / "MRCONSO.RRF"), str(tmp_path / "MRSTY.RRF"), str(tmp_path / "gene_UMLS"))
+    assert read_ids(tmp_path / "gene_UMLS") == {"UMLS:C1419638": "biolink:Gene"}
+
+    protein.write_umls_ids(
+        str(tmp_path / "MRSTY.RRF"), str(tmp_path / "protein_UMLS"), gene_umls_ids=str(tmp_path / "gene_UMLS")
+    )
+    assert read_ids(tmp_path / "protein_UMLS") == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
 @pytest.mark.unit
 def test_process_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     """Process concords UMLS only to GO, so C0004372 "Autolysis" should not go to disease, the sole claimant of

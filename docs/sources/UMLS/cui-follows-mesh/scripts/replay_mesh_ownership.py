@@ -88,6 +88,8 @@ def run_writer(pipeline, umls_dir, tmpdir, mesh_ownership):
     if pipeline == "gene":
         args.insert(0, mrconso)
     kwargs = {"mesh_ownership": mesh_ownership} if pipeline in get_config()["umls_mesh_owning_pipelines"] else {}
+    if pipeline == "protein":
+        kwargs["gene_umls_ids"] = os.path.join(tmpdir, "gene_sty")  # main() runs gene's writer first
     WRITERS[pipeline](*args, **kwargs)
     return out
 
