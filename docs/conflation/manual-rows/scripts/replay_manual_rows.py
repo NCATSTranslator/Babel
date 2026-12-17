@@ -132,11 +132,16 @@ class Build:
                 for curies in cliques.values():
                     clique = {"type": f"biolink:{type_}", "identifiers": [{"i": curie} for curie in curies]}
                     out.write(json.dumps(clique) + "\n")
+        # glom() keeps the first INCHIKEY leader it meets, so these rows must reach build_conflation() in the
+        # build's order. Concord.parquet has no row number to sort on; a scan with a plain filter keeps its order
+        # (DuckDB's preserve_insertion_order), where `IN (SELECT ...)` would make it a hash join, which needn't.
+        curies = [curie for (curie,) in self.db.execute("SELECT DISTINCT curie FROM edges").fetchall()]
         for concord in ("RXNORM", "UMLS", "PUBCHEM_RXNORM"):
             rows = self.db.execute(
                 f"""SELECT subj, pred, obj FROM '{self.dir}/Concord.parquet'
                     WHERE filename LIKE '%/drugchemical/concords/{concord}'
-                    AND subj IN (SELECT curie FROM edges) AND obj IN (SELECT curie FROM edges)"""
+                    AND list_contains(?, subj) AND list_contains(?, obj)""",
+                [curies, curies],
             ).fetchall()
             with open(os.path.join(workdir, concord), "w") as out:
                 out.writelines("\t".join(row) + "\n" for row in rows)
