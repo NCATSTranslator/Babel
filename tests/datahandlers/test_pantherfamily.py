@@ -2,7 +2,7 @@
 
 The pipeline uses FTP (ftp.pantherdb.org), but FTP is often blocked by HPC firewalls.
 PANTHER also exposes the same files over HTTPS. The network tests check both endpoints;
-the unit tests pin, offline, how the FTP network test tells a firewall from an upstream
+the unit tests pin, offline, which release is asked for, how the FTP network test tells a firewall from an upstream
 change, the HTTPS fallback, and the source URL recorded in the labels' metadata.
 
 Run the network tests with: uv run pytest --network tests/datahandlers/test_pantherfamily.py
@@ -18,8 +18,44 @@ import yaml
 
 import src.datahandlers.pantherfamily as pantherfamily
 from src.babel_utils import get_user_agent
-from src.datahandlers.pantherfamily import FTP_DIR, FTP_FILE, FTP_HOST, HTTP_BASE
+from src.datahandlers.pantherfamily import FTP_HOST, HTTP_ROOT, family_file_location
+from src.util import get_config
 from src.utils import http_download
+
+# The release a build downloads. The network tests check this one, so they fail before a build does.
+VERSION = get_config()["panther_family_version"]
+FTP_DIR, FTP_FILE = family_file_location(VERSION)
+HTTP_URL = HTTP_ROOT + FTP_DIR + FTP_FILE
+
+
+@pytest.mark.unit
+def test_family_file_location_is_in_the_versioned_directory():
+    """Should name a release's own directory, never current_release/, whose contents change with each release."""
+    assert family_file_location("20.0") == (
+        "/sequence_classifications/20.0/PANTHER_Sequence_Classification_files/",
+        "PTHR20.0_human",
+    )
+
+
+@pytest.mark.unit
+def test_pull_pantherfamily_downloads_the_version_asked_for(monkeypatch, tmp_path):
+    """Should ask FTP for the version it is given."""
+    calls = []
+    monkeypatch.setattr(pantherfamily, "pull_via_ftp", lambda *args, **kwargs: calls.append(args))
+    pantherfamily.pull_pantherfamily("19.0", tmp_path / "family.csv.source_url")
+    assert calls == [(FTP_HOST, *family_file_location("19.0"))]
+
+
+@pytest.mark.network
+def test_panther_family_version_is_current():
+    """config.yaml's panther_family_version should be PANTHER's current release.
+
+    A superseded release stays in its own directory, so a build on one succeeds and quietly ships old families.
+    If this fails, docs/sources/PANTHER/README.md says how to move to the new release.
+    """
+    names = http_download.list_http_directory(f"{HTTP_ROOT}{family_file_location('current_release')[0]}")
+    human = [name for name in names if name.endswith("_human")]
+    assert human == [FTP_FILE], f"PANTHER's current release has {human}, but config.yaml pins {FTP_FILE}"
 
 
 class _FTPUnreachable(Exception):
@@ -95,7 +131,7 @@ def test_panther_http_accessible_with_user_agent():
     and test_panther_ftp_accessible xfails, the pull_pantherfamily() function
     falls back to HTTP automatically.
     """
-    url = HTTP_BASE + FTP_FILE
+    url = HTTP_URL
     req = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -126,7 +162,7 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
 
     source_url_file = tmp_path / "family.csv.source_url"
     try:
-        pantherfamily.pull_pantherfamily(source_url_file)
+        pantherfamily.pull_pantherfamily(VERSION, source_url_file)
     except RuntimeError as e:
         if http_download.is_transient_error(e.__cause__):
             pytest.xfail(f"HTTP fallback also unreachable (no network?): {e.__cause__}")
@@ -135,7 +171,7 @@ def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkey
     outfile = tmp_path / "PANTHER.FAMILY" / "family.csv"
     assert outfile.exists(), f"Expected output file {outfile} was not created"
     assert outfile.stat().st_size > 0, f"Output file {outfile} is empty"
-    assert source_url_file.read_text().strip() == HTTP_BASE + FTP_FILE
+    assert source_url_file.read_text().strip() == HTTP_URL
 
 
 # FTP session behavior (offline)
@@ -256,7 +292,7 @@ def test_panther_ftp_listing_missing_file_fails(monkeypatch):
     or renames the family file, the test fails instead of passing silently.
     """
     monkeypatch.setattr(ftplib, "FTP", lambda *args, **kwargs: _StubFTP(listing=["README.txt", "PTHR18.0_human"]))
-    with pytest.raises(AssertionError, match="PTHR19.0_human"):
+    with pytest.raises(AssertionError, match=FTP_FILE):
         test_panther_ftp_accessible()
 
 
@@ -287,9 +323,9 @@ def test_pull_pantherfamily_downloads_the_mirror_through_download_url(monkeypatc
     calls = []
     monkeypatch.setattr(pantherfamily, "download_url", lambda url, out_path: calls.append((url, out_path)))
     source_url_file = tmp_path / "family.csv.source_url"
-    pantherfamily.pull_pantherfamily(source_url_file)
-    assert calls == [(HTTP_BASE + FTP_FILE, str(tmp_path / "PANTHER.FAMILY" / "family.csv"))]
-    assert source_url_file.read_text().strip() == HTTP_BASE + FTP_FILE
+    pantherfamily.pull_pantherfamily(VERSION, source_url_file)
+    assert calls == [(HTTP_URL, str(tmp_path / "PANTHER.FAMILY" / "family.csv"))]
+    assert source_url_file.read_text().strip() == HTTP_URL
 
 
 @pytest.mark.unit
@@ -297,7 +333,7 @@ def test_pull_pantherfamily_downloads_the_mirror_through_download_url(monkeypatc
     "mirror_error",
     [
         urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")),
-        urllib.error.HTTPError(HTTP_BASE + FTP_FILE, 404, "Not Found", {}, None),
+        urllib.error.HTTPError(HTTP_URL, 404, "Not Found", {}, None),
     ],
     ids=["unreachable", "not-found"],
 )
@@ -310,7 +346,7 @@ def test_pull_pantherfamily_reports_a_failed_mirror_with_a_manual_command(monkey
 
     monkeypatch.setattr(pantherfamily, "download_url", mirror_fails)
     with pytest.raises(RuntimeError, match="To download manually: wget") as excinfo:
-        pantherfamily.pull_pantherfamily(tmp_path / "family.csv.source_url")
+        pantherfamily.pull_pantherfamily(VERSION, tmp_path / "family.csv.source_url")
     assert excinfo.value.__cause__ is mirror_error
 
 
@@ -325,7 +361,7 @@ def test_pull_pantherfamily_lets_a_local_write_error_through(monkeypatch, tmp_pa
 
     monkeypatch.setattr(pantherfamily, "download_url", write_fails)
     with pytest.raises(OSError) as excinfo:
-        pantherfamily.pull_pantherfamily(tmp_path / "family.csv.source_url")
+        pantherfamily.pull_pantherfamily(VERSION, tmp_path / "family.csv.source_url")
     assert excinfo.value is disk_full
 
 
@@ -339,7 +375,7 @@ def test_pull_pantherfamily_records_the_ftp_url_when_ftp_works(monkeypatch, tmp_
     monkeypatch.setattr(pantherfamily, "get_config", lambda: {"download_directory": str(tmp_path)})
     monkeypatch.setattr(pantherfamily, "download_url", lambda *args: pytest.fail("mirror used although FTP worked"))
     source_url_file = tmp_path / "family.csv.source_url"
-    pantherfamily.pull_pantherfamily(source_url_file)
+    pantherfamily.pull_pantherfamily(VERSION, source_url_file)
     assert source_url_file.read_text().strip() == f"ftp://{FTP_HOST}{FTP_DIR}{FTP_FILE}"
 
 
@@ -354,7 +390,7 @@ def test_pull_labels_records_the_url_the_file_came_from(tmp_path):
     infile = tmp_path / "family.csv"
     infile.write_text(PTHR19_HUMAN_RGS18_ROW)
     source_url_file = tmp_path / "family.csv.source_url"
-    mirror_url = HTTP_BASE + FTP_FILE
+    mirror_url = HTTP_URL
     source_url_file.write_text(mirror_url + "\n")
     labels, metadata_yaml = tmp_path / "labels", tmp_path / "metadata.yaml"
 

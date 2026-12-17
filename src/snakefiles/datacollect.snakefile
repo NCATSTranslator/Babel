@@ -574,8 +574,10 @@ rule get_pantherfamily:
     resources:
         mem="8G",
         cpus_per_task=1,
+    params:
+        version=config["panther_family_version"],  # A param, so that moving to a new release downloads it.
     run:
-        pantherfamily.pull_pantherfamily(output.source_url)
+        pantherfamily.pull_pantherfamily(params.version, output.source_url)
 
 
 rule get_pantherfamily_labels:

@@ -11,36 +11,42 @@ from src.utils.http_download import download_url, is_transient_error
 logger = get_logger(__name__)
 
 FTP_HOST = "ftp.pantherdb.org"
-FTP_DIR = "/sequence_classifications/current_release/PANTHER_Sequence_Classification_files/"
-FTP_FILE = "PTHR19.0_human"
-FTP_URL = f"ftp://{FTP_HOST}{FTP_DIR}{FTP_FILE}"
-HTTP_BASE = (
-    "https://data.pantherdb.org/ftp/sequence_classifications/current_release/PANTHER_Sequence_Classification_files/"
-)
+# PANTHER's HTTP mirror of FTP_HOST: the same paths, below this.
+HTTP_ROOT = "https://data.pantherdb.org/ftp"
 
 
-def pull_pantherfamily(source_url_file):
-    """Download the PANTHER human sequence classification file to <download_directory>/PANTHER.FAMILY/family.csv.
+def family_file_location(version) -> tuple[str, str]:
+    """Return (directory, file name) of a PANTHER release's human sequence classification file, on FTP_HOST.
 
-    Tries FTP first, then PANTHER's HTTPS mirror of the same file, since HPC nodes often firewall outbound FTP. The
-    mirror goes through download_url(), which retries transient failures with doubling waits and writes the file
-    atomically. If the mirror also fails with a network error, raises RuntimeError with a manual-download command;
-    an error writing the local file propagates unchanged.
+    The directory is the release's own rather than current_release/: the file name has the version in it, so
+    under current_release/ it stops existing on the day PANTHER publishes the next release.
+    """
+    return f"/sequence_classifications/{version}/PANTHER_Sequence_Classification_files/", f"PTHR{version}_human"
+
+
+def pull_pantherfamily(version, source_url_file):
+    """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
+
+    version is config.yaml's panther_family_version. Tries FTP first, then PANTHER's HTTPS mirror of the same file,
+    since HPC nodes often firewall outbound FTP. The mirror goes through download_url(), which retries transient
+    failures with doubling waits and writes the file atomically. If the mirror also fails with a network error,
+    raises RuntimeError with a manual-download command; an error writing the local file propagates unchanged.
 
     Writes the URL the file actually came from to source_url_file, so pull_labels() can record it as the source.
     """
+    ftp_dir, ftp_file = family_file_location(version)
     outfile = f"{PANTHERFAMILY}/family.csv"
     config = get_config()
     ofilename = os.path.join(config["download_directory"], outfile)
 
     try:
-        pull_via_ftp(FTP_HOST, FTP_DIR, FTP_FILE, outfilename=outfile)
-        _write_source_url(source_url_file, FTP_URL)
+        pull_via_ftp(FTP_HOST, ftp_dir, ftp_file, outfilename=outfile)
+        _write_source_url(source_url_file, f"ftp://{FTP_HOST}{ftp_dir}{ftp_file}")
         return
     except ftplib.all_errors as e:
         logger.warning(f"FTP download from {FTP_HOST} failed ({e}); falling back to HTTP mirror.")
 
-    http_url = HTTP_BASE + FTP_FILE
+    http_url = HTTP_ROOT + ftp_dir + ftp_file
     ensure_parent_dir(ofilename)
     try:
         download_url(http_url, ofilename)
