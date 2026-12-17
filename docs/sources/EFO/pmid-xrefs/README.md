@@ -22,7 +22,7 @@ The publication prefixes `PMID`, `PMC` and `doi` are in
 `diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES`, so `efo.make_concords()` drops these rows where the
 concord is built, alongside EFO's xrefs to MP. It is a categorical exclusion, not an overuse rule,
 because no row naming a publication could be an equivalence however few terms cite the paper (see
-[`../../CLAUDE.md`](../../CLAUDE.md), "Overuse filtering or a prefix exclusion?").
+[`../../AGENTS.md`](../../AGENTS.md), "Overuse filtering or a prefix exclusion?").
 
 ## What it changes
 

@@ -5,7 +5,7 @@ import io
 import pyoxigraph
 import pytest
 
-from src.categories import DISEASE
+from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.efo import EFOgraph
 from src.prefixes import EFO, MP
 from tests.datahandlers.conftest import RDFS_NS, SKOS_NS, lit, make_graph_from_store, nn, quad
@@ -28,6 +28,11 @@ def _make_efo_store() -> pyoxigraph.Store:
                    + hasDbXref "MESH:D001234" (valid CURIE string xref)
                    + hasDbXref "MP:0001625" (dropped only when MP prefix excluded)
                    + hasDbXref "not-a-curie" (invalid, should be skipped)
+    EFO:0011048  — hasDbXref " MedDRA:10059516", copied verbatim (leading space included) from
+                   EFO_0011048 "dermatological toxicity" in EFO 3.95.0's efo.owl
+    EFO:0803478  — hasDbXref "KEGG COMPOUND:C20409", and
+    EFO:0004358  — hasDbXref "PERSON: Dani Welter", both copied verbatim from EFO 3.95.0's efo.owl:
+                   free text that merely contains a colon (#1117), so skipped as malformed
 
     EFO:0001234  — subClassOf EFO:0000001
     EFO:NOTANEFO — non-EFO_ IRI; should be skipped by label/id methods
@@ -55,6 +60,10 @@ def _make_efo_store() -> pyoxigraph.Store:
     store.add(quad(root, nn(f"{_OBO_NS}hasDbXref"), lit("MESH:D001234")))
     store.add(quad(root, nn(f"{_OBO_NS}hasDbXref"), lit("MP:0001625")))
     store.add(quad(root, nn(f"{_OBO_NS}hasDbXref"), lit("not-a-curie")))
+
+    store.add(quad(nn(f"{_EFO_NS}0011048"), nn(f"{_OBO_NS}hasDbXref"), lit(" MedDRA:10059516")))
+    store.add(quad(nn(f"{_EFO_NS}0803478"), nn(f"{_OBO_NS}hasDbXref"), lit("KEGG COMPOUND:C20409")))
+    store.add(quad(nn(f"{_EFO_NS}0004358"), nn(f"{_OBO_NS}hasDbXref"), lit("PERSON: Dani Welter")))
 
     return store
 
@@ -114,6 +123,35 @@ def test_pull_EFO_ids_writes_descendants(efograph, tmp_path):
     curies = [line.split("\t")[0] for line in (tmp_path / "ids.tsv").read_text().splitlines()]
     assert f"{EFO}:0000001" in curies
     assert f"{EFO}:0001234" in curies
+
+
+@pytest.mark.unit
+def test_pull_EFO_ids_walks_mondo_roots_and_types_each_class_once(tmp_path):
+    """EFO files its disease classes under its copy of MONDO:0000001, so that root has to be walkable, and a class
+    under a phenotype and a disease root is written once, typed by the first root, as write_efo_ids() orders them.
+
+    The subClassOf links of EFO_0009714 "chronic disease" and EFO_0003895 "epistaxis" are copied from EFO 3.95.0's
+    efo.owl. EFO_0003895's parents are MONDO_0005385 and MP_0001914; their own chains up to MONDO_0000001 and
+    EFO_0000651 are cut to one link each here.
+    """
+    mondo, efo = "http://purl.obolibrary.org/obo/MONDO_", _EFO_NS
+    sub = nn(f"{RDFS_NS}subClassOf")
+    store = pyoxigraph.Store()
+    store.add(quad(nn(f"{efo}0009714"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn(f"{mondo}0005385")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn("http://purl.obolibrary.org/obo/MP_0001914")))
+    store.add(quad(nn(f"{mondo}0005385"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn("http://purl.obolibrary.org/obo/MP_0001914"), sub, nn(f"{efo}0000651")))
+
+    out = tmp_path / "ids.tsv"
+    roots = [("EFO:0000651", PHENOTYPIC_FEATURE), ("MONDO:0000001", DISEASE)]
+    make_graph_from_store(EFOgraph, store).pull_EFO_ids(roots, str(out))
+    rows = sorted(line.split("\t") for line in out.read_text().splitlines())
+    assert rows == [
+        [f"{EFO}:0000651", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0003895", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0009714", DISEASE],
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +215,52 @@ def test_get_xrefs_writes_valid_curie(efograph):
 
 
 @pytest.mark.unit
+def test_get_xrefs_strips_whitespace_from_xref(efograph):
+    """Should write a whitespace-padded xref literal as a clean CURIE, since the shared concord
+    parser rejects a padded column (and every concord reader now uses it). Once unpadded, the
+    prefix is normalized like any other MedDRA xref; with the space, opt_to_curie() left it alone
+    and the 2025dec11 concord carried " MedDRA:10059516"."""
+    out = io.StringIO()
+    efograph.get_xrefs("EFO:0011048", out)
+    assert out.getvalue() == "EFO:0011048\toboInOwl:hasDbXref\tMEDDRA:10059516\n"
+
+
+@pytest.mark.unit
+def test_get_xrefs_unquotes_language_tagged_xref():
+    """Should write a language-tagged xref literal as its bare value, as parse_rdf_literal() does.
+
+    Hypothetical: EFO 3.95.0 has no language-tagged hasDbXref, so this row is not copied from it.
+    Slicing off the first and last characters, as get_xrefs() used to, gave `MESH:D001234"@e`.
+    """
+    store = pyoxigraph.Store()
+    store.add(quad(nn(f"{_EFO_NS}0000002"), nn(f"{_OBO_NS}hasDbXref"), lit("MESH:D001234", language="en")))
+    out = io.StringIO()
+    make_graph_from_store(EFOgraph, store).get_xrefs("EFO:0000002", out)
+    assert out.getvalue() == "EFO:0000002\toboInOwl:hasDbXref\tMESH:D001234\n"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("efo_id", ["EFO:0803478", "EFO:0004358"])
+def test_get_xrefs_skips_and_counts_malformed_curies(efograph, efo_id):
+    """Should skip a free-text xref that only looks like a CURIE ("KEGG COMPOUND:C20409",
+    "PERSON: Dani Welter"), since write_compendium() rejects it as malformed, and return the count
+    so make_concords() can record it in the concord metadata (#1117)."""
+    out = io.StringIO()
+    assert efograph.get_xrefs(efo_id, out) == 1
+    assert out.getvalue() == ""
+
+
+@pytest.mark.unit
+def test_get_xrefs_counts_nothing_for_well_formed_xrefs(efograph):
+    """Should return 0 when every xref is written or skipped for another reason (an excluded
+    prefix, or not a CURIE at all), so the metadata count means "malformed" and nothing else."""
+    out = io.StringIO()
+    # "not-a-curie" is rejected earlier, by opt_to_curie(), and MP:0001625 by the exclusion.
+    assert efograph.get_xrefs("EFO:0000001", out, excluded_target_prefixes=[MP]) == 0
+    assert "MESH:D001234" in out.getvalue()
+
+
+@pytest.mark.unit
 def test_get_xrefs_skips_non_curie(efograph):
     out = io.StringIO()
     efograph.get_xrefs("EFO:0000001", out)
@@ -202,3 +286,30 @@ def test_get_xrefs_default_keeps_mp(efograph):
     out = io.StringIO()
     efograph.get_xrefs("EFO:0000001", out)
     assert f"EFO:0000001\toboInOwl:hasDbXref\t{MP}:0001625" in out.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# make_concords
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_make_concords_exact_match_only_types_skip_the_xref_fallback(efograph, tmp_path, monkeypatch):
+    """An id whose type is in exact_match_only_types is concorded through exactMatches only. EFO:0011048 has no
+    exactMatch, only an xref, so typed Disease it gets no rows, and typed PhenotypicFeature it gets its xref; EFO:0000001
+    has exactMatches, so it gets them either way."""
+    from src.datahandlers import efo as efo_module
+
+    monkeypatch.setattr(efo_module, "EFOgraph", lambda owlfile: efograph)
+    ids = tmp_path / "ids"
+    ids.write_text(
+        f"{EFO}:0011048\t{DISEASE}\n{EFO}:0000001\t{DISEASE}\n"
+        f"{EFO}:0011048\t{PHENOTYPIC_FEATURE}\n"  # the same id again, as a phenotype
+    )
+    out = tmp_path / "concord"
+    efo_module.make_concords("unused.owl", str(ids), str(out), exact_match_only_types=[DISEASE])
+    rows = [line.split("\t") for line in out.read_text().splitlines()]
+    assert [row for row in rows if row[0] == f"{EFO}:0011048"] == [
+        [f"{EFO}:0011048", "oboInOwl:hasDbXref", "MEDDRA:10059516"]
+    ]
+    assert {row[1] for row in rows if row[0] == f"{EFO}:0000001"} == {"skos:exactMatch"}

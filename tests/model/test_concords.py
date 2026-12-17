@@ -11,6 +11,7 @@ Sections:
 import pytest
 
 from src.model.concords import OverusedTarget, find_overused_xref_targets, load_mrconso_labels
+from src.model.intermediates import MalformedConcordRowError
 
 # --- find_overused_xref_targets ---
 
@@ -103,7 +104,7 @@ def test_malformed_row_raises(tmp_path):
     concord = tmp_path / "DOID"
     concord.write_text("DOID:1\tICD10:A\n")
 
-    with pytest.raises(RuntimeError, match="not a valid concord row"):
+    with pytest.raises(MalformedConcordRowError, match="not a valid concord row"):
         find_overused_xref_targets(str(concord))
 
 
@@ -176,6 +177,12 @@ def test_mim_prefix_resolves_against_the_omim_sab(mrconso):
     """`MIM:` is a spelling of OMIM (issue #321) that no SAB starts with, so the startswith()
     heuristic alone can never match it -- this is why _SAB_ALIASES exists."""
     assert load_mrconso_labels(mrconso, {"MIM:154700"}) == {"MIM:154700": "MARFAN SYNDROME; MFS"}
+
+
+@pytest.mark.unit
+def test_ordo_curie_resolves_against_the_orphanet_sab(mrconso):
+    """Babel writes Orphanet as Biolink does, `ORDO:Orphanet_558`, which is CODE 558 under SAB=ORPHANET."""
+    assert load_mrconso_labels(mrconso, {"ORDO:Orphanet_558"}) == {"ORDO:Orphanet_558": "Marfan syndrome"}
 
 
 @pytest.mark.unit

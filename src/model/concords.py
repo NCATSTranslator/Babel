@@ -2,13 +2,14 @@
 
 A concord is a tab-separated ``subject<TAB>predicate<TAB>object`` file under
 ``<intermediate_root>/<pipeline>/concords/<SOURCE>``, and every row is fed to :func:`glom` as an
-equivalence assertion. That makes an *overused* xref target — one object claimed by many distinct
-subjects — a merge hazard: `glom()` fuses every subject that names it into a single clique.
+equivalence assertion. Rows are read with :func:`src.model.intermediates.read_concords`, the parser
+every concord reader shares. That makes an *overused* xref target — one object claimed by many
+distinct subjects — a merge hazard: `glom()` fuses every subject that names it into a single clique.
 
 Overuse is what :func:`src.babel_utils.remove_overused_xrefs` drops (any target claimed by 2+
 subjects), and what ``diseasephenotype.OVERUSE_FILTERED_CONCORDS`` opts a source into. This module
 answers the question that decision needs: *which* targets are overused in a given concord, by how
-much, and by whom. See ``docs/sources/CLAUDE.md`` ("An OBO ``hasDbXref`` is not an equivalence")
+much, and by whom. See ``docs/sources/AGENTS.md`` ("An OBO ``hasDbXref`` is not an equivalence")
 for why a source's xrefs deserve auditing before they are trusted.
 
 Labels come from the same per-prefix ``babel_downloads/<PREFIX>/labels`` files the build uses,
@@ -24,9 +25,11 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from src.model.intermediates import read_concords
 from src.util import Text, get_logger
 
 logger = get_logger(__name__)
+
 
 # MRCONSO.RRF is pipe-separated and positional; these are the columns this module reads. These names
 # exist only here -- five other modules index the same columns with bare integers -- so when the
@@ -54,7 +57,10 @@ _MRCONSO_TTY_PRIORITY = ("PT", "PN", "ET")
 # CURIE prefixes whose MRCONSO SAB is spelled differently enough that the startswith() heuristic
 # below cannot bridge them. Kept to the aliases actually seen in Babel's concords rather than grown
 # into a curated SAB map -- an audit wants a readable string, not an authoritative one.
-_SAB_ALIASES = {"MIM": "OMIM"}
+_SAB_ALIASES = {"MIM": "OMIM", "ORDO": "ORPHANET"}
+
+# Text a prefix's local id carries that the MRCONSO CODE does not: Babel's ORDO:Orphanet_558 is CODE 558.
+_LOCAL_ID_PREFIXES = {"ORDO": "Orphanet_"}
 
 
 def _sab_token(prefix: str) -> str:
@@ -104,16 +110,8 @@ def find_overused_xref_targets(
     """
     wanted_prefixes = {p.upper() for p in target_prefixes} if target_prefixes is not None else None
     subjects_by_target: dict[str, set[str]] = defaultdict(set)
-    with open(concord_path) as inf:
-        for line_no, line in enumerate(inf, start=1):
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            parts = line.split("\t")
-            if len(parts) != 3:
-                raise RuntimeError(f"{concord_path}:{line_no} is not a valid concord row (got {len(parts)} columns)")
-            subject, _predicate, target = (p.strip() for p in parts)
-            subjects_by_target[target].add(subject)
+    for subject, _predicate, target in read_concords(concord_path):
+        subjects_by_target[target].add(subject)
     overused = [
         OverusedTarget(target=target, subjects=subjects)
         for target, subjects in subjects_by_target.items()
@@ -136,8 +134,9 @@ def load_mrconso_labels(
     A CURIE is matched to an MRCONSO row when the row's ``CODE`` equals the CURIE's local id and
     the row's ``SAB`` starts with the CURIE prefix's leading token, upper-cased (see
     :func:`_sab_token`) -- so ``ICD10:G11.4`` matches ``SAB=ICD10CM``, DOID's release-stamped
-    ``SNOMEDCT_US_2025_09_01:267692008`` matches ``SAB=SNOMEDCT_US``, and ``orphanet:558`` matches
-    ``SAB=ORPHANET`` rather than missing on case. That is a heuristic, not a curated SAB map: it is
+    ``SNOMEDCT_US_2025_09_01:267692008`` matches ``SAB=SNOMEDCT_US``, ``orphanet:558`` matches
+    ``SAB=ORPHANET`` rather than missing on case, and Babel's ``ORDO:Orphanet_558`` matches it through
+    ``_SAB_ALIASES`` and ``_LOCAL_ID_PREFIXES``. That is a heuristic, not a curated SAB map: it is
     generous by design (an audit wants a readable string, not an authoritative one), and it can
     attach a label from a sibling vocabulary sharing a code space.
     Suppressed rows are skipped, only ``language`` rows are considered (MRCONSO is multilingual,
@@ -152,7 +151,8 @@ def load_mrconso_labels(
         prefix, _, local_id = curie.partition(":")
         if not local_id:
             continue
-        wanted_by_code[local_id].append((_sab_token(prefix), curie))
+        code = local_id.removeprefix(_LOCAL_ID_PREFIXES.get(prefix.upper(), ""))
+        wanted_by_code[code].append((_sab_token(prefix), curie))
     if not wanted_by_code:
         return {}
 

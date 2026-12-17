@@ -1,5 +1,6 @@
 # All lines starting with '#' will be removed from this file before being used as a
-# concord. All pipes ('	') will be converted into tab characters.
+# concord. Columns are separated by tabs. How to write a row, and what it really merges:
+# input_data/manual_concords/README.md.
 #
 # OPIOID USE DISORDER
 #
@@ -81,13 +82,15 @@ MONDO:0002046	oio:closeMatch	UMLS:C4236937
 # - includes UMLS:C0001956 "Alcohol Use Disorder"
 # - includes UMLS:C4236929 "Alcohol use disorder, severe"
 # - includes UMLS:C4236928 "Alcohol use disorder, moderate"
+# EFO:0009458 "alcohol use disorder measurement" is deliberately not linked: it is a measurement of the disorder,
+# typed with EFO's other measurement classes, not the disorder itself
+# (https://github.com/NCATSTranslator/Babel/issues/269).
 MONDO:0007079	xref	HP:0030955
 MONDO:0007079	xref	UMLS:C0001956
 MONDO:0007079	oio:closeMatch	UMLS:C0679288
 MONDO:0007079	oio:closeMatch	UMLS:C4236929
 MONDO:0007079	oio:closeMatch	UMLS:C4236928
 MONDO:0007079	oio:closeMatch	UMLS:C0679289
-MONDO:0007079	oio:closeMatch	EFO:0009458
 MONDO:0007079	oio:closeMatch	UMLS:C0679290
 MONDO:0007079	oio:closeMatch	UMLS:C0841000
 MONDO:0007079	oio:closeMatch	UMLS:C0679287
@@ -129,3 +132,27 @@ EFO:1001863	oio:closeMatch	UMLS:C0042135
 # type 2 diabetes mellitus. So we should combine it with the MONDO term.
 UMLS:C0011847	oio:exactMatch	MONDO:0005148
 
+# EFO:1000137 "Borderline Ovarian Endometrioid Tumor" is NCIT:C7983: it has that concept's definition ("no evidence of
+# stromal invasion") and EFO's xref names it. NCIt has since renamed NCIT:C7983 to "Borderline Ovarian Endometrioid
+# Tumor/Atypical Proliferative Ovarian Endometrioid Tumor" and uses the shorter name for its parent, NCIT:C179251, which
+# also covers tumors with microinvasion. So the EFO_label concord would match EFO:1000137 to the parent; naming it here
+# keeps EFO_label from considering it. Found in NCATSTranslator/Babel#1420. Redundant once EFO gives the class an
+# exactMatch to NCIT:C7983, or a label that isn't the parent's: NCATSTranslator/Babel#1429 has the report to EFO (not yet
+# sent).
+EFO:1000137	oio:exactMatch	NCIT:C7983
+
+# EFO:0009020 "Aymé-Gripp syndrome" is MONDO:0010992 "Ayme-Gripp syndrome": EFO's definition and its OMIM:601088 xref are
+# that disease's. The accent keeps the two labels from matching, so the EFO_label concord would match it to
+# ORDO:Orphanet_1272 "Aymé-Gripp syndrome" instead, which MONDO maps to MONDO:0011049 "Fine-Lubinsky syndrome":
+# Orphanet has retired its own Aymé-Gripp code (Orphanet_477668) and treats the two as one disease, where MONDO and OMIM
+# keep them apart. Found in NCATSTranslator/Babel#1420. Redundant once EFO gives the class an exactMatch to
+# MONDO:0010992 (NCATSTranslator/Babel#1429), or MONDO merges the two or moves Orphanet's code
+# (NCATSTranslator/Babel#1428). Neither report has been sent yet.
+EFO:0009020	oio:exactMatch	MONDO:0010992
+
+# EFO:0700100 "vascular anomaly" is ORDO:Orphanet_68419 "Rare vascular anomaly", its xref: EFO defines it as a vascular
+# tumor or a vascular malformation. UMLS has one concept, UMLS:C0158570, for "vascular anomaly" and "vascular
+# malformation", so the EFO_label concord would match the class to it and join MONDO:0024291 "vascular malformation",
+# which leaves out tumors. See NCATSTranslator/Babel#1430. Redundant once EFO gives the class an exactMatch to
+# Orphanet:68419, or UMLS separates the two names.
+EFO:0700100	oio:closeMatch	ORDO:Orphanet_68419

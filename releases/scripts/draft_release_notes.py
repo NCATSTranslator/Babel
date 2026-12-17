@@ -46,7 +46,10 @@ REPOS: dict[str, str] = {
     "NameRes": "NCATSTranslator/NameResolution",
 }
 
-# Where a deployed build's outputs live, by build name.
+# Where a deployed build's outputs live, by build name. This is not the public download directory
+# (https://stars.renci.org/var/babel/, which docs/Downloads.md names) because a Translator-only release
+# is never published there, so one URL can't serve both kinds of release; #1365 records each release's
+# kind so that a public release's note can link there.
 BUILD_URL = "https://stars.renci.org/var/babel_outputs/{build}/"
 
 # config.yaml keys that record an upstream data version, and how to name them in prose. Diffing
@@ -56,6 +59,7 @@ VERSION_KEYS = {
     "biolink_version": "the Biolink Model",
     "umls_version": "UMLS",
     "rxnorm_version": "RxNorm",
+    "mesh_year": "MeSH",
     "drugbank_version": "DrugBank",
 }
 
@@ -220,9 +224,16 @@ def fetch_pull_requests(repo_key: str, repo: str, base: str, head: str) -> list[
 
 
 def read_config_versions(config_text: str) -> dict[str, str]:
-    """Pull the upstream-data version keys out of a config.yaml's text."""
+    """Pull the upstream-data version keys out of a config.yaml's text.
+
+    ``biolink_version`` is a release tag (``v4.6.0``), but a baseline config.yaml from 2026jul22 or earlier has the
+    number alone (``4.4.3``). That gets its ``v`` here, so that the same release never reads as an update.
+    """
     config = yaml.safe_load(config_text) or {}
-    return {key: str(config[key]) for key in VERSION_KEYS if key in config}
+    versions = {key: str(config[key]) for key in VERSION_KEYS if key in config}
+    if re.match(r"\d+\.\d", versions.get("biolink_version", "")):
+        versions["biolink_version"] = f"v{versions['biolink_version']}"
+    return versions
 
 
 def version_bumps(repo_root: Path, baseline_tag: str) -> list[str]:
@@ -239,11 +250,26 @@ def version_bumps(repo_root: Path, baseline_tag: str) -> list[str]:
 
     previous = read_config_versions(previous_text)
     current = read_config_versions((repo_root / "config.yaml").read_text())
+    return version_bump_bullets(previous, current, baseline_tag)
+
+
+def version_bump_bullets(previous: dict[str, str], current: dict[str, str], baseline_tag: str) -> list[str]:
+    """Prose bullets for the VERSION_KEYS that differ between two read_config_versions() results.
+
+    A key that only the current config has -- one added to config.yaml since the baseline, as
+    ``mesh_year`` was -- gets a visible to-do rather than nothing: the source was still updated (MeSH
+    went from the stale 2024 dump to 2026), but the baseline cannot say from what.
+    """
     bullets = []
     for key, label in VERSION_KEYS.items():
         was, now = previous.get(key), current.get(key)
         if was and now and was != now:
             bullets.append(f"- Updated {label} from {was} to {now}.")
+        elif now and not was:
+            bullets.append(
+                f"- _Now on {label} {now}, but `config.yaml` at `{baseline_tag}` has no `{key}`;"
+                f" say by hand which {label} version it was updated from._"
+            )
     return bullets
 
 
@@ -260,6 +286,24 @@ def notable_changes(build_dir: Path) -> str | None:
         return None
     match = _NOTABLE_RE.search(path.read_text())
     return match.group(1).strip() if match else None
+
+
+def umls_mesh_skew_bullet(build_dir: Path) -> str | None:
+    """A bullet saying how many UMLS MSH codes this build's MeSH dump has no record for, from its report.
+
+    The build fails when the count is over ``umls_mesh_skew_max_missing_codes``, so a build that got this far
+    is within the limit; the bullet is here so whoever writes the note sees how close it came, alongside the
+    UMLS and MeSH version bumps it depends on. None for a build older than the report.
+    """
+    path = build_dir / "reports" / "umls_mesh_skew.json"
+    if not path.exists():
+        return None
+    report = json.loads(path.read_text())
+    return (
+        f"- {report['umls_msh_codes_missing_from_mesh_excluding_categories']:,} MeSH codes in UMLS "
+        f"{report['umls_version']} have no record in MeSH {report['mesh_year']} (`reports/umls_mesh_skew.json`, "
+        f"leaving out the `U` category headings UMLS adds itself). _Delete this line unless the count is large._"
+    )
 
 
 def fetch_status(url: str) -> dict | None:
@@ -542,7 +586,7 @@ def provenance_block(entry: dict, previous: dict | None, repo_root: Path = REPO_
     target = f"[{build}]({BUILD_URL.format(build=build)})" if build else release_id
     lines.append(f"- Babel: {target}" + (f" ({', '.join(babel_bits)})" if babel_bits else ""))
     if entry.get("biolink"):
-        lines.append(f"  - Built against Biolink Model v{entry['biolink']}")
+        lines.append(f"  - Built against Biolink Model {entry['biolink']}")
     if build:
         # The note is `releases/<build>/README.md`, so it sits beside the archive it links into.
         lines.append("  - [Summary tables](./reports/tables/)")
@@ -643,6 +687,9 @@ def draft(
             prs_by_repo[repo_key] = reason
 
     bumps = version_bumps(repo_root, previous["build"]) if previous else []
+    skew = umls_mesh_skew_bullet(build_dir) if build_dir else None
+    if skew:
+        bumps.append(skew)
     workarounds = build_workarounds(repo_root)
     notable = notable_changes(build_dir) if build_dir else None
     table = summary_of_changes(build_dir, previous["id"], release_id) if build_dir and previous else None

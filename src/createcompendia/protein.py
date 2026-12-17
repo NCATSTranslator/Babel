@@ -1,15 +1,17 @@
-import os
 import re
 
+import src.datahandlers.ensembl as ensembl
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
-from src.babel_utils import Text, glom, read_identifier_file, write_compendium
+from src.babel_utils import Text, glom, read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import PROTEIN
 from src.metadata.provenance import write_concord_metadata
+from src.model.intermediates import read_concord_pairs
 from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UNIPROTKB
 from src.ubergraph import UberGraph
 from src.util import get_logger, get_memory_usage_summary
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -57,53 +59,14 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
     )
 
 
-def write_mesh_ids(outfile):
-    # MeSH protein trees — these are terms excluded from the chemical compendium
-    # (see chemicals.write_mesh_ids) that belong in the protein compendium instead.
-    #
-    # D12.776  Proteins (entire subtree)
-    #
-    # D05      Macromolecular Substances — only protein-related subtrees:
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   (D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials go to the chemical
-    #    compendium as CHEMICAL_ENTITY — see https://github.com/NCATSTranslator/Babel/issues/731
-    #
-    # D08      Enzymes and Coenzymes — only protein-related subtrees:
-    #   D08.811  Enzymes
-    #   D08.622  Enzyme Precursors
-    #   D08.244  Cytochromes
-    #   (D08.211 Coenzymes goes to the chemical compendium — not proteins.)
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated
-    # mapping module) so both compendia are derived from the same source of truth.
-    # This would prevent the current situation where the included/excluded trees here
-    # and in chemicals.py must be kept in sync manually. See https://github.com/NCATSTranslator/Babel/issues/735
-    meshmap = {
-        "D12.776": PROTEIN,
-        "D05.500": PROTEIN,
-        "D05.875": PROTEIN,
-        "D08.811": PROTEIN,
-        "D08.622": PROTEIN,
-        "D08.244": PROTEIN,
-    }
-    # Also include SCR_Chemical terms mapped to protein descriptor trees.
-    # We use scr_include_trees to only keep SCR terms mapped to specific protein subtrees.
-    # D05 is narrowed to D05.500/D05.875 (Multiprotein Complexes, Protein Aggregates) so
-    # SCRs mapped to non-protein D05 subtrees (D05.374 Micelles, D05.750 Polymers, D05.937
-    # Smart Materials) fall through to the chemical compendium, consistent with how those
-    # descriptor terms are handled.
-    # D08 is narrowed to only the protein subtrees so SCRs mapped to D08.211 (Coenzymes)
-    # fall through to the chemical compendium, consistent with how descriptor terms are handled.
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=[PROTEIN],
-        extra_vocab={"SCR_Chemical": PROTEIN},
-        scr_include_trees=list(meshmap.keys()),
-    )
+def write_mesh_ids(outfile, mesh_registry):
+    """Write the protein ids/MESH: the protein subtrees of the MeSH D tree and the SCR_Chemical records mapped to
+    them, as declared in protein's section of src/datahandlers/mesh/tree_numbers.py. Chemicals leaves exactly
+    these subtrees out, derived from the same declaration (#735). Records with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids()
+    decides that (#1240).
+    """
+    mesh.write_pipeline_ids("protein", outfile, mesh_registry)
 
 
 def write_pr_ids(outfile):
@@ -111,10 +74,14 @@ def write_pr_ids(outfile):
     obo.write_obo_ids([(protein_id, PROTEIN)], outfile, [PROTEIN])
 
 
-def write_ensembl_protein_ids(ensembl_dir, outfile):
-    """Write every Ensembl protein stable ID from the per-species BioMart downloads as an ENSEMBL protein id.
+def write_ensembl_protein_ids(manifest_file, outfile):
+    """Write every Ensembl translation stable ID in the downloaded genebuilds as an ENSEMBL protein id.
 
-    A row whose protein stable ID is identical to its gene stable ID is skipped. Ensembl's Saccharomyces
+    ``manifest_file`` is the genebuild manifest ``rule get_ensembl`` writes
+    (``src.datahandlers.ensembl.pull_ensembl``); each genebuild's IDs come from its genes.gff3.gz, via
+    ``ensembl.read_manifest_ids``. Each CURIE is written once, the first time it is seen.
+
+    A translation ID that is also a gene ID of the same genebuild is skipped. Ensembl's Saccharomyces
     cerevisiae annotation (imported from SGD) reuses the systematic name as the gene, transcript and
     translation ID -- gene ``YOR125C``, transcript ``YOR125C_mRNA``, translation ``YOR125C`` -- so every
     yeast protein ID is also the gene ID that ``gene.write_ensembl_gene_ids`` claims. Writing it here too
@@ -123,47 +90,28 @@ def write_ensembl_protein_ids(ensembl_dir, outfile):
     Ensembl's gene ID, ``ENSEMBL`` is one of the gene pipeline's ``unique_prefixes``, and gene-to-protein
     equivalence belongs in the GeneProtein conflation, not in a shared identifier. UniProt has no
     ``Ensembl`` cross-reference for yeast entries (they are under EnsemblFungi), so
-    ``build_protein_uniprotkb_ensemble_relationships`` never re-introduces these IDs either.
+    ``build_protein_uniprotkb_ensemble_relationships`` never re-introduces these IDs either. Skipping
+    any translation ID that is a gene ID, not only one equal to its own gene's, costs nothing extra: an
+    ID can't be both a gene and a protein in Babel either way.
     """
+    written = set()
     with open(outfile, "w") as outf:
-        # find all the ensembl directories
-        dirlisting = os.listdir(ensembl_dir)
-        for dl in dirlisting:
-            dlpath = os.path.join(ensembl_dir, dl)
-            if os.path.isdir(dlpath):
-                infname = os.path.join(dlpath, "BioMart.tsv")
-                logger.info(f"write_ensembl_protein_ids for input filename {infname}")
-                if os.path.exists(infname):
-                    # open each ensembl file, find the id column, and put it in the output
-                    with open(infname) as inf:
-                        wrote = set()
-                        skipped_gene_ids = 0
-                        h = inf.readline()
-                        x = h[:-1].split("\t")
-                        gene_column = x.index("Gene stable ID")
-                        protein_column = x.index("Protein stable ID")
-                        for line in inf:
-                            x = line[:-1].split("\t")
-                            if x[protein_column] == "":
-                                continue
-                            if x[protein_column] == x[gene_column]:
-                                # The gene pipeline already claims this ID (see the docstring).
-                                skipped_gene_ids += 1
-                                continue
-                            pid = f"{ENSEMBL}:{x[protein_column]}"
-                            # The pid is not unique, so don't write the same one over again
-                            if pid in wrote:
-                                continue
-                            wrote.add(pid)
-                            outf.write(f"{pid}\n")
-                        if skipped_gene_ids:
-                            # A count, not an alarm: only S. cerevisiae does this today, but the skip is
-                            # right for any species that reuses its gene IDs, since the gene pipeline
-                            # writes every BioMart gene stable ID.
-                            logger.info(
-                                f"{infname}: skipped {skipped_gene_ids} protein stable IDs identical to their "
-                                f"gene stable ID (wrote {len(wrote)} protein IDs)"
-                            )
+        for species, gene_ids, protein_ids in ensembl.read_manifest_ids(manifest_file):
+            gene_ids = set(gene_ids)
+            skipped_gene_ids = 0
+            for protein_id in protein_ids:
+                if protein_id in gene_ids:
+                    # The gene pipeline already claims this ID (see the docstring).
+                    skipped_gene_ids += 1
+                    continue
+                pid = f"{ENSEMBL}:{protein_id}"
+                if pid not in written:
+                    written.add(pid)
+                    outf.write(f"{pid}\n")
+            if skipped_gene_ids:
+                # A count, not an alarm: only S. cerevisiae does this today, but the skip is right for any
+                # genebuild that reuses its gene IDs, since the gene pipeline writes every gene ID.
+                logger.info(f"{species}: skipped {skipped_gene_ids} translation IDs that are also gene IDs")
 
 
 def build_pr_uniprot_relationships(outfile, ignore_list=[], metadata_yaml=None):
@@ -292,6 +240,20 @@ def build_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
     )
 
 
+def _protein_concord_pairs(infile, owned_elsewhere):
+    """Yield a protein concord's pairs, minus any naming a CUI another pipeline owns, logging progress.
+
+    The progress line is per million rows *read*, so it also tracks glom(), which consumes these
+    pairs as they are yielded.
+    """
+    for line_index, (subject, obj) in enumerate(read_concord_pairs(infile)):
+        if line_index % 1000000 == 0:
+            logger.info(f"Loading concordance file {infile}: line {line_index:,}")
+        if umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
+            continue
+        yield subject, obj
+
+
 def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, mesh_ownership=None):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
@@ -300,30 +262,21 @@ def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_fil
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "protein")
     dicts = {}
     types = {}
-    uniques = [UNIPROTKB, PR]
+    unique_prefixes = unique_prefixes_from_config("protein_unique_prefixes")
     logger.info(
-        f"Started building protein compendia ({concordances}, {metadata_yamls}, {identifiers}, {icrdf_filename}) with uniques {uniques}"
+        f"Started building protein compendia ({concordances}, {metadata_yamls}, {identifiers}, {icrdf_filename}) with unique prefixes {unique_prefixes}"
     )
     for ifile in identifiers:
         logger.info(f"Loading identifier file {ifile}")
         new_identifiers, new_types = read_identifier_file(ifile)
-        glom(dicts, new_identifiers, unique_prefixes=uniques)
+        glom(dicts, new_identifiers, unique_prefixes=unique_prefixes)
         types.update(new_types)
         logger.info(f"Loaded identifier file {ifile}: {get_memory_usage_summary()}")
     logger.info(f"Finished loading identifiers, memory usage: {get_memory_usage_summary()}")
     for infile in concordances:
         logger.info(f"Loading concordance file {infile}")
-        pairs = []
-        with open(infile) as inf:
-            for line_index, line in enumerate(inf):
-                if line_index % 1000000 == 0:
-                    logger.info(f"Loading concordance file {infile}: line {line_index:,}")
-                x = line.strip().split("\t")
-                if x[0] in owned_elsewhere or x[2] in owned_elsewhere:
-                    continue
-                pairs.append(set([x[0], x[2]]))
-        # print("glomming", infile) # This takes a while, but doesn't add much to the memory
-        glom(dicts, pairs, unique_prefixes=uniques)
+        # Streamed straight into glom(), without holding the file's pairs: see read_concord_pairs().
+        glom(dicts, _protein_concord_pairs(infile, owned_elsewhere), unique_prefixes=unique_prefixes)
         logger.info(f"Loaded concordance file {infile}: {get_memory_usage_summary()}")
     logger.info(f"Finished loading concordances, memory usage: {get_memory_usage_summary()}")
     logger.info("Building gene sets")
@@ -344,7 +297,8 @@ def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_fil
         f"{baretype}.txt",
         PROTEIN,
         {},
-        extra_prefixes=[DRUGBANK],
+        # DRUGBANK, which Biolink does not register for Protein: see config.yaml: protein_extra_prefixes_by_biolink_class.
+        extra_prefixes=extra_prefixes_from_config("protein_extra_prefixes_by_biolink_class")(PROTEIN),
         icrdf_filename=icrdf_filename,
     )
     logger.info(f"Wrote compendium for {baretype}, memory usage: {get_memory_usage_summary()}")
