@@ -1,7 +1,7 @@
 """Compare how a set of CURIEs normalizes on several NodeNorm deployments, for answering a duplicate-node report.
 
 A report that "these show up as separate results" is answered by asking what each deployment serves for each
-CURIE, with and without DrugChemical conflation; which of the resulting cliques are distinct; and how the
+CURIE, with and without conflation; which of the resulting cliques are distinct; and how the
 distinct cliques' InChIKeys relate, since that usually names the cause (see :mod:`src.model.inchikeys` and
 ``docs/issues/AGENTS.md``). This module turns the services' responses into that comparison and renders it
 as Markdown, with a Babel Explorer link and a draft ``babel_tests`` block to start the issue's tests from.
@@ -43,8 +43,10 @@ class CliqueSummary:
 
 @dataclass
 class InstanceResult:
-    """What one NodeNorm deployment serves for each CURIE, without and with DrugChemical conflation.
+    """What one NodeNorm deployment serves for each CURIE, without and with conflation.
 
+    ``unconflated`` has GeneProtein and DrugChemical conflation both off, so it shows the cliques Babel built
+    and a BabelTest sees; ``conflated`` has both on.
     ``error`` is set, and both maps are empty, when the deployment could not be queried.
     """
 
@@ -56,10 +58,16 @@ class InstanceResult:
 
 
 def summarize_clique(result: dict | None, highlight_prefixes=DEFAULT_HIGHLIGHT_PREFIXES) -> CliqueSummary | None:
-    """Reduce one ``get_normalized_nodes`` value to a :class:`CliqueSummary`; ``None`` stays ``None``."""
+    """Reduce one ``get_normalized_nodes`` value to a :class:`CliqueSummary`; ``None`` stays ``None``.
+
+    Members are de-duplicated: the Redis NodeNorm deployments (dev and exp) repeat a conflated clique's members
+    once for each CURIE in the request that belongs to it. ``highlight_prefixes`` match in any case.
+    """
     if not result:
         return None
-    members = [eq["identifier"] for eq in result.get("equivalent_identifiers", [])]
+    members = list(dict.fromkeys(eq["identifier"] for eq in result.get("equivalent_identifiers", [])))
+    # get_prefix_or_none() returns the prefix in upper case, whatever its case in the CURIE (DrugCentral).
+    highlighted = {prefix.upper() for prefix in highlight_prefixes}
     types = result.get("type") or [""]
     return CliqueSummary(
         leader=result["id"]["identifier"],
@@ -67,7 +75,7 @@ def summarize_clique(result: dict | None, highlight_prefixes=DEFAULT_HIGHLIGHT_P
         biolink_type=types[0],
         size=len(members),
         inchikeys=tuple(m for m in members if Text.get_prefix_or_none(m) == "INCHIKEY"),
-        highlighted=tuple(m for m in members if Text.get_prefix_or_none(m) in highlight_prefixes),
+        highlighted=tuple(m for m in members if Text.get_prefix_or_none(m) in highlighted),
         members=tuple(members),
     )
 
@@ -173,8 +181,7 @@ def _render_instance(instance: InstanceResult, curies: list[str], highlight_pref
     if instance.error:
         return out + [f"Could not query this instance: {instance.error}", ""]
     out += [
-        f"| CURIE | Clique | Label | Type | Size | InChIKey | {', '.join(highlight_prefixes)} "
-        "| With DrugChemical conflation |",
+        f"| CURIE | Clique | Label | Type | Size | InChIKey | {', '.join(highlight_prefixes)} | With conflation |",
         "|---|---|---|---|---:|---|---|---|",
     ]
     for curie in curies:
@@ -214,7 +221,7 @@ def _render_instance(instance: InstanceResult, curies: list[str], highlight_pref
             unrelated += 1
             continue
         joined = a.leader in conflated_leader and conflated_leader.get(a.leader) == conflated_leader.get(b.leader)
-        note = "; joined by DrugChemical conflation" if joined else ""
+        note = "; joined by conflation" if joined else ""
         out.append(f"- `{a.leader}` and `{b.leader}`: {relation.value}{note}")
     if unrelated:
         out.append(f"- ({unrelated} more pairs share neither a skeleton nor a label, so are left out)")
@@ -237,8 +244,8 @@ def render_report(
     out = [
         f"# How {len(curies)} CURIEs normalize",
         "",
-        f"[Compare them in Babel Explorer]({explorer_url}). The tables below are without DrugChemical "
-        "conflation; the last column shows where conflation moves a CURIE.",
+        f"[Compare them in Babel Explorer]({explorer_url}). The tables below are without "
+        "conflation; the last column shows where GeneProtein and DrugChemical conflation move a CURIE.",
         "",
     ]
     for instance in instances:

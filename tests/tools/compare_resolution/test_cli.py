@@ -99,6 +99,26 @@ def test_summarize_instance_reads_the_cliques():
 
 
 @pytest.mark.unit
+def test_summarize_clique_counts_a_repeated_member_once():
+    """Should count each member once when dev repeats a conflated clique's members for each CURIE asked about."""
+    response = _load("dev_insulin_gp_true.json")
+    identifiers = [eq["identifier"] for eq in response["NCBIGene:3630"]["equivalent_identifiers"]]
+    assert len(identifiers) == 2 * len(set(identifiers)), "the fixture no longer shows the repeats"
+    summary = nc.summarize_clique(response["NCBIGene:3630"])
+    assert summary.size == len(set(identifiers))
+    assert summary.highlighted == ("DRUGBANK:DB16187",)
+    assert nc.shared_identifiers([summary]) == {}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("prefix", ["DrugCentral", "DRUGCENTRAL", "drugcentral"])
+def test_summarize_clique_highlights_a_mixed_case_prefix(prefix):
+    """Should list the members with a prefix however its case is typed, since DrugCentral isn't all upper case."""
+    response = _load("dev_ruxolitinib_dc_false.json")
+    assert nc.summarize_clique(response["CHEBI:66919"], (prefix,)).highlighted == ("DrugCentral:4190",)
+
+
+@pytest.mark.unit
 def test_same_label_curies_matches_whole_labels_only():
     """Should keep 'Ruxolitinib' and 'ruxolitinib' but not 'ruxolitinib phosphate' or 'RUXOLITINIB, (S)-'."""
     hits = _load("dev_lookup_ruxolitinib.json")
@@ -159,6 +179,21 @@ def test_cli_report(fake_services, capsys):
     # NOTAPREFIX:1 resolves nowhere, so it gets no Resolves guard.
     assert "    - ['CHEBI:66919', 'CHEBI:91405', 'GTOPDB:5688']" in out
     assert ("nodenorm", ts.NODENORM_INSTANCES["dev"]) in fake_services
+
+
+@pytest.mark.unit
+def test_cli_turns_both_conflations_off_then_on(fake_services, monkeypatch, capsys):
+    """Should query once with GeneProtein and DrugChemical conflation both off, then once with both on."""
+    asked = []
+
+    def normalized_nodes(url, curies, conflate=True, drug_chemical_conflate=False):
+        asked.append((conflate, drug_chemical_conflate))
+        return dict.fromkeys(curies)
+
+    monkeypatch.setattr(cli, "fetch_normalized_nodes", normalized_nodes)
+    assert cli.main(["UniProtKB:P01308", "NCBIGene:3630"]) == 0
+    assert asked == [(False, False), (True, True)]
+    assert "GeneProtein" in capsys.readouterr().out
 
 
 @pytest.mark.unit

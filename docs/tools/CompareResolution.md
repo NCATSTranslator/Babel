@@ -13,9 +13,12 @@ duplicate drug in ARAX or the Translator UI. The workflow it serves is in
 For each `--target` (default `dev`; also `exp`, `ci`, `test`, `prod`) it:
 
 - reads the deployment's Babel version from `/status`;
-- normalizes every CURIE with and without DrugChemical conflation;
+- normalizes every CURIE with GeneProtein and DrugChemical conflation both off, then both on. The
+  table shows the cliques without conflation, and its last column shows where conflation moves a
+  CURIE;
 - tabulates each CURIE's clique: its leader, label, Biolink type and size, its `INCHIKEY` members,
-  and its members with the prefixes in `--show-prefix` (default `GTOPDB`, `MESH`, `DRUGBANK`);
+  and its members with the prefixes in `--show-prefix` (default `GTOPDB`, `MESH`, `DRUGBANK`,
+  in any case);
 - says how each pair of separate cliques' InChIKeys relate (`classify_inchikey_pair()` in
   [`src/model/inchikeys.py`](../../src/model/inchikeys.py)). A pair that shares neither a
   skeleton nor a label is left out, so several drugs can be compared at once;
@@ -28,7 +31,11 @@ It ends with a [Babel Explorer](https://translatorsri.github.io/babel-explorer/)
 same CURIEs across the same deployments, and a draft `babel_tests` block. `--same A,B` groups become
 `ResolvesWith`, `--different A,B` groups become `DoesNotResolveWith`, and every CURIE that resolves
 somewhere gets a `Resolves` guard. The draft is a starting point. Edit it to assert what the fix
-should produce, then check it with babel-validation before it goes in an issue.
+should produce, then check it with babel-validation before it goes in an issue. BabelTests match
+neither half of the table exactly for genes and proteins: they run with GeneProtein conflation on
+and DrugChemical conflation off
+([babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)), so a gene
+and its protein resolve together in a test though the table lists two cliques.
 
 ## Usage
 

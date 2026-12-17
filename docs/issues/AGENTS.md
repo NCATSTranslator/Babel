@@ -40,7 +40,7 @@ uv run babel-compare-resolution <CURIEs from the report> --name <each drug name>
 [`docs/tools/CompareResolution.md`](../tools/CompareResolution.md) describes the output. It covers
 what used to be done by hand:
 
-- each CURIE's clique, with and without DrugChemical conflation;
+- each CURIE's clique, with and without GeneProtein and DrugChemical conflation;
 - the same-named cliques that NameRes knows about;
 - how each pair of separate cliques' InChIKeys relate;
 - identifiers that two cliques share;
@@ -144,14 +144,14 @@ up:
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
-- **It can't turn on conflation**, so a fix that only works as a conflation (a manual DrugChemical
-  row, #1232, #1214) can't be tested yet. Say so with this exact sentence, so that every deferral
-  can be found from that issue once it is fixed: "BabelTests can't cover this until
-  TranslatorSRI/babel-validation#169 lets a test turn on conflation."
-  NameRes can sometimes stand in, since it indexes conflated cliques and `SearchByName` normalizes
-  the expected CURIE with DrugChemical on: search a name only one clique carries (a brand name,
-  "Ozempic") and expect the other clique's CURIE. That fails until the two are conflated. #1232's
-  tests are the example.
+- **It can't turn on DrugChemical conflation** (GeneProtein conflation is always on), so a fix that
+  only works as a conflation (a manual DrugChemical row, #1232, #1214) can't be tested yet. Say so
+  with this exact sentence, so that every deferral can be found from that issue once it is fixed:
+  "BabelTests can't cover this until TranslatorSRI/babel-validation#169 lets a test turn on
+  conflation." NameRes can sometimes stand in, since it indexes conflated cliques and `SearchByName`
+  normalizes the expected CURIE with DrugChemical on: search a name only one clique carries (a brand
+  name, "Ozempic") and expect the other clique's CURIE. That fails until the two are
+  conflated. #1232's tests are the example.
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a

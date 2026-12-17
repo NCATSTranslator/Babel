@@ -1,9 +1,9 @@
 """``babel-compare-resolution`` — how do these CURIEs normalize on each NodeNorm deployment, and why are they separate?
 
 The first step in answering a report that two results "are the same thing". For each ``--target``
-deployment it normalizes every CURIE with and without DrugChemical conflation, lists the distinct cliques
-with their InChIKeys and key members, says how each pair of cliques' structures relate, and ends with a
-Babel Explorer link and a draft ``babel_tests`` block::
+deployment it normalizes every CURIE with and without GeneProtein and DrugChemical conflation, lists the
+distinct cliques with their InChIKeys and key members, says how each pair of cliques' structures relate,
+and ends with a Babel Explorer link and a draft ``babel_tests`` block::
 
     uv run babel-compare-resolution CHEBI:66919 CHEBI:91405 GTOPDB:5688 --target dev --target test
     uv run babel-compare-resolution --name pregabalin --name topiramate --out data/feedback-1438/compare.md
@@ -53,14 +53,19 @@ def _groups(values: list[str]) -> list[list[str]]:
 
 
 def _query_instance(target: str, curies: list[str], highlight_prefixes) -> InstanceResult:
+    """Normalize ``curies`` on one deployment with both conflations off, then with both on.
+
+    GeneProtein conflation has to be off in the first query too: it is on by default in NodeNorm, and shows a
+    protein as part of its gene's ``biolink:Gene`` clique.
+    """
     url = NODENORM_INSTANCES[target]
     try:
         return summarize_instance(
             target,
             fetch_babel_version(url),
             curies,
-            fetch_normalized_nodes(url, curies, drug_chemical_conflate=False),
-            fetch_normalized_nodes(url, curies, drug_chemical_conflate=True),
+            fetch_normalized_nodes(url, curies, conflate=False, drug_chemical_conflate=False),
+            fetch_normalized_nodes(url, curies, conflate=True, drug_chemical_conflate=True),
             highlight_prefixes,
         )
     except requests.RequestException as err:
