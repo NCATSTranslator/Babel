@@ -35,6 +35,7 @@ such as HSCHR6_MHC_COX_CTG1, for one), whose genes have stable IDs of their own.
 
 import csv
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -313,6 +314,14 @@ def alternate_loci_row(source) -> Genebuild:
     return Genebuild(source["species"], source["assembly"], source["assembly"], LEGACY_PROVIDER, release, path)
 
 
+def _has_sha256(path, sha256) -> bool:
+    """Return whether there is a file at ``path`` with this SHA-256 (lowercase hex)."""
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as inf:
+        return hashlib.file_digest(inf, "sha256").hexdigest() == sha256
+
+
 def download_alternate_loci(source, ensembl_dir) -> str:
     """Write the features of a species' alternate loci, from a frozen legacy GFF3, and return the file's path.
 
@@ -321,18 +330,20 @@ def download_alternate_loci(source, ensembl_dir) -> str:
     own CHECKSUMS are 16-bit), and kept. The output, at alternate_loci_row()'s path, has only its
     lines on sequences that aren't PRIMARY_SEQUENCE_NAMEs. The rest are left out because the new platform's
     genebuild decides which genes the primary assembly has: taking the frozen list too would bring back every
-    gene a later genebuild retires. Files already present are kept, as by download_genebuild().
+    gene a later genebuild retires.
+
+    A GFF3 already present is used again only if it has the entry's SHA-256, and the output is always written
+    afresh. Neither file's path says which ``sha256`` or PRIMARY_SEQUENCE_NAME it was made with, so reusing
+    them because they exist would build from the old data, without an error, after either is changed.
     """
     out_path = os.path.join(ensembl_dir, alternate_loci_row(source).path)
-    if os.path.exists(out_path):
-        return out_path
     full_path = os.path.join(os.path.dirname(out_path), os.path.basename(source["url"]))
 
     def check_sha256(actual):
         if actual != source["sha256"]:
             raise RuntimeError(f"{source['url']} has SHA-256 {actual}, but config.yaml says {source['sha256']}")
 
-    if not os.path.exists(full_path):
+    if not _has_sha256(full_path, source["sha256"]):
         ensure_parent_dir(full_path)
         download_ebi_file(source["url"], full_path, "sha256", check_sha256)
     part_path = f"{out_path}.part"

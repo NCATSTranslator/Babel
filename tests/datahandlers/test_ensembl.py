@@ -22,6 +22,7 @@ import copy
 import gzip
 import hashlib
 import json
+import re
 import shutil
 import urllib.parse
 
@@ -425,6 +426,45 @@ def test_pull_ensembl_adds_only_the_genes_on_alternate_loci(tmp_path, pull_input
     ]
     report = json.loads((ensembl_dir / "selection.json").read_text())
     assert [(a["species"], a["genebuild"]) for a in report["alternate_loci"]] == [("homo_sapiens", "release-116")]
+
+
+def _alternate_loci_genes(source, ensembl_dir):
+    """Download a source's alternate loci and return the gene IDs in the file written."""
+    return ensembl.read_gff3_ids(ensembl.download_alternate_loci(source, str(ensembl_dir)))[0]
+
+
+@pytest.mark.unit
+def test_download_alternate_loci_replaces_a_cached_file_the_config_no_longer_pins(tmp_path, alternate_loci_source):
+    """If config.yaml's sha256 is changed to that of a new file at the same URL, a rerun over existing downloads
+    should take the new file, not the one already there."""
+    ensembl_dir = tmp_path / "ENSEMBL"
+    assert _alternate_loci_genes(alternate_loci_source, ensembl_dir) == ["ENSG00000284781", "ENSG00000204490"]
+
+    served = tmp_path / "legacy/pub/release-116/gff3/homo_sapiens/Homo_sapiens.gff3.gz"
+    text = (FIXTURES / "homo_sapiens_release_116.gff3").read_text()
+    with gzip.open(served, "wt") as outf:
+        outf.writelines(line for line in text.splitlines(keepends=True) if not line.startswith("HG76_PATCH\t"))
+    source = alternate_loci_source | {"sha256": hashlib.sha256(served.read_bytes()).hexdigest()}
+    assert _alternate_loci_genes(source, ensembl_dir) == ["ENSG00000204490"]
+
+
+@pytest.mark.unit
+def test_download_alternate_loci_checks_a_cached_file_against_the_config(tmp_path, alternate_loci_source):
+    """Should raise if neither the cached file nor the one served is the one config.yaml pins."""
+    ensembl_dir = tmp_path / "ENSEMBL"
+    ensembl.download_alternate_loci(alternate_loci_source, str(ensembl_dir))
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        ensembl.download_alternate_loci(alternate_loci_source | {"sha256": "0" * 64}, str(ensembl_dir))
+
+
+@pytest.mark.unit
+def test_download_alternate_loci_filters_a_cached_file_again(tmp_path, alternate_loci_source, monkeypatch):
+    """A rerun should apply the current PRIMARY_SEQUENCE_NAME, without downloading the pinned file again."""
+    ensembl_dir = tmp_path / "ENSEMBL"
+    ensembl.download_alternate_loci(alternate_loci_source, str(ensembl_dir))
+    (tmp_path / "legacy/pub/release-116/gff3/homo_sapiens/Homo_sapiens.gff3.gz").unlink()
+    monkeypatch.setattr(ensembl, "PRIMARY_SEQUENCE_NAME", re.compile(r"6|KI270726\.1|HG76_PATCH"))
+    assert _alternate_loci_genes(alternate_loci_source, ensembl_dir) == ["ENSG00000204490"]
 
 
 @pytest.mark.unit

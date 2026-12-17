@@ -162,7 +162,9 @@ failed run keeps its downloads, and the retry skips any genebuild whose file is 
 file's path includes its genebuild date, so a newer genebuild is a new download. Superseded files
 are left in place, and the manifest only names current ones. Ensembl does sometimes rewrite an
 existing genebuild's files in place, which only a fresh download directory picks up, as a full run
-on the cluster has.
+on the cluster has. The alternate loci are checked more closely, since their paths don't change with
+their `config.yaml` entry: a rerun downloads a frozen file again if the copy present doesn't have
+the entry's SHA-256, and always filters it again.
 
 There is no release number to pin: each run takes each genome's latest genebuild, and
 `selection.json` records which. The alternate loci are the exception, pinned to release 116.
