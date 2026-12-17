@@ -56,7 +56,7 @@ uv run pytest     # then the four linter commands above
 No `npm-check-updates`-style step is needed: every dependency in `pyproject.toml` is an unbounded
 `>=`, so nothing caps a package below its latest release and `uv lock --upgrade` already goes
 there. Run the formatters as well as the tests — a `ruff` or `rumdl` bump can change their output,
-and reformatting for it is part of the upgrade. The ruff job reads its version from `uv.lock`, so
+and reformatting for it is part of the upgrade. CI takes all three formatters from `uv.lock`, so
 that reformatting is due in the upgrade PR itself rather than landing on whichever unrelated PR
 opens next.
 
