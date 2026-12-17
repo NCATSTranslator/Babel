@@ -11,5 +11,6 @@ them with the same requests if the services' response format changes.
 | `dev_lookup_ruxolitinib.json` | `GET https://name-resolution-sri.renci.org/lookup?string=ruxolitinib&limit=5&autocomplete=false` |
 | `dev_status.json` | `GET https://nodenormalization-sri.renci.org/status` |
 
-They show the #1206 regression: `GTOPDB:5688` sits in the stereo-unspecified clique `CHEBI:91405`
-rather than with the drug, `CHEBI:66919`.
+They show the [#1206](https://github.com/NCATSTranslator/Babel/issues/1206) regression:
+`GTOPDB:5688` sits in the stereo-unspecified clique `CHEBI:91405` rather than with the drug,
+`CHEBI:66919`.

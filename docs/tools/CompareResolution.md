@@ -20,7 +20,8 @@ For each `--target` (default `dev`; also `exp`, `ci`, `test`, `prod`) it:
   [`src/model/inchikeys.py`](../../src/model/inchikeys.py)). A pair that shares neither a
   skeleton nor a label is left out, so several drugs can be compared at once;
 - lists any identifier that is a member of more than one of the cliques. Two compendia both claim
-  such an identifier, which is #308's signature for UMLS CUIs typed T116;
+  such an identifier, which is [#308](https://github.com/NCATSTranslator/Babel/issues/308)'s
+  signature for UMLS CUIs typed T116;
 - lists any CURIE whose clique differs between deployments.
 
 It ends with a [Babel Explorer](https://translatorsri.github.io/babel-explorer/) link comparing the
@@ -54,11 +55,11 @@ written.
 
 | Relation | Usually means | Tracked in |
 |---|---|---|
-| same skeleton; one has no stereo layer | A stereo-unspecified record beside the drug, or a racemate beside an enantiomer. It can also be an isotope-labelled form, which the key can't distinguish. | #1232 |
-| same skeleton; different stereo layers | Different stereoisomers (dexamethasone and betamethasone), or two sources disagreeing on the drug's structure | #1208 |
-| same structure, different protonation | A charge state | #1214 (ChemicalParent conflation) |
-| different skeleton | A salt, hydrate, tautomer or a different compound | #1214, #1208 |
-| at least one has no InChIKey | A structure-less record: a biologic, a UMLS or MeSH concept, or a product | #1209, #308 |
+| same skeleton; one has no stereo layer | A stereo-unspecified record beside the drug, or a racemate beside an enantiomer. It can also be an isotope-labelled form, which the key can't distinguish. | [#1232](https://github.com/NCATSTranslator/Babel/issues/1232) |
+| same skeleton; different stereo layers | Different stereoisomers (dexamethasone and betamethasone), or two sources disagreeing on the drug's structure | [#1208](https://github.com/NCATSTranslator/Babel/issues/1208) |
+| same structure, different protonation | A charge state | [#1214](https://github.com/NCATSTranslator/Babel/pull/1214) (ChemicalParent conflation) |
+| different skeleton | A salt, hydrate, tautomer or a different compound | [#1214](https://github.com/NCATSTranslator/Babel/pull/1214), [#1208](https://github.com/NCATSTranslator/Babel/issues/1208) |
+| at least one has no InChIKey | A structure-less record: a biologic, a UMLS or MeSH concept, or a product | [#1209](https://github.com/NCATSTranslator/Babel/issues/1209), [#308](https://github.com/NCATSTranslator/Babel/issues/308) |
 
 The relation narrows the cause; it doesn't decide it. Before filing, check each source's own
 record, and whether the "duplicate" is really a different thing: a class and its member, a billing
