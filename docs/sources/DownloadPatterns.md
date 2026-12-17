@@ -44,6 +44,18 @@ outlast a burst.
 **When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
 autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.
 
+## Files named for a version under `current_release/`
+
+Some sources publish the newest release under a fixed path such as `current_release/`, with the
+version in the file name. A URL built from the two works until the next release, when the file
+disappears and the build stops with a 404. That happened to PANTHER's families when 20.0 replaced
+19.0 in 2026 ([#1457](https://github.com/NCATSTranslator/Babel/pull/1457)).
+
+Where the source also keeps each release in a directory of its own, download from there, with the
+version in `config.yaml` beside the other values rechecked every release. A build on a superseded
+release then succeeds without saying so, so add a network test that compares the pin with the newest
+release. [`PANTHER/README.md`](./PANTHER/README.md) is the worked example.
+
 ## Sources behind a Cloudflare bot challenge
 
 Some sources (HMDB is the first) front their download URLs with a Cloudflare challenge page: the

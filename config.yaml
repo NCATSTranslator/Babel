@@ -56,8 +56,12 @@ pubmed2db_data_model_version: "1.0.0"
 # file name contains the version, so it disappears from current_release/ when the next release comes out, as 19.0's did
 # when 20.0 replaced it. tests/datahandlers/test_pantherfamily.py::test_panther_family_version_is_current, a network
 # test, fails once there is a newer one. Before moving it, see what changes: docs/sources/PANTHER/README.md.
-# PANTHER.PATHWAY is versioned separately (src/datahandlers/pantherpathways.py).
 panther_family_version: "20.0"
+# The PANTHER pathway release, which has version numbers of its own, downloaded from
+# https://data.pantherdb.org/ftp/pathway/<version>/ and pinned for the same reason. tests/datahandlers/
+# test_pantherpathways.py::test_panther_pathway_version_is_served_and_current, a network test, fails once there is a
+# newer one.
+panther_pathway_version: "3.6.8"
 # GARD has no version number to bump, only a link that goes stale: this is the "GARD Rare Disease
 # List <Mon><Year>.csv" link on https://rarediseases.info.nih.gov/about (under "Which rare diseases
 # are included in GARD?"); NCATS publishes no stable data URL. The Salesforce `ids=068...` value is
