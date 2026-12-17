@@ -1,0 +1,7 @@
+# A comment, then a genome not taken, which read_genome_list() should skip too.
+#mus_musculus_dba2j	GCA_921998315.2	ensembl	Mouse DBA/2J
+species	assembly	provider	name
+acanthochromis_polyacanthus	GCA_002109545.1	ensembl	Spiny chromis
+amphiprion_percula	GCA_003047355.1	ensembl	Orange clownfish
+bos_mutus	GCA_000298355.1	ensembl	Wild yak
+saccharomyces_cerevisiae	GCA_000146045.2	community	Saccharomyces cerevisiae

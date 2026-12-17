@@ -1,3 +1,4 @@
+import functools
 import io
 from collections import defaultdict
 from os import path
@@ -8,6 +9,7 @@ import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
 from src.babel_utils import (
+    TypedClique,
     get_prefixes,
     glom,
     read_badxrefs,
@@ -15,13 +17,16 @@ from src.babel_utils import (
     remove_overused_xrefs,
     unique_prefixes_from_config,
 )
-from src.categories import DISEASE, PHENOTYPIC_FEATURE
+from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.gard import normalize_gard_curie
+from src.datahandlers.orphanet import normalize_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
 from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
 from src.prefixes import (
+    DOI,
     DOID,
+    EFO,
     GARD,
     HP,
     ICD0,
@@ -36,17 +41,34 @@ from src.prefixes import (
     NCIT,
     OMIM,
     ORPHANET,
+    PMC,
+    PMID,
     SNOMEDCT,
     UMLS,
 )
-from src.ubergraph import build_sets
-from src.util import Text, get_config, get_logger, get_repo_root
+from src.ubergraph import UberGraph, build_sets
+from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
 DISEASE_OBO_SOURCES = {
     MP: {"root": f"{MP}:0000001", "type": PHENOTYPIC_FEATURE},
 }
+
+# The MONDO terms Babel walks down from: "disease" and "disease susceptibility", which MONDO keeps
+# outside "disease". The ids file, the exactMatch concord and the taxa file all read this one tuple,
+# so a root added for one of them can't be missed by the others.
+MONDO_ROOTS = (f"{MONDO}:0000001", f"{MONDO}:0042489")
+
+# MONDO:0700096 "human disease" asserts in_taxon NCBITaxon:9606 itself. write_mondo_taxa() fails the
+# rule if this term doesn't come out as 9606, since that means UberGraph returned nothing usable.
+MONDO_HUMAN_DISEASE = f"{MONDO}:0700096"
+HUMAN_TAXON = "NCBITaxon:9606"
+
+# The root of the NCBI Taxonomy, an ancestor of every other taxon, so never a term's most specific one.
+# most_specific_taxa() uses that to notice missing ancestry.
+ROOT_TAXON = "NCBITaxon:1"
 
 # Renames whose target prefix depends on the CURIE's *local id*, not just its source prefix, keyed
 # by the Babel prefix `config.yaml: disease_xref_prefixes` names. YAML cannot say "OMIM, unless the
@@ -57,9 +79,13 @@ DISEASE_OBO_SOURCES = {
 # (GARD:0006038) and Babel standardizes on the unpadded one (GARD:6038). Every source that emits GARD
 # xrefs must list `GARD: GARD` in its disease_xref_prefixes block to pick this up; a source that does
 # not would reintroduce the padded/unpadded split (see src/datahandlers/gard.py, "Local-id form").
+#
+# ORPHANET (ORDO) adds `Orphanet_` to the local id as well as renaming the prefix: Biolink writes
+# ORDO:Orphanet_558, where MONDO and HP write Orphanet:558 and DOID ORDO:558 (docs/sources/Orphanet/README.md).
 LOCAL_ID_DEPENDENT_RENAMES = {
     OMIM: lambda curie: Text.omim_curie(Text.un_curie(curie)),
     GARD: normalize_gard_curie,
+    ORPHANET: normalize_orphanet_curie,
 }
 
 
@@ -94,6 +120,14 @@ def get_xref_prefix_map(source):
 # a split. See docs/sources/MP/disjointness.md.
 MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
 
+# Every spelling of a publication identifier a disease source might use as an xref target, upper-cased
+# as Text.get_prefix_or_none() returns them: Babel's PMID, PMC and doi, plus "PMCID", the spelling
+# publications.py writes for PubMed Central ids. An ignore_list fails open, so a spelling missing here
+# would reach glom() as an equivalence; the analysis scripts in docs/sources/HP/pmid-xrefs/ and
+# docs/sources/EFO/pmid-xrefs/ import this list rather than keeping their own, so what they count as a
+# citation is what the build drops.
+PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
+
 # EFO's direct xrefs to MP are dropped when building concords/EFO. EFO is a species-agnostic /
 # human-leaning ontology, so an EFO phenotype term xref'd to an MP term is ambiguous: it may be
 # human-scoped (which, like HP, must stay disjoint from MP) or genuinely mammalian, and we have
@@ -101,7 +135,26 @@ MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
 # not trust EFO->MP xrefs and remove them at the source. This is the EFO-source complement to the
 # [HP, MP] post-glom split above (HP->MP is handled there); it is applied via
 # efo.make_concords(..., excluded_target_prefixes=...). See docs/sources/MP/disjointness.md.
-EFO_EXCLUDED_XREF_PREFIXES = [MP]
+#
+# EFO's xrefs to publications are dropped too, for a different reason: no such row is an equivalence.
+# EFO cites the paper a term was curated from as a class-level hasDbXref, indistinguishable in the OWL
+# from a mapping (EFO 3.95.0: EFO_0020008 "campesterol measurement" hasDbXref PMID:11432711;
+# EFO_0011031 cites one paper as both PMID:31251335 and doi:10.1111/nmo.12871), and every concord row
+# reaches glom() as "is the same as". They changed no clique when measured -- the overuse filter drops
+# the papers several terms cite and write_compendium() drops the rest as unregistered -- but one paper
+# that EFO and another disease source both cited would merge their cliques. HP's are dropped for the
+# same reason (HP_XREF_IGNORE_PREFIXES, below). See docs/sources/EFO/pmid-xrefs/README.md.
+EFO_EXCLUDED_XREF_PREFIXES = [MP, *PUBLICATION_XREF_PREFIXES]
+
+# Target prefixes dropped from HP's UberGraph xrefs (build_sets()'s ignore_list, which matches
+# upper-cased prefixes). The publication prefixes are there because nothing is equivalent to a
+# publication except another publication: HP cites the papers a term was curated from as hasDbXref
+# on its definition axioms, which UberGraph never reads, but hp.owl 2026-09-01 also puts 32 PMIDs on
+# 21 classes themselves (HP_0032417 "Periglomerular fibrosis" hasDbXref PMID:32866505), and those
+# reach concords/HP as equivalences. They merged no clique (docs/sources/HP/pmid-xrefs/README.md),
+# but one paper HP and another disease source both cited would. "ICD" is a long-standing entry that
+# matches nothing, since HP writes ICD10:/ICD9:/ICD0: (docs/sources/AGENTS.md); left as it was.
+HP_XREF_IGNORE_PREFIXES = ["ICD", *PUBLICATION_XREF_PREFIXES]
 
 # Target prefixes we accept from MP's UberGraph xrefs; every other target is dropped. MP uses
 # oboInOwl:hasDbXref to mean "this phenotype is *about* that thing", not "is equivalent to it",
@@ -203,17 +256,37 @@ def write_ncit_ids(outfile):
 
 
 def write_mondo_ids(outfile):
-    disease_id = f"{MONDO}:0000001"
-    disease_sus_id = f"{MONDO}:0042489"
-    write_obo_ids([(disease_id, DISEASE), (disease_sus_id, DISEASE)], outfile)
+    write_obo_ids([(root, DISEASE) for root in MONDO_ROOTS], outfile)
+
+
+# The roots of EFO's phenotype and disease classes in efo.owl, in the order write_efo_ids() types a class under
+# several of them. EFO's own disease root, EFO:0000408 "disease", was deprecated in EFO 3.88.0 and "replaced by Mondo
+# term MONDO_0000001"; EFO now files its disease classes under its copy of MONDO:0000001 and MONDO:0042489 "disease
+# susceptibility", the roots write_mondo_ids() uses. Walking from EFO:0000408 reached only that deprecated class, so
+# no EFO disease class was ingested (1,111 in EFO 3.95.0, 1,088 of them in no 2026jul22 compendium).
+# The phenotype roots come first so that the 13 classes under both (EFO:0003895 "epistaxis") keep the
+# PhenotypicFeature type and the xref fallback of EFO_EXACT_MATCH_ONLY_TYPES they had before the disease roots were
+# walked; typed Disease, they lost those xrefs and three of them left the HP and MONDO cliques they were in.
+# docs/sources/EFO/README.md has the counts and the script that regenerates them.
+#
+# The measurement root's classes ("body mass index", "HDL cholesterol measurement") are GWAS Catalog traits rather
+# than phenotypes, so they are typed biolink:ClinicalFinding, which Biolink describes as "broad enough to tag clinical
+# lab measurements and other biological attributes taken as 'clinical traits' with some statistical score, for
+# example, a p value in genetic associations". It is a subclass of PhenotypicFeature, so they still answer a query
+# for one, and it registers EFO. #569 moved UMLS's "Finding" and "Laboratory or Test Result" off PhenotypicFeature for
+# the same reason. classify_disease_clique() keeps a clique that holds one of them PhenotypicFeature when a member's
+# prefix isn't registered for ClinicalFinding. docs/sources/EFO/measurement/ has examples and the counts.
+EFO_ID_ROOTS = [
+    ("EFO:0000651", PHENOTYPIC_FEATURE),  # phenotype
+    ("EFO:0001444", CLINICAL_FINDING),  # measurement
+    (f"{MONDO}:0000001", DISEASE),
+    (f"{MONDO}:0042489", DISEASE),
+]
 
 
 def write_efo_ids(owlfile, outfile):
-    disease_id = "EFO:0000408"
-    phenotype_id = "EFO:0000651"
-    measurement_id = "EFO:0001444"
-    efos = [(disease_id, DISEASE), (phenotype_id, PHENOTYPIC_FEATURE), (measurement_id, PHENOTYPIC_FEATURE)]
-    efo.make_ids(efos, owlfile, outfile)
+    """Write ids/EFO: every EFO class under one of EFO_ID_ROOTS in efo.owl, typed by the first root that reaches it."""
+    efo.make_ids(EFO_ID_ROOTS, owlfile, outfile)
 
 
 def write_hp_ids(outfile):
@@ -259,6 +332,136 @@ def write_phenotype_taxa(idfile, taxon, outfile):
                 continue
             curie = stripped.split("\t", maxsplit=1)[0]
             outf.write(f"{curie}\t{taxon}\n")
+
+
+def most_specific_taxa(taxa, ancestors):
+    """Drop every taxon in ``taxa`` that is an ancestor of another taxon in ``taxa``.
+
+    UberGraph's in_taxon closure gives a horse disease every taxon from ``NCBITaxon:9796`` (horse)
+    up to ``NCBITaxon:1``; this keeps the horse. Two taxa neither of which contains the other are
+    both kept. In MONDO that only happens when a term inherits a second species through a wrong
+    ``is_a``, which pick_mondo_taxa() resolves before this runs.
+
+    Raises if NCBITaxon:1 would be kept beside another taxon: it contains them all, so the ancestry must be
+    missing, and the term would be tagged with its whole lineage. The check is not "every taxon has ancestors"
+    because UberGraph has none for a few real ones (NCBITaxon:1167295, the only taxon of MONDO:7770190).
+
+    :param taxa: a set of NCBITaxon CURIEs for one term
+    :param ancestors: {taxon CURIE -> set of its ancestor CURIEs}, from UberGraph.get_taxon_ancestors()
+    :return: the subset of ``taxa`` with no descendant in ``taxa``
+    """
+    implied = set()
+    for taxon in taxa:
+        if taxon not in ancestors:
+            raise ValueError(f"No ancestry loaded for {taxon}; cannot tell whether it is the most specific taxon.")
+        implied |= ancestors[taxon]
+    specific = set(taxa) - implied
+    if ROOT_TAXON in specific and len(specific) > 1:
+        raise ValueError(f"{ROOT_TAXON} is an ancestor of no taxon in {sorted(specific)}; their ancestry is missing.")
+    return specific
+
+
+def fetch_mondo_taxa(uber):
+    """Fetch what pick_mondo_taxa() needs from UberGraph, under every root in MONDO_ROOTS.
+
+    :return: ``(inherited, asserted, ancestors)``: {CURIE -> taxa} from the redundant graph
+        (inherited from superclasses, taxon side closed), {CURIE -> taxa} the term states itself, and
+        {taxon -> ancestor taxa} for every taxon in either.
+    """
+    inherited = defaultdict(set)
+    asserted = defaultdict(set)
+    for root in MONDO_ROOTS:
+        for curie, taxa in uber.get_subclasses_and_taxa(root).items():
+            inherited[curie] |= taxa
+        for curie, taxa in uber.get_subclasses_and_taxa(root, asserted_only=True).items():
+            asserted[curie] |= taxa
+    every_taxon = {taxon for taxa in (*inherited.values(), *asserted.values()) for taxon in taxa}
+    return dict(inherited), dict(asserted), uber.get_taxon_ancestors(every_taxon)
+
+
+def pick_mondo_taxa(inherited, asserted, ancestors):
+    """Return {CURIE -> most specific taxa} for every MONDO term that has a taxon.
+
+    A term that states a taxon itself gets that taxon, and anything it inherits is ignored; a term
+    that states none gets the most specific of its inherited taxa. The override exists for MONDO
+    curation errors: MONDO:7770508 "Arnold-Chiari malformation, zebu cattle" and MONDO:7770519
+    "Arnold-Chiari malformation, domestic cat" are both ``is_a`` MONDO:1012741 "Chiari-like
+    malformation, dog", so without it each would also be tagged dog. Against UberGraph on 2026-11-30
+    those two are the only terms it changes (docs/sources/MONDO/scripts/analyze_taxa.py).
+
+    :param inherited: {CURIE -> taxa} from UberGraph.get_subclasses_and_taxa()
+    :param asserted: {CURIE -> taxa} from UberGraph.get_subclasses_and_taxa(asserted_only=True)
+    :param ancestors: {taxon -> ancestor taxa} covering every taxon in both
+    """
+    return {
+        curie: most_specific_taxa(asserted.get(curie) or inherited[curie], ancestors)
+        for curie in inherited.keys() | asserted.keys()
+    }
+
+
+def write_mondo_taxa(idfile, outfile):
+    """Write ``babel_downloads/MONDO/taxa`` from MONDO's own ``RO:0002162`` "in taxon" assertions.
+
+    Unlike HP and MP, MONDO is not taxon-scoped as a whole, so no single taxon fits every term.
+    MONDO asserts one itself: everything under "human disease" (MONDO:0700096) is in_taxon
+    NCBITaxon:9606, and the species-specific terms under "non-human animal disease" (MONDO:0005583)
+    name their species ("syringomyelia, horse" is NCBITaxon:9796). Each term gets the taxa
+    pick_mondo_taxa() chooses: its own if it states any, else the most specific it inherits.
+
+    Terms MONDO gives no taxon get no row, and that is deliberate rather than a gap to fill: the
+    roots ("disease", "non-human animal disease") apply to any species; most species' own grouping
+    classes ("dog disease", "horse disease") have no taxon in MONDO, though "bird disease" does; the
+    generic "<disorder>, non-human animal" terms name no species; and the "disease susceptibility"
+    branch (MONDO:0042489) sits outside "human disease" in MONDO's hierarchy. Babel does not add a
+    taxon MONDO does not state.
+
+    Only CURIEs in ``idfile`` (the built ``ids/MONDO``) are written, so the file covers exactly the
+    identifiers that reach the compendia.
+
+    Raises rather than writing a wrong or short file when UberGraph's answer is unusable: no asserted
+    taxa at all; a stated taxon missing from the redundant graph, which holds everything the
+    non-redundant one does; no term that gets NCBITaxon:9606 by inheritance alone, as most human
+    diseases do; "human disease" not coming out as NCBITaxon:9606; or missing taxon ancestry
+    (most_specific_taxa()). "Human disease" alone proves little, since it states its own taxon and so
+    comes out right even if nothing was inherited. An answer shorter than UberGraph's own count already
+    raises in src/ubergraph.py. Raising lets the rule's ``retries`` try again; a short file would build
+    a compendium with MONDO's taxa silently missing.
+
+    :param idfile: path to the MONDO ids file (``CURIE\\tbiolink:Type`` rows)
+    :param outfile: path to the taxa file to write (``CURIE\\tNCBITaxon:NNNN`` rows)
+    """
+    with open(idfile) as inf:
+        mondo_ids = {line.split("\t", maxsplit=1)[0] for line in inf if line.strip()}
+
+    inherited, asserted, ancestors = fetch_mondo_taxa(UberGraph())
+    if not asserted:
+        raise RuntimeError("UberGraph returned no in_taxon assertions on any MONDO term; refusing to write MONDO taxa.")
+    lacking = sorted(curie for curie, taxa in asserted.items() if not taxa <= inherited.get(curie, set()))
+    if lacking:
+        raise RuntimeError(
+            f"UberGraph's redundant graph lacks a taxon that {len(lacking):,} MONDO terms state themselves (such as "
+            f"{lacking[0]}); its inherited taxa look incomplete, so MONDO taxa were not written."
+        )
+    term_taxa = pick_mondo_taxa(inherited, asserted, ancestors)
+    if term_taxa.get(MONDO_HUMAN_DISEASE) != {HUMAN_TAXON}:
+        raise RuntimeError(
+            f"{MONDO_HUMAN_DISEASE} 'human disease' got taxa {term_taxa.get(MONDO_HUMAN_DISEASE)}, not "
+            f"{{'{HUMAN_TAXON}'}}; UberGraph's answer looks incomplete, so MONDO taxa were not written."
+        )
+    if not any(HUMAN_TAXON in inherited[curie] for curie in inherited.keys() - asserted.keys()):
+        raise RuntimeError(
+            f"No MONDO term inherits {HUMAN_TAXON} from a superclass, though most human diseases should; "
+            "UberGraph's inherited taxa look incomplete, so MONDO taxa were not written."
+        )
+
+    taxed = sorted(mondo_ids & term_taxa.keys())
+    rows = 0
+    with open(outfile, "w") as outf:
+        for curie in taxed:
+            for taxon in sorted(term_taxa[curie]):
+                outf.write(f"{curie}\t{taxon}\n")
+                rows += 1
+    logger.info(f"Wrote {rows:,} MONDO taxa rows for {len(taxed):,} of {len(mondo_ids):,} MONDO ids")
 
 
 def write_omim_ids(infile, outfile):
@@ -339,26 +542,33 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     # Create the equivalence pairs
     with open(f"{outdir}/{HP}", "w") as outfile:
         other_prefixes = get_xref_prefix_map(HP)
-        build_sets(f"{HP}:0000118", {HP: outfile}, ignore_list=["ICD"], other_prefixes=other_prefixes, set_type="xref")
+        build_sets(
+            f"{HP}:0000118",
+            {HP: outfile},
+            ignore_list=HP_XREF_IGNORE_PREFIXES,
+            other_prefixes=other_prefixes,
+            set_type="xref",
+        )
 
     write_concord_metadata(
         metadata_yamls["HP"],
         name="build_disease_obo_relationships()",
         sources=[{"type": "UberGraph", "name": "HP"}],
-        description=f"ubergraph.build_sets() of {HP}:0000118 with other_prefixes {other_prefixes}",
+        description=f"ubergraph.build_sets() of {HP}:0000118 with other_prefixes {other_prefixes}, "
+        f"ignoring target prefixes {HP_XREF_IGNORE_PREFIXES}",
         concord_filename=f"{outdir}/{HP}",
     )
 
     mondo_prefixes = get_xref_prefix_map(MONDO)
     with open(f"{outdir}/{MONDO}", "w") as outfile:
-        build_sets("MONDO:0000001", {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
-        build_sets("MONDO:0042489", {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
+        for root in MONDO_ROOTS:
+            build_sets(root, {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO"],
         name="build_disease_obo_relationships()",
         sources=[{"type": "UberGraph", "name": "MONDO"}],
-        description=f"ubergraph.build_sets() (exact) of {MONDO}:0000001 and {MONDO}:0042489, including ORPHANET prefixes",
+        description=f"ubergraph.build_sets() (exact) of {' and '.join(MONDO_ROOTS)}, including ORPHANET prefixes",
         concord_filename=f"{outdir}/{MONDO}",
     )
 
@@ -438,6 +648,16 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     )
 
 
+# EFO's disease classes (the MONDO roots in EFO_ID_ROOTS) are concorded through their exactMatches only, never their
+# oboInOwl:hasDbXref xrefs. Those xrefs are curation notes, not equivalences (docs/sources/AGENTS.md, "An OBO
+# hasDbXref is not an equivalence"): concording them changed 697 Disease cliques in a local build and carried whole
+# cliques into broader or unrelated ones, such as UMLS:C0014571 "Epiphyses, Slipped" into HP:0008441 "Herniation of
+# intervertebral nuclei". A disease class no concord places is joined to an identically labelled identifier by
+# build_efo_label_concord() where it can be, and is otherwise a clique of its own. Phenotype and measurement classes
+# keep the xref fallback they always had.
+EFO_EXACT_MATCH_ONLY_TYPES = [DISEASE]
+
+
 def build_disease_efo_relationships(owlfile, idfile, outfile, metadata_yaml):
     efo.make_concords(
         owlfile,
@@ -445,6 +665,7 @@ def build_disease_efo_relationships(owlfile, idfile, outfile, metadata_yaml):
         outfile,
         provenance_metadata=metadata_yaml,
         excluded_target_prefixes=EFO_EXCLUDED_XREF_PREFIXES,
+        exact_match_only_types=EFO_EXACT_MATCH_ONLY_TYPES,
     )
 
 
@@ -494,6 +715,78 @@ def normalize_label_for_matching(label):
     matches some other clique that happens to be capitalized the same way.
     """
     return label.strip().lower()
+
+
+def read_label_match_pool(match_ids_files, match_labels_files):
+    """Read the identifiers a label-match concord may link to, as one {normalized label: CURIEs} dict per vocabulary.
+
+    ``match_ids_files`` and ``match_labels_files`` are parallel lists in priority order. The ids file, not the labels
+    file, decides which identifiers are in the pool: ``babel_downloads/NCIT/labels`` carries every NCIt term,
+    chemicals and anatomy included, and matching against those would link a disease to whatever else shares its name.
+    """
+    if len(match_ids_files) != len(match_labels_files):
+        raise ValueError(
+            f"match_ids_files ({len(match_ids_files)}) and match_labels_files ({len(match_labels_files)}) "
+            "must be parallel lists in the same priority order"
+        )
+    labels_by_vocabulary = []
+    for idsfile, labelsfile in zip(match_ids_files, match_labels_files):
+        with open(idsfile) as inf:
+            known_ids = {line.split("\t")[0] for line in inf}
+        matchable = defaultdict(set)
+        with open(labelsfile) as inf:
+            for line in inf:
+                curie, _, label = line.rstrip("\n").partition("\t")
+                if curie in known_ids and label.strip():
+                    matchable[normalize_label_for_matching(label)].add(curie)
+        labels_by_vocabulary.append(matchable)
+        logger.info(f"read_label_match_pool(): {len(matchable)} matchable labels from {labelsfile} ({idsfile})")
+    return labels_by_vocabulary
+
+
+def curies_named_in_concords(concords, prefix):
+    """Every CURIE of ``prefix`` that any of ``concords`` names, on either side of a row."""
+    named = set()
+    for concord in concords:
+        for row in read_concords(concord):
+            for curie in row:
+                if Text.get_prefix_or_none(curie) == prefix:
+                    named.add(curie)
+    return named
+
+
+def write_label_matches(subjects, labels_by_vocabulary, outfile, bad_pairs=frozenset()):
+    """Write a label-match concord: at most one ``subject xref target`` row per subject.
+
+    For each ``(CURIE, label)`` in ``subjects``, walk ``labels_by_vocabulary`` (read_label_match_pool()) in priority
+    order and stop at the first vocabulary holding an identifier with the same normalized label. Write one row if
+    that vocabulary holds exactly one such identifier; skip the subject otherwise, since the vocabulary itself doesn't
+    say which of its concepts is meant. A caller must pass only subjects no other concord names: then each is a
+    single-identifier clique, and one row can only join it to one existing clique, never merge two.
+
+    A match in ``bad_pairs``, a set of (subject, target), is not written, and no later vocabulary is tried instead: the
+    target does carry the subject's label, so another vocabulary's namesake is likely to be in the same wrong clique.
+
+    :returns: (rows written, subjects skipped as ambiguous, subjects with no match)
+    """
+    count_rows = count_ambiguous = count_unmatched = 0
+    with open(outfile, "w") as outf:
+        for curie, label in subjects:
+            key = normalize_label_for_matching(label)
+            for matchable in labels_by_vocabulary:
+                if key not in matchable:
+                    continue
+                if len(matchable[key]) == 1:
+                    target = next(iter(matchable[key]))
+                    if (curie, target) not in bad_pairs:
+                        outf.write(f"{curie}\txref\t{target}\n")
+                        count_rows += 1
+                else:
+                    count_ambiguous += 1
+                break
+            else:
+                count_unmatched += 1
+    return count_rows, count_ambiguous, count_unmatched
 
 
 def build_gard_label_concord(
@@ -567,58 +860,19 @@ def build_gard_label_concord(
     :param other_concords: every other disease concord. Any GARD CURIE they name is skipped
         (guard 1).
     """
-    if len(match_ids_files) != len(match_labels_files):
-        raise ValueError(
-            f"match_ids_files ({len(match_ids_files)}) and match_labels_files ({len(match_labels_files)}) "
-            "must be parallel lists in the same priority order"
-        )
+    labels_by_vocabulary = read_label_match_pool(match_ids_files, match_labels_files)
 
     # Guard 1. Read the GARD ids from the concord files themselves rather than from a hardcoded
     # (MONDO_GARD, DOID) pair, so a third source that starts emitting GARD xrefs cannot silently
     # escape this.
-    claimed = set()
-    for concord in other_concords:
-        for row in read_concords(concord):
-            for curie in row:
-                if Text.get_prefix_or_none(curie) == GARD:
-                    claimed.add(curie)
+    claimed = curies_named_in_concords(other_concords, GARD)
 
-    # normalized label -> CURIEs, one dict per pool vocabulary, in priority order.
-    labels_by_vocabulary = []
-    for idsfile, labelsfile in zip(match_ids_files, match_labels_files):
-        with open(idsfile) as inf:
-            known_ids = {line.split("\t")[0] for line in inf}
-        matchable = defaultdict(set)
-        with open(labelsfile) as inf:
-            for line in inf:
-                curie, _, label = line.rstrip("\n").partition("\t")
-                if curie in known_ids and label.strip():
-                    matchable[normalize_label_for_matching(label)].add(curie)
-        labels_by_vocabulary.append(matchable)
-        logger.info(f"build_gard_label_concord(): {len(matchable)} matchable labels from {labelsfile} ({idsfile})")
-
-    # Guard 2: one row per GARD id, at most.
-    count_rows = count_skipped_claimed = count_skipped_ambiguous = count_unmatched = 0
-    with open(gard_labels) as inf, open(outfile, "w") as outf:
-        for line in inf:
-            gard_curie, _, gard_label = line.rstrip("\n").partition("\t")
-            if gard_curie in claimed:
-                count_skipped_claimed += 1
-                continue
-            key = normalize_label_for_matching(gard_label)
-            for matchable in labels_by_vocabulary:
-                if key not in matchable:
-                    continue
-                if len(matchable[key]) == 1:
-                    outf.write(f"{gard_curie}\txref\t{next(iter(matchable[key]))}\n")
-                    count_rows += 1
-                else:
-                    # Two identifiers of one vocabulary share this label: the vocabulary itself does
-                    # not say which concept the registry means, so neither can we.
-                    count_skipped_ambiguous += 1
-                break
-            else:
-                count_unmatched += 1
+    with open(gard_labels) as inf:
+        subjects = [line.rstrip("\n").partition("\t")[::2] for line in inf]
+    count_skipped_claimed = sum(1 for curie, _ in subjects if curie in claimed)
+    count_rows, count_skipped_ambiguous, count_unmatched = write_label_matches(
+        [(curie, label) for curie, label in subjects if curie not in claimed], labels_by_vocabulary, outfile
+    )
 
     logger.info(
         f"build_gard_label_concord(): wrote {count_rows} rows to {outfile}; "
@@ -640,6 +894,78 @@ def build_gard_label_concord(
             "merge two of them. Measured precision and the full row list: docs/sources/GARD/label-matches/README.md"
         ),
         url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/GARD/label-matches/README.md",
+        concord_filename=outfile,
+    )
+
+
+def build_efo_label_concord(
+    efo_ids,
+    efo_labels,
+    match_ids_files,
+    match_labels_files,
+    other_concords,
+    bad_matches_file,
+    outfile,
+    metadata_yaml,
+):
+    """Link EFO disease classes that nothing else places to identically labelled identifiers already in this pipeline.
+
+    EFO files its disease classes under its copy of MONDO's roots (EFO_ID_ROOTS), and concords them through their
+    `exactMatch`es only (EFO_EXACT_MATCH_ONLY_TYPES), because their hasDbXrefs merged unrelated cliques. Few have
+    an exactMatch, so most would ship as single-identifier cliques, and nearly two-thirds of those carry a label an existing
+    clique already has: `EFO:0009025` "Bardet-Biedl syndrome 5" beside `MONDO:0014434`. NameRes would return both.
+
+    This applies build_gard_label_concord()'s rule and both of its guards to them: only EFO classes typed
+    biolink:Disease in ``efo_ids`` that **no other disease concord names**, and at most one row each, against the
+    pool of ``config.yaml: disease_efo_label_match_prefixes`` in priority order. So it can join an EFO class to an
+    existing clique but never merge two. EFO's measurement and phenotype classes are left out: they keep their
+    hasDbXref fallback, and a measurement named like a disease ("alcohol use disorder measurement") is not that
+    disease. docs/sources/EFO/label-matches/README.md has what it links and how often EFO's own xrefs agree.
+
+    :param efo_ids: this pipeline's ids/EFO, whose second column picks out the disease classes.
+    :param efo_labels: ``babel_downloads/EFO/labels``.
+    :param match_ids_files: the pool's ids files, in priority order.
+    :param match_labels_files: the corresponding ``babel_downloads/<PREFIX>/labels``, same order.
+    :param other_concords: every disease concord except this one and GARD_label (which reads this one). Any EFO
+        CURIE they name is skipped.
+    :param bad_matches_file: ``input_data/efo_label_badxrefs.txt``, the matches not to write because the target's
+        clique is really another concept. It is applied here rather than registered in DEFAULT_BAD_XREFS, whose guard
+        raises for a build that lacks the concord, as every release before this concord does: source-impact-report
+        could then no longer read them.
+    """
+    labels_by_vocabulary = read_label_match_pool(match_ids_files, match_labels_files)
+    claimed = curies_named_in_concords(other_concords, EFO)
+    bad_pairs = read_badxrefs(bad_matches_file)
+
+    with open(efo_ids) as inf:
+        disease_classes = {
+            fields[0] for fields in (line.rstrip("\n").split("\t") for line in inf) if fields[1:2] == [DISEASE]
+        }
+    with open(efo_labels) as inf:
+        labels = dict(line.rstrip("\n").partition("\t")[::2] for line in inf)
+    subjects = sorted((curie, labels.get(curie, "")) for curie in disease_classes - claimed)
+    count_rows, count_ambiguous, count_unmatched = write_label_matches(
+        subjects, labels_by_vocabulary, outfile, bad_pairs
+    )
+    logger.info(
+        f"build_efo_label_concord(): wrote {count_rows} rows to {outfile} for {len(disease_classes)} EFO disease "
+        f"classes; skipped {len(disease_classes & claimed)} placed by another concord, {count_ambiguous} ambiguous "
+        f"within a vocabulary, and {count_unmatched} with no label match"
+    )
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_efo_label_concord()",
+        sources=[{"type": "EFO", "name": "EFO disease class labels"}],
+        description=(
+            "build_efo_label_concord() links each EFO disease class that no other disease concord places to the one "
+            "identically labelled identifier (case-insensitive) in the first of "
+            f"{[path.basename(f) for f in match_ids_files]} that holds exactly one, as build_gard_label_concord() "
+            "does for GARD. One row per EFO class means this concord can join an EFO class to an existing clique but "
+            "never merge two of them. Matches listed in input_data/efo_label_badxrefs.txt are left out. Rows and checks: "
+            "docs/sources/EFO/label-matches/README.md"
+        ),
+        url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/EFO/label-matches/README.md",
         concord_filename=outfile,
     )
 
@@ -879,7 +1205,9 @@ def build_compendium(
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
     )
-    typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    typed_sets = fold_clinical_findings_into_phenotypic_features(
+        create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    )
     # Prefixes Biolink does not register for a clique's class but that we ship anyway; without this
     # write_compendium() drops them silently, after they have already merged cliques in glom(). See
     # config.yaml: disease_extra_prefixes_by_biolink_class for which, and why each one is there.
@@ -887,27 +1215,86 @@ def build_compendium(
     # extra_prefixes is a per-class allowlist and this loop writes several classes, so the list is
     # looked up per class rather than passed whole: an exemption argued for one class must not be
     # granted to the rest. A class with no entry gets nothing.
-    extra_prefixes_by_class = get_config()["disease_extra_prefixes_by_biolink_class"]
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: extra_prefixes_by_class.get(biotype, []),
+        extra_prefixes_for=extra_prefixes_from_config("disease_extra_prefixes_by_biolink_class"),
     )
 
 
-def classify_disease_clique(equivalent_ids, types):
+@functools.cache
+def clinical_finding_prefixes():
+    """The prefixes the Biolink Model (config.yaml: biolink_version) registers for biolink:ClinicalFinding.
+
+    write_compendium() drops a clique member whose prefix isn't registered for the clique's type, and
+    ClinicalFinding registers far fewer than PhenotypicFeature (LOINC, NCIT and EFO in Biolink 4.6.0; not
+    UMLS, MESH, SNOMEDCT or MEDDRA), so classify_disease_clique() checks a clique against this before typing
+    it ClinicalFinding. Cached because it is asked once per clique; building the toolkit parses the model.
+    """
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    return frozenset(toolkit.get_element(CLINICAL_FINDING).id_prefixes)
+
+
+def fold_clinical_findings_into_phenotypic_features(typed_sets):
+    """Move the ClinicalFinding cliques of ``typed_sets`` into its PhenotypicFeature entry, so they are written to
+    PhenotypicFeature.txt rather than a ClinicalFinding.txt of their own.
+
+    ClinicalFinding is a subclass of PhenotypicFeature, and a separate file would be one more output for every
+    step downstream of the compendia (DuckDB, synonyms, NameRes, NodeNorm loading) to learn about. Both kinds of
+    clique become TypedCliques, which write_compendium() types one by one, as leftover UMLS writes umls.txt.
+
+    write_compendium() applies one ``extra_prefixes`` list to the whole file, so PhenotypicFeature's exemptions
+    (config.yaml: disease_extra_prefixes_by_biolink_class) would reach the ClinicalFinding cliques too. They can't
+    use them: classify_disease_clique() types a clique ClinicalFinding only when Biolink registers every member's
+    prefix for ClinicalFinding. This checks that, so a later change to either can't let an exemption through.
+    """
+    clinical_findings = typed_sets.pop(CLINICAL_FINDING, set())
+    if not clinical_findings:
+        return typed_sets
+    registered = clinical_finding_prefixes()
+    for clique in clinical_findings:
+        unregistered = set(get_prefixes(clique)) - registered
+        if unregistered:
+            raise RuntimeError(
+                f"ClinicalFinding clique {sorted(clique)} has members whose prefixes {sorted(unregistered)} Biolink "
+                "doesn't register for ClinicalFinding; classify_disease_clique() should have kept it PhenotypicFeature."
+            )
+    # Both inputs are sets, which iterate in hash order, and write_compendium() writes a list in the order it is
+    # given, so sort here or PhenotypicFeature.txt changes order from run to run (#1303). The key is each clique's
+    # smallest CURIE, the one write_compendium() sorts a set of cliques by (babel_utils._clique_sort_key()).
+    folded = [TypedClique(PHENOTYPIC_FEATURE, sorted(clique)) for clique in typed_sets.get(PHENOTYPIC_FEATURE, ())]
+    folded += [TypedClique(CLINICAL_FINDING, sorted(clique)) for clique in clinical_findings]
+    folded.sort(key=lambda typed_clique: typed_clique.identifiers[0])
+    typed_sets[PHENOTYPIC_FEATURE] = folded
+    return typed_sets
+
+
+def classify_disease_clique(equivalent_ids, types, registered_clinical_finding_prefixes=None):
     """Pick a biolink type for one disease/phenotype clique using the same precedence as
     ``create_typed_sets``: trust MONDO, then HP, then MP (MP is always PhenotypicFeature),
     then fall back to a majority vote over the declared types of the clique's members,
     breaking ties by most-specific type.
 
+    A ClinicalFinding member (an EFO measurement class; see EFO_ID_ROOTS) votes as a
+    PhenotypicFeature, so it never changes whether a clique is a Disease. Only a clique the vote
+    makes a PhenotypicFeature can become a ClinicalFinding, and only if its ClinicalFinding
+    members are at least as many as its PhenotypicFeature ones and every member's prefix is one
+    Biolink registers for ClinicalFinding. Otherwise write_compendium() would drop the other
+    members (a UMLS CUI, a MeSH descriptor), so the clique stays a PhenotypicFeature, the type it
+    would have without the ClinicalFinding typing. docs/sources/EFO/measurement/ lists every
+    clique that rule keeps a PhenotypicFeature.
+
     Returns the biolink type string (e.g. ``"biolink:Disease"``) or ``None`` if no member
     of the clique has any declared type.
 
     Used both by ``create_typed_sets`` (the real build) and by the source-impact report,
-    via the ``clique_classifier`` hook in ``PIPELINE_CONFIG``, so the report labels each
-    clique with the same type and preferred CURIE the build would assign.
+    via the ``make_clique_classifier`` hook in ``PIPELINE_CONFIG``, so the report labels each
+    clique with the same type and preferred CURIE the build would assign. The report passes
+    ``registered_clinical_finding_prefixes`` itself, so --no-biolink-lookup fetches nothing.
+
+    :param registered_clinical_finding_prefixes: the prefixes Biolink registers for ClinicalFinding;
+        None asks the Biolink Model (clinical_finding_prefixes()), which tests avoid by passing a set.
     """
     order = [DISEASE, PHENOTYPIC_FEATURE]
     prefixes = get_prefixes(equivalent_ids)
@@ -925,12 +1312,24 @@ def classify_disease_clique(equivalent_ids, types):
             typecounts[types[eid]] += 1
     if not typecounts:
         return None
-    if len(typecounts) == 1:
-        return next(iter(typecounts.keys()))
-    # First attempt is majority vote, and after that by most specific
-    otypes = [(-c, order.index(t), t) for t, c in typecounts.items()]
-    otypes.sort()
-    return otypes[0][2]
+    # The Disease-or-phenotype vote, with ClinicalFinding counted as the PhenotypicFeature it is.
+    votes = defaultdict(int)
+    for t, c in typecounts.items():
+        votes[PHENOTYPIC_FEATURE if t == CLINICAL_FINDING else t] += c
+    if len(votes) == 1:
+        winner = next(iter(votes.keys()))
+    else:
+        # First attempt is majority vote, and after that by most specific
+        otypes = [(-c, order.index(t), t) for t, c in votes.items()]
+        otypes.sort()
+        winner = otypes[0][2]
+    if winner != PHENOTYPIC_FEATURE or typecounts.get(CLINICAL_FINDING, 0) < typecounts.get(PHENOTYPIC_FEATURE, 0):
+        return winner
+    if registered_clinical_finding_prefixes is None:
+        registered_clinical_finding_prefixes = clinical_finding_prefixes()
+    if any(prefix not in registered_clinical_finding_prefixes for prefix in prefixes):
+        return PHENOTYPIC_FEATURE
+    return CLINICAL_FINDING
 
 
 def create_typed_sets(eqsets, types):
