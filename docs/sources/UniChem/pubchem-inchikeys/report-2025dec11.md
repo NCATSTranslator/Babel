@@ -15,6 +15,18 @@ Written by `scripts/compare_pubchem_inchikeys.py`; do not edit by hand.
 | Same skeleton; UniChem stereo-less, PubChem specific | 59 | 0.000% |
 | Same skeleton; PubChem stereo-less, UniChem specific | 46 | 0.000% |
 
+## The reported drugs
+
+The CIDs reported in [#1165](https://github.com/NCATSTranslator/Babel/issues/1165) and
+[#1207](https://github.com/NCATSTranslator/Babel/issues/1207).
+
+| CID | Drug | UniChem's key | PubChem's key | Kind |
+|---|---|---|---|---|
+| 5284616 | sirolimus | `QFJCIRLUMZQUOT-HPLJOQBZSA-N` | `QFJCIRLUMZQUOT-HPLJOQBZSA-N` | Same key |
+| 21944094 | sirolimus's 24Z isomer | `QFJCIRLUMZQUOT-KADBNGAOSA-N` | `QFJCIRLUMZQUOT-KADBNGAOSA-N` | Same key |
+| 6918289 | temsirolimus | `CBPNZQVSJQDFBE-FUXHJELOSA-N` | `CBPNZQVSJQDFBE-FUXHJELOSA-N` | Same key |
+| 135423438 | nintedanib, one tautomer | `CPMDPSXJELVGJG-UHFFFAOYSA-N` | `CPMDPSXJELVGJG-UHFFFAOYSA-N` | Same key |
+
 ## Examples
 
 Five CIDs of each kind of difference, spread evenly across the CID range.

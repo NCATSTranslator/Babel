@@ -11,8 +11,7 @@ Usage, from the repository root:
     D=docs/sources/UniChem/pubchem-inchikeys
     uv run python $D/scripts/compare_pubchem_inchikeys.py --label 2026jul22 \\
         --unichem-concord <build>/intermediate/chemicals/concords/UNICHEM/UNICHEM_PUBCHEM.COMPOUND \\
-        --pubchem-inchikeys babel_downloads/PUBCHEM.COMPOUND/CID-InChI-Key.gz \\
-        --examples-csv $D/examples-2026jul22.csv > $D/report-2026jul22.md
+        --pubchem-inchikeys babel_downloads/PUBCHEM.COMPOUND/CID-InChI-Key.gz > $D/report-2026jul22.md
 
 --unichem-concord may instead be a build's `duckdb/Concord.parquet`, local or an https:// URL, from
 which the UNICHEM_PUBCHEM.COMPOUND rows are read; that avoids fetching the 10 GB concord itself.
@@ -20,6 +19,10 @@ which the UNICHEM_PUBCHEM.COMPOUND rows are read; that avoids fetching the 10 GB
 Both files are several gigabytes; the join takes DuckDB a few minutes and spills to --workdir. The
 PubChem file is whatever was downloaded, so against an older build some differences are PubChem
 having changed since, not UniChem being wrong: the report gives the file's date for that reason.
+
+The report holds a handful of examples. The full list is millions of rows, so it is not committed: it is the
+`compared` table (cid, u, p, kind) of `compare.duckdb` in --workdir, which is kept after the run for follow-up
+queries. It takes about 8 GB; delete it when done.
 """
 
 import argparse
@@ -31,6 +34,14 @@ import duckdb
 
 # The InChIKey second block of a structure with no stereo, isotope or other minor layers.
 NO_STEREO_BLOCK = "UHFFFAOYSA"
+
+# The CIDs whose splits were reported (#1165, #1207), listed in every report whatever their kind.
+REPORTED_CIDS = {
+    5284616: "sirolimus",
+    21944094: "sirolimus's 24Z isomer",
+    6918289: "temsirolimus",
+    135423438: "nintedanib, one tautomer",
+}
 
 # How the two keys differ, most alarming last. A key is SKELETON-REST-CHARGE; `u` is UniChem's and `p`
 # PubChem's, both without the INCHIKEY: prefix.
@@ -54,7 +65,6 @@ def main():
     )
     parser.add_argument("--pubchem-inchikeys", required=True, help="PubChem's CID-InChI-Key.gz.")
     parser.add_argument("--label", required=True, help="Build name to print; file locations are never printed.")
-    parser.add_argument("--examples-csv", help="Write up to 200 CIDs of each kind of difference to this file.")
     parser.add_argument("--workdir", default="data/pubchem-inchikeys/duckdb-tmp", help="Where DuckDB may spill.")
     args = parser.parse_args()
 
@@ -111,23 +121,26 @@ def main():
     for kind, count in kinds:
         out.write(f"| {kind} | {count:,} | {100 * count / total:.3f}% |\n")
 
+    issues = "https://github.com/NCATSTranslator/Babel/issues"
+    out.write("\n## The reported drugs\n\n")
+    out.write(f"The CIDs reported in [#1165]({issues}/1165) and\n[#1207]({issues}/1207).\n\n")
+    out.write("| CID | Drug | UniChem's key | PubChem's key | Kind |\n|---|---|---|---|---|\n")
+    for cid, drug in REPORTED_CIDS.items():
+        for u, p, kind in con.execute("SELECT u, p, kind FROM compared WHERE cid = ? ORDER BY u", [cid]).fetchall():
+            out.write(f"| {cid} | {drug} | `{u}` | `{p or ''}` | {kind} |\n")
+
     out.write("\n## Examples\n\nFive CIDs of each kind of difference, spread evenly across the CID range.\n\n")
     out.write("| Kind | CID | UniChem's key | PubChem's key |\n|---|---|---|---|\n")
     spread = """
         SELECT kind, cid, u, p FROM (
-            SELECT *, ntile({n}) OVER (PARTITION BY kind ORDER BY cid) AS bucket,
+            SELECT *, ntile(5) OVER (PARTITION BY kind ORDER BY cid) AS bucket,
                    row_number() OVER (PARTITION BY kind ORDER BY cid) AS position
             FROM compared WHERE kind <> 'Same key'
         ) QUALIFY row_number() OVER (PARTITION BY kind, bucket ORDER BY position) = 1
         ORDER BY kind, cid
     """
-    for kind, cid, u, p in con.execute(spread.format(n=5)).fetchall():
+    for kind, cid, u, p in con.execute(spread).fetchall():
         out.write(f"| {kind} | {cid} | `{u}` | `{p or ''}` |\n")
-
-    if args.examples_csv:
-        con.execute(
-            f"COPY ({spread.format(n=200)}) TO '{args.examples_csv}' (HEADER, DELIMITER ',')",
-        )
 
 
 if __name__ == "__main__":

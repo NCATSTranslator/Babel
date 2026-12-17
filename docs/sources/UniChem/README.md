@@ -100,12 +100,10 @@ almost nothing, which is the point: it puts PubChem's structures back where they
 [`pubchem-inchikeys/`](pubchem-inchikeys/) holds the comparison:
 
 - [`report-2026jul22.md`](pubchem-inchikeys/report-2026jul22.md) and
-  [`report-2025dec11.md`](pubchem-inchikeys/report-2025dec11.md): the counts above, with five
-  examples of each kind of difference.
-- [`examples-2026jul22.csv`](pubchem-inchikeys/examples-2026jul22.csv) and
-  [`examples-2025dec11.csv`](pubchem-inchikeys/examples-2025dec11.csv): up to 200 CIDs of each
-  kind, spread evenly across the CID range. The full list is millions of rows and is not committed;
-  the script's DuckDB file (`--workdir`) holds it as the `compared` table.
+  [`report-2025dec11.md`](pubchem-inchikeys/report-2025dec11.md): the counts above, both keys for
+  the reported drugs, and five examples of each kind of difference. The full list is millions of
+  rows and is not committed; the script's DuckDB file (`--workdir`) holds it as the `compared`
+  table.
 - [`scripts/compare_pubchem_inchikeys.py`](pubchem-inchikeys/scripts/compare_pubchem_inchikeys.py)
   regenerates them from a build's `UNICHEM_PUBCHEM.COMPOUND` concord, or its `Concord.parquet`.
 
