@@ -12,9 +12,11 @@ service and as an HTTP mirror whose URLs look like
 
 **Current approach in Babel** — when a handler only needs to discover which files exist in a
 directory and then download them, we parse the HTTP directory listing rather than connecting via
-FTP. `src/datahandlers/complexportal.py` is the canonical example: `_DirectoryListingParser`
-scrapes `<a href>` tags from the Apache autoindex page to enumerate TSV filenames, and then
-`pull_via_urllib` downloads each file over HTTPS.
+FTP. For EBI's server, `src/utils/ebi_ftp.py` does both: `list_ebi_directory()` scrapes the
+`<a href>` tags of the Apache autoindex page, and `download_ebi_file()` downloads a file over
+HTTPS, checking it against a published checksum if given one. `src/datahandlers/complexportal.py` is
+the example caller, which lists the ComplexTAB TSVs and downloads each one;
+`src/datahandlers/ensembl.py` is the one that verifies checksums.
 
 **Why HTTP over FTP for the actual download** — FTP connections can stall or time out on large
 files, especially through firewalls and NAT. HTTPS is more reliable for multi-hundred-megabyte
@@ -27,14 +29,32 @@ different listing format (e.g. Nginx JSON autoindex, a JavaScript SPA) and the p
 returns an empty list. The existing `fetch_complexportal_tsv_filenames()` guard (`if not
 tsv_filenames: raise RuntimeError(...)`) catches this immediately at runtime.
 
-**If the HTML listing breaks** — switch `fetch_complexportal_tsv_filenames()` (and equivalent
-functions in other handlers) to use `ftplib.FTP.nlst()` or `MLSD` for discovery while keeping
-`pull_via_urllib` for the actual download. That combination gives structured directory listings
-without sacrificing download reliability. The FTP URL for EBI is
+**If the HTML listing breaks** — switch `list_ebi_directory()` (and equivalent functions for
+other hosts) to use `ftplib.FTP.nlst()` or `MLSD` for discovery while keeping HTTPS for the actual
+download. That combination gives structured directory listings without sacrificing download
+reliability. The FTP URL for EBI is
 `ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/`.
+
+**Retry EBI's refused connections** — `ftp.ebi.ac.uk` refuses connections in bursts that can last
+minutes, so every request `src/utils/ebi_ftp.py` makes is retried with doubling waits, up to about
+seven and a half minutes; its module comments give the numbers. A new handler that downloads from
+EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
+outlast a burst.
 
 **When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
 autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.
+
+## Files named for a version under `current_release/`
+
+Some sources publish the newest release under a fixed path such as `current_release/`, with the
+version in the file name. A URL built from the two works until the next release, when the file
+disappears and the build stops with a 404. That happened to PANTHER's families when 20.0 replaced
+19.0 in 2026 ([#1457](https://github.com/NCATSTranslator/Babel/pull/1457)).
+
+Where the source also keeps each release in a directory of its own, download from there, with the
+version in `config.yaml` beside the other values rechecked every release. A build on a superseded
+release then succeeds without saying so, so add a network test that compares the pin with the newest
+release. [`PANTHER/README.md`](./PANTHER/README.md) is the worked example.
 
 ## Sources behind a Cloudflare bot challenge
 
