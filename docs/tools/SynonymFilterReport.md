@@ -11,13 +11,17 @@ remove from this build?**
 of Babel's output as a build writes it. The build log records each match, one warning at a time,
 which is no way to review an entry. This tool reads a finished build and reports, for the filter
 file as it stands in your checkout, every name each entry would remove and what becomes of the
-cliques that carried them. Run it:
+cliques that carried them. Run it before adding or changing an entry, and read `names.tsv`. A
+pattern that is slightly too broad is obvious there and invisible anywhere else: `cretin` is in
+"secretin", `mental retardation` in "developmental retardation", `dwarf` in "dwarf tapeworm".
 
-- before adding or changing an entry, over the last build, and read `names.tsv`. A pattern that is
-  slightly too broad is obvious there and invisible anywhere else: `cretin` is in "secretin",
-  `mental retardation` in "developmental retardation", `dwarf` in "dwarf tapeworm".
-- on each new build, and diff `cliques.tsv` against the last one, to see which concepts a source's
-  relabelling has brought back or taken away.
+Run it over a build made *without* the entries you are measuring. It reads the build's exports,
+which are written after the filter has run: a filtered label is already blank in `Node` and a
+filtered name is already missing from `Synonyms`, so on a build made with an entry in place the
+report sees only that entry's `hidden` cliques, whose labels the compendium keeps. The 2026jul22
+counts below undercount the mongolism entry for this reason, since that build already removed the
+exact label "mongolism". Reading the labels and synonyms from before the filter (the build's
+intermediate `labels` and `synonyms` files) would lift this limit.
 
 ## What the filter does to a clique
 
