@@ -9,13 +9,35 @@ from tests.conftest import assert_synonyms_file_valid
 
 
 class _FakeUberGraph:
-    """Stand-in for src.ubergraph.UberGraph returning a fixed synonym set."""
+    """Stand-in for src.ubergraph.UberGraph returning fixed synonyms, labels, descriptions and deprecated CURIEs."""
 
-    def __init__(self, synonyms):
-        self._synonyms = synonyms
+    def __init__(self, synonyms=(), labels=(), descriptions=(), deprecated=()):
+        self._synonyms = list(synonyms)
+        self._labels = [{"iri": curie, "label": label} for curie, label in labels]
+        self._descriptions = [{"iri": curie, "description": text} for curie, text in descriptions]
+        self._deprecated = set(deprecated)
 
     def get_all_synonyms(self):
         return self._synonyms
+
+    def get_all_labels(self):
+        return self._labels
+
+    def get_all_descriptions(self):
+        return self._descriptions
+
+    def get_deprecated_curies(self):
+        return self._deprecated
+
+
+def _deprecated_file(tmp_path, curies=("GO:0000005",)):
+    """Write a deprecated-CURIEs file the way obo.pull_uber_deprecated() does, and return its path.
+
+    The default lists a deprecated GO term no fixture uses, since obo.read_deprecated() refuses an empty file.
+    """
+    path = tmp_path / "deprecated"
+    path.write_text("".join(f"{curie}\n" for curie in curies))
+    return str(path)
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +63,7 @@ def test_pull_uber_synonyms_groups_by_prefix_not_curie(tmp_path, monkeypatch):
     common_file = tmp_path / "common_synonyms.jsonl"
     mp_synonyms_file = tmp_path / "MP" / "synonyms"
 
-    obo.pull_uber_synonyms(str(common_file), [str(mp_synonyms_file)])
+    obo.pull_uber_synonyms(str(common_file), [str(mp_synonyms_file)], _deprecated_file(tmp_path))
 
     common_rows = [json.loads(line) for line in common_file.read_text().splitlines()]
     assert {row["curie"] for row in common_rows} == {"MP:0000002", "MP:0000005", "GO:0000001"}
@@ -67,7 +89,7 @@ def test_pull_uber_synonyms_skips_non_ontology_prefixes(tmp_path, monkeypatch):
     monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms))
 
     common_file = tmp_path / "common_synonyms.jsonl"
-    obo.pull_uber_synonyms(str(common_file), [])
+    obo.pull_uber_synonyms(str(common_file), [], _deprecated_file(tmp_path))
 
     common_rows = [json.loads(line) for line in common_file.read_text().splitlines()]
     assert [row["curie"] for row in common_rows] == ["CHEBI:15377"]
@@ -85,9 +107,91 @@ def test_pull_uber_synonyms_raises_for_missing_prefix(tmp_path, monkeypatch):
     mp_synonyms_file = tmp_path / "MP" / "synonyms"
 
     with pytest.raises(ValueError, match="MP"):
-        obo.pull_uber_synonyms(str(common_file), [str(mp_synonyms_file)])
+        obo.pull_uber_synonyms(str(common_file), [str(mp_synonyms_file)], _deprecated_file(tmp_path))
 
     assert not mp_synonyms_file.exists()
+
+
+# ---------------------------------------------------------------------------
+# Deprecated terms (#1039)
+# ---------------------------------------------------------------------------
+
+# Labels, synonyms and descriptions as UberGraph serves them for three deprecated HP terms and one live one.
+# HP:0007757 has a label only, so the synonym and description tests use HP:0000547 and HP:0031533, the deprecated HP
+# terms that have one.
+_DEPRECATED_HP = "HP:0007757"  # "obsolete Hypoplasia of choroid"
+_LIVE_HP = "HP:0000478"  # "Abnormality of the eye"
+
+
+@pytest.mark.unit
+def test_pull_uber_deprecated_writes_sorted_curies(tmp_path, monkeypatch):
+    """The deprecated file is one CURIE per line, sorted, so a rerun diffs cleanly."""
+    monkeypatch.setattr(obo, "MIN_DEPRECATED_CURIES", 2)
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(deprecated={"HP:0007757", "GO:0000005"}))
+    out = tmp_path / "deprecated"
+    obo.pull_uber_deprecated(str(out))
+    assert out.read_text() == "GO:0000005\nHP:0007757\n"
+
+
+@pytest.mark.unit
+def test_pull_uber_deprecated_raises_below_floor(tmp_path, monkeypatch):
+    """A short answer from UberGraph fails the download instead of writing a file that would filter nothing."""
+    monkeypatch.setattr(obo, "MIN_DEPRECATED_CURIES", 2)
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(deprecated={"HP:0007757"}))
+    out = tmp_path / "deprecated"
+    with pytest.raises(RuntimeError, match="MIN_DEPRECATED_CURIES"):
+        obo.pull_uber_deprecated(str(out))
+    assert not out.exists()
+
+
+@pytest.mark.unit
+def test_read_deprecated_raises_on_empty_file(tmp_path):
+    """An empty deprecated file is refused rather than read as "nothing is deprecated"."""
+    path = tmp_path / "deprecated"
+    path.write_text("")
+    with pytest.raises(ValueError, match="no deprecated CURIEs"):
+        obo.read_deprecated(str(path))
+
+
+@pytest.mark.unit
+def test_pull_uber_labels_skips_deprecated(tmp_path, monkeypatch):
+    """A deprecated term's label is left out of the common file and the per-prefix file alike, so NodeFactory's
+    fallback from HP/labels to common/ubergraph/labels can't bring it back."""
+    labels = [(_DEPRECATED_HP, "obsolete Hypoplasia of choroid"), (_LIVE_HP, "Abnormality of the eye")]
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(labels=labels))
+    common_file, hp_file = tmp_path / "labels", tmp_path / "HP" / "labels"
+    obo.pull_uber_labels(str(common_file), [str(hp_file)], _deprecated_file(tmp_path, [_DEPRECATED_HP]))
+    assert common_file.read_text() == f"{_LIVE_HP}\tAbnormality of the eye\n"
+    assert hp_file.read_text() == f"{_LIVE_HP}\tAbnormality of the eye\n"
+
+
+@pytest.mark.unit
+def test_pull_uber_synonyms_skips_deprecated(tmp_path, monkeypatch):
+    """A deprecated term's synonyms are left out of every synonyms file."""
+    exact = "http://www.geneontology.org/formats/oboInOwl#hasExactSynonym"
+    synonyms = [("HP:0000547", exact, "Retinotapetal degeneration"), (_LIVE_HP, exact, "Abnormal eye")]
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms=synonyms))
+    common_file, hp_file = tmp_path / "synonyms.jsonl", tmp_path / "HP" / "synonyms"
+    obo.pull_uber_synonyms(str(common_file), [str(hp_file)], _deprecated_file(tmp_path, ["HP:0000547"]))
+    assert [json.loads(line)["curie"] for line in common_file.read_text().splitlines()] == [_LIVE_HP]
+    assert [cols[0] for cols in assert_synonyms_file_valid(str(hp_file))] == [_LIVE_HP]
+
+
+@pytest.mark.unit
+def test_pull_uber_descriptions_skips_deprecated(tmp_path, monkeypatch):
+    """A deprecated term's description is left out too."""
+    descriptions = [
+        (
+            "HP:0031533",
+            "Deposits accumulating between the retinal pigment epithelium and Bruch's membrane and that are "
+            "distributed in multiple foci.",
+        ),
+        (_LIVE_HP, "Any abnormality of the eye, including location, spacing, and intraocular abnormalities."),
+    ]
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(descriptions=descriptions))
+    out = tmp_path / "descriptions.jsonl"
+    obo.pull_uber_descriptions(str(out), _deprecated_file(tmp_path, ["HP:0031533"]))
+    assert [json.loads(line)["curie"] for line in out.read_text().splitlines()] == [_LIVE_HP]
 
 
 # ---------------------------------------------------------------------------
