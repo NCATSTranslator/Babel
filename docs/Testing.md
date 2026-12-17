@@ -127,13 +127,15 @@ The scheduled run is gated to the main repo (`NCATSTranslator/Babel`) via a job-
 in `test.yml`, so it does not run on forks. Fork owners can still trigger it manually with
 `workflow_dispatch`.
 
-The scheduled run is also the place where endpoints that are firewalled elsewhere get exercised:
-outbound FTP (port 21) is blocked on HPC nodes, so the PANTHER FTP network test can only pass on a
-host with a clean network identity. That test xfails only when the connection itself can't be
-opened (the firewalled case) or the server sends a temporary 4xx reply such as "421 Too many
+The PANTHER FTP network test xfails wherever it runs, this job included. `ftp.pantherdb.org` points
+at Cloudflare's web proxy, which doesn't serve FTP, so the connection times out (as of 2026-12-17).
+That is PANTHER's server, not a rule about FTP: Babel downloads ChEBI, ChEMBL and NCBI
+Taxonomy over FTP alone, on the HPC cluster as well as on a laptop
+([DownloadPatterns.md](./sources/DownloadPatterns.md#ftp-and-https)). The test xfails only when the
+connection itself can't be opened, or the server sends a temporary 4xx reply such as "421 Too many
 users". Any other failure after the server has answered fails outright, a reset connection or a
-data-channel timeout included, so an upstream change at `ftp.pantherdb.org` surfaces as a failure
-rather than hiding behind the xfail (issue #1102).
+data-channel timeout included, so that an upstream change doesn't hide behind the xfail
+([#1102](https://github.com/NCATSTranslator/Babel/issues/1102)).
 
 Consider adding during active sprints:
 

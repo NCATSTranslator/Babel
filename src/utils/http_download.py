@@ -2,8 +2,7 @@
 
 Written for EBI's FTP server, ftp.ebi.ac.uk, which several sources Babel downloads live on (ComplexPortal,
 ChEMBL, ChEBI, HGNC, UniChem, and the new Ensembl platform). The server is reachable over HTTPS as well as
-FTP, and HTTPS is the more reliable of the two for large files and behind firewalls
-(docs/sources/DownloadPatterns.md). What it does not do reliably is accept connections: it refuses them
+FTP, and Babel uses both (docs/sources/DownloadPatterns.md); this module is for HTTPS. What it does not do reliably is accept connections: it refuses them
 ("Connection refused", Errno 61/111) in bursts that can last minutes, which a single attempt, or a retry a
 few seconds later, does not survive. Every function here retries such failures with doubling waits, so a
 caller gets either the file or an error that outlasted every attempt.
@@ -127,7 +126,7 @@ def check_received_length(url: str, headers, received: int) -> None:
 def list_http_directory(url: str) -> list[str]:
     """Return the entries of the HTTP directory listing at url (which must end in "/"), as parse_directory_listing() does.
 
-    Reads the HTTPS listing rather than using FTP NLST: see docs/sources/DownloadPatterns.md for why,
+    An FTP listing is the alternative: see docs/sources/DownloadPatterns.md for when to use which,
     and for what to do if a host's listing format (EBI's, say) changes.
     """
     if not url.endswith("/"):

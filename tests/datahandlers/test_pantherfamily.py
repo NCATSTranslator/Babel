@@ -1,9 +1,9 @@
 """Tests for the PANTHER family download and labels.
 
-The pipeline uses FTP (ftp.pantherdb.org), but FTP is often blocked by HPC firewalls.
-PANTHER also exposes the same files over HTTPS. The network tests check both endpoints;
-the unit tests pin, offline, which release is asked for, how the FTP network test tells a firewall from an upstream
-change, the HTTPS fallback, and the source URL recorded in the labels' metadata.
+The pipeline tries FTP (ftp.pantherdb.org) first, then PANTHER's HTTPS mirror of the same files, since that
+FTP server may not answer (docs/sources/PANTHER/README.md, "Download"). The network tests check both endpoints;
+the unit tests pin, offline, which release is asked for, how the FTP network test tells an unreachable server from an
+upstream change, the HTTPS fallback, and the source URL recorded in the labels' metadata.
 
 Run the network tests with: uv run pytest --network tests/datahandlers/test_pantherfamily.py
 """
@@ -68,11 +68,11 @@ class _FTPUnreachable(Exception):
 def _fetch_ftp_listing():
     """List the PANTHER release directory over FTP.
 
-    Raises _FTPUnreachable when the connection itself fails -- the usual case on hosts
-    where outbound FTP (port 21) is firewalled. Only the ftplib.FTP() constructor is
+    Raises _FTPUnreachable when the connection itself fails -- the usual case, since
+    ftp.pantherdb.org points at a web proxy that doesn't serve FTP. Only the ftplib.FTP() constructor is
     wrapped: an error from login()/cwd()/nlst(), a socket error included (a reset
     connection, a data-channel timeout), propagates unchanged, because once the server
-    has answered, a failure points at an upstream change rather than a firewall. A
+    has answered, a failure points at a change to what it serves. A
     temporary 4xx reply (ftplib.error_temp, e.g. a "421 Too many users" greeting)
     propagates unchanged from either phase, for the caller to treat as transient.
     """
@@ -106,8 +106,8 @@ def _assert_expected_file_listed(names):
 def test_panther_ftp_accessible():
     """PANTHER FTP endpoint should be reachable and list the expected file.
 
-    A connection that cannot be opened is an expected xfail on firewalled hosts (HPC
-    nodes), where the pipeline falls back to HTTP instead, and so is a temporary 4xx
+    A connection that cannot be opened is an expected xfail, since the
+    pipeline then falls back to HTTPS, and so is a temporary 4xx
     reply, which FTP defines as worth retrying later. Any other failure once the server
     has answered -- or a listing missing the expected file -- fails outright: that is
     the signal that ftp.pantherdb.org changed upstream, which a blanket xfail would
@@ -116,7 +116,7 @@ def test_panther_ftp_accessible():
     try:
         names = _fetch_ftp_listing()
     except _FTPUnreachable as e:
-        pytest.xfail(f"FTP connection to {FTP_HOST} refused or timed out -- likely firewalled: {e}")
+        pytest.xfail(f"FTP connection to {FTP_HOST} refused or timed out: {e}")
     except ftplib.error_temp as e:
         pytest.xfail(f"{FTP_HOST} sent a temporary FTP error -- try again later: {e}")
     except ftplib.all_errors as e:
@@ -130,7 +130,7 @@ def test_panther_ftp_accessible():
 def test_panther_http_accessible_with_user_agent():
     """PANTHER HTTP endpoint should be reachable with our User-Agent.
 
-    This is the fallback when FTP is blocked (e.g. on HPC). If this test passes
+    This is the fallback when FTP fails. If this test passes
     and test_panther_ftp_accessible xfails, the pull_pantherfamily() function
     falls back to HTTP automatically.
     """
@@ -148,16 +148,16 @@ def test_panther_http_accessible_with_user_agent():
 
 @pytest.mark.network
 def test_pull_pantherfamily_falls_back_to_http_when_ftp_blocked(tmp_path, monkeypatch):
-    """pull_pantherfamily() must fall back to HTTP when FTP is blocked (HPC firewall scenario).
+    """pull_pantherfamily() must fall back to HTTP when FTP is refused.
 
-    Simulates the HPC environment where port 21 is refused, confirms the HTTP mirror
+    Simulates a refused FTP connection, confirms the HTTP mirror
     is tried and produces a non-empty output file at the expected path. An unreachable
     mirror xfails (no network here); any other failure of the mirror, such as a 404,
     fails. Retry waits are skipped so an unreachable mirror doesn't take minutes.
     """
 
     def ftp_refused(*args, **kwargs):
-        raise OSError("Connection refused (simulating HPC FTP firewall)")
+        raise OSError("Connection refused (simulated)")
 
     monkeypatch.setattr("src.datahandlers.pantherfamily.pull_via_ftp", ftp_refused)
     monkeypatch.setattr("src.datahandlers.pantherfamily.get_config", lambda: {"download_directory": str(tmp_path)})
@@ -217,7 +217,7 @@ class _StubFTP:
 
 
 def _ftp_refused(*args, **kwargs):
-    raise OSError("Connection refused (simulating firewalled FTP)")
+    raise OSError("Connection refused (simulated)")
 
 
 def _ftp_session_fails(*args, **kwargs):
@@ -226,10 +226,9 @@ def _ftp_session_fails(*args, **kwargs):
 
 @pytest.mark.unit
 def test_panther_ftp_accessible_xfails_when_ftp_refused(monkeypatch):
-    """A refused FTP connection must xfail (firewalled host), not fail.
+    """A refused FTP connection must xfail, not fail.
 
-    This pins the deliberate HPC behavior: on a firewalled host the pipeline falls
-    back to HTTP instead of erroring.
+    The pipeline falls back to HTTPS in that case instead of erroring.
     """
     monkeypatch.setattr(ftplib, "FTP", _ftp_refused)
     with pytest.raises(pytest.xfail.Exception):
@@ -241,7 +240,7 @@ def test_panther_ftp_session_failure_after_connect_fails_not_xfails(monkeypatch)
     """A session error after connecting must fail, not xfail.
 
     The old blanket xfail reported an upstream change (moved directory, dropped
-    file) the same way it reports a firewalled host. Failing keeps the signal that
+    file) the same way it reports an unreachable server. Failing keeps the signal that
     ftp.pantherdb.org changed (issue #1102).
     """
     monkeypatch.setattr(ftplib, "FTP", _ftp_session_fails)
@@ -260,7 +259,7 @@ def test_panther_ftp_session_failure_after_connect_fails_not_xfails(monkeypatch)
 def test_panther_ftp_socket_error_after_connect_fails_not_xfails(monkeypatch, session_error):
     """A socket error *after* connecting must fail, even though it is an OSError.
 
-    Only the connection itself is a firewall symptom; telling the two apart by
+    Only a failed connection means the server is unreachable; telling the two apart by
     exception type alone would xfail these, hiding the upstream change they may mean.
     """
     monkeypatch.setattr(ftplib, "FTP", lambda *args, **kwargs: _StubFTP(session_error=session_error))
@@ -313,7 +312,7 @@ def _ftp_blocked(monkeypatch, tmp_path):
     """Make pull_pantherfamily() see a refused FTP connection and download into tmp_path."""
 
     def ftp_refused(*args, **kwargs):
-        raise OSError("Connection refused (simulating HPC FTP firewall)")
+        raise OSError("Connection refused (simulated)")
 
     monkeypatch.setattr(pantherfamily, "pull_via_ftp", ftp_refused)
     monkeypatch.setattr(pantherfamily, "get_config", lambda: {"download_directory": str(tmp_path)})

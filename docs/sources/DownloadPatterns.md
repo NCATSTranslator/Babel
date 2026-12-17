@@ -4,46 +4,44 @@ This file documents recurring patterns and trade-offs that appear across multipl
 `src/datahandlers/`. Prefer adding source-specific notes to that source's own directory; put
 guidance here only when the same pattern applies to several sources.
 
-## HTTP directory listing vs FTP for file discovery
+## FTP and HTTPS
 
-Several upstream sources (EBI FTP, NCBI FTP, etc.) expose their file listings both as a native FTP
-service and as an HTTP mirror whose URLs look like
-`https://ftp.example.org/pub/databases/source/current/`.
+Several upstream sources (EBI, NCBI, UniProt) serve the same files over FTP and over HTTPS, at URLs
+like `https://ftp.example.org/pub/databases/source/current/`. Babel uses both, and neither is to be
+avoided. FTP works on the HPC cluster that runs the builds: ChEBI, ChEMBL and NCBI Taxonomy
+are downloaded over FTP with no fallback. Don't move a working FTP download to HTTPS, or
+the other way round, without a problem to fix.
 
-**Current approach in Babel** — when a handler only needs to discover which files exist in a
-directory and then download them, we parse the HTTP directory listing rather than connecting via
-FTP. `src/utils/http_download.py` does both, for EBI's server or any other: `list_http_directory()`
-scrapes the `<a href>` tags of the Apache autoindex page, and `download_url()` downloads a file over
-HTTPS, checking it against a published checksum if given one. `src/datahandlers/complexportal.py` is
-the example caller, which lists the ComplexTAB TSVs and downloads each one;
-`src/datahandlers/ensembl.py` is the one that verifies checksums.
+- **FTP is the easier way to find out which files exist.** `NLST` or `MLSD` returns a listing meant
+  for programs, where over HTTPS the only listing is an HTML index page to parse.
+  `get_latest_chembl_name()` in `src/datahandlers/chembl.py` is the example. `pull_via_ftp()`
+  downloads a file whose name is known.
+- **HTTPS is the more reliable for large files.** FTP can be slower, and its connections can stall
+  or time out on a transfer of hundreds of megabytes. `download_url()` in
+  `src/utils/http_download.py` retries, and checks the file against a published checksum if given
+  one.
+- **Where a source offers both, a handler can use both**: list over FTP and download over HTTPS, or
+  fall back from one to the other.
 
-**Why HTTP over FTP for the actual download** — FTP connections can stall or time out on large
-files, especially through firewalls and NAT. HTTPS is more reliable for multi-hundred-megabyte
-transfers.
+If one host's FTP stops answering, check that host before concluding that FTP is blocked where you
+are: `curl --list-only ftp://ftp.ebi.ac.uk/pub/databases/` tells the two apart. PANTHER is the
+example ([`PANTHER/README.md`](./PANTHER/README.md#download)).
 
-**Why HTTP listing instead of FTP `NLST`/`MLSD`** — EBI's autoindex format has been stable for
-years and the parser is a handful of lines. `ftplib` adds a second protocol dependency and
-occasional auth/passive-mode headaches. The risk is that EBI (or another host) switches to a
-different listing format (e.g. Nginx JSON autoindex, a JavaScript SPA) and the parser silently
-returns an empty list. The existing `fetch_complexportal_tsv_filenames()` guard (`if not
-tsv_filenames: raise RuntimeError(...)`) catches this immediately at runtime.
-
-**If the HTML listing breaks** — switch `list_http_directory()` (and equivalent functions for
-other hosts) to use `ftplib.FTP.nlst()` or `MLSD` for discovery while keeping HTTPS for the actual
-download. That combination gives structured directory listings without sacrificing download
-reliability. The FTP URL for EBI is
+**Listing over HTTPS** — ComplexPortal (`src/datahandlers/complexportal.py`) lists its directory
+this way, through the retries below that ride out EBI's refused connections.
+`list_http_directory()` in `src/utils/http_download.py` scrapes the `<a href>` tags of the
+Apache autoindex page. EBI's format has been stable for years, but a host could switch to one the
+parser can't read (a JSON autoindex, a JavaScript page), and it would then return an empty list. So
+a caller must raise when it finds no files, as `fetch_complexportal_tsv_filenames()` does. If that
+happens, or a host has no autoindex page, list over FTP instead. EBI's FTP path for ComplexPortal is
 `ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/`.
 
 **Retry EBI's refused connections** — `ftp.ebi.ac.uk` refuses connections in bursts that can last
 minutes, so every request `src/utils/http_download.py` makes is retried with doubling waits, up to
 about seven and a half minutes; its module comments give the numbers. A new handler that downloads
-from EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
-outlast a burst. Nothing in it is EBI-specific: `pantherfamily.py` also uses `download_url()` for
-PANTHER's HTTP mirror.
-
-**When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
-autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.
+from EBI over HTTPS should go through it rather than through `pull_via_urllib`, whose few-second
+retries don't outlast a burst. Nothing in it is EBI-specific: `pantherfamily.py` also uses
+`download_url()` for PANTHER's HTTP mirror.
 
 ## Files named for a version under `current_release/`
 

@@ -28,7 +28,7 @@ def pull_pantherfamily(version, source_url_file):
     """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
 
     version is config.yaml's panther_family_version. Tries FTP first, then PANTHER's HTTPS mirror of the same file,
-    since HPC nodes often firewall outbound FTP. The mirror goes through download_url(), which retries transient
+    since ftp.pantherdb.org may not answer (docs/sources/PANTHER/README.md, "Download"). The mirror goes through download_url(), which retries transient
     failures with doubling waits and writes the file atomically. If the mirror also fails with a network error,
     raises RuntimeError with a manual-download command; an error writing the local file propagates unchanged.
 
