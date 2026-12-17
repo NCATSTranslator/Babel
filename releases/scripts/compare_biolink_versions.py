@@ -6,7 +6,7 @@ that list decides each clique's preferred identifier. So before a bump, check ev
 removed (Babel would silently drop those CURIEs: v4.4.5 renamed ``orphanet`` to ``ORDO``), for a reordering (preferred
 identifiers would change), and for the prefix map's expansions of the prefixes in ``src/prefixes.py``::
 
-    uv run python releases/scripts/compare_biolink_versions.py 4.4.3 4.5.0
+    uv run python releases/scripts/compare_biolink_versions.py v4.5.0 v4.6.0
 
 A prefix added to a class changes nothing unless Babel writes that prefix, so additions are listed without comment.
 
@@ -15,7 +15,7 @@ in ``icRDF.tsv`` into a CURIE with each version's map and then ``config.yaml: ub
 reports the IRIs whose CURIE differs, then counts the IRIs that NEW still can't turn into a CURIE, by IRI stem (an
 OBO PURL's stem includes its ontology, ``.../obo/COB_``). Those terms get no information content. Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file
 ``get_biolink_prefix_map()`` reads; pass ``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against
-the underscored copy that Babel read before it moved to v4.5.0, which deleted that copy.
+the underscored copy that Babel read on v4.4.3 and earlier; v4.5.0 deleted it.
 """
 
 import argparse
@@ -29,7 +29,7 @@ import yaml
 import src.prefixes
 from src.util import get_biolink_model_toolkit
 
-PREFIX_MAP_URL = "https://raw.githubusercontent.com/biolink/biolink-model/v{version}/project/prefixmap/{filename}"
+PREFIX_MAP_URL = "https://raw.githubusercontent.com/biolink/biolink-model/{version}/project/prefixmap/{filename}"
 PREFIX_MAP_FILE = "biolink-model-prefix-map.json"
 
 
@@ -114,8 +114,8 @@ def iri_stem(iri: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("old", help="the Biolink release Babel uses now, without the v (4.4.3)")
-    parser.add_argument("new", help="the release to move to (4.5.0)")
+    parser.add_argument("old", help="the Biolink release tag (v4.5.0) or commit SHA Babel uses now")
+    parser.add_argument("new", help="the one to move to (v4.6.0)")
     parser.add_argument("--icrdf", help="path to icRDF.tsv (babel_downloads/icRDF.tsv) to replay")
     parser.add_argument("--old-prefix-map-file", default=PREFIX_MAP_FILE, help="prefix map file name for OLD")
     args = parser.parse_args()

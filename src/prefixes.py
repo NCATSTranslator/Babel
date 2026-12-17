@@ -42,6 +42,11 @@ OIO = "OIO"
 # id keeps the `Orphanet_` of the IRI too. Build an Orphanet CURIE with orphanet.normalize_orphanet_curie(), never
 # f"{ORPHANET}:{code}"; see docs/sources/Orphanet/README.md.
 ORPHANET = "ORDO"
+# The spelling Babel shipped before Biolink v4.4.5, kept only as a second identifier beside each ORDO:Orphanet_<n> so
+# that clients still sending orphanet:<n> normalize (#1185). Biolink no longer registers it or maps it to an IRI. Build
+# one only with orphanet.legacy_orphanet_curie(). Like every constant here it is in Text.prefixmap, so
+# Text.opt_to_curie() writes an UberGraph "Orphanet:558" as "orphanet:558"; norm() then makes it ORDO:Orphanet_558.
+ORPHANET_LEGACY = "orphanet"
 GARD = "GARD"  # NCATS Genetic and Rare Diseases rare-disease registry from https://rarediseases.info.nih.gov/
 HP = "HP"
 EMAPA = "EMAPA"
@@ -90,9 +95,13 @@ SIDERDRUG = "SIDER.DRUG"
 INCHI = "INCHI"
 INCHIKEY = "INCHIKEY"
 # EPA CompTox Chemicals Dashboard (DTXSID). Biolink 4.5.0 registers it for the chemical classes, between KEGG and UMLS
-# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.5.0 no Babel source writes
+# in biolink:SmallMolecule's id_prefixes. Defined for completeness: as of the move to 4.6.0 no Babel source writes
 # COMPTOX CURIEs.
 COMPTOX = "COMPTOX"
+# PathBank pathways and the molecules in them. Biolink 4.6.0 registers it, last, for ChemicalEntity, SmallMolecule,
+# Pathway, Protein, MacromolecularComplex, MolecularActivity and NucleicAcidEntity. Defined for completeness: as of the
+# move to 4.6.0 no Babel source writes PathBank CURIEs.
+PATHBANK = "PathBank"
 NCBITAXON = "NCBITaxon"
 HGNCFAMILY = "HGNC.FAMILY"
 PANTHERFAMILY = "PANTHER.FAMILY"

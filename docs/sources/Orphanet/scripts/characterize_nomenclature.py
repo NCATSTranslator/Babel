@@ -11,7 +11,7 @@ what the file holds and what the build keeps of it.
 With ``--nodenorm`` it also asks the development Node Normalization service, which serves the last
 released build, where each code that is not plain "Active" sits there: a clique of its own, a
 shared clique, or absent. That part reflects the build NodeNorm serves on the day it is run, so the
-report records the date. Builds before the move to Biolink 4.5.0 wrote Orphanet as ``orphanet:<n>``
+report records the date. Builds before the move to Biolink 4.6.0 wrote Orphanet as ``orphanet:<n>``
 rather than ``ORDO:Orphanet_<n>``, so each code is looked up under both spellings.
 
 Besides the Markdown report it writes a CSV with one row per skipped code, which is the record of
@@ -46,7 +46,7 @@ from src.datahandlers.orphanet import (
 
 NODENORM_URL = "https://nodenormalization-sri.renci.org/get_normalized_nodes"
 
-# How builds before Biolink 4.5.0 spelled an Orphanet CURIE, which NodeNorm serves until a build with
+# How builds before Biolink 4.6.0 spelled an Orphanet CURIE, which NodeNorm serves until a build with
 # ORDO:Orphanet_<n> is released.
 LEGACY_CURIE_FORMAT = "orphanet:{}"
 

@@ -106,12 +106,10 @@ target is much cheaper than `snakemake --cores N` with no target.
 
 ### Reusing another checkout's downloads
 
-A second checkout or git worktree can build from an existing `babel_downloads/` without copying it.
-Symlink each *file*, not each directory: Snakemake deletes an output before rerunning its rule,
-which removes a file link and writes the new file locally, but a rule writing into a linked
-directory writes into the other checkout. Then give each link its target's timestamp, because
-Snakemake compares the links' own timestamps, and links created together make outputs look older
-than their inputs:
+A second checkout or git worktree can build from an existing `babel_downloads/` without copying it,
+as long as none of the linked downloads is rebuilt. Symlink each *file*, not each directory, then
+give each link its target's timestamp, because Snakemake compares the links' own timestamps, and
+links created together make outputs look older than their inputs:
 
 ```shell
 src=/path/to/other/checkout/babel_downloads
@@ -121,8 +119,20 @@ src=/path/to/other/checkout/babel_downloads
 done
 ```
 
-Leave out, or replace with a real file, anything the change under test regenerates, and dry-run the
-target (`-n`) to check that only the rules you expect will run.
+Then dry-run the target (`-n`) and copy, rather than link, the download directory of every rule it
+would rerun. Snakemake deletes a rule's *declared* outputs before running it, so those links are
+replaced by local files, but many download rules also write files they don't declare, and `open()`
+follows a symlink into the other checkout. `get_unii`, for one, declares only the two
+`Latest_UNII_*.txt` files but rewrites `UNIIs.zip` and `UNII_Data.zip` and extracts both, so
+rerunning it over links overwrites the other checkout's UNII download. To swap a directory's links
+for copies:
+
+```shell
+rm -r babel_downloads/UNII && cp -Rp "$src/UNII" babel_downloads/
+```
+
+Do the same for anything the change under test regenerates, then dry-run again to check that only
+the rules you expect will run.
 
 ### Preloading PubMed downloads
 
