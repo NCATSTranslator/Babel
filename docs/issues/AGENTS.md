@@ -131,9 +131,9 @@ the meantime (PR #1211).
 - Each CURIE in a row must resolve to a chemical-compendium clique, or the row is skipped
   (`_validate_and_apply_manual_concords()`). Check them on dev before adding the row.
 - A row can't choose which clique leads the group, and the leader gives the group its identifier and
-  name, so a row can put the wrong record in front of the drug. `docs/conflation/manual-rows/`
-  (PR #1337) replays the file over a finished build and shows each group's leader and each skipped
-  row.
+  name, so a row can put the wrong record in front of the drug. To see each group's leader, and
+  which rows are skipped, replay the file over a finished build: PR #1337 adds a script for that in
+  `docs/conflation/manual-rows/`.
 
 ## 6. Write BabelTests
 
