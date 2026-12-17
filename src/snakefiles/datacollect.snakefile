@@ -317,6 +317,7 @@ rule download_umls:
         config["download_directory"] + "/UMLS/MRCONSO.RRF",
         config["download_directory"] + "/UMLS/MRSTY.RRF",
         config["download_directory"] + "/UMLS/MRREL.RRF",
+        config["download_directory"] + "/UMLS/MRRANK.RRF",
         config["download_directory"] + "/UMLS/UMLS.metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/download_umls.tsv"
@@ -337,6 +338,7 @@ rule download_umls:
 rule get_umls_labels_and_synonyms:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        mrrank=config["download_directory"] + "/UMLS/MRRANK.RRF",
     output:
         umls_labels=config["download_directory"] + "/UMLS/labels",
         umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
@@ -347,6 +349,7 @@ rule get_umls_labels_and_synonyms:
     run:
         umls.pull_umls(
             input.mrconso,
+            input.mrrank,
             output.umls_labels,
             output.umls_synonyms,
             output.snomed_labels,

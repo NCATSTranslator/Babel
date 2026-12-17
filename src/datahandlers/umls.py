@@ -1,7 +1,7 @@
 import os
 import re
 import shutil
-from collections import Counter, defaultdict
+from collections import defaultdict
 from types import MappingProxyType
 from zipfile import ZipFile
 
@@ -12,7 +12,7 @@ from src.datahandlers import mesh
 from src.metadata.provenance import write_concord_metadata, write_download_metadata
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import MESH, RXCUI, UMLS
-from src.util import get_logger, get_repo_root
+from src.util import get_logger
 
 logger = get_logger(__name__)
 
@@ -686,22 +686,18 @@ def build_sets(
         )
 
 
-def read_umls_priority():
-    # Resolved from the repo root, not the working directory, so pull_umls() works (and is testable) from anywhere.
-    mrp = get_repo_root() / "input_data" / "umls_precedence.txt"
-    pris = []
-    with open(mrp) as inf:
-        _header = inf.readline()
-        for line in inf:
-            x = line.strip().split()
-            if x[2] == "No":
-                pris.append((x[0], x[1], "N"))
-            elif x[2] == "Yes":
-                pris.append((x[0], x[1], "Y"))
-            else:
-                pass
-    prid = {x: i for i, x in enumerate(pris)}
-    return prid
+def read_umls_priority(mrrank):
+    """Read a UMLS release's MRRANK.RRF into a dict of (source, term type, suppressibility) -> priority, 0 the best.
+
+    NLM ranks every atom type it ships in each release, highest MRRANK first. This reads the release's own file rather
+    than a copy kept in input_data/, so that a source a release adds (Mondo, in 2026AB) is always ranked:
+    docs/sources/UMLS/label-precedence/README.md.
+    """
+    with open(mrrank) as inf:
+        # RANK|SAB|TTY|SUPPRESS|
+        rows = [line.split("|") for line in inf]
+    rows.sort(key=lambda x: int(x[0]), reverse=True)
+    return {(x[1], x[2], x[3]): i for i, x in enumerate(rows)}
 
 
 def save_streamed_download(response, out_path):
@@ -781,6 +777,8 @@ def download_umls(umls_version, umls_subset, download_dir):
     shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRSTY.RRF"), download_dir)
     # - MRREL.RRF
     shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRREL.RRF"), download_dir)
+    # - MRRANK.RRF
+    shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRRANK.RRF"), download_dir)
 
     # Create a metadata.yaml file for UMLS.
     metadata_yaml = os.path.join(download_dir, "UMLS.metadata.yaml")
@@ -791,7 +789,7 @@ def download_umls(umls_version, umls_subset, download_dir):
         description=f"UMLS Metathesaurus {umls_version} ({umls_subset} subset), downloaded via the UTS download API.",
         sources=[
             {
-                "name": "UMLS Metathesaurus MRCONSO.RRF, MRSTY.RRF and MRREL.RRF",
+                "name": "UMLS Metathesaurus MRCONSO.RRF, MRSTY.RRF, MRREL.RRF and MRRANK.RRF",
                 "version": umls_version,
                 "subset": umls_subset,
                 "url": umls_full_url,
@@ -851,7 +849,7 @@ def is_other_go_term_atom(go_code, own_go_codes):
     strings from CUIs that never do (leftover CUIs, CUIs whose GO term is obsolete), to remove ~200 wrong-term
     strings. See docs/sources/UMLS/GO.md.
 
-    Labels need no such check: input_data/umls_precedence.txt ranks GO's PT above every other GO term type, so a CUI
+    Labels need no such check: MRRANK.RRF ranks GO's PT above every other GO term type, so a CUI
     with a GO preferred term never takes its label from one of these atoms.
 
     :param go_code: the atom's GO code, or "" for an atom from another source.
@@ -860,14 +858,17 @@ def is_other_go_term_atom(go_code, own_go_codes):
     return bool(go_code and own_go_codes and go_code not in own_go_codes)
 
 
-def pull_umls(mrconso, umls_labels, umls_synonyms, snomed_labels, snomed_synonyms):
-    """Run through MRCONSO.RRF writing label and synonym files for UMLS and SNOMEDCT to the given paths."""
+def pull_umls(mrconso, mrrank, umls_labels, umls_synonyms, snomed_labels, snomed_synonyms):
+    """Run through MRCONSO.RRF writing label and synonym files for UMLS and SNOMEDCT to the given paths.
+
+    A CUI's label is its best-ranked atom in mrrank, the same release's MRRANK.RRF (read_umls_priority()). An atom
+    type that file doesn't rank means the two files are from different releases, so it raises. Ranking it last instead
+    would label a CUI that has no ranked atom with whichever of its strings sorts first, often a synonym.
+    """
     rows = defaultdict(list)
     # CUI -> GO codes of its GO preferred-term atoms; see is_other_go_term_atom().
     go_preferred_codes = defaultdict(set)
-    priority = read_umls_priority()
-    # (SAB, TTY, SUPPRESS) keys missing from umls_precedence.txt -> number of atoms that defaulted to 1000000.
-    missing_priority = Counter()
+    priority = read_umls_priority(mrrank)
     with open(mrconso) as inf, open(snomed_labels, "w") as snolabels, open(snomed_synonyms, "w") as snosyns:
         for line in inf:
             if not check_mrconso_line(line):
@@ -890,18 +891,12 @@ def pull_umls(mrconso, umls_labels, umls_synonyms, snomed_labels, snomed_synonym
             # and that's based on a priority that they define. Here we get the priority for terms so we
             # can get the right one for the label
             pkey = (source, termtype, suppress)
-            try:
-                pri = priority[pkey]
-            except KeyError:
-                # Counted and logged once per key after the loop: an unranked source can have millions of atoms.
-                missing_priority[pkey] += 1
-                pri = 1000000
+            if pkey not in priority:
+                raise ValueError(f"{mrrank} does not rank {pkey}, an atom type of {cui} in {mrconso}")
             go_code = x[13] if source == "GO" else ""
             if go_code and termtype in GO_PREFERRED_TTYS:
                 go_preferred_codes[cui].add(go_code)
-            rows[cui].append((pri, term, go_code))
-    for pkey, count in sorted(missing_priority.items()):
-        logger.warning("Priority not found for key %s (%d atoms). Defaulting to high priority (1000000).", pkey, count)
+            rows[cui].append((priority[pkey], term, go_code))
     re_numerical = re.compile(r"^\s*[+-]*[\d\.]+\s*$")
     with open(umls_labels, "w") as labels, open(umls_synonyms, "w") as synonyms:
         for cui, crows in rows.items():

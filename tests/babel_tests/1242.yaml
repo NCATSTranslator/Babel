@@ -1,0 +1,9 @@
+# UMLS 2026AB types the pseudogene RPL21P1 as both a gene (T028) and a protein (T116), so it was in both compendia.
+# protein.write_umls_ids() leaves a CUI the gene pipeline claims to it, so it stays one Gene clique with its HGNC record.
+issue: 1242
+pull_request: 1241
+babel_tests:
+  ResolvesWithType:
+    - [biolink:Gene, UMLS:C1419638, HGNC:10314]
+  ResolvesWith:
+    - [UMLS:C1419638, HGNC:10314]

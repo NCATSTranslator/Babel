@@ -621,18 +621,62 @@ def test_default_acceptable_ttys_cannot_be_changed_in_place():
 
 # PULL_UMLS
 
+# The rows of UMLS 2026AB's MRRANK.RRF for the atom types below.
+MRRANK = "0958|MTH|PN|N|\n0804|MONDO|PT|N|\n0799|MONDO|SY|N|\n0729|GO|PT|N|\n0727|GO|ET|N|\n0725|GO|SY|N|\n"
+
+# C4274786 from UMLS 2026AB, whose only current names are Mondo's: a synonym sorts before the preferred term.
+C4274786_ROWS = [
+    "C4274786|ENG|P|L13497597|PF|S24930265|Y|A38830126||MONDO:0017199||MONDO|PT|MONDO:0017199|osteoporosis-macrocephaly-blindness-joint hyperlaxity syndrome|0|N||",
+    "C4274786|ENG|S|L13498933|PF|S16489004|Y|A38884307||MONDO:0017199||MONDO|SY|MONDO:0017199|Heide syndrome|0|N||",
+]
+
+
+@pytest.fixture
+def pull_labels(tmp_path):
+    """Run pull_umls() on the given MRCONSO and MRRANK rows, and return the text of the UMLS labels file."""
+
+    def pull(rows, mrrank):
+        mrconso = write_mrconso(tmp_path, rows)
+        (tmp_path / "MRRANK.RRF").write_text(mrrank)
+        outputs = [str(tmp_path / name) for name in ("labels", "synonyms", "snomed_labels", "snomed_synonyms")]
+        pull_umls(mrconso, str(tmp_path / "MRRANK.RRF"), *outputs)
+        return (tmp_path / "labels").read_text()
+
+    return pull
+
 
 @pytest.mark.unit
-def test_pull_umls_skips_go_atoms_of_other_go_terms(tmp_path, monkeypatch):
+def test_label_is_the_atom_the_release_ranks_highest(pull_labels):
+    """The label should be the term MRRANK.RRF ranks highest, not a synonym that sorts before it."""
+    assert (
+        pull_labels(C4274786_ROWS, MRRANK)
+        == "UMLS:C4274786\tosteoporosis-macrocephaly-blindness-joint hyperlaxity syndrome\n"
+    )
+
+
+@pytest.mark.unit
+def test_an_atom_type_the_release_does_not_rank_raises(pull_labels):
+    """An atom type MRRANK.RRF lacks means it is another release's, so pull_umls() should raise rather than guess."""
+    with pytest.raises(ValueError, match="does not rank .*'MONDO', 'SY'"):
+        pull_labels(C4274786_ROWS, MRRANK.replace("|MONDO|SY|", "|MONDO|XX|"))
+
+
+@pytest.mark.unit
+def test_pull_umls_skips_go_atoms_of_other_go_terms(tmp_path):
     """A CUI's GO atoms should become synonyms only when they carry one of the CUI's own GO preferred-term codes;
     a CUI with no GO preferred term (C2249862) should keep all of its GO atoms. Each CUI's synonyms should be written
-    in sorted order, and pull_umls() should find input_data/umls_precedence.txt from any working directory."""
-    monkeypatch.chdir(tmp_path)
+    in sorted order."""
+    (tmp_path / "MRRANK.RRF").write_text(MRRANK)
     mrconso = write_mrconso(tmp_path, C1152464_ROWS + GO_0045943_ROWS[2:3])
 
     labels_file, synonyms_file = str(tmp_path / "UMLS_labels"), str(tmp_path / "UMLS_synonyms")
     pull_umls(
-        mrconso, labels_file, synonyms_file, str(tmp_path / "SNOMEDCT_labels"), str(tmp_path / "SNOMEDCT_synonyms")
+        mrconso,
+        str(tmp_path / "MRRANK.RRF"),
+        labels_file,
+        synonyms_file,
+        str(tmp_path / "SNOMEDCT_labels"),
+        str(tmp_path / "SNOMEDCT_synonyms"),
     )
 
     labels = {tuple(row) for row in assert_labels_file_valid(labels_file)}
@@ -721,7 +765,7 @@ def _umls_zip(version):
     """A tiny Metathesaurus zip laid out as NLM's is: {version}/META/*.RRF."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        for name in ("MRCONSO.RRF", "MRSTY.RRF", "MRREL.RRF"):
+        for name in ("MRCONSO.RRF", "MRSTY.RRF", "MRREL.RRF", "MRRANK.RRF"):
             zf.writestr(f"{version}/META/{name}", f"{name} of {version}\n")
     return buf.getvalue()
 
@@ -745,7 +789,7 @@ class _FakeUTSResponse:
 
 @pytest.mark.unit
 def test_download_umls_copies_the_rrf_files_and_records_the_release(tmp_path, monkeypatch):
-    """download_umls() should unzip the release, copy MRCONSO/MRSTY/MRREL beside it, record the version and subset
+    """download_umls() should unzip the release, copy MRCONSO/MRSTY/MRREL/MRRANK beside it, record the version and subset
     in UMLS.metadata.yaml (which the umls_rrf_files pipeline fixture compares with config.yaml), and leave no
     .part file."""
     monkeypatch.setenv("UMLS_API_KEY", "test-key")
@@ -756,6 +800,7 @@ def test_download_umls_copies_the_rrf_files_and_records_the_release(tmp_path, mo
 
     assert (tmp_path / "MRCONSO.RRF").read_text() == "MRCONSO.RRF of 2026AB\n"
     assert (tmp_path / "MRREL.RRF").exists()
+    assert (tmp_path / "MRRANK.RRF").exists()
     metadata = yaml.safe_load((tmp_path / "UMLS.metadata.yaml").read_text())
     assert (metadata["sources"][0]["version"], metadata["sources"][0]["subset"]) == ("2026AB", "full")
     assert not list(tmp_path.glob("*.part"))
