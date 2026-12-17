@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "name": {
+      "values": 217920
+    },
+    "smiles": {
+      "empty": 24,
+      "values": 217920
+    },
+    "synonym": {
+      "values": 1276652
+    }
+  },
+  "examples": {},
+  "root_children": {
+    "metabolite": 217920
+  }
+}

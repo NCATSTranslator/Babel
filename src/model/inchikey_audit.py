@@ -16,8 +16,8 @@ The audit works on a finished build (see :mod:`src.model.glom_edges` for why no 
 2. The **core** is the key plus every member with an applied edge to an InChIKey (its own structure). Every other
    member is **structure-less**; the connected groups of structure-less members are **components**, each attached
    to the core by one or more **boundary edges**.
-3. A component is flagged by how many *structure-bearing* sources (UniChem's sources,
-   ``src.datahandlers.unichem.data_sources``) list one of its members without a structure: **tier A** for
+3. A component is flagged by how many *structure-bearing* sources (``STRUCTURE_SOURCE_PREFIXES``: the sources
+   Babel reads from UniChem, plus PubChem and GtoPdb) list one of its members without a structure: **tier A** for
    ``TIER_A_MIN_SOURCES`` or more, **tier B** for fewer; or **tier T** when no such source is involved but a member's
    declared Biolink type is not a small molecule (``NON_SMALL_MOLECULE_TYPES``). Several drug databases all recording
    something without a structure almost always means a biologic, polymer or mixture. Below tier A the signal is
@@ -47,14 +47,16 @@ from src.categories import CHEMICAL_MIXTURE, COMPLEX_MOLECULAR_MIXTURE, POLYPEPT
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.model.glom_edges import APPLIED, REFUSED_INCHIKEY
-from src.prefixes import PUBCHEMCOMPOUND
+from src.prefixes import GTOPDB, PUBCHEMCOMPOUND
 from src.util import get_logger, sql_list, sql_str
 
 logger = get_logger(__name__)
 
-# Sources that normally record a structure: the ones UniChem covers. A member from one of these with no InChIKey of
-# its own is "structure-less where a structure was expected".
-STRUCTURE_SOURCE_PREFIXES = frozenset(unichem_data_sources.values())
+# Sources that normally record a structure: the ones Babel reads from UniChem, plus PubChem and GtoPdb, whose
+# structures it reads from their own files instead (#1207, docs/sources/UniChem/README.md; #1206,
+# docs/sources/GTOPDB/README.md). A member from one of these with no InChIKey of its own is "structure-less where a
+# structure was expected".
+STRUCTURE_SOURCE_PREFIXES = frozenset(unichem_data_sources.values()) | {PUBCHEMCOMPOUND, GTOPDB}
 
 # Declared Biolink types (from the chemical ids files) that say "not a small molecule". MolecularMixture is left out
 # on purpose: it is how salts and hydrates are typed, and those legitimately carry a key.

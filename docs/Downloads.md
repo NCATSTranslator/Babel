@@ -1,8 +1,10 @@
 # Babel Downloads
 
-Babel downloads are available at <https://stars.renci.org/var/babel_outputs/> with subdirectories
-for each release. Significant releases are documented in the
-[Releases directory](../releases/README.md).
+Babel downloads are available at <https://stars.renci.org/var/babel/>, with a subdirectory for
+each build published there. `latest/` holds the most recently *published* build, which is not
+always the most recent release: its `VERSION.txt` names the build it holds. Significant releases
+are documented in the [Releases directory](../releases/README.md), whose notes name the build each
+release was made from.
 
 There are several different Babel outputs that we make available for download:
 
@@ -17,7 +19,8 @@ There are several different Babel outputs that we make available for download:
 * The `kgx/` directory contains the compendia files in the
   [Knowledge Graph Exchange (KGX) format](https://github.com/biolink/kgx).
 * The `sapbert-training-data/` directory contains the training data for the
-  [Babel-SAPBERT tool](https://github.com/renci-ner/sapbert).
+  [Babel-SAPBERT tool](https://github.com/renci-ner/sapbert), in the
+  [format described here](DataFormats.md#sapbert-training-data).
 * The `reports/` files are various reports generated to summarize the outputs.
   * `reports/content` directory contains JSON files summarizing the contents of the compendia files
     by prefix.
