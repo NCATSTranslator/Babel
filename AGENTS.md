@@ -306,8 +306,10 @@ A release is also the natural cadence for re-checking SLURM sizing against the r
 ## Responding to a normalization report
 
 **Read [`docs/issues/AGENTS.md`](docs/issues/AGENTS.md) before answering a report that a CURIE
-splits, merges, or has the wrong label or type** — from the Feedback repository, a reasoner's
-tracker, or here. It covers finding which build a deployment serves,
+splits, merges, or has the wrong label or type, or that a name lookup ranks the wrong result
+first** — from Translator's Feedback tracker, a reasoner's tracker, or here. For one from the
+Feedback tracker, read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) first (see "Triaging
+Translator Feedback reports" below). The guide covers finding which build a deployment serves,
 `uv run babel-compare-resolution`, the causes seen so far, filing one issue per cause, manual
 DrugChemical stopgaps, the BabelTests that can and can't be written, and drafting the reply for
 review before it is posted.

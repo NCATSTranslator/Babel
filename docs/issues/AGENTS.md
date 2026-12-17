@@ -1,11 +1,11 @@
 # Responding to normalization reports
 
 How to answer a report that Babel's output is wrong for a particular identifier. These are reports
-that two results are "the same thing", that one result is two things, or that a CURIE has the wrong
-label or type. They come in through Translator's private Feedback tracker, the ARAX and other
-reasoner trackers, NodeNormalization, and this repository. Answering a report doesn't mean opening
-other files in this directory, so a coding agent won't load this one by itself. The root `AGENTS.md`
-points to it instead.
+that two results are "the same thing", that one result is two things, that a CURIE has the wrong
+label or type, or that a name lookup puts the wrong result first. They come in through Translator's
+private Feedback tracker, the ARAX and other reasoner trackers, NodeNormalization, and this
+repository. Answering a report doesn't mean opening other files in this directory, so a coding agent
+won't load this one by itself. The root `AGENTS.md` points to it instead.
 
 For a report from the Feedback tracker, read [`docs/FeedbackTriage.md`](../FeedbackTriage.md) first:
 it covers claiming the report, where its drafted reply is kept, and the confidentiality rules that
@@ -110,6 +110,49 @@ stereo-unspecified clique *is* the drug. #1232 records this so its conflation ru
 **Guard a pair that a conflation is meant to join with `conflations=none`** (section 6), such as a
 drug and its stereo-unspecified record, which Babel keeps in separate cliques on purpose. Without it
 the guard fails as soon as #1232 or a stopgap row joins the two.
+
+### Name-lookup reports: reproduce the UI's order first
+
+Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
+showing them (NCATSTranslator/NameResolution#314 describes how, with links to the code). It sorts by
+a score, lowest first:
+
+- **The score is an edit distance**, between the search text and the first of the result's synonyms
+  that contains it, minus 10. If none contains it, the score is the distance to the closest synonym,
+  with nothing taken off. A gene is scored on its symbol instead, with the 10 taken off if any of
+  its synonyms contains the search text.
+- **Ties put diseases first, then genes, then everything else**, and keep NameRes's order within
+  each group.
+- **Only the first 40 results are shown**, of the 100 the UI asks NameRes for.
+
+The re-sort can move a result either way:
+
+- **Up**: a clique NameRes ranks 16th can be third in the UI because it has the search text as a
+  synonym. What keeps it from first is then the other cliques that carry the same synonym (#1186),
+  not NameRes's ranking.
+- **Down**: containing the search text does not put a result first. For "postural orthostatic" with
+  the Disease filter, NameRes ranks
+  [`MONDO:0011479`](http://purl.obolibrary.org/obo/MONDO_0011479) "postural orthostatic tachycardia
+  syndrome" first, but these rules put it 11th, behind shorter names such as "orthostatic
+  proteinuria" that do not contain the text at all.
+
+Work out the order the reporter saw before deciding which of the two to blame, and which fix, a
+Babel stopgap, a NameRes issue or a change to the UI, would change it.
+
+### Wrong-type reports: find every member that votes
+
+A clique's type is decided by its members: in the disease/phenotype pipeline,
+`classify_disease_clique()` trusts MONDO, then HP, then MP (always PhenotypicFeature), and only then
+a majority of the members' types, with ties going to Disease. A clique with a typed member from any
+of those three takes that member's type, and the other members' votes never count. An EFO
+measurement class votes as a PhenotypicFeature, and can make a clique that wins that vote a
+ClinicalFinding (see the function's docstring).
+
+So before blaming one identifier's mapping, look up the type every member gets from its own `ids/`
+file. "Genomic Instability" (#1328) was Disease because its UMLS semantic type said Disease *and*
+won a tie against its MeSH descriptor's PhenotypicFeature. Then check where an identifier would go
+if its mapping were dropped rather than changed: an unclaimed UMLS CUI falls to leftover UMLS, which
+types it from the Biolink Model's own semantic-type mapping.
 
 ## 4. File one Babel issue per cause
 

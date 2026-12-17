@@ -127,10 +127,13 @@ branch. So a session can start on any computer set up as above, and pick up wher
    so a session on another computer sees it.
    Reports in the group that are already answered and waiting are named, not claimed: read them
    before filing anything, since the issue they wait on may cover this report too.
-6. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
-   earlier work"). Draft the Babel issue and check its BabelTests with `check`, file it with
-   `file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
-   each step and the entry's fields.
+6. Find the cause with [`docs/issues/AGENTS.md`](./issues/AGENTS.md), and whether a Babel issue or
+   pull request already covers it (see "Looking for earlier work"). That guide has a section each
+   for [name-lookup reports](./issues/AGENTS.md#name-lookup-reports-reproduce-the-uis-order-first),
+   whose order the UI changes, and for
+   [wrong-type reports](./issues/AGENTS.md#wrong-type-reports-find-every-member-that-votes). Draft
+   the Babel issue and check its BabelTests with `check`, file it with `file-issue`, and draft the
+   reply. babel-validation's `docs/feedback-triage.md` describes each step and the entry's fields.
    Take each target's NodeNorm and NameRes URLs from babel-validation's `tests/targets.ini` rather
    than guessing them: CI's NodeNorm, for example, is `nodenorm-es.ci.transltr.io`.
 7. Commit any stopgap to its branch and push it. `sync` checks every entry and pushes the queue.
@@ -438,48 +441,6 @@ git fetch origin && git push origin origin/main:refs/heads/feedback-stopgaps
   branch onto `main`. GitHub won't open one for a branch with no commits of its own. Until it is
   open, say under `next` in the report's entry that the stopgap is waiting for one, since a stopgap
   with no pull request is not reviewed or built.
-
-## Name-lookup reports: reproduce the UI's order first
-
-Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
-showing them
-([NCATSTranslator/NameResolution#314](https://github.com/NCATSTranslator/NameResolution/issues/314)
-describes how, with links to the code). It sorts by a score, lowest first:
-
-- **The score is an edit distance**, between the search text and the first of the result's synonyms
-  that contains it, minus 10. If none contains it, the score is the distance to the closest synonym,
-  with nothing taken off. A gene is scored on its symbol instead, with the 10 taken off if any of
-  its synonyms contains the search text.
-- **Ties put diseases first, then genes, then everything else**, and keep NameRes's order within
-  each group.
-- **Only the first 40 results are shown**, of the 100 the UI asks NameRes for.
-
-The re-sort can move a result either way:
-
-- **Up**: a clique NameRes ranks 16th can be third in the UI because it has the search text as a
-  synonym. What keeps it from first is then the other cliques that carry the same synonym
-  ([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)), not NameRes's ranking.
-- **Down**: containing the search text does not put a result first. For "postural orthostatic" with
-  the Disease filter, NameRes ranks
-  [`MONDO:0011479`](http://purl.obolibrary.org/obo/MONDO_0011479) "postural orthostatic tachycardia
-  syndrome" first, but these rules put it 11th, behind shorter names such as "orthostatic
-  proteinuria" that do not contain the text at all.
-
-Work out the order the reporter saw before deciding which of the two to blame, and which fix, a
-Babel stopgap, a NameRes issue or a change to the UI, would change it.
-
-## Wrong-type reports: find every member that votes
-
-A clique's type is decided by its members: in the disease/phenotype pipeline,
-`classify_disease_clique()` trusts MONDO, then HP, then MP (always PhenotypicFeature), and only then
-a majority of the members' types, with ties going to Disease. A clique with a typed member from any
-of those three takes that member's type, and the other members' votes never count. So before blaming
-one identifier's mapping, look up the type every member gets from its own `ids/` file. In
-[#1328](https://github.com/NCATSTranslator/Babel/issues/1328), "Genomic Instability" was Disease
-because its UMLS semantic type said Disease *and* won a tie against its MeSH descriptor's
-PhenotypicFeature. Then check where an identifier would go if its mapping were dropped rather than
-changed: an unclaimed UMLS CUI falls to leftover UMLS, which types it from the Biolink Model's own
-semantic-type mapping.
 
 ## Rules that come with the reports
 
