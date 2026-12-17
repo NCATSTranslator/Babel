@@ -61,8 +61,8 @@ UMLS writes it to `compendia/umls.txt` (`docs/sources/UMLS/Leftover.md`).
 `pull_umls()` reads every GO atom of every CUI, whichever pipeline claims the CUI (if any), and
 writes UMLS labels and synonyms that go with the CUI into whatever clique it ends up in:
 
-- **Label:** the highest-ranked atom in `input_data/umls_precedence.txt`, which ranks GO's `PT`
-  above every other GO term type.
+- **Label:** the atom the release's `MRRANK.RRF` ranks highest, and it ranks GO's `PT` above every
+  other GO term type ([`label-precedence/README.md`](label-precedence/README.md)).
 - **Synonyms:** every atom, except a GO atom whose GO code is not one of the CUI's own `PT`/`MTH_PT`
   codes (`umls.is_other_go_term_atom()`). Those are another GO term's names
   ([below](#which-go-atoms-become-umls-synonyms)).
@@ -224,9 +224,9 @@ preferred term. No CUI does this in 2026jul22: the report lists any under "CUIs 
 none of their GO preferred terms", and that list is empty. Rerun the report before switching anatomy
 over ([#1137](https://github.com/NCATSTranslator/Babel/issues/1137)).
 
-Labels need no such check. `input_data/umls_precedence.txt` ranks GO's `PT` above every other GO
-term type, so a CUI with a GO preferred term never takes its label from an atom this rule skips. The
-report confirms this: 0 such CUIs.
+Labels need no such check. `MRRANK.RRF` ranks GO's `PT` above every other GO term type, so a CUI
+with a GO preferred term never takes its label from an atom this rule skips. The report confirms
+this: 0 such CUIs.
 
 ### Considered and rejected: dropping every GO atom
 

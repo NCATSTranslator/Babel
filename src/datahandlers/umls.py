@@ -1,7 +1,7 @@
 import os
 import re
 import shutil
-from collections import Counter, defaultdict
+from collections import defaultdict
 from types import MappingProxyType
 from zipfile import ZipFile
 
@@ -12,7 +12,7 @@ from src.datahandlers import mesh
 from src.metadata.provenance import write_concord_metadata, write_download_metadata
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import MESH, RXCUI, UMLS
-from src.util import get_logger, get_repo_root
+from src.util import get_logger
 
 logger = get_logger(__name__)
 
@@ -686,22 +686,59 @@ def build_sets(
         )
 
 
-def read_umls_priority():
-    # Resolved from the repo root, not the working directory, so pull_umls() works (and is testable) from anywhere.
-    mrp = get_repo_root() / "input_data" / "umls_precedence.txt"
-    pris = []
-    with open(mrp) as inf:
-        _header = inf.readline()
-        for line in inf:
-            x = line.strip().split()
-            if x[2] == "No":
-                pris.append((x[0], x[1], "N"))
-            elif x[2] == "Yes":
-                pris.append((x[0], x[1], "Y"))
-            else:
-                pass
-    prid = {x: i for i, x in enumerate(pris)}
-    return prid
+def read_umls_priority(mrrank):
+    """Read a UMLS release's MRRANK.RRF into a dict of (source, term type, suppressibility) -> priority, 0 the best.
+
+    NLM ranks every atom type it ships in each release, highest MRRANK first. This reads the release's own file rather
+    than a copy kept in input_data/, so that a source a release adds (Mondo, in 2026AB) is always ranked:
+    docs/sources/UMLS/label-precedence/README.md.
+    """
+    with open(mrrank) as inf:
+        # RANK|SAB|TTY|SUPPRESS|
+        rows = [line.split("|") for line in inf]
+    rows.sort(key=lambda x: int(x[0]), reverse=True)
+    return {(x[1], x[2], x[3]): i for i, x in enumerate(rows)}
+
+
+def save_streamed_download(response, out_path):
+    """Write a streamed ``requests`` response to out_path in 1 MiB chunks, through out_path.part.
+
+    The .part file is renamed to out_path only once the transfer completes, and removed if it fails, so an
+    interrupted download (the UMLS full subset is ~5.5 GB) is never mistaken for a complete zip by a later run.
+    """
+    part_path = f"{out_path}.part"
+    try:
+        with open(part_path, "wb") as fd:
+            for chunk in response.iter_content(chunk_size=1 << 20):
+                fd.write(chunk)
+        os.replace(part_path, out_path)
+    finally:
+        if os.path.exists(part_path):
+            os.remove(part_path)
+
+
+def start_uts_download(file_url):
+    """Start downloading file_url through NLM's UTS download API, and return the streamed ``requests`` response.
+
+    As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html, the API takes the UMLS API key
+    (the environment variable UMLS_API_KEY) as a query parameter, and ``requests`` puts the whole URL in its
+    exceptions. So a failure is re-raised naming only file_url and the kind of error, ``from None``: otherwise the
+    key would be printed in Snakemake logs and pytest output.
+    """
+    umls_api_key = os.environ.get("UMLS_API_KEY")
+    if not umls_api_key:
+        raise RuntimeError(
+            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
+        )
+    try:
+        response = requests.get(
+            "https://uts-ws.nlm.nih.gov/download", {"url": file_url, "apiKey": umls_api_key}, stream=True
+        )
+    except requests.RequestException as e:
+        raise RuntimeError(f"Unable to download {file_url} from the UTS download API: {type(e).__name__}") from None
+    if not response.ok:
+        raise RuntimeError(f"Unable to download {file_url} from the UTS download API: {response}")
+    return response
 
 
 def download_umls(umls_version, umls_subset, download_dir):
@@ -713,36 +750,20 @@ def download_umls(umls_version, umls_subset, download_dir):
     :param umls_subset: The subset of UMLS to download (e.g. `full`, `level-0`).
     :param download_dir: The directory to download UMLS to (e.g. `babel_downloads/UMLS`)
     """
-    umls_api_key = os.environ.get("UMLS_API_KEY")
-    if not umls_api_key:
-        raise RuntimeError(
-            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
-        )
-
     # Check umls_subset.
     if umls_subset not in ["full", "level-0"]:
         raise ValueError(f"The umls_subset parameter must be one of 'full' or 'level-0', but got: {umls_subset}.")
 
     # Download umls-{umls_version}-metathesaurus-full.zip
-    # As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html
-    umls_url = "https://uts-ws.nlm.nih.gov/download"
     filename = f"umls-{umls_version}-metathesaurus-{umls_subset}.zip"
     umls_full_url = f"https://download.nlm.nih.gov/umls/kss/{umls_version}/{filename}"
-    req = requests.get(
-        umls_url,
-        {"url": umls_full_url, "apiKey": umls_api_key},
-        stream=True,
-    )
-    if not req.ok:
-        raise RuntimeError(f"Unable to download UMLS from {umls_full_url}: {req}")
+    response = start_uts_download(umls_full_url)
 
     # Write file to {download_dir}/umls-{umls_version}-metathesaurus-full.zip
     logger.info("Downloading %s to %s", filename, download_dir)
     os.makedirs(download_dir, exist_ok=True)
     umls_download_zip = os.path.join(download_dir, filename)
-    with open(umls_download_zip, "wb") as fd:
-        for chunk in req.iter_content(chunk_size=128):
-            fd.write(chunk)
+    save_streamed_download(response, umls_download_zip)
 
     # Unzip file.
     logger.info("Uncompressing %s", umls_download_zip)
@@ -756,6 +777,8 @@ def download_umls(umls_version, umls_subset, download_dir):
     shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRSTY.RRF"), download_dir)
     # - MRREL.RRF
     shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRREL.RRF"), download_dir)
+    # - MRRANK.RRF
+    shutil.copy2(os.path.join(download_dir, umls_version, "META", "MRRANK.RRF"), download_dir)
 
     # Create a metadata.yaml file for UMLS.
     metadata_yaml = os.path.join(download_dir, "UMLS.metadata.yaml")
@@ -766,7 +789,7 @@ def download_umls(umls_version, umls_subset, download_dir):
         description=f"UMLS Metathesaurus {umls_version} ({umls_subset} subset), downloaded via the UTS download API.",
         sources=[
             {
-                "name": "UMLS Metathesaurus MRCONSO.RRF, MRSTY.RRF and MRREL.RRF",
+                "name": "UMLS Metathesaurus MRCONSO.RRF, MRSTY.RRF, MRREL.RRF and MRRANK.RRF",
                 "version": umls_version,
                 "subset": umls_subset,
                 "url": umls_full_url,
@@ -784,33 +807,14 @@ def download_rxnorm(rxnorm_version, download_dir):
         Look for the latest download at https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
     :param download_dir: The directory to download UMLS to (e.g. `babel_downloads/RxNORM`)
     """
-    umls_api_key = os.environ.get("UMLS_API_KEY")
-    if not umls_api_key:
-        raise RuntimeError(
-            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
-        )
-
     # Download RxNorm_full_{rxnorm_version}.zip
-    # As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html
-    rxnorm_url = "https://uts-ws.nlm.nih.gov/download"
-    req = requests.get(
-        rxnorm_url,
-        {
-            "url": f"https://download.nlm.nih.gov/umls/kss/rxnorm/RxNorm_full_{rxnorm_version}.zip",
-            "apiKey": umls_api_key,
-        },
-        stream=True,
-    )
-    if not req.ok:
-        raise RuntimeError(f"Unable to download RxNorm from {rxnorm_url}: {req}")
+    response = start_uts_download(f"https://download.nlm.nih.gov/umls/kss/rxnorm/RxNorm_full_{rxnorm_version}.zip")
 
     # Write file to {download_dir}/RxNorm_full_{rxnorm_version}.zip
     logger.info("Downloading RxNorm_full_%s.zip to %s", rxnorm_version, download_dir)
     os.makedirs(download_dir, exist_ok=True)
     rxnorm_download_zip = os.path.join(download_dir, f"RxNorm_full_{rxnorm_version}.zip")
-    with open(rxnorm_download_zip, "wb") as fd:
-        for chunk in req.iter_content(chunk_size=128):
-            fd.write(chunk)
+    save_streamed_download(response, rxnorm_download_zip)
 
     # Unzip file.
     logger.info("Uncompressing %s", rxnorm_download_zip)
@@ -845,7 +849,7 @@ def is_other_go_term_atom(go_code, own_go_codes):
     strings from CUIs that never do (leftover CUIs, CUIs whose GO term is obsolete), to remove ~200 wrong-term
     strings. See docs/sources/UMLS/GO.md.
 
-    Labels need no such check: input_data/umls_precedence.txt ranks GO's PT above every other GO term type, so a CUI
+    Labels need no such check: MRRANK.RRF ranks GO's PT above every other GO term type, so a CUI
     with a GO preferred term never takes its label from one of these atoms.
 
     :param go_code: the atom's GO code, or "" for an atom from another source.
@@ -854,14 +858,17 @@ def is_other_go_term_atom(go_code, own_go_codes):
     return bool(go_code and own_go_codes and go_code not in own_go_codes)
 
 
-def pull_umls(mrconso, umls_labels, umls_synonyms, snomed_labels, snomed_synonyms):
-    """Run through MRCONSO.RRF writing label and synonym files for UMLS and SNOMEDCT to the given paths."""
+def pull_umls(mrconso, mrrank, umls_labels, umls_synonyms, snomed_labels, snomed_synonyms):
+    """Run through MRCONSO.RRF writing label and synonym files for UMLS and SNOMEDCT to the given paths.
+
+    A CUI's label is its best-ranked atom in mrrank, the same release's MRRANK.RRF (read_umls_priority()). An atom
+    type that file doesn't rank means the two files are from different releases, so it raises. Ranking it last instead
+    would label a CUI that has no ranked atom with whichever of its strings sorts first, often a synonym.
+    """
     rows = defaultdict(list)
     # CUI -> GO codes of its GO preferred-term atoms; see is_other_go_term_atom().
     go_preferred_codes = defaultdict(set)
-    priority = read_umls_priority()
-    # (SAB, TTY, SUPPRESS) keys missing from umls_precedence.txt -> number of atoms that defaulted to 1000000.
-    missing_priority = Counter()
+    priority = read_umls_priority(mrrank)
     with open(mrconso) as inf, open(snomed_labels, "w") as snolabels, open(snomed_synonyms, "w") as snosyns:
         for line in inf:
             if not check_mrconso_line(line):
@@ -884,18 +891,12 @@ def pull_umls(mrconso, umls_labels, umls_synonyms, snomed_labels, snomed_synonym
             # and that's based on a priority that they define. Here we get the priority for terms so we
             # can get the right one for the label
             pkey = (source, termtype, suppress)
-            try:
-                pri = priority[pkey]
-            except KeyError:
-                # Counted and logged once per key after the loop: an unranked source can have millions of atoms.
-                missing_priority[pkey] += 1
-                pri = 1000000
+            if pkey not in priority:
+                raise ValueError(f"{mrrank} does not rank {pkey}, an atom type of {cui} in {mrconso}")
             go_code = x[13] if source == "GO" else ""
             if go_code and termtype in GO_PREFERRED_TTYS:
                 go_preferred_codes[cui].add(go_code)
-            rows[cui].append((pri, term, go_code))
-    for pkey, count in sorted(missing_priority.items()):
-        logger.warning("Priority not found for key %s (%d atoms). Defaulting to high priority (1000000).", pkey, count)
+            rows[cui].append((priority[pkey], term, go_code))
     re_numerical = re.compile(r"^\s*[+-]*[\d\.]+\s*$")
     with open(umls_labels, "w") as labels, open(umls_synonyms, "w") as synonyms:
         for cui, crows in rows.items():

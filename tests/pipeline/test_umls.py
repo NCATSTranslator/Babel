@@ -17,6 +17,7 @@ from tests.pipeline.conftest import get_curies_from_ids_file
 
 
 @pytest.mark.pipeline
+@pytest.mark.slow  # the first test to use UMLS may download it (5.5 GB), which can outrun `pipeline`'s 15 min
 def test_chemicals_excludes_protein_semantic_tree(umls_pipeline_outputs):
     """Chemicals must not contain any UMLS IDs that the protein compendium claimed.
 
@@ -39,6 +40,7 @@ def test_chemicals_excludes_protein_semantic_tree(umls_pipeline_outputs):
 
 
 @pytest.mark.pipeline
+@pytest.mark.slow  # the first test to use UMLS may download it (5.5 GB), which can outrun `pipeline`'s 15 min
 def test_cui_follows_its_mesh_descriptor(umls_pipeline_outputs):
     """A CUI whose semantic type and MeSH descriptor point at different pipelines should be claimed by
     the descriptor's pipeline only (issues #308 and #1123):

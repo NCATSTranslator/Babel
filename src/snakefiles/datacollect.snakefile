@@ -317,6 +317,7 @@ rule download_umls:
         config["download_directory"] + "/UMLS/MRCONSO.RRF",
         config["download_directory"] + "/UMLS/MRSTY.RRF",
         config["download_directory"] + "/UMLS/MRREL.RRF",
+        config["download_directory"] + "/UMLS/MRRANK.RRF",
         config["download_directory"] + "/UMLS/UMLS.metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/download_umls.tsv"
@@ -325,13 +326,19 @@ rule download_umls:
         mem="8G",
         cpus_per_task=1,
         runtime="6h",
+    params:
+        # Params, so that changing umls_version (or the subset) reruns the download rather than reusing the old
+        # release's MRCONSO.RRF.
+        umls_version=config["umls_version"],
+        umls_subset=config["umls"]["subset"],
     run:
-        umls.download_umls(config["umls_version"], config["umls"]["subset"], config["download_directory"] + "/UMLS")
+        umls.download_umls(params.umls_version, params.umls_subset, config["download_directory"] + "/UMLS")
 
 
 rule get_umls_labels_and_synonyms:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        mrrank=config["download_directory"] + "/UMLS/MRRANK.RRF",
     output:
         umls_labels=config["download_directory"] + "/UMLS/labels",
         umls_synonyms=config["download_directory"] + "/UMLS/synonyms",
@@ -342,6 +349,7 @@ rule get_umls_labels_and_synonyms:
     run:
         umls.pull_umls(
             input.mrconso,
+            input.mrrank,
             output.umls_labels,
             output.umls_synonyms,
             output.snomed_labels,
@@ -1151,8 +1159,11 @@ rule download_rxnorm:
     resources:
         mem="8G",
         cpus_per_task=1,
+    params:
+        # A param, so that changing rxnorm_version reruns the download rather than reusing the old release.
+        rxnorm_version=config["rxnorm_version"],
     run:
-        umls.download_rxnorm(config["rxnorm_version"], config["download_directory"] + "/RxNorm")
+        umls.download_rxnorm(params.rxnorm_version, config["download_directory"] + "/RxNorm")
 
 
 rule pubchem_rxnorm_annotations:

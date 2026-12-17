@@ -18,12 +18,14 @@ build:
 # Its files are vendored in input_data/biolink_model/, so change it with
 # `uv run babel-refresh-biolink-model <version>`, which refreshes them too (docs/tools/RefreshBiolinkModel.md).
 biolink_version: "v4.6.0"
-umls_version: "2026AA"
+umls_version: "2026AB"
 # MeSH release year, downloaded from https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/{mesh_year}/mesh{mesh_year}.nt.gz.
 # To check for a newer release, open https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/ in a browser: each MeSH year
 # gets its own directory there (ignore the top-level mesh.nt.gz, which stopped being updated after MeSH 2024).
-# Keep this in step with umls_version: UMLS 20XXAA carries MeSH 20XX codes, and a MeSH dump older than UMLS
-# leaves UMLS MSH codes (especially new SCRs) with no MeSH record. reports/umls_mesh_skew.json measures this.
+# Keep this in step with umls_version: UMLS 20XXAA carries MeSH 20XX codes, and 20XXAB the next year's (2026AB has
+# MSH2027_2026_09_18), so an AB release needs a MeSH year NLM usually publishes as RDF only in January. A MeSH dump
+# older than UMLS leaves UMLS MSH codes (especially new SCRs) with no MeSH record. reports/umls_mesh_skew.json
+# measures this; tests/pipeline/test_umls_mesh_skew.py runs the build's check against the configured releases.
 mesh_year: "2026"
 # The build fails (rule check_umls_mesh_skew, before rule umls_mesh_ownership) if more MSH codes in UMLS than this
 # have no record in the mesh_year dump, not counting the U "(MeSH Category)" headings UMLS adds itself. Against

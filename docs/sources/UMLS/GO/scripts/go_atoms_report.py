@@ -17,7 +17,8 @@ atom that the shipped rule skips.
 Usage (from the repository root):
 
     uv run python docs/sources/UMLS/GO/scripts/go_atoms_report.py \\
-        --mrconso babel_downloads/UMLS/MRCONSO.RRF --intermediate data/2026jul22/intermediate \\
+        --mrconso babel_downloads/UMLS/MRCONSO.RRF --mrrank babel_downloads/UMLS/MRRANK.RRF \\
+        --intermediate data/2026jul22/intermediate \\
         --go-labels babel_downloads/GO/labels --ubergraph-synonyms babel_downloads/common/ubergraph/synonyms.jsonl \\
         --fallback-joins docs/sources/UMLS/GO/fallback_joins.tsv > docs/sources/UMLS/GO/go_atoms_report.json
 
@@ -47,10 +48,10 @@ from src.datahandlers.umls import (
 from src.util import get_config
 
 
-def read_go_atoms(mrconso):
+def read_go_atoms(mrconso, mrrank):
     """For CUIs with GO atoms, return (cui -> [(tty, go_code, string)] for its GO atoms, cui -> set of its non-GO
     strings, cui -> the GO code of the atom pull_umls() picks as its label, or "" for a non-GO atom)."""
-    priority = read_umls_priority()
+    priority = read_umls_priority(mrrank)
     go_atoms = defaultdict(list)
     other_strings = defaultdict(set)
     # The atom pull_umls() would pick as the CUI's label: the lowest (priority, term, go_code).
@@ -65,7 +66,7 @@ def read_go_atoms(mrconso):
                 go_atoms[x[0]].append((x[12], go_code, x[14]))
             else:
                 other_strings[x[0]].add(x[14])
-            atom = (priority.get((x[11], x[12], x[16]), 1000000), x[14], go_code)
+            atom = (priority[x[11], x[12], x[16]], x[14], go_code)
             if x[0] not in label_atom or atom < label_atom[x[0]]:
                 label_atom[x[0]] = atom
     return (
@@ -132,6 +133,7 @@ def cuis_in_go_cliques_by_type(dicts, types):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mrconso", required=True)
+    parser.add_argument("--mrrank", required=True, help="MRRANK.RRF from the same UMLS release as --mrconso")
     parser.add_argument("--intermediate", required=True, help="A finished build's intermediate/ directory")
     parser.add_argument("--go-labels", required=True)
     parser.add_argument("--ubergraph-synonyms", required=True)
@@ -139,7 +141,7 @@ def main():
     args = parser.parse_args()
     inter = args.intermediate
 
-    go_atoms, other_strings, label_go_code = read_go_atoms(args.mrconso)
+    go_atoms, other_strings, label_go_code = read_go_atoms(args.mrconso, args.mrrank)
     process_ids = f"{inter}/process/ids/UMLS"
     with open(process_ids) as f:
         process_cuis = {line.split("\t")[0][len("UMLS:") :] for line in f}

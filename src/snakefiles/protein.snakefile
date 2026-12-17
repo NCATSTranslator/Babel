@@ -54,12 +54,16 @@ rule protein_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        # CUIs the gene pipeline claims, which protein must leave to it (#1242).
+        gene_umls_ids=config["intermediate_directory"] + "/gene/ids/UMLS",
     output:
         outfile=config["intermediate_directory"] + "/protein/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/protein_umls_ids.tsv"
     run:
-        protein.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        protein.write_umls_ids(
+            input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership, gene_umls_ids=input.gene_umls_ids
+        )
 
 
 rule protein_ensembl_ids:

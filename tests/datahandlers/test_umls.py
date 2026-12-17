@@ -1,9 +1,13 @@
 """Unit tests for src/datahandlers/umls.py: the "a CUI follows its MeSH descriptor" rule that keeps a UMLS CUI,
-its MeSH descriptor and its DrugBank partners in one pipeline's ids (issues #276, #308, #1123), and how UMLS GO atoms
-become UMLS-GO concords and UMLS synonyms.
+its MeSH descriptor and its DrugBank partners in one pipeline's ids (issues #276, #308, #1123), how UMLS GO atoms
+become UMLS-GO concords and UMLS synonyms, and download_umls() and download_rxnorm() against a mocked UTS download API.
 
 The MRSTY and MRCONSO rows are copied verbatim from UMLS 2026AA; each block names its CUI or GO term.
 """
+
+import io
+import traceback
+import zipfile
 
 import pytest
 import yaml
@@ -390,6 +394,31 @@ def test_gene_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     }
 
 
+# C1419638 "RPL21P1 gene", from UMLS 2026AB: a pseudogene typed both T028 (gene) and T116 (protein), with no MeSH code.
+GENE_AND_PROTEIN_MRSTY = (
+    "C1419638|T028|A1.2.3.5|Gene or Genome|AT40057737||\n"
+    "C1419638|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT320361784||\n"
+)
+GENE_AND_PROTEIN_MRCONSO = (
+    "C1419638|ENG|P|L5145141|PF|S5862443|N|A20816911||HGNC:10314||HGNC|MTH_ACR|HGNC:10314|RPL21P1 gene|0|N||\n"
+)
+
+
+@pytest.mark.unit
+def test_cui_typed_as_both_gene_and_protein_is_left_to_gene(tmp_path):
+    """Protein should drop a CUI the gene pipeline claims, or it would be in both compendia (#1242), and keep
+    the CUIs gene doesn't claim."""
+    (tmp_path / "MRSTY.RRF").write_text(MRSTY + GENE_AND_PROTEIN_MRSTY)
+    (tmp_path / "MRCONSO.RRF").write_text(GENE_AND_PROTEIN_MRCONSO)
+    gene.write_umls_ids(str(tmp_path / "MRCONSO.RRF"), str(tmp_path / "MRSTY.RRF"), str(tmp_path / "gene_UMLS"))
+    assert read_ids(tmp_path / "gene_UMLS") == {"UMLS:C1419638": "biolink:Gene"}
+
+    protein.write_umls_ids(
+        str(tmp_path / "MRSTY.RRF"), str(tmp_path / "protein_UMLS"), gene_umls_ids=str(tmp_path / "gene_UMLS")
+    )
+    assert read_ids(tmp_path / "protein_UMLS") == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
 @pytest.mark.unit
 def test_process_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     """Process concords UMLS only to GO, so C0004372 "Autolysis" should not go to disease, the sole claimant of
@@ -592,18 +621,62 @@ def test_default_acceptable_ttys_cannot_be_changed_in_place():
 
 # PULL_UMLS
 
+# The rows of UMLS 2026AB's MRRANK.RRF for the atom types below.
+MRRANK = "0958|MTH|PN|N|\n0804|MONDO|PT|N|\n0799|MONDO|SY|N|\n0729|GO|PT|N|\n0727|GO|ET|N|\n0725|GO|SY|N|\n"
+
+# C4274786 from UMLS 2026AB, whose only current names are Mondo's: a synonym sorts before the preferred term.
+C4274786_ROWS = [
+    "C4274786|ENG|P|L13497597|PF|S24930265|Y|A38830126||MONDO:0017199||MONDO|PT|MONDO:0017199|osteoporosis-macrocephaly-blindness-joint hyperlaxity syndrome|0|N||",
+    "C4274786|ENG|S|L13498933|PF|S16489004|Y|A38884307||MONDO:0017199||MONDO|SY|MONDO:0017199|Heide syndrome|0|N||",
+]
+
+
+@pytest.fixture
+def pull_labels(tmp_path):
+    """Run pull_umls() on the given MRCONSO and MRRANK rows, and return the text of the UMLS labels file."""
+
+    def pull(rows, mrrank):
+        mrconso = write_mrconso(tmp_path, rows)
+        (tmp_path / "MRRANK.RRF").write_text(mrrank)
+        outputs = [str(tmp_path / name) for name in ("labels", "synonyms", "snomed_labels", "snomed_synonyms")]
+        pull_umls(mrconso, str(tmp_path / "MRRANK.RRF"), *outputs)
+        return (tmp_path / "labels").read_text()
+
+    return pull
+
 
 @pytest.mark.unit
-def test_pull_umls_skips_go_atoms_of_other_go_terms(tmp_path, monkeypatch):
+def test_label_is_the_atom_the_release_ranks_highest(pull_labels):
+    """The label should be the term MRRANK.RRF ranks highest, not a synonym that sorts before it."""
+    assert (
+        pull_labels(C4274786_ROWS, MRRANK)
+        == "UMLS:C4274786\tosteoporosis-macrocephaly-blindness-joint hyperlaxity syndrome\n"
+    )
+
+
+@pytest.mark.unit
+def test_an_atom_type_the_release_does_not_rank_raises(pull_labels):
+    """An atom type MRRANK.RRF lacks means it is another release's, so pull_umls() should raise rather than guess."""
+    with pytest.raises(ValueError, match="does not rank .*'MONDO', 'SY'"):
+        pull_labels(C4274786_ROWS, MRRANK.replace("|MONDO|SY|", "|MONDO|XX|"))
+
+
+@pytest.mark.unit
+def test_pull_umls_skips_go_atoms_of_other_go_terms(tmp_path):
     """A CUI's GO atoms should become synonyms only when they carry one of the CUI's own GO preferred-term codes;
     a CUI with no GO preferred term (C2249862) should keep all of its GO atoms. Each CUI's synonyms should be written
-    in sorted order, and pull_umls() should find input_data/umls_precedence.txt from any working directory."""
-    monkeypatch.chdir(tmp_path)
+    in sorted order."""
+    (tmp_path / "MRRANK.RRF").write_text(MRRANK)
     mrconso = write_mrconso(tmp_path, C1152464_ROWS + GO_0045943_ROWS[2:3])
 
     labels_file, synonyms_file = str(tmp_path / "UMLS_labels"), str(tmp_path / "UMLS_synonyms")
     pull_umls(
-        mrconso, labels_file, synonyms_file, str(tmp_path / "SNOMEDCT_labels"), str(tmp_path / "SNOMEDCT_synonyms")
+        mrconso,
+        str(tmp_path / "MRRANK.RRF"),
+        labels_file,
+        synonyms_file,
+        str(tmp_path / "SNOMEDCT_labels"),
+        str(tmp_path / "SNOMEDCT_synonyms"),
     )
 
     labels = {tuple(row) for row in assert_labels_file_valid(labels_file)}
@@ -683,3 +756,123 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# DOWNLOAD
+
+
+def _umls_zip(version):
+    """A tiny Metathesaurus zip laid out as NLM's is: {version}/META/*.RRF."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name in ("MRCONSO.RRF", "MRSTY.RRF", "MRREL.RRF", "MRRANK.RRF"):
+            zf.writestr(f"{version}/META/{name}", f"{name} of {version}\n")
+    return buf.getvalue()
+
+
+class _FakeUTSResponse:
+    """Stands in for the streamed requests.get() response from the UTS download API; fails after the first
+    chunk when ``fail_midway`` is set, as a dropped connection would."""
+
+    ok = True
+
+    def __init__(self, data, fail_midway=False):
+        self.data = data
+        self.fail_midway = fail_midway
+
+    def iter_content(self, chunk_size):
+        yield self.data[:chunk_size]
+        if self.fail_midway:
+            raise ConnectionError("connection dropped")
+        yield self.data[chunk_size:]
+
+
+@pytest.mark.unit
+def test_download_umls_copies_the_rrf_files_and_records_the_release(tmp_path, monkeypatch):
+    """download_umls() should unzip the release, copy MRCONSO/MRSTY/MRREL/MRRANK beside it, record the version and subset
+    in UMLS.metadata.yaml (which the umls_rrf_files pipeline fixture compares with config.yaml), and leave no
+    .part file."""
+    monkeypatch.setenv("UMLS_API_KEY", "test-key")
+    response = _FakeUTSResponse(_umls_zip("2026AB"))
+    monkeypatch.setattr(umls.requests, "get", lambda *args, **kwargs: response)
+
+    umls.download_umls("2026AB", "full", str(tmp_path))
+
+    assert (tmp_path / "MRCONSO.RRF").read_text() == "MRCONSO.RRF of 2026AB\n"
+    assert (tmp_path / "MRREL.RRF").exists()
+    assert (tmp_path / "MRRANK.RRF").exists()
+    metadata = yaml.safe_load((tmp_path / "UMLS.metadata.yaml").read_text())
+    assert (metadata["sources"][0]["version"], metadata["sources"][0]["subset"]) == ("2026AB", "full")
+    assert not list(tmp_path.glob("*.part"))
+
+
+@pytest.mark.unit
+def test_download_umls_interrupted_leaves_no_zip(tmp_path, monkeypatch):
+    """A transfer that fails part-way should leave neither the zip nor its .part file, so a later run never
+    unzips a truncated download."""
+    monkeypatch.setenv("UMLS_API_KEY", "test-key")
+    response = _FakeUTSResponse(b"x" * (3 << 20), fail_midway=True)
+    monkeypatch.setattr(umls.requests, "get", lambda *args, **kwargs: response)
+
+    with pytest.raises(ConnectionError):
+        umls.download_umls("2026AB", "full", str(tmp_path))
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.unit
+def test_download_rxnorm_copies_the_rrf_files(tmp_path, monkeypatch):
+    """download_rxnorm() should unzip the release and copy RXNCONSO and RXNREL beside it, leaving no .part file."""
+    monkeypatch.setenv("UMLS_API_KEY", "test-key")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name in ("RXNCONSO.RRF", "RXNREL.RRF"):
+            zf.writestr(f"rrf/{name}", f"{name} of 07062026\n")
+    response = _FakeUTSResponse(buf.getvalue())
+    monkeypatch.setattr(umls.requests, "get", lambda *args, **kwargs: response)
+
+    umls.download_rxnorm("07062026", str(tmp_path))
+
+    assert (tmp_path / "RXNCONSO.RRF").read_text() == "RXNCONSO.RRF of 07062026\n"
+    assert (tmp_path / "RXNREL.RRF").exists()
+    assert not list(tmp_path.glob("*.part"))
+
+
+@pytest.mark.unit
+def test_download_rxnorm_interrupted_leaves_no_zip(tmp_path, monkeypatch):
+    """A transfer that fails part-way should leave neither the RxNorm zip nor its .part file."""
+    monkeypatch.setenv("UMLS_API_KEY", "test-key")
+    response = _FakeUTSResponse(b"x" * (3 << 20), fail_midway=True)
+    monkeypatch.setattr(umls.requests, "get", lambda *args, **kwargs: response)
+
+    with pytest.raises(ConnectionError):
+        umls.download_rxnorm("07062026", str(tmp_path))
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "download",
+    [
+        lambda path: umls.download_umls("2026AB", "full", path),
+        lambda path: umls.download_rxnorm("07062026", path),
+    ],
+    ids=["umls", "rxnorm"],
+)
+def test_failed_download_does_not_print_the_api_key(tmp_path, monkeypatch, download):
+    """requests names the full URL, API key included, in its connection errors; neither the error a failed download
+    raises nor its printed traceback should contain the key, but the file that failed should be named."""
+    monkeypatch.setenv("UMLS_API_KEY", "secret-key")
+
+    def refuse(url, params, **kwargs):
+        full_url = umls.requests.Request("GET", url, params=params).prepare().url
+        assert "secret-key" in full_url
+        raise umls.requests.ConnectionError(f"Max retries exceeded with url: {full_url}")
+
+    monkeypatch.setattr(umls.requests, "get", refuse)
+
+    with pytest.raises(RuntimeError, match="download.nlm.nih.gov.*ConnectionError") as excinfo:
+        download(str(tmp_path))
+
+    assert "secret-key" not in "".join(traceback.format_exception(excinfo.value))
