@@ -96,15 +96,17 @@ is right when the concept is the same thing. The five shapes that can be wrong a
   although [`UBERON:0008933`](http://purl.obolibrary.org/obo/UBERON_0008933) is the primary one.
 - **The UMLS concept lumps several SNOMED codes** (SNOMED only). UMLS files "Structure of dentition"
   under its "Tooth" concept, so [`UBERON:0003672`](http://purl.obolibrary.org/obo/UBERON_0003672)
-  "dentition" joined [`UBERON:0001091`](http://purl.obolibrary.org/obo/UBERON_0001091) "calcareous
-  tooth". This is the shape that made SNOMED's structure/entire relationship unusable (below), and
-  it can hit a direct xref just as well.
+  "dentition" also reaches the concept that belongs to
+  [`UBERON:0001091`](http://purl.obolibrary.org/obo/UBERON_0001091) "calcareous tooth". This is the
+  shape that made SNOMED's structure/entire relationship unusable (below), and it can hit a direct
+  xref just as well.
 - **The UBERON term reaches several UMLS concepts through SNOMED** (SNOMED only). A term with more
   than one SNOMED xref (77 of them, listed in [`multi-snomed-xrefs.csv`](./multi-snomed-xrefs.csv)),
-  or one whose SNOMED code sits in two concepts, merges them all. That is right for synonyms and for
-  SNOMED's own structure/entire pairs, and wrong when one is narrower:
+  merges every concept they reach. That is right for synonyms and for SNOMED's own structure/entire
+  pairs, and wrong when one is narrower:
   [`UBERON:0011877`](http://purl.obolibrary.org/obo/UBERON_0011877) "margin of tongue" xrefs only
-  the left and the right margin.
+  the left and the right margin. A code that two UMLS concepts hold is flagged too, but joins
+  neither of them: `remove_overused_xrefs()` drops it from the UMLS concord.
 
 Every flagged xref was judged by comparing names and, where those left it open, UBERON's definition;
 a curator has not yet confirmed the judgements. Where UMLS lumps the code, the pair dropped is the

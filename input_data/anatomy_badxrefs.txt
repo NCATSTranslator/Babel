@@ -69,8 +69,8 @@ UBERON:0018143 FMA:9913
 # anatomy.find_uberon_snomed_xrefs_to_review() ("UMLS concept holds other SNOMED codes"); see
 # docs/sources/UBERON/umls-joins/README.md.
 #
-# UMLS:C0040426 "Tooth structure" holds "Structure of dentition" and FMA:75150 "Dentition", which joined
-# UBERON:0003672 "dentition" (the set of teeth) to the UBERON:0001091 "calcareous tooth" clique.
+# UMLS:C0040426 "Tooth structure" holds "Structure of dentition" and FMA:75150 "Dentition", so
+# UBERON:0003672 "dentition" (the set of teeth) also reached the concept of UBERON:0001091 "calcareous tooth".
 UMLS:C0040426 SNOMEDCT:245543004
 UMLS:C0040426 FMA:75150
 # UMLS:C0231106 "Optic vesicle" holds "Structure of lens vesicle", the surface-ectoderm vesicle that forms

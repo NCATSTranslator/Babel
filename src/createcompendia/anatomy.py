@@ -498,7 +498,8 @@ def find_uberon_snomed_xrefs_to_review(uberon_concord, umls_concord, bad_pairs, 
     - "UMLS concept holds other SNOMED codes": UMLS has lumped this SNOMED code with others, so the xref also
       joins whatever those mean (UMLS files "Structure of dentition" under its "Tooth" concept).
     - "UBERON term reaches several UMLS concepts": the term's SNOMED xrefs land in more than one concept and
-      merge them all, which is wrong when one is narrower (left and right margin of tongue).
+      merge them all, which is wrong when one is narrower (left and right margin of tongue). A code that two UMLS
+      concepts hold is flagged as well, although remove_overused_xrefs() drops it, so it joins neither.
 
     Both shapes include many correct joins (synonyms, SNOMED's structure/entire pairs), so a flagged xref is a
     question for a reviewer, not a drop. They also miss a single xref to the wrong concept, so the review runs
