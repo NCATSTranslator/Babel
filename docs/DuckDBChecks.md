@@ -116,10 +116,10 @@ older build's results differ from a current one's for reasons other than the dat
 ## Current checks
 
 - `mixed_taxa_cliques`, report-only: cliques with more than one taxon in `Clique.taxa`, by
-  compendium and set of taxa. This became possible once MONDO identifiers got taxa (PR #1305). A
-  MONDO human disease merged with an MP term carries human and Mammalia, which is expected; two
-  unrelated species in one clique is not. Builds exported before `Clique.taxa` existed, 2026jul22
-  among them, can't run it.
+  compendium and set of taxa. This became possible once MONDO identifiers got taxa
+  ([#1305](https://github.com/NCATSTranslator/Babel/pull/1305)). A MONDO human disease merged with
+  an MP term carries human and Mammalia, which is expected; two unrelated species in one clique is
+  not. Builds exported before `Clique.taxa` existed, 2026jul22 among them, can't run it.
 - `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").
