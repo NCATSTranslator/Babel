@@ -93,8 +93,8 @@ That module is the start of the shared intermediate-file reader proposed in
 To hand a concord to `glom()`, read it with `read_concord_pairs()` from the same module, which
 yields each row as a `(subject, object)` 2-tuple in file order. Two memory rules hold for every
 builder, and the function's docstring explains both: keep a pair as a 2-tuple, never a 2-set or a
-2-list (a list of 2-sets costs three to five times as much, and `UNICHEM_PUBCHEM.COMPOUND` alone has
-116 million rows); and when nothing between the read and the merge depends on the clique state, pass
+2-list (a list of 2-sets costs three to five times as much, and `PUBCHEM_INCHIKEY` alone has some
+125 million rows); and when nothing between the read and the merge depends on the clique state, pass
 the generator straight to `glom()` rather than building a list. A filter that only checks a set
 fixed beforehand can stay in the stream, as `umls.skip_pairs_owned_elsewhere()` does. A filter that
 consults the cliques built so far, or `remove_overused_xrefs()`, which counts the whole file, needs

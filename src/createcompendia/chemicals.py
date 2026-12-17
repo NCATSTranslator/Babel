@@ -667,7 +667,7 @@ def combine_unichem(concordances, output):
         # We will want to only remove overused xrefs for specific prefixes.
         # UniChem files should only have a single prefix in the first column,
         # but out of paranoia we'll double-check that. The prefix is parsed from the first row only,
-        # and every later row is checked with a startswith() against it: UNICHEM_PUBCHEM.COMPOUND has
+        # and every later row is checked with a startswith() against it: PUBCHEM_INCHIKEY has
         # over 100 million rows, and splitting and hashing every subject just to confirm one fact
         # about the whole file was a measurable share of reading it.
         prefix_to_check = None
