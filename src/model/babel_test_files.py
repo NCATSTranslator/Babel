@@ -16,6 +16,9 @@ reader of the second copy::
       DoesNotResolveWith:
         - ["NCIT:C16375", "UniProtKB:P0DP24"]
 
+A pull request with no issue to close gives the file its own number, as ``issue`` too: GitHub numbers
+issues and pull requests together, so no other file can want that name.
+
 The ``babel_tests`` mapping has the syntax of the block on an issue (``docs/Triage.md``). The
 checks here are structural only: whether an assertion name exists, and whether it has been given
 the right number of parameters, is babel-validation's to say.
@@ -31,7 +34,8 @@ from pathlib import Path
 import yaml
 
 # Where the files live, relative to the repository root. One flat directory: the file name is the
-# issue number, so two pull requests for one issue meet in one file instead of drifting apart.
+# issue number (or, for a pull request without an issue, its own number), so two pull requests for
+# one issue meet in one file instead of drifting apart.
 BABEL_TESTS_DIR = "tests/babel_tests"
 
 # The only keys a file may have. An unknown key is an error and not ignored, because a misspelt

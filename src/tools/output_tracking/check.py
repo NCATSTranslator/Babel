@@ -193,6 +193,16 @@ def check_pull_request(
                 f"ask for the `{NO_OUTPUT_CHANGE_LABEL}` label."
             )
             continue
+        if test_file.issue == pull_request.number:
+            # A pull request with no issue of its own numbers the file for itself, so there is no issue
+            # to close. Nor does babel-validation run the assertions, since it reads them from issues:
+            # the entry is all that gets them checked, so it has to name the file.
+            if file.path not in own_text:
+                problems.append(
+                    f'{own_unreleased} doesn\'t name {file.path}. Add a "To check on the next build" item saying '
+                    f"its BabelTests pass: they are on no issue, so babel-validation doesn't run them."
+                )
+            continue
         if not mentions(own_text, test_file.issue):
             problems.append(
                 f"{own_unreleased} has no entry naming #{test_file.issue}. Add the change a consumer will notice, "

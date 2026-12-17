@@ -60,6 +60,13 @@ babel_tests:
 
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
   later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`).
+- **A pull request with no issue to close names the file for itself**, with its own number as both
+  `issue` and `pull_request`. That suits a change nobody would file an issue about, such as moving
+  to a source's new release
+  ([`tests/babel_tests/1457.yaml`](https://github.com/NCATSTranslator/Babel/blob/main/tests/babel_tests/1457.yaml)).
+  babel-validation reads only issues, so nothing runs these assertions against a deployed NodeNorm:
+  the `releases/unreleased/` file has to name the test file, so that someone does. Prefer an issue
+  for anything a user could report.
 - **`babel_tests` is the issue's block**, in the same syntax, and may hold more: a guard that
   matters to this change but that nobody would file an issue about belongs here. Say why in a YAML
   comment.
@@ -150,8 +157,9 @@ description or the labels change. It passes when any of these is true:
 
 For each BabelTest file it adds or changes, it also checks that `pull_request` names this pull
 request and that `releases/unreleased/<this pull request>.md` names the file's issue, and for a new
-file that the description closes that issue. A new file in `releases/unreleased/` has to be named
-for this pull request, or for an issue the description mentions. Any other file in
+file that the description closes that issue. For a file numbered for the pull request itself, it
+checks instead that the unreleased file names the test file. A new file in `releases/unreleased/`
+has to be named for this pull request, or for an issue the description mentions. Any other file in
 `tests/babel_tests/`, such as a `.yml` or one in a subdirectory, fails the check whatever else the
 pull request changes: nothing reads it, so it would assert nothing. The lists of paths and the
 reasons for them are constants in `src/tools/output_tracking/check.py`.

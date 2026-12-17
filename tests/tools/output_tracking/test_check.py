@@ -234,7 +234,43 @@ def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
     assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, _files(checkout)) == []
 
 
+def _checkout_with_own_number(tmp_path, unreleased):
+    """Write a BabelTest file numbered for pull request 1457 itself, and its unreleased file, into tmp_path."""
+    (tmp_path / "tests" / "babel_tests").mkdir(parents=True)
+    (tmp_path / "tests" / "babel_tests" / "1457.yaml").write_text(
+        TEST_FILE_TEXT.replace("1285", "1457").replace("1131", "1457")
+    )
+    (tmp_path / "releases" / "unreleased").mkdir(parents=True)
+    (tmp_path / "releases" / "unreleased" / "1457.md").write_text(unreleased)
+    return _files(tmp_path)
+
+
+OWN_NUMBER_CHANGES = [
+    SOURCE_CHANGE,
+    ChangedFile("A", "tests/babel_tests/1457.yaml"),
+    ChangedFile("A", "releases/unreleased/1457.md"),
+]
+
+
+def test_test_file_numbered_for_a_pull_request_without_an_issue_passes(tmp_path):
+    """Should not ask a pull request to close itself, when its test file has its own number for want of an issue."""
+    unreleased = "## To check on the next build\n\n- [ ] The BabelTests in `tests/babel_tests/1457.yaml` pass.\n"
+    read_file = _checkout_with_own_number(tmp_path, unreleased)
+    assert check_pull_request(_pull_request(body="Refs #25.", number=1457), OWN_NUMBER_CHANGES, read_file) == []
+
+
 # PULL REQUESTS THAT FAIL
+
+
+def test_test_file_numbered_for_its_pull_request_must_be_named_in_the_unreleased_file(tmp_path):
+    """Should ask for an entry naming the file: nothing else says to run it, as babel-validation reads only issues."""
+    read_file = _checkout_with_own_number(tmp_path, "## To check on the next build\n\n- [ ] Counts look right.\n")
+    problems = check_pull_request(_pull_request(body="", number=1457), OWN_NUMBER_CHANGES, read_file)
+    assert problems == [
+        'releases/unreleased/1457.md doesn\'t name tests/babel_tests/1457.yaml. Add a "To check on the next build" '
+        "item saying its BabelTests pass: they are on no issue, so babel-validation doesn't run them.",
+        "See docs/PullRequests.md.",
+    ]
 
 
 def test_output_change_with_nothing_recorded_fails_with_all_three_ways_out(tmp_path):
