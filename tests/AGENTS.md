@@ -56,8 +56,9 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   back. A test of the old BioMart download had one, and a stale assertion of its own was reported as
   a routine xfail for months (#1098). Call `pytest.xfail()` from inside the test instead, only for
   the error that means the service can't be reached, so that every assertion stays live.
-  `test_panther_ftp_accessible` in `tests/datahandlers/test_pantherfamily.py` is the worked example:
-  it xfails when the connection can't be opened and fails on anything after that.
+  `test_panther_http_accessible_with_user_agent` in `tests/datahandlers/test_pantherfamily.py` is
+  the worked example: it xfails when the server can't be reached and fails on an HTTP error or an
+  empty body.
 
 - **Assert a count that comes from a live source as a bound, not an equality** — how many files,
   rows or attributes a service has can change without notice, and the failure then looks like a bug

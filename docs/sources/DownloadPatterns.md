@@ -41,7 +41,7 @@ minutes, so every request `src/utils/http_download.py` makes is retried with dou
 about seven and a half minutes; its module comments give the numbers. A new handler that downloads
 from EBI over HTTPS should go through it rather than through `pull_via_urllib`, whose few-second
 retries don't outlast a burst. Nothing in it is EBI-specific: `pantherfamily.py` also uses
-`download_url()` for PANTHER's HTTP mirror.
+`download_url()` for PANTHER's families.
 
 ## Files named for a version under `current_release/`
 
@@ -83,8 +83,10 @@ shape rather than relying on `pull_via_urllib()` alone.
 
 The instructions also have to create *every* output the rule declares. If one is missing, Snakemake
 reruns the rule, and first deletes the file that was placed by hand. A command should make the
-directory too, since Snakemake removes an empty one when the rule fails. `pull_pantherfamily()`
-(`src/datahandlers/pantherfamily.py`) prints such a command, and its unit test runs it.
+directory too, since Snakemake removes an empty one when the rule fails, and should rename the file
+into place, since a failed `wget -O` leaves an empty file that Snakemake would accept.
+`pull_pantherfamily()` (`src/datahandlers/pantherfamily.py`) prints such a command, and its unit
+test runs it.
 
 **A challenge still burns the rule's Snakemake `retries`.** Snakemake has no way to mark a failure
 as non-retryable from inside the rule, so `get_HMDB` re-runs its three times. Each one fails in

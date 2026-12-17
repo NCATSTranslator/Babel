@@ -567,30 +567,30 @@ rule get_hgncfamily_labels:
 rule get_pantherfamily:
     output:
         outfile=config["download_directory"] + "/PANTHER.FAMILY/family.csv",
-        source_url=config["download_directory"] + "/PANTHER.FAMILY/family.csv.source_url",
     benchmark:
         config["output_directory"] + "/benchmarks/get_pantherfamily.tsv"
-    retries: 3  # FTP connections to pantherdb.org are occasionally refused or dropped.
+    retries: 3  # In case data.pantherdb.org is unreachable for longer than download_url() retries for.
     resources:
         mem="8G",
         cpus_per_task=1,
     params:
         version=config["panther_family_version"],  # A param, so that moving to a new release downloads it.
     run:
-        pantherfamily.pull_pantherfamily(params.version, output.source_url)
+        pantherfamily.pull_pantherfamily(params.version)
 
 
 rule get_pantherfamily_labels:
     input:
         infile=config["download_directory"] + "/PANTHER.FAMILY/family.csv",
-        source_url=config["download_directory"] + "/PANTHER.FAMILY/family.csv.source_url",
     output:
         outfile=config["download_directory"] + "/PANTHER.FAMILY/labels",
         metadata_yaml=config["download_directory"] + "/PANTHER.FAMILY/metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_pantherfamily_labels.tsv"
+    params:
+        version=config["panther_family_version"],  # Names the release in the metadata.
     run:
-        pantherfamily.pull_labels(input.infile, input.source_url, output.outfile, output.metadata_yaml)
+        pantherfamily.pull_labels(input.infile, params.version, output.outfile, output.metadata_yaml)
 
 
 ### OMIM

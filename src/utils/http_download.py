@@ -8,7 +8,7 @@ can last minutes, which a single attempt, or a retry a few seconds later, does n
 here retries such failures with doubling waits, so a caller gets either the file or an error that outlasted
 every attempt.
 
-Nothing here is specific to EBI, so other hosts use it too: PANTHER's HTTP mirror (pantherfamily.py) is the
+Nothing here is specific to EBI, so other hosts use it too: PANTHER's server (pantherfamily.py) is the
 second caller. The retry policy below was sized from EBI's bursts; a host that fails differently may want
 its own numbers. This is its own module rather than part of src.utils.download because it needs
 get_user_agent() from src.babel_utils, which itself imports src.utils.download.
