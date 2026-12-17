@@ -6,6 +6,7 @@ The MRSTY and MRCONSO rows are copied verbatim from UMLS 2026AA; each block name
 """
 
 import io
+import traceback
 import zipfile
 
 import pytest
@@ -627,3 +628,30 @@ def test_download_rxnorm_interrupted_leaves_no_zip(tmp_path, monkeypatch):
         umls.download_rxnorm("07062026", str(tmp_path))
 
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "download",
+    [
+        lambda path: umls.download_umls("2026AB", "full", path),
+        lambda path: umls.download_rxnorm("07062026", path),
+    ],
+    ids=["umls", "rxnorm"],
+)
+def test_failed_download_does_not_print_the_api_key(tmp_path, monkeypatch, download):
+    """requests names the full URL, API key included, in its connection errors; neither the error a failed download
+    raises nor its printed traceback should contain the key, but the file that failed should be named."""
+    monkeypatch.setenv("UMLS_API_KEY", "secret-key")
+
+    def refuse(url, params, **kwargs):
+        full_url = umls.requests.Request("GET", url, params=params).prepare().url
+        assert "secret-key" in full_url
+        raise umls.requests.ConnectionError(f"Max retries exceeded with url: {full_url}")
+
+    monkeypatch.setattr(umls.requests, "get", refuse)
+
+    with pytest.raises(RuntimeError, match="download.nlm.nih.gov.*ConnectionError") as excinfo:
+        download(str(tmp_path))
+
+    assert "secret-key" not in "".join(traceback.format_exception(excinfo.value))

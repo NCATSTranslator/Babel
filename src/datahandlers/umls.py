@@ -671,6 +671,30 @@ def save_streamed_download(response, out_path):
             os.remove(part_path)
 
 
+def start_uts_download(file_url):
+    """Start downloading file_url through NLM's UTS download API, and return the streamed ``requests`` response.
+
+    As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html, the API takes the UMLS API key
+    (the environment variable UMLS_API_KEY) as a query parameter, and ``requests`` puts the whole URL in its
+    exceptions. So a failure is re-raised naming only file_url and the kind of error, ``from None``: otherwise the
+    key would be printed in Snakemake logs and pytest output.
+    """
+    umls_api_key = os.environ.get("UMLS_API_KEY")
+    if not umls_api_key:
+        raise RuntimeError(
+            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
+        )
+    try:
+        response = requests.get(
+            "https://uts-ws.nlm.nih.gov/download", {"url": file_url, "apiKey": umls_api_key}, stream=True
+        )
+    except requests.RequestException as e:
+        raise RuntimeError(f"Unable to download {file_url} from the UTS download API: {type(e).__name__}") from None
+    if not response.ok:
+        raise RuntimeError(f"Unable to download {file_url} from the UTS download API: {response}")
+    return response
+
+
 def download_umls(umls_version, umls_subset, download_dir):
     """
     Download the latest UMLS into the specified download directory. In addition to downloading
@@ -680,34 +704,20 @@ def download_umls(umls_version, umls_subset, download_dir):
     :param umls_subset: The subset of UMLS to download (e.g. `full`, `level-0`).
     :param download_dir: The directory to download UMLS to (e.g. `babel_downloads/UMLS`)
     """
-    umls_api_key = os.environ.get("UMLS_API_KEY")
-    if not umls_api_key:
-        raise RuntimeError(
-            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
-        )
-
     # Check umls_subset.
     if umls_subset not in ["full", "level-0"]:
         raise ValueError(f"The umls_subset parameter must be one of 'full' or 'level-0', but got: {umls_subset}.")
 
     # Download umls-{umls_version}-metathesaurus-full.zip
-    # As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html
-    umls_url = "https://uts-ws.nlm.nih.gov/download"
     filename = f"umls-{umls_version}-metathesaurus-{umls_subset}.zip"
     umls_full_url = f"https://download.nlm.nih.gov/umls/kss/{umls_version}/{filename}"
-    req = requests.get(
-        umls_url,
-        {"url": umls_full_url, "apiKey": umls_api_key},
-        stream=True,
-    )
-    if not req.ok:
-        raise RuntimeError(f"Unable to download UMLS from {umls_full_url}: {req}")
+    response = start_uts_download(umls_full_url)
 
     # Write file to {download_dir}/umls-{umls_version}-metathesaurus-full.zip
     logging.info(f"Downloading {filename} to {download_dir}")
     os.makedirs(download_dir, exist_ok=True)
     umls_download_zip = os.path.join(download_dir, filename)
-    save_streamed_download(req, umls_download_zip)
+    save_streamed_download(response, umls_download_zip)
 
     # Unzip file.
     logging.info(f"Uncompressing {umls_download_zip}")
@@ -749,31 +759,14 @@ def download_rxnorm(rxnorm_version, download_dir):
         Look for the latest download at https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
     :param download_dir: The directory to download UMLS to (e.g. `babel_downloads/RxNORM`)
     """
-    umls_api_key = os.environ.get("UMLS_API_KEY")
-    if not umls_api_key:
-        raise RuntimeError(
-            "The environment variable UMLS_API_KEY needs to be set to a valid UMLS API key.\nSee instructions at https://documentation.uts.nlm.nih.gov/rest/authentication.html"
-        )
-
     # Download RxNorm_full_{rxnorm_version}.zip
-    # As described at https://documentation.uts.nlm.nih.gov/automating-downloads.html
-    rxnorm_url = "https://uts-ws.nlm.nih.gov/download"
-    req = requests.get(
-        rxnorm_url,
-        {
-            "url": f"https://download.nlm.nih.gov/umls/kss/rxnorm/RxNorm_full_{rxnorm_version}.zip",
-            "apiKey": umls_api_key,
-        },
-        stream=True,
-    )
-    if not req.ok:
-        raise RuntimeError(f"Unable to download RxNorm from {rxnorm_url}: {req}")
+    response = start_uts_download(f"https://download.nlm.nih.gov/umls/kss/rxnorm/RxNorm_full_{rxnorm_version}.zip")
 
     # Write file to {download_dir}/RxNorm_full_{rxnorm_version}.zip
     logging.info(f"Downloading RxNorm_full_{rxnorm_version}.zip to {download_dir}")
     os.makedirs(download_dir, exist_ok=True)
     rxnorm_download_zip = os.path.join(download_dir, f"RxNorm_full_{rxnorm_version}.zip")
-    save_streamed_download(req, rxnorm_download_zip)
+    save_streamed_download(response, rxnorm_download_zip)
 
     # Unzip file.
     logging.info(f"Uncompressing {rxnorm_download_zip}")
