@@ -177,6 +177,11 @@ dropped every Orphanet CURIE
   prefix or local ID), then raises once, listing them all. Fix the source that produced them; never
   catch the error. The check runs on the output because a concord alone can put a CURIE into a
   compendium (#1109).
+- **Rules declare the config values they read** — every `config.yaml` value that a rule's `run:`
+  block, or any Python it calls, reads must be among its `params:`, or a local build keeps stale
+  output after an edit. `tests/test_config_rerun_params.py` traces each rule's code and names the
+  ones that don't. Fix a failure by adding the param (`docs/AddingNewSources.md`, step 4); add to
+  its `UNDECLARED_ON_PURPOSE` only when a rerun would be wrong or harmful.
 - **`SynonymFilter`** (`src/synonyms/filter.py`) checks every label/synonym against
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
   `action` field and the `should_suppress()` contract.
