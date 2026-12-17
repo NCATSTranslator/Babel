@@ -36,10 +36,11 @@ export a build reads:
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
 
-This README describes the pinned export in four places, so update them in the same change as the
-pin: the examples in the list above, the record count and file names under "Layout", the report's
-warnings under "The validation report", and the export and check dates under "Malformed DOIs" (with
-the regenerated table).
+When you move the pin, the only part of this README to update with it is "Malformed DOIs": its
+export and check dates, and any counts that change when its table is regenerated. The examples
+above, "Layout" and the warnings under "The validation report" describe the export they name, as a
+snapshot to compare later ones with. Check the new export against them, but edit them only if the
+layout has changed or a new warning affects Babel.
 
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
@@ -87,7 +88,8 @@ holds the newest corpus.
 
 ### Layout
 
-As of 2026dec16, an export directory holds:
+For reference, this is what the 2026dec16 export held. It is a snapshot to compare later exports
+with, so don't update it each time the pin moves, only when the layout changes:
 
 - `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,564,916
   records in all.
