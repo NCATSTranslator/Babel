@@ -326,7 +326,12 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
 
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories
-(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. Timings on 2026jul22: a filtered scan
+(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. The index lists each partition
+percent-encoded, as `filename%3DCell/`: write `filename=Cell/` in the URLs you pass. With the
+encoded form, `hive_partitioning = true` sets `filename` to the whole URL, without an error.
+`crawl_directory_listing()` in `src/utils/directory_listing.py` lists a build's files, and
+`babel-duckdb-checks` ([`tools/DuckDBChecks.md`](tools/DuckDBChecks.md)) does both steps for the
+build's checks. Timings on 2026jul22: a filtered scan
 of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of every compendium's
 `Edge.parquet` takes about 4 minutes (a lookup of one CURIE is much faster in a later build: see
 "Looking up CURIEs quickly" below), as does a join against the attached 20 GB Protein
@@ -383,13 +388,14 @@ These three tables are derived from the compendia JSONL for each semantic type.
 
 `Clique.parquet` — one row per clique, sorted by `clique_leader`:
 
-| Column                   | Type   | Meaning                                                   |
-|--------------------------|--------|-----------------------------------------------------------|
-| clique_leader            | STRING | CURIE of the preferred identifier for the clique          |
-| preferred_name           | STRING | Preferred display name for the clique                     |
-| clique_identifier_count  | INT    | Number of identifiers in the clique                       |
-| biolink_type             | STRING | Biolink type, e.g. `biolink:Gene`                         |
-| information_content      | FLOAT  | Information content value (0–100)                         |
+| Column                  | Type     | Meaning                                                 |
+|-------------------------|----------|---------------------------------------------------------|
+| clique_leader           | STRING   | CURIE of the preferred identifier for the clique        |
+| preferred_name          | STRING   | Preferred display name for the clique                   |
+| clique_identifier_count | INT      | Number of identifiers in the clique                     |
+| biolink_type            | STRING   | Biolink type, e.g. `biolink:Gene`                       |
+| information_content     | FLOAT    | Information content value (0–100)                       |
+| taxa                    | STRING[] | The clique's taxa: the union of its identifiers' `taxa` |
 
 We get information content values as the [`normalizedInformationContent` from Ubergraph].
 
@@ -510,6 +516,14 @@ table exists to describe the concord and identifier files above:
 Labels are intentionally not exported here: `ids/` files carry only `CURIE\tbiolink:Type`, and the
 label for any identifier that landed in a clique is already available in `Node.parquet` (join
 `Identifier.curie` to `Node.curie`).
+
+## DuckDB checks (`reports/duckdb/checks/`)
+
+One `<check>.tsv` per check in `src/reports/duckdb_checks/` (the query's full result, tab-separated
+with a header), and a `summary.json` holding each check's `description`, `issue`, `expect`,
+`row_count`, `passed` and the first 20 rows as `sample`. A check that misses its `expect` fails the
+build through `rule assert_duckdb_checks_pass`. [`DuckDBChecks.md`](DuckDBChecks.md) explains how to
+write one.
 
 ## Shared-synonym audit (`reports/duckdb/shared_synonyms/`)
 
