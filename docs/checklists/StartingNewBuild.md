@@ -51,8 +51,8 @@ change on its own, so its commit message becomes its release-note line.
       it with `uv run babel-refresh-biolink-model <new>`, never by hand, since the vendored model
       has to move with it ([`../tools/RefreshBiolinkModel.md`](../tools/RefreshBiolinkModel.md)).
 - [ ] `umls_version` and `rxnorm_version`: the newest UMLS and RxNorm releases from NLM. Keep
-      `mesh_year` in step with `umls_version`: an AB release carries next year's MeSH, so stay on
-      the AA release until NLM publishes that year's RDF
+      `mesh_year` in step with `umls_version`: a release late in the year can carry the next
+      year's MeSH, so stay on the previous release until NLM publishes that MeSH year's RDF
       ([`../sources/MeSH/Ingestion.md`](../sources/MeSH/Ingestion.md), "Source data"). The network
       tests below fail if `umls_version` is behind a release Babel can build on, or if
       `rxnorm_version` is more than three monthly releases behind.
