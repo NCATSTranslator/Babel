@@ -44,48 +44,54 @@ giving every genebuild's file paths. Its `README.md` describes the layout. Each 
 
 `species.json` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most of them from other
 providers (Prokka, BRAKER, RefSeq imports), so the download has to choose. It takes the genomes
-legacy Ensembl covered, which its final release lists in `species_EnsemblVertebrates.txt`
-(`config.yaml: ensembl_legacy_species_list_url`, frozen at release 116 on purpose). Despite the
-name, that list includes yeast, worm and fly. `select_genebuilds()` matches each listed species,
-apart from the excluded ones below, in three steps:
+listed in [`input_data/ensembl_genomes.tsv`](../../../input_data/ensembl_genomes.tsv), one row each
+with the assembly accession and the annotation provider to take. To add or remove a genome, edit
+that file and adjust `config.yaml: ensembl_min_genebuilds`. Its 267 genomes are those legacy Ensembl
+covered in its final release, 116 (yeast, worm and fly among them), apart from the two groups below
+that it leaves out.
+
+`select_genebuilds()` matches each listed genome to a genebuild in three steps:
 
 1. **Assembly.** The same accession, or failing that the highest newer version of it
    (`GCA_003047355.1` → `.2`). A different accession for the same species is a different assembly,
    and is not taken.
-2. **Provider.** `ensembl` if present. Otherwise, the provider that `IMPORTED_ANNOTATION_PROVIDERS`
-   in `ensembl.py` names for that species, whose annotation legacy Ensembl imported and served:
-   *S. cerevisiae* has only `community` (SGD's annotation), *C. elegans* `wormbase`,
-   *D. melanogaster* `flybase`, and *Mus caroli* and *Mus pahari* `community`. No other provider is
-   taken, even as the assembly's only one, because its gene IDs would be written as `ENSEMBL` CURIEs
-   without being Ensembl's. The species is listed as unselected instead.
+2. **Provider.** The listed one, even where the assembly has others. It is `ensembl` for all but
+   five, whose annotation legacy Ensembl imported and served: *S. cerevisiae* has `community` (SGD's
+   annotation), *C. elegans* `wormbase`, *D. melanogaster* `flybase`, and *Mus caroli* and
+   *Mus pahari* `community`. No other provider is taken, even as the assembly's only one, because
+   its gene IDs would be written as `ENSEMBL` CURIEs without being Ensembl's. The genome is reported
+   as unselected instead.
 3. **Genebuild.** The provider's latest genebuild that has a `genes.gff3.gz`.
 
 If a version of the assembly has no such provider or no such genebuild, the next is tried: the
-legacy version first, then the newer ones from the highest down. A genome is unselected only when
+listed version first, then the newer ones from the highest down. A genome is unselected only when
 none of them will do, and its reason then covers each version tried.
 
-**Excluded genomes.** `config.yaml: ensembl_excluded_species` leaves out 75 of the 359: further
-strains, breeds and assemblies of a species that has another genome here, such as 16 mouse strains,
-15 pig breeds and 11 sheep breeds. The last BioMart build, 2026jul22, had none of their IDs in its
-ids files, and no concord names any of their 3.3M gene IDs, so each would be an unlabelled
+On `species.json` of 2026-12-09 this selects all 267. `babel_downloads/ENSEMBL/selection.json`
+records each genebuild chosen, and the reason for any listed genome without one.
+
+**Strains and breeds left out.** 75 genomes of release 116 are commented out at the end of the list:
+further strains, breeds and assemblies of a species that has another genome in it, such as 16 mouse
+strains, 15 pig breeds and 11 sheep breeds. The last BioMart build, 2026jul22, had none of their IDs
+in its ids files, and no concord names any of their 3.3M gene IDs, so each would be an unlabelled
 single-identifier clique. [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) asks whether
-to add them. The list is explicit because no rule on the names fits: BioMart did serve 12 other pig
-breeds, and some three-part names are a species' only genome (*Colobus angolensis palliatus*).
+to add them, which means uncommenting their rows. They are listed by name because no rule on the
+names fits: BioMart did serve 12 other pig breeds, and some three-part names are a species' only
+genome (*Colobus angolensis palliatus*).
 
-On `species.json` of 2026-12-09 this selects 267 of the remaining 284 species: 262 `ensembl`
-genebuilds and five imported ones. The other 17 are recorded with their reason in
-`babel_downloads/ENSEMBL/selection.json`:
+**Genomes that can't be matched.** The other 17 of release 116's 359 genomes aren't in the list at
+all:
 
-- 13 have no assembly accession in the legacy list. They are old low-coverage genomes, such as
-  *Choloepus hoffmanni* and *Tupaia belangeri*.
+- 13 have no assembly accession in release 116's species list. They are old low-coverage genomes,
+  such as *Choloepus hoffmanni* and *Tupaia belangeri*.
 - 4 are on the new platform only under a different assembly, or not at all: *Bos mutus*,
   *Mustela putorius furo*, *Notamacropus eugenii* and *Pelodiscus sinensis*.
 
-Some of the 13 also have a newer assembly on the new platform under another accession, e.g. the
+Seven of the 17 do have an `ensembl` genebuild on the new platform under another accession, e.g. the
 *Tursiops truncatus* GCA_011762595.1. [#1438](https://github.com/NCATSTranslator/Babel/issues/1438)
-asks how to choose genomes from `species.json` directly, which would pick those up and stop the
-selection depending on a frozen list. `scripts/species_json_filters.py` measures how close simple
-filters on it come to the current selection.
+asks how to choose genomes from `species.json` directly, which would pick those up, and new
+species too. `scripts/species_json_filters.py` lists the 17 with those accessions, and measures how
+close simple filters on `species.json` come to the current list.
 
 The download fails, rather than building without them, if any of `REQUIRED_SPECIES` in
 `ensembl.py` goes unselected (human, mouse, rat, zebrafish, yeast, worm and fly), or if fewer than
@@ -138,7 +144,7 @@ how to run them.
   reach cliques wherever a concord names them. NCBI or UniProt already cite about 21,000 of the new
   cattle gene IDs. Taking the release-116 GFF3 for these four from the frozen legacy FTP instead is
   the way back, if users need the old IDs.
-- **Dropped:** the 17 unselected genomes above, and about 2,100 gene IDs that a selected genome's
+- **Dropped:** the 17 unmatched genomes above, and about 2,100 gene IDs that a selected genome's
   current genebuild no longer has, nearly all of them the greater horseshoe bat's `ENSRFEG…` ones.
 
 ## Download and resumability
@@ -195,13 +201,14 @@ line.
 
 ## Related code and issues
 
-- `src/datahandlers/ensembl.py` — `select_genebuilds()`, `check_selection()`, `pull_ensembl()`,
-  `download_alternate_loci()`, `read_manifest_ids()`.
+- `src/datahandlers/ensembl.py` — `read_genome_list()`, `select_genebuilds()`, `check_selection()`,
+  `pull_ensembl()`, `download_alternate_loci()`, `read_manifest_ids()`.
 - `src/createcompendia/gene.py` — `write_ensembl_gene_ids()`.
 - `src/createcompendia/protein.py` — `write_ensembl_protein_ids()`.
 - `src/snakefiles/datacollect.snakefile` — `get_ensembl` rule.
-- `config.yaml` → `ensembl_organisms_url`, `ensembl_legacy_species_list_url`,
-  `ensembl_excluded_species`, `ensembl_min_genebuilds`, `ensembl_alternate_loci_gff3s`.
+- `input_data/ensembl_genomes.tsv` — the genomes to take.
+- `config.yaml` → `ensembl_organisms_url`, `ensembl_min_genebuilds`,
+  `ensembl_alternate_loci_gff3s`.
 - [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart.
 - [#1438](https://github.com/NCATSTranslator/Babel/issues/1438) — choosing genomes from
   `species.json` directly.

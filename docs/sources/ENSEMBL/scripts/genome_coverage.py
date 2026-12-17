@@ -17,10 +17,9 @@ Each genome is put in one group:
 Run from the repo root (reading every GFF3 takes several minutes even in parallel):
 
     uv run python docs/sources/ENSEMBL/scripts/genome_coverage.py babel_downloads/ENSEMBL/genesets.tsv \\
-        <legacy species_EnsemblVertebrates.txt> <build>/duckdb data/ensembl-ftp/genome_coverage.tsv
+        <build>/duckdb data/ensembl-ftp/genome_coverage.tsv
 
-The legacy species list is the one ``config.yaml: ensembl_legacy_species_list_url`` names; it supplies the display
-name. Prints totals per group (genomes the build had none of, split by whether concords name them) and writes one
+Display names come from ``input_data/ensembl_genomes.tsv``, which must list every genome in the manifest. Prints totals per group (genomes the build had none of, split by whether concords name them) and writes one
 row per genome to the output TSV. Results are reported in the issue or pull request that relies on them.
 """
 
@@ -41,9 +40,8 @@ def _read(args):
     return species, genes, proteins
 
 
-def tabulate(manifest_file, legacy_species_file, duckdb_dir, out_file):
-    with open(legacy_species_file) as inf:
-        display_names = {row["species"]: row["name"] for row in ensembl.parse_legacy_species_list(inf.read())}
+def tabulate(manifest_file, duckdb_dir, out_file):
+    display_names = {g["species"]: g["name"] for g in ensembl.read_genome_list("input_data/ensembl_genomes.tsv")}
     db = duckdb.connect()
     db.sql("SET memory_limit='12GB'")
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out_file))) as tmp:
@@ -104,6 +102,6 @@ def tabulate(manifest_file, legacy_species_file, duckdb_dir, out_file):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
-        sys.exit(f"usage: {sys.argv[0]} <genesets.tsv> <species_EnsemblVertebrates.txt> <build>/duckdb <out.tsv>")
+    if len(sys.argv) != 4:
+        sys.exit(f"usage: {sys.argv[0]} <genesets.tsv> <build>/duckdb <out.tsv>")
     tabulate(*sys.argv[1:])
