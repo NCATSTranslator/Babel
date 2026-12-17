@@ -471,6 +471,9 @@ rule get_ncbigene_labels_synonyms_and_taxa:
 
 
 rule get_ensembl:
+    input:
+        # An input, so that editing the genome list reruns the rule; downloads already present are reused.
+        genomes=config["input_directory"] + "/ensembl_genomes.tsv",
     output:
         # Declare the manifest and selection report, not the directory. Snakemake deletes all
         # declared outputs on failure; keeping the directory out of outputs preserves
@@ -487,20 +490,17 @@ rule get_ensembl:
     params:
         # Params, so that changing any of them retriggers the download.
         organisms_url=config["ensembl_organisms_url"],
-        legacy_species_list_url=config["ensembl_legacy_species_list_url"],
         min_genebuilds=config["ensembl_min_genebuilds"],
         alternate_loci_sources=config["ensembl_alternate_loci_gff3s"],
-        excluded_species=config["ensembl_excluded_species"],
     run:
         ensembl.pull_ensembl(
             config["download_directory"] + "/ENSEMBL",
+            input.genomes,
             output.manifest,
             output.selection,
             params.organisms_url,
-            params.legacy_species_list_url,
             params.min_genebuilds,
             params.alternate_loci_sources,
-            params.excluded_species,
         )
 
 

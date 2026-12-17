@@ -5,8 +5,9 @@ The fixtures in tests/data/ensembl/ are copied verbatim from the files the handl
 - ``species.json``: four entries of https://ftp.ebi.ac.uk/pub/ensemblorganisms/species.json (last_updated
   2026-11-18), re-serialised but otherwise unchanged -- Acanthochromis_polyacanthus, Amphiprion_percula,
   Saccharomyces_cerevisiae_S288C and Bos_mutus.
-- ``species_EnsemblVertebrates.txt``: the header and those species' rows (plus choloepus_hoffmanni, which has
-  no assembly accession) from https://ftp.ensembl.org/pub/release-116/species_EnsemblVertebrates.txt.
+- ``ensembl_genomes.tsv``: a genome list in the format of input_data/ensembl_genomes.tsv naming those species, with
+  the accessions release 116's species_EnsemblVertebrates.txt gives them. For Amphiprion percula that is
+  GCA_003047355.1, which species.json has only as .2, and for Bos mutus an assembly species.json doesn't have.
 - ``acanthochromis_polyacanthus.gff3``: every line of gene ENSAPOG00000024566 and its transcript, gene
   ENSAPOG00000024072 (an ncRNA_gene) and its transcript, and pseudogene ENSAPOG00000002615, from
   GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz.
@@ -33,14 +34,15 @@ from src.util import get_config, get_repo_root
 from src.utils.ebi_ftp import fetch_ebi_bytes
 
 FIXTURES = get_repo_root() / "tests" / "data" / "ensembl"
+GENOME_LIST = get_repo_root() / "input_data" / "ensembl_genomes.tsv"
 
 # The paths species.json gives the two genebuilds whose GFF3 lines are fixtures.
 APOL_GFF3_PATH = "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz"
 YEAST_GFF3_PATH = "GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.gz"
 
 
-def _legacy_species():
-    return ensembl.parse_legacy_species_list((FIXTURES / "species_EnsemblVertebrates.txt").read_text())
+def _genomes():
+    return ensembl.read_genome_list(str(FIXTURES / "ensembl_genomes.tsv"))
 
 
 def _gzip_fixture(name, out_path):
@@ -51,30 +53,73 @@ def _gzip_fixture(name, out_path):
     return hashlib.md5(out_path.read_bytes()).hexdigest()
 
 
-# LEGACY SPECIES LIST
+# GENOME LIST
 
 
 @pytest.mark.unit
-def test_parse_legacy_species_list_reads_rows_after_the_hash_header():
-    """Should read every species row under the '#name' header, keeping an empty assembly accession empty."""
-    rows = _legacy_species()
-    assert [r["species"] for r in rows] == [
+def test_read_genome_list_reads_rows_and_skips_comments():
+    """Should read every row in file order, skipping comments, including a commented-out genome."""
+    genomes = _genomes()
+    assert [g["species"] for g in genomes] == [
         "acanthochromis_polyacanthus",
         "amphiprion_percula",
         "bos_mutus",
-        "choloepus_hoffmanni",
         "saccharomyces_cerevisiae",
     ]
-    assert rows[0]["assembly_accession"] == "GCA_002109545.1"
-    assert rows[3]["assembly_accession"] == ""
+    assert genomes[0] == {
+        "species": "acanthochromis_polyacanthus",
+        "assembly": "GCA_002109545.1",
+        "provider": "ensembl",
+        "name": "Spiny chromis",
+    }
 
 
 @pytest.mark.unit
-def test_parse_legacy_species_list_rejects_a_missing_header():
-    """Should raise rather than read the first species row as a header."""
-    text = (FIXTURES / "species_EnsemblVertebrates.txt").read_text()
-    with pytest.raises(ValueError, match="#name"):
-        ensembl.parse_legacy_species_list(text.split("\n", 1)[1])
+@pytest.mark.parametrize(
+    "rows,error",
+    [
+        (["homo_sapiens\tGCA_000001405.29\tensembl"], "homo_sapiens"),  # a column short
+        (["homo_sapiens\tGCA_000001405.29\tensembl\tHuman\textra"], "homo_sapiens"),
+        (["homo_sapiens\tGCA_000001405.29\t\tHuman"], "homo_sapiens"),
+        (["homo_sapiens\tGCA_000001405.29\tensembl \tHuman"], "homo_sapiens"),  # would match no provider
+        (["homo_sapiens\tGRCh38\tensembl\tHuman"], "GRCh38"),
+        (
+            ["homo_sapiens\tGCA_000001405.29\tensembl\tHuman", "homo_sapiens\tGCA_009914755.4\tensembl\tHuman"],
+            "homo_sapiens",
+        ),
+        (
+            ["homo_sapiens\tGCA_000001405.28\tensembl\tHuman", "human\tGCA_000001405.29\tensembl\tHuman"],
+            "GCA_000001405",
+        ),
+    ],
+)
+def test_read_genome_list_rejects_a_malformed_or_repeated_row(tmp_path, rows, error):
+    """Should raise, naming the problem, rather than leave a genome out or take one twice: two versions of one
+    assembly would select the same genebuild if the older had none."""
+    path = tmp_path / "genomes.tsv"
+    path.write_text("\n".join(["species\tassembly\tprovider\tname", *rows]) + "\n")
+    with pytest.raises(ValueError, match=error):
+        ensembl.read_genome_list(str(path))
+
+
+@pytest.mark.unit
+def test_read_genome_list_rejects_a_wrong_header(tmp_path):
+    """Should raise rather than take the first genome for a header."""
+    path = tmp_path / "genomes.tsv"
+    path.write_text("homo_sapiens\tGCA_000001405.29\tensembl\tHuman\n")
+    with pytest.raises(ValueError, match="columns"):
+        ensembl.read_genome_list(str(path))
+
+
+@pytest.mark.unit
+def test_committed_genome_list_has_every_genome_a_download_needs():
+    """input_data/ensembl_genomes.tsv should parse and name every REQUIRED_SPECIES and every species in
+    ensembl_alternate_loci_gff3s, with enough rows to reach ensembl_min_genebuilds."""
+    config = get_config()
+    species = {g["species"] for g in ensembl.read_genome_list(str(GENOME_LIST))}
+    alternate_loci_species = {source["species"] for source in config["ensembl_alternate_loci_gff3s"]}
+    assert set(ensembl.REQUIRED_SPECIES) | alternate_loci_species <= species
+    assert len(species) >= config["ensembl_min_genebuilds"]
 
 
 # GENEBUILD SELECTION
@@ -83,12 +128,12 @@ def test_parse_legacy_species_list_rejects_a_missing_header():
 @pytest.fixture
 def selection():
     species_json = json.loads((FIXTURES / "species.json").read_text())
-    return ensembl.select_genebuilds(species_json, _legacy_species())
+    return ensembl.select_genebuilds(species_json, _genomes())
 
 
 @pytest.mark.unit
-def test_select_takes_the_ensembl_genebuild_of_the_legacy_assembly(selection):
-    """Acanthochromis polyacanthus has two assemblies in species.json; the legacy one should be chosen,
+def test_select_takes_the_ensembl_genebuild_of_the_listed_assembly(selection):
+    """Acanthochromis polyacanthus has two assemblies in species.json; the listed one should be chosen,
     not the newer GCA_021347895.1, which is a different assembly."""
     selected, _ = selection
     assert selected[0] == ensembl.Genebuild(
@@ -97,8 +142,8 @@ def test_select_takes_the_ensembl_genebuild_of_the_legacy_assembly(selection):
 
 
 @pytest.mark.unit
-def test_select_takes_a_newer_version_of_the_legacy_accession(selection):
-    """The legacy list names GCA_003047355.1 for Amphiprion percula; species.json has only .2, which should
+def test_select_takes_a_newer_version_of_the_listed_accession(selection):
+    """The genome list names GCA_003047355.1 for Amphiprion percula; species.json has only .2, which should
     be taken as a revision of the same assembly."""
     selected, _ = selection
     assert selected[1] == ensembl.Genebuild(
@@ -113,7 +158,8 @@ def test_select_takes_a_newer_version_of_the_legacy_accession(selection):
 
 @pytest.mark.unit
 def test_select_takes_the_imported_annotation_legacy_ensembl_served(selection):
-    """S. cerevisiae S288C has only a 'community' genebuild (SGD's annotation); it should be taken."""
+    """S. cerevisiae S288C has only a 'community' genebuild (SGD's annotation), which the genome list names; it should
+    be taken."""
     selected, _ = selection
     assert selected[2] == ensembl.Genebuild(
         "saccharomyces_cerevisiae", "GCA_000146045.2", "GCA_000146045.2", "community", "2018_10", YEAST_GFF3_PATH
@@ -131,7 +177,7 @@ def _select_with_providers(species, accession, edit_providers):
         entry["assemblies"][accession] for entry in species_json["species"].values() if accession in entry["assemblies"]
     ]
     edit_providers(assembly["genebuild_providers"])
-    selected, unselected = ensembl.select_genebuilds(species_json, _legacy_species())
+    selected, unselected = ensembl.select_genebuilds(species_json, _genomes())
     providers = [g.provider for g in selected if g.species == species]
     reasons = [u["reason"] for u in unselected if u["species"] == species]
     return (providers or [None])[0], (reasons or [None])[0]
@@ -139,7 +185,7 @@ def _select_with_providers(species, accession, edit_providers):
 
 @pytest.mark.unit
 @pytest.mark.parametrize("provider", ["braker", "refseq", "community"])
-def test_select_refuses_a_provider_legacy_ensembl_did_not_serve(provider):
+def test_select_refuses_a_provider_the_list_does_not_name(provider):
     """If Ensembl withdrew its Acanthochromis polyacanthus genebuild, another provider's should not be taken in its
     place, even as the only one: its gene IDs are not Ensembl's, but would be written as ENSEMBL CURIEs."""
 
@@ -152,7 +198,7 @@ def test_select_refuses_a_provider_legacy_ensembl_did_not_serve(provider):
 
 
 def _select_with_newer_versions(edit_by_version):
-    """Select Acanthochromis polyacanthus after adding versions .2 and .3 of its legacy assembly GCA_002109545.1.
+    """Select Acanthochromis polyacanthus after adding versions .2 and .3 of its listed assembly GCA_002109545.1.
 
     Each version is a copy of the fixture's .1 entry, whose genebuild_providers ``edit_by_version[version]``, if
     given, then changes in place. Returns ``(assembly, reason)``: the accession selected, or None and why not.
@@ -165,7 +211,7 @@ def _select_with_newer_versions(edit_by_version):
         assemblies[f"GCA_002109545.{version}"] = copy.deepcopy(assemblies["GCA_002109545.1"])
     for version, edit_providers in edit_by_version.items():
         edit_providers(assemblies[f"GCA_002109545.{version}"]["genebuild_providers"])
-    selected, unselected = ensembl.select_genebuilds(species_json, _legacy_species())
+    selected, unselected = ensembl.select_genebuilds(species_json, _genomes())
     accessions = [g.assembly for g in selected if g.species == "acanthochromis_polyacanthus"]
     reasons = [u["reason"] for u in unselected if u["species"] == "acanthochromis_polyacanthus"]
     return (accessions or [None])[0], (reasons or [None])[0]
@@ -193,7 +239,7 @@ def _remove_gff3s(providers):
     ],
 )
 def test_select_falls_back_to_the_newest_version_with_a_usable_genebuild(edit_by_version, expected):
-    """The legacy version should be taken while it has a usable genebuild; once it has none, the genome should
+    """The listed version should be taken while it has a usable genebuild; once it has none, the genome should
     move to the newest version that does rather than drop out of the build."""
     assert _select_with_newer_versions(edit_by_version) == (expected, None)
 
@@ -211,45 +257,29 @@ def test_select_gives_the_reason_for_every_version_it_tried():
 
 
 @pytest.mark.unit
-def test_select_keeps_the_imported_annotation_beside_another_provider():
-    """A refseq genebuild added beside yeast's 'community' one should not stop yeast, a REQUIRED_SPECIES, from
-    being selected."""
+@pytest.mark.parametrize("provider", ["refseq", "ensembl"])
+def test_select_keeps_the_listed_annotation_beside_another_provider(provider):
+    """A genebuild from another provider, even Ensembl, added beside yeast's 'community' one should not be taken in
+    its place: the genome list decides whose annotation is used."""
 
-    def add_refseq(providers):
-        providers["refseq"] = providers["community"]
+    def add_provider(providers):
+        providers[provider] = providers["community"]
 
-    selected, _ = _select_with_providers("saccharomyces_cerevisiae", "GCA_000146045.2", add_refseq)
+    selected, _ = _select_with_providers("saccharomyces_cerevisiae", "GCA_000146045.2", add_provider)
     assert selected == "community"
 
 
 @pytest.mark.unit
 def test_select_reports_why_each_other_species_was_not_selected(selection):
-    """Bos mutus is in species.json only as a different assembly, and choloepus_hoffmanni has no accession;
-    neither should be selected, and each should say why."""
+    """Bos mutus is in species.json only as a different assembly; it should not be selected, and should say why."""
     _, unselected = selection
     assert unselected == [
         {
             "species": "bos_mutus",
-            "legacy_assembly": "GCA_000298355.1",
+            "listed_assembly": "GCA_000298355.1",
             "reason": "assembly (or a newer version of it) not in species.json",
         },
-        {
-            "species": "choloepus_hoffmanni",
-            "legacy_assembly": "",
-            "reason": "no assembly accession in the legacy species list",
-        },
     ]
-
-
-@pytest.mark.unit
-def test_config_excludes_no_species_a_download_requires():
-    """config.yaml's ensembl_excluded_species should name each genome once, and none that REQUIRED_SPECIES or
-    ensembl_alternate_loci_gff3s needs."""
-    config = get_config()
-    excluded = config["ensembl_excluded_species"]
-    assert len(excluded) == len(set(excluded))
-    alternate_loci_species = {source["species"] for source in config["ensembl_alternate_loci_gff3s"]}
-    assert not set(excluded) & (set(ensembl.REQUIRED_SPECIES) | alternate_loci_species)
 
 
 # DOWNLOAD
@@ -334,14 +364,15 @@ def test_download_genebuild_accepts_only_the_pinned_md5_of_a_known_stale_md5sum(
 
 @pytest.fixture
 def pull_inputs(tmp_path, monkeypatch):
-    """A fake FTP site with species.json and the two fixture genebuilds, and a legacy list naming only those two."""
+    """A fake FTP site with species.json and the two fixture genebuilds, and a genome list naming those two and
+    Bos mutus, whose listed assembly species.json doesn't have. Returns the list's path and the site's URL."""
     base_url = _fake_ftp(tmp_path / "ftp")
     shutil.copy(FIXTURES / "species.json", tmp_path / "ftp" / "species.json")
-    lines = (FIXTURES / "species_EnsemblVertebrates.txt").read_text().splitlines(keepends=True)
-    legacy = tmp_path / "species_EnsemblVertebrates.txt"
-    legacy.write_text("".join(line for line in lines if "\tamphiprion" not in line and "\tbos_" not in line))
+    lines = (FIXTURES / "ensembl_genomes.tsv").read_text().splitlines(keepends=True)
+    genomes = tmp_path / "ensembl_genomes.tsv"
+    genomes.write_text("".join(line for line in lines if not line.startswith("amphiprion")))
     monkeypatch.setattr(ensembl, "REQUIRED_SPECIES", ("saccharomyces_cerevisiae",))
-    return base_url, legacy.as_uri()
+    return str(genomes), base_url
 
 
 @pytest.fixture
@@ -357,17 +388,18 @@ def alternate_loci_source(tmp_path):
     }
 
 
-def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=(), excluded_species=()):
+def _pull(ensembl_dir, pull_inputs, min_genebuilds=2, alternate_loci_sources=()):
     """Run pull_ensembl() on the fake site, which has two genebuilds to select; return the manifest's path."""
+    genomes_file, organisms_url = pull_inputs
     manifest = ensembl_dir / "genesets.tsv"
     ensembl.pull_ensembl(
         str(ensembl_dir),
+        genomes_file,
         str(manifest),
         str(ensembl_dir / "selection.json"),
-        *pull_inputs,
+        organisms_url,
         min_genebuilds,
         alternate_loci_sources,
-        excluded_species,
     )
     return manifest
 
@@ -384,34 +416,7 @@ def test_pull_ensembl_writes_selection_and_manifest(tmp_path, pull_inputs):
     ]
     report = json.loads((ensembl_dir / "selection.json").read_text())
     assert report["species_json_last_updated"] == "2026-11-18T14:12:09.833461"
-    assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
-
-
-@pytest.mark.unit
-def test_pull_ensembl_leaves_out_excluded_species(tmp_path, pull_inputs):
-    """Should neither download nor list an excluded genome, and record it in the selection report apart from the
-    species that could not be selected."""
-    ensembl_dir = tmp_path / "ENSEMBL"
-    manifest = _pull(ensembl_dir, pull_inputs, min_genebuilds=1, excluded_species=["acanthochromis_polyacanthus"])
-    assert [species for species, _ in ensembl.read_manifest(str(manifest))] == ["saccharomyces_cerevisiae"]
-    assert not (ensembl_dir / APOL_GFF3_PATH).exists()
-    report = json.loads((ensembl_dir / "selection.json").read_text())
-    assert report["excluded"] == ["acanthochromis_polyacanthus"]
-    assert [u["species"] for u in report["unselected"]] == ["choloepus_hoffmanni"]
-
-
-@pytest.mark.unit
-def test_pull_ensembl_rejects_an_excluded_species_it_does_not_know(tmp_path, pull_inputs):
-    """Should raise on a name that is not in the legacy species list, rather than let a typo include the genome."""
-    with pytest.raises(ValueError, match="mus_musculus_dba2"):
-        _pull(tmp_path / "ENSEMBL", pull_inputs, excluded_species=["mus_musculus_dba2"])
-
-
-@pytest.mark.unit
-def test_pull_ensembl_rejects_excluding_a_required_species(tmp_path, pull_inputs):
-    """Should say that a required species is excluded, not that it is missing from the legacy species list."""
-    with pytest.raises(ValueError, match="requires: .*saccharomyces_cerevisiae"):
-        _pull(tmp_path / "ENSEMBL", pull_inputs, excluded_species=["saccharomyces_cerevisiae"])
+    assert [u["species"] for u in report["unselected"]] == ["bos_mutus"]
 
 
 @pytest.mark.unit
@@ -500,8 +505,8 @@ def test_primary_sequence_names(sequence, primary):
 @pytest.mark.parametrize(
     "required,reason",
     [
-        ("choloepus_hoffmanni", "no assembly accession in the legacy species list"),
-        ("homo_sapiens", "not in the legacy species list"),
+        ("bos_mutus", r"assembly \(or a newer version of it\) not in species.json"),
+        ("homo_sapiens", "not in the genome list"),
     ],
 )
 def test_pull_ensembl_says_why_a_required_species_is_unselected(tmp_path, pull_inputs, monkeypatch, required, reason):
@@ -517,7 +522,7 @@ def test_pull_ensembl_says_why_a_required_species_is_unselected(tmp_path, pull_i
 def test_pull_ensembl_raises_when_too_few_genebuilds_are_selected(tmp_path, pull_inputs):
     """Should fail before downloading anything, naming each unselected species and why, when fewer genebuilds
     are selected than min_genebuilds, even though every required species is among them."""
-    with pytest.raises(RuntimeError, match="(?s)Only 2 genebuilds.*at least 3.*choloepus_hoffmanni.*no assembly"):
+    with pytest.raises(RuntimeError, match="(?s)Only 2 genebuilds.*at least 3.*bos_mutus.*not in species.json"):
         _pull(tmp_path / "ENSEMBL", pull_inputs, min_genebuilds=3)
     assert not list((tmp_path / "ENSEMBL").rglob("genes.gff3.gz"))
 
@@ -597,16 +602,11 @@ def test_read_manifest_rejects_unexpected_columns(tmp_path):
 
 @pytest.mark.network
 def test_live_selection_covers_the_required_species():
-    """species.json and the legacy species list should still parse, and the selection should find a genebuild
-    for every required species and at least as many as a build requires (267 of the 284 not excluded, on
-    2026-12-16)."""
+    """species.json should still parse, and the selection should find a genebuild for every required species and at
+    least as many as a build requires (all 267 in the genome list, on 2026-12-17)."""
     config = get_config()
     species_json = ensembl.fetch_species_json(config["ensembl_organisms_url"] + "species.json")
-    legacy = ensembl.exclude_species(
-        ensembl.fetch_legacy_species_list(config["ensembl_legacy_species_list_url"]),
-        config["ensembl_excluded_species"],
-    )
-    selected, unselected = ensembl.select_genebuilds(species_json, legacy)
+    selected, unselected = ensembl.select_genebuilds(species_json, ensembl.read_genome_list(str(GENOME_LIST)))
     assert set(ensembl.REQUIRED_SPECIES) <= {g.species for g in selected}
     assert len(selected) >= config["ensembl_min_genebuilds"], (
         f"Only {len(selected)} genebuilds selected; unselected: {unselected}"

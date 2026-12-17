@@ -18,12 +18,10 @@ of that annotation, and an ``md5sum.txt`` for its files. The GFF3, not the geneb
 Which genomes
 -------------
 ``species.json`` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most from other providers
-(Prokka, BRAKER, RefSeq imports). Babel takes the genomes legacy Ensembl covered, which
-release 116's frozen ``species_EnsemblVertebrates.txt`` lists (``config.yaml:
-ensembl_legacy_species_list_url``; despite its name it includes yeast, worm and fly):
-:func:`select_genebuilds` matches each by assembly accession, apart from those in ``config.yaml:
-ensembl_excluded_species``. See that function for the rule and
-docs/sources/ENSEMBL/Download.md for what it misses.
+(Prokka, BRAKER, RefSeq imports). Babel takes the genomes listed in ``input_data/ensembl_genomes.tsv``, which
+are those legacy Ensembl covered, apart from the strains and breeds it has commented out (they include yeast,
+worm and fly). :func:`select_genebuilds` matches each by assembly accession and annotation provider. See that
+function for the rule and docs/sources/ENSEMBL/Download.md for what it misses.
 
 Alternate loci
 --------------
@@ -56,29 +54,14 @@ GENESET_MD5SUM = "md5sum.txt"
 # The annotation provider Ensembl uses for its own genebuilds in species.json.
 ENSEMBL_PROVIDER = "ensembl"
 
-# The genomes on the legacy species list whose annotation Ensembl imported rather than made -> its provider in
-# species.json, which select_genebuilds() takes when the assembly has no ENSEMBL_PROVIDER genebuild. These are
-# the annotations legacy Ensembl served, so their IDs are the ones other sources call Ensembl IDs. No other
-# provider is ever taken, even as an assembly's only one: the IDs of a "braker" or "refseq" genebuild aren't
-# Ensembl's, but would be written as ENSEMBL CURIEs, and no later check would notice. The map is by species because
-# "community" covers hundreds of unrelated annotations, from E. coli's to barley's. These are all the legacy
-# species with no ENSEMBL_PROVIDER genebuild in species.json of 2026-11-18, including any in config.yaml's
-# ensembl_excluded_species, so that a genome can be added back there without a change here.
-IMPORTED_ANNOTATION_PROVIDERS = {
-    "caenorhabditis_elegans": "wormbase",
-    "cricetulus_griseus_chok1gshd": "community",
-    "drosophila_melanogaster": "flybase",
-    "mus_caroli": "community",
-    "mus_pahari": "community",
-    "saccharomyces_cerevisiae": "community",  # from SGD
-}
+# The columns of input_data/ensembl_genomes.tsv, whose header comment explains them (see read_genome_list()).
+GENOME_LIST_COLUMNS = ["species", "assembly", "provider", "name"]
 
 # Genomes whose absence means the selection itself is broken, not that one genome has gone missing:
 # the vertebrate model organisms plus the three invertebrate ones that legacy Ensembl served (by
-# their production names in the legacy species list). pull_ensembl() raises if any is unselected.
-# Any other unselected genome is only listed in the selection report, since some (old low-coverage
-# assemblies the new platform never imported) are expected to be missing, unless so many are that
-# fewer than config.yaml's ensembl_min_genebuilds are left.
+# their species names in the genome list). pull_ensembl() raises if any is unselected.
+# Any other unselected genome is only listed in the selection report, since Ensembl retiring one is no
+# reason to stop a build, unless so many are missing that fewer than config.yaml's ensembl_min_genebuilds are left.
 REQUIRED_SPECIES = (
     "homo_sapiens",
     "mus_musculus",
@@ -115,15 +98,15 @@ LEGACY_PROVIDER = "ensembl-legacy"
 # Columns of the manifest pull_ensembl() writes, one row per selected genebuild and then one per species'
 # alternate loci. `path` is the GFF3's path relative to the manifest's directory (and, for a genebuild, to
 # ensembl_organisms_url).
-MANIFEST_COLUMNS = ["species", "legacy_assembly", "assembly", "provider", "genebuild", "path"]
+MANIFEST_COLUMNS = ["species", "listed_assembly", "assembly", "provider", "genebuild", "path"]
 
 
 @dataclass(frozen=True)
 class Genebuild:
-    """A row of the manifest: one genebuild chosen for a species in the legacy list, or its alternate loci."""
+    """A row of the manifest: one genebuild chosen for a genome in the genome list, or its alternate loci."""
 
-    species: str  # production name in the legacy species list, e.g. "homo_sapiens"
-    legacy_assembly: str  # assembly accession the legacy list gives, e.g. "GCA_000001405.29"
+    species: str  # production name in the genome list, e.g. "homo_sapiens"
+    listed_assembly: str  # assembly accession the genome list gives, e.g. "GCA_000001405.29"
     assembly: str  # assembly accession of the chosen genebuild (a newer version, at most)
     provider: str  # annotation provider, e.g. "ensembl", "community", "wormbase"; LEGACY_PROVIDER for alternate loci
     genebuild: str  # genebuild date, YYYY_MM; "release-116" for alternate loci
@@ -136,42 +119,29 @@ def fetch_species_json(url) -> dict:
     return json.loads(fetch_ebi_bytes(url))
 
 
-def parse_legacy_species_list(text) -> list[dict]:
-    """Parse legacy Ensembl's species_EnsemblVertebrates.txt into one dict per species row.
+def read_genome_list(path) -> list[dict]:
+    """Read input_data/ensembl_genomes.tsv: one dict of GENOME_LIST_COLUMNS per genome, in file order.
 
-    The file is tab-separated with a header line starting ``#name``; the columns read are ``species``
-    (the production name), ``taxonomy_id`` and ``assembly_accession``, which is empty for a few old
-    genomes. Raises ValueError if the header no longer has those columns.
+    Lines starting with ``#`` are skipped. Raises ValueError for a wrong header, a row without exactly one
+    non-empty, unpadded value per column, an assembly that isn't a versioned accession, or a species or
+    assembly (whatever its version) named twice, since each would lose a genome or take one twice.
     """
-    lines = text.splitlines()
-    if not lines or not lines[0].startswith("#name"):
-        raise ValueError(f"Legacy species list should start with a '#name' header, not {lines[:1]!r}")
-    reader = csv.DictReader([lines[0].removeprefix("#")] + lines[1:], delimiter="\t")
-    missing = {"species", "taxonomy_id", "assembly_accession"} - set(reader.fieldnames)
-    if missing:
-        raise ValueError(f"Legacy species list header lacks {sorted(missing)}: {reader.fieldnames}")
-    return list(reader)
-
-
-def fetch_legacy_species_list(url) -> list[dict]:
-    """Fetch and parse legacy Ensembl's species list (see parse_legacy_species_list())."""
-    logger.info(f"Downloading {url}")
-    return parse_legacy_species_list(fetch_ebi_bytes(url).decode("utf-8"))
-
-
-def exclude_species(legacy_species, excluded_species) -> list[dict]:
-    """Return the legacy species rows whose species is not in ``excluded_species`` (production names).
-
-    Raises ValueError if an excluded name is a REQUIRED_SPECIES, or is not in the list, since a misspelt one
-    would exclude nothing.
-    """
-    required = sorted(set(excluded_species) & set(REQUIRED_SPECIES))
-    if required:
-        raise ValueError(f"ensembl_excluded_species names species every Ensembl download requires: {required}")
-    unknown = sorted(set(excluded_species) - {row["species"] for row in legacy_species})
-    if unknown:
-        raise ValueError(f"ensembl_excluded_species names species not in the legacy species list: {unknown}")
-    return [row for row in legacy_species if row["species"] not in excluded_species]
+    with open(path) as inf:
+        header, *lines = [line.rstrip("\n") for line in inf if line.strip() and not line.startswith("#")] or [""]
+    if header.split("\t") != GENOME_LIST_COLUMNS:
+        raise ValueError(f"{path} should have columns {GENOME_LIST_COLUMNS}, not {header!r}")
+    genomes, seen = [], set()
+    for line in lines:
+        values = line.split("\t")
+        if len(values) != len(GENOME_LIST_COLUMNS) or not all(v and v == v.strip() for v in values):
+            raise ValueError(f"{path}: each row needs a value, without padding, for {GENOME_LIST_COLUMNS}: {line!r}")
+        genome = dict(zip(GENOME_LIST_COLUMNS, values, strict=True))
+        for key in (genome["species"], _split_accession(genome["assembly"])[0]):
+            if key in seen:
+                raise ValueError(f"{path} names {key} twice")
+            seen.add(key)
+        genomes.append(genome)
+    return genomes
 
 
 def _split_accession(accession):
@@ -188,29 +158,27 @@ def _genebuild_gff3(genebuild):
     return files.get(GENESET_GFF3)
 
 
-def select_genebuilds(species_json, legacy_species) -> tuple[list[Genebuild], list[dict]]:
-    """Choose one genebuild on the new platform for each species in the legacy list.
+def select_genebuilds(species_json, genomes) -> tuple[list[Genebuild], list[dict]]:
+    """Choose one genebuild on the new platform for each genome in the genome list (see read_genome_list()).
 
-    For each legacy species row, in order:
+    For each genome, in order:
 
-    1. **Assembly.** The species.json assembly with the legacy row's accession, or failing that the
-       highest *newer* version of the same accession (``GCA_003047355.1`` -> ``.2``): a new version
-       of one assembly is a revision of it, not a different genome. A different accession for the
-       same species is not taken, nor is anything for a legacy row with no accession.
-    2. **Provider.** ``ensembl`` if the assembly has it; otherwise the species' provider in
-       IMPORTED_ANNOTATION_PROVIDERS (yeast, worm, fly and a few others). Any other provider's IDs
-       are not Ensembl's, so an assembly with only those is not selected.
+    1. **Assembly.** The species.json assembly with the listed accession, or failing that the highest
+       *newer* version of it (``GCA_003047355.1`` -> ``.2``): a new version of one assembly is a
+       revision of it, not a different genome. A different accession for the same species is not taken.
+    2. **Provider.** The listed one, and no other: another provider's IDs may not be Ensembl's. An
+       assembly without it is not selected.
     3. **Genebuild.** The provider's latest genebuild date that has a genes.gff3.gz.
 
-    An assembly version that fails step 2 or 3 is passed over for the next one (the legacy version, then
+    An assembly version that fails step 2 or 3 is passed over for the next one (the listed version, then
     the newer ones from the highest down), so that a genome whose annotation moves to a new version of its
     assembly moves with it: check_selection() would let one that dropped out go unnoticed.
 
-    Returns ``(selected, unselected)``: Genebuilds in legacy-list order, and for every other legacy
-    row a dict of its species, accession and the reason it was not selected.
+    Returns ``(selected, unselected)``: Genebuilds in list order, and for every other genome a dict of
+    its species, accession and the reason it was not selected.
 
-    This reproduces the coverage of the frozen legacy list rather than choosing from species.json on
-    its own terms; https://github.com/NCATSTranslator/Babel/issues/1438 asks how to do that instead.
+    The list is fixed, so a genome Ensembl adds is not taken until someone lists it;
+    https://github.com/NCATSTranslator/Babel/issues/1438 asks how to choose from species.json instead.
     """
     # Every assembly in species.json, by accession base: {base: {version: (accession, assembly entry)}}.
     assemblies = {}
@@ -220,47 +188,44 @@ def select_genebuilds(species_json, legacy_species) -> tuple[list[Genebuild], li
             assemblies.setdefault(base, {})[version] = (accession, assembly)
 
     selected, unselected = [], []
-    for row in legacy_species:
-        choice = _choose_genebuild(row["species"], row["assembly_accession"].strip(), assemblies)
+    for genome in genomes:
+        choice = _choose_genebuild(genome, assemblies)
         if isinstance(choice, Genebuild):
             selected.append(choice)
         else:
-            unselected.append(
-                {"species": row["species"], "legacy_assembly": row["assembly_accession"].strip(), "reason": choice}
-            )
+            unselected.append({"species": genome["species"], "listed_assembly": genome["assembly"], "reason": choice})
     return selected, unselected
 
 
-def _choose_genebuild(species, legacy_accession, assemblies) -> Genebuild | str:
-    """Apply select_genebuilds()' rule to one legacy species: return its Genebuild, or why there is none."""
-    if not legacy_accession:
-        return "no assembly accession in the legacy species list"
-    base, version = _split_accession(legacy_accession)
+def _choose_genebuild(genome, assemblies) -> Genebuild | str:
+    """Apply select_genebuilds()' rule to one listed genome: return its Genebuild, or why there is none."""
+    base, version = _split_accession(genome["assembly"])
     candidates = {v: a for v, a in assemblies.get(base, {}).items() if v >= version}
     if not candidates:
         return "assembly (or a newer version of it) not in species.json"
     reasons = []
-    for candidate in sorted(candidates, key=lambda v: (v != version, -v)):  # the legacy version, then newest first
+    for candidate in sorted(candidates, key=lambda v: (v != version, -v)):  # the listed version, then newest first
         accession, assembly = candidates[candidate]
-        choice = _latest_genebuild(species, legacy_accession, accession, assembly)
+        choice = _latest_genebuild(genome, accession, assembly)
         if isinstance(choice, Genebuild):
             return choice
         reasons.append(choice)
     return "; ".join(reasons)
 
 
-def _latest_genebuild(species, legacy_accession, accession, assembly) -> Genebuild | str:
+def _latest_genebuild(genome, accession, assembly) -> Genebuild | str:
     """Apply select_genebuilds()' provider and genebuild steps to one assembly version's species.json entry."""
     providers = assembly.get("genebuild_providers", {})
-    provider = ENSEMBL_PROVIDER if ENSEMBL_PROVIDER in providers else IMPORTED_ANNOTATION_PROVIDERS.get(species)
+    provider = genome["provider"]
     if provider not in providers:
-        return f"{accession} has no {provider or ENSEMBL_PROVIDER} genebuild (it has: {', '.join(sorted(providers)) or 'none'})"
+        return f"{accession} has no {provider} genebuild (it has: {', '.join(sorted(providers)) or 'none'})"
 
     with_gff3 = sorted(date for date, build in providers[provider].items() if _genebuild_gff3(build))
     if not with_gff3:
         return f"{accession} has no {provider} genebuild with a {GENESET_GFF3}"
     date = with_gff3[-1]
-    return Genebuild(species, legacy_accession, accession, provider, date, _genebuild_gff3(providers[provider][date]))
+    gff3 = _genebuild_gff3(providers[provider][date])
+    return Genebuild(genome["species"], genome["assembly"], accession, provider, date, gff3)
 
 
 def parse_md5sum(text, filename) -> str:
@@ -383,12 +348,10 @@ def check_selection(selected, unselected, min_genebuilds):
     from it would drop genomes' IDs without failing. The error gives the reason for each species it names
     rather than pointing to selection.json, which Snakemake deletes, as a declared output, when the rule fails.
     """
-    reasons = {u["species"]: f"{u['legacy_assembly'] or 'no accession'}: {u['reason']}" for u in unselected}
+    reasons = {u["species"]: f"{u['listed_assembly']}: {u['reason']}" for u in unselected}
     missing_required = sorted(set(REQUIRED_SPECIES) - {g.species for g in selected})
     if missing_required:
-        details = "".join(
-            f"\n  {s} {reasons.get(s, '(no row): not in the legacy species list')}" for s in missing_required
-        )
+        details = "".join(f"\n  {s} {reasons.get(s, '(no row): not in the genome list')}" for s in missing_required)
         raise RuntimeError(f"No genebuild selected for species every Ensembl download must include:{details}")
     if len(selected) < min_genebuilds:
         details = "".join(f"\n  {species} {reason}" for species, reason in reasons.items())
@@ -400,46 +363,43 @@ def check_selection(selected, unselected, min_genebuilds):
 
 def pull_ensembl(
     ensembl_dir,
+    genomes_file,
     manifest_file,
     selection_file,
     organisms_url,
-    legacy_species_list_url,
     min_genebuilds,
     alternate_loci_sources,
-    excluded_species,
 ):
-    """Select a genebuild for every legacy Ensembl species, download its GFF3, and write the manifest.
+    """Select a genebuild for every genome in ``genomes_file``, download its GFF3, and write the manifest.
 
-    The species in ``excluded_species`` (``config.yaml: ensembl_excluded_species``) are left out.
+    ``genomes_file`` is input_data/ensembl_genomes.tsv (see read_genome_list()).
     Also downloads the alternate loci named by ``alternate_loci_sources`` (``config.yaml:
     ensembl_alternate_loci_gff3s``; see download_alternate_loci()).
 
-    Writes ``selection_file`` (JSON: species.json's last_updated, every selected and unselected legacy
-    species with the reason, the excluded ones, and the alternate loci) and then ``manifest_file`` (one
+    Writes ``selection_file`` (JSON: species.json's last_updated, every selected genome, every
+    unselected one with the reason, and the alternate loci) and then ``manifest_file`` (one
     row per downloaded genebuild, then one per alternate-loci file; the file the ids writers read).
     Downloads land under ``ensembl_dir`` at their FTP paths, so a failed run resumes where it stopped. Raises RuntimeError before
     downloading anything if the selection fails check_selection(), or once every download has been tried if
     any failed.
     """
+    genomes = read_genome_list(genomes_file)
     species_json = fetch_species_json(urllib.parse.urljoin(organisms_url, "species.json"))
-    legacy_species = exclude_species(fetch_legacy_species_list(legacy_species_list_url), excluded_species)
-    selected, unselected = select_genebuilds(species_json, legacy_species)
+    selected, unselected = select_genebuilds(species_json, genomes)
     ensure_parent_dir(selection_file)
     with open(selection_file, "w") as outf:
         json.dump(
             {
                 "species_json_last_updated": species_json.get("last_updated"),
-                "legacy_species_list": legacy_species_list_url,
                 "selected": [asdict(g) for g in selected],
                 "unselected": unselected,
-                "excluded": sorted(excluded_species),
                 "alternate_loci": [asdict(alternate_loci_row(source)) for source in alternate_loci_sources],
             },
             outf,
             indent=2,
         )
     logger.info(
-        f"Selected {len(selected)} genebuilds; {len(unselected)} legacy species unselected (see {selection_file})"
+        f"Selected {len(selected)} genebuilds; {len(unselected)} listed genomes unselected (see {selection_file})"
     )
     check_selection(selected, unselected, min_genebuilds)
 
