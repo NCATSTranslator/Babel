@@ -386,10 +386,9 @@ There are two copies of an issue's BabelTests, written at different times:
 1. **At triage, in the issue's description.** babel-validation's harness reads issue bodies only,
    and runs them against every deployment. `file-issue` refuses a draft unless at least one test
    fails on `ci`, since an issue whose tests already pass is a "fixed" reply and not a new issue.
-   The exception is a problem with the cliques that a conflation hides: a BabelTest can't turn
-   conflation off
-   ([TranslatorSRI/babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)),
-   so use a `Needed` assertion and say which conflation must be off to see it.
+   BabelTests run with both conflations on, so for a problem with the cliques themselves, which a
+   conflation can hide, add `conflations=none` to the test
+   ([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
 2. **With the fix, in `tests/babel_tests/<issue>.yaml`.** The pull request that fixes the issue adds
    this copy ([#1294](https://github.com/NCATSTranslator/Babel/pull/1294)), and every later build is
    held to it ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296)).
@@ -428,12 +427,11 @@ gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
   `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
   the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
   tests still fail turns an expected failure into a real one.
-- **A `drugchemical.tsv` row can make an issue's BabelTests pass, though the cliques stay
-  separate.** It joins them only under DrugChemical conflation, which every BabelTest runs with
-  ([TranslatorSRI/babel-validation#247](https://github.com/TranslatorSRI/babel-validation/pull/247)),
-  so once a build has the row, check whether the issue needs the `expect: pass` entry above. The row
-  also fails any `DoesNotResolveWith` that names the same pair, so search the issues for one before
-  adding it.
+- **Check which conflations an issue's BabelTests use before adding a `drugchemical.tsv` row.** The
+  row joins two cliques only under DrugChemical conflation, which a BabelTest has on unless it says
+  otherwise. So a test of the cliques needs `conflations=none`, or the row makes it pass before the
+  cause is fixed, and a `DoesNotResolveWith` that names the same pair without it starts to fail. To
+  test the row itself, use `conflations=DrugChemical`.
 - **An investigation script worth running again is committed**, with its output, beside the
   documentation of what it investigates: `docs/sources/<PREFIX>/` for a source, or `src/tools/`
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
