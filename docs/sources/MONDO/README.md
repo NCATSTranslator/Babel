@@ -259,3 +259,18 @@ clique into the euthyroid identifiers and those of Graves ophthalmopathy in gene
 other. In builds from 2026jul22 on, the general ones are in the clique of
 [`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
 SNOMED CT code that 2025dec11's UMLS concord lacks.
+
+Two rows were added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054),
+because it gave MONDO terms back mappings that would have made a bad merge. Their replays, marked
+`2026dec02`, are over a local disease build of 2026-12-02, brought up to the code of that fix by
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` and with the repeated rows removed
+from its `concords/MONDO`. Each moves identifiers between two cliques and changes no other:
+
+- [`MONDO:0008283`](http://purl.obolibrary.org/obo/MONDO_0008283) "Cronkhite-Canada syndrome"
+  ([#1467](https://github.com/NCATSTranslator/Babel/issues/1467)): `MESH:D044483` "Intestinal
+  Polyposis" goes to [`MONDO:0024292`](http://purl.obolibrary.org/obo/MONDO_0024292)
+  "gastrointestinal polyp".
+- `UMLS:C1621958` "Glioblastoma Multiforme", in `umls_badxrefs.txt`: it and
+  [`HP:0012174`](http://purl.obolibrary.org/obo/HP_0012174) "Glioblastoma multiforme" go from
+  [`MONDO:0024498`](http://purl.obolibrary.org/obo/MONDO_0024498) "glioma susceptibility 1" to
+  [`MONDO:0018177`](http://purl.obolibrary.org/obo/MONDO_0018177) "glioblastoma".

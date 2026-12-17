@@ -11,3 +11,7 @@ babel_tests:
     # Guard, not on the issue: glioma susceptibility 1 regains OMIM:137800, which would bring this HP
     # term into its clique but for a row in input_data/umls_badxrefs.txt.
     - ["HP:0012174", "MONDO:0018177"]  # glioblastoma
+  DoesNotResolveWith:
+    # Guard, not on the issue: "Cronkhite-Canada syndrome" regains MONDO's outdated mapping to
+    # "Intestinal Polyposis", but for a row in input_data/mondo_badxrefs.txt (#1467).
+    - ["MESH:D044483", "MONDO:0008283"]
