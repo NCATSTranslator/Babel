@@ -88,4 +88,4 @@ uv run python docs/sources/EFO/pmid-xrefs/scripts/replay_drop_pmid_xrefs.py \
 
 To see every row, not the summary, run `uv run babel-overused-xrefs` over the assembled
 `concords/EFO` with `--min-subjects 1 --target-prefixes PMID,PMC,PMCID,DOI`. That list isn't
-committed: no citation can be an equivalence, so there is no row in it to judge.
+committed, since every row is wrong for the same reason.
