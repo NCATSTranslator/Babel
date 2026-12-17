@@ -7,6 +7,10 @@ reasoner trackers, NodeNormalization, and this repository. Answering a report do
 other files in this directory, so a coding agent won't load this one by itself. The root `AGENTS.md`
 points to it instead.
 
+For a report from the Feedback tracker, read [`docs/FeedbackTriage.md`](../FeedbackTriage.md) first:
+it covers claiming the report, where its drafted reply is kept, and the confidentiality rules that
+come with it. This page is for finding the cause, whichever tracker the report came from.
+
 The worked example is the duplicate-drug reports of November 2026:
 
 - reports: [RTXteam/RTX#2952](https://github.com/RTXteam/RTX/issues/2952), #1215 and

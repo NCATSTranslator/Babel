@@ -11,8 +11,8 @@ The page builds on these pieces:
   [`docs/feedback-triage.md`](https://github.com/TranslatorSRI/babel-validation/blob/main/docs/feedback-triage.md).
   The runbook describes the queue, the claims, the reply drafts, the checks on filing an issue and
   what happens to a report once it is answered, so this page does not repeat them.
-- [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) adds `docs/issues/AGENTS.md`, the
-  guide to finding the cause of a normalization report, and `babel-compare-resolution`.
+- [`docs/issues/AGENTS.md`](./issues/AGENTS.md) is the guide to finding the cause of a normalization
+  report, starting with [`babel-compare-resolution`](./tools/CompareResolution.md).
 - [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) sets the rules and CI check for
   `tests/babel_tests/`, the BabelTests a fix records, and
   [#1296](https://github.com/NCATSTranslator/Babel/pull/1296) adds `babel-tests`, which runs them
@@ -20,21 +20,6 @@ The page builds on these pieces:
 - [TranslatorSRI/babel-explorer#88](https://github.com/TranslatorSRI/babel-explorer/pull/88) plans
   how Babel Explorer helps file Babel issues with BabelTests, for people and agents. The tool's
   `link` command makes the Explorer links an entry and an issue carry.
-
-If your checkout has no `docs/issues/AGENTS.md`, read the guide from
-[#1233](https://github.com/NCATSTranslator/Babel/pull/1233) and run its tool from a worktree of it.
-A pull request's `refs/pull/<N>/head` ref outlives its branch:
-
-```bash
-git fetch origin '+refs/pull/1233/head:refs/pr/1233'
-git show pr/1233:docs/issues/AGENTS.md
-git worktree add --detach ../babel-respond-to-issues pr/1233   # then, there:
-uv run babel-compare-resolution --help
-```
-
-Keep both refs as spelled here. Where `fetch.prune` is set, a pull request stored under
-`refs/remotes/origin/` is deleted by the next `git fetch`, and one fetched as `pull/<N>/head`,
-without the `refs/`, by the next fetch of the same pull request.
 
 ## Why the session runs here
 
@@ -51,10 +36,9 @@ A session in a Babel checkout has what triage needs and babel-validation does no
 
 - **The code and the data.** The mapping from a source's types to Biolink classes, the concords, the
   files in `babel_downloads/`, and the DuckDB tables of a build.
-- **The diagnosis guide.** `docs/issues/AGENTS.md`
-  ([#1233](https://github.com/NCATSTranslator/Babel/pull/1233)) lists the causes seen so far and
-  where each is tracked, what is not a duplicate, and how to check a source's own record. Each
-  report triaged should leave that table better than it found it.
+- **The diagnosis guide.** [`docs/issues/AGENTS.md`](./issues/AGENTS.md) lists the causes seen so
+  far and where each is tracked, what is not a duplicate, and how to check a source's own record.
+  Each report triaged should leave that table better than it found it.
 - **The rules for Babel's issues.** Root `AGENTS.md` ("GitHub pull requests and issues") loads
   into the session, and [`Triage.md`](./Triage.md) and the issue forms are in the same checkout.
 - **The fix.** When a cause is small and clear (a manual concord row, a type mapping), the same
@@ -386,9 +370,9 @@ There are two copies of an issue's BabelTests, written at different times:
 1. **At triage, in the issue's description.** babel-validation's harness reads issue bodies only,
    and runs them against every deployment. `file-issue` refuses a draft unless at least one test
    fails on `ci`, since an issue whose tests already pass is a "fixed" reply and not a new issue.
-   BabelTests run with both conflations on, so for a problem with the cliques themselves, which a
-   conflation can hide, add `conflations=none` to the test
-   ([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
+   Choose each test's conflations as
+   [`docs/issues/AGENTS.md`](./issues/AGENTS.md#6-write-babeltests) describes: a problem with the
+   cliques themselves needs `conflations=none`.
 2. **With the fix, in `tests/babel_tests/<issue>.yaml`.** The pull request that fixes the issue adds
    this copy ([#1294](https://github.com/NCATSTranslator/Babel/pull/1294)), and every later build is
    held to it ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296)).
@@ -427,11 +411,9 @@ gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
   `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
   the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
   tests still fail turns an expected failure into a real one.
-- **Check which conflations an issue's BabelTests use before adding a `drugchemical.tsv` row.** The
-  row joins two cliques only under DrugChemical conflation, which a BabelTest has on unless it says
-  otherwise. So a test of the cliques needs `conflations=none`, or the row makes it pass before the
-  cause is fixed, and a `DoesNotResolveWith` that names the same pair without it starts to fail. To
-  test the row itself, use `conflations=DrugChemical`.
+- **Before adding a `drugchemical.tsv` row, go through the checks in
+  [`docs/issues/AGENTS.md`](./issues/AGENTS.md#5-stopgap-manual-drugchemical-rows)**, above all
+  which conflations the issue's BabelTests use: a row can make them pass before the cause is fixed.
 - **An investigation script worth running again is committed**, with its output, beside the
   documentation of what it investigates: `docs/sources/<PREFIX>/` for a source, or `src/tools/`
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
