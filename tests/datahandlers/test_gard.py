@@ -30,7 +30,7 @@ from src.datahandlers.gard import (
 )
 from src.node import NodeFactory
 from src.prefixes import GARD, OIO
-from src.util import get_biolink_model_toolkit, get_config
+from src.util import get_config
 from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
 
 FIXTURE = REPO_ROOT / "tests" / "data" / "gard_sample.csv"
@@ -245,28 +245,16 @@ def test_pull_gard_labels_and_synonyms_raises_when_no_terms_parsed(tmp_path):
 
 # --- extra_prefixes regression -------------------------------------------------
 #
-# GARD is not in the Biolink Model's `disease` id_prefixes, so the disease compendium build passes
-# extra_prefixes=[GARD] at its write_compendium call site (src/createcompendia/diseasephenotype.py).
-# These two tests lock that linchpin in: the first asserts the precondition that makes the escape
-# hatch necessary (and flips to prompt removing the line once GARD is registered upstream); the
-# second asserts NodeFactory tolerates extra_prefixes=[GARD] for biolink:Disease without raising
-# (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). Both are
-# network-marked because building the Biolink Model Toolkit fetches biolink-model.yaml on first
-# use (for the biolink_version pinned in config.yaml).
+# GARD is not in the Biolink Model's `disease` id_prefixes, so config.yaml:
+# disease_extra_prefixes_by_biolink_class exempts it and the disease build passes it to write_compendium
+# as an extra prefix. The test below asserts NodeFactory keeps a GARD CURIE for biolink:Disease only
+# when it does (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). The
+# precondition -- that Biolink still does not register GARD -- is checked for every exempted prefix by
+# test_no_entry_is_already_registered_in_biolink in tests/test_extra_prefixes.py. It reads the Biolink Model
+# vendored in input_data/biolink_model/ (for the biolink_version pinned in config.yaml), so it runs offline.
 
 
-@pytest.mark.network
-def test_gard_not_in_biolink_disease_id_prefixes():
-    """GARD is not in the Biolink Model's `disease` `id_prefixes` for the pinned biolink_version.
-
-    This is why extra_prefixes=[GARD] is required. When GARD is registered upstream this assertion
-    fails -- drop the extra_prefixes=[GARD] line in diseasephenotype.py and update the GARD docs.
-    """
-    tk = get_biolink_model_toolkit(get_config()["biolink_version"])
-    assert GARD not in tk.get_element(DISEASE).id_prefixes
-
-
-@pytest.mark.network
+@pytest.mark.unit
 def test_disease_node_factory_keeps_gard_only_with_extra_prefixes():
     """A GARD CURIE survives NodeFactory.create_node() for biolink:Disease only when the build's
     extra_prefixes=[GARD] escape hatch is passed; without it the identifier is dropped and the

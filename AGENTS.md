@@ -121,12 +121,21 @@ session.
 
 ### Biolink Model Usage
 
+[`docs/BiolinkModel.md`](docs/BiolinkModel.md) is the overview of what Babel takes from the model.
+The rules for code that uses it:
+
 The Biolink Model version is set in `config.yaml` — read it via `get_config()["biolink_version"]`
 rather than hard-coding a version — and feeds both `NodeFactory` and `get_biolink_model_toolkit()`.
-That helper takes the version as a **required** argument, and the version may be a git SHA rather
-than an `x.y.z` tag. To check whether a prefix is registered for a Biolink class — the check that
-decides whether `NodeFactory.create_node()` keeps or silently drops a CURIE — use
-`get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+That helper takes the version as a **required** argument, and the version is a git ref used as is: a
+release tag with its `v` (`v4.6.0`) or a full commit SHA. To check whether a prefix is registered
+for a Biolink class — the check that decides whether `NodeFactory.create_node()` keeps or silently
+drops a CURIE — use `get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+
+The model files for that version are vendored in `input_data/biolink_model/`, and both helpers read
+them, so a build and the unit tests never fetch the Biolink Model. Never edit them, or
+`biolink_version`, by hand: `uv run babel-refresh-biolink-model <version>` replaces both together
+(`docs/tools/RefreshBiolinkModel.md`). Weekly network tests fail as soon as Biolink or bmt publishes
+a newer release, so upgrades happen between builds rather than just before one.
 
 Always use the mapped `biolink:`-prefixed class URI (`biolink:ChemicalEntity`), never the raw
 element name (`chemical entity`); `get_element()` (no `.get()` method — see `get_prefixes()`'s
@@ -135,6 +144,13 @@ canonical prefix-constant registry; its `id_prefixes` order in the Biolink Model
 `NodeFactory` picks as preferred. To resolve a CURIE to a URL use
 `src/util.py:get_biolink_prefix_map()` (`converter.expand("EMAPA:0")`), not a hand-rolled map.
 The node output schema is in `NodeFactory.create_node()`'s docstring in `src/node.py`.
+
+Before moving `biolink_version`, compare every class's `id_prefixes`, and the prefix map, between
+the two versions: `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` does
+both, and with `--icrdf` replays the information-content lookup too. A release can rename a prefix
+Babel writes: v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>`, which would have silently
+dropped every Orphanet CURIE
+([`docs/sources/Orphanet/README.md`](docs/sources/Orphanet/README.md)).
 
 ### Subsystem gotchas
 
@@ -302,7 +318,9 @@ build (~500 GB RAM) is impractical. Two things the report exists to catch: an id
 Biolink type (see `docs/Development.md`), and a prefix not yet registered in the Biolink Model for
 its class (`write_compendium()` silently drops such CURIEs — check, don't assume.
 `extra_prefixes=[...]` is the escape hatch, and it is what keeps members alive when **retyping** a
-clique to a class that doesn't register their prefix — see `docs/AddingNewSources.md`).
+clique to a class that doesn't register their prefix. A pipeline sets it through its
+`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, never a list in Python — see step
+1 of `docs/AddingNewSources.md`, which lists every map).
 **Generate and commit the report** (`uv run source-impact-report --source <SOURCE>`) and, for
 changes that *restructure* existing cliques, follow up with `babel-clique-diff` — see
 `src/tools/source_impact_report/AGENTS.md` and `src/tools/clique_diff/AGENTS.md` for the tool

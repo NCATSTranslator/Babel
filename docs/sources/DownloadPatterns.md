@@ -14,8 +14,9 @@ service and as an HTTP mirror whose URLs look like
 directory and then download them, we parse the HTTP directory listing rather than connecting via
 FTP. `src/utils/http_download.py` does both, for EBI's server or any other: `list_http_directory()`
 scrapes the `<a href>` tags of the Apache autoindex page, and `download_url()` downloads a file over
-HTTPS. `src/datahandlers/complexportal.py` is the example caller, which lists the ComplexTAB TSVs
-and downloads each one.
+HTTPS, checking it against a published checksum if given one. `src/datahandlers/complexportal.py` is
+the example caller, which lists the ComplexTAB TSVs and downloads each one;
+`src/datahandlers/ensembl.py` is the one that verifies checksums.
 
 **Why HTTP over FTP for the actual download** — FTP connections can stall or time out on large
 files, especially through firewalls and NAT. HTTPS is more reliable for multi-hundred-megabyte

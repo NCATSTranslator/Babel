@@ -713,4 +713,7 @@ def generate_compendium(
         # No extra_prefixes: the export spells PubMed Central ids PMC:, which Biolink registers on
         # biolink:Publication. A PMCID: would need extra_prefixes (see PUBMED2DB_DATA_MODEL_MAJOR).
         icrdf_filename=icrdf_filename,
+        # Sorting would load every publication into memory, and the stream is already in a reproducible order:
+        # shards in expected_shard_counts()'s sorted order, records in each shard's own order.
+        sort_cliques=False,
     )

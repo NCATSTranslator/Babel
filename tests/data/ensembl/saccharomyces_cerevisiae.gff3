@@ -1,0 +1,8 @@
+##gff-version 3
+XII	sgd	ncRNA_gene	457733	458432	.	-	.	ID=gene:ETS1-1;biotype=rRNA;description=Non-coding region located immediately upstream of RDN18%3B transcribed as part of the 35S rRNA precursor transcript%3B contains an essential U3 snoRNA binding site required for maturation of 18S rRNA [Source:SGD%3BAcc:S000029717];gene_id=ETS1-1
+XII	sgd	rRNA	457733	458432	.	-	.	ID=transcript:ETS1-1_rRNA;Parent=gene:ETS1-1;biotype=rRNA;tag=Ensembl_canonical;transcript_id=ETS1-1_rRNA
+XII	sgd	exon	457733	458432	.	-	.	Parent=transcript:ETS1-1_rRNA;constitutive=1;exon_id=ETS1-1_rRNA-E1;rank=1
+XV	sgd	gene	559030	559731	.	-	.	ID=gene:YOR125C;Name=CAT5;biotype=protein_coding;description=Protein required for ubiquinone (Coenzyme Q) biosynthesis%3B localizes to the matrix face of the mitochondrial inner membrane in a large complex with ubiquinone biosynthetic enzymes%3B required for gluconeogenic gene activation [Source:SGD%3BAcc:S000005651];gene_id=YOR125C
+XV	sgd	mRNA	559030	559731	.	-	.	ID=transcript:YOR125C_mRNA;Parent=gene:YOR125C;Name=CAT5;biotype=protein_coding;tag=Ensembl_canonical;transcript_id=YOR125C_mRNA
+XV	sgd	exon	559030	559731	.	-	.	Parent=transcript:YOR125C_mRNA;constitutive=1;exon_id=YOR125C_mRNA-E1;rank=1
+XV	sgd	CDS	559030	559731	.	-	0	ID=CDS:YOR125C;Parent=transcript:YOR125C_mRNA;protein_id=YOR125C

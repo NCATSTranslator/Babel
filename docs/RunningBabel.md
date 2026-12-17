@@ -104,6 +104,36 @@ If you only need the intermediates for a single semantic type (for example, to g
 source-impact report — see [AddingNewSources.md](./AddingNewSources.md)), building just that
 target is much cheaper than `snakemake --cores N` with no target.
 
+### Reusing another checkout's downloads
+
+A second checkout or git worktree can build from an existing `babel_downloads/` without copying it,
+as long as none of the linked downloads is rebuilt. Symlink each *file*, not each directory, then
+give each link its target's timestamp, because Snakemake compares the links' own timestamps, and
+links created together make outputs look older than their inputs:
+
+```shell
+src=/path/to/other/checkout/babel_downloads
+(cd "$src" && find . -path ./tmp -prune -o -type f -print) | while read -r f; do
+  mkdir -p "babel_downloads/$(dirname "$f")"
+  ln -s "$src/${f#./}" "babel_downloads/$f" && touch -h -r "$src/${f#./}" "babel_downloads/$f"
+done
+```
+
+Then dry-run the target (`-n`) and copy, rather than link, the download directory of every rule it
+would rerun. Snakemake deletes a rule's *declared* outputs before running it, so those links are
+replaced by local files, but many download rules also write files they don't declare, and `open()`
+follows a symlink into the other checkout. `get_unii`, for one, declares only the two
+`Latest_UNII_*.txt` files but rewrites `UNIIs.zip` and `UNII_Data.zip` and extracts both, so
+rerunning it over links overwrites the other checkout's UNII download. To swap a directory's links
+for copies:
+
+```shell
+rm -r babel_downloads/UNII && cp -Rp "$src/UNII" babel_downloads/
+```
+
+Do the same for anything the change under test regenerates, then dry-run again to check that only
+the rules you expect will run.
+
 ### Preloading PubMed downloads
 
 PubMed arrives as the pubmed2db NDJSON export pinned by `config.yaml: pubmed2db_version` (~17 GB of
