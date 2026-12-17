@@ -201,6 +201,10 @@ def select_genebuilds(species_json, legacy_species) -> tuple[list[Genebuild], li
        are not Ensembl's, so an assembly with only those is not selected.
     3. **Genebuild.** The provider's latest genebuild date that has a genes.gff3.gz.
 
+    An assembly version that fails step 2 or 3 is passed over for the next one (the legacy version, then
+    the newer ones from the highest down), so that a genome whose annotation moves to a new version of its
+    assembly moves with it: check_selection() would let one that dropped out go unnoticed.
+
     Returns ``(selected, unselected)``: Genebuilds in legacy-list order, and for every other legacy
     row a dict of its species, accession and the reason it was not selected.
 
@@ -234,8 +238,18 @@ def _choose_genebuild(species, legacy_accession, assemblies) -> Genebuild | str:
     candidates = {v: a for v, a in assemblies.get(base, {}).items() if v >= version}
     if not candidates:
         return "assembly (or a newer version of it) not in species.json"
-    accession, assembly = candidates[version] if version in candidates else candidates[max(candidates)]
+    reasons = []
+    for candidate in sorted(candidates, key=lambda v: (v != version, -v)):  # the legacy version, then newest first
+        accession, assembly = candidates[candidate]
+        choice = _latest_genebuild(species, legacy_accession, accession, assembly)
+        if isinstance(choice, Genebuild):
+            return choice
+        reasons.append(choice)
+    return "; ".join(reasons)
 
+
+def _latest_genebuild(species, legacy_accession, accession, assembly) -> Genebuild | str:
+    """Apply select_genebuilds()' provider and genebuild steps to one assembly version's species.json entry."""
     providers = assembly.get("genebuild_providers", {})
     provider = ENSEMBL_PROVIDER if ENSEMBL_PROVIDER in providers else IMPORTED_ANNOTATION_PROVIDERS.get(species)
     if provider not in providers:

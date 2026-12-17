@@ -60,6 +60,10 @@ apart from the excluded ones below, in three steps:
    without being Ensembl's. The species is listed as unselected instead.
 3. **Genebuild.** The provider's latest genebuild that has a `genes.gff3.gz`.
 
+If a version of the assembly has no such provider or no such genebuild, the next is tried: the
+legacy version first, then the newer ones from the highest down. A genome is unselected only when
+none of them will do, and its reason then covers each version tried.
+
 **Excluded genomes.** `config.yaml: ensembl_excluded_species` leaves out 75 of the 359: further
 strains, breeds and assemblies of a species that has another genome here, such as 16 mouse strains,
 15 pig breeds and 11 sheep breeds. The last BioMart build, 2026jul22, had none of their IDs in its

@@ -18,6 +18,7 @@ The fixtures in tests/data/ensembl/ are copied verbatim from the files the handl
   Homo_sapiens.GRCh38.116.chr_patch_hapl_scaff.gff3.gz.
 """
 
+import copy
 import gzip
 import hashlib
 import json
@@ -147,6 +148,65 @@ def test_select_refuses_a_provider_legacy_ensembl_did_not_serve(provider):
     selected, reason = _select_with_providers("acanthochromis_polyacanthus", "GCA_002109545.1", replace_ensembl)
     assert selected is None
     assert reason == f"GCA_002109545.1 has no ensembl genebuild (it has: {provider})"
+
+
+def _select_with_newer_versions(edit_by_version):
+    """Select Acanthochromis polyacanthus after adding versions .2 and .3 of its legacy assembly GCA_002109545.1.
+
+    Each version is a copy of the fixture's .1 entry, whose genebuild_providers ``edit_by_version[version]``, if
+    given, then changes in place. Returns ``(assembly, reason)``: the accession selected, or None and why not.
+    """
+    species_json = json.loads((FIXTURES / "species.json").read_text())
+    (assemblies,) = [
+        e["assemblies"] for e in species_json["species"].values() if "GCA_002109545.1" in e.get("assemblies", {})
+    ]
+    for version in (2, 3):
+        assemblies[f"GCA_002109545.{version}"] = copy.deepcopy(assemblies["GCA_002109545.1"])
+    for version, edit_providers in edit_by_version.items():
+        edit_providers(assemblies[f"GCA_002109545.{version}"]["genebuild_providers"])
+    selected, unselected = ensembl.select_genebuilds(species_json, _legacy_species())
+    accessions = [g.assembly for g in selected if g.species == "acanthochromis_polyacanthus"]
+    reasons = [u["reason"] for u in unselected if u["species"] == "acanthochromis_polyacanthus"]
+    return (accessions or [None])[0], (reasons or [None])[0]
+
+
+def _leave_only_refseq(providers):
+    """Replace an assembly's ensembl genebuilds with refseq ones, whose IDs are not Ensembl's."""
+    providers["refseq"] = providers.pop("ensembl")
+
+
+def _remove_gff3s(providers):
+    """Remove genes.gff3.gz from every ensembl genebuild of an assembly."""
+    for genebuild in providers["ensembl"].values():
+        del genebuild["paths"]["genebuild"]["files"]["annotations"]["genes.gff3.gz"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "edit_by_version,expected",
+    [
+        ({}, "GCA_002109545.1"),
+        ({1: _leave_only_refseq}, "GCA_002109545.3"),
+        ({1: _remove_gff3s}, "GCA_002109545.3"),
+        ({1: _leave_only_refseq, 3: _remove_gff3s}, "GCA_002109545.2"),
+    ],
+)
+def test_select_falls_back_to_the_newest_version_with_a_usable_genebuild(edit_by_version, expected):
+    """The legacy version should be taken while it has a usable genebuild; once it has none, the genome should
+    move to the newest version that does rather than drop out of the build."""
+    assert _select_with_newer_versions(edit_by_version) == (expected, None)
+
+
+@pytest.mark.unit
+def test_select_gives_the_reason_for_every_version_it_tried():
+    """If no version is usable, the report should say why for each, in the order they were tried."""
+    edits = {1: _leave_only_refseq, 2: _leave_only_refseq, 3: _remove_gff3s}
+    assert _select_with_newer_versions(edits) == (
+        None,
+        "GCA_002109545.1 has no ensembl genebuild (it has: refseq); "
+        "GCA_002109545.3 has no ensembl genebuild with a genes.gff3.gz; "
+        "GCA_002109545.2 has no ensembl genebuild (it has: refseq)",
+    )
 
 
 @pytest.mark.unit
