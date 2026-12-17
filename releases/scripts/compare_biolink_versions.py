@@ -12,10 +12,13 @@ A prefix added to a class changes nothing unless Babel writes that prefix, so ad
 
 ``--icrdf`` also replays the one place a build reads the prefix map, ``InformationContentFactory``: it turns each IRI
 in ``icRDF.tsv`` into a CURIE with each version's map and then ``config.yaml: ubergraph_iri_stem_to_prefix_map``, and
-reports the IRIs whose CURIE differs, then counts the IRIs that NEW still can't turn into a CURIE, by IRI stem (an
-OBO PURL's stem includes its ontology, ``.../obo/COB_``). Those terms get no information content. Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file
-``get_biolink_prefix_map()`` reads; pass ``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against
-the underscored copy that Babel read on v4.4.3 and earlier; v4.5.0 deleted it.
+reports the IRIs whose CURIE differs. It then counts the IRIs that NEW still can't turn into a CURIE, by IRI stem (an
+OBO PURL's stem includes its ontology, ``.../obo/COB_``); those terms get no information content. For that count
+alone, pass the same version twice.
+
+Both sides read ``project/prefixmap/biolink-model-prefix-map.json``, the file ``get_biolink_prefix_map()`` reads; pass
+``--old-prefix-map-file biolink_model_prefix_map.json`` to compare against the underscored copy that Babel read on
+v4.4.3 and earlier; v4.5.0 deleted it.
 """
 
 import argparse
