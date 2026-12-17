@@ -77,6 +77,20 @@ def test_main_reports_checks_and_missing_tables(partial_build, tmp_path, capsys)
 
 
 @pytest.mark.unit
+def test_main_reports_missing_tables_from_inside_the_parquet_directory(partial_build, tmp_path, monkeypatch, capsys):
+    """Run as ``babel-duckdb-checks .`` in the Parquet directory, the tool should still name a partial copy's gaps,
+    Clique.parquet included: mixed_taxa_cliques reads only that table, so without the warning its zero looks clean."""
+    parquet = partial_build / "duckdb" / "parquet"
+    (parquet / "filename=Disease" / "Clique.parquet").unlink()
+    monkeypatch.chdir(parquet)
+    assert cli.main([".", "--out", str(tmp_path / "out"), "--check", "mixed_taxa_cliques"]) == 0
+    printed = capsys.readouterr().out
+    assert "# no Clique.parquet for 1 compendia: Disease" in printed
+    assert "# no Node.parquet for 1 compendia: Protein" in printed
+    assert 'mixed_taxa_cliques\t0\t"report"\tok' in printed
+
+
+@pytest.mark.unit
 def test_main_reports_an_erroring_check_and_runs_the_rest(partial_build, tmp_path, capsys):
     """Like 2025dec11, this Node table has no curie_prefix column, so mondo_ids_have_taxa errors: that is reported
     as an ERROR line, not raised, and mixed_taxa_cliques (which reads Clique) still runs."""

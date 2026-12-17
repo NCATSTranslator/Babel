@@ -41,6 +41,9 @@ CHECKS_DIRECTORY = os.path.join(os.path.dirname(__file__), "duckdb_checks")
 # the build's duckdb/parquet/filename=<name>/ tree, with that `filename` as a column (docs/DataFormats.md).
 TABLES = ("Node", "Clique", "Edge", "Synonyms", "Conflation")
 
+# The tables export_compendia_to_parquet() writes together for every compendium, so one without the others is a gap.
+COMPENDIUM_TABLES = ("Node", "Clique", "Edge")
+
 # The pass/fail forms of `expect`, each comparing the query's row count with an integer.
 EXPECTATIONS = {
     "rows": lambda count, n: count == n,
@@ -133,24 +136,24 @@ def find_parquet_files(parquet_root):
 
 
 def _partition(path):
-    """The ``filename=`` partition a Parquet file is in (``Disease``, ``GeneProtein``), or None."""
-    match = re.search(r"/filename=([^/]+)/[^/]+$", path)
+    """The ``filename=`` partition a Parquet file is in (``Disease``, ``GeneProtein``), or None.
+
+    The partition may start the path: that is what find_parquet_files(".") returns."""
+    match = re.search(r"(?:^|/)filename=([^/]+)/[^/]+$", path)
     return match.group(1) if match else None
 
 
 def find_missing_compendium_tables(files_by_table):
-    """Return {table -> sorted compendia without it} for Node and Edge, the tables most checks join.
+    """Return {table -> sorted compendia without it} for each of COMPENDIUM_TABLES that any compendium lacks.
 
-    A compendium is a ``filename=`` partition with a ``Clique.parquet``; the conflation partitions, which hold only
-    ``Conflation.parquet``, aren't compendia. Every compendium a build exports has all three tables, so a gap means a
-    partial download. A check over it still runs, but counts nothing from the missing compendia.
+    A compendium is a ``filename=`` partition with any of those tables; the partitions that hold only
+    ``Conflation.parquet`` or ``Synonyms.parquet`` aren't compendia. Every compendium a build exports has all three
+    tables, so a gap means a partial download. A check over it still runs, but counts nothing from the missing
+    compendia. A compendium with none of the three can't be seen here, so it isn't reported.
     """
-    compendia = {_partition(path) for path in files_by_table["Clique"]}
-    return {
-        table: sorted(compendia - {_partition(path) for path in files_by_table[table]})
-        for table in ("Node", "Edge")
-        if compendia - {_partition(path) for path in files_by_table[table]}
-    }
+    partitions = {table: {_partition(path) for path in files_by_table[table]} - {None} for table in COMPENDIUM_TABLES}
+    compendia = set().union(*partitions.values())
+    return {table: sorted(compendia - found) for table, found in partitions.items() if compendia - found}
 
 
 def _register_views(db, files_by_table):

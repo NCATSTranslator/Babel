@@ -109,8 +109,9 @@ older build's results differ from a current one's for reasons other than the dat
   there) and its Disease and PhenotypicFeature identifiers carry no taxa, so a check can bind on one
   build and not another. The tool reports such a check as an error and runs the rest.
 - **Partial copies.** A check over a download that lacks some compendia's `Node.parquet` counts
-  nothing from them. The tool names every compendium missing `Node` or `Edge`, so a zero from a
-  partial copy can't pass as a clean result.
+  nothing from them. The tool names every compendium that has some of `Clique`, `Edge` and `Node`
+  but not all three, so a zero over those isn't taken for a clean result. It can't name a compendium
+  with none of them.
 
 ## Current checks
 

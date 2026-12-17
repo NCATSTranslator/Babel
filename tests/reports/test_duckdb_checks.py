@@ -212,16 +212,22 @@ def test_find_parquet_files_raises_when_there_are_none(tmp_path):
 
 
 @pytest.mark.unit
-def test_find_missing_compendium_tables():
-    """A compendium (a partition with Clique.parquet) without Node or Edge is reported; conflations are not."""
+@pytest.mark.parametrize("missing_table", ["Clique", "Edge", "Node"])
+@pytest.mark.parametrize("root", ["/build/parquet/", "parquet/", ""], ids=["absolute", "relative", "current-directory"])
+def test_find_missing_compendium_tables(root, missing_table):
+    """A compendium without any one of Clique, Edge and Node should be reported, whichever it is and however the
+    Parquet directory was named: given ``.``, find_parquet_files() returns paths that start with ``filename=``.
+    Partitions with only Conflation or Synonyms (GeneProtein, GeneProteinConflated) aren't compendia."""
     files = {
-        "Clique": ["r/filename=Disease/Clique.parquet", "r/filename=Protein/Clique.parquet"],
-        "Edge": ["r/filename=Disease/Edge.parquet", "r/filename=Protein/Edge.parquet"],
-        "Node": ["r/filename=Disease/Node.parquet"],
-        "Synonyms": [],
-        "Conflation": ["r/filename=GeneProtein/Conflation.parquet"],
+        table: [f"{root}filename=Disease/{table}.parquet", f"{root}filename=Protein/{table}.parquet"]
+        for table in ("Clique", "Edge", "Node")
     }
-    assert duckdb_checks.find_missing_compendium_tables(files) == {"Node": ["Protein"]}
+    files["Synonyms"] = [f"{root}filename=GeneProteinConflated/Synonyms.parquet"]
+    files["Conflation"] = [f"{root}filename=GeneProtein/Conflation.parquet"]
+    assert duckdb_checks.find_missing_compendium_tables(files) == {}
+
+    files[missing_table] = files[missing_table][:1]
+    assert duckdb_checks.find_missing_compendium_tables(files) == {missing_table: ["Protein"]}
 
 
 # CHECKS THAT ERROR

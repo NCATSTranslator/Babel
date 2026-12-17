@@ -56,10 +56,11 @@ That run was over an incomplete local copy of 2026jul22, which predates both MON
 `Clique.taxa`, so neither check has anything to find there. Two kinds of line are about the input,
 not the data:
 
-- **`# no Node.parquet for N compendia`** — a compendium (a `filename=` partition with a
-  `Clique.parquet`) without `Node.parquet` or `Edge.parquet`. Every compendium a build exports has
-  all three, so this means a partial copy. A check still runs over it, but counts nothing from those
-  compendia, so a zero there isn't a clean result.
+- **`# no Node.parquet for N compendia`** — a compendium (a `filename=` partition with any of
+  `Clique.parquet`, `Edge.parquet` and `Node.parquet`) without the table named. Every compendium a
+  build exports has all three, so this means a partial copy. A check still runs over it, but counts
+  nothing from those compendia, so a zero there isn't a clean result. A compendium with none of the
+  three isn't listed, because nothing in the copy shows that it exists.
 - **`ERROR: …`** — the check's query failed. Usually an older build's schema lacks a column the
   check reads (2026jul22's `Clique` has no `taxa`; 2025dec11's `Node` has no `curie_prefix`), or the
   build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet`). A check that
