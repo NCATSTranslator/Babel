@@ -216,6 +216,10 @@ In `src/snakefiles/<pipeline>.snakefile`:
   not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`
   silently keeps the old output. `rule filter_unichem` (its source list) and the MeSH download
   rules (`mesh_year`) are the examples.
+- A new rule that writes to `compendia/` also declares `**util.get_write_compendium_config(config)`
+  among its `params:`. `write_compendium()` reads several settings itself, such as `biolink_version`
+  and `demote_labels_longer_than`, and an edit to one should rerun every compendium
+  (`tests/test_config_rerun_params.py` fails without it).
 
 ### 5. Update `config.yaml`
 
