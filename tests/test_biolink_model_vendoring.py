@@ -179,9 +179,7 @@ def test_fetch_github_api_surfaces_other_failures(monkeypatch):
 @pytest.mark.unit
 def test_release_lookups(fake_gh):
     answers, calls = fake_gh
-    answers["releases/latest"] = {"tag_name": "v9.9.9", "published_at": "2030-01-02T03:04:05Z"}
     answers["releases/tags/v9.9.9"] = {"published_at": "2030-01-02T03:04:05Z"}
-    assert fetch_latest_release() == ("v9.9.9", "2030-01-02T03:04:05Z")
     assert fetch_release_date("v9.9.9") == "2030-01-02T03:04:05Z"
     assert fetch_release_date("v9.9.8") is None  # a tag with no release
     calls.clear()
@@ -189,6 +187,45 @@ def test_release_lookups(fake_gh):
     assert calls == []
     with pytest.raises(RuntimeError, match="no tag or commit v0.0.0"):
         fetch_commit_for_ref("v0.0.0")
+
+
+def _release(tag, published_at="2030-01-02T03:04:05Z", prerelease=False, draft=False):
+    """The fields of a GitHub release that fetch_latest_release() reads."""
+    return {"tag_name": tag, "published_at": published_at, "prerelease": prerelease, "draft": draft}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "not_a_release",
+    [
+        _release("v4.4.0-rc1"),  # as biolink-model published it: a release candidate not flagged as a pre-release
+        _release("v4.2.0-rc.2"),  # the other way biolink-model has written one, also unflagged
+        _release("v9.9.9", prerelease=True),
+        _release("v9.9.9", published_at=None, draft=True),
+        _release("deprecated-predicates"),  # a biolink-model release whose tag is not a version
+    ],
+    ids=["unflagged-rc1", "unflagged-rc.2", "flagged-prerelease", "draft", "tag-not-a-version"],
+)
+def test_latest_release_skips_what_is_not_a_final_release(fake_gh, not_a_release):
+    answers, _ = fake_gh
+    answers[biolink_model.RELEASES_PATH] = [not_a_release, _release("v4.1.6", "2024-03-05T23:21:52Z")]
+    assert fetch_latest_release() == ("v4.1.6", "2024-03-05T23:21:52Z")
+
+
+@pytest.mark.unit
+def test_latest_release_is_the_highest_version(fake_gh):
+    """Neither GitHub's order nor the order of the tags as strings decides which release is newest."""
+    answers, _ = fake_gh
+    answers[biolink_model.RELEASES_PATH] = [_release("v4.9.1"), _release("v4.10.0"), _release("v4.9.0")]
+    assert fetch_latest_release()[0] == "v4.10.0"
+
+
+@pytest.mark.unit
+def test_latest_release_raises_if_there_is_none(fake_gh):
+    answers, _ = fake_gh
+    answers[biolink_model.RELEASES_PATH] = [_release("v4.4.0-rc1")]
+    with pytest.raises(RuntimeError, match="no published release"):
+        fetch_latest_release()
 
 
 @pytest.fixture

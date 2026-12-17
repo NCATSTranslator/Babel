@@ -27,6 +27,7 @@ from pathlib import Path
 
 import requests
 import yaml
+from packaging.version import InvalidVersion, Version
 
 from src.util import GIT_SHA_RE, check_biolink_version, get_logger, get_repo_root
 
@@ -56,6 +57,10 @@ VENDORED_FILES = {
 
 GITHUB_REPOSITORY = "biolink/biolink-model"
 RAW_BASE_URL = f"https://raw.githubusercontent.com/{GITHUB_REPOSITORY}"
+
+# Where fetch_latest_release() lists releases: the first page, at GitHub's largest page size. That is years of
+# biolink-model releases, newest first, so the latest one is on it.
+RELEASES_PATH = "releases?per_page=100"
 
 # Seconds before a stalled request to GitHub gives up. The largest file is ~520 KB.
 HTTP_TIMEOUT_SECONDS = 60
@@ -100,7 +105,7 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def fetch_github_api(path: str) -> dict | None:
+def fetch_github_api(path: str) -> dict | list | None:
     """``gh api <path>`` for the biolink-model repository, parsed; ``None`` if GitHub answers 404.
 
     Goes through the ``gh`` CLI so the request is authenticated: GitHub's REST API allows 60 unauthenticated
@@ -150,14 +155,27 @@ def fetch_release_date(ref: str) -> str | None:
 
 
 def fetch_latest_release() -> tuple[str, str]:
-    """The newest published Biolink Model release, as its tag (``v4.6.0``) and its publication date.
+    """The newest final Biolink Model release, as its tag (``v4.6.0``) and its publication date.
 
-    GitHub's ``releases/latest`` skips drafts and pre-releases.
+    The tag decides what is a pre-release, as well as GitHub's flag, because biolink-model publishes most of its
+    release candidates (``v4.4.0-rc1``) without the flag. GitHub's ``releases/latest`` goes by the flag alone, so
+    it can answer with a release candidate, which Babel shouldn't be told to move to. A few old releases have tags
+    that aren't version numbers (``deprecated-predicates``); they can't be ordered, so they are skipped.
+
+    :raises RuntimeError: if biolink-model has no final release.
     """
-    release = fetch_github_api("releases/latest")
-    if release is None:
+    final_releases = {}
+    for release in fetch_github_api(RELEASES_PATH) or []:
+        try:
+            version = Version(release["tag_name"])
+        except InvalidVersion:
+            continue
+        if not (release["draft"] or release["prerelease"] or version.is_prerelease):
+            final_releases[version] = release
+    if not final_releases:
         raise RuntimeError(f"{GITHUB_REPOSITORY} has no published release")
-    return release["tag_name"], release["published_at"]
+    latest = final_releases[max(final_releases)]
+    return latest["tag_name"], latest["published_at"]
 
 
 def fetch_biolink_model_files(biolink_version: str, directory: Path | None = None) -> dict:
