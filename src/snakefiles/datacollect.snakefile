@@ -573,8 +573,10 @@ rule get_pantherfamily:
     resources:
         mem="8G",
         cpus_per_task=1,
+    params:
+        version=config["panther_family_version"],  # A param, so that moving to a new release downloads it.
     run:
-        pantherfamily.pull_pantherfamily()
+        pantherfamily.pull_pantherfamily(params.version)
 
 
 rule get_pantherfamily_labels:
@@ -585,8 +587,10 @@ rule get_pantherfamily_labels:
         metadata_yaml=config["download_directory"] + "/PANTHER.FAMILY/metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_pantherfamily_labels.tsv"
+    params:
+        version=config["panther_family_version"],
     run:
-        pantherfamily.pull_labels(input.infile, output.outfile, output.metadata_yaml)
+        pantherfamily.pull_labels(input.infile, output.outfile, output.metadata_yaml, params.version)
 
 
 ### OMIM

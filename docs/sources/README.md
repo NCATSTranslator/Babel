@@ -110,6 +110,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   `ORDO/`; which `Totalstatus` values are ingested and why the 1,544 inactive codes (obsolete,
   deprecated, non-rare) are left out, with Orphanet's definitions, the counting script and a list of
   every skipped code; and the layout checks that stop the build instead of writing empty labels.
+- **PANTHER** ([PANTHER/README.md](./PANTHER/README.md)) — which PANTHER families and subfamilies
+  Babel takes, why their release is pinned, and how to compare a new one before moving to it.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
