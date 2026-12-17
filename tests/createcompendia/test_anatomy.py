@@ -317,6 +317,47 @@ def test_xref_targets_the_build_drops_as_overused_do_not_compete(contested_conco
 
 
 @pytest.mark.unit
+def test_a_code_two_umls_concepts_share_does_not_compete(contested_concords):
+    """remove_overused_xrefs() also drops a code that two UMLS concepts hold, so an xref to it claims neither concept.
+
+    With MESH:D066208 in a second concept, the olfactory tubercle no longer reaches UMLS "Olfactory tubercle", and
+    only the concept's label still says that the anterior perforated substance should not have it."""
+    with open(contested_concords[1], "a") as umls:
+        umls.write("UMLS:C0162436\teq\tMESH:D066208\n")
+    flagged = _review_contested(contested_concords)
+    assert flagged[("UBERON:0018141", "FMA:61891")].reasons == {BETTER_NAMED_TERM_REASON}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "own_names, other_label, other_names, flagged",
+    [
+        ({"hair of head", "hair"}, "strand of hair", {"strand of hair", "hair"}, False),
+        ({"hair of head", "hair"}, "hair", {"hair"}, True),
+        ({"hair of head"}, "strand of hair", {"strand of hair", "hair"}, True),
+    ],
+)
+def test_another_term_must_fit_the_umls_label_better(tmp_path, own_names, other_label, other_names, flagged):
+    """A label match should beat an exact synonym, and an exact synonym should beat no match; a tie is not flagged.
+
+    Otherwise every synonym two UBERON terms share would be flagged for review."""
+    uberon, umls = tmp_path / UBERON, tmp_path / UMLS
+    uberon.write_text("UBERON:0016446\txref\tFMA:54241\n")
+    umls.write_text("UMLS:C0018494\teq\tFMA:54241\n")
+    result = find_uberon_umls_joins_to_review(
+        uberon,
+        umls,
+        set(),
+        {"UBERON:0016446": own_names, "UBERON:0001037": other_names},
+        {"UMLS:C0018494": {"Hair", "Hair of head"}},
+        {"UBERON:0016446": "hair of head", "UBERON:0001037": other_label},
+        {"UMLS:C0018494": "Hair"},
+    )
+    expected = JoinToReview({"UMLS:C0018494"}, {BETTER_NAMED_TERM_REASON}, {"UBERON:0001037"})
+    assert result == ({("UBERON:0016446", "FMA:54241"): expected} if flagged else {})
+
+
+@pytest.mark.unit
 def test_dropping_the_losing_pair_settles_a_contested_concept(contested_concords):
     """Dropping either side's pair should leave the other UBERON term unopposed, and nothing to review."""
     bad_pairs = {
@@ -382,6 +423,28 @@ def test_review_reads_names_from_the_download_directory(named_concords, tmp_path
         (directory / "synonyms").write_text("")
     flagged = review_uberon_umls_joins(*named_concords, set(), tmp_path / "downloads")
     assert set(flagged) == {("UBERON:0003864", "SNOMEDCT:113223004"), ("UBERON:0004177", "FMA:7143")}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("label, flagged", [("geniculate nucleus", True), ("obsolete geniculate nucleus", False)])
+def test_obsolete_uberon_terms_do_not_compete_for_a_name(tmp_path, label, flagged):
+    """An obsolete UBERON term can't be in a clique, so a UMLS concept named for one should not be flagged.
+
+    UBERON:0012174 "obsolete geniculate nucleus" keeps "geniculate body" as an exact synonym."""
+    downloads = {
+        UBERON: {"UBERON:0002704": "metathalamus", "UBERON:0012174": label},
+        UMLS: {"UMLS:C0017405": "Geniculate body structure"},
+    }
+    exact = "http://www.geneontology.org/formats/oboInOwl#hasExactSynonym"
+    synonyms = {UBERON: f"UBERON:0012174\t{exact}\tgeniculate body\n", UMLS: f"UMLS:C0017405\t{exact}\tMetathalamus\n"}
+    for vocab, labels in downloads.items():
+        (tmp_path / vocab).mkdir()
+        (tmp_path / vocab / "labels").write_text("".join(f"{curie}\t{name}\n" for curie, name in labels.items()))
+        (tmp_path / vocab / "synonyms").write_text(synonyms[vocab])
+    uberon, umls = tmp_path / "uberon_concord", tmp_path / "umls_concord"
+    uberon.write_text("UBERON:0002704\txref\tFMA:62023\n")
+    umls.write_text("UMLS:C0017405\teq\tFMA:62023\n")
+    assert bool(review_uberon_umls_joins(uberon, umls, set(), tmp_path)) is flagged
 
 
 @pytest.mark.unit

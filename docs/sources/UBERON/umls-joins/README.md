@@ -243,6 +243,14 @@ full build of main at 48070c75 did. The summaries are in [`clique-diff/`](./cliq
 - **12 UMLS CUIs move from one UBERON term to another**, often to a more specific one, e.g. "Medulla
   segment of fasciculus gracilis" to
   [`UBERON:0002653`](http://purl.obolibrary.org/obo/UBERON_0002653) "gracile fasciculus of medulla".
+- **153 FMA, 8 NCIt and 3 MeSH codes leave a UMLS concept they shared a clique with**, which is what
+  two UBERON terms claiming one concept looks like in the output. The FMA ones were covered by the
+  review above, as a kept row, a dropped pair, or the other half of a split that was judged. The
+  MeSH and NCIt ones have no row, since the check covers only SNOMED and FMA xrefs, so
+  `scripts/compare_builds.py` lists them: read that list again after a UBERON or UMLS update. The 11
+  on it now either name another structure than the concept they left (MeSH "Hepatic Artery" and
+  UMLS's common hepatic artery) or sit on one of two near-duplicate UBERON terms ("internal naris"
+  and "posterior nasal aperture").
 - **No identifier lands in two compendia.** Of the CURIEs this change newly ships in anatomy (104
   FMA, 1 SNOMEDCT), none is in a non-anatomy compendium of the 2026jul22 release. 384 anatomy CURIEs
   are (167 MeSH, 126 UMLS, 84 NCIt and 7 SNOMEDCT), the same number with and without the joins, so

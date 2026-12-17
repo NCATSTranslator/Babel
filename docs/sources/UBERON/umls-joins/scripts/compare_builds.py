@@ -3,7 +3,8 @@
 Reads the four anatomy compendia of a baseline and a comparison build and reports: how many UMLS CUIs share
 a clique with an UBERON term, how many comparison cliques merge 2, 3, ... baseline cliques, how many
 baseline cliques with a UMLS CUI but no UBERON term changed compendium, which CURIEs no anatomy compendium
-ships any more, and which UMLS CUIs moved from one UBERON term's clique to another's. babel-clique-diff
+ships any more, which UMLS CUIs moved from one UBERON term's clique to another's, and which codes no longer share
+a clique with a UMLS CUI they shared one with: the sign of two UBERON terms claiming one concept. babel-clique-diff
 gives the per-compendium counts; this answers the questions specific to joining UBERON to UMLS.
 
 With --release-duckdb (the local `duckdb/` directory of a published build), it also checks that no CURIE
@@ -22,7 +23,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from src.prefixes import FMA, UBERON, UMLS
+from src.prefixes import FMA, MESH, NCIT, SNOMEDCT, UBERON, UMLS
 
 COMPENDIA = ["AnatomicalEntity.txt", "GrossAnatomicalStructure.txt", "Cell.txt", "CellularComponent.txt"]
 
@@ -107,6 +108,13 @@ def main():
     for curie, old, new in sorted(moved):
         print(f"  {curie}: {','.join(old)} -> {','.join(new)}")
 
+    separated = separated_codes(before_of, before, after_of, after)
+    counts = Counter(code.split(":", 1)[0] for code in separated)
+    print(f"Codes that no longer share a clique with a UMLS CUI they shared one with: {dict(counts)}")
+    for code, cuis in sorted(separated.items()):
+        if code.startswith((f"{MESH}:", f"{NCIT}:")):
+            print(f"  {code}: {','.join(sorted(cuis))}")
+
     if args.release_duckdb:
         new = set(after_of) - set(before_of)
         print(f"CURIEs newly shipped in anatomy: {len(new)}", Counter(c.split(":", 1)[0] for c in new).most_common())
@@ -114,6 +122,21 @@ def main():
             shared = shared_with_other_compendia(args.release_duckdb, curies)
             prefixes = Counter(c.split(":", 1)[0] for _, c in shared).most_common()
             print(f"{name} anatomy CURIEs also in a non-anatomy compendium of the release: {len(shared)} {prefixes}")
+
+
+def separated_codes(before_of, before, after_of, after):
+    """Return {code: {UMLS CUI, ...}} for the FMA, SNOMEDCT, MESH and NCIT codes that lost a CUI they shared a clique with.
+
+    Only codes and CUIs both builds ship count, so a CURIE the comparison build drops is not reported here.
+    """
+    lost = {}
+    for code, b in before_of.items():
+        if code.startswith(tuple(f"{prefix}:" for prefix in (FMA, SNOMEDCT, MESH, NCIT))) and code in after_of:
+            cuis = {i for i in before[b][1] if i.startswith(f"{UMLS}:") and i in after_of}
+            gone = cuis - set(after[after_of[code]][1])
+            if gone:
+                lost[code] = gone
+    return lost
 
 
 def shared_with_other_compendia(release_duckdb, curies):

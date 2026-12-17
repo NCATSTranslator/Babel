@@ -254,7 +254,9 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
 # Ignore list notes:
 # The BTO and BAMs and HTTP (braininfo) identifiers promote over-glommed nodes
 # FMA is a specific problem where in CL they use FMA xref to mean 'part of' (UBERON keeps its FMA xrefs:
-#   see UBERON_OBO_IGNORE_LIST)
+#   see UBERON_OBO_IGNORE_LIST. Most of
+#   CL's FMA xrefs now look exact, and whether to use them, and to keep FMA here for GO and EMAPA, is
+#   https://github.com/NCATSTranslator/Babel/issues/1453)
 # CALOHA is a specific problem where in CL they use FMA xref to mean 'part of'
 # GOC is a specific problem where in CL they use FMA xref to mean 'part of'
 # wikipedia.en is a specific problem where in CL they use FMA xref to mean 'part of'
