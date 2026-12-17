@@ -11,7 +11,7 @@ Every concord row is handed to `glom()` as an equivalence assertion, so one targ
 subjects merges all of them into a single clique. Many ontologies use `oboInOwl:hasDbXref` to mean
 "this term is *about* that thing" rather than "is the same as", and classification vocabularies
 make it worse: an ICD-10 billing code names a whole disease *family*, so every subtype that cites
-it collapses together. See [`docs/sources/CLAUDE.md`](../sources/CLAUDE.md) ("An OBO `hasDbXref` is
+it collapses together. See [`docs/sources/AGENTS.md`](../sources/AGENTS.md) ("An OBO `hasDbXref` is
 not an equivalence").
 
 Babel has two defences, and this tool is how you choose between them. `remove_overused_xrefs()`
@@ -57,14 +57,14 @@ from UMLS. Without it those cells are empty and the audit is a page of bare code
 how many CURIEs it could not label and their prefixes.
 
 The MRCONSO match is a heuristic — code equality plus a `SAB` that starts with the CURIE prefix's
-first token, upper-cased, rather than a curated SAB table — so it is generous by design and fine
-for an audit, but not a source of authoritative labels. The upper-casing matters because a concord
-prefix need not be spelled like its SAB: MONDO and HP write `orphanet:558`, and matching that
+first token, upper-cased, rather than a curated SAB table — so it is generous by design and fine for
+an audit, but not a source of authoritative labels. The upper-casing matters because a concord
+prefix need not be spelled like its SAB: Babel wrote Orphanet as `orphanet:558`, and matching that
 case-sensitively left every Orphanet row blank on a case-sensitive filesystem while looking correct
-on macOS. `MIM:` is aliased to `SAB=OMIM`, which no prefix-of-SAB rule could bridge. Only English
-(`LAT=ENG`) non-suppressed
-(`SUPPRESS=N`) rows are used; a CURIE whose only strings are obsolete stays unlabelled, which is
-itself worth noticing.
+on macOS. `MIM:` is aliased to `SAB=OMIM`, which no prefix-of-SAB rule could bridge, and `ORDO:` to
+`SAB=ORPHANET`, with the `Orphanet_` of `ORDO:Orphanet_558` stripped to meet `CODE` 558. Only
+English (`LAT=ENG`) non-suppressed (`SUPPRESS=N`) rows are used; a CURIE whose only strings are
+obsolete stays unlabelled, which is itself worth noticing.
 
 ## Options
 

@@ -3,9 +3,9 @@
 How to answer a report that Babel's output is wrong for a particular identifier. These are reports
 that two results are "the same thing", that one result is two things, or that a CURIE has the wrong
 label or type. They come in through Translator's private Feedback tracker, the ARAX and other
-reasoner trackers, NodeNormalization, and this repository. `docs/issues/CLAUDE.md` imports this
-file, but nothing loads it automatically, because answering a report doesn't mean editing files
-here. The root `AGENTS.md` points to it instead.
+reasoner trackers, NodeNormalization, and this repository. Answering a report doesn't mean opening
+other files in this directory, so a coding agent won't load this one by itself. The root `AGENTS.md`
+points to it instead.
 
 The worked example is the duplicate-drug reports of November 2026:
 

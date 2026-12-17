@@ -5,7 +5,8 @@ to `glom()` as an equivalence assertion. An ICD code often names a disease *fami
 code merges every subtype that cites it. Babel drops exactly those: `remove_overused_xrefs` is
 scoped to DOID's ICD prefixes (`OVERUSE_FILTERED_CONCORDS` in
 `src/createcompendia/diseasephenotype.py`), so an ICD code claimed by two or more DOID terms is
-dropped and a code claimed by one is kept. See issue #1029.
+dropped and a code claimed by one is kept. See issue
+[#1029](https://github.com/NCATSTranslator/Babel/issues/1029).
 
 ## The mechanism
 
@@ -25,7 +26,7 @@ single member the prefix renames moved.
 
 MONDO is not at fault. Its concord's most-shared target is claimed by just two subjects — i.e.
 essentially 1:1 curated exact matches — and the `MONDO:0019064 -> DOID:2476` edge is correct. Every
-many-to-one edge here is DOID's. This is the failure mode [`docs/sources/CLAUDE.md`](../CLAUDE.md)
+many-to-one edge here is DOID's. This is the failure mode [`docs/sources/AGENTS.md`](../AGENTS.md)
 documents under "An OBO `hasDbXref` is not an equivalence".
 
 ## Why the filter is scoped to ICD, and why it is a filter rather than an exclusion
@@ -142,8 +143,9 @@ filter keeps — after they have already done their merging in `glom()`. A build
 confirms it: ICD members go from 38 to 6,452 across the two disease compendia — `ICD10` 2,243,
 `ICD9` 2,192, `ICD10CM` 2,012 and `icd11` 5 — with `ICD0` contributing nothing on either side.
 
-MONDO's `ICD10CM:` had the same defect and is worked around here, by listing the prefix in
-`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` keeps it (see "Open
+MONDO's `ICD10CM:` had the same defect until Biolink 4.6.0 registered `ICD10CM` for
+`biolink:Disease`. Before that it was worked around here, by listing the prefix in
+`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` kept it (see "Open
 before release" below). `ICD0` is deliberately **not** given the same treatment: an ICD-O code is a
 tumour *morphology*, so emitting one asserts a disease equivalence nobody has decided. That question
 is [issue #1037](https://github.com/NCATSTranslator/Babel/issues/1037). Neither is a regression this
@@ -188,10 +190,11 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   newly-emitted `ICD10CM:` CURIEs mostly *add members to existing cliques* rather than merging
   cliques together, which is what mappings that were previously joining nothing should do.
 
-  The `ICD10CM:` members are emitted deliberately ahead of the Biolink Model, which registers no
-  such prefix for `biolink:Disease` — see `config.yaml: disease_extra_prefixes_by_biolink_class`.
-  They ride along as clique members and can never be the preferred CURIE (`write_compendium()`
-  appends `extra_prefixes` after the registered ones), so they will not normalize until
+  The `ICD10CM:` members were emitted deliberately ahead of the Biolink Model, which registered no
+  such prefix for `biolink:Disease` until 4.6.0; until then
+  `config.yaml: disease_extra_prefixes_by_biolink_class` kept them, ranked after every registered
+  prefix so they could never be the preferred CURIE. From 4.6.0 they rank just after `ICD10`. Either
+  way they will not normalize under the `ICD10:` spelling until
   [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) unifies the spelling. Keeping
   MONDO's ~2,030 curated ICD-10 mappings in the output beats discarding them and re-deriving them
   later.
@@ -206,7 +209,7 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   boundary — see `input_data/umls_badxrefs.txt` and `input_data/badHPx.txt`. The upstream error is
   that `UMLS:C0015306` "Hereditary Multiple Exostoses" and `NCIT:C3339` "Familial Adenomatous
   Polyposis", both diseases, sit inside HP phenotype cliques; those pairs work around it rather
-  than fixing it. This is the check [`docs/sources/CLAUDE.md`](../CLAUDE.md) describes under "Where
+  than fixing it. This is the check [`docs/sources/AGENTS.md`](../AGENTS.md) describes under "Where
   an identifier ends up is a claim about it".
 
 - [ ] **EFO and HP emit ICD xrefs too** (62 and 46 rows), and MONDO emits 2,030 under the other
@@ -238,8 +241,10 @@ The renames each disease source needs now live in one reviewable block,
   `OMIM.PS:303350` — the `PS` belongs to the prefix, not to the local id — so this one rename
   depends on the local id and not just the source prefix. `Text.omim_curie()` holds that rule for
   both `norm()` and `Text.opt_to_curie()`.
-- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which Babel writes `orphanet:`. MONDO
-  and HP already emit `orphanet:`, so until now none of DOID's Orphanet mappings could join theirs.
+- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which until this rename could join
+  none of MONDO's and HP's Orphanet mappings. Babel now writes Orphanet as Biolink does,
+  `ORDO:Orphanet_2822`, and all three sources' spellings meet there
+  ([Orphanet/README.md](../Orphanet/README.md)).
 
 One is known and deliberately left for its own change: **`ICD10:` vs `ICD10CM:`**, where DOID, EFO
 and HP emit one spelling and MONDO the other — two namespaces for one vocabulary that never merge.
