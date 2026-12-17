@@ -1,0 +1,11 @@
+{
+  "release": "2026jul22",
+  "export": "2026dec16",
+  "release_pmids": 40819774,
+  "export_pmids": 41564916,
+  "pmids_added": 751526,
+  "pmids_removed": 6384,
+  "labels_gained": 64102,
+  "labels_extended": 855403,
+  "release_malformed_dois": 894
+}

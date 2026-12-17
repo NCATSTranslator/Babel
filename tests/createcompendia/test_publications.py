@@ -43,6 +43,9 @@ malformed DOIs above are real rows (or real absences) in it.
 ``metadata.json`` and ``validation_report.json`` are cut down to the fields the code reads, in the structure
 of 2026nov08's; ``metadata.json``'s hashes are the real SHA-256s of the three fixture shards, so rebuilding
 a shard means updating them.
+
+Every test here runs offline: write_compendium() reads the Biolink Model from the copy vendored in
+``input_data/biolink_model/``, and the test that calls it refuses the network to prove it.
 """
 
 import gzip
@@ -769,7 +772,7 @@ def babel_config(tmp_path):
     src.util.config_yaml = original
 
 
-def test_compendium_streams_one_clique_per_record(parsed, babel_config, tmp_path):
+def test_compendium_streams_one_clique_per_record(parsed, babel_config, no_network, tmp_path):
     """generate_compendium() should write one Publication clique per record, with the title as the PMID's
     label, PubMed Central ids kept, and a shared DOI present only in its winning clique."""
     icrdf = tmp_path / "icRDF.tsv"

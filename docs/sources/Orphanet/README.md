@@ -5,8 +5,79 @@ spreadsheet files, and types every code it keeps as `biolink:Disease` in the `di
 (`diseasephenotype`) pipeline. The code is in `src/datahandlers/orphanet.py`; the rules are
 `get_orphanet` and `get_orphanet_labels_and_synonyms` in `src/snakefiles/datacollect.snakefile`,
 and `disease_orphanet_ids` in `src/snakefiles/diseasephenotype.snakefile`. The pack carries no
-mappings that Babel reads: Orphanet codes join other cliques through MONDO's, DOID's, HP's and
-UMLS's cross-references to them.
+mappings that Babel reads: Orphanet codes join disease cliques through MONDO's, HP's and DOID's
+cross-references to them.
+
+This directory is named for the source rather than its CURIE prefix, `ORDO`. The prefix is named
+after the Orphanet Rare Disease Ontology, an OWL file Orphanet publishes beside the nomenclature
+pack, which Babel does not read.
+
+## CURIE form: `ORDO:Orphanet_<n>`
+
+Babel writes an Orphanet term the way the Biolink Model does:
+[`ORDO:Orphanet_558`](http://www.orpha.net/ORDO/Orphanet_558) "Marfan syndrome". Biolink Model
+v4.4.5 changed this from `orphanet:558` ([biolink/biolink-model#1809][bl1809]): the prefix became
+`ORDO`, expanding to `http://www.orpha.net/ORDO/`, so the IRI's `Orphanet_` moved into the local
+id. Babel followed when `config.yaml: biolink_version` moved from 4.4.3 to 4.6.0, because
+`write_compendium()` drops a prefix Biolink does not register for the clique's class, and 4.6.0
+registers `ORDO`, not `orphanet`, for `biolink:Disease`
+([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
+
+[bl1809]: https://github.com/biolink/biolink-model/pull/1809
+
+Every source spells Orphanet differently, so every Orphanet CURIE passes through
+`orphanet.normalize_orphanet_curie()`:
+
+| Source | Spelling | How it reaches `ORDO:Orphanet_558` |
+|---|---|---|
+| Orphanet ingest | the bare code, `558` | built with `normalize_orphanet_curie()` |
+| MONDO, HP (UberGraph) | `Orphanet:558`, read as `orphanet:558` | `disease_xref_prefixes` `ORPHANET: ORDO` |
+| DOID | `ORDO:558` | `disease_xref_prefixes` `ORDO: ORDO` |
+| UMLS (`SAB=ORPHANET`) | `CODE` `558` | not concorded; `model/concords.py` labels the audit |
+
+The `config.yaml` entries name `ORDO`, and `diseasephenotype.LOCAL_ID_DEPENDENT_RENAMES` swaps that
+for `normalize_orphanet_curie()`, because a plain prefix rename would leave `ORDO:558`, which
+matches nothing the ingest writes. A new source that cross-references Orphanet needs the same
+entry, or its xrefs reach `glom()` as a separate namespace and join nothing.
+
+EFO's and CLO's Orphanet xrefs are dropped (`efo.py`, `clo.py`), in every spelling, through
+`orphanet.is_orphanet_curie()`; a check against `prefixes.ORPHANET` alone would stop matching
+UberGraph's `Orphanet:558` once the constant became `ORDO`.
+
+UberGraph returns MONDO's and HP's xrefs as `Orphanet:558`, but `Text.opt_to_curie()` recases a
+prefix it finds among the `src/prefixes.py` constants, and `prefixes.ORPHANET_LEGACY` is `orphanet`
+(see below), so they reach `norm()` as `orphanet:558`. `normalize_orphanet_curie()` ignores case.
+
+## What changes for users
+
+Every Orphanet identifier's preferred spelling changes from `orphanet:<n>` to `ORDO:Orphanet_<n>`.
+Translator clients send `orphanet:<n>` today, so Babel also ships the old form as a second
+identifier in each Orphanet clique, until they move
+([#1185](https://github.com/NCATSTranslator/Babel/issues/1185)).
+
+### The `orphanet:<n>` alias
+
+The `ORDO_legacy` concord (`orphanet.write_legacy_concord()`, rule
+`disease_orphanet_legacy_concord`) pairs each identifier in `ids/ORDO` with its old spelling, and
+`config.yaml: disease_extra_prefixes_by_biolink_class` exempts `orphanet` for `biolink:Disease`, so
+`write_compendium()` keeps it. An extra prefix ranks after every registered one, so the alias never
+leads a clique, and since `norm()` respells every source's Orphanet CURIE, no other concord names
+an `orphanet:` CURIE: the alias can only join the clique its `ORDO` identifier is in.
+[`scripts/replay_legacy_alias.py`](scripts/replay_legacy_alias.py) checks that over a build's
+intermediates; over a local build from 2026-12-02 it found 10,101 aliases in 10,055 cliques and no
+other change.
+
+What the alias does not cover:
+
+- **Retired codes.** Only `ids/ORDO`, Orphanet's active codes, get one. A retired code that MONDO
+  or DOID still cross-references ships as `ORDO:Orphanet_<n>` alone.
+- **Phenotype cliques.** Biolink registers no Orphanet prefix for `biolink:PhenotypicFeature`, so
+  an Orphanet identifier in a phenotype clique is dropped in either spelling, as it was before.
+- **Expanding it.** Biolink 4.6.0's prefix map no longer has `orphanet`, so a tool that expands
+  CURIEs through it gets no IRI for the alias. Use the `ORDO` identifier for that.
+
+The alias is temporary: delete the concord, its rule and the `orphanet` exemption together, once
+[#1423](https://github.com/NCATSTranslator/Babel/issues/1423) decides when.
 
 ## Where the pack comes from
 
@@ -21,12 +92,26 @@ with the year, so `find_nomenclature_xml()` matches it by pattern and raises unl
 member matches.
 
 Since the URL does not name a release, `get_orphanet_labels_and_synonyms` records which one it
-read in `babel_downloads/Orphanet/metadata.yaml`: the XML's name, which carries the year, and the
+read in `babel_downloads/ORDO/metadata.yaml`: the XML's name, which carries the year, and the
 `ExtractionDate` and `version` from its root `JDBOR` element, with the number of codes of each
 status. `disease_compendia` folds that file into the disease compendia's metadata
 (`babel_outputs/metadata/<Type>.yaml`, under `combined_from`), so a build says which Orphanet
 release it used. Babel does not pin a year in `config.yaml`, because the pack for a given year
 moves from the current URL to `previous_versions/` once the next year's pack is published.
+
+## Download directory: `ORDO/`
+
+The Orphanet download, labels and synonyms live in `babel_downloads/ORDO/`, and its ids file is
+`intermediate/disease/ids/ORDO`. `NodeFactory` reads a CURIE's labels from
+`<download_directory>/<prefix>/labels` using the prefix exactly as written, so the directory must be
+spelled as the prefix. Under the name `Orphanet/` it held the labels for the prefix `orphanet`: a
+macOS build, whose filesystem ignores case, found them, while the cluster's Linux builds shipped
+every Orphanet identifier unlabelled (2026jul22's `orphanet:558` has no label in NodeNorm).
+`test_labels_directories_are_spelled_as_prefixes` in `tests/test_snakefile_util.py` holds every
+pipeline's labels directories to this.
+
+A local checkout's old `babel_downloads/Orphanet/` is no longer read; the disease build downloads
+the Orphanet pack again into `ORDO/`, or you can move the zip there first.
 
 ## Which codes are ingested
 
@@ -51,12 +136,13 @@ recommends instead is ingested.
 Inactive codes are left out because, unless another source maps one, each becomes a
 `biolink:Disease` clique of its own. The released build (2026jul22) ingested every code, and 1,472
 of its 1,544 inactive codes were single-identifier cliques. Two examples:
-[`orphanet:166305`](http://www.orpha.net/ORDO/Orphanet_166305) "OBSOLETE: Benign infantile seizures
-associated with mild gastroenteritis", and
-[`orphanet:206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn disease",
-which sat apart from the MONDO clique for Crohn disease. That build shipped those cliques without
-labels, because Orphanet's labels did not load on the cluster; in a build where they load, each
-would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
+[`ORDO:Orphanet_166305`](http://www.orpha.net/ORDO/Orphanet_166305) "OBSOLETE: Benign infantile
+seizures associated with mild gastroenteritis", and
+[`ORDO:Orphanet_206`](http://www.orpha.net/ORDO/Orphanet_206) "NON RARE IN EUROPE: Crohn
+disease", which sat apart from the MONDO clique for Crohn disease (that build spelled them
+`orphanet:166305` and `orphanet:206`). That build shipped those cliques without labels, because
+Orphanet's labels did not load on the cluster (see "Download directory: `ORDO/`" above); in a build
+where they load, each would be named by Orphanet's "OBSOLETE: …" or "NON RARE IN EUROPE: …" name
 ([#1039](https://github.com/NCATSTranslator/Babel/issues/1039)).
 
 An inactive code that MONDO, HP or DOID still cross-references keeps its place in that clique,
@@ -100,7 +186,7 @@ against the full download.
 
 The parser raises `ValueError` rather than reading whatever it finds under the XML's root, because
 a release that renamed or re-nested an element would otherwise write empty labels without an
-error, and `ids/Orphanet` with them. It raises for any of these:
+error, and an empty `ids/ORDO` with them. It raises for any of these:
 
 - the root is not `JDBOR`;
 - the root does not hold exactly one `DisorderList`;

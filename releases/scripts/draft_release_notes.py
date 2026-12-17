@@ -224,9 +224,16 @@ def fetch_pull_requests(repo_key: str, repo: str, base: str, head: str) -> list[
 
 
 def read_config_versions(config_text: str) -> dict[str, str]:
-    """Pull the upstream-data version keys out of a config.yaml's text."""
+    """Pull the upstream-data version keys out of a config.yaml's text.
+
+    ``biolink_version`` is a release tag (``v4.6.0``), but a baseline config.yaml from 2026jul22 or earlier has the
+    number alone (``4.4.3``). That gets its ``v`` here, so that the same release never reads as an update.
+    """
     config = yaml.safe_load(config_text) or {}
-    return {key: str(config[key]) for key in VERSION_KEYS if key in config}
+    versions = {key: str(config[key]) for key in VERSION_KEYS if key in config}
+    if re.match(r"\d+\.\d", versions.get("biolink_version", "")):
+        versions["biolink_version"] = f"v{versions['biolink_version']}"
+    return versions
 
 
 def version_bumps(repo_root: Path, baseline_tag: str) -> list[str]:
@@ -579,7 +586,7 @@ def provenance_block(entry: dict, previous: dict | None, repo_root: Path = REPO_
     target = f"[{build}]({BUILD_URL.format(build=build)})" if build else release_id
     lines.append(f"- Babel: {target}" + (f" ({', '.join(babel_bits)})" if babel_bits else ""))
     if entry.get("biolink"):
-        lines.append(f"  - Built against Biolink Model v{entry['biolink']}")
+        lines.append(f"  - Built against Biolink Model {entry['biolink']}")
     if build:
         # The note is `releases/<build>/README.md`, so it sits beside the archive it links into.
         lines.append("  - [Summary tables](./reports/tables/)")

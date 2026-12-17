@@ -6,11 +6,12 @@ pipeline-wide documentation in the parent `docs/` folder.
 
 ## Layout
 
-One directory per data source, usually named by the source's CURIE prefix (the same prefix used
-in `src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
-differently from its prefix can use that name instead: `PubMed` (prefix `PMID`) and `MeSH` (prefix
-`MESH`). A source directory may contain multiple files when there is enough to say (ingestion,
-synonyms, known issues, etc.).
+One directory per data source, usually named by the source's CURIE prefix (the same prefix used in
+`src/prefixes.py` and in `babel_downloads/<PREFIX>/`). A source whose own name is spelled
+differently from its prefix can use that name instead: `PubMed` (prefix `PMID`), `MeSH` (prefix
+`MESH`) and `Orphanet` (prefix `ORDO`, named after an Orphanet ontology Babel does not read). A
+source directory may contain multiple files when there is enough to say (ingestion, synonyms, known
+issues, etc.).
 
 `MeSH/` was `MESH/` until October 2026. On a case-insensitive filesystem (macOS by default),
 pulling or switching branches does not rename a folder that already exists, so a checkout can keep
@@ -34,6 +35,13 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   `MacromolecularComplex` source: which ComplexTAB columns Babel reads, downloading all species
   files, the manifest-as-download-sentinel pattern, and the per-output cross-species
   deduplication rules (labels, IDs, synonyms, taxa, descriptions).
+- **EFO** ([EFO/README.md](./EFO/README.md)) — which EFO classes the disease/phenotype pipeline
+  ingests: the roots it walks (MONDO's, for disease, since EFO deprecated its own), how a class
+  under two roots is typed, and why disease classes are concorded through `exactMatch` only. Also
+  ([EFO/measurement/README.md](./EFO/measurement/README.md)) why its measurement classes are typed
+  `biolink:ClinicalFinding`, with examples, and which cliques that leaves `PhenotypicFeature`; and
+  ([EFO/label-matches/README.md](./EFO/label-matches/README.md)) how its unplaced disease classes
+  are joined to existing cliques by label, and how often EFO's own xrefs agree.
 - **CHEBI** ([CHEBI/README.md](./CHEBI/README.md)) — which files ChEBI is ingested from, and why
   PubChem *substance* xrefs are deliberately left on the floor while compound xrefs are taken. Also
   ([CHEBI/sdf_tags/README.md](./CHEBI/sdf_tags/README.md)) the data-item tags Babel reads out of
@@ -52,10 +60,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   an anatomy source: extracting identifiers from UberGraph via a `part_of` traversal, exporting
   xref concords, and how its terms are typed and routed into the anatomy compendia. The worked
   example for an OBO-from-UberGraph source, with an auto-generated source-impact report.
-- **ENSEMBL** ([ENSEMBL/Download.md](./ENSEMBL/Download.md)) — how Ensembl identifiers are
-  downloaded via the BioMart API: per-dataset retry logic, permanently broken datasets and how to
-  skip them, the attribute-batching workaround, how partial progress is preserved across
-  failed runs, and why yeast protein IDs are not protein ids.
+- **ENSEMBL** ([ENSEMBL/Download.md](./ENSEMBL/Download.md)) — how Ensembl gene and protein
+  identifiers are downloaded from the new Ensembl platform's FTP site: which genomes are chosen
+  (and which legacy ones are missed), why the GFF3 rather than the xref table is the ID list, how a
+  failed run resumes, and why yeast protein IDs are not protein ids.
 - **GARD** ([GARD/README.md](./GARD/README.md)) — the NCATS Genetic and Rare Diseases registry as
   a `biolink:Disease` source: a flat CSV of rare-disease terms (labels + pipe-separated synonyms,
   no cross-references), typed Disease and kept via `extra_prefixes=[GARD]` because GARD is not yet
@@ -95,11 +103,16 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   structures, macromolecular structures, anatomic sites). Explains why the exclusion only applies
   to the ids file, so concord partners keep 1,144 of the 2,577 excluded CURIEs, and includes a
   replay that measures this over a finished build.
-- **Orphanet** ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack
-  from orphacode.org: which `Totalstatus` values are ingested and why the 1,544 inactive codes
-  (obsolete, deprecated, non-rare) are left out, with Orphanet's definitions, the counting script
-  and a list of every skipped code. Also lists the layout checks that stop the build instead of
-  writing empty labels.
+- **Orphanet** (prefix `ORDO`, written `ORDO:Orphanet_<n>`)
+  ([Orphanet/README.md](./Orphanet/README.md)) — the rare-disease nomenclature pack from
+  orphacode.org. Why Babel writes Orphanet as Biolink's `ORDO:Orphanet_<n>`, the spelling each
+  source uses instead, and the one normalizer they all pass through; why its downloads live in
+  `ORDO/`; which `Totalstatus` values are ingested and why the 1,544 inactive codes (obsolete,
+  deprecated, non-rare) are left out, with Orphanet's definitions, the counting script and a list of
+  every skipped code; and the layout checks that stop the build instead of writing empty labels.
+- **PANTHER** ([PANTHER/README.md](./PANTHER/README.md)) — which PANTHER families,
+  subfamilies and pathways Babel takes, why their releases are pinned, and how to compare a new
+  family release before moving to it.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that

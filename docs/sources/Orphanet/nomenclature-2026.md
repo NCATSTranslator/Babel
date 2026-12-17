@@ -106,12 +106,12 @@ None.
 
 | CURIE | Totalstatus | Name | Released build |
 |---|---|---|---|
-| Orphanet:34 | Inactive: Deprecated | Pipecolic acidemia | a clique of its own |
-| Orphanet:70474 | Inactive: Deprecated | Leigh syndrome with cardiomyopathy | a clique of its own |
-| Orphanet:497188 | Inactive: Deprecated | Diffuse intrinsic pontine glioma | shares a clique |
-| Orphanet:106 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Autism | a clique of its own |
-| Orphanet:64738 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Non rare thrombophilia | a clique of its own |
-| Orphanet:619360 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Isolated hereditary persistence of fetal hemoglobin | a clique of its own |
-| Orphanet:77 | Inactive: Obsolete | OBSOLETE: Aniridia | a clique of its own |
-| Orphanet:99664 | Inactive: Obsolete | OBSOLETE: Trochlear nerve palsy | a clique of its own |
-| Orphanet:715302 | Inactive: Obsolete | OBSOLETE: Spinal pial arteriovenous fistula | not in the build |
+| ORDO:Orphanet_34 | Inactive: Deprecated | Pipecolic acidemia | a clique of its own |
+| ORDO:Orphanet_70474 | Inactive: Deprecated | Leigh syndrome with cardiomyopathy | a clique of its own |
+| ORDO:Orphanet_497188 | Inactive: Deprecated | Diffuse intrinsic pontine glioma | shares a clique |
+| ORDO:Orphanet_106 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Autism | a clique of its own |
+| ORDO:Orphanet_64738 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Non rare thrombophilia | a clique of its own |
+| ORDO:Orphanet_619360 | Inactive: Non rare disease in Europe | NON RARE IN EUROPE: Isolated hereditary persistence of fetal hemoglobin | a clique of its own |
+| ORDO:Orphanet_77 | Inactive: Obsolete | OBSOLETE: Aniridia | a clique of its own |
+| ORDO:Orphanet_99664 | Inactive: Obsolete | OBSOLETE: Trochlear nerve palsy | a clique of its own |
+| ORDO:Orphanet_715302 | Inactive: Obsolete | OBSOLETE: Spinal pial arteriovenous fistula | not in the build |

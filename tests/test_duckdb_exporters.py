@@ -9,6 +9,7 @@ from src.exporters.duckdb_exporters import (
     export_conflation_to_parquet,
     export_intermediates_to_parquet,
 )
+from src.utils.duckdb_setup import connect_duckdb
 from tests.conftest import CONFLATION_FIXTURE_ROWS
 
 # A minimal two-clique compendium in the same format write_compendium() produces.
@@ -75,6 +76,127 @@ def test_export_compendia_to_parquet_edge_columns(compendium_file, tmp_path):
 
     columns = {col[0] for col in duckdb.execute(f"DESCRIBE SELECT * FROM read_parquet('{edge_parquet}')").fetchall()}
     assert columns == {"clique_leader", "curie", "conflation", "clique_leader_prefix", "curie_prefix", "biolink_type"}
+
+
+# Cliques, and the identifiers within each, listed in an order that is not the sort order of either column: the
+# UNII-led clique comes first, and each clique lists its preferred identifier ahead of one that sorts before it.
+_UNSORTED_COMPENDIUM_FIXTURE = [
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": None,
+        "identifiers": [
+            {"i": "UNII:2SPH1IMO2V", "l": "third", "d": [], "t": []},
+            {"i": "CAS:50-00-0", "l": "", "d": [], "t": []},
+        ],
+        "preferred_name": "third",
+        "taxa": [],
+    },
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": 42.0,
+        "identifiers": [
+            {"i": "PUBCHEM.COMPOUND:5957", "l": "second", "d": ["a description"], "t": []},
+            {"i": "INCHIKEY:ZKHQWZAMYRWXGA-KQYNXXCUSA-N", "l": "", "d": [], "t": []},
+            {"i": "DRUGBANK:DB00171", "l": "", "d": [], "t": []},
+        ],
+        "preferred_name": "second",
+        "taxa": [],
+    },
+    {
+        "type": "biolink:SmallMolecule",
+        "ic": None,
+        "identifiers": [{"i": "CHEBI:15903", "l": "first", "d": [], "t": []}],
+        "preferred_name": "first",
+        "taxa": [],
+    },
+]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "table, sort_column",
+    [("Edge", "curie"), ("Node", "curie"), ("Clique", "clique_leader")],
+)
+def test_export_compendia_to_parquet_sorts_parquet_but_not_duckdb(table, sort_column, tmp_path):
+    """Each Parquet file is sorted by the column it is looked up by, so a lookup can skip row groups (#1374), while the
+    Edge and Clique tables in the .duckdb file keep the compendium's order, which is where a clique's identifier order
+    survives. The .duckdb file's Node table has never kept that order, so nothing is asserted about it."""
+    compendium = tmp_path / "Chemical.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in _UNSORTED_COMPENDIUM_FIXTURE))
+    duckdb_file = str(tmp_path / "compendium.duckdb")
+    export_compendia_to_parquet(
+        str(compendium), str(tmp_path / "Clique.parquet"), str(tmp_path / "Edge.parquet"), duckdb_file
+    )
+
+    if table == "Clique":
+        compendium_order = [record["identifiers"][0]["i"] for record in _UNSORTED_COMPENDIUM_FIXTURE]
+    else:
+        compendium_order = [i["i"] for record in _UNSORTED_COMPENDIUM_FIXTURE for i in record["identifiers"]]
+    assert compendium_order != sorted(compendium_order), "the fixture must be out of order to test anything"
+
+    parquet_rows = duckdb.execute(
+        f"SELECT * EXCLUDE (file_row_number) FROM read_parquet('{tmp_path / table}.parquet', file_row_number=true) "
+        "ORDER BY file_row_number"
+    )
+    column = [col[0] for col in parquet_rows.description].index(sort_column)
+    parquet_rows = parquet_rows.fetchall()
+    assert [row[column] for row in parquet_rows] == sorted(compendium_order)
+
+    with duckdb.connect(duckdb_file, read_only=True) as db:
+        duckdb_rows = db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+    if table != "Node":
+        assert [row[column] for row in duckdb_rows] == compendium_order
+
+    # Sorting moves whole rows: nothing is lost, and no column is separated from its row.
+    assert sorted(map(repr, parquet_rows)) == sorted(map(repr, duckdb_rows))
+
+
+@pytest.mark.unit
+def test_export_compendia_to_parquet_row_groups_do_not_overlap(tmp_path):
+    """What the sort is for: a CURIE falls in the curie range of one row group, so a lookup can skip the others."""
+    compendium = tmp_path / "Chemical.txt"
+    cliques = 300_000  # more than two of DuckDB's 122,880-row row groups
+    with open(compendium, "w") as fout:
+        for i in range(cliques):
+            # Multiplying by a number coprime to `cliques` visits every ID once, in a scattered order.
+            curie = f"PUBCHEM.COMPOUND:{i * 7919 % cliques}"
+            fout.write(
+                f'{{"type": "biolink:SmallMolecule", "ic": null, "identifiers": [{{"i": "{curie}", "l": "", "d": [], '
+                f'"t": []}}], "preferred_name": "", "taxa": []}}\n'
+            )
+    edge_parquet = str(tmp_path / "Edge.parquet")
+    export_compendia_to_parquet(
+        str(compendium), str(tmp_path / "Clique.parquet"), edge_parquet, str(tmp_path / "compendium.duckdb")
+    )
+
+    ranges = duckdb.execute(
+        "SELECT stats_min_value, stats_max_value FROM parquet_metadata(?) WHERE path_in_schema = 'curie' "
+        "ORDER BY row_group_id",
+        [edge_parquet],
+    ).fetchall()
+    assert len(ranges) > 2
+    for (_, previous_max), (next_min, _) in zip(ranges, ranges[1:]):
+        assert previous_max < next_min
+
+
+@pytest.mark.unit
+def test_export_compendia_to_parquet_memory_limit(compendium_file, tmp_path, monkeypatch):
+    """memory_limit_mb reaches DuckDB: without it, the sort may use most of the node's RAM, not the job's share."""
+    configs = []
+
+    def recording_connect(filename, duckdb_config=None):
+        configs.append(duckdb_config)
+        return connect_duckdb(filename, duckdb_config)
+
+    monkeypatch.setattr("src.exporters.duckdb_exporters.connect_duckdb", recording_connect)
+    export_compendia_to_parquet(
+        compendium_file,
+        str(tmp_path / "Clique.parquet"),
+        str(tmp_path / "Edge.parquet"),
+        str(tmp_path / "compendium.duckdb"),
+        memory_limit_mb=2000,
+    )
+    assert configs == [{"memory_limit": "2000MB"}]
 
 
 @pytest.mark.unit
