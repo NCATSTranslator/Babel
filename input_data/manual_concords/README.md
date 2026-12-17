@@ -41,6 +41,19 @@ row) and groups by `subject` and `object` alone. The columns are `subject`, `pre
   restricted by `drugchemical_unique_prefixes` in `config.yaml` (`INCHIKEY`). A pair whose merge
   would put two different `INCHIKEY` clique leaders in one conflation is dropped, so a manual row
   loses to an RxNorm or UMLS pair that got there first, and wins over a PubChem one.
+- **A row doesn't choose which clique leads the conflation, so check that the right one will.** The
+  leader gives the group its identifier and, in name lookup, its preferred name.
+  `build_conflation()` picks it by the prefix of each clique's preferred CURIE, in the Biolink
+  Model's prefix order for `ChemicalEntity` (`CHEBI` comes before `UNII`), then by lowest
+  information content, then by largest clique. Which side of the row is the subject makes no
+  difference. So a drug whose clique has no `CHEBI` CURIE loses to a vaguer record that has one.
+  That is why cyclosporin D has no row: it would put the stereo-unspecified `CHEBI:201420` ahead of
+  the drug, `UNII:8ZD3I5M2HF` ([#1232](https://github.com/NCATSTranslator/Babel/issues/1232)).
+  Between two `CHEBI` cliques the information content decides, and it can be close: the conjugate
+  base N-acetyl-L-cysteinate (`CHEBI:78236`) is a little more general than the drug,
+  N-acetyl-L-cysteine (`CHEBI:28939`), in 2026jul22's `icRDF.tsv`, so a row joining them would serve
+  the drug as its anion, and there is none
+  ([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)).
 - **To see what a row does before a build**, replay `build_conflation()` over a finished one with
   [`docs/conflation/manual-rows/`](../../docs/conflation/manual-rows/README.md). It says which rows
   are skipped and why, and which clique leads each group.
