@@ -569,7 +569,26 @@ class NodeFactory:
                         lbs[x[0]] = x[1]
         self.extra_labels[prefix] = lbs
 
-    def apply_labels(self, input_identifiers, labels, node_types=None):
+    def apply_labels(
+        self, input_identifiers, labels, node_types=None, keep_labels_if_all_filtered=False, written_prefixes=None
+    ):
+        """Return input_identifiers with each one that has a label turned into a LabeledID.
+
+        A label comes from ``labels`` if the identifier is in it, else from that prefix's labels file,
+        else from the common labels files. A label the SynonymFilter removes is blanked (the
+        identifier keeps a LabeledID with an empty label).
+
+        With keep_labels_if_all_filtered, the filter's removals are dropped when they would leave
+        input_identifiers without a single label: every label is kept instead. create_node() asks
+        for this, because it passes a whole clique, and a clique whose only names are outdated ones
+        ("dwarfism, Levi type", MONDO:0007479) still has to be named in the compendium that Node
+        Normalization serves. write_compendium() keeps such a clique out of the synonym files
+        instead. Leave it off when input_identifiers is anything less than a clique.
+
+        written_prefixes narrows what counts as a label the clique is left with: only a label on an
+        identifier with one of these prefixes (compared upper-cased) does. create_node() passes the
+        prefixes it will write, since it drops every other identifier, label and all.
+        """
         # Before we work on the labels (or try to load any extra labels), let's load up the common labels.
         config = get_config()
         if self.common_labels is None:
@@ -602,14 +621,13 @@ class NodeFactory:
         # string ids and we had to reconcile them.
         # But now, we only allow regular ids in the list, and now we need to turn some of them into labeled ids for output
         labeled_list = []
+        filtered_positions = []  # indexes into labeled_list of the labels the filter removes
         for iid in input_identifiers:
             if isinstance(iid, LabeledID):
                 raise ValueError(f"LabeledID don't belong here ({iid}), pass in labels separately.")
             if iid in labels:
                 label = labels[iid]
-                if synonym_filter.should_suppress(label, source=f"explicit labels for {iid}", node_types=node_types):
-                    label = ""
-                labeled_list.append(LabeledID(identifier=iid, label=label))
+                source = f"explicit labels for {iid}"
             else:
                 try:
                     prefix = Text.get_prefix(iid)
@@ -622,17 +640,35 @@ class NodeFactory:
                     self.load_extra_labels(prefix)
                 if iid in self.extra_labels[prefix]:
                     label = self.extra_labels[prefix][iid]
-                    if synonym_filter.should_suppress(label, source=f"{prefix} labels file", node_types=node_types):
-                        label = ""
-                    labeled_list.append(LabeledID(identifier=iid, label=label))
+                    source = f"{prefix} labels file"
                 elif iid in self.common_labels:
                     # We only fall back to common labels if the prefix label doesn't have anything.
                     label = self.common_labels[iid]
-                    if synonym_filter.should_suppress(label, source="common labels file", node_types=node_types):
-                        label = ""
-                    labeled_list.append(LabeledID(identifier=iid, label=label))
+                    source = "common labels file"
                 else:
                     labeled_list.append(iid)
+                    continue
+            if synonym_filter.should_suppress(label, source=source, node_types=node_types):
+                filtered_positions.append(len(labeled_list))
+            labeled_list.append(LabeledID(identifier=iid, label=label))
+
+        if filtered_positions and keep_labels_if_all_filtered:
+            filtered = set(filtered_positions)
+            written = None if written_prefixes is None else {prefix.upper() for prefix in written_prefixes}
+            if not any(
+                isinstance(entry, LabeledID)
+                and entry.label
+                and position not in filtered
+                and (written is None or Text.get_prefix(entry.identifier).upper() in written)
+                for position, entry in enumerate(labeled_list)
+            ):
+                logger.warning(
+                    f"Every label of the clique containing {labeled_list[filtered_positions[0]].identifier} is "
+                    f"filtered as obsolete; keeping its labels, and leaving it out of the synonym files."
+                )
+                return labeled_list
+        for position in filtered_positions:
+            labeled_list[position] = labeled_list[position]._replace(label="")
         return labeled_list
 
     def create_node(self, input_identifiers, node_type, labels={}, extra_prefixes=[]):
@@ -668,7 +704,9 @@ class NodeFactory:
                 f"this seems like a lot of input_identifiers in node.create_node() [{len(input_identifiers)}]: {input_identifiers}"
             )
         ancestors = self.get_ancestors(node_type)
-        cleaned = self.apply_labels(input_identifiers, labels, node_types=ancestors)
+        cleaned = self.apply_labels(
+            input_identifiers, labels, node_types=ancestors, keep_labels_if_all_filtered=True, written_prefixes=prefixes
+        )
         try:
             idmap = defaultdict(list)
             for i in list(cleaned):

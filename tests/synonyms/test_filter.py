@@ -266,3 +266,78 @@ def test_singleton_returns_same_instance(tmp_path, reset_singleton):
     second = lf_module.get_synonym_filter()
     assert first is second
     assert first is lf_module._instance
+
+
+# ---------------------------------------------------------------------------
+# match(): asking without logging or counting
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_match_returns_the_entry_that_matched(tmp_path):
+    """match() should return the matching entry, carrying the term as written in the YAML, its reason
+    and its action, so a report can say which entry removed a name."""
+    fltr = make_filter(tmp_path, [{"pattern": r"\bdwarfism\b", "reason": "outdated"}])
+    entry = fltr.match("Dwarfism, Levi Type")
+    assert entry is not None
+    assert (entry.term, entry.reason, entry.action) == (r"\bdwarfism\b", "outdated", "remove")
+    assert fltr.match("Down syndrome") is None
+
+
+@pytest.mark.unit
+def test_match_neither_counts_nor_logs(tmp_path, caplog):
+    """match() should leave filtered_count alone and log nothing, so write_compendium() can ask whether
+    a clique's chosen name is a filtered one without doubling the build's totals."""
+    fltr = make_filter(tmp_path, [{"label": "mongolism", "reason": "offensive"}])
+    caplog.clear()  # drop the "loaded 1 entries" line from loading the file
+    with caplog.at_level(logging.DEBUG, logger="src.synonyms.filter"):
+        assert fltr.match("mongolism") is not None
+    assert fltr.filtered_count == 0
+    assert fltr.filtered_by_source == {}
+    assert caplog.records == []
+
+
+@pytest.mark.unit
+def test_match_honours_type_scope(tmp_path):
+    """match() should skip a type-scoped entry for a node of another type, as should_suppress() does."""
+    fltr = make_filter(tmp_path, [{"label": "mongolism", "reason": "offensive", "only_for_types": ["biolink:Disease"]}])
+    assert fltr.match("mongolism", node_types=["biolink:Disease"]) is not None
+    assert fltr.match("mongolism", node_types=["biolink:ChemicalEntity"]) is None
+    assert fltr.match("mongolism") is None
+
+
+@pytest.mark.unit
+def test_removes_is_true_only_for_a_remove_entry(tmp_path):
+    """removes() should be True for a name a 'remove' entry matches, and False for one a 'warn' entry
+    matches or nothing matches, without counting either."""
+    fltr = make_filter(
+        tmp_path,
+        [{"label": "mongolism", "reason": "offensive"}, {"label": "cretinism", "reason": "outdated", "action": "warn"}],
+    )
+    assert fltr.removes("Mongolism") is True
+    assert fltr.removes("cretinism") is False
+    assert fltr.removes("Down syndrome") is False
+    assert fltr.filtered_count == 0
+
+
+# ---------------------------------------------------------------------------
+# What the filter holds
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_entries_are_in_file_order(tmp_path):
+    """entries should list every entry in the order the file gives them, which is the order they are tried in."""
+    fltr = make_filter(tmp_path, [{"label": "mongolism", "reason": "a"}, {"pattern": r"\bdwarfism\b", "reason": "b"}])
+    assert [entry.term for entry in fltr.entries] == ["mongolism", r"\bdwarfism\b"]
+
+
+@pytest.mark.unit
+def test_applies_to_a_type_some_entry_is_scoped_to(tmp_path):
+    """applies_to() should be True for a node type an entry is scoped to, or when an entry has no scope,
+    and False when every entry is scoped elsewhere, so a report can skip a compendium it can't change."""
+    scoped = make_filter(tmp_path, [{"label": "mongolism", "reason": "a", "only_for_types": ["biolink:Disease"]}])
+    assert scoped.applies_to(["biolink:Disease", "biolink:NamedThing"]) is True
+    assert scoped.applies_to(["biolink:Gene", "biolink:NamedThing"]) is False
+    unscoped = make_filter(tmp_path, [{"label": "mongolism", "reason": "a"}])
+    assert unscoped.applies_to(["biolink:Gene", "biolink:NamedThing"]) is True

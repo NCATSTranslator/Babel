@@ -26,7 +26,10 @@ def get_synonym_filter() -> "SynonymFilter":
 
 
 @dataclass
-class _FilterEntry:
+class FilterEntry:
+    """One entry of obsolete_synonyms.yaml. ``term`` is its ``label`` or ``pattern`` as written there."""
+
+    term: str
     reason: str
     only_for_types: frozenset  # empty = applies to all Biolink types; non-empty = type-scoped
     sources_seen: list  # documentation only; records which upstream sources emit this term
@@ -52,10 +55,24 @@ class SynonymFilter:
     action="warn":             keep the term but log a warning — should_suppress() returns False.
 
     A warning is always emitted on match so build logs are searchable regardless of action.
+
+    A "remove" entry takes a name out of both outputs: the label of the identifier that carries it is
+    blanked in the compendium, and the name is left out of the synonym file. The exception is a clique
+    whose every label is one the filter removes ("dwarfism, Levi type", MONDO:0007479, which no source
+    calls anything else). Blanking those would leave Node Normalization returning an identifier with no
+    name at all, so the clique keeps its labels and a preferred name in the compendium
+    (NodeFactory.apply_labels(), choose_preferred_name()), and write_compendium() instead writes no
+    synonym document for it, so Name Resolver doesn't offer it. That is what blocking the CURIE in Name
+    Resolver used to do, without a list of CURIEs to keep up to date. Each compendium's metadata counts
+    these cliques (cliques_hidden_from_synonyms), and `babel-synonym-filter-report` lists them: they are
+    the ones only an upstream rename can bring back.
+
+    An entry's `pattern` should anchor on word boundaries. A bare substring is rarely what is meant:
+    "cretin" is also in "secretin", and "retard" in "growth retardation" and "flame retardant".
     """
 
     def __init__(self, filter_file: Path):
-        self._entries: list[_FilterEntry] = []
+        self._entries: list[FilterEntry] = []
         self.filtered_count: int = 0
         self.filtered_by_source: dict[str, int] = {}
         self._load(filter_file)
@@ -81,7 +98,8 @@ class SynonymFilter:
                 )
             if "label" in raw:
                 self._entries.append(
-                    _FilterEntry(
+                    FilterEntry(
+                        term=raw["label"],
                         reason=reason,
                         only_for_types=only_for_types,
                         sources_seen=sources_seen,
@@ -92,7 +110,8 @@ class SynonymFilter:
                 )
             elif "pattern" in raw:
                 self._entries.append(
-                    _FilterEntry(
+                    FilterEntry(
+                        term=raw["pattern"],
                         reason=reason,
                         only_for_types=only_for_types,
                         sources_seen=sources_seen,
@@ -121,8 +140,40 @@ class SynonymFilter:
                     a bare single-element list breaks any type-scoped entry that matches on a
                     parent type rather than the exact leaf type.
         """
-        if not label:
+        entry = self.match(label, node_types)
+        if entry is None:
             return False
+        logger.warning(f"Obsolete label '{label}' (reason: {entry.reason}) found in {source}; action={entry.action}")
+        self.filtered_count += 1
+        self.filtered_by_source[source] = self.filtered_by_source.get(source, 0) + 1
+        return entry.action == "remove"
+
+    @property
+    def entries(self) -> tuple[FilterEntry, ...]:
+        """The file's entries, in the order they are tried."""
+        return tuple(self._entries)
+
+    def applies_to(self, node_types: list) -> bool:
+        """Return True if any entry could match a name of a node with these types (see should_suppress())."""
+        return any(
+            not entry.only_for_types or any(t in entry.only_for_types for t in node_types) for entry in self._entries
+        )
+
+    def removes(self, label: str, node_types: list | None = None) -> bool:
+        """Return True if label matches a 'remove' entry: should_suppress() without the log line or the count."""
+        entry = self.match(label, node_types)
+        return entry is not None and entry.action == "remove"
+
+    def match(self, label: str, node_types: list | None = None) -> FilterEntry | None:
+        """Return the first entry that matches label for a node of these types, or None.
+
+        Unlike should_suppress(), this neither logs nor counts, so it can be asked about a name
+        that has already been through should_suppress() (write_compendium() asks it whether a
+        clique's chosen name is itself a filtered one) and by a report that only wants to know what
+        the filter would do. node_types is as for should_suppress().
+        """
+        if not label:
+            return None
         label_lower = label.lower()
         for entry in self._entries:
             # Type-scoped check: skip entries whose only_for_types doesn't overlap this node's types.
@@ -130,10 +181,5 @@ class SynonymFilter:
             if entry.only_for_types and (node_types is None or not any(t in entry.only_for_types for t in node_types)):
                 continue
             if entry.matches(label_lower):
-                logger.warning(
-                    f"Obsolete label '{label}' (reason: {entry.reason}) found in {source}; action={entry.action}"
-                )
-                self.filtered_count += 1
-                self.filtered_by_source[source] = self.filtered_by_source.get(source, 0) + 1
-                return entry.action == "remove"
-        return False
+                return entry
+        return None

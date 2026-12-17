@@ -301,6 +301,25 @@ and how to add new checks or vocabularies.
   [#714](https://github.com/NCATSTranslator/Babel/issues/714), and
   [#723](https://github.com/NCATSTranslator/Babel/issues/723).
 
+- **`babel_utils/test_hidden_cliques.py`** (`unit`) — What `write_compendium()` and
+  `choose_preferred_name()` do with a clique whose every label the `SynonymFilter` removes: it keeps
+  its labels and preferred name in the compendium, gets no synonym document, and is counted in the
+  compendium's metadata. `node/test_apply_labels_filter.py` covers the same rule in
+  `NodeFactory.apply_labels()`.
+
+### synonyms/
+
+- **`synonyms/test_filter.py`** (`unit`) — `SynonymFilter` itself: matching, type scope, actions,
+  counting, and the `match()`/`removes()` lookups that neither log nor count.
+- **`synonyms/test_obsolete_synonyms_yaml.py`** (`unit`) — The shipped
+  `input_data/obsolete_synonyms.yaml`: the names each entry must remove and the look-alikes it must
+  keep ("developmental retardation", "dwarf tapeworm"), all taken from a real build. Add to both
+  lists when you add an entry.
+- **`synonyms/test_report.py`** and **`synonyms/test_blocklist.py`** (`unit`) — The synonym-filter
+  report (`src/synonyms/report.py`) and its blocklist coverage (`src/synonyms/blocklist.py`), over
+  the four-clique build that `synonyms/report_fixtures.py` writes as Parquet.
+  `tools/synonym_filter_report/test_cli.py` covers the command-line frontend.
+
 ## Test Data
 
 The `tests/data` directory contains fixture files used by several tests:

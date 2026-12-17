@@ -291,6 +291,12 @@ class UberGraph:
         naturally for the sake of the rare one. Keeping the name and surfacing the
         exception through an explicit hierarchy_predicate argument leaves the common
         call sites unchanged and makes the non-default ones self-documenting.
+
+        The result is not limited to iri's own ontology. The redundant graph holds what the
+        reasoner infers across ontologies, so an HP term comes back with MP, OBA and other
+        phenotype ontologies' classes below it (114 of them under six HP branch roots on
+        2026-12-14). A caller that means one ontology's branch filters by prefix, as
+        expand_blocklist() in src/synonyms/blocklist.py does.
         """
         _assert_known_hierarchy_predicate(hierarchy_predicate)
         text = """

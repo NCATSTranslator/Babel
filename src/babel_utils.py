@@ -635,19 +635,17 @@ def choose_preferred_name(node, types, preferred_name_boost_prefixes, demote_lab
     else:
         ordered_identifiers = node["identifiers"]
 
-    # Drop blank/missing labels and apply the label filter as a safety net.
-    # (Labels should already have been cleared by apply_labels(), but this catches
-    # anything supplied via the explicit labels dict or through an unforeseen path.)
+    # Drop blank/missing labels, and any label the SynonymFilter removes. NodeFactory.apply_labels() has
+    # already blanked those, with one exception: a clique whose every label is a filtered one keeps them
+    # all, so that the compendium still names it. Such a clique's name has to come from those labels, so
+    # when nothing passes the filter we fall back to the labels as they are. write_compendium() spots the
+    # fallback by asking the filter about the name we return, and keeps the clique out of the synonym file.
+    # (removes() rather than should_suppress(): apply_labels() has already logged and counted these.)
     synonym_filter = get_synonym_filter()
-    filtered = []
-    for id_entry in ordered_identifiers:
-        label = id_entry.get("label", "")
-        if not label:
-            continue
-        prefix = id_entry["identifier"].split(":", 1)[0]
-        if synonym_filter.should_suppress(label, source=f"{prefix} (preferred name)", node_types=types):
-            continue
-        filtered.append(label)
+    labels = [id_entry["label"] for id_entry in ordered_identifiers if id_entry.get("label")]
+    filtered = [label for label in labels if not synonym_filter.removes(label, types)]
+    if not filtered:
+        filtered = labels
 
     # Demote long labels: if any label fits within the limit, discard those that don't.
     # If *all* labels exceed the limit we keep them rather than returning empty.
@@ -844,6 +842,8 @@ def write_compendium(
     count_cliques = 0
     count_eq_ids = 0
     count_synonyms = 0
+    # Cliques whose every label the SynonymFilter removes: named in the compendium, absent from the synonym file.
+    count_hidden_from_synonyms = 0
 
     # (curie, problem, clique leader) for every malformed CURIE; see raise_on_malformed_curies().
     malformed_curies = []
@@ -928,6 +928,12 @@ def write_compendium(
                 preferred_name = choose_preferred_name(
                     node, types, preferred_name_boost_prefixes, demote_labels_longer_than
                 )
+                # choose_preferred_name() returns a name the filter removes only when the clique has no
+                # other label. The compendium keeps that name, so Node Normalization can still say what
+                # the identifier is; Name Resolver must not offer the concept under it, so the clique gets
+                # no synonym document below. Its synonyms don't rescue it: a synonym file's preferred
+                # name is a label, and none of this clique's labels is one we would show.
+                hidden_from_synonyms = synonym_filter.removes(preferred_name, types)
 
                 # At this point, we insert any HAS_ADDITIONAL_ID IDs we have.
                 # The logic we use is: we insert all additional IDs for a CURIE *AFTER* that CURIE, in a random order, as long
@@ -1021,6 +1027,14 @@ def write_compendium(
                 # But we're only interested in the synonyms themselves, so we can skip the relationship for now.
                 curie = node["identifiers"][0]["identifier"]
 
+                if hidden_from_synonyms:
+                    count_hidden_from_synonyms += 1
+                    logger.warning(
+                        f"Leaving {curie} out of synonyms/{ofname}: every label is filtered as obsolete, "
+                        f"including its preferred name {preferred_name!r}."
+                    )
+                    continue
+
                 # get_synonyms() returns a list of tuples, where each tuple is a relation and a synonym.
                 # So we extract just the synonyms here, ditching the relations (result[0]), then unique-ify the
                 # synonyms.
@@ -1110,6 +1124,7 @@ def write_compendium(
             "cliques": count_cliques,
             "eq_ids": count_eq_ids,
             "synonyms": count_synonyms,
+            "cliques_hidden_from_synonyms": count_hidden_from_synonyms,
             "property_sources": dict(property_source_count),
         },
         combined_from_filenames=metadata_yamls,

@@ -21,14 +21,63 @@
 #                  A WARNING log is always emitted for both actions.
 #   sources_seen:  (documentation only) list of data-source prefixes known to emit this
 #                  term (e.g. [UMLS, MESH]).  Has no runtime effect but helps maintainers
-#                  know which upstream sources to report the issue to.
+#                  know which upstream sources to report the issue to.  The lists below are the
+#                  sources whose *labels* matched in the 2026jul22 build, most matches first;
+#                  synonyms come from more sources than these.
 #
 # To investigate the origin of a filtered term: grep the build log for the term text;
 # the 'found in' field in the warning message identifies the specific source.
+#
+# Writing an entry:
+#   - Give a public source for the term in `reason`. An entry is a claim that a name should not be
+#     shown, and whoever reads the build log or the report needs to be able to check it.
+#   - Anchor a pattern on word boundaries (\b). A bare substring takes more than it names:
+#     "cretin" is in "secretin", "mental retardation" in "developmental retardation", and "dwarf"
+#     in "dwarf tapeworm". Write patterns in single quotes so backslashes need no escaping.
+#   - Scope it with only_for_types. These words name organisms and chemicals too.
+#   - Run `uv run babel-synonym-filter-report` (docs/tools/SynonymFilterReport.md) against a
+#     finished build before and after, and read the names it would remove. Add the look-alikes you
+#     wrote the pattern around to tests/synonyms/test_obsolete_synonyms_yaml.py.
+#   - A clique left with no label at all keeps its labels in the compendium and is left out of the
+#     synonym file instead (see SynonymFilter's docstring), so an entry never blanks a clique.
+#
+# OHSU below is "Outdated Medical Terminology: a guide for medical students, educators and
+# providers", OHSU School of Medicine, September 2022:
+# https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf
+# It also lists eponyms (Cushing, Asperger, Wegener, Reiter), "leprosy" and "substance abuse".
+# Those are not filtered: they are still what most people type to find the disease, and removing a
+# name removes the way to search for it. The same goes for a synonym MONDO types as DEPRECATED:
+# most are only older names ("NIDDM", "juvenile diabetes"), so that type alone is not a reason.
 
 obsolete_synonyms:
-  - label: "mongolism"
-    reason: "Obsolete historical term for Down syndrome (trisomy 21); use MONDO:0008608 / HP:0001249 labels instead"
+  # Matches mongolism, mongoloid, mongoloidism, Mongol slant and the anti- forms, but not "Mongolian".
+  - pattern: '\b(?:anti-?)?mongol(?:oid(?:ism)?|ism)?\b'
+    reason: "Obsolete, offensive term for Down syndrome (trisomy 21) and for the slant of the palpebral fissures; see https://github.com/NCATSTranslator/Babel/issues/738"
     only_for_types: [biolink:Disease, biolink:PhenotypicFeature, biolink:DiseaseOrPhenotypicFeature]
-    sources_seen: [UMLS, MESH]
+    sources_seen: [UMLS]
 
+  # "Mongolian spot", "Mongolian blue spot", "Mongolian macula" and the inverted "spot, Mongolian".
+  - pattern: '\bmongolian (?:blue )?(?:spots?|macula)\b|\bspots?, mongolian\b'
+    reason: "Outdated term for slate grey nevus / congenital dermal melanocytosis (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); HP types it an obsolete_synonym of HP:0009920"
+    only_for_types: [biolink:Disease, biolink:PhenotypicFeature, biolink:DiseaseOrPhenotypicFeature]
+    sources_seen: [MONDO, DOID, UMLS, MESH, HP]
+
+  # dwarf, dwarfs, dwarfism, dwarfisms. Not the dwarf tapeworm (Hymenolepis nana), a current name.
+  - pattern: '(?<!tapeworm, )\bdwarf(?:s|isms?)?\b(?! tapeworms?)'
+    reason: "Outdated term for short stature (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); HP types 'Mesomelic dwarfism' an obsolete_synonym of HP:0008845"
+    only_for_types: [biolink:Disease, biolink:PhenotypicFeature, biolink:DiseaseOrPhenotypicFeature]
+    sources_seen: [MONDO, UMLS, MESH, DOID, NCIT, HP, MP, EFO]
+
+  # "moon face", "moon facies", "'moon' face", "face moon shaped". Not Laurence-Moon or moon molars.
+  - pattern: '\bmoon''?[ -]fac(?:e|ed|es|ies)\b|\bfac(?:e|ed|es) moon\b'
+    reason: "Outdated term for facial swelling (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf)"
+    only_for_types: [biolink:Disease, biolink:PhenotypicFeature, biolink:DiseaseOrPhenotypicFeature]
+    sources_seen: [HP]
+
+  # "mental retardation", "mentally retarded", "mental and growth retardation", and the inverted
+  # "retardation, mental". Not growth, psychomotor or developmental retardation, which are current:
+  # the \b before "mental" is what keeps "developmental retardation" out.
+  - pattern: '\bmental(?:ly)?[ -](?:\w+ ){0,3}retard|\bretard\w*[;,]? ?\(?(?:[\w-]+ )?mental'
+    reason: "Outdated term for intellectual disability (OHSU: https://www.ohsu.edu/sites/default/files/2022-10/OutdatedMedTerminology.pdf); MONDO types its 'mental retardation' synonyms DEPRECATED"
+    only_for_types: [biolink:Disease, biolink:PhenotypicFeature, biolink:DiseaseOrPhenotypicFeature]
+    sources_seen: [UMLS, MESH, DOID, MONDO, EFO]
