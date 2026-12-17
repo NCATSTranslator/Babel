@@ -240,6 +240,23 @@ rule get_disease_doid_relationships:
         diseasephenotype.build_disease_doid_relationships(input.infile, output.outfile, output.metadata_yaml)
 
 
+rule disease_ctcae_concord:
+    # Joins each NCIt CTCAE term ("Hypertension, CTCAE") to the clique of the disease it names, through the MedDRA
+    # code NCIt says it is a synonym of -- see build_ctcae_meddra_concord() and docs/sources/NCIT/ctcae/README.md.
+    input:
+        meddra_maps=config["download_directory"] + "/NCIT/meddra_maps.tsv",
+        ncit_ids=config["intermediate_directory"] + "/disease/ids/NCIT",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/CTCAE",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-CTCAE.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_ctcae_concord.tsv"
+    run:
+        diseasephenotype.build_ctcae_meddra_concord(
+            input.meddra_maps, input.ncit_ids, output.outfile, output.metadata_yaml
+        )
+
+
 rule disease_manual_concord:
     # How to write a row of this file, and what one really merges: input_data/manual_concords/README.md.
     input:

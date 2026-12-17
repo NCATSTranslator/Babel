@@ -620,6 +620,21 @@ rule get_ncit:
         ncit.pull_ncit()
 
 
+rule get_ncit_meddra_maps:
+    # NCIt's P375 Maps_To axioms that target MedDRA, read from UberGraph; build_ctcae_meddra_concord() uses them to
+    # join each CTCAE term to the disease it names (docs/sources/NCIT/ctcae/README.md).
+    output:
+        outfile=config["download_directory"] + "/NCIT/meddra_maps.tsv",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_ncit_meddra_maps.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    resources:
+        mem="1G",
+        cpus_per_task=1,
+    run:
+        ncit.fetch_meddra_maps(output.outfile)
+
+
 ### DOID
 
 

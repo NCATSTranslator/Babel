@@ -1,0 +1,902 @@
+ncit,ncit_label,meddra,outcome,clique,clique_label,clique_type,size
+NCIT:C143190,"Eosinophilia, CTCAE",MEDDRA:10014950,joins existing clique,MONDO:0015691,hypereosinophilic syndrome,biolink:Disease,19
+NCIT:C143191,"Methemoglobinemia, CTCAE",MEDDRA:10027506,joins existing clique,MONDO:0001117,methemoglobinemia,biolink:Disease,14
+NCIT:C143192,"Cyanosis, CTCAE",MEDDRA:10011703,joins existing clique,HP:0000961,Cyanosis,biolink:PhenotypicFeature,9
+NCIT:C143193,"Hypophysitis, CTCAE",MEDDRA:10062767,joins existing clique,MONDO:0021156,hypophysitis,biolink:Disease,8
+NCIT:C143194,"Hypopituitarism, CTCAE",MEDDRA:10021067,joins existing clique,MONDO:0005152,hypopituitarism,biolink:Disease,13
+NCIT:C143195,"Testosterone Deficiency, CTCAE",MEDDRA:10067734,joins existing clique,UMLS:C1963961,Testosterone deficiency,biolink:Disease,2
+NCIT:C143196,"Vision Decreased, CTCAE",MEDDRA:10047516,joins existing clique,HP:0000505,Visual impairment,biolink:PhenotypicFeature,10
+NCIT:C143197,"Anal Fissure, CTCAE",MEDDRA:10002153,joins existing clique,HP:0012390,Anal fissure,biolink:PhenotypicFeature,16
+NCIT:C143198,"Belching, CTCAE",MEDDRA:10004222,joins existing clique,NCIT:C50550,Eructation,biolink:PhenotypicFeature,11
+NCIT:C143199,"Chylous Ascites, CTCAE",MEDDRA:10009167,joins existing clique,MONDO:0008829,chylous ascites,biolink:Disease,11
+NCIT:C143200,"Rectal Fissure, CTCAE",MEDDRA:10064993,joins existing clique,UMLS:C0240872,Rectal fissure,biolink:Disease,2
+NCIT:C143201,"Disease Progression, CTCAE",MEDDRA:10061818,joins existing clique,UMLS:C0242656,Disease Progression,biolink:Disease,5
+NCIT:C143202,"Generalized Edema, CTCAE",MEDDRA:10018112,joins existing clique,HP:0007430,Generalized edema,biolink:PhenotypicFeature,7
+NCIT:C143203,"Vaccination Site Lymphadenopathy, CTCAE",MEDDRA:10069480,joins existing clique,UMLS:C2721630,Vaccination site lymphadenopathy,biolink:Disease,2
+NCIT:C143204,"Budd-Chiari Syndrome, CTCAE",MEDDRA:10006537,joins existing clique,MONDO:0010947,Budd-Chiari syndrome,biolink:Disease,13
+NCIT:C143205,"Sinusoidal Obstruction Syndrome, CTCAE",MEDDRA:10063675,joins existing clique,MONDO:0019514,hepatic veno-occlusive disease,biolink:Disease,14
+NCIT:C143206,"Bacteremia, CTCAE",MEDDRA:10003999,MedDRA code not in a clique,,,,
+NCIT:C143207,"Cytomegalovirus Infection Reactivation, CTCAE",MEDDRA:10058666,joins existing clique,UMLS:C1142560,Cytomegalovirus infection reactivation,biolink:Disease,2
+NCIT:C143208,"Epstein-Barr Virus Infection Reactivation, CTCAE",MEDDRA:10015109,joins existing clique,UMLS:C0854503,EBV infection reactivation,biolink:Disease,3
+NCIT:C143209,"Folliculitis, CTCAE",MEDDRA:10016936,joins existing clique,MONDO:0006552,folliculitis,biolink:Disease,11
+NCIT:C143210,"Fungemia, CTCAE",MEDDRA:10017544,joins existing clique,UMLS:C0085082,Fungemia,biolink:Disease,6
+NCIT:C143211,"Hepatitis B Reactivation, CTCAE",MEDDRA:10058827,joins existing clique,UMLS:C2960634,Reactivation of hepatitis B viral hepatitis,biolink:Disease,3
+NCIT:C143212,"Herpes Simplex Reactivation, CTCAE",MEDDRA:10080137,joins existing clique,UMLS:C4524138,Herpes simplex reactivation,biolink:Disease,2
+NCIT:C143213,"Shingles, CTCAE",MEDDRA:10040555,joins existing clique,MONDO:0005609,herpes zoster,biolink:Disease,15
+NCIT:C143214,"Thrush, CTCAE",MEDDRA:10043649,joins existing clique,MONDO:0005886,oral candidiasis,biolink:Disease,23
+NCIT:C143215,"Viremia, CTCAE",MEDDRA:10054688,joins existing clique,HP:0020071,Viremia,biolink:PhenotypicFeature,11
+NCIT:C143216,"Vaccination Complication, CTCAE",MEDDRA:10046861,joins existing clique,UMLS:C0274430,Complication of vaccination,biolink:Disease,3
+NCIT:C143217,"Blood Bicarbonate Decreased, CTCAE",MEDDRA:10005359,MedDRA code not in a clique,,,,
+NCIT:C143218,"Blood Lactate Dehydrogenase Increased, CTCAE",MEDDRA:10005630,MedDRA code not in a clique,,,,
+NCIT:C143219,"Electrocardiogram T Wave Abnormal, CTCAE",MEDDRA:10050380,MedDRA code not in a clique,,,,
+NCIT:C143220,"Thyroid Stimulating Hormone Increased, CTCAE",MEDDRA:10043770,MedDRA code not in a clique,,,,
+NCIT:C143221,"Hyperlipidemia, CTCAE",MEDDRA:10020667,joins existing clique,MONDO:0021187,hyperlipidemia,biolink:Disease,12
+NCIT:C143222,"Hyperphosphatemia, CTCAE",MEDDRA:10020712,joins existing clique,MONDO:0000328,hyperphosphatemia,biolink:Disease,11
+NCIT:C143223,"Chest Wall Necrosis, CTCAE",MEDDRA:10048831,joins existing clique,UMLS:C0877068,Chest wall necrosis,biolink:Disease,2
+NCIT:C143224,"Muscle Cramp, CTCAE",MEDDRA:10028294,joins existing clique,MONDO:0043969,nocturnal paroxysmal dystonia,biolink:Disease,18
+NCIT:C143225,"Osteonecrosis, CTCAE",MEDDRA:10031264,joins existing clique,MONDO:0005380,osteonecrosis,biolink:Disease,53
+NCIT:C143226,"Rhabdomyolysis, CTCAE",MEDDRA:10039020,joins existing clique,HP:0003201,Rhabdomyolysis,biolink:PhenotypicFeature,7
+NCIT:C143227,"Rotator Cuff Injury, CTCAE",MEDDRA:10039226,joins existing clique,UMLS:C0851122,Rotator Cuff Injuries,biolink:Disease,4
+NCIT:C143228,"Skin Papilloma, CTCAE",MEDDRA:10040907,joins existing clique,MONDO:0002536,skin papilloma,biolink:Disease,9
+NCIT:C143229,"Tumor Hemorrhage, CTCAE",MEDDRA:10055351,joins existing clique,UMLS:C0877584,Tumour haemorrhage,biolink:Disease,5
+NCIT:C143230,"Anosmia, CTCAE",MEDDRA:10002653,MedDRA code not in a clique,,,,
+NCIT:C143231,"Guillain-Barre Syndrome, CTCAE",MEDDRA:10018767,joins existing clique,MONDO:0016218,Guillain-Barre syndrome,biolink:Disease,19
+NCIT:C143232,"Myasthenia Gravis, CTCAE",MEDDRA:10028417,joins existing clique,MONDO:0009688,myasthenia gravis,biolink:Disease,17
+NCIT:C143233,"Spinal Cord Compression, CTCAE",MEDDRA:10041549,joins existing clique,HP:0002176,Spinal cord compression,biolink:PhenotypicFeature,7
+NCIT:C143234,"Tendon Reflex Decreased, CTCAE",MEDDRA:10043245,MedDRA code not in a clique,,,,
+NCIT:C143235,"Trochlear Nerve Disorder, CTCAE",MEDDRA:10074765,joins existing clique,MONDO:0007002,trochlear nerve disorder,biolink:Disease,14
+NCIT:C143236,"Pregnancy Loss, CTCAE",MEDDRA:10072314,joins existing clique,UMLS:C0687675,Pregnancy loss,biolink:Disease,2
+NCIT:C143237,"Dysuria, CTCAE",MEDDRA:10013990,joins existing clique,HP:0100518,Dysuria,biolink:PhenotypicFeature,11
+NCIT:C143238,"Glucosuria, CTCAE",MEDDRA:10068405,MedDRA code not in a clique,,,,
+NCIT:C143239,"Nephrotic Syndrome, CTCAE",MEDDRA:10029164,joins existing clique,MONDO:0005377,nephrotic syndrome,biolink:Disease,12
+NCIT:C143240,"Amenorrhea, CTCAE",MEDDRA:10001927,MedDRA code not in a clique,,,,
+NCIT:C143241,"Oropharyngeal Pain, CTCAE",MEDDRA:10068319,joins existing clique,UMLS:C2363731,Oropharyngeal pain,biolink:PhenotypicFeature,2
+NCIT:C143242,"Rhinorrhea, CTCAE",MEDDRA:10039100,joins existing clique,HP:0031417,Rhinorrhea,biolink:PhenotypicFeature,11
+NCIT:C143243,"Eczema, CTCAE",MEDDRA:10014184,joins existing clique,HP:0000964,Eczematoid dermatitis,biolink:PhenotypicFeature,12
+NCIT:C143244,"Hair Color Changes, CTCAE",MEDDRA:10055525,MedDRA code not in a clique,,,,
+NCIT:C143245,"Hair Texture Abnormal, CTCAE",MEDDRA:10019049,MedDRA code not in a clique,,,,
+NCIT:C143246,"Hyperkeratosis, CTCAE",MEDDRA:10020649,joins existing clique,MONDO:0007758,"epidermolytic palmoplantar keratoderma, 1",biolink:Disease,30
+NCIT:C143247,"Nail Changes, CTCAE",MEDDRA:10028689,MedDRA code not in a clique,,,,
+NCIT:C143248,"Subcutaneous Emphysema, CTCAE",MEDDRA:10042344,joins existing clique,MONDO:0000923,interstitial emphysema,biolink:Disease,16
+NCIT:C143249,"Arterial Thromboembolism, CTCAE",MEDDRA:10073529,joins existing clique,UMLS:C3544094,Arterial thromboembolism,biolink:Disease,2
+NCIT:C143253,"Abdominal Distension, CTCAE",MEDDRA:10000060,MedDRA code not in a clique,,,,
+NCIT:C143254,"Abdominal Infection, CTCAE",MEDDRA:10056519,joins existing clique,UMLS:C1112209,Abdominal Infection,biolink:Disease,6
+NCIT:C143255,"Abdominal Pain, CTCAE",MEDDRA:10000081,joins existing clique,HP:0002027,Abdominal pain,biolink:PhenotypicFeature,36
+NCIT:C143256,"Abdominal Soft Tissue Necrosis, CTCAE",MEDDRA:10065775,joins existing clique,UMLS:C1699695,Abdominal Soft Tissue Necrotic Lesion,biolink:Disease,3
+NCIT:C143257,"Abducens Nerve Disorder, CTCAE",MEDDRA:10053662,joins existing clique,MONDO:0020594,abducens nerve disorder,biolink:Disease,11
+NCIT:C143258,"Accessory Nerve Disorder, CTCAE",MEDDRA:10060929,joins existing clique,MONDO:0002636,accessory nerve disorder,biolink:Disease,11
+NCIT:C143259,"Acidosis, CTCAE",MEDDRA:10000486,joins existing clique,MONDO:0006022,acidosis disorder,biolink:Disease,10
+NCIT:C143260,"Acoustic Nerve Disorder NOS, CTCAE",MEDDRA:10000521,joins existing clique,MONDO:0001563,vestibulocochlear nerve disorder,biolink:Disease,13
+NCIT:C143261,"Activated Partial Thromboplastin Time Prolonged, CTCAE",MEDDRA:10000636,MedDRA code not in a clique,,,,
+NCIT:C143262,"Acute Kidney Injury, CTCAE",MEDDRA:10069339,joins existing clique,MONDO:0002492,acute kidney injury,biolink:Disease,18
+NCIT:C143266,"Akathisia, CTCAE",MEDDRA:10001540,joins existing clique,HP:0031943,Akathisia,biolink:PhenotypicFeature,7
+NCIT:C143267,"Alanine Aminotransferase Increased, CTCAE",MEDDRA:10001551,MedDRA code not in a clique,,,,
+NCIT:C143268,"Alcohol Intolerance, CTCAE",MEDDRA:10001598,MedDRA code not in a clique,,,,
+NCIT:C143269,"Alkaline Phosphatase Increased, CTCAE",MEDDRA:10001675,MedDRA code not in a clique,,,,
+NCIT:C143270,"Alkalosis, CTCAE",MEDDRA:10001680,joins existing clique,HP:0001948,Alkalosis,biolink:PhenotypicFeature,7
+NCIT:C143271,"Allergic Reaction, CTCAE",MEDDRA:10001718,joins existing clique,MONDO:0005271,allergic disease,biolink:Disease,23
+NCIT:C143272,"Allergic Rhinitis, CTCAE",MEDDRA:10001723,joins existing clique,MONDO:0011786,allergic rhinitis,biolink:Disease,19
+NCIT:C143274,"Amnesia, CTCAE",MEDDRA:10001949,joins existing clique,MONDO:0001152,amnestic disorder,biolink:Disease,35
+NCIT:C143275,"Anal Fistula, CTCAE",MEDDRA:10002156,joins existing clique,MONDO:0000754,anal fistula,biolink:Disease,16
+NCIT:C143276,"Anal Hemorrhage, CTCAE",MEDDRA:10055226,joins existing clique,UMLS:C0426747,Bleeding from anus,biolink:Disease,6
+NCIT:C143277,"Anal Mucositis, CTCAE",MEDDRA:10065721,MedDRA code not in a clique,,,,
+NCIT:C143278,"Anal Necrosis, CTCAE",MEDDRA:10065722,joins existing clique,UMLS:C1697981,Anal Necrotic Lesion,biolink:Disease,3
+NCIT:C143279,"Anal Pain, CTCAE",MEDDRA:10002167,joins existing clique,HP:0500005,Anal pain,biolink:PhenotypicFeature,16
+NCIT:C143280,"Anal Stenosis, CTCAE",MEDDRA:10002176,joins existing clique,HP:0002025,Anal stenosis,biolink:PhenotypicFeature,8
+NCIT:C143281,"Anal Ulcer, CTCAE",MEDDRA:10002180,joins existing clique,HP:0012390,Anal fissure,biolink:PhenotypicFeature,16
+NCIT:C143282,"Anaphylaxis, CTCAE",MEDDRA:10002218,joins existing clique,MONDO:0100053,anaphylaxis,biolink:Disease,16
+NCIT:C143283,"Anemia, CTCAE",MEDDRA:10002272,joins existing clique,MONDO:0002280,anemia,biolink:Disease,21
+NCIT:C143284,"Ankle Fracture, CTCAE",MEDDRA:10002544,joins existing clique,HP:0041153,Fractured ankle,biolink:PhenotypicFeature,8
+NCIT:C143285,"Anorectal Infection, CTCAE",MEDDRA:10061640,joins existing clique,UMLS:C2700620,Anorectal infection,biolink:Disease,3
+NCIT:C143287,"Anorgasmia, CTCAE",MEDDRA:10002652,joins existing clique,HP:0046502,Anorgasmia,biolink:PhenotypicFeature,6
+NCIT:C143289,"Aortic Injury, CTCAE",MEDDRA:10002899,joins existing clique,UMLS:C0854391,Aortic Injury,biolink:Disease,4
+NCIT:C143290,"Aortic Valve Disease, CTCAE",MEDDRA:10061589,joins existing clique,MONDO:0003803,aortic valve disorder,biolink:Disease,13
+NCIT:C143291,"Aphonia, CTCAE",MEDDRA:10002953,joins existing clique,HP:0001686,Loss of voice,biolink:PhenotypicFeature,8
+NCIT:C143293,"Appendicitis Perforated, CTCAE",MEDDRA:10003012,joins existing clique,UMLS:C0854119,Ruptured Appendicitis,biolink:Disease,2
+NCIT:C143294,"Appendicitis, CTCAE",MEDDRA:10003011,joins existing clique,MONDO:0005649,appendicitis,biolink:Disease,14
+NCIT:C143295,"Arachnoiditis, CTCAE",MEDDRA:10003074,joins existing clique,MONDO:0015304,arachnoiditis,biolink:Disease,14
+NCIT:C143296,"Arterial Injury, CTCAE",MEDDRA:10003162,joins existing clique,UMLS:C0340652,Arterial Injury,biolink:Disease,4
+NCIT:C143297,"Arteritis Infective, CTCAE",MEDDRA:10065744,joins existing clique,UMLS:C1697748,Infectious Arteritis,biolink:Disease,3
+NCIT:C143298,"Arthralgia, CTCAE",MEDDRA:10003239,joins existing clique,HP:0002829,Arthralgia,biolink:PhenotypicFeature,17
+NCIT:C143299,"Arthritis, CTCAE",MEDDRA:10003246,joins existing clique,MONDO:0005578,arthritic joint disease,biolink:Disease,13
+NCIT:C143300,"Ascites, CTCAE",MEDDRA:10003445,joins existing clique,HP:0001541,Ascites,biolink:PhenotypicFeature,8
+NCIT:C143301,"Aspartate Aminotransferase Increased, CTCAE",MEDDRA:10003481,MedDRA code not in a clique,,,,
+NCIT:C143308,"Atrioventricular Block Complete, CTCAE",MEDDRA:10003673,joins existing clique,MONDO:0000468,third-degree atrioventricular block,biolink:Disease,18
+NCIT:C143309,"Atrioventricular Block First Degree, CTCAE",MEDDRA:10003674,joins existing clique,MONDO:0000466,first-degree atrioventricular block,biolink:Disease,15
+NCIT:C143310,"Autoimmune Disorder, CTCAE",MEDDRA:10061664,joins existing clique,MONDO:0007179,autoimmune disease,biolink:Disease,19
+NCIT:C143311,"Avascular Necrosis, CTCAE",MEDDRA:10066480,joins existing clique,NCIT:C103225,Ischemic Necrosis,biolink:PhenotypicFeature,7
+NCIT:C143312,"Azoospermia, CTCAE",MEDDRA:10003883,joins existing clique,MONDO:0100459,azoospermia,biolink:Disease,12
+NCIT:C143314,"Bile Duct Stenosis, CTCAE",MEDDRA:10051341,joins existing clique,UMLS:C0267925,Bile Duct Stenosis,biolink:Disease,6
+NCIT:C143315,"Biliary Anastomotic Leak, CTCAE",MEDDRA:10050458,joins existing clique,UMLS:C0401006,Biliary Anastomotic Leakage,biolink:Disease,4
+NCIT:C143316,"Biliary Fistula, CTCAE",MEDDRA:10004665,joins existing clique,UMLS:C0005417,Biliary Fistula,biolink:Disease,6
+NCIT:C143317,"Biliary Tract Infection, CTCAE",MEDDRA:10061695,joins existing clique,UMLS:C0920156,Biliary tract infection,biolink:Disease,5
+NCIT:C143318,"Bladder Anastomotic Leak, CTCAE",MEDDRA:10065802,joins existing clique,UMLS:C1697974,Bladder Anastomotic Leakage,biolink:Disease,3
+NCIT:C143319,"Bladder Infection, CTCAE",MEDDRA:10005047,joins existing clique,UMLS:C0600041,Infective cystitis,biolink:Disease,6
+NCIT:C143322,"Bloating, CTCAE",MEDDRA:10005265,joins existing clique,HP:6000319,Meteorism,biolink:PhenotypicFeature,10
+NCIT:C143324,"Blood Antidiuretic Hormone Abnormal, CTCAE",MEDDRA:10005332,MedDRA code not in a clique,,,,
+NCIT:C143325,"Blood Bilirubin Increased, CTCAE",MEDDRA:10005364,MedDRA code not in a clique,,,,
+NCIT:C143326,"Blood Corticotrophin Decreased, CTCAE",MEDDRA:10005452,MedDRA code not in a clique,,,,
+NCIT:C143327,"Blood Gonadotrophin Abnormal, CTCAE",MEDDRA:10005561,MedDRA code not in a clique,,,,
+NCIT:C143328,"Blood Prolactin Abnormal, CTCAE",MEDDRA:10005778,MedDRA code not in a clique,,,,
+NCIT:C143330,"Body Odor, CTCAE",MEDDRA:10005901,MedDRA code not in a clique,,,,
+NCIT:C143331,"Bone Infection, CTCAE",MEDDRA:10061017,joins existing clique,MONDO:0005246,osteomyelitis,biolink:Disease,27
+NCIT:C143332,"Bone Marrow Hypocellular, CTCAE",MEDDRA:10048580,joins existing clique,UMLS:C0151773,Bone marrow depression,biolink:Disease,12
+NCIT:C143335,"Breast Atrophy, CTCAE",MEDDRA:10006179,joins existing clique,UMLS:C0151511,Atrophy of breast,biolink:Disease,8
+NCIT:C143336,"Breast Infection, CTCAE",MEDDRA:10006259,joins existing clique,UMLS:C0392317,Breast infection,biolink:Disease,6
+NCIT:C143338,"Bronchial Fistula, CTCAE",MEDDRA:10006437,joins existing clique,UMLS:C0006262,Bronchial Fistula,biolink:Disease,6
+NCIT:C143339,"Bronchial Infection, CTCAE",MEDDRA:10055078,joins existing clique,UMLS:C0340238,Infectious disorder of bronchus,biolink:Disease,3
+NCIT:C143340,"Bronchial Obstruction, CTCAE",MEDDRA:10006440,joins existing clique,UMLS:C0221725,Bronchial Obstruction,biolink:Disease,5
+NCIT:C143341,"Bronchial Stricture, CTCAE",MEDDRA:10063524,joins existing clique,UMLS:C1504507,Bronchial Stricture,biolink:Disease,3
+NCIT:C143342,"Bronchopleural Fistula, CTCAE",MEDDRA:10053481,joins existing clique,UMLS:C0238132,Bronchopleural Fistula,biolink:Disease,4
+NCIT:C143343,"Bronchopulmonary Hemorrhage, CTCAE",MEDDRA:10065746,joins existing clique,UMLS:C1560774,Bronchopulmonary hemorrhage,biolink:Disease,3
+NCIT:C143344,"Bronchospasm, CTCAE",MEDDRA:10006482,joins existing clique,MONDO:0001358,bronchial disorder,biolink:Disease,16
+NCIT:C143345,"Bruising, CTCAE",MEDDRA:10006504,joins existing clique,UMLS:C0009938,Contusions,biolink:Disease,11
+NCIT:C143346,"Bullous Dermatitis, CTCAE",MEDDRA:10006556,joins existing clique,MONDO:0019337,autoimmune bullous skin disease,biolink:Disease,13
+NCIT:C143349,"Capillary Leak Syndrome, CTCAE",MEDDRA:10007196,joins existing clique,MONDO:0001956,capillary leak syndrome,biolink:Disease,14
+NCIT:C143350,"Carbon Monoxide Diffusing Capacity Decreased, CTCAE",MEDDRA:10065906,MedDRA code not in a clique,,,,
+NCIT:C143351,"Cardiac Arrest, CTCAE",MEDDRA:10007515,joins existing clique,MONDO:0000745,cardiac arrest,biolink:Disease,21
+NCIT:C143353,"Cardiac Troponin I Increased, CTCAE",MEDDRA:10007612,MedDRA code not in a clique,,,,
+NCIT:C143354,"Cardiac Troponin T Increased, CTCAE",MEDDRA:10007613,MedDRA code not in a clique,,,,
+NCIT:C143356,"Catheter Related Infection, CTCAE",MEDDRA:10007810,joins existing clique,UMLS:C0860239,Catheter related infection,biolink:Disease,5
+NCIT:C143357,"CD4 Lymphocytes Decreased, CTCAE",MEDDRA:10007839,MedDRA code not in a clique,,,,
+NCIT:C143358,"Cecal Hemorrhage, CTCAE",MEDDRA:10065747,joins existing clique,UMLS:C1699142,Cecal Hemorrhage,biolink:Disease,4
+NCIT:C143359,"Cecal Infection, CTCAE",MEDDRA:10065761,joins existing clique,UMLS:C1699694,Cecal Infection,biolink:Disease,4
+NCIT:C143360,"Central Nervous System Necrosis, CTCAE",MEDDRA:10065784,joins existing clique,UMLS:C1392207,Central Nervous System Necrotic Lesion,biolink:Disease,3
+NCIT:C143361,"Cerebrospinal Fluid Leakage, CTCAE",MEDDRA:10008164,joins existing clique,MONDO:0043327,cerebrospinal fluid leak,biolink:Disease,11
+NCIT:C143362,"Cervicitis Infection, CTCAE",MEDDRA:10008330,joins existing clique,UMLS:C0856203,Infective cervicitis,biolink:Disease,5
+NCIT:C143364,"Chest Pain - Cardiac, CTCAE",MEDDRA:10008481,joins existing clique,UMLS:C0423636,Cardiac pain,biolink:PhenotypicFeature,4
+NCIT:C143366,"Chills, CTCAE",MEDDRA:10008531,joins existing clique,HP:0025143,Chills,biolink:PhenotypicFeature,6
+NCIT:C143368,"Cholesterol High, CTCAE",MEDDRA:10008661,MedDRA code not in a clique,,,,
+NCIT:C143369,"Chronic Kidney Disease, CTCAE",MEDDRA:10064848,joins existing clique,MONDO:0005300,chronic kidney disease,biolink:Disease,12
+NCIT:C143373,"Colonic Fistula, CTCAE",MEDDRA:10009995,joins existing clique,UMLS:C0341365,Colonic fistula,biolink:Disease,4
+NCIT:C143374,"Colonic Hemorrhage, CTCAE",MEDDRA:10009998,joins existing clique,UMLS:C0151694,Hemorrhage of colon,biolink:Disease,9
+NCIT:C143375,"Colonic Obstruction, CTCAE",MEDDRA:10010000,joins existing clique,UMLS:C0235328,Obstruction of colon,biolink:Disease,6
+NCIT:C143376,"Colonic Perforation, CTCAE",MEDDRA:10010001,joins existing clique,HP:0031369,Colon perforation,biolink:PhenotypicFeature,9
+NCIT:C143377,"Colonic Stenosis, CTCAE",MEDDRA:10010004,joins existing clique,HP:0012851,Colonic stenosis,biolink:PhenotypicFeature,11
+NCIT:C143378,"Colonic Ulcer, CTCAE",MEDDRA:10010006,joins existing clique,HP:0012425,Stercoral ulcer,biolink:PhenotypicFeature,15
+NCIT:C143379,"Concentration Impairment, CTCAE",MEDDRA:10010250,MedDRA code not in a clique,,,,
+NCIT:C143380,"Conduction Disorder, CTCAE",MEDDRA:10010276,joins existing clique,MONDO:0007263,cardiac rhythm disease,biolink:Disease,33
+NCIT:C143383,"Conjunctivitis Infective, CTCAE",MEDDRA:10010742,joins existing clique,UMLS:C0497209,Infective conjunctivitis,biolink:Disease,4
+NCIT:C143384,"Conjunctivitis, CTCAE",MEDDRA:10010741,joins existing clique,MONDO:0003799,conjunctivitis,biolink:Disease,15
+NCIT:C143386,"Corneal Infection, CTCAE",MEDDRA:10061788,joins existing clique,MONDO:0023865,corneal infection,biolink:Disease,8
+NCIT:C143387,"Corneal Ulcer, CTCAE",MEDDRA:10048492,joins existing clique,MONDO:0004577,corneal ulcer,biolink:Disease,14
+NCIT:C143389,"CPK Increased, CTCAE",MEDDRA:10011268,MedDRA code not in a clique,,,,
+NCIT:C143390,"Cranial Nerve Infection, CTCAE",MEDDRA:10065765,joins existing clique,UMLS:C1697749,Cranial Nerve Infection,biolink:Disease,4
+NCIT:C143391,"Creatinine Increased, CTCAE",MEDDRA:10011368,MedDRA code not in a clique,,,,
+NCIT:C143392,"Cushingoid, CTCAE",MEDDRA:10011655,joins existing clique,UMLS:C5234856,Cushingoid,biolink:PhenotypicFeature,2
+NCIT:C143393,"Cystitis Noninfective, CTCAE",MEDDRA:10063057,joins existing clique,UMLS:C0403632,Non-Infectious Cystitis,biolink:Disease,4
+NCIT:C143394,"Cytokine Release Syndrome, CTCAE",MEDDRA:10052015,joins existing clique,MONDO:0600008,cytokine release syndrome,biolink:Disease,7
+NCIT:C143395,"Death Neonatal, CTCAE",MEDDRA:10011912,MedDRA code not in a clique,,,,
+NCIT:C143396,"Death NOS, CTCAE",MEDDRA:10011914,MedDRA code not in a clique,,,,
+NCIT:C143398,"Delayed Orgasm, CTCAE",MEDDRA:10057066,joins existing clique,UMLS:C1112573,Delayed Orgasm,biolink:Disease,3
+NCIT:C143400,"Delirium, CTCAE",MEDDRA:10012218,joins existing clique,MONDO:0045057,delirium,biolink:Disease,20
+NCIT:C143401,"Delusions, CTCAE",MEDDRA:10012260,joins existing clique,HP:0000746,Delusion,biolink:PhenotypicFeature,9
+NCIT:C143402,"Dental Caries, CTCAE",MEDDRA:10012318,joins existing clique,MONDO:0005276,dental caries,biolink:Disease,22
+NCIT:C143403,"Depressed Level of Consciousness, CTCAE",MEDDRA:10012373,MedDRA code not in a clique,,,,
+NCIT:C143405,"Dermatitis Radiation, CTCAE",MEDDRA:10061103,joins existing clique,MONDO:0043771,radiodermatitis,biolink:Disease,7
+NCIT:C143406,"Device Related Infection, CTCAE",MEDDRA:10064687,joins existing clique,UMLS:C1619702,Device related infection,biolink:Disease,3
+NCIT:C143410,"Dry Eye, CTCAE",MEDDRA:10013774,joins existing clique,UMLS:C0314719,Dryness of eye,biolink:PhenotypicFeature,8
+NCIT:C143411,"Dry Mouth, CTCAE",MEDDRA:10013781,joins existing clique,HP:0000217,Xerostomia,biolink:PhenotypicFeature,20
+NCIT:C143414,"Duodenal Hemorrhage, CTCAE",MEDDRA:10055242,joins existing clique,UMLS:C0521595,Duodenal hemorrhage,biolink:Disease,8
+NCIT:C143415,"Duodenal Infection, CTCAE",MEDDRA:10065752,joins existing clique,UMLS:C1698629,Duodenal Infection,biolink:Disease,3
+NCIT:C143416,"Duodenal Obstruction, CTCAE",MEDDRA:10013830,joins existing clique,MONDO:0002688,duodenal obstruction,biolink:Disease,10
+NCIT:C143417,"Duodenal Perforation, CTCAE",MEDDRA:10013832,joins existing clique,UMLS:C0267356,Duodenal perforation,biolink:Disease,5
+NCIT:C143418,"Duodenal Stenosis, CTCAE",MEDDRA:10050094,joins existing clique,HP:0100867,Duodenal stenosis,biolink:PhenotypicFeature,6
+NCIT:C143419,"Duodenal Ulcer, CTCAE",MEDDRA:10013836,joins existing clique,MONDO:0005412,duodenal ulcer,biolink:Disease,17
+NCIT:C143420,"Dysarthria, CTCAE",MEDDRA:10013887,joins existing clique,HP:0001260,Dysarthria,biolink:PhenotypicFeature,6
+NCIT:C143421,"Dysesthesia, CTCAE",MEDDRA:10062872,MedDRA code not in a clique,,,,
+NCIT:C143422,"Dysgeusia, CTCAE",MEDDRA:10013911,MedDRA code not in a clique,,,,
+NCIT:C143423,"Dysmenorrhea, CTCAE",MEDDRA:10013934,joins existing clique,MONDO:1060205,dysmenorrhea,biolink:Disease,18
+NCIT:C143424,"Dyspareunia, CTCAE",MEDDRA:10013941,MedDRA code not in a clique,,,,
+NCIT:C143425,"Dyspepsia, CTCAE",MEDDRA:10013946,joins existing clique,MONDO:0002268,dyspepsia,biolink:Disease,10
+NCIT:C143427,"Dysphasia, CTCAE",MEDDRA:10013951,joins existing clique,UMLS:C0973461,Dysphasia,biolink:Disease,4
+NCIT:C143430,"Ear Pain, CTCAE",MEDDRA:10014020,joins existing clique,HP:0030766,Ear pain,biolink:PhenotypicFeature,14
+NCIT:C143431,"Edema Cerebral, CTCAE",MEDDRA:10014217,joins existing clique,MONDO:0006684,brain edema,biolink:Disease,19
+NCIT:C143432,"Edema Face, CTCAE",MEDDRA:10014222,joins existing clique,HP:0000282,Facial edema,biolink:PhenotypicFeature,9
+NCIT:C143433,"Edema Limbs, CTCAE",MEDDRA:10050068,joins existing clique,HP:0012398,Peripheral edema,biolink:PhenotypicFeature,16
+NCIT:C143434,"Edema Trunk, CTCAE",MEDDRA:10058720,joins existing clique,UMLS:C0578541,Edema Trunk,biolink:Disease,5
+NCIT:C143435,"Ejaculation Disorder, CTCAE",MEDDRA:10014326,joins existing clique,UMLS:C0235969,Disorder of ejaculation,biolink:Disease,5
+NCIT:C143436,"Ejection Fraction Decreased, CTCAE",MEDDRA:10050528,MedDRA code not in a clique,,,,
+NCIT:C143437,"Electrocardiogram QT Corrected Interval Prolonged, CTCAE",MEDDRA:10014383,MedDRA code not in a clique,,,,
+NCIT:C143438,"Encephalitis Infection, CTCAE",MEDDRA:10014594,joins existing clique,UMLS:C3887893,Encephalitis Infection,biolink:Disease,4
+NCIT:C143439,"Encephalomyelitis Infection, CTCAE",MEDDRA:10014621,joins existing clique,UMLS:C0856705,Infectious Encephalomyelitis,biolink:Disease,4
+NCIT:C143441,"Endocarditis Infective, CTCAE",MEDDRA:10014678,joins existing clique,MONDO:0006669,bacterial endocarditis,biolink:Disease,12
+NCIT:C143443,"Endophthalmitis, CTCAE",MEDDRA:10014801,joins existing clique,MONDO:0016047,endophthalmitis,biolink:Disease,11
+NCIT:C143444,"Enterocolitis Infectious, CTCAE",MEDDRA:10058838,joins existing clique,UMLS:C1142115,Infectious Enterocolitis,biolink:Disease,3
+NCIT:C143445,"Enterocolitis, CTCAE",MEDDRA:10014893,joins existing clique,MONDO:0009172,enterocolitis,biolink:Disease,10
+NCIT:C143446,"Enterovesical Fistula, CTCAE",MEDDRA:10062570,joins existing clique,UMLS:C0156272,Enterovesical Fistula,biolink:Disease,5
+NCIT:C143447,"Epistaxis, CTCAE",MEDDRA:10015090,joins existing clique,HP:0000421,Epistaxis,biolink:PhenotypicFeature,16
+NCIT:C143449,"Erythema Multiforme, CTCAE",MEDDRA:10015218,joins existing clique,MONDO:0006545,erythema multiforme,biolink:Disease,12
+NCIT:C143450,"Erythroderma, CTCAE",MEDDRA:10015277,joins existing clique,MONDO:0043233,exfoliative dermatitis,biolink:Disease,24
+NCIT:C143451,"Esophageal Anastomotic Leak, CTCAE",MEDDRA:10065961,joins existing clique,UMLS:C0341563,Esophageal Anastomotic Leakage,biolink:Disease,5
+NCIT:C143453,"Esophageal Hemorrhage, CTCAE",MEDDRA:10015384,joins existing clique,UMLS:C0239293,Esophageal bleeding,biolink:Disease,9
+NCIT:C143454,"Esophageal Infection, CTCAE",MEDDRA:10058804,joins existing clique,UMLS:C0851979,Esophageal Infection,biolink:Disease,7
+NCIT:C143455,"Esophageal Necrosis, CTCAE",MEDDRA:10065727,joins existing clique,UMLS:C1697884,Esophageal Necrotic Lesion,biolink:Disease,4
+NCIT:C143456,"Esophageal Obstruction, CTCAE",MEDDRA:10015387,joins existing clique,HP:0005240,Esophageal obstruction,biolink:PhenotypicFeature,8
+NCIT:C143457,"Esophageal Pain, CTCAE",MEDDRA:10015388,joins existing clique,NCIT:C78280,Esophageal Pain,biolink:PhenotypicFeature,8
+NCIT:C143458,"Esophageal Perforation, CTCAE",MEDDRA:10055472,joins existing clique,UMLS:C0014860,Esophageal Perforation,biolink:Disease,10
+NCIT:C143459,"Esophageal Stenosis, CTCAE",MEDDRA:10015448,joins existing clique,HP:0010450,Esophageal stenosis,biolink:PhenotypicFeature,7
+NCIT:C143460,"Esophageal Ulcer, CTCAE",MEDDRA:10015451,joins existing clique,MONDO:0003749,esophageal disorder,biolink:Disease,30
+NCIT:C143466,"Extraocular Muscle Paresis, CTCAE",MEDDRA:10015829,joins existing clique,UMLS:C0262918,Extraocular Muscle Paresis,biolink:Disease,4
+NCIT:C143467,"Extrapyramidal Disorder, CTCAE",MEDDRA:10015832,joins existing clique,HP:0002071,Abnormality of extrapyramidal motor function,biolink:PhenotypicFeature,10
+NCIT:C143469,"Eye Infection, CTCAE",MEDDRA:10015929,joins existing clique,MONDO:0043885,eye infectious disorder,biolink:Disease,8
+NCIT:C143471,"Eyelid Function Disorder, CTCAE",MEDDRA:10061145,joins existing clique,UMLS:C0854286,Eyelid Function Disorder,biolink:Disease,4
+NCIT:C143472,"Facial Muscle Weakness, CTCAE",MEDDRA:10051272,joins existing clique,MONDO:0001835,facial paralysis,biolink:Disease,18
+NCIT:C143473,"Facial Nerve Disorder, CTCAE",MEDDRA:10061457,joins existing clique,MONDO:0002098,facial nerve disorder,biolink:Disease,14
+NCIT:C143474,"Facial Pain, CTCAE",MEDDRA:10016059,joins existing clique,EFO:0009625,facial pain,biolink:PhenotypicFeature,8
+NCIT:C143475,"Fall, CTCAE",MEDDRA:10016173,MedDRA code not in a clique,,,,
+NCIT:C143476,"Fallopian Tube Anastomotic Leak, CTCAE",MEDDRA:10065788,joins existing clique,UMLS:C1698039,Fallopian Tube Anastomotic Leakage,biolink:Disease,3
+NCIT:C143479,"Fat Atrophy, CTCAE",MEDDRA:10016241,joins existing clique,UMLS:C0333650,Adipose Tissue Atrophy,biolink:Disease,5
+NCIT:C143481,"Febrile Neutropenia, CTCAE",MEDDRA:10016288,joins existing clique,UMLS:C0746883,Febrile Neutropenia,biolink:Disease,6
+NCIT:C143482,"Fecal Incontinence, CTCAE",MEDDRA:10016296,joins existing clique,HP:0002607,Bowel incontinence,biolink:PhenotypicFeature,15
+NCIT:C143483,"Feminization Acquired, CTCAE",MEDDRA:10054382,joins existing clique,UMLS:C0877195,Acquired Feminization,biolink:Disease,4
+NCIT:C143484,"Fetal Growth Retardation, CTCAE",MEDDRA:10054746,joins existing clique,MONDO:0005030,fetal growth restriction,biolink:Disease,23
+NCIT:C143485,"Fever, CTCAE",MEDDRA:10016558,joins existing clique,HP:0001945,Fever,biolink:PhenotypicFeature,14
+NCIT:C143486,"Fibrinogen Decreased, CTCAE",MEDDRA:10016596,MedDRA code not in a clique,,,,
+NCIT:C143487,"Fibrosis Deep Connective Tissue, CTCAE",MEDDRA:10065799,joins existing clique,UMLS:C1560030,Fibrosis deep connective tissue,biolink:Disease,3
+NCIT:C143488,"Flank Pain, CTCAE",MEDDRA:10016750,joins existing clique,HP:0030157,Flank pain,biolink:PhenotypicFeature,12
+NCIT:C143489,"Flashing Lights, CTCAE",MEDDRA:10016757,joins existing clique,HP:0030786,Photopsia,biolink:PhenotypicFeature,7
+NCIT:C143491,"Floaters, CTCAE",MEDDRA:10016778,MedDRA code not in a clique,,,,
+NCIT:C143492,"Flu Like Symptoms, CTCAE",MEDDRA:10016791,joins existing clique,NCIT:C78302,Flu-Like Symptoms,biolink:PhenotypicFeature,5
+NCIT:C143494,"Forced Expiratory Volume Decreased, CTCAE",MEDDRA:10016987,MedDRA code not in a clique,,,,
+NCIT:C143496,"Gait Disturbance, CTCAE",MEDDRA:10017577,MedDRA code not in a clique,,,,
+NCIT:C143497,"Gallbladder Infection, CTCAE",MEDDRA:10062632,joins existing clique,UMLS:C0744254,Gallbladder Infection,biolink:Disease,3
+NCIT:C143498,"Gastric Anastomotic Leak, CTCAE",MEDDRA:10065893,MedDRA code not in a clique,,,,
+NCIT:C143499,"Gastric Fistula, CTCAE",MEDDRA:10065713,joins existing clique,UMLS:C0017128,Gastric Fistula,biolink:Disease,5
+NCIT:C143500,"Gastric Hemorrhage, CTCAE",MEDDRA:10017789,joins existing clique,EFO:0009879,gastric hemorrhage,biolink:PhenotypicFeature,13
+NCIT:C143501,"Gastric Necrosis, CTCAE",MEDDRA:10051886,joins existing clique,UMLS:C0341221,Gastric Necrotic Lesion,biolink:Disease,4
+NCIT:C143502,"Gastric Perforation, CTCAE",MEDDRA:10017815,joins existing clique,HP:6000383,Gastric perforation,biolink:PhenotypicFeature,7
+NCIT:C143503,"Gastric Stenosis, CTCAE",MEDDRA:10061970,joins existing clique,UMLS:C0585012,Gastric Stenosis,biolink:Disease,5
+NCIT:C143504,"Gastric Ulcer, CTCAE",MEDDRA:10017822,joins existing clique,MONDO:0001126,gastric ulcer,biolink:Disease,16
+NCIT:C143506,"Gastroesophageal Reflux Disease, CTCAE",MEDDRA:10066874,joins existing clique,MONDO:0007186,gastroesophageal reflux disease,biolink:Disease,23
+NCIT:C143507,"Gastrointestinal Anastomotic Leak, CTCAE",MEDDRA:10065879,MedDRA code not in a clique,,,,
+NCIT:C143510,"Gastrointestinal Pain, CTCAE",MEDDRA:10017999,joins existing clique,HP:0002027,Abdominal pain,biolink:PhenotypicFeature,36
+NCIT:C143511,"Gastrointestinal Stoma Necrosis, CTCAE",MEDDRA:10065712,joins existing clique,UMLS:C1698678,Gastrointestinal Stoma Necrotic Lesion,biolink:Disease,3
+NCIT:C143512,"Gastroparesis, CTCAE",MEDDRA:10018043,joins existing clique,MONDO:0006769,gastroparesis,biolink:Disease,19
+NCIT:C143514,"Generalized Muscle Weakness, CTCAE",MEDDRA:10062572,joins existing clique,HP:0003324,Generalized muscle weakness,biolink:PhenotypicFeature,6
+NCIT:C143515,"Genital Edema, CTCAE",MEDDRA:10018146,joins existing clique,HP:0031188,Genital edema,biolink:PhenotypicFeature,9
+NCIT:C143516,"GGT Increased, CTCAE",MEDDRA:10056910,MedDRA code not in a clique,,,,
+NCIT:C143518,"Glossopharyngeal Nerve Disorder, CTCAE",MEDDRA:10061185,joins existing clique,MONDO:0002639,glossopharyngeal nerve disorder,biolink:Disease,13
+NCIT:C143519,"Glucose Intolerance, CTCAE",MEDDRA:10052426,joins existing clique,MONDO:0001076,glucose intolerance,biolink:Disease,17
+NCIT:C143520,"Growth Accelerated, CTCAE",MEDDRA:10018746,MedDRA code not in a clique,,,,
+NCIT:C143521,"Growth Hormone Abnormal, CTCAE",MEDDRA:10018748,MedDRA code not in a clique,,,,
+NCIT:C143522,"Growth Suppression, CTCAE",MEDDRA:10018761,joins existing clique,HP:0001510,Growth delay,biolink:PhenotypicFeature,15
+NCIT:C143523,"Gum Infection, CTCAE",MEDDRA:10018784,joins existing clique,UMLS:C0744403,Gum Infection,biolink:Disease,8
+NCIT:C143525,"Hallucinations, CTCAE",MEDDRA:10019077,joins existing clique,HP:0000738,Hallucinations,biolink:PhenotypicFeature,11
+NCIT:C143526,"Haptoglobin Decreased, CTCAE",MEDDRA:10019150,MedDRA code not in a clique,,,,
+NCIT:C143527,"Headache, CTCAE",MEDDRA:10019211,joins existing clique,HP:0002315,Headache,biolink:PhenotypicFeature,11
+NCIT:C143528,"Hearing Impaired, CTCAE",MEDDRA:10019245,joins existing clique,MONDO:0005365,hearing loss disorder,biolink:Disease,26
+NCIT:C143529,"Heart Failure, CTCAE",MEDDRA:10019279,joins existing clique,MONDO:0005009,congestive heart failure,biolink:Disease,36
+NCIT:C143531,"Hematosalpinx, CTCAE",MEDDRA:10060602,joins existing clique,UMLS:C0018962,Hematosalpinx,biolink:Disease,6
+NCIT:C143532,"Hematuria, CTCAE",MEDDRA:10019450,joins existing clique,HP:0000790,Hematuria,biolink:PhenotypicFeature,9
+NCIT:C143533,"Hemoglobin Increased, CTCAE",MEDDRA:10055599,MedDRA code not in a clique,,,,
+NCIT:C143536,"Hemolytic Uremic Syndrome, CTCAE",MEDDRA:10019515,joins existing clique,MONDO:0001549,hemolytic-uremic syndrome,biolink:Disease,17
+NCIT:C143537,"Hemorrhoidal Hemorrhage, CTCAE",MEDDRA:10060640,joins existing clique,UMLS:C0265031,Hemorrhoidal Hemorrhage,biolink:Disease,8
+NCIT:C143539,"Hepatic Failure, CTCAE",MEDDRA:10019663,joins existing clique,MONDO:0100192,liver failure,biolink:Disease,14
+NCIT:C143540,"Hepatic Hemorrhage, CTCAE",MEDDRA:10019678,joins existing clique,UMLS:C0235912,Hemorrhage of liver,biolink:Disease,8
+NCIT:C143541,"Hepatic Infection, CTCAE",MEDDRA:10056522,joins existing clique,UMLS:C1112211,Hepatic Infection,biolink:Disease,3
+NCIT:C143542,"Hepatic Pain, CTCAE",MEDDRA:10019705,joins existing clique,NCIT:C78341,Hepatic Pain,biolink:PhenotypicFeature,5
+NCIT:C143543,"Hepatitis Viral, CTCAE",MEDDRA:10019799,joins existing clique,MONDO:0006011,viral hepatitis,biolink:Disease,16
+NCIT:C143545,"Hiccups, CTCAE",MEDDRA:10020039,MedDRA code not in a clique,,,,
+NCIT:C143546,"Hip Fracture, CTCAE",MEDDRA:10020100,joins existing clique,HP:6000655,Femoral neck fracture,biolink:PhenotypicFeature,16
+NCIT:C143547,"Hirsutism, CTCAE",MEDDRA:10020112,joins existing clique,HP:0001007,Hirsutism,biolink:PhenotypicFeature,7
+NCIT:C143548,"Hoarseness, CTCAE",MEDDRA:10020201,joins existing clique,HP:0001609,Hoarse voice,biolink:PhenotypicFeature,9
+NCIT:C143549,"Hot Flashes, CTCAE",MEDDRA:10020407,joins existing clique,HP:0031217,Hot flashes,biolink:PhenotypicFeature,17
+NCIT:C143551,"Hypercalcemia, CTCAE",MEDDRA:10020587,joins existing clique,MONDO:0001566,hypercalcemia disease,biolink:Disease,13
+NCIT:C143552,"Hyperglycemia, CTCAE",MEDDRA:10020639,joins existing clique,MONDO:0002909,hyperglycemia,biolink:Disease,13
+NCIT:C143553,"Hyperhidrosis, CTCAE",MEDDRA:10020642,joins existing clique,HP:0000975,Hyperhidrosis,biolink:PhenotypicFeature,11
+NCIT:C143554,"Hyperkalemia, CTCAE",MEDDRA:10020647,joins existing clique,HP:0002153,Hyperkalemia,biolink:PhenotypicFeature,10
+NCIT:C143555,"Hypermagnesemia, CTCAE",MEDDRA:10020670,joins existing clique,HP:0002918,Hypermagnesemia,biolink:PhenotypicFeature,5
+NCIT:C143556,"Hypernatremia, CTCAE",MEDDRA:10020680,joins existing clique,HP:0003228,Hypernatremia,biolink:PhenotypicFeature,10
+NCIT:C143557,"Hyperparathyroidism, CTCAE",MEDDRA:10020705,joins existing clique,MONDO:0001741,hyperparathyroidism,biolink:Disease,13
+NCIT:C143558,"Hypersomnia, CTCAE",MEDDRA:10020765,joins existing clique,MONDO:0005466,hypersomnia,biolink:Disease,9
+NCIT:C143560,"Hyperthyroidism, CTCAE",MEDDRA:10020850,joins existing clique,MONDO:0004425,hyperthyroidism,biolink:Disease,11
+NCIT:C143561,"Hypertrichosis, CTCAE",MEDDRA:10020864,joins existing clique,MONDO:0019280,hypertrichosis,biolink:Disease,15
+NCIT:C143562,"Hypertriglyceridemia, CTCAE",MEDDRA:10020870,joins existing clique,MONDO:0005347,hypertriglyceridemia,biolink:Disease,12
+NCIT:C143563,"Hyperuricemia, CTCAE",MEDDRA:10020907,joins existing clique,HP:0002149,Hyperuricemia,biolink:PhenotypicFeature,9
+NCIT:C143564,"Hypoalbuminemia, CTCAE",MEDDRA:10020943,joins existing clique,HP:0003073,Hypoalbuminemia,biolink:PhenotypicFeature,7
+NCIT:C143565,"Hypocalcemia, CTCAE",MEDDRA:10020949,joins existing clique,HP:0002901,Hypocalcemia,biolink:PhenotypicFeature,7
+NCIT:C143566,"Hypoglossal Nerve Disorder, CTCAE",MEDDRA:10061212,joins existing clique,MONDO:0001810,hypoglossal nerve disorder,biolink:Disease,12
+NCIT:C143567,"Hypoglycemia, CTCAE",MEDDRA:10021005,joins existing clique,MONDO:0004946,hypoglycemia,biolink:Disease,17
+NCIT:C143568,"Hypohidrosis, CTCAE",MEDDRA:10021013,joins existing clique,HP:0000966,Hypohidrosis,biolink:PhenotypicFeature,7
+NCIT:C143569,"Hypokalemia, CTCAE",MEDDRA:10021018,MedDRA code not in a clique,,,,
+NCIT:C143570,"Hypomagnesemia, CTCAE",MEDDRA:10021028,joins existing clique,MONDO:0018100,familial primary hypomagnesemia,biolink:Disease,16
+NCIT:C143571,"Hyponatremia, CTCAE",MEDDRA:10021038,joins existing clique,HP:0002902,Hyponatremia,biolink:PhenotypicFeature,15
+NCIT:C143572,"Hypoparathyroidism, CTCAE",MEDDRA:10021041,joins existing clique,MONDO:0001220,hypoparathyroidism,biolink:Disease,12
+NCIT:C143573,"Hypophosphatemia, CTCAE",MEDDRA:10021059,joins existing clique,MONDO:0000313,hypophosphatemia,biolink:Disease,10
+NCIT:C143576,"Hypothyroidism, CTCAE",MEDDRA:10021114,joins existing clique,MONDO:0005420,hypothyroidism,biolink:Disease,14
+NCIT:C143578,"Ileal Stenosis, CTCAE",MEDDRA:10021307,joins existing clique,UMLS:C0400847,Ileal Stenosis,biolink:Disease,6
+NCIT:C143582,"Infective Myositis, CTCAE",MEDDRA:10021918,joins existing clique,MONDO:0023483,infectious myositis,biolink:Disease,6
+NCIT:C143583,"Infusion Related Reaction, CTCAE",MEDDRA:10051792,joins existing clique,UMLS:C0948715,Infusion-Related Reaction,biolink:Disease,3
+NCIT:C143584,"Infusion Site Extravasation, CTCAE",MEDDRA:10064774,joins existing clique,UMLS:C1608954,Infusion Site Extravasation,biolink:Disease,3
+NCIT:C143585,"Injection Site Reaction, CTCAE",MEDDRA:10022095,joins existing clique,UMLS:C0151735,Injection Site Reaction,biolink:Disease,7
+NCIT:C143586,"Injury To Carotid Artery, CTCAE",MEDDRA:10022161,joins existing clique,UMLS:C0160680,Carotid Artery Injuries,biolink:Disease,6
+NCIT:C143587,"Injury To Jugular Vein, CTCAE",MEDDRA:10065849,joins existing clique,UMLS:C0347703,Jugular vein injury,biolink:Disease,3
+NCIT:C143588,"Injury To Superior Vena Cava, CTCAE",MEDDRA:10022356,joins existing clique,UMLS:C0160692,Injury to Superior Vena Cava,biolink:Disease,4
+NCIT:C143590,"INR Increased, CTCAE",MEDDRA:10022402,MedDRA code not in a clique,,,,
+NCIT:C143592,"Intestinal Stoma Leak, CTCAE",MEDDRA:10059095,joins existing clique,UMLS:C1142488,Intestinal Stoma Leakage,biolink:Disease,3
+NCIT:C143593,"Intestinal Stoma Obstruction, CTCAE",MEDDRA:10059094,joins existing clique,UMLS:C1142487,Intestinal Stoma Obstruction,biolink:Disease,3
+NCIT:C143594,"Intestinal Stoma Site Bleeding, CTCAE",MEDDRA:10049468,joins existing clique,UMLS:C0877223,Intestinal Stoma Site Hemorrhage,biolink:Disease,3
+NCIT:C143595,"Intra-Abdominal Hemorrhage, CTCAE",MEDDRA:10055291,joins existing clique,HP:0011854,Hemoperitoneum,biolink:PhenotypicFeature,29
+NCIT:C143596,"Intracranial Hemorrhage, CTCAE",MEDDRA:10022763,joins existing clique,HP:0002170,Intracranial hemorrhage,biolink:PhenotypicFeature,15
+NCIT:C143597,"Intraoperative Arterial Injury, CTCAE",MEDDRA:10065826,joins existing clique,UMLS:C1698098,Intraoperative Arterial Injury,biolink:Disease,3
+NCIT:C143598,"Intraoperative Breast Injury, CTCAE",MEDDRA:10065831,joins existing clique,UMLS:C1558321,Intraoperative Breast Injury,biolink:Disease,3
+NCIT:C143599,"Intraoperative Cardiac Injury, CTCAE",MEDDRA:10065843,joins existing clique,UMLS:C1699742,Intraoperative Cardiac Injury,biolink:Disease,3
+NCIT:C143600,"Intraoperative Ear Injury, CTCAE",MEDDRA:10065844,joins existing clique,UMLS:C1699211,Intraoperative Ear Injury,biolink:Disease,3
+NCIT:C143601,"Intraoperative Endocrine Injury, CTCAE",MEDDRA:10065834,joins existing clique,UMLS:C1699738,Intraoperative Endocrine Injury,biolink:Disease,3
+NCIT:C143602,"Intraoperative Gastrointestinal Injury, CTCAE",MEDDRA:10065825,joins existing clique,UMLS:C1698097,Intraoperative Digestive System Injury,biolink:Disease,3
+NCIT:C143603,"Intraoperative Head and Neck Injury, CTCAE",MEDDRA:10065842,joins existing clique,UMLS:C1699741,Intraoperative Head and Neck Injury,biolink:Disease,3
+NCIT:C143604,"Intraoperative Hemorrhage, CTCAE",MEDDRA:10055298,joins existing clique,NCIT:C35135,Intraoperative Hemorrhage,biolink:PhenotypicFeature,9
+NCIT:C143605,"Intraoperative Hepatobiliary Injury, CTCAE",MEDDRA:10065827,joins existing clique,UMLS:C1699208,Intraoperative Hepatobiliary Injury,biolink:Disease,3
+NCIT:C143606,"Intraoperative Musculoskeletal Injury, CTCAE",MEDDRA:10065829,joins existing clique,UMLS:C1699209,Intraoperative Musculoskeletal Injury,biolink:Disease,3
+NCIT:C143607,"Intraoperative Neurological Injury, CTCAE",MEDDRA:10065830,joins existing clique,UMLS:C1699210,Intraoperative Neurological Injury,biolink:Disease,3
+NCIT:C143608,"Intraoperative Ocular Injury, CTCAE",MEDDRA:10065841,joins existing clique,UMLS:C1699740,Intraoperative Ocular Injury,biolink:Disease,3
+NCIT:C143609,"Intraoperative Renal Injury, CTCAE",MEDDRA:10065845,joins existing clique,UMLS:C1699743,Intraoperative Renal Injury,biolink:Disease,3
+NCIT:C143610,"Intraoperative Reproductive Tract Injury, CTCAE",MEDDRA:10065840,joins existing clique,UMLS:C1699739,Intraoperative Reproductive System Injury,biolink:Disease,3
+NCIT:C143611,"Intraoperative Respiratory Injury, CTCAE",MEDDRA:10065832,joins existing clique,UMLS:C1699737,Intraoperative Respiratory Injury,biolink:Disease,3
+NCIT:C143612,"Intraoperative Splenic Injury, CTCAE",MEDDRA:10065847,joins existing clique,UMLS:C1698099,Intraoperative Splenic Injury,biolink:Disease,3
+NCIT:C143613,"Intraoperative Urinary Injury, CTCAE",MEDDRA:10065828,joins existing clique,UMLS:C1698677,Intraoperative Urinary System Injury,biolink:Disease,3
+NCIT:C143614,"Intraoperative Venous Injury, CTCAE",MEDDRA:10065848,joins existing clique,UMLS:C1698100,Intraoperative Venous Injury,biolink:Disease,3
+NCIT:C143617,"Irregular Menstruation, CTCAE",MEDDRA:10022992,MedDRA code not in a clique,,,,
+NCIT:C143618,"Irritability, CTCAE",MEDDRA:10022998,MedDRA code not in a clique,,,,
+NCIT:C143619,"Ischemia Cerebrovascular, CTCAE",MEDDRA:10023030,joins existing clique,MONDO:0005299,brain ischemia,biolink:Disease,18
+NCIT:C143622,"Jejunal Perforation, CTCAE",MEDDRA:10023174,joins existing clique,UMLS:C0542147,Perforation of jejunum,biolink:Disease,5
+NCIT:C143623,"Jejunal Stenosis, CTCAE",MEDDRA:10023176,joins existing clique,UMLS:C0151923,Jejunal Stenosis,biolink:Disease,6
+NCIT:C143626,"Joint Infection, CTCAE",MEDDRA:10023216,joins existing clique,MONDO:0006816,arthropathy,biolink:Disease,33
+NCIT:C143627,"Joint Range of Motion Decreased Cervical Spine, CTCAE",MEDDRA:10065796,joins existing clique,NCIT:C78404,Cervical Spine Joint Range of Motion Decreased,biolink:PhenotypicFeature,3
+NCIT:C143628,"Joint Range of Motion Decreased Lumbar Spine, CTCAE",MEDDRA:10065800,joins existing clique,NCIT:C78405,Lumbar Spine Joint Range of Motion Decreased,biolink:PhenotypicFeature,3
+NCIT:C143629,"Joint Range of Motion Decreased, CTCAE",MEDDRA:10048706,joins existing clique,NCIT:C78403,Joint Range of Motion Decreased,biolink:PhenotypicFeature,3
+NCIT:C143631,"Kidney Anastomotic Leak, CTCAE",MEDDRA:10065803,joins existing clique,UMLS:C1699736,Kidney Anastomotic Leakage,biolink:Disease,3
+NCIT:C143632,"Kidney Infection, CTCAE",MEDDRA:10023424,joins existing clique,MONDO:0004369,renal infectious disease,biolink:Disease,11
+NCIT:C143633,"Kyphosis, CTCAE",MEDDRA:10023509,joins existing clique,HP:0002808,Kyphosis,biolink:PhenotypicFeature,9
+NCIT:C143634,"Lactation Disorder, CTCAE",MEDDRA:10061261,joins existing clique,MONDO:0045019,lactation disease,biolink:Disease,10
+NCIT:C143635,"Large Intestinal Anastomotic Leak, CTCAE",MEDDRA:10065891,joins existing clique,UMLS:C1699327,Large Intestinal Anastomotic Leakage,biolink:Disease,3
+NCIT:C143636,"Laryngeal Edema, CTCAE",MEDDRA:10023838,joins existing clique,HP:0012027,Laryngeal edema,biolink:PhenotypicFeature,13
+NCIT:C143637,"Laryngeal Inflammation, CTCAE",MEDDRA:10065735,joins existing clique,MONDO:0002647,laryngitis,biolink:Disease,10
+NCIT:C143638,"Laryngeal Mucositis, CTCAE",MEDDRA:10065880,joins existing clique,UMLS:C1698768,Laryngeal Mucositis,biolink:Disease,3
+NCIT:C143639,"Laryngeal Obstruction, CTCAE",MEDDRA:10059639,joins existing clique,HP:0005945,Laryngeal obstruction,biolink:PhenotypicFeature,5
+NCIT:C143640,"Laryngeal Stenosis, CTCAE",MEDDRA:10023862,joins existing clique,MONDO:0001305,laryngostenosis,biolink:Disease,13
+NCIT:C143641,"Laryngitis, CTCAE",MEDDRA:10023874,joins existing clique,MONDO:0002647,laryngitis,biolink:Disease,10
+NCIT:C143642,"Laryngopharyngeal Dysesthesia, CTCAE",MEDDRA:10062667,joins existing clique,NCIT:C78414,Laryngopharyngeal Dysesthesia,biolink:PhenotypicFeature,4
+NCIT:C143643,"Laryngospasm, CTCAE",MEDDRA:10023891,joins existing clique,HP:0006511,Laryngeal stridor,biolink:PhenotypicFeature,11
+NCIT:C143645,"Lethargy, CTCAE",MEDDRA:10024264,joins existing clique,HP:0001254,Lethargy,biolink:PhenotypicFeature,7
+NCIT:C143646,"Leukemia Secondary To Oncology Chemotherapy, CTCAE",MEDDRA:10048293,joins existing clique,UMLS:C0863127,Chemotherapy-Related Leukemia,biolink:Disease,4
+NCIT:C143647,"Leukocytosis, CTCAE",MEDDRA:10024378,joins existing clique,HP:0001974,Increased total leukocyte count,biolink:PhenotypicFeature,6
+NCIT:C143648,"Leukoencephalopathy, CTCAE",MEDDRA:10024382,joins existing clique,HP:0002352,Leukoencephalopathy,biolink:PhenotypicFeature,7
+NCIT:C143649,"Libido Decreased, CTCAE",MEDDRA:10024419,MedDRA code not in a clique,,,,
+NCIT:C143650,"Libido Increased, CTCAE",MEDDRA:10024421,joins existing clique,HP:0046503,Increased libido,biolink:PhenotypicFeature,8
+NCIT:C143651,"Lip Infection, CTCAE",MEDDRA:10065755,joins existing clique,UMLS:C1698666,Lip Infection,biolink:Disease,4
+NCIT:C143652,"Lipase Increased, CTCAE",MEDDRA:10024574,MedDRA code not in a clique,,,,
+NCIT:C143653,"Lipohypertrophy, CTCAE",MEDDRA:10062315,joins existing clique,UMLS:C1262113,Lipohypertrophy,biolink:Disease,3
+NCIT:C143654,"Localized Edema, CTCAE",MEDDRA:10062466,joins existing clique,UMLS:C0013609,Localized Edema,biolink:Disease,6
+NCIT:C143655,"Lordosis, CTCAE",MEDDRA:10024842,joins existing clique,MONDO:0003280,swayback,biolink:Disease,14
+NCIT:C143656,"Lower Gastrointestinal Hemorrhage, CTCAE",MEDDRA:10051746,joins existing clique,UMLS:C0024050,Lower gastrointestinal hemorrhage,biolink:Disease,6
+NCIT:C143657,"Lung Infection, CTCAE",MEDDRA:10061229,joins existing clique,MONDO:0005936,recurrent pneumonia,biolink:Disease,14
+NCIT:C143658,"Lymph Gland Infection, CTCAE",MEDDRA:10050823,joins existing clique,MONDO:0002052,lymphadenitis,biolink:Disease,26
+NCIT:C143659,"Lymph Leakage, CTCAE",MEDDRA:10065773,joins existing clique,UMLS:C0398372,Lymph Leakage,biolink:Disease,4
+NCIT:C143660,"Lymphedema, CTCAE",MEDDRA:10025233,joins existing clique,MONDO:0019297,lymphedema,biolink:Disease,17
+NCIT:C143662,"Lymphocyte Count Decreased, CTCAE",MEDDRA:10025256,MedDRA code not in a clique,,,,
+NCIT:C143663,"Lymphocyte Count Increased, CTCAE",MEDDRA:10025258,MedDRA code not in a clique,,,,
+NCIT:C143665,"Malaise, CTCAE",MEDDRA:10025482,joins existing clique,HP:0033834,Malaise,biolink:PhenotypicFeature,16
+NCIT:C143666,"Mania, CTCAE",MEDDRA:10026749,joins existing clique,HP:0100754,Mania,biolink:PhenotypicFeature,13
+NCIT:C143667,"Mediastinal Infection, CTCAE",MEDDRA:10057483,joins existing clique,UMLS:C0729554,Infectious Mediastinitis,biolink:Disease,4
+NCIT:C143669,"Meningismus, CTCAE",MEDDRA:10027198,joins existing clique,HP:0031179,Nuchal rigidity,biolink:PhenotypicFeature,11
+NCIT:C143670,"Meningitis, CTCAE",MEDDRA:10027199,joins existing clique,MONDO:0021108,meningitis,biolink:Disease,10
+NCIT:C143671,"Menorrhagia, CTCAE",MEDDRA:10027313,joins existing clique,HP:0000132,Menorrhagia,biolink:PhenotypicFeature,16
+NCIT:C143673,"Middle Ear Inflammation, CTCAE",MEDDRA:10065838,joins existing clique,MONDO:0005441,otitis media,biolink:Disease,17
+NCIT:C143674,"Mitral Valve Disease, CTCAE",MEDDRA:10061532,joins existing clique,MONDO:0003767,mitral valve disorder,biolink:Disease,20
+NCIT:C143677,"Movements Involuntary, CTCAE",MEDDRA:10028041,joins existing clique,HP:0004305,Involuntary movements,biolink:PhenotypicFeature,8
+NCIT:C143678,"Mucosal Infection, CTCAE",MEDDRA:10065764,joins existing clique,UMLS:C1698484,Mucosal Infection,biolink:Disease,3
+NCIT:C143679,"Mucositis Oral, CTCAE",MEDDRA:10028130,joins existing clique,MONDO:0004842,stomatitis,biolink:Disease,15
+NCIT:C143680,"Multi-Organ Failure, CTCAE",MEDDRA:10028154,joins existing clique,MONDO:0043726,multiple organ dysfunction syndrome,biolink:Disease,12
+NCIT:C143681,"Muscle Weakness Left-Sided, CTCAE",MEDDRA:10065780,MedDRA code not in a clique,,,,
+NCIT:C143682,"Muscle Weakness Lower Limb, CTCAE",MEDDRA:10065776,MedDRA code not in a clique,,,,
+NCIT:C143683,"Muscle Weakness Right-Sided, CTCAE",MEDDRA:10065794,MedDRA code not in a clique,,,,
+NCIT:C143684,"Muscle Weakness Trunk, CTCAE",MEDDRA:10065795,MedDRA code not in a clique,,,,
+NCIT:C143685,"Muscle Weakness Upper Limb, CTCAE",MEDDRA:10065895,MedDRA code not in a clique,,,,
+NCIT:C143687,"Musculoskeletal Deformity, CTCAE",MEDDRA:10065783,joins existing clique,UMLS:C0281914,Musculoskeletal Deformity,biolink:Disease,3
+NCIT:C143688,"Myalgia, CTCAE",MEDDRA:10028411,joins existing clique,HP:0003326,Myalgia,biolink:PhenotypicFeature,17
+NCIT:C143690,"Myelodysplastic Syndrome, CTCAE",MEDDRA:10028533,joins existing clique,MONDO:0018881,myelodysplastic syndrome,biolink:Disease,20
+NCIT:C143691,"Myocardial Infarction, CTCAE",MEDDRA:10028596,joins existing clique,MONDO:0005068,myocardial infarction,biolink:Disease,17
+NCIT:C143694,"Nail Discoloration, CTCAE",MEDDRA:10028691,MedDRA code not in a clique,,,,
+NCIT:C143695,"Nail Infection, CTCAE",MEDDRA:10061304,joins existing clique,MONDO:0024487,nail infection,biolink:Disease,7
+NCIT:C143696,"Nail Loss, CTCAE",MEDDRA:10049281,MedDRA code not in a clique,,,,
+NCIT:C143697,"Nail Ridging, CTCAE",MEDDRA:10062283,MedDRA code not in a clique,,,,
+NCIT:C143698,"Nasal Congestion, CTCAE",MEDDRA:10028735,joins existing clique,HP:0001742,Nasal congestion,biolink:PhenotypicFeature,11
+NCIT:C143700,"Neck Edema, CTCAE",MEDDRA:10054482,MedDRA code not in a clique,,,,
+NCIT:C143703,"Neuralgia, CTCAE",MEDDRA:10029223,joins existing clique,MONDO:0021667,neuralgia,biolink:Disease,12
+NCIT:C143704,"Neutrophil Count Decreased, CTCAE",MEDDRA:10029366,MedDRA code not in a clique,,,,
+NCIT:C143705,"Night Blindness, CTCAE",MEDDRA:10029404,joins existing clique,MONDO:0004588,night blindness,biolink:Disease,16
+NCIT:C143706,"Nipple Deformity, CTCAE",MEDDRA:10065823,joins existing clique,UMLS:C0342102,Nipple Deformity,biolink:Disease,4
+NCIT:C143707,"Non-Cardiac Chest Pain, CTCAE",MEDDRA:10062501,joins existing clique,NCIT:C78504,Non-Cardiac Chest Pain,biolink:PhenotypicFeature,5
+NCIT:C143710,"Obstruction Gastric, CTCAE",MEDDRA:10029957,joins existing clique,UMLS:C0149700,Gastric Obstruction,biolink:Disease,3
+NCIT:C143711,"Oculomotor Nerve Disorder, CTCAE",MEDDRA:10053661,joins existing clique,MONDO:0003546,third cranial nerve disorder,biolink:Disease,9
+NCIT:C143712,"Olfactory Nerve Disorder, CTCAE",MEDDRA:10056388,joins existing clique,MONDO:0002727,olfactory nerve disorder,biolink:Disease,11
+NCIT:C143713,"Oligospermia, CTCAE",MEDDRA:10030300,joins existing clique,MONDO:0001913,oligospermia,biolink:Disease,12
+NCIT:C143714,"Optic Nerve Disorder, CTCAE",MEDDRA:10061322,joins existing clique,MONDO:0002135,optic nerve disorder,biolink:Disease,9
+NCIT:C143715,"Oral Cavity Fistula, CTCAE",MEDDRA:10065720,joins existing clique,UMLS:C1696083,Oral Cavity Fistula,biolink:Disease,3
+NCIT:C143716,"Oral Dysesthesia, CTCAE",MEDDRA:10054520,joins existing clique,MONDO:0006687,burning mouth syndrome,biolink:Disease,12
+NCIT:C143717,"Osteonecrosis of Jaw, CTCAE",MEDDRA:10064658,joins existing clique,MONDO:0018378,osteonecrosis of the jaw,biolink:Disease,9
+NCIT:C143719,"Otitis Externa, CTCAE",MEDDRA:10033072,joins existing clique,MONDO:0004795,otitis externa,biolink:Disease,19
+NCIT:C143720,"Otitis Media, CTCAE",MEDDRA:10033078,joins existing clique,MONDO:0005441,otitis media,biolink:Disease,17
+NCIT:C143721,"Ovarian Infection, CTCAE",MEDDRA:10055005,joins existing clique,UMLS:C0349735,Ovarian Infection,biolink:Disease,4
+NCIT:C143722,"Ovarian Rupture, CTCAE",MEDDRA:10033279,joins existing clique,UMLS:C0269164,Ovarian Rupture,biolink:Disease,4
+NCIT:C143723,"Pain In Extremity, CTCAE",MEDDRA:10033425,joins existing clique,HP:0009763,Limb pain,biolink:PhenotypicFeature,8
+NCIT:C143724,"Pain of Skin, CTCAE",MEDDRA:10033474,joins existing clique,NCIT:C78516,Skin Pain,biolink:PhenotypicFeature,5
+NCIT:C143725,"Pain, CTCAE",MEDDRA:10033371,joins existing clique,HP:0012531,Pain,biolink:PhenotypicFeature,7
+NCIT:C143726,"Palmar-Plantar Erythrodysesthesia Syndrome, CTCAE",MEDDRA:10054524,joins existing clique,MONDO:0700048,hand-foot syndrome,biolink:Disease,8
+NCIT:C143728,"Pancreas Infection, CTCAE",MEDDRA:10051741,joins existing clique,UMLS:C0948160,Pancreatic Infection,biolink:Disease,3
+NCIT:C143729,"Pancreatic Anastomotic Leak, CTCAE",MEDDRA:10050457,joins existing clique,UMLS:C0341498,Pancreatic Anastomotic Leakage,biolink:Disease,4
+NCIT:C143730,"Pancreatic Duct Stenosis, CTCAE",MEDDRA:10065703,joins existing clique,UMLS:C0940747,Pancreatic Duct Stenosis,biolink:Disease,3
+NCIT:C143731,"Pancreatic Enzymes Decreased, CTCAE",MEDDRA:10062646,MedDRA code not in a clique,,,,
+NCIT:C143732,"Pancreatic Necrosis, CTCAE",MEDDRA:10058096,joins existing clique,UMLS:C0267953,Necrosis of pancreas,biolink:Disease,4
+NCIT:C143734,"Papilledema, CTCAE",MEDDRA:10033703,joins existing clique,MONDO:0006879,optic papillitis,biolink:Disease,36
+NCIT:C143735,"Papulopustular Rash, CTCAE",MEDDRA:10069138,joins existing clique,NCIT:C80119,Papulopustular Rash,biolink:PhenotypicFeature,3
+NCIT:C143736,"Paresthesia, CTCAE",MEDDRA:10033987,joins existing clique,HP:0003401,Paresthesia,biolink:PhenotypicFeature,7
+NCIT:C143737,"Paronychia, CTCAE",MEDDRA:10034016,joins existing clique,MONDO:0005898,paronychia,biolink:Disease,12
+NCIT:C143738,"Paroxysmal Atrial Tachycardia, CTCAE",MEDDRA:10034040,joins existing clique,HP:0006671,Paroxysmal atrial tachycardia,biolink:PhenotypicFeature,6
+NCIT:C143739,"Pelvic Floor Muscle Weakness, CTCAE",MEDDRA:10064026,joins existing clique,UMLS:C1535916,Pelvic Floor Muscle Weakness,biolink:Disease,3
+NCIT:C143740,"Pelvic Infection, CTCAE",MEDDRA:10058674,joins existing clique,UMLS:C0030790,Pelvic Infection,biolink:Disease,4
+NCIT:C143741,"Penile Infection, CTCAE",MEDDRA:10061912,joins existing clique,UMLS:C0581395,Penile Infection,biolink:Disease,5
+NCIT:C143742,"Perforation Bile Duct, CTCAE",MEDDRA:10034405,joins existing clique,MONDO:0001710,perforation of bile duct,biolink:Disease,10
+NCIT:C143743,"Pericardial Effusion, CTCAE",MEDDRA:10034474,joins existing clique,MONDO:0001370,pericardial effusion,biolink:Disease,10
+NCIT:C143744,"Pericardial Tamponade, CTCAE",MEDDRA:10053565,joins existing clique,MONDO:0001297,cardiac tamponade,biolink:Disease,14
+NCIT:C143747,"Periorbital Edema, CTCAE",MEDDRA:10054541,joins existing clique,HP:0100539,Periorbital edema,biolink:PhenotypicFeature,16
+NCIT:C143748,"Periorbital Infection, CTCAE",MEDDRA:10051472,joins existing clique,UMLS:C0948065,Periorbital Infection,biolink:Disease,3
+NCIT:C143749,"Peripheral Ischemia, CTCAE",MEDDRA:10034578,joins existing clique,MONDO:0041114,peripheral ischemia,biolink:Disease,11
+NCIT:C143750,"Peripheral Motor Neuropathy, CTCAE",MEDDRA:10034580,joins existing clique,MONDO:0004004,motor nerve neuritis,biolink:Disease,7
+NCIT:C143751,"Peripheral Nerve Infection, CTCAE",MEDDRA:10065766,joins existing clique,UMLS:C5551467,Infection of peripheral nerve,biolink:Disease,3
+NCIT:C143752,"Peripheral Sensory Neuropathy, CTCAE",MEDDRA:10034620,joins existing clique,MONDO:0002321,sensory peripheral neuropathy,biolink:Disease,13
+NCIT:C143753,"Peritoneal Infection, CTCAE",MEDDRA:10057262,joins existing clique,UMLS:C0851980,Peritoneal Infection,biolink:Disease,4
+NCIT:C143754,"Personality Change, CTCAE",MEDDRA:10034719,joins existing clique,HP:0000751,Personality changes,biolink:PhenotypicFeature,6
+NCIT:C143755,"Pharyngeal Anastomotic Leak, CTCAE",MEDDRA:10065705,joins existing clique,UMLS:C1696702,Pharyngeal Anastomotic Leakage,biolink:Disease,3
+NCIT:C143756,"Pharyngeal Mucositis, CTCAE",MEDDRA:10065881,joins existing clique,UMLS:C1699324,Pharyngeal Mucositis,biolink:Disease,3
+NCIT:C143757,"Pharyngeal Stenosis, CTCAE",MEDDRA:10050028,joins existing clique,UMLS:C0396006,Pharyngeal Stenosis,biolink:Disease,4
+NCIT:C143758,"Pharyngitis, CTCAE",MEDDRA:10034835,joins existing clique,MONDO:0002258,pharyngitis,biolink:Disease,16
+NCIT:C143759,"Pharyngolaryngeal Pain, CTCAE",MEDDRA:10034844,joins existing clique,NCIT:C78556,Pharyngolaryngeal Pain,biolink:PhenotypicFeature,3
+NCIT:C143760,"Phlebitis Infective, CTCAE",MEDDRA:10056627,joins existing clique,UMLS:C1112243,Infective Phlebitis,biolink:Disease,3
+NCIT:C143761,"Phlebitis, CTCAE",MEDDRA:10034879,joins existing clique,MONDO:0004625,phlebitis,biolink:Disease,11
+NCIT:C143764,"Platelet Count Decreased, CTCAE",MEDDRA:10035528,MedDRA code not in a clique,,,,
+NCIT:C143765,"Pleural Effusion, CTCAE",MEDDRA:10035598,joins existing clique,HP:0002202,Pleural effusion,biolink:PhenotypicFeature,8
+NCIT:C143766,"Pleural Infection, CTCAE",MEDDRA:10061351,joins existing clique,UMLS:C0919907,Pleural Infection,biolink:Disease,4
+NCIT:C143767,"Pneumonitis, CTCAE",MEDDRA:10035742,joins existing clique,MONDO:0043905,pneumonitis,biolink:Disease,8
+NCIT:C143769,"Portal Hypertension, CTCAE",MEDDRA:10036200,joins existing clique,MONDO:0005080,portal hypertension,biolink:Disease,14
+NCIT:C143770,"Portal Vein Thrombosis, CTCAE",MEDDRA:10036206,joins existing clique,MONDO:0001339,portal vein thrombosis,biolink:Disease,12
+NCIT:C143771,"Postnasal Drip, CTCAE",MEDDRA:10036402,joins existing clique,NCIT:C78566,Post-Nasal Drip,biolink:PhenotypicFeature,5
+NCIT:C143772,"Postoperative Hemorrhage, CTCAE",MEDDRA:10055322,joins existing clique,NCIT:C34938,Postoperative Hemorrhage,biolink:PhenotypicFeature,8
+NCIT:C143773,"Postoperative Thoracic Procedure Complication, CTCAE",MEDDRA:10056745,joins existing clique,UMLS:C1112276,Thoracic Procedure Postoperative Complication,biolink:Disease,3
+NCIT:C143776,"Premature Delivery, CTCAE",MEDDRA:10036595,joins existing clique,HP:0001622,Premature birth,biolink:PhenotypicFeature,13
+NCIT:C143777,"Premature Menopause, CTCAE",MEDDRA:10036601,joins existing clique,MONDO:0001119,premature menopause,biolink:Disease,17
+NCIT:C143778,"Presyncope, CTCAE",MEDDRA:10036653,joins existing clique,HP:0031972,Presyncope,biolink:PhenotypicFeature,7
+NCIT:C143780,"Productive Cough, CTCAE",MEDDRA:10036790,MedDRA code not in a clique,,,,
+NCIT:C143781,"Prolapse of Intestinal Stoma, CTCAE",MEDDRA:10065745,joins existing clique,UMLS:C1699141,Intestinal Stoma Prolapse,biolink:Disease,3
+NCIT:C143782,"Prolapse of Urostomy, CTCAE",MEDDRA:10065822,joins existing clique,UMLS:C1698096,Urostomy Prolapse,biolink:Disease,3
+NCIT:C143783,"Prostate Infection, CTCAE",MEDDRA:10050662,joins existing clique,UMLS:C0240811,Prostatic Infection,biolink:Disease,4
+NCIT:C143784,"Prostatic Obstruction, CTCAE",MEDDRA:10055026,joins existing clique,UMLS:C0268889,Prostatic Obstruction,biolink:Disease,4
+NCIT:C143788,"Psychosis, CTCAE",MEDDRA:10037234,joins existing clique,MONDO:0005485,psychotic disorder,biolink:Disease,18
+NCIT:C143789,"Pulmonary Edema, CTCAE",MEDDRA:10037375,joins existing clique,MONDO:0006932,pulmonary edema,biolink:Disease,20
+NCIT:C143790,"Pulmonary Fibrosis, CTCAE",MEDDRA:10037383,joins existing clique,MONDO:0002771,pulmonary fibrosis,biolink:Disease,14
+NCIT:C143791,"Pulmonary Fistula, CTCAE",MEDDRA:10065873,joins existing clique,UMLS:C1397452,Pulmonary Fistula,biolink:Disease,3
+NCIT:C143793,"Pulmonary Valve Disease, CTCAE",MEDDRA:10061541,joins existing clique,MONDO:0003628,pulmonary valve disorder,biolink:Disease,12
+NCIT:C143794,"Purpura, CTCAE",MEDDRA:10037549,joins existing clique,MONDO:0002610,purpura,biolink:Disease,15
+NCIT:C143795,"Pyramidal Tract Syndrome, CTCAE",MEDDRA:10063636,joins existing clique,HP:0002493,Upper motor neuron dysfunction,biolink:PhenotypicFeature,5
+NCIT:C143796,"Radiation Recall Reaction (Dermatologic), CTCAE",MEDDRA:10037767,joins existing clique,UMLS:C1720798,Radiation-Recall Dermatitis,biolink:Disease,4
+NCIT:C143797,"Radiculitis, CTCAE",MEDDRA:10061928,joins existing clique,MONDO:0021765,radiculitis,biolink:Disease,7
+NCIT:C143798,"Rash Acneiform, CTCAE",MEDDRA:10037847,MedDRA code not in a clique,,,,
+NCIT:C143799,"Rash Maculo-Papular, CTCAE",MEDDRA:10037868,MedDRA code not in a clique,,,,
+NCIT:C143800,"Rash Pustular, CTCAE",MEDDRA:10037888,joins existing clique,HP:0033605,Pustular rash,biolink:PhenotypicFeature,7
+NCIT:C143801,"Rectal Anastomotic Leak, CTCAE",MEDDRA:10065894,joins existing clique,UMLS:C1698511,Rectal Anastomotic Leakage,biolink:Disease,3
+NCIT:C143802,"Rectal Mucositis, CTCAE",MEDDRA:10063190,joins existing clique,UMLS:C1328588,Rectal Mucositis,biolink:Disease,3
+NCIT:C143803,"Rectal Stenosis, CTCAE",MEDDRA:10038079,joins existing clique,UMLS:C0267581,Rectal Stenosis,biolink:Disease,4
+NCIT:C143804,"Recurrent Laryngeal Nerve Palsy, CTCAE",MEDDRA:10038130,joins existing clique,UMLS:C0542142,Recurrent Laryngeal Nerve Paralysis,biolink:Disease,5
+NCIT:C143806,"Renal Calculi, CTCAE",MEDDRA:10038385,MedDRA code not in a clique,,,,
+NCIT:C143807,"Renal Colic, CTCAE",MEDDRA:10038419,joins existing clique,EFO:1001412,renal colic,biolink:PhenotypicFeature,9
+NCIT:C143809,"Respiratory Failure, CTCAE",MEDDRA:10038695,joins existing clique,MONDO:0021113,respiratory failure,biolink:Disease,17
+NCIT:C143811,"Restlessness, CTCAE",MEDDRA:10038743,joins existing clique,HP:0000711,Restlessness,biolink:PhenotypicFeature,11
+NCIT:C143814,"Retinal Tear, CTCAE",MEDDRA:10038897,joins existing clique,MONDO:0001539,retinal perforation,biolink:Disease,12
+NCIT:C143815,"Retinal Vascular Disorder, CTCAE",MEDDRA:10038901,joins existing clique,MONDO:0002311,retinal vascular disorder,biolink:Disease,11
+NCIT:C143818,"Reversible Posterior Leukoencephalopathy Syndrome, CTCAE",MEDDRA:10063761,joins existing clique,MONDO:0044033,posterior leukoencephalopathy syndrome,biolink:Disease,9
+NCIT:C143819,"Rhinitis Infective, CTCAE",MEDDRA:10059827,joins existing clique,MONDO:0005709,common cold,biolink:Disease,21
+NCIT:C143821,"Salivary Duct Inflammation, CTCAE",MEDDRA:10056681,joins existing clique,UMLS:C1112516,Salivary Duct Inflammation,biolink:Disease,3
+NCIT:C143822,"Salivary Gland Infection, CTCAE",MEDDRA:10039413,joins existing clique,UMLS:C0392318,Salivary Gland Infection,biolink:Disease,3
+NCIT:C143823,"Scleral Disorder, CTCAE",MEDDRA:10061510,joins existing clique,MONDO:0001269,scleral disorder,biolink:Disease,10
+NCIT:C143824,"Scoliosis, CTCAE",MEDDRA:10039722,joins existing clique,MONDO:0005392,scoliosis,biolink:Disease,15
+NCIT:C143825,"Scrotal Infection, CTCAE",MEDDRA:10062156,joins existing clique,UMLS:C1299539,Scrotal Infection,biolink:Disease,5
+NCIT:C143827,"Sepsis, CTCAE",MEDDRA:10040047,joins existing clique,UMLS:C0243026,Sepsis,biolink:Disease,8
+NCIT:C143829,"Serum Amylase Increased, CTCAE",MEDDRA:10040139,MedDRA code not in a clique,,,,
+NCIT:C143831,"Sinus Disorder, CTCAE",MEDDRA:10062244,joins existing clique,MONDO:0001735,paranasal sinus disorder,biolink:Disease,10
+NCIT:C143832,"Sinusitis, CTCAE",MEDDRA:10040753,joins existing clique,MONDO:0005961,sinusitis,biolink:Disease,15
+NCIT:C143835,"Skin Hyperpigmentation, CTCAE",MEDDRA:10040865,joins existing clique,MONDO:0019289,hyperpigmentation of the skin,biolink:Disease,18
+NCIT:C143836,"Skin Hypopigmentation, CTCAE",MEDDRA:10040868,joins existing clique,MONDO:0019290,hypopigmentation of the skin,biolink:Disease,13
+NCIT:C143837,"Skin Induration, CTCAE",MEDDRA:10051837,MedDRA code not in a clique,,,,
+NCIT:C143838,"Skin Infection, CTCAE",MEDDRA:10040872,joins existing clique,MONDO:0021201,skin infection,biolink:Disease,9
+NCIT:C143839,"Skin Ulceration, CTCAE",MEDDRA:10040947,joins existing clique,HP:0200042,Skin ulcer,biolink:PhenotypicFeature,9
+NCIT:C143840,"Sleep Apnea, CTCAE",MEDDRA:10040975,joins existing clique,MONDO:0005296,sleep apnea syndrome,biolink:Disease,24
+NCIT:C143841,"Small Intestinal Anastomotic Leak, CTCAE",MEDDRA:10065892,joins existing clique,UMLS:C1698195,Small Intestinal Anastomotic Leakage,biolink:Disease,3
+NCIT:C143842,"Small Intestinal Mucositis, CTCAE",MEDDRA:10065710,joins existing clique,UMLS:C1698626,Small Intestinal Mucositis,biolink:Disease,3
+NCIT:C143843,"Small Intestinal Obstruction, CTCAE",MEDDRA:10041101,joins existing clique,UMLS:C0235329,Small bowel obstruction,biolink:Disease,8
+NCIT:C143844,"Small Intestinal Stenosis, CTCAE",MEDDRA:10062263,joins existing clique,HP:0012848,Small intestinal stenosis,biolink:PhenotypicFeature,7
+NCIT:C143845,"Small Intestine Infection, CTCAE",MEDDRA:10065771,joins existing clique,UMLS:C1698036,Small Intestinal Infection,biolink:Disease,3
+NCIT:C143846,"Small Intestine Ulcer, CTCAE",MEDDRA:10041133,joins existing clique,UMLS:C0151977,Small Intestinal Ulcer,biolink:Disease,6
+NCIT:C143847,"Sneezing, CTCAE",MEDDRA:10041232,joins existing clique,HP:0025095,Sneeze,biolink:PhenotypicFeature,6
+NCIT:C143849,"Soft Tissue Infection, CTCAE",MEDDRA:10062255,joins existing clique,UMLS:C0149778,Soft Tissue Infection,biolink:Disease,6
+NCIT:C143850,"Soft Tissue Necrosis Lower Limb, CTCAE",MEDDRA:10065777,joins existing clique,UMLS:C1698668,Lower Limb Soft Tissue Necrotic Lesion,biolink:Disease,3
+NCIT:C143851,"Soft Tissue Necrosis Upper Limb, CTCAE",MEDDRA:10065778,joins existing clique,UMLS:C1698634,Upper Limb Soft Tissue Necrotic Lesion,biolink:Disease,3
+NCIT:C143852,"Somnolence, CTCAE",MEDDRA:10041349,joins existing clique,HP:0001262,Excessive daytime somnolence,biolink:PhenotypicFeature,10
+NCIT:C143853,"Sore Throat, CTCAE",MEDDRA:10041367,joins existing clique,HP:0033050,Pharyngalgia,biolink:PhenotypicFeature,9
+NCIT:C143854,"Spasticity, CTCAE",MEDDRA:10041416,joins existing clique,HP:0001257,Spasticity,biolink:PhenotypicFeature,9
+NCIT:C143855,"Spermatic Cord Anastomotic Leak, CTCAE",MEDDRA:10065897,joins existing clique,UMLS:C1699328,Spermatic Cord Anastomotic Leakage,biolink:Disease,3
+NCIT:C143856,"Spinal Fracture, CTCAE",MEDDRA:10041569,joins existing clique,HP:0041166,Fractured vertebra,biolink:PhenotypicFeature,13
+NCIT:C143857,"Splenic Infection, CTCAE",MEDDRA:10062112,joins existing clique,UMLS:C0948149,Splenic Infection,biolink:Disease,5
+NCIT:C143858,"Stenosis of Gastrointestinal Stoma, CTCAE",MEDDRA:10065898,joins existing clique,UMLS:C1699177,Gastrointestinal Stoma Stenosis,biolink:Disease,3
+NCIT:C143859,"Stevens-Johnson Syndrome, CTCAE",MEDDRA:10042033,joins existing clique,MONDO:0018229,Stevens-Johnson syndrome,biolink:Disease,20
+NCIT:C143860,"Stoma Site Infection, CTCAE",MEDDRA:10064505,joins existing clique,UMLS:C1610624,Stoma Site Infection,biolink:Disease,3
+NCIT:C143861,"Stridor, CTCAE",MEDDRA:10042241,joins existing clique,HP:0010307,Stridor,biolink:PhenotypicFeature,7
+NCIT:C143862,"Stroke, CTCAE",MEDDRA:10042244,joins existing clique,MONDO:0005098,stroke disorder,biolink:Disease,16
+NCIT:C143863,"Sudden Death NOS, CTCAE",MEDDRA:10042435,joins existing clique,HP:0001699,Sudden death,biolink:PhenotypicFeature,7
+NCIT:C143864,"Suicidal Ideation, CTCAE",MEDDRA:10042458,MedDRA code not in a clique,,,,
+NCIT:C143865,"Suicide Attempt, CTCAE",MEDDRA:10042464,joins existing clique,UMLS:C0038663,Suicide attempt,biolink:Disease,6
+NCIT:C143866,"Superficial Soft Tissue Fibrosis, CTCAE",MEDDRA:10065798,joins existing clique,UMLS:C1698669,Superficial Soft Tissue Fibrosis,biolink:Disease,3
+NCIT:C143867,"Superficial Thrombophlebitis, CTCAE",MEDDRA:10042554,joins existing clique,HP:0002638,Superficial thrombophlebitis,biolink:PhenotypicFeature,8
+NCIT:C143868,"Superior Vena Cava Syndrome, CTCAE",MEDDRA:10042569,joins existing clique,MONDO:0043287,superior vena cava syndrome,biolink:Disease,14
+NCIT:C143872,"Testicular Disorder, CTCAE",MEDDRA:10043306,joins existing clique,MONDO:0002329,testicular disorder,biolink:Disease,14
+NCIT:C143873,"Thromboembolic Event, CTCAE",MEDDRA:10043565,joins existing clique,HP:0001907,Thromboembolism,biolink:PhenotypicFeature,12
+NCIT:C143874,"Thrombotic Thrombocytopenic Purpura, CTCAE",MEDDRA:10043648,joins existing clique,MONDO:0018896,thrombotic thrombocytopenic purpura,biolink:Disease,13
+NCIT:C143876,"Tooth Development Disorder, CTCAE",MEDDRA:10044030,joins existing clique,UMLS:C0494698,Dental Developmental Disorder,biolink:Disease,4
+NCIT:C143877,"Tooth Discoloration, CTCAE",MEDDRA:10044031,MedDRA code not in a clique,,,,
+NCIT:C143878,"Tooth Infection, CTCAE",MEDDRA:10048762,joins existing clique,UMLS:C0877046,Tooth Infection,biolink:Disease,5
+NCIT:C143879,"Toothache, CTCAE",MEDDRA:10044055,joins existing clique,EFO:0010072,toothache,biolink:PhenotypicFeature,9
+NCIT:C143880,"Toxic Epidermal Necrolysis, CTCAE",MEDDRA:10044223,joins existing clique,MONDO:0019810,toxic epidermal necrolysis,biolink:Disease,14
+NCIT:C143881,"Tracheal Mucositis, CTCAE",MEDDRA:10065900,joins existing clique,UMLS:C1699329,Tracheal Mucositis,biolink:Disease,3
+NCIT:C143882,"Tracheal Obstruction, CTCAE",MEDDRA:10044291,joins existing clique,UMLS:C0340221,Obstruction of trachea,biolink:Disease,5
+NCIT:C143883,"Tracheal Stenosis, CTCAE",MEDDRA:10050816,joins existing clique,MONDO:0002568,tracheal stenosis,biolink:Disease,9
+NCIT:C143884,"Tracheitis, CTCAE",MEDDRA:10044302,joins existing clique,MONDO:0005990,tracheitis,biolink:Disease,16
+NCIT:C143885,"Tracheostomy Site Bleeding, CTCAE",MEDDRA:10065749,MedDRA code not in a clique,,,,
+NCIT:C143886,"Transient Ischemic Attacks, CTCAE",MEDDRA:10044391,joins existing clique,MONDO:0005264,transient ischemic attack,biolink:Disease,20
+NCIT:C143887,"Treatment Related Secondary Malignancy, CTCAE",MEDDRA:10049737,joins existing clique,UMLS:C0877578,Treatment related secondary malignancy,biolink:Disease,3
+NCIT:C143889,"Tricuspid Valve Disease, CTCAE",MEDDRA:10061389,joins existing clique,MONDO:0000471,tricuspid valve disorder,biolink:Disease,15
+NCIT:C143890,"Trigeminal Nerve Disorder, CTCAE",MEDDRA:10060890,joins existing clique,MONDO:0003543,trigeminal nerve disorder,biolink:Disease,15
+NCIT:C143894,"Unequal Limb Length, CTCAE",MEDDRA:10065738,joins existing clique,UMLS:C0494930,Unequal Limb Length,biolink:Disease,3
+NCIT:C143895,"Upper Gastrointestinal Hemorrhage, CTCAE",MEDDRA:10055356,joins existing clique,UMLS:C0041909,Upper gastrointestinal hemorrhage,biolink:Disease,8
+NCIT:C143896,"Upper Respiratory Infection, CTCAE",MEDDRA:10046300,joins existing clique,UMLS:C0041912,Upper Respiratory Infections,biolink:Disease,10
+NCIT:C143897,"Ureteric Anastomotic Leak, CTCAE",MEDDRA:10065814,joins existing clique,UMLS:C1698675,Ureteric Anastomotic Leakage,biolink:Disease,3
+NCIT:C143898,"Urethral Anastomotic Leak, CTCAE",MEDDRA:10065815,joins existing clique,UMLS:C1699207,Urethral Anastomotic Leakage,biolink:Disease,3
+NCIT:C143899,"Urethral Infection, CTCAE",MEDDRA:10052298,joins existing clique,UMLS:C0948357,Urethral Infection,biolink:Disease,3
+NCIT:C143900,"Urinary Fistula, CTCAE",MEDDRA:10065368,joins existing clique,UMLS:C0042021,Urinary Tract Fistula,biolink:Disease,5
+NCIT:C143901,"Urinary Frequency, CTCAE",MEDDRA:10046539,MedDRA code not in a clique,,,,
+NCIT:C143904,"Urinary Tract Infection, CTCAE",MEDDRA:10046571,joins existing clique,MONDO:0100338,urinary tract infection,biolink:Disease,14
+NCIT:C143905,"Urinary Tract Obstruction, CTCAE",MEDDRA:10061574,joins existing clique,MONDO:0003330,urinary tract obstruction,biolink:Disease,15
+NCIT:C143906,"Urinary Tract Pain, CTCAE",MEDDRA:10062225,joins existing clique,NCIT:C83493,Urinary Tract Pain,biolink:PhenotypicFeature,5
+NCIT:C143907,"Urinary Urgency, CTCAE",MEDDRA:10046593,joins existing clique,MONDO:0006624,overactive bladder,biolink:Disease,27
+NCIT:C143908,"Urine Discoloration, CTCAE",MEDDRA:10046628,MedDRA code not in a clique,,,,
+NCIT:C143909,"Urine Output Decreased, CTCAE",MEDDRA:10059895,MedDRA code not in a clique,,,,
+NCIT:C143910,"Urostomy Leak, CTCAE",MEDDRA:10065882,joins existing clique,UMLS:C1698193,Urostomy Leakage,biolink:Disease,3
+NCIT:C143911,"Urostomy Obstruction, CTCAE",MEDDRA:10065883,joins existing clique,UMLS:C1697984,Urostomy Obstruction,biolink:Disease,3
+NCIT:C143912,"Urostomy Site Bleeding, CTCAE",MEDDRA:10065748,joins existing clique,UMLS:C1698628,Urostomy Site Bleeding,biolink:Disease,3
+NCIT:C143913,"Urostomy Stenosis, CTCAE",MEDDRA:10065885,joins existing clique,UMLS:C1698769,Urostomy Stenosis,biolink:Disease,3
+NCIT:C143915,"Uterine Anastomotic Leak, CTCAE",MEDDRA:10065886,joins existing clique,UMLS:C1699812,Uterine Anastomotic Leakage,biolink:Disease,3
+NCIT:C143916,"Uterine Fistula, CTCAE",MEDDRA:10065811,joins existing clique,UMLS:C1696087,Uterine Fistula,biolink:Disease,3
+NCIT:C143917,"Uterine Infection, CTCAE",MEDDRA:10062233,joins existing clique,UMLS:C0042136,Infection of uterus,biolink:Disease,4
+NCIT:C143918,"Uterine Obstruction, CTCAE",MEDDRA:10065928,joins existing clique,UMLS:C1696113,Uterine Obstruction,biolink:Disease,3
+NCIT:C143919,"Uterine Perforation, CTCAE",MEDDRA:10046810,joins existing clique,UMLS:C0042139,Uterine Perforation,biolink:Disease,7
+NCIT:C143921,"Vaginal Anastomotic Leak, CTCAE",MEDDRA:10065887,joins existing clique,UMLS:C1698194,Vaginal Anastomotic Leakage,biolink:Disease,3
+NCIT:C143922,"Vaginal Discharge, CTCAE",MEDDRA:10046901,joins existing clique,EFO:0009365,vaginal discharge,biolink:PhenotypicFeature,2
+NCIT:C143924,"Vaginal Infection, CTCAE",MEDDRA:10046914,joins existing clique,MONDO:0023557,infective vaginitis,biolink:Disease,7
+NCIT:C143925,"Vaginal Inflammation, CTCAE",MEDDRA:10046916,joins existing clique,MONDO:0002234,vaginitis,biolink:Disease,16
+NCIT:C143926,"Vaginal Stricture, CTCAE",MEDDRA:10053496,joins existing clique,HP:0025416,Vaginal stricture,biolink:PhenotypicFeature,5
+NCIT:C143927,"Vagus Nerve Disorder, CTCAE",MEDDRA:10061403,joins existing clique,MONDO:0001535,vagus nerve disorder,biolink:Disease,12
+NCIT:C143928,"Vas Deferens Anastomotic Leak, CTCAE",MEDDRA:10065888,joins existing clique,UMLS:C1699326,Vas Deferens Anastomotic Leakage,biolink:Disease,3
+NCIT:C143929,"Vascular Access Complication, CTCAE",MEDDRA:10062169,joins existing clique,UMLS:C0920165,Vascular Access Complication,biolink:Disease,4
+NCIT:C143932,"Vasovagal Reaction, CTCAE",MEDDRA:10047166,joins existing clique,HP:0012668,Vasovagal syncope,biolink:PhenotypicFeature,15
+NCIT:C143933,"Venous Injury, CTCAE",MEDDRA:10047228,joins existing clique,UMLS:C0340770,Venous Injury,biolink:Disease,4
+NCIT:C143935,"Vertigo, CTCAE",MEDDRA:10047340,joins existing clique,MONDO:0002317,central nervous system origin vertigo,biolink:Disease,32
+NCIT:C143936,"Vestibular Disorder, CTCAE",MEDDRA:10047386,joins existing clique,MONDO:0002643,vestibular disorder,biolink:Disease,11
+NCIT:C143937,"Virilization, CTCAE",MEDDRA:10047488,joins existing clique,NCIT:C120262,Virilization,biolink:PhenotypicFeature,10
+NCIT:C143938,"Visceral Arterial Ischemia, CTCAE",MEDDRA:10054692,joins existing clique,UMLS:C0853812,Visceral Artery Ischemia,biolink:Disease,4
+NCIT:C143939,"Vital Capacity Abnormal, CTCAE",MEDDRA:10047580,MedDRA code not in a clique,,,,
+NCIT:C143941,"Voice Alteration, CTCAE",MEDDRA:10047681,MedDRA code not in a clique,,,,
+NCIT:C143943,"Vulval Infection, CTCAE",MEDDRA:10065772,joins existing clique,UMLS:C1699561,Vulval Infection,biolink:Disease,3
+NCIT:C143944,"Watering Eyes, CTCAE",MEDDRA:10047848,MedDRA code not in a clique,,,,
+NCIT:C143947,"Wheezing, CTCAE",MEDDRA:10047924,joins existing clique,HP:0030828,Wheezing,biolink:PhenotypicFeature,11
+NCIT:C143948,"White Blood Cell Decreased, CTCAE",MEDDRA:10049182,MedDRA code not in a clique,,,,
+NCIT:C143949,"Wound Complication, CTCAE",MEDDRA:10053692,joins existing clique,UMLS:C1096106,Wound Complication,biolink:Disease,3
+NCIT:C143950,"Wound Dehiscence, CTCAE",MEDDRA:10048031,joins existing clique,UMLS:C0259768,Wound dehiscence,biolink:Disease,6
+NCIT:C143951,"Wound Infection, CTCAE",MEDDRA:10048038,joins existing clique,UMLS:C0043241,Wound Infection,biolink:Disease,5
+NCIT:C143952,"Wrist Fracture, CTCAE",MEDDRA:10048049,joins existing clique,UMLS:C5551302,Fracture of wrist,biolink:Disease,6
+NCIT:C146626,"Gingival Pain, CTCAE",MEDDRA:10018286,joins existing clique,NCIT:C78325,Gingival Pain,biolink:PhenotypicFeature,12
+NCIT:C146627,"Oral Pain, CTCAE",MEDDRA:10031009,joins existing clique,NCIT:C78509,Oral Pain,biolink:PhenotypicFeature,7
+NCIT:C146629,"Ventricular Arrhythmia, CTCAE",MEDDRA:10047281,joins existing clique,HP:0004308,Ventricular arrhythmia,biolink:PhenotypicFeature,8
+NCIT:C146631,"Rectal Pain, CTCAE",MEDDRA:10038072,joins existing clique,HP:0500005,Anal pain,biolink:PhenotypicFeature,16
+NCIT:C146632,"Retroperitoneal Hemorrhage, CTCAE 5.0",MEDDRA:10038981,joins existing clique,UMLS:C0151705,Retroperitoneal Hemorrhage,biolink:Disease,9
+NCIT:C146633,"Ileal Perforation, CTCAE",MEDDRA:10021305,joins existing clique,UMLS:C0559938,Perforation of ileum,biolink:Disease,5
+NCIT:C146634,"Rectal Perforation, CTCAE",MEDDRA:10038073,joins existing clique,HP:0031371,Rectal perforation,biolink:PhenotypicFeature,5
+NCIT:C146635,"Small Intestinal Perforation, CTCAE",MEDDRA:10041103,joins existing clique,HP:0031370,Small intestinal perforation,biolink:PhenotypicFeature,9
+NCIT:C146637,"Gastrointestinal Fistula, CTCAE",MEDDRA:10017877,joins existing clique,UMLS:C0079238,Digestive System Fistula,biolink:Disease,7
+NCIT:C146642,"Serum Sickness, CTCAE",MEDDRA:10040400,joins existing clique,MONDO:0043789,serum sickness,biolink:Disease,10
+NCIT:C146643,"Flushing, CTCAE 5.0",MEDDRA:10016825,joins existing clique,HP:0010783,Erythema,biolink:PhenotypicFeature,22
+NCIT:C146644,"Skin Atrophy, CTCAE 5.0",MEDDRA:10040799,joins existing clique,MONDO:0006610,skin atrophy,biolink:Disease,12
+NCIT:C146645,"Precocious Puberty, CTCAE",MEDDRA:10058084,joins existing clique,MONDO:0000088,precocious puberty,biolink:Disease,17
+NCIT:C146663,"Pleuritic Pain, CTCAE",MEDDRA:10035623,joins existing clique,HP:0033771,Pleuritic chest pain,biolink:PhenotypicFeature,8
+NCIT:C146664,"Prostatic Pain, CTCAE",MEDDRA:10036968,joins existing clique,NCIT:C78574,Prostatic Pain,biolink:PhenotypicFeature,6
+NCIT:C146665,"Scrotal Pain, CTCAE",MEDDRA:10039757,joins existing clique,HP:0030155,Scrotal pain,biolink:PhenotypicFeature,5
+NCIT:C146666,"Testicular Pain, CTCAE",MEDDRA:10043345,joins existing clique,HP:0033839,Testicular pain,biolink:PhenotypicFeature,8
+NCIT:C146674,"Cataract, CTCAE",MEDDRA:10007739,joins existing clique,MONDO:0005129,cataract,biolink:Disease,20
+NCIT:C146677,"Vitreous Hemorrhage, CTCAE",MEDDRA:10047656,joins existing clique,HP:0007902,Vitreous hemorrhage,biolink:PhenotypicFeature,8
+NCIT:C146679,"Pelvic Pain, CTCAE",MEDDRA:10034263,joins existing clique,HP:0034267,Pelvic pain,biolink:PhenotypicFeature,8
+NCIT:C146680,"Penile Pain, CTCAE",MEDDRA:10034310,joins existing clique,HP:0040411,Pain in penis,biolink:PhenotypicFeature,5
+NCIT:C146681,"Perineal Pain, CTCAE",MEDDRA:10061339,joins existing clique,NCIT:C78529,Perineal Pain,biolink:PhenotypicFeature,5
+NCIT:C146682,"Phantom Pain, CTCAE",MEDDRA:10056238,joins existing clique,UMLS:C3495442,Phantom pain,biolink:Disease,4
+NCIT:C146683,"Uterine Pain, CTCAE",MEDDRA:10046809,joins existing clique,NCIT:C78694,Uterine Pain,biolink:PhenotypicFeature,4
+NCIT:C146684,"Vaginal Pain, CTCAE",MEDDRA:10046937,joins existing clique,NCIT:C78701,Vaginal Pain,biolink:PhenotypicFeature,4
+NCIT:C146685,"Gynecomastia, CTCAE",MEDDRA:10018801,joins existing clique,MONDO:0001571,gynecomastia disorder,biolink:Disease,12
+NCIT:C146687,"Vaginal Dryness, CTCAE",MEDDRA:10046904,MedDRA code not in a clique,,,,
+NCIT:C146688,"Tumor Lysis Syndrome, CTCAE 5.0",MEDDRA:10045152,joins existing clique,MONDO:0043875,tumor lysis syndrome,biolink:Disease,8
+NCIT:C146690,"Tinnitus, CTCAE",MEDDRA:10043882,joins existing clique,HP:0000360,Tinnitus,biolink:PhenotypicFeature,13
+NCIT:C146694,"Stomal Ulcer, CTCAE",MEDDRA:10042127,joins existing clique,MONDO:0001155,gastrojejunal ulcer,biolink:Disease,25
+NCIT:C146695,"Myocarditis, CTCAE",MEDDRA:10028606,joins existing clique,MONDO:0004496,myocarditis,biolink:Disease,15
+NCIT:C146696,"Vaginal Obstruction, CTCAE",MEDDRA:10065817,joins existing clique,UMLS:C1408443,Vaginal obstruction,biolink:Disease,3
+NCIT:C146697,"Vaginal Perforation, CTCAE",MEDDRA:10065818,joins existing clique,UMLS:C1696155,Vaginal Perforation,biolink:Disease,3
+NCIT:C146698,"Bladder Spasm, CTCAE",MEDDRA:10048994,joins existing clique,NCIT:C78210,Bladder Spasm,biolink:PhenotypicFeature,5
+NCIT:C146699,"Encephalopathy, CTCAE",MEDDRA:10014625,joins existing clique,MONDO:0005560,brain disorder,biolink:Disease,20
+NCIT:C146700,"Seizure, CTCAE 5.0",MEDDRA:10039906,joins existing clique,MONDO:0005027,epilepsy,biolink:Disease,28
+NCIT:C146707,"Bladder Perforation, CTCAE",MEDDRA:10063575,joins existing clique,UMLS:C0434133,Perforation of bladder,biolink:Disease,4
+NCIT:C146708,"Gallbladder Perforation, CTCAE",MEDDRA:10017639,joins existing clique,HP:0030154,Gallbladder perforation,biolink:PhenotypicFeature,6
+NCIT:C146710,"Esophageal Varices Hemorrhage, CTCAE 5.0",MEDDRA:10015453,joins existing clique,MONDO:0021645,esophageal varices with bleeding,biolink:Disease,13
+NCIT:C146714,"Fallopian Tube Perforation, CTCAE",MEDDRA:10065790,joins existing clique,UMLS:C1557983,Fallopian tube perforation,biolink:Disease,3
+NCIT:C146719,"Left Ventricular Systolic Dysfunction, CTCAE 5.0",MEDDRA:10069501,joins existing clique,HP:0025169,Left ventricular systolic dysfunction,biolink:PhenotypicFeature,5
+NCIT:C146729,"Retinal Detachment, CTCAE",MEDDRA:10038848,joins existing clique,MONDO:0008375,retinal detachment,biolink:Disease,21
+NCIT:C146730,"Typhlitis, CTCAE",MEDDRA:10045271,joins existing clique,UMLS:C0267537,Typhlitis,biolink:Disease,10
+NCIT:C146731,"Asystole, CTCAE",MEDDRA:10003586,joins existing clique,MONDO:0000745,cardiac arrest,biolink:Disease,21
+NCIT:C146732,"Ventricular Fibrillation, CTCAE",MEDDRA:10047290,joins existing clique,MONDO:0000190,ventricular fibrillation,biolink:Disease,14
+NCIT:C146733,"Ventricular Tachycardia, CTCAE",MEDDRA:10047302,joins existing clique,MONDO:0005477,ventricular tachycardia,biolink:Disease,10
+NCIT:C146735,"Gallbladder Necrosis, CTCAE",MEDDRA:10059446,joins existing clique,UMLS:C1167767,Gallbladder necrosis,biolink:Disease,3
+NCIT:C146736,"Hepatic Necrosis, CTCAE",MEDDRA:10019692,joins existing clique,HP:0002605,Hepatic necrosis,biolink:PhenotypicFeature,7
+NCIT:C146737,"Ataxia, CTCAE 5.0",MEDDRA:10003591,joins existing clique,HP:0010867,Dyssynergia,biolink:PhenotypicFeature,9
+NCIT:C146738,"Hemorrhoids, CTCAE",MEDDRA:10019611,joins existing clique,MONDO:0004872,hemorrhoid,biolink:Disease,14
+NCIT:C146739,"Back Pain, CTCAE",MEDDRA:10003988,joins existing clique,HP:0003418,Back pain,biolink:PhenotypicFeature,14
+NCIT:C146740,"Telangiectasia, CTCAE 5.0",MEDDRA:10043189,MedDRA code not in a clique,,,,
+NCIT:C146741,"Bone Pain, CTCAE",MEDDRA:10006002,joins existing clique,HP:0002653,Bone pain,biolink:PhenotypicFeature,9
+NCIT:C146742,"Breast Pain, CTCAE",MEDDRA:10006298,joins existing clique,HP:0034265,Mastalgia,biolink:PhenotypicFeature,14
+NCIT:C146743,"Chest Wall Pain, CTCAE",MEDDRA:10008496,joins existing clique,UMLS:C0008035,Chest wall pain,biolink:PhenotypicFeature,3
+NCIT:C146744,"Buttock Pain, CTCAE",MEDDRA:10048677,joins existing clique,HP:0034805,Buttock pain,biolink:PhenotypicFeature,6
+NCIT:C146745,"External Ear Pain, CTCAE",MEDDRA:10065785,joins existing clique,NCIT:C78285,External Ear Pain,biolink:PhenotypicFeature,3
+NCIT:C146746,"Cognitive Disturbance, CTCAE",MEDDRA:10009845,joins existing clique,HP:0100543,Cognitive impairment,biolink:PhenotypicFeature,11
+NCIT:C146747,"Dizziness, CTCAE",MEDDRA:10013573,joins existing clique,MONDO:0002317,central nervous system origin vertigo,biolink:Disease,32
+NCIT:C146748,"Euphoria, CTCAE",MEDDRA:10015533,MedDRA code not in a clique,,,,
+NCIT:C146749,"Exostosis, CTCAE",MEDDRA:10015688,joins existing clique,MONDO:0002181,exostosis,biolink:Disease,31
+NCIT:C146750,"Syncope, CTCAE",MEDDRA:10042772,joins existing clique,HP:0001279,Syncope,biolink:PhenotypicFeature,13
+NCIT:C146751,"Eye Pain, CTCAE",MEDDRA:10015958,joins existing clique,HP:0200026,Ocular pain,biolink:PhenotypicFeature,10
+NCIT:C146752,"Fallopian Tube Obstruction, CTCAE",MEDDRA:10065789,joins existing clique,UMLS:C0041274,Fallopian tube obstruction,biolink:Disease,4
+NCIT:C146753,"Fatigue, CTCAE",MEDDRA:10016256,joins existing clique,HP:0012378,Fatigue,biolink:PhenotypicFeature,14
+NCIT:C146754,"Brachial Plexopathy, CTCAE 5.0",MEDDRA:10065417,joins existing clique,MONDO:0006683,brachial plexus neuropathy,biolink:Disease,10
+NCIT:C146755,"Gallbladder Pain, CTCAE",MEDDRA:10017638,joins existing clique,NCIT:C78304,Gallbladder Pain,biolink:PhenotypicFeature,5
+NCIT:C146757,"Spermatic Cord Obstruction, CTCAE",MEDDRA:10065805,joins existing clique,UMLS:C1557933,Spermatic cord obstruction,biolink:Disease,3
+NCIT:C146758,"Proteinuria, CTCAE 5.0",MEDDRA:10037032,MedDRA code not in a clique,,,,
+NCIT:C146759,"Sinus Tachycardia, CTCAE",MEDDRA:10040752,joins existing clique,HP:0011703,Sinus tachycardia,biolink:PhenotypicFeature,7
+NCIT:C146760,"Joint Effusion, CTCAE",MEDDRA:10023215,joins existing clique,MONDO:0003366,hydrarthrosis,biolink:Disease,13
+NCIT:C146761,"Lip Pain, CTCAE",MEDDRA:10024561,joins existing clique,NCIT:C79684,Lip Pain,biolink:PhenotypicFeature,4
+NCIT:C146763,"Memory Impairment, CTCAE",MEDDRA:10027175,joins existing clique,MONDO:0001152,amnestic disorder,biolink:Disease,35
+NCIT:C146764,"Nausea, CTCAE 5.0",MEDDRA:10028813,joins existing clique,HP:0002018,Nausea,biolink:PhenotypicFeature,10
+NCIT:C146766,"Neck Pain, CTCAE",MEDDRA:10028836,joins existing clique,HP:0030833,Neck pain,biolink:PhenotypicFeature,11
+NCIT:C146767,"Osteoporosis, CTCAE",MEDDRA:10031282,joins existing clique,MONDO:0005298,osteoporosis,biolink:Disease,21
+NCIT:C146768,"Hemoglobinuria, CTCAE",MEDDRA:10019489,MedDRA code not in a clique,,,,
+NCIT:C146769,"Ovulation Pain, CTCAE",MEDDRA:10033314,joins existing clique,NCIT:C78514,Ovulatory Pain,biolink:PhenotypicFeature,8
+NCIT:C146770,"Photophobia, CTCAE",MEDDRA:10034960,joins existing clique,HP:0000613,Photophobia,biolink:PhenotypicFeature,9
+NCIT:C146771,"Insomnia, CTCAE",MEDDRA:10022437,joins existing clique,MONDO:0013600,insomnia,biolink:Disease,12
+NCIT:C146772,"Scalp Pain, CTCAE",MEDDRA:10049120,joins existing clique,HP:0100809,Scalp tenderness,biolink:PhenotypicFeature,8
+NCIT:C146773,"Lymph Node Pain, CTCAE",MEDDRA:10025182,joins existing clique,NCIT:C78440,Lymph Node Pain,biolink:PhenotypicFeature,4
+NCIT:C146774,"Stomach Pain, CTCAE",MEDDRA:10042112,joins existing clique,HP:0002027,Abdominal pain,biolink:PhenotypicFeature,36
+NCIT:C146775,"Nystagmus, CTCAE",MEDDRA:10029864,joins existing clique,MONDO:0004843,pathologic nystagmus,biolink:Disease,13
+NCIT:C146777,"Agitation, CTCAE",MEDDRA:10001497,joins existing clique,HP:0000713,Agitation,biolink:PhenotypicFeature,7
+NCIT:C146778,"Anxiety, CTCAE",MEDDRA:10002855,joins existing clique,MONDO:0011918,anxiety,biolink:Disease,13
+NCIT:C146780,"Tremor, CTCAE",MEDDRA:10044565,joins existing clique,HP:0001337,Tremor,biolink:PhenotypicFeature,12
+NCIT:C146782,"Tumor Pain, CTCAE",MEDDRA:10045158,joins existing clique,NCIT:C78656,Tumor Pain,biolink:PhenotypicFeature,4
+NCIT:C146783,"Sinus Pain, CTCAE",MEDDRA:10040747,joins existing clique,NCIT:C78609,Sinus Pain,biolink:PhenotypicFeature,3
+NCIT:C146785,"Confusion, CTCAE",MEDDRA:10010300,joins existing clique,HP:0001289,Confusion,biolink:PhenotypicFeature,12
+NCIT:C146786,"Urinary Incontinence, CTCAE",MEDDRA:10046543,joins existing clique,HP:0000020,Urinary incontinence,biolink:PhenotypicFeature,13
+NCIT:C146787,"Myositis, CTCAE",MEDDRA:10028653,joins existing clique,MONDO:0021167,myositis disease,biolink:Disease,13
+NCIT:C146788,"Cholecystitis, CTCAE",MEDDRA:10008612,joins existing clique,MONDO:0002155,cholecystitis,biolink:Disease,21
+NCIT:C146789,"Pancreatitis, CTCAE 5.0",MEDDRA:10033645,joins existing clique,MONDO:0004982,pancreatitis,biolink:Disease,13
+NCIT:C220641,"Esophageal Varices Hemorrhage, CTCAE 6.0",MEDDRA:10015453,joins existing clique,MONDO:0021645,esophageal varices with bleeding,biolink:Disease,13
+NCIT:C220642,"Retroperitoneal Hemorrhage, CTCAE 6.0",MEDDRA:10038981,joins existing clique,UMLS:C0151705,Retroperitoneal Hemorrhage,biolink:Disease,9
+NCIT:C220643,"Flushing, CTCAE 6.0",MEDDRA:10016825,joins existing clique,HP:0010783,Erythema,biolink:PhenotypicFeature,22
+NCIT:C220645,"Pancreatitis, CTCAE 6.0",MEDDRA:10033645,joins existing clique,MONDO:0004982,pancreatitis,biolink:Disease,13
+NCIT:C220646,"Ataxia, CTCAE 6.0",MEDDRA:10003591,joins existing clique,HP:0010867,Dyssynergia,biolink:PhenotypicFeature,9
+NCIT:C220647,"Telangiectasia, CTCAE 6.0",MEDDRA:10043189,MedDRA code not in a clique,,,,
+NCIT:C220648,"Brachial Plexopathy, CTCAE 6.0",MEDDRA:10065417,joins existing clique,MONDO:0006683,brachial plexus neuropathy,biolink:Disease,10
+NCIT:C220649,"Skin Atrophy, CTCAE 6.0",MEDDRA:10040799,joins existing clique,MONDO:0006610,skin atrophy,biolink:Disease,12
+NCIT:C220651,"Alkaline Phosphatase Increased, CTCAE 6.0",MEDDRA:10001675,MedDRA code not in a clique,,,,
+NCIT:C220652,"Dermatosis Bullous, CTCAE",MEDDRA:10012519,joins existing clique,MONDO:0019337,autoimmune bullous skin disease,biolink:Disease,13
+NCIT:C220653,"Hematochezia, CTCAE",MEDDRA:10060544,joins existing clique,HP:0002573,Hematochezia,biolink:PhenotypicFeature,7
+NCIT:C220655,"Dry Skin, CTCAE 6.0",MEDDRA:10013786,joins existing clique,HP:0000958,Dry skin,biolink:PhenotypicFeature,9
+NCIT:C220656,"Lymphopenia, CTCAE 6.0",MEDDRA:10025327,joins existing clique,MONDO:0003783,lymphopenia,biolink:Disease,11
+NCIT:C220657,"Myocardial Infarction, CTCAE 6.0",MEDDRA:10028596,joins existing clique,MONDO:0005068,myocardial infarction,biolink:Disease,17
+NCIT:C220658,"Decreased Night Vision, CTCAE",MEDDRA:10011974,joins existing clique,UMLS:C0861157,Decreased night vision,biolink:Disease,2
+NCIT:C220660,"Thrombocytopenia, CTCAE",MEDDRA:10043554,joins existing clique,MONDO:0002049,thrombocytopenia,biolink:Disease,17
+NCIT:C220661,"Ovarian Function Insufficiency, CTCAE",MEDDRA:10033169,joins existing clique,UMLS:C0859004,Ovarian function insufficiency,biolink:Disease,2
+NCIT:C220662,"Urinary Protein Increased, CTCAE",MEDDRA:10046553,MedDRA code not in a clique,,,,
+NCIT:C220663,"Rash Maculo-Papular, CTCAE 6.0",MEDDRA:10037868,MedDRA code not in a clique,,,,
+NCIT:C220666,"Venous Thromboembolism, CTCAE",MEDDRA:10066899,joins existing clique,MONDO:0005399,venous thromboembolism,biolink:Disease,7
+NCIT:C220667,"Candidiasis, CTCAE",MEDDRA:10007152,joins existing clique,MONDO:0002026,candidiasis,biolink:Disease,20
+NCIT:C220668,"Systemic Post-Immunization Reaction, CTCAE",MEDDRA:10089920,joins existing clique,UMLS:C5906667,Systemic post-immunisation reaction,biolink:Disease,3
+NCIT:C220669,"Peripheral Edema, CTCAE",MEDDRA:10034570,joins existing clique,HP:0012398,Peripheral edema,biolink:PhenotypicFeature,16
+NCIT:C220672,"Hyperglycemia, CTCAE 6.0",MEDDRA:10020639,joins existing clique,MONDO:0002909,hyperglycemia,biolink:Disease,13
+NCIT:C220675,"Pneumonia, CTCAE",MEDDRA:10035664,joins existing clique,MONDO:0005249,pneumonia,biolink:Disease,13
+NCIT:C220676,"Pancreatic Insufficiency, CTCAE",MEDDRA:10033628,joins existing clique,MONDO:0001684,exocrine pancreatic insufficiency,biolink:Disease,15
+NCIT:C220677,"Hemiparesis, CTCAE",MEDDRA:10019465,joins existing clique,HP:0001269,Hemiparesis,biolink:PhenotypicFeature,6
+NCIT:C220681,"Nausea, CTCAE 6.0",MEDDRA:10028813,joins existing clique,HP:0002018,Nausea,biolink:PhenotypicFeature,10
+NCIT:C220682,"Seizure, CTCAE 6.0",MEDDRA:10039906,joins existing clique,MONDO:0005027,epilepsy,biolink:Disease,28
+NCIT:C220794,"Aplastic Anemia, CTCAE",MEDDRA:10002969,joins existing clique,MONDO:0015909,aplastic anemia,biolink:Disease,19
+NCIT:C220801,"Hemolytic Anemia, CTCAE",MEDDRA:10019493,joins existing clique,MONDO:0003664,hemolytic anemia,biolink:Disease,16
+NCIT:C220811,"Thrombocytosis, CTCAE",MEDDRA:10043563,joins existing clique,MONDO:0002249,thrombocytosis disease,biolink:Disease,15
+NCIT:C220813,"Thrombotic Microangiopathy, CTCAE 6.0",MEDDRA:10043645,joins existing clique,MONDO:0019737,thrombotic microangiopathy,biolink:Disease,9
+NCIT:C220818,"Asystole, CTCAE 6.0",MEDDRA:10003586,joins existing clique,MONDO:0000745,cardiac arrest,biolink:Disease,21
+NCIT:C221056,"Myocarditis, CTCAE 6.0",MEDDRA:10028606,joins existing clique,MONDO:0004496,myocarditis,biolink:Disease,15
+NCIT:C221069,"Left Ventricular Dysfunction, CTCAE",MEDDRA:10049694,joins existing clique,HP:0005162,Abnormal left ventricular function,biolink:PhenotypicFeature,19
+NCIT:C221070,"Hypogonadism, CTCAE",MEDDRA:10058359,joins existing clique,MONDO:0002146,hypogonadism,biolink:Disease,9
+NCIT:C221071,"Thyroiditis, CTCAE",MEDDRA:10043778,joins existing clique,MONDO:0004126,thyroiditis,biolink:Disease,13
+NCIT:C221072,"Hematemesis, CTCAE",MEDDRA:10019418,joins existing clique,HP:0002248,Hematemesis,biolink:PhenotypicFeature,9
+NCIT:C221073,"Melena, CTCAE",MEDDRA:10027162,MedDRA code not in a clique,,,,
+NCIT:C221074,"Pneumatosis, CTCAE",MEDDRA:10051986,MedDRA code not in a clique,,,,
+NCIT:C221075,"Biliary Obstruction, CTCAE",MEDDRA:10084247,joins existing clique,HP:0005230,Biliary tract obstruction,biolink:PhenotypicFeature,5
+NCIT:C221076,"Hepatitis, CTCAE",MEDDRA:10019717,joins existing clique,MONDO:0002251,hepatitis,biolink:Disease,24
+NCIT:C221077,"Graft Versus Host Disease, CTCAE",MEDDRA:10018651,joins existing clique,MONDO:0013730,graft versus host disease,biolink:Disease,12
+NCIT:C221078,"Secondary Hemophagocytic Lymphohistiocytosis, CTCAE",MEDDRA:10081409,joins existing clique,MONDO:0015542,secondary hemophagocytic lymphohistiocytosis,biolink:Disease,8
+NCIT:C221079,"Aseptic Meningitis, CTCAE",MEDDRA:10003458,joins existing clique,MONDO:0006662,aseptic meningitis,biolink:Disease,12
+NCIT:C221080,"Encephalomyelitis, CTCAE",MEDDRA:10014619,joins existing clique,MONDO:0005156,encephalomyelitis,biolink:Disease,9
+NCIT:C221081,"Meningoencephalitis, CTCAE",MEDDRA:10027282,joins existing clique,MONDO:0005845,meningoencephalitis,biolink:Disease,10
+NCIT:C221082,"Anesthetic Complication, CTCAE",MEDDRA:10054322,joins existing clique,UMLS:C0392008,Complication of anesthesia,biolink:Disease,5
+NCIT:C221083,"Nerve Injury, CTCAE",MEDDRA:10052897,joins existing clique,UMLS:C0161479,Nerve injury,biolink:Disease,6
+NCIT:C221084,"Post Biopsy Bleeding, CTCAE",MEDDRA:10054113,joins existing clique,UMLS:C1096559,Post biopsy bleeding,biolink:Disease,2
+NCIT:C221085,"Tissue Injury, CTCAE",MEDDRA:10080903,joins existing clique,UMLS:C4552279,Tissue injury,biolink:Disease,2
+NCIT:C221086,"Creatinine Clearance Decreased, CTCAE",MEDDRA:10011363,MedDRA code not in a clique,,,,
+NCIT:C221087,"HDL Decreased, CTCAE",MEDDRA:10019186,MedDRA code not in a clique,,,,
+NCIT:C221088,"LDL Increased, CTCAE",MEDDRA:10024057,MedDRA code not in a clique,,,,
+NCIT:C221089,"Neutrophil Count Increased, CTCAE",MEDDRA:10029368,MedDRA code not in a clique,,,,
+NCIT:C221090,"Vitamin D Decreased, CTCAE",MEDDRA:10062189,MedDRA code not in a clique,,,,
+NCIT:C221091,"Diabetes Mellitus, CTCAE",MEDDRA:10012601,joins existing clique,MONDO:0005015,diabetes mellitus,biolink:Disease,14
+NCIT:C221092,"Failure to Thrive, CTCAE",MEDDRA:10016165,joins existing clique,NCIT:C107587,Failure to Thrive,biolink:PhenotypicFeature,6
+NCIT:C221093,"Differentiation Syndrome, CTCAE",MEDDRA:10080638,joins existing clique,UMLS:C0860564,Retinoic acid syndrome,biolink:Disease,4
+NCIT:C221094,"Keratoacanthoma, CTCAE",MEDDRA:10023347,joins existing clique,MONDO:0002527,keratoacanthoma,biolink:Disease,11
+NCIT:C221095,"Autonomic Neuropathy, CTCAE",MEDDRA:10061666,joins existing clique,MONDO:0001300,autonomic neuropathy,biolink:Disease,9
+NCIT:C221096,"Brain Fog, CTCAE",MEDDRA:10088940,joins existing clique,HP:0033630,Brain fog,biolink:PhenotypicFeature,5
+NCIT:C221097,"Cerebral Venous Sinus Thrombosis, CTCAE",MEDDRA:10083037,joins existing clique,MONDO:0017993,cerebral sinovenous thrombosis,biolink:Disease,10
+NCIT:C221098,"Immune Effector Cell-Associated Neurotoxicity Syndrome, CTCAE",MEDDRA:10083347,joins existing clique,UMLS:C5206861,cell-associated neurotoxicity,biolink:Disease,6
+NCIT:C221099,"Optic Neuritis, CTCAE",MEDDRA:10030942,joins existing clique,MONDO:0005885,optic neuritis,biolink:Disease,15
+NCIT:C221100,"Tumor Inflammation-Associated Neurotoxicity, CTCAE",MEDDRA:10091322,joins existing clique,UMLS:C5982980,Tumour inflammation-associated neurotoxicity,biolink:Disease,3
+NCIT:C221101,"Glomerulonephritis, CTCAE",MEDDRA:10018364,joins existing clique,MONDO:0002462,glomerulonephritis,biolink:Disease,11
+NCIT:C221102,"Nocturia, CTCAE",MEDDRA:10029446,joins existing clique,HP:0000017,Nocturia,biolink:PhenotypicFeature,8
+NCIT:C221103,"Tubulointerstitial Nephritis, CTCAE",MEDDRA:10048302,joins existing clique,MONDO:0001085,interstitial nephritis,biolink:Disease,15
+NCIT:C221104,"Dermatitis Psoriasiform, CTCAE",MEDDRA:10058675,joins existing clique,MONDO:0005083,psoriasis,biolink:Disease,17
+NCIT:C221105,"Eczematous Dermatitis, CTCAE",MEDDRA:10014206,joins existing clique,HP:0000964,Eczematoid dermatitis,biolink:PhenotypicFeature,12
+NCIT:C221106,"Exfoliative Dermatitis, CTCAE",MEDDRA:10015665,joins existing clique,MONDO:0043233,exfoliative dermatitis,biolink:Disease,24
+NCIT:C221107,"Lichenoid Dermatitis, CTCAE",MEDDRA:10024441,joins existing clique,UMLS:C0162848,Lichenoid Eruptions,biolink:Disease,8
+NCIT:C221108,"Papulovesicular Rash, CTCAE",MEDDRA:10033740,MedDRA code not in a clique,,,,
+NCIT:C221109,"Pustular Drug Eruption, CTCAE",MEDDRA:10082061,joins existing clique,UMLS:C4761017,Pustular drug eruption,biolink:Disease,2
+NCIT:C221270,"Encephalitis, CTCAE 6.0",MEDDRA:10014581,joins existing clique,MONDO:0019956,encephalitis,biolink:Disease,12
+NCIT:C221276,"Chronic Kidney Disease, CTCAE 6.0",MEDDRA:10064848,joins existing clique,MONDO:0005300,chronic kidney disease,biolink:Disease,12
+NCIT:C221282,"Vasovagal Reaction, CTCAE 6.0",MEDDRA:10047166,joins existing clique,HP:0012668,Vasovagal syncope,biolink:PhenotypicFeature,15
+NCIT:C221286,"Spinal Cord Compression, CTCAE 6.0",MEDDRA:10041549,joins existing clique,HP:0002176,Spinal cord compression,biolink:PhenotypicFeature,7
+NCIT:C221292,"Intracranial Hemorrhage, CTCAE 6.0",MEDDRA:10022763,joins existing clique,HP:0002170,Intracranial hemorrhage,biolink:PhenotypicFeature,15
+NCIT:C221298,"Edema Cerebral, CTCAE 6.0",MEDDRA:10014217,joins existing clique,MONDO:0006684,brain edema,biolink:Disease,19
+NCIT:C221302,"Tumor Lysis Syndrome, CTCAE 6.0",MEDDRA:10045152,joins existing clique,MONDO:0043875,tumor lysis syndrome,biolink:Disease,8
+NCIT:C221306,"Neutrophil Count Decreased, CTCAE 6.0",MEDDRA:10029366,MedDRA code not in a clique,,,,
+NCIT:C221312,"Blood Bilirubin Increased, CTCAE 6.0",MEDDRA:10005364,MedDRA code not in a clique,,,,
+NCIT:C221319,"Blood Gonadotrophin Abnormal, CTCAE 6.0",MEDDRA:10005561,MedDRA code not in a clique,,,,
+NCIT:C221322,"Forced Expiratory Volume Decreased, CTCAE 6.0",MEDDRA:10016987,MedDRA code not in a clique,,,,
+NCIT:C221329,"Dysphasia, CTCAE 6.0",MEDDRA:10013951,joins existing clique,UMLS:C0973461,Dysphasia,biolink:Disease,4
+NCIT:C221337,"Hypoxia, CTCAE 6.0",MEDDRA:10021143,joins existing clique,HP:0012418,Hypoxemia,biolink:PhenotypicFeature,11
+NCIT:C221343,"Hypertension, CTCAE 6.0",MEDDRA:10020772,joins existing clique,MONDO:0005044,hypertensive disorder,biolink:Disease,20
+NCIT:C28245,"Aspiration, CTCAE",MEDDRA:10003504,joins existing clique,HP:0002835,Aspiration,biolink:PhenotypicFeature,9
+NCIT:C54741,"Vasculitis, CTCAE",MEDDRA:10047115,joins existing clique,MONDO:0018882,vasculitis,biolink:Disease,14
+NCIT:C54767,"Atrial Fibrillation, CTCAE",MEDDRA:10003658,joins existing clique,MONDO:0004981,atrial fibrillation,biolink:Disease,14
+NCIT:C54768,"Atrial Flutter, CTCAE",MEDDRA:10003662,joins existing clique,MONDO:0005310,atrial flutter,biolink:Disease,10
+NCIT:C54771,"Mobitz Type I, CTCAE",MEDDRA:10027787,joins existing clique,MONDO:0020744,Mobitz type I atrioventricular block,biolink:Disease,10
+NCIT:C54772,"Mobitz (Type) II Atrioventricular Block, CTCAE",MEDDRA:10027786,joins existing clique,MONDO:0001261,Mobitz type II atrioventricular block,biolink:Disease,10
+NCIT:C54935,"Palpitations, CTCAE",MEDDRA:10033557,MedDRA code not in a clique,,,,
+NCIT:C54938,"Sick Sinus Syndrome, CTCAE",MEDDRA:10040639,joins existing clique,MONDO:0001823,sick sinus syndrome,biolink:Disease,11
+NCIT:C54940,"Sinus Bradycardia, CTCAE",MEDDRA:10040741,joins existing clique,HP:0001688,Sinus bradycardia,biolink:PhenotypicFeature,6
+NCIT:C54945,"Supraventricular Tachycardia, CTCAE",MEDDRA:10042604,joins existing clique,HP:0004755,Supraventricular tachycardia,biolink:PhenotypicFeature,9
+NCIT:C55060,"Hypertension, CTCAE",MEDDRA:10020772,joins existing clique,MONDO:0005044,hypertensive disorder,biolink:Disease,20
+NCIT:C55061,"Hypotension, CTCAE",MEDDRA:10021097,MedDRA code not in a clique,,,,
+NCIT:C55067,"Pericarditis, CTCAE",MEDDRA:10034484,joins existing clique,MONDO:0005904,pericarditis,biolink:Disease,11
+NCIT:C55068,"Pulmonary Hypertension, CTCAE",MEDDRA:10037400,joins existing clique,MONDO:0005149,pulmonary hypertension,biolink:Disease,21
+NCIT:C55069,"Restrictive Cardiomyopathy, CTCAE",MEDDRA:10038748,joins existing clique,MONDO:0005201,restrictive cardiomyopathy,biolink:Disease,13
+NCIT:C55070,"Right Ventricular Dysfunction, CTCAE",MEDDRA:10058597,joins existing clique,UMLS:C0242707,Right Ventricular Dysfunction,biolink:Disease,4
+NCIT:C55273,"Disseminated Intravascular Coagulation, CTCAE",MEDDRA:10013442,joins existing clique,MONDO:0001243,disseminated intravascular coagulation,biolink:Disease,15
+NCIT:C55332,"Hypothermia, CTCAE",MEDDRA:10021113,joins existing clique,UMLS:C0413252,Hypothermia due to exposure,biolink:Disease,2
+NCIT:C55334,"Obesity, CTCAE",MEDDRA:10029883,joins existing clique,MONDO:0011122,obesity disorder,biolink:Disease,19
+NCIT:C55338,"Weight Gain, CTCAE",MEDDRA:10047896,MedDRA code not in a clique,,,,
+NCIT:C55339,"Weight Loss, CTCAE",MEDDRA:10047900,MedDRA code not in a clique,,,,
+NCIT:C55340,"Apnea, CTCAE",MEDDRA:10002972,joins existing clique,HP:0002104,Apnea,biolink:PhenotypicFeature,8
+NCIT:C55401,"Hydrocephalus, CTCAE",MEDDRA:10020508,joins existing clique,MONDO:0001150,hydrocephalus,biolink:Disease,12
+NCIT:C55447,"Depression, CTCAE",MEDDRA:10012378,joins existing clique,MONDO:0002050,depressive disorder,biolink:Disease,23
+NCIT:C55459,"Myelitis, CTCAE",MEDDRA:10028524,joins existing clique,MONDO:0002565,myelitis,biolink:Disease,11
+NCIT:C55615,"Erectile Dysfunction, CTCAE",MEDDRA:10061461,joins existing clique,MONDO:0005362,erectile dysfunction,biolink:Disease,17
+NCIT:C55705,"Lymphocele, CTCAE",MEDDRA:10048642,joins existing clique,MONDO:0002968,lymphocele,biolink:Disease,11
+NCIT:C55742,"Delayed Puberty, CTCAE",MEDDRA:10012205,joins existing clique,HP:0000823,Delayed puberty,biolink:PhenotypicFeature,7
+NCIT:C55748,"Adrenal Insufficiency, CTCAE",MEDDRA:10001367,joins existing clique,MONDO:0000004,adrenocortical insufficiency,biolink:Disease,28
+NCIT:C55842,"Glaucoma, CTCAE",MEDDRA:10018304,joins existing clique,MONDO:0005041,glaucoma,biolink:Disease,14
+NCIT:C55847,"Keratitis, CTCAE",MEDDRA:10023332,joins existing clique,MONDO:0003085,keratitis,biolink:Disease,17
+NCIT:C55891,"Retinopathy, CTCAE",MEDDRA:10038923,joins existing clique,MONDO:0005283,retinal disorder,biolink:Disease,19
+NCIT:C55901,"Uveitis, CTCAE",MEDDRA:10046851,joins existing clique,MONDO:0020283,uveitis,biolink:Disease,13
+NCIT:C55906,"Blurred Vision, CTCAE",MEDDRA:10005886,MedDRA code not in a clique,,,,
+NCIT:C55992,"Hemolysis, CTCAE",MEDDRA:10019491,joins existing clique,UMLS:C0019054,Hemolysis (disorder),biolink:Disease,5
+NCIT:C55993,"Iron Overload, CTCAE",MEDDRA:10065973,joins existing clique,UMLS:C0282193,Iron Overload,biolink:Disease,6
+NCIT:C56539,"Hematoma, CTCAE",MEDDRA:10019428,joins existing clique,EFO:0010680,hematoma,biolink:PhenotypicFeature,10
+NCIT:C56542,"Ileal Hemorrhage, CTCAE",MEDDRA:10055287,joins existing clique,UMLS:C0521597,Ileal hemorrhage,biolink:Disease,9
+NCIT:C56543,"Jejunal Hemorrhage, CTCAE",MEDDRA:10055300,joins existing clique,UMLS:C0521596,Jejunal hemorrhage,biolink:Disease,9
+NCIT:C56544,"Renal Hemorrhage, CTCAE",MEDDRA:10038463,joins existing clique,UMLS:C0392175,Hemorrhage of kidney,biolink:Disease,8
+NCIT:C56545,"Laryngeal Hemorrhage, CTCAE",MEDDRA:10065759,joins existing clique,UMLS:C1697747,Laryngeal Hemorrhage,biolink:Disease,5
+NCIT:C56549,"Mediastinal Hemorrhage, CTCAE",MEDDRA:10056356,joins existing clique,UMLS:C1112480,Mediastinal Hemorrhage,biolink:Disease,5
+NCIT:C56551,"Oral Hemorrhage, CTCAE",MEDDRA:10030980,joins existing clique,HP:0040184,Oral bleeding,biolink:PhenotypicFeature,18
+NCIT:C56552,"Prostatic Hemorrhage, CTCAE",MEDDRA:10055325,joins existing clique,UMLS:C0268891,Hemorrhage of prostate,biolink:Disease,6
+NCIT:C56553,"Ovarian Hemorrhage, CTCAE",MEDDRA:10065763,joins existing clique,UMLS:C1696704,Ovarian Hemorrhage,biolink:Disease,5
+NCIT:C56554,"Pancreatic Hemorrhage, CTCAE",MEDDRA:10033626,joins existing clique,UMLS:C0521613,Hemorrhage of pancreas,biolink:Disease,8
+NCIT:C56557,"Pharyngeal Hemorrhage, CTCAE",MEDDRA:10055315,joins existing clique,UMLS:C0576995,Pharyngeal Hemorrhage,biolink:Disease,10
+NCIT:C56558,"Pleural Hemorrhage, CTCAE",MEDDRA:10055319,joins existing clique,HP:0012151,Hemothorax,biolink:PhenotypicFeature,12
+NCIT:C56560,"Rectal Hemorrhage, CTCAE",MEDDRA:10038064,joins existing clique,UMLS:C0267596,Rectal hemorrhage,biolink:Disease,14
+NCIT:C56563,"Spermatic Cord Hemorrhage, CTCAE",MEDDRA:10065762,joins existing clique,UMLS:C0268940,Hemorrhage of spermatic cord,biolink:Disease,6
+NCIT:C56566,"Testicular Hemorrhage, CTCAE",MEDDRA:10055347,joins existing clique,UMLS:C0268969,Hemorrhage of testis,biolink:Disease,6
+NCIT:C56567,"Tracheal Hemorrhage, CTCAE",MEDDRA:10062548,joins existing clique,HP:0034000,Tracheal hemorrhage,biolink:PhenotypicFeature,7
+NCIT:C56572,"Uterine Hemorrhage, CTCAE",MEDDRA:10046789,joins existing clique,UMLS:C0042134,Uterine hemorrhage,biolink:Disease,8
+NCIT:C56573,"Vaginal Hemorrhage, CTCAE",MEDDRA:10046912,joins existing clique,NCIT:C26945,Vaginal Hemorrhage,biolink:PhenotypicFeature,14
+NCIT:C56635,"Retinoic Acid Syndrome, CTCAE",MEDDRA:10038921,joins existing clique,UMLS:C0860564,Retinoic acid syndrome,biolink:Disease,4
+NCIT:C56735,"Injury To Inferior Vena Cava, CTCAE",MEDDRA:10022213,joins existing clique,UMLS:C0160705,Injury to Inferior Vena Cava,biolink:Disease,5
+NCIT:C57097,"Urinary Retention, CTCAE",MEDDRA:10046555,MedDRA code not in a clique,,,,
+NCIT:C57104,"Vaginal Fistula, CTCAE",MEDDRA:10065813,joins existing clique,HP:0004320,Vaginal fistula,biolink:PhenotypicFeature,6
+NCIT:C57118,"Anorexia, CTCAE",MEDDRA:10002646,joins existing clique,HP:0002039,Anorexia,biolink:PhenotypicFeature,7
+NCIT:C57134,"Colitis, CTCAE",MEDDRA:10009887,joins existing clique,MONDO:0005292,colitis,biolink:Disease,16
+NCIT:C57141,"Constipation, CTCAE",MEDDRA:10010774,joins existing clique,MONDO:0002203,constipation disorder,biolink:Disease,14
+NCIT:C57787,"Dehydration, CTCAE",MEDDRA:10012174,joins existing clique,HP:0001944,Dehydration,biolink:PhenotypicFeature,6
+NCIT:C57788,"Diarrhea, CTCAE",MEDDRA:10012727,joins existing clique,MONDO:0001673,diarrheal disease,biolink:Disease,17
+NCIT:C57789,"Duodenal Fistula, CTCAE",MEDDRA:10013828,joins existing clique,UMLS:C0267358,Duodenal fistula,biolink:Disease,4
+NCIT:C57795,"Dysphagia, CTCAE",MEDDRA:10013950,joins existing clique,HP:0002015,Dysphagia,biolink:PhenotypicFeature,11
+NCIT:C57797,"Esophagitis, CTCAE",MEDDRA:10015461,joins existing clique,MONDO:0001409,esophagitis,biolink:Disease,17
+NCIT:C57798,"Esophageal Fistula, CTCAE",MEDDRA:10065851,joins existing clique,UMLS:C0014856,Esophageal Fistula,biolink:Disease,6
+NCIT:C57807,"Flatulence, CTCAE",MEDDRA:10016766,joins existing clique,HP:0033589,Flatulence,biolink:PhenotypicFeature,16
+NCIT:C57808,"Gallbladder Fistula, CTCAE",MEDDRA:10017631,joins existing clique,UMLS:C0156216,Fistula of gallbladder,biolink:Disease,5
+NCIT:C57810,"Gallbladder Obstruction, CTCAE",MEDDRA:10017636,joins existing clique,MONDO:0004858,occlusion of gallbladder,biolink:Disease,11
+NCIT:C57812,"Gastritis, CTCAE",MEDDRA:10017853,joins existing clique,MONDO:0004966,gastritis,biolink:Disease,16
+NCIT:C57814,"Ileus, CTCAE",MEDDRA:10021328,joins existing clique,MONDO:0004567,ileus,biolink:Disease,13
+NCIT:C57821,"Ileal Fistula, CTCAE",MEDDRA:10065728,joins existing clique,UMLS:C1699655,Ileal Fistula,biolink:Disease,3
+NCIT:C57823,"Ileal Obstruction, CTCAE",MEDDRA:10065730,joins existing clique,UMLS:C1699648,Ileal Obstruction,biolink:Disease,3
+NCIT:C57826,"Ileal Ulcer, CTCAE",MEDDRA:10021309,joins existing clique,HP:0032024,Ileal ulcer,biolink:PhenotypicFeature,7
+NCIT:C57827,"Jejunal Fistula, CTCAE",MEDDRA:10065719,joins existing clique,UMLS:C0582253,Jejunal fistula,biolink:Disease,4
+NCIT:C57829,"Jejunal Obstruction, CTCAE",MEDDRA:10065732,joins existing clique,UMLS:C1879351,Jejunal Obstruction,biolink:Disease,3
+NCIT:C57832,"Jejunal Ulcer, CTCAE",MEDDRA:10023177,joins existing clique,UMLS:C0267489,Jejunal ulcer,biolink:Disease,6
+NCIT:C57838,"Malabsorption, CTCAE",MEDDRA:10025476,joins existing clique,MONDO:0020598,malabsorption syndrome,biolink:Disease,14
+NCIT:C57845,"Pancreatic Fistula, CTCAE",MEDDRA:10049192,joins existing clique,HP:0100844,Pancreatic fistula,biolink:PhenotypicFeature,6
+NCIT:C57849,"Periodontal Disease, CTCAE",MEDDRA:10034536,joins existing clique,MONDO:0002635,periodontal disorder,biolink:Disease,10
+NCIT:C57850,"Peritoneal Necrosis, CTCAE",MEDDRA:10065704,joins existing clique,UMLS:C1696082,Peritoneal Necrotic Lesion,biolink:Disease,3
+NCIT:C57851,"Pharyngeal Fistula, CTCAE",MEDDRA:10034825,joins existing clique,UMLS:C0396009,Pharyngocutaneous fistula,biolink:Disease,6
+NCIT:C57855,"Pharyngeal Necrosis, CTCAE",MEDDRA:10065706,joins existing clique,UMLS:C1963650,Pharyngeal necrosis,biolink:Disease,3
+NCIT:C57857,"Proctitis, CTCAE",MEDDRA:10036774,joins existing clique,MONDO:0005538,proctitis,biolink:Disease,11
+NCIT:C57859,"Rectal Fistula, CTCAE",MEDDRA:10038062,joins existing clique,HP:0100590,Rectal fistula,biolink:PhenotypicFeature,5
+NCIT:C57863,"Rectal Necrosis, CTCAE",MEDDRA:10065709,joins existing clique,UMLS:C1697980,Rectal Necrotic Lesion,biolink:Disease,3
+NCIT:C57864,"Rectal Obstruction, CTCAE",MEDDRA:10065707,joins existing clique,UMLS:C1697746,Rectal Obstruction,biolink:Disease,3
+NCIT:C57867,"Rectal Ulcer, CTCAE",MEDDRA:10038080,joins existing clique,UMLS:C0400839,Ulcer of rectum,biolink:Disease,6
+NCIT:C57868,"Salivary Gland Fistula, CTCAE",MEDDRA:10039411,joins existing clique,UMLS:C0036094,Salivary Gland Fistula,biolink:Disease,6
+NCIT:C57896,"Vomiting, CTCAE",MEDDRA:10047700,joins existing clique,HP:0002013,Vomiting,biolink:PhenotypicFeature,11
+NCIT:C57898,"Alopecia, CTCAE",MEDDRA:10001760,joins existing clique,MONDO:0004907,alopecia,biolink:Disease,18
+NCIT:C57900,"Burn, CTCAE",MEDDRA:10006634,joins existing clique,UMLS:C0006434,Burn injury,biolink:Disease,9
+NCIT:C57901,"Cheilitis, CTCAE",MEDDRA:10008417,joins existing clique,MONDO:0002102,cheilitis,biolink:Disease,11
+NCIT:C57996,"Dry Skin, CTCAE",MEDDRA:10013786,joins existing clique,HP:0000958,Dry skin,biolink:PhenotypicFeature,9
+NCIT:C58005,"Photosensitivity, CTCAE",MEDDRA:10034966,joins existing clique,MONDO:0005434,skin sensitivity to sun,biolink:Disease,9
+NCIT:C58006,"Pruritus, CTCAE",MEDDRA:10037087,joins existing clique,HP:0000989,Pruritus,biolink:PhenotypicFeature,19
+NCIT:C58019,"Urticaria, CTCAE",MEDDRA:10046735,joins existing clique,MONDO:0005492,urticaria,biolink:Disease,29
+NCIT:C58020,"Adult Respiratory Distress Syndrome, CTCAE",MEDDRA:10001409,joins existing clique,MONDO:0100130,adult acute respiratory distress syndrome,biolink:Disease,22
+NCIT:C58022,"Atelectasis, CTCAE",MEDDRA:10003598,joins existing clique,HP:0100750,Atelectasis,biolink:PhenotypicFeature,9
+NCIT:C58027,"Chylothorax, CTCAE",MEDDRA:10051228,joins existing clique,HP:0010310,Chylothorax,biolink:PhenotypicFeature,6
+NCIT:C58028,"Cough, CTCAE",MEDDRA:10011224,joins existing clique,HP:0012735,Cough,biolink:PhenotypicFeature,9
+NCIT:C58185,"Dyspnea, CTCAE",MEDDRA:10013963,joins existing clique,HP:0002094,Dyspnea,biolink:PhenotypicFeature,18
+NCIT:C58188,"Hypoxia, CTCAE",MEDDRA:10021143,joins existing clique,HP:0012418,Hypoxemia,biolink:PhenotypicFeature,11
+NCIT:C58190,"Laryngeal Fistula, CTCAE",MEDDRA:10065786,joins existing clique,UMLS:C1699588,Laryngeal Fistula,biolink:Disease,3
+NCIT:C58201,"Pneumothorax, CTCAE",MEDDRA:10035759,joins existing clique,MONDO:0002076,pneumothorax,biolink:Disease,12
+NCIT:C58205,"Tracheal Fistula, CTCAE",MEDDRA:10065787,joins existing clique,UMLS:C0340214,Tracheal fistula,biolink:Disease,4
+NCIT:C58382,"Fracture, CTCAE",MEDDRA:10017076,joins existing clique,HP:0020110,Bone fracture,biolink:PhenotypicFeature,12
+NCIT:C58383,"Head Soft Tissue Necrosis, CTCAE",MEDDRA:10065779,joins existing clique,UMLS:C1561246,Head soft tissue necrosis,biolink:Disease,3
+NCIT:C58394,"Neck Soft Tissue Necrosis, CTCAE",MEDDRA:10065781,joins existing clique,UMLS:C1561251,Neck soft tissue necrosis,biolink:Disease,3
+NCIT:C58399,"Pelvic Soft Tissue Necrosis, CTCAE",MEDDRA:10065793,joins existing clique,UMLS:C1561256,Pelvic soft tissue necrosis,biolink:Disease,3
+NCIT:C58401,"Seroma, CTCAE",MEDDRA:10040102,joins existing clique,NCIT:C50739,Seroma,biolink:PhenotypicFeature,6
+NCIT:C58404,"Trismus, CTCAE",MEDDRA:10044684,joins existing clique,HP:0000211,Trismus,biolink:PhenotypicFeature,10

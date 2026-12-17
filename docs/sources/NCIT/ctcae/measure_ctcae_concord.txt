@@ -1,0 +1,11 @@
+Concord rows: 901
+Left out: 3516 grade terms, 26 'Other, Specify' catch-alls, 0 not in ids/NCIT, 0 mapped to several MedDRA codes
+Outcome against NodeNorm:
+    784  joins existing clique
+    117  MedDRA code not in a clique
+Type of the clique joined:
+    556  biolink:Disease
+    228  biolink:PhenotypicFeature
+Cliques joined: 747; CTCAE terms per clique: {1: 712, 2: 33, 3: 2}
+CTCAE terms with more than one version: 30, all versions in one clique: 30
+Wrote ctcae-meddra-joins.csv
