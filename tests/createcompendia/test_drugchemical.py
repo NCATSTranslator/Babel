@@ -9,7 +9,7 @@ import logging
 
 import pytest
 
-from src.createcompendia.drugchemical import _validate_and_apply_manual_concords
+from src.createcompendia.drugchemical import _get_conflation_prefix_sort_order, _validate_and_apply_manual_concords
 
 CONCORD_FILE = "input_data/manual_concords/drugchemical.tsv"
 
@@ -101,3 +101,35 @@ def test_aliases_normalizing_to_same_curie_are_skipped(caplog):
     assert pairs == []
     assert applied_curies == set()
     assert "CHEMBL:123" in caplog.text
+
+
+class FakeToolkit:
+    """Returns the same element from every get_element() call, as a bmt Toolkit does."""
+
+    def __init__(self, id_prefixes):
+        self.element = {"id_prefixes": id_prefixes}
+
+    def get_element(self, name):
+        assert name == "biolink:ChemicalEntity"
+        return self.element
+
+
+@pytest.mark.unit
+def test_conflation_prefix_sort_order_puts_rxcui_last():
+    """The Biolink Model's order is kept, with RXCUI after every prefix it lists."""
+    assert _get_conflation_prefix_sort_order(FakeToolkit(["CHEBI", "UNII"])) == {"CHEBI": 0, "UNII": 1, "RXCUI": 2}
+
+
+@pytest.mark.unit
+def test_conflation_prefix_sort_order_leaves_the_toolkit_unchanged():
+    """get_biolink_model_toolkit() gives every caller in the process one Toolkit, so adding RXCUI to its list would
+    make the Biolink Model appear to register RXCUI for ChemicalEntity in whatever ran next."""
+    toolkit = FakeToolkit(["CHEBI", "UNII"])
+    _get_conflation_prefix_sort_order(toolkit)
+    assert toolkit.get_element("biolink:ChemicalEntity")["id_prefixes"] == ["CHEBI", "UNII"]
+
+
+@pytest.mark.unit
+def test_conflation_prefix_sort_order_requires_prefixes():
+    with pytest.raises(RuntimeError, match="ChemicalEntity prefix order"):
+        _get_conflation_prefix_sort_order(FakeToolkit([]))
