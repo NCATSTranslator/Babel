@@ -1,6 +1,6 @@
 every term type: 170175 UMLS concord rows, 250087 cliques
 SNOMEDCT_CONCORD_TTYS: 169345 UMLS concord rows, 250503 cliques
-PT only gives the same UMLS concord as SNOMEDCT_CONCORD_TTYS: False
+PT only gives the same UMLS concord as SNOMEDCT_CONCORD_TTYS: True
 Cliques split: 461, into 978 pieces
 Separated pieces: 362 UMLS CUIs with their codes, 139 a lone UMLS CUI, 14 holds a HP term, 2 holds a MONDO term
 Cliques formed that did not exist before: 43
