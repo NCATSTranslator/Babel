@@ -13,6 +13,10 @@ import pytest
 from snakemake.api import SnakemakeApi
 from snakemake.settings.types import ConfigSettings, OutputSettings, ResourceSettings
 
+import src.util
+from src.babel_utils import write_compendium
+from src.categories import CHEMICAL_ENTITY
+from src.snakefiles.util import WRITE_COMPENDIUM_CONFIG_KEYS, get_write_compendium_config
 from src.util import get_config, get_repo_root
 
 pytestmark = pytest.mark.unit
@@ -73,3 +77,61 @@ def test_chemical_compendia_declares_every_config_value_chemicals_py_reads(rules
     assert "chemical_type_order" in keys
     declared = list(rules["chemical_compendia"]["params"].values())
     assert [key for key in sorted(keys) if get_config()[key] not in declared] == []
+
+
+# SETTINGS write_compendium() READS
+
+
+def test_every_rule_that_writes_a_compendium_declares_what_write_compendium_reads(rules):
+    """Should find write_compendium()'s settings among the params of every rule that writes to compendia/."""
+    compendia_dir = get_config()["output_directory"] + "/compendia/"
+    writers = {name for name, rule in rules.items() if any(path.startswith(compendia_dir) for path in rule["output"])}
+    assert {"chemical_compendia", "disease_compendia", "leftover_umls", "generate_pubmed_compendia"} <= writers
+    expected = get_write_compendium_config(get_config())
+    undeclared = {
+        name: missing
+        for name in writers
+        if (missing := [key for key, value in expected.items() if rules[name]["params"].get(key) != value])
+    }
+    assert undeclared == {}
+
+
+class _RecordingConfig(dict):
+    """A config that remembers which of its top-level keys were read."""
+
+    def __init__(self, config):
+        super().__init__(config)
+        self.read = set()
+
+    def __getitem__(self, key):
+        self.read.add(key)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        self.read.add(key)
+        return super().get(key, default)
+
+
+def test_write_compendium_config_keys_are_the_ones_write_compendium_reads(tmp_path, monkeypatch):
+    """Should list exactly the config.yaml keys, other than directories, that writing a compendium reads.
+
+    Runs the real write_compendium() and the factories it builds over one clique. A key it starts to read has to be
+    added to WRITE_COMPENDIUM_CONFIG_KEYS, which adds it to every rule's param, and one it stops reading removed.
+    """
+    downloads = tmp_path / "downloads"
+    config = _RecordingConfig(
+        {**get_config(), "download_directory": str(downloads), "output_directory": str(tmp_path / "outputs")}
+    )
+    for common_files in get_config()["common"].values():
+        for common_file in common_files:
+            path = downloads / "common" / common_file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+    icrdf = tmp_path / "icRDF.tsv"
+    icrdf.write_text("http://purl.obolibrary.org/obo/CHEBI_15377\t50.0\n")
+    monkeypatch.setattr(src.util, "config_yaml", config)
+
+    write_compendium([], [["CHEBI:15377"]], "Test.txt", CHEMICAL_ENTITY, {}, icrdf_filename=str(icrdf))
+
+    assert (tmp_path / "outputs" / "compendia" / "Test.txt").read_text().count("\n") == 1
+    assert config.read - PATH_KEYS == set(WRITE_COMPENDIUM_CONFIG_KEYS)
