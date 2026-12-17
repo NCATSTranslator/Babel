@@ -8,6 +8,8 @@ Run with:
     uv run pytest tests/datahandlers/test_umls_releases.py --network --no-cov -v
 """
 
+import re
+
 import pytest
 import requests
 
@@ -26,13 +28,26 @@ def fetch_releases(release_type):
     return sorted(response.json(), key=lambda release: release["releaseDate"], reverse=True)
 
 
-def mesh_rdf_is_published_for(umls_version):
-    """Return whether NLM has published the RDF of the MeSH year that a UMLS release such as "2026AB" carries.
+def fetch_mesh_year(umls_version):
+    """Return the MeSH year that a UMLS release such as "2026AB" was built from.
 
-    An AA release carries its own year's MeSH, and an AB release the next year's: 2026AB has MeSH 2027 (#1162).
+    It is read rather than worked out from the release name, because a release late in the year can carry the next
+    year's MeSH (2026AB has MeSH 2027, #1162) and NLM schedules releases as needed. UTS's source list, which needs no
+    API key, names it in the MSH record as "Medical Subject Headings, 2027_2026_09_18": the MeSH year, then the date
+    of the MeSH data. Every release from 2021AB to 2026AB uses that form.
     """
-    mesh_year = int(umls_version[:4]) + umls_version.endswith("AB")
-    rdf_dir, rdf_file = mesh_rdf_location(mesh_year)
+    response = requests.get(f"https://uts-ws.nlm.nih.gov/rest/metadata/{umls_version}/sources", timeout=60)
+    response.raise_for_status()
+    [msh] = [source for source in response.json()["result"] if source["abbreviation"] == "MSH"]
+    match = re.fullmatch(r"Medical Subject Headings, (\d{4})_[\d_]+", msh["expandedForm"])
+    if not match:
+        raise ValueError(f"Can't read the MeSH year of UMLS {umls_version} from {msh['expandedForm']!r}.")
+    return int(match.group(1))
+
+
+def mesh_rdf_is_published_for(umls_version):
+    """Return whether NLM has published the RDF of the MeSH year that a UMLS release such as "2026AB" carries."""
+    rdf_dir, rdf_file = mesh_rdf_location(fetch_mesh_year(umls_version))
     try:
         _check_mesh_url(f"{rdf_dir}{rdf_file}")
     except MeshFileMissing:
@@ -44,9 +59,10 @@ def mesh_rdf_is_published_for(umls_version):
 def test_umls_version_is_the_newest_babel_can_build_on():
     """config.yaml's umls_version should be the newest UMLS release whose MeSH year NLM has published as RDF.
 
-    An AB release comes out in November and its MeSH RDF around January. Until then, building on it would fail
-    rule check_umls_mesh_skew, so staying on the previous release is right and this test should pass. If it fails,
-    move umls_version and mesh_year together (docs/sources/MeSH/Ingestion.md, "Source data").
+    A release that carries the next year's MeSH can come out before NLM publishes that year's MeSH RDF. Until it
+    does, building on that release would fail rule check_umls_mesh_skew, so staying on the previous release is right
+    and this test should pass. If it fails, move umls_version and mesh_year together
+    (docs/sources/MeSH/Ingestion.md, "Source data").
     """
     versions = [release["releaseVersion"] for release in fetch_releases("umls-metathesaurus-full-subset")]
     newest = next(version for version in versions if mesh_rdf_is_published_for(version))
