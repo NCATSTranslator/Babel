@@ -7,7 +7,7 @@ import pytest
 
 from src.datahandlers import pantherpathways
 from src.util import get_config
-from src.utils.ebi_ftp import list_ebi_directory
+from src.utils.http_download import list_http_directory
 
 # The release a build downloads.
 VERSION = get_config()["panther_pathway_version"]
@@ -56,10 +56,10 @@ def test_panther_pathway_version_is_served_and_current():
     If this fails, docs/sources/PANTHER/README.md says how to move to the new release.
     """
     directory, name = pantherpathways.pathway_file_location(VERSION)
-    assert name in list_ebi_directory(directory)
+    assert name in list_http_directory(directory)
     current = [
         entry
-        for entry in list_ebi_directory("https://data.pantherdb.org/ftp/pathway/current_release/")
+        for entry in list_http_directory("https://data.pantherdb.org/ftp/pathway/current_release/")
         if entry.startswith("SequenceAssociationPathway")
     ]
     assert current == [name], f"PANTHER's current pathway release has {current}, but config.yaml pins {name}"

@@ -1,5 +1,5 @@
 """Download helpers: atomic, hashed writes, shared by pull_via_ftp() in src.babel_utils (including its decompressed
-output), the MeSH HTTPS downloader and src.utils.ebi_ftp; and running wget for pull_via_wget() so that a failure can
+output), the MeSH HTTPS downloader and src.utils.http_download; and running wget for pull_via_wget() so that a failure can
 say what went wrong."""
 
 import hashlib
