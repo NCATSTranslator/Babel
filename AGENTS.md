@@ -216,9 +216,9 @@ dropped every Orphanet CURIE
   (`Node`/`Clique`/`Edge`/`Conflation`) alongside the JSONL compendia (schema in
   `docs/DataFormats.md`); its `Edge` table answers "which clique contains CURIE X" in one query
   (`SELECT DISTINCT clique_leader FROM Edge WHERE curie IN (...)`), far cheaper than re-running glom
-  or scanning JSONL. Over HTTP, query `Edge.parquet` with one `curie = '...'` per CURIE instead of
-  `IN`: the file is sorted by `curie` in builds after 2026jul22, and `IN` can't use that for
-  prefixes of 7 or more characters (`docs/DataFormats.md`, "Looking up CURIEs quickly").
+  or scanning JSONL. `Edge.parquet` is sorted by `curie` in builds after 2026jul22. Over HTTP, query
+  it with DuckDB 2.0 or later, or with one `curie = '...'` per CURIE: before 2.0, `IN` can't use the
+  sort for prefixes of 7 or more characters (`docs/DataFormats.md`, "Looking up CURIEs quickly").
 - **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
   out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
   have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws

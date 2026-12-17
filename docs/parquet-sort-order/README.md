@@ -13,10 +13,13 @@ in a published build takes. How to query the files is in
 
 - **Looking up one CURIE with `=` reads a few megabytes**, where it read up to 3.5 GB of
   SmallMolecule's tables.
-- **`IN` is only as good for short prefixes.** DuckDB compares the first 8 characters when it uses
-  an `IN` list to skip row groups, so it reads every row group holding the prefix of a
-  `PUBCHEM.COMPOUND:` or `NCBIGene:` CURIE. `=` compares the whole string. One `=` per CURIE, joined
-  with `UNION ALL`, stays fast.
+- **Before DuckDB 2.0, `IN` is only as good for short prefixes.** DuckDB 1.5.6 compares the first 8
+  characters when it uses an `IN` list to skip row groups, so it reads every row group holding the
+  prefix of a `PUBCHEM.COMPOUND:` or `NCBIGene:` CURIE. `=` compares the whole string, so one `=`
+  per CURIE, joined with `UNION ALL`, stays fast. DuckDB 2.0.0 and 2.0.1 don't have the problem,
+  even on a file 1.5.6 wrote: for two `PUBCHEM.COMPOUND:` CURIEs in SmallMolecule's sorted
+  `Edge.parquet`, `IN` takes 21,939 reads and 1,080 MB with 1.5.6, and 4 reads and 4.3 MB with
+  2.0.1.
 - **Listing a clique's identifiers by `clique_leader` can get slower.** In compendium order a
   clique's rows are together, and a leader that sorts early, such as a `CHEBI:` one, is in a part of
   the file DuckDB can find: 50 MB for `CHEBI:28939`, against 1.6 GB once sorted by `curie`. A file
@@ -139,3 +142,6 @@ without `--also`; `Clique.parquet` takes `clique_leader` as its column and the v
 `CHEBI:28939 UNII:2SPH1IMO2V CHEBI:15422 CHEBI:15365`; and Gene takes
 `NCBIGene:2538 NCBIGene:1017 ENSEMBL:ENSG00000131482`. SmallMolecule needs about 30 GB of free disk
 in `--work-dir` for the sorted copy and DuckDB's spill files.
+
+The tables are from the DuckDB in `uv.lock` when they were made. To measure another version, name
+it: `uv run --with duckdb==2.0.1 python docs/parquet-sort-order/scripts/measure_lookup_reads.py ...`

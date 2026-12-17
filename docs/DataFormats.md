@@ -339,7 +339,10 @@ malformed-CURIE survey was measured.
 DuckDB can skip every row group whose range of CURIEs can't hold the one you ask for. Builds up to
 2026jul22 are not sorted, and a lookup in one reads most of the file.
 
-**Look up each CURIE with its own `=`**, and join the lookups with `UNION ALL`:
+**Query them with DuckDB 2.0 or later if you can.** Any way of asking for a few CURIEs is then fast,
+`curie IN (...)` included, and that holds for files an older DuckDB wrote.
+
+**Before DuckDB 2.0, look up each CURIE with its own `=`**, and join the lookups with `UNION ALL`:
 
 ```sql
 SELECT clique_leader, curie, biolink_type FROM 'Edge.parquet' WHERE curie = 'PUBCHEM.COMPOUND:5957'
@@ -347,13 +350,13 @@ UNION ALL
 SELECT clique_leader, curie, biolink_type FROM 'Edge.parquet' WHERE curie = 'PUBCHEM.COMPOUND:2244';
 ```
 
-`curie IN (...)`, `curie = ... OR curie = ...` and a join against a list of CURIEs give the same
-answer, but DuckDB (1.5.6) compares only the first 8 characters when it uses one of those to skip
-row groups. That is enough for `CHEBI:28939`, but not to tell one `PUBCHEM.COMPOUND:`, `INCHIKEY:`,
-`UniProtKB:` or `NCBIGene:` CURIE from another, so it reads every row group with that prefix. For
-two `PUBCHEM.COMPOUND:` CURIEs in SmallMolecule's `Edge.parquet`, that is 1 GB in 22,000 reads,
-against 3 MB in 27 reads for each `=`. [`parquet-sort-order/`](parquet-sort-order/README.md) has the
-measurements.
+In those versions `curie IN (...)`, `curie = ... OR curie = ...` and a join against a list of CURIEs
+give the same answer, but use only the first 8 characters to skip row groups. That is enough for
+`CHEBI:28939`, but not to tell one `PUBCHEM.COMPOUND:`, `INCHIKEY:`, `UniProtKB:` or `NCBIGene:`
+CURIE from another, so DuckDB reads much more of that prefix than it needs. For two
+`PUBCHEM.COMPOUND:` CURIEs in SmallMolecule's `Edge.parquet`, `IN` reads 1 GB in 22,000 reads with
+DuckDB 1.5.6, and 4 MB in 4 reads with 2.0.1.
+[`parquet-sort-order/`](parquet-sort-order/README.md) has the measurements.
 
 Listing a clique's identifiers means looking up its leader in `Edge.parquet`'s `clique_leader`
 column. That column isn't sorted, so the query reads much of the file (1.6 GB for a SmallMolecule

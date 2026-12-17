@@ -45,9 +45,9 @@ def _write_sorted_parquet(db, table, sort_column, parquet_filename):
     The sort happens here, on the way out, rather than when the table is filled, so the Edge and Clique tables in the
     .duckdb file keep the compendium's order. Apart from the leader, Edge's row order is the only place these exports
     record which of a clique's identifiers the Biolink Model prefers. (Node's rows are in no useful order there: the
-    join that unpacks the identifiers shuffles them.) Sorting the tables would gain little in exchange: DuckDB keeps
-    only the first 8 bytes of a string's minimum and maximum in its own format, so it can't tell one
-    ``PUBCHEM.COMPOUND:`` CURIE from another.
+    join that unpacks the identifiers shuffles them.) Sorting the tables would also gain little with DuckDB 1.5.6,
+    which keeps only the first 8 bytes of a string's minimum and maximum in its own format, so it can't tell one
+    ``PUBCHEM.COMPOUND:`` CURIE from another. DuckDB 2.0 may well do better there, but the order would still be lost.
 
     The other exports are left unsorted on purpose:
 

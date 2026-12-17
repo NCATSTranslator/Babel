@@ -33,11 +33,11 @@ def measure_reads(parquet_file, query):
         db.execute("CALL enable_logging('FileSystem')")
         rows = len(db.execute(query).fetchall())
         db.execute("CALL disable_logging()")
-        reads, read_bytes = db.execute(
+        ((reads, read_bytes),) = db.execute(
             "SELECT count(*), coalesce(sum(bytes), 0) FROM duckdb_logs_parsed('FileSystem') "
             "WHERE upper(op) = 'READ' AND path = ?",
             [parquet_file],
-        ).fetchone()
+        ).fetchall()
     if not reads:
         raise RuntimeError(f"DuckDB logged no reads of {parquet_file}: has its FileSystem log format changed?")
     return rows, reads, read_bytes
@@ -108,7 +108,7 @@ def main():
         with connect_duckdb(":memory:", sort_config) as db:
             db.execute("SET enable_progress_bar = false")  # it draws on stdout, where the report goes
             source = f"read_parquet({sql_str(before_file)})"
-            row_count = db.execute(f"SELECT count(*) FROM {source}").fetchone()[0]
+            row_count = db.execute(f"SELECT count(*) FROM {source}").fetchall()[0][0]
             db.sql(f"SELECT * FROM {source} ORDER BY {args.sort_column}").write_parquet(sorted_file)
         seconds = time.monotonic() - started
         # ru_maxrss is in bytes on macOS and KiB on Linux.
