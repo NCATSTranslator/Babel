@@ -39,7 +39,7 @@ is
   classes; disease classes are concorded through `exactMatch` only, so they never wrote any. Every
   row is listed in
   [`dropped-publication-xrefs-efo-3.95.0.csv`](dropped-publication-xrefs-efo-3.95.0.csv).
-- **No clique changes**, out of 444,879. The 129 PMIDs named by more than one row were already
+- **No clique changes**, out of 444,880. The 129 PMIDs named by more than one row were already
   removed by the unscoped overuse filter on `concords/EFO`; one,
   [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488), is cited by 1,956 measurement
   terms. The other 279, and the doi, did reach `glom()` as clique members, but each joined only its

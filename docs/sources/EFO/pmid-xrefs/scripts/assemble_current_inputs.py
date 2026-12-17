@@ -9,6 +9,7 @@ redoes, with the production functions, the files that depend on EFO:
   - ``ids/EFO`` and ``concords/EFO``, from ``efo.owl``, as built today except that only MP is excluded;
   - ``concords/ORDO_legacy``, ``EFO_label`` and ``GARD_label``, in that order, since each label concord reads every
     concord before it;
+  - ``concords/Manual``, from ``input_data/manual_concords/disease.txt``, whose rows for EFO classes change between builds;
   - ``concords/HP``, minus its publication rows, in case the build predates ``HP_XREF_IGNORE_PREFIXES`` dropping them.
 
 Everything else is copied, with ``umls/mesh_ownership.tsv`` if the build has one. ``EFO_label`` is built once, from the
@@ -30,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
 from src.createcompendia import diseasephenotype  # noqa: E402
 from src.datahandlers import efo, orphanet  # noqa: E402
+from src.model.intermediates import parse_concord_line  # noqa: E402
 from src.prefixes import MP  # noqa: E402
 from src.util import Text, get_config  # noqa: E402
 
@@ -62,10 +64,17 @@ def main(argv=None):
     for name in config["disease_ids"]:
         if name != "EFO":
             shutil.copy(args.intermediate / "disease" / "ids" / name, ids)
-    rebuilt = {"EFO", "ORDO_legacy", "EFO_label", "GARD_label"}
+    rebuilt = {"EFO", "Manual", "ORDO_legacy", "EFO_label", "GARD_label"}
     for name in [*config["disease_concords"], "MONDO_close"]:
         if name not in rebuilt:
             shutil.copy(args.intermediate / "disease" / "concords" / name, concords)
+
+    # As rule disease_manual_concord does: every line but blanks and '#' comments.
+    manual = "input_data/manual_concords/disease.txt"
+    with open(manual) as inf, open(concords / "Manual", "w") as outf:
+        for line_number, line in enumerate(inf, start=1):
+            if line.strip() and not line.lstrip().startswith("#"):
+                outf.write("\t".join(parse_concord_line(line, manual, line_number)) + "\n")
 
     hp_rows = (concords / "HP").read_text().splitlines(keepends=True)
     kept = [row for row in hp_rows if not names_publication(row)]

@@ -55,7 +55,7 @@ shared	0
 # 3. Cliques changed by dropping EFO's publication rows (publication members ignored)
 publication members of cliques before	280
 publication members of cliques after	0
-cliques before	444879
-cliques after	444879
+cliques before	444880
+cliques after	444880
 only before	0
 only after	0
