@@ -60,12 +60,12 @@ rule export_compendia_to_duckdb:
             output.clique_parquet_file,
             output.edge_parquet_file,
             output.duckdb_filename,
-            # 64 GB, well below mem, because memory is not the only limit. DuckDB's memory mappings grow with its
-            # peak buffer-pool memory, and check_for_identically_labeled_cliques hit the kernel's limit on them
+            # At most 64 GB, well below mem, because memory is not the only limit. DuckDB's memory mappings grow with
+            # its peak buffer-pool memory, and check_for_identically_labeled_cliques hit the kernel's limit on them
             # at about 85 GiB with memory to spare (issue #846). The sorts spill to disk beyond this, and the
             # rest of the export needs less: before the sorts, its highest peak RSS was 43 GB (SmallMolecule on
-            # 2026jul22).
-            memory_limit_mb=64_000,
+            # 2026jul22). A machine with under about 85 GB of RAM gets less: see duckdb_memory_limit_mb().
+            memory_limit_mb=duckdb_memory_limit_mb(resources.mem_mb, max_mb=64_000),
         )
 
 
