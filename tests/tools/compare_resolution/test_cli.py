@@ -324,6 +324,50 @@ def test_cli_reports_an_unreachable_instance(fake_services, monkeypatch, capsys)
 
 
 @pytest.mark.unit
+def test_cli_creates_the_output_directory_before_querying(fake_services, monkeypatch, tmp_path):
+    """Should create --out's directory, and do it first, so a bad path can't lose a finished report."""
+    out_file = tmp_path / "data" / "feedback-1438" / "compare.md"
+    lookup = cli.fetch_name_lookup
+
+    def lookup_after_directory(*args):
+        assert out_file.parent.is_dir()
+        return lookup(*args)
+
+    monkeypatch.setattr(cli, "fetch_name_lookup", lookup_after_directory)
+    assert cli.main(["--name", "ruxolitinib", "--out", str(out_file)]) == 0
+    assert "How 2 CURIEs normalize" in out_file.read_text()
+
+
+@pytest.fixture
+def nameres_down(fake_services, monkeypatch):
+    """Make every NameRes search fail, as when the deployment is down."""
+
+    def failing_lookup(url, name, limit=20):
+        raise requests.ConnectionError("no route to host")
+
+    monkeypatch.setattr(cli, "fetch_name_lookup", failing_lookup)
+
+
+@pytest.mark.unit
+def test_cli_reports_a_failed_name_search(nameres_down, capsys):
+    """Should say in the report that a --name search failed, since duplicates may be missing from it."""
+    assert cli.main(["CHEBI:66919", "--name", "ruxolitinib"]) == 0
+    out = capsys.readouterr().out
+    assert "- `ruxolitinib` on dev: no route to host" in out
+    assert "## dev (Babel 2026jul22)" in out
+
+
+@pytest.mark.unit
+def test_cli_blames_the_outage_when_only_a_name_is_given(nameres_down, capsys):
+    """Should exit saying the search failed, not that NameRes doesn't know the name."""
+    with pytest.raises(SystemExit):
+        cli.main(["--name", "ruxolitinib"])
+    err = capsys.readouterr().err
+    assert "search for 'ruxolitinib' on dev failed: no route to host" in err
+    assert "that NameRes finds" not in err
+
+
+@pytest.mark.unit
 def test_cli_rejects_a_one_curie_group(fake_services):
     """Should refuse a --same group with one CURIE, which can't assert anything."""
     with pytest.raises(ValueError):

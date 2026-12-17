@@ -62,7 +62,8 @@ is one that adds a sign: `--name tramadol` does not find "Tramadol(+-)", so name
 the report is about it.
 
 A deployment that can't be reached is reported as unreachable, and the rest of the report is still
-written.
+written. A `--name` search that fails is listed at the top of the report, since cliques with that
+name may then be missing from it. `--out` creates the file's directory if it doesn't exist.
 
 ## Reading the relations
 

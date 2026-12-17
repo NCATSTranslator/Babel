@@ -11,7 +11,7 @@ and ends with a Babel Explorer link and a draft ``babel_tests`` block::
 
 ``--name`` adds every NameRes hit whose label is that name, which is how to find the "same name, separate
 result" nodes a report describes. Writes Markdown to ``--out`` or standard output. A deployment that can't
-be reached is reported as such rather than failing the whole run.
+be reached, or a name search that fails, is reported as such rather than failing the whole run.
 """
 
 import argparse
@@ -21,12 +21,13 @@ import requests
 
 from src.reports.normalization_comparison import (
     DEFAULT_HIGHLIGHT_PREFIXES,
+    FailedNameSearch,
     InstanceResult,
     render_report,
     same_label_curies,
     summarize_instance,
 )
-from src.util import get_logger
+from src.util import ensure_parent_dir, get_logger
 from src.utils.translator_services import (
     NAMERES_INSTANCES,
     NODENORM_INSTANCES,
@@ -97,16 +98,25 @@ def main(argv=None) -> int:
     highlight_prefixes = tuple(args.show_prefix) if args.show_prefix else DEFAULT_HIGHLIGHT_PREFIXES
     same_groups, different_groups = _groups(args.same), _groups(args.different)
 
+    if args.out:
+        # Before the queries, so a path that can't be created doesn't lose a finished report.
+        ensure_parent_dir(args.out)
+
     curies = list(args.curies)
     for group in same_groups + different_groups:
         curies += group
+    failed_searches = []
     for name in args.name:
         for target in targets:
             try:
                 curies += same_label_curies(fetch_name_lookup(NAMERES_INSTANCES[target], name, NAME_LOOKUP_LIMIT), name)
             except requests.RequestException as err:
                 logger.warning("Could not search NameRes %s for %r: %s", target, name, err)
+                failed_searches.append(FailedNameSearch(name, target, str(err)))
     curies = list(dict.fromkeys(curies))
+    if not curies and failed_searches:
+        failures = "; ".join(f"search for {f.name!r} on {f.target} failed: {f.error}" for f in failed_searches)
+        parser.error(f"no CURIEs to compare, and NameRes could not be searched for more: {failures}")
     if not curies:
         parser.error("give at least one CURIE, or a --name that NameRes finds")
 
@@ -118,6 +128,7 @@ def main(argv=None) -> int:
         same_groups,
         different_groups,
         highlight_prefixes,
+        failed_searches,
     )
     if args.out:
         with open(args.out, "w") as out:

@@ -13,6 +13,7 @@ It does no network access itself: ``src/tools/compare_resolution/cli.py`` fetche
 import itertools
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from src.model.inchikeys import InchikeyRelation, classify_inchikey_pair, is_inchikey
@@ -68,6 +69,15 @@ class InstanceResult:
     error: str | None = None
     unconflated: dict[str, CliqueSummary | None] = field(default_factory=dict)
     conflated: dict[str, CliqueSummary | None] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class FailedNameSearch:
+    """A ``--name`` search that NameRes didn't answer, so the report may be missing cliques with that name."""
+
+    name: str
+    target: str
+    error: str
 
 
 def summarize_clique(result: dict | None, highlight_prefixes=DEFAULT_HIGHLIGHT_PREFIXES) -> CliqueSummary | None:
@@ -295,8 +305,12 @@ def render_report(
     same_groups: list[list[str]],
     different_groups: list[list[str]],
     highlight_prefixes=DEFAULT_HIGHLIGHT_PREFIXES,
+    failed_searches: Sequence[FailedNameSearch] = (),
 ) -> str:
-    """Render the whole comparison as Markdown."""
+    """Render the whole comparison as Markdown.
+
+    ``failed_searches`` go at the top: they mean the CURIEs compared may not be all there are to compare.
+    """
     out = [
         f"# How {len(curies)} CURIEs normalize",
         "",
@@ -304,6 +318,9 @@ def render_report(
         "conflation; the last column shows where GeneProtein and DrugChemical conflation move a CURIE.",
         "",
     ]
+    if failed_searches:
+        out += ["## Name searches that failed", "", "Cliques with these names may be missing from this report.", ""]
+        out += [f"- `{f.name}` on {f.target}: {f.error}" for f in failed_searches] + [""]
     for instance in instances:
         out += _render_instance(instance, curies, highlight_prefixes)
     disagreements = instance_disagreements(instances, curies)
