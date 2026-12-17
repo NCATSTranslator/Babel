@@ -1,0 +1,16 @@
+EFO disease classes: 1,099; placed by another concord: 27
+EFO_label rows: 690
+  by target vocabulary: {'MONDO': 187, 'MESH': 137, 'NCIT': 125, 'UMLS': 101, 'ORDO': 90, 'DOID': 50}
+  checked against EFO's own xrefs: {'agrees': 606, 'no xref in the build': 56, 'disagrees': 22, 'target in no compendium': 6}
+  rows whose clique has a different name from the class: 171, of them linked indirectly: 47
+  joined cliques whose preferred identifier is the EFO class: 223
+  rows whose label is still the preferred name of more than one clique: 58
+  rows that change the type of the clique they join: 6
+    EFO:0006890 "fibrosis" with MESH:D005355: biolink:PhenotypicFeature -> biolink:Disease
+    EFO:0009008 "Ovarian Hyperandrogenism" with NCIT:C120146: biolink:PhenotypicFeature -> biolink:Disease
+    EFO:0009519 "device complication" with NCIT:C78254: biolink:PhenotypicFeature -> biolink:Disease
+    EFO:0009574 "intoxication" with NCIT:C28283: biolink:PhenotypicFeature -> biolink:Disease
+    EFO:0009714 "chronic disease" with MESH:D002908: biolink:PhenotypicFeature -> biolink:Disease
+    EFO:0020914 "disorientation" with UMLS:C0233407: biolink:PhenotypicFeature -> biolink:Disease
+Matches held back by efo_label_badxrefs.txt: 14
+Rows are in label-matches.csv.

@@ -16,6 +16,7 @@ working on, which most coding agents do by default. They live in the directories
   `src/tools/source_impact_report/`) — the "thin CLI frontend" convention and per-tool notes.
 - `docs/sources/` — cross-cutting xref / source-data conventions.
 - `docs/sources/DRUGBANK/` — DrugBank ingest gotchas (CC-0 vocabulary only, the UNII typing bridge).
+- `docs/issues/` — answering a normalization report (also read it before starting one; see below).
 - `input_data/manual_concords/` — how each manual concord file is read, and what a row really
   merges. This one is a pointer to the directory's `README.md`, since curators read the guide too.
 
@@ -50,7 +51,9 @@ repository root, `input_data/`, or `docs/`.
 for pipeline downloads and partial builds. Local runs reuse existing downloads so testing a change
 doesn't re-fetch every source; full runs on the HPC start from scratch to pick up the latest
 upstream files. So don't copy pipeline downloads into `data/` — use `babel_downloads/` — and don't
-assume a local download is current.
+assume a local download is current. A developer tool's cache of upstream lookups that outlives one
+build can live there too, beside the download it is about (`PubMed2DB/doi_lookups/`), so it is not
+lost when `data/` is cleared.
 
 ## Key Commands
 
@@ -119,12 +122,21 @@ session.
 
 ### Biolink Model Usage
 
+[`docs/BiolinkModel.md`](docs/BiolinkModel.md) is the overview of what Babel takes from the model.
+The rules for code that uses it:
+
 The Biolink Model version is set in `config.yaml` — read it via `get_config()["biolink_version"]`
 rather than hard-coding a version — and feeds both `NodeFactory` and `get_biolink_model_toolkit()`.
-That helper takes the version as a **required** argument, and the version may be a git SHA rather
-than an `x.y.z` tag. To check whether a prefix is registered for a Biolink class — the check that
-decides whether `NodeFactory.create_node()` keeps or silently drops a CURIE — use
-`get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+That helper takes the version as a **required** argument, and the version is a git ref used as is: a
+release tag with its `v` (`v4.6.0`) or a full commit SHA. To check whether a prefix is registered
+for a Biolink class — the check that decides whether `NodeFactory.create_node()` keeps or silently
+drops a CURIE — use `get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+
+The model files for that version are vendored in `input_data/biolink_model/`, and both helpers read
+them, so a build and the unit tests never fetch the Biolink Model. Never edit them, or
+`biolink_version`, by hand: `uv run babel-refresh-biolink-model <version>` replaces both together
+(`docs/tools/RefreshBiolinkModel.md`). Weekly network tests fail as soon as Biolink or bmt publishes
+a newer release, so upgrades happen between builds rather than just before one.
 
 Always use the mapped `biolink:`-prefixed class URI (`biolink:ChemicalEntity`), never the raw
 element name (`chemical entity`); `get_element()` (no `.get()` method — see `get_prefixes()`'s
@@ -133,6 +145,13 @@ canonical prefix-constant registry; its `id_prefixes` order in the Biolink Model
 `NodeFactory` picks as preferred. To resolve a CURIE to a URL use
 `src/util.py:get_biolink_prefix_map()` (`converter.expand("EMAPA:0")`), not a hand-rolled map.
 The node output schema is in `NodeFactory.create_node()`'s docstring in `src/node.py`.
+
+Before moving `biolink_version`, compare every class's `id_prefixes`, and the prefix map, between
+the two versions: `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` does
+both, and with `--icrdf` replays the information-content lookup too. A release can rename a prefix
+Babel writes: v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>`, which would have silently
+dropped every Orphanet CURIE
+([`docs/sources/Orphanet/README.md`](docs/sources/Orphanet/README.md)).
 
 ### Subsystem gotchas
 
@@ -270,6 +289,12 @@ shipped with which build — that mapping is not derivable from anywhere else, a
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
 `releases/scripts/draft_release_notes.py` drafts the mechanical parts.
 
+Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a
+new build on a release branch, and also when your own change needs special handling in the next
+build (a pin to move, a download to reuse or fetch by hand, a pipeline test to rerun, a pull request
+to land first). In that case, read it to see where the step will be picked up, such as the release
+PR's "Before running" list or `build.workarounds` in `config.yaml`, and put the step there.
+
 That directory also holds ~420 KB of the build's summary reports, mirroring the build directory's
 own paths so a release directory *is* a (tiny) build directory — `--build-dir releases/2026jul22`
 works unchanged. [`releases/ARTIFACTS.md`](releases/ARTIFACTS.md) says what each file is, and why a
@@ -277,6 +302,17 @@ repo-wide lint or scan must exclude `reports/` and `metadata/` — but not the n
 
 A release is also the natural cadence for re-checking SLURM sizing against the run's benchmarks
 (`docs/tools/Resources.md`), and for the archive/pin steps in `docs/RunningBabel.md`.
+
+## Responding to a normalization report
+
+**Read [`docs/issues/AGENTS.md`](docs/issues/AGENTS.md) before answering a report that a CURIE
+splits, merges, or has the wrong label or type, or that a name lookup ranks the wrong result
+first** — from Translator's Feedback tracker, a reasoner's tracker, or here. For one from the
+Feedback tracker, read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) first (see "Triaging
+Translator Feedback reports" below). The guide covers finding which build a deployment serves,
+`uv run babel-compare-resolution`, the causes seen so far, filing one issue per cause, manual
+DrugChemical stopgaps, the BabelTests that can and can't be written, and drafting the reply for
+review before it is posted.
 
 ## Adding a new data source
 
@@ -294,7 +330,9 @@ build (~500 GB RAM) is impractical. Two things the report exists to catch: an id
 Biolink type (see `docs/Development.md`), and a prefix not yet registered in the Biolink Model for
 its class (`write_compendium()` silently drops such CURIEs — check, don't assume.
 `extra_prefixes=[...]` is the escape hatch, and it is what keeps members alive when **retyping** a
-clique to a class that doesn't register their prefix — see `docs/AddingNewSources.md`).
+clique to a class that doesn't register their prefix. A pipeline sets it through its
+`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, never a list in Python — see step
+1 of `docs/AddingNewSources.md`, which lists every map).
 **Generate and commit the report** (`uv run source-impact-report --source <SOURCE>`) and, for
 changes that *restructure* existing cliques, follow up with `babel-clique-diff` — see
 `src/tools/source_impact_report/AGENTS.md` and `src/tools/clique_diff/AGENTS.md` for the tool
@@ -352,9 +390,11 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
   for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers. `src/babel_utils.py` holds the
-  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`).
-  When you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/ebi_ftp.py` for anything on
+  `ftp.ebi.ac.uk`, whose bursts of refused connections it retries through. `src/babel_utils.py`
+  holds the pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`,
+  `make_local_name()`). When you *do* hand-roll one, grep for the pattern first: if the same few
+  lines already appear in
   several modules, promote it to a module in the `src/utils/` package and route the existing call
   sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
   hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
@@ -509,18 +549,20 @@ code that would have to change to undo it, and let the description point there.
 clique, type, label, or whether it normalizes at all. The
 [babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
 of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
-against live NodeNorm and NameRes; its README documents the assertion types. It never reads
-comments, so add or fix a block by editing the issue description, not by commenting. For an issue
-you can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
-(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
-(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
-break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
-of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
-open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
-*every* assertion passes. That red result means the issue can be closed, not that the block is
-broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
-regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
-them, before closing one as a duplicate or not planned. Check a new block with
+against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
+with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
+`conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
+editing the issue description, not by commenting. For an issue you can't edit, file a sub-issue that
+carries the block and close that sub-issue with its parent (`docs/Triage.md`, "Adding automated
+tests to issues"). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
+`HasLabel`, …), plus `Resolves` guards for what the fix must not break. Leave out an interim state
+that the final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the
+fix lands it fails, and the issue never reads as closeable. An open issue is one strict expected
+failure, so pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red
+result means the issue can be closed, not that the block is broken, so don't weaken its assertions
+to make it go away. A closed issue's assertions become regression tests, whatever it was closed as,
+so move them into the issue that stays open, or delete them, before closing one as a duplicate or
+not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the

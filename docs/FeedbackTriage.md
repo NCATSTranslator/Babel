@@ -11,8 +11,8 @@ The page builds on these pieces:
   [`docs/feedback-triage.md`](https://github.com/TranslatorSRI/babel-validation/blob/main/docs/feedback-triage.md).
   The runbook describes the queue, the claims, the reply drafts, the checks on filing an issue and
   what happens to a report once it is answered, so this page does not repeat them.
-- [#1233](https://github.com/NCATSTranslator/Babel/pull/1233) adds `docs/issues/AGENTS.md`, the
-  guide to finding the cause of a normalization report, and `babel-compare-resolution`.
+- [`docs/issues/AGENTS.md`](./issues/AGENTS.md) is the guide to finding the cause of a normalization
+  report, starting with [`babel-compare-resolution`](./tools/CompareResolution.md).
 - [#1294](https://github.com/NCATSTranslator/Babel/pull/1294) sets the rules and CI check for
   `tests/babel_tests/`, the BabelTests a fix records, and
   [#1296](https://github.com/NCATSTranslator/Babel/pull/1296) adds `babel-tests`, which runs them
@@ -20,21 +20,6 @@ The page builds on these pieces:
 - [TranslatorSRI/babel-explorer#88](https://github.com/TranslatorSRI/babel-explorer/pull/88) plans
   how Babel Explorer helps file Babel issues with BabelTests, for people and agents. The tool's
   `link` command makes the Explorer links an entry and an issue carry.
-
-If your checkout has no `docs/issues/AGENTS.md`, read the guide from
-[#1233](https://github.com/NCATSTranslator/Babel/pull/1233) and run its tool from a worktree of it.
-A pull request's `refs/pull/<N>/head` ref outlives its branch:
-
-```bash
-git fetch origin '+refs/pull/1233/head:refs/pr/1233'
-git show pr/1233:docs/issues/AGENTS.md
-git worktree add --detach ../babel-respond-to-issues pr/1233   # then, there:
-uv run babel-compare-resolution --help
-```
-
-Keep both refs as spelled here. Where `fetch.prune` is set, a pull request stored under
-`refs/remotes/origin/` is deleted by the next `git fetch`, and one fetched as `pull/<N>/head`,
-without the `refs/`, by the next fetch of the same pull request.
 
 ## Why the session runs here
 
@@ -51,10 +36,9 @@ A session in a Babel checkout has what triage needs and babel-validation does no
 
 - **The code and the data.** The mapping from a source's types to Biolink classes, the concords, the
   files in `babel_downloads/`, and the DuckDB tables of a build.
-- **The diagnosis guide.** `docs/issues/AGENTS.md`
-  ([#1233](https://github.com/NCATSTranslator/Babel/pull/1233)) lists the causes seen so far and
-  where each is tracked, what is not a duplicate, and how to check a source's own record. Each
-  report triaged should leave that table better than it found it.
+- **The diagnosis guide.** [`docs/issues/AGENTS.md`](./issues/AGENTS.md) lists the causes seen so
+  far and where each is tracked, what is not a duplicate, and how to check a source's own record.
+  Each report triaged should leave that table better than it found it.
 - **The rules for Babel's issues.** Root `AGENTS.md` ("GitHub pull requests and issues") loads
   into the session, and [`Triage.md`](./Triage.md) and the issue forms are in the same checkout.
 - **The fix.** When a cause is small and clear (a manual concord row, a type mapping), the same
@@ -143,10 +127,13 @@ branch. So a session can start on any computer set up as above, and pick up wher
    so a session on another computer sees it.
    Reports in the group that are already answered and waiting are named, not claimed: read them
    before filing anything, since the issue they wait on may cover this report too.
-6. Find the cause, and whether a Babel issue or pull request already covers it (see "Looking for
-   earlier work"). Draft the Babel issue and check its BabelTests with `check`, file it with
-   `file-issue`, and draft the reply. babel-validation's `docs/feedback-triage.md` describes
-   each step and the entry's fields.
+6. Find the cause with [`docs/issues/AGENTS.md`](./issues/AGENTS.md), and whether a Babel issue or
+   pull request already covers it (see "Looking for earlier work"). That guide has a section each
+   for [name-lookup reports](./issues/AGENTS.md#name-lookup-reports-reproduce-the-uis-order-first),
+   whose order the UI changes, and for
+   [wrong-type reports](./issues/AGENTS.md#wrong-type-reports-find-every-member-that-votes). Draft
+   the Babel issue and check its BabelTests with `check`, file it with `file-issue`, and draft the
+   reply. babel-validation's `docs/feedback-triage.md` describes each step and the entry's fields.
    Take each target's NodeNorm and NameRes URLs from babel-validation's `tests/targets.ini` rather
    than guessing them: CI's NodeNorm, for example, is `nodenorm-es.ci.transltr.io`.
 7. Commit any stopgap to its branch and push it. `sync` checks every entry and pushes the queue.
@@ -291,10 +278,11 @@ FROM 'https://stars.renci.org/var/babel/<build>/duckdb/parquet/filename=SmallMol
 WHERE curie IN ('CHEBI:28939', 'UNII:2SPH1IMO2V');
 ```
 
-- **Expect a few minutes per query.** `curie` is not sorted, so DuckDB reads most of the file (the
-  query above took two minutes on the 5 GB SmallMolecule `Edge.parquet`;
-  [#1374](https://github.com/NCATSTranslator/Babel/issues/1374) would sort it). For more than a few
-  queries, download the file into `data/babel-<build>/` in the main checkout and query that.
+- **Expect a few minutes per query on 2026jul22 or an older build.** Their `curie` column is not
+  sorted, so DuckDB reads most of the file (the query above took two minutes on the 5 GB
+  SmallMolecule `Edge.parquet`). For more than a few queries, download the file into
+  `data/babel-<build>/` in the main checkout and query that. Builds made with
+  [#1451](https://github.com/NCATSTranslator/Babel/pull/1451) sort it, so a lookup reads far less.
 - **`conflation` holds the string `'None'`, not NULL**, in an unconflated table, so
   `conflation IS NULL` silently matches nothing.
 - **Check the dates in a directory listing.** A build's directory can be written to after the build,
@@ -386,6 +374,9 @@ There are two copies of an issue's BabelTests, written at different times:
 1. **At triage, in the issue's description.** babel-validation's harness reads issue bodies only,
    and runs them against every deployment. `file-issue` refuses a draft unless at least one test
    fails on `ci`, since an issue whose tests already pass is a "fixed" reply and not a new issue.
+   Choose each test's conflations as
+   [`docs/issues/AGENTS.md`](./issues/AGENTS.md#6-write-babeltests) describes: a problem with the
+   cliques themselves needs `conflations=none`.
 2. **With the fix, in `tests/babel_tests/<issue>.yaml`.** The pull request that fixes the issue adds
    this copy ([#1294](https://github.com/NCATSTranslator/Babel/pull/1294)), and every later build is
    held to it ([#1296](https://github.com/NCATSTranslator/Babel/pull/1296)).
@@ -424,12 +415,9 @@ gh pr list --repo NCATSTranslator/Babel --head feedback-stopgaps --state open
   `expect: pass` entry for it to babel-validation's `tests/expectations.yaml`, naming the stopgap as
   the reason it is held open, so the suite stays clear. Run them first: an entry for an issue whose
   tests still fail turns an expected failure into a real one.
-- **A `drugchemical.tsv` row does not make NodeNorm tests pass.** It joins cliques only under
-  DrugChemical conflation. NameRes tests (`SearchByName`) see that, but NodeNorm tests such as
-  `ResolvesWith` run without it
-  ([TranslatorSRI/babel-validation#169](https://github.com/TranslatorSRI/babel-validation/issues/169)
-  would let a test choose). Check the row by asking NodeNorm with `drug_chemical_conflate=true`, and
-  leave an issue with such a test as an expected failure.
+- **Before adding a `drugchemical.tsv` row, go through the checks in
+  [`docs/issues/AGENTS.md`](./issues/AGENTS.md#5-stopgap-manual-drugchemical-rows)**, above all
+  which conflations the issue's BabelTests use: a row can make them pass before the cause is fixed.
 - **An investigation script worth running again is committed**, with its output, beside the
   documentation of what it investigates: `docs/sources/<PREFIX>/` for a source, or `src/tools/`
   for a tool any report could use (root `AGENTS.md`, "Debugging"). It reads NodeNorm, NameRes,
@@ -454,48 +442,6 @@ git fetch origin && git push origin origin/main:refs/heads/feedback-stopgaps
   branch onto `main`. GitHub won't open one for a branch with no commits of its own. Until it is
   open, say under `next` in the report's entry that the stopgap is waiting for one, since a stopgap
   with no pull request is not reviewed or built.
-
-## Name-lookup reports: reproduce the UI's order first
-
-Most name-lookup reports come from the Translator UI, which re-sorts NameRes's results before
-showing them
-([NCATSTranslator/NameResolution#314](https://github.com/NCATSTranslator/NameResolution/issues/314)
-describes how, with links to the code). It sorts by a score, lowest first:
-
-- **The score is an edit distance**, between the search text and the first of the result's synonyms
-  that contains it, minus 10. If none contains it, the score is the distance to the closest synonym,
-  with nothing taken off. A gene is scored on its symbol instead, with the 10 taken off if any of
-  its synonyms contains the search text.
-- **Ties put diseases first, then genes, then everything else**, and keep NameRes's order within
-  each group.
-- **Only the first 40 results are shown**, of the 100 the UI asks NameRes for.
-
-The re-sort can move a result either way:
-
-- **Up**: a clique NameRes ranks 16th can be third in the UI because it has the search text as a
-  synonym. What keeps it from first is then the other cliques that carry the same synonym
-  ([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)), not NameRes's ranking.
-- **Down**: containing the search text does not put a result first. For "postural orthostatic" with
-  the Disease filter, NameRes ranks
-  [`MONDO:0011479`](http://purl.obolibrary.org/obo/MONDO_0011479) "postural orthostatic tachycardia
-  syndrome" first, but these rules put it 11th, behind shorter names such as "orthostatic
-  proteinuria" that do not contain the text at all.
-
-Work out the order the reporter saw before deciding which of the two to blame, and which fix, a
-Babel stopgap, a NameRes issue or a change to the UI, would change it.
-
-## Wrong-type reports: find every member that votes
-
-A clique's type is decided by its members: in the disease/phenotype pipeline,
-`classify_disease_clique()` trusts MONDO, then HP, then MP (always PhenotypicFeature), and only then
-a majority of the members' types, with ties going to Disease. A clique with a typed member from any
-of those three takes that member's type, and the other members' votes never count. So before blaming
-one identifier's mapping, look up the type every member gets from its own `ids/` file. In
-[#1328](https://github.com/NCATSTranslator/Babel/issues/1328), "Genomic Instability" was Disease
-because its UMLS semantic type said Disease *and* won a tie against its MeSH descriptor's
-PhenotypicFeature. Then check where an identifier would go if its mapping were dropped rather than
-changed: an unclaimed UMLS CUI falls to leftover UMLS, which types it from the Biolink Model's own
-semantic-type mapping.
 
 ## Rules that come with the reports
 
