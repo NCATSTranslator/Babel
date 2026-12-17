@@ -4,8 +4,9 @@ Written for EBI's FTP server, ftp.ebi.ac.uk, which several sources Babel downloa
 ChEMBL, ChEBI, HGNC, UniChem, and the new Ensembl platform). The server is reachable over HTTPS as well as
 FTP, and Babel uses both (docs/sources/DownloadPatterns.md); this module is for HTTPS. What the server does
 not do reliably is accept connections: it refuses them ("Connection refused", Errno 61/111) in bursts that
-can last minutes, which a single attempt, or a retry a few seconds later, does not survive. Every function here retries such failures with doubling waits, so a
-caller gets either the file or an error that outlasted every attempt.
+can last minutes, which a single attempt, or a retry a few seconds later, does not survive. Every function
+here retries such failures with doubling waits, so a caller gets either the file or an error that outlasted
+every attempt.
 
 Nothing here is specific to EBI, so other hosts use it too: PANTHER's HTTP mirror (pantherfamily.py) is the
 second caller. The retry policy below was sized from EBI's bursts; a host that fails differently may want
