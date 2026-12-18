@@ -250,6 +250,23 @@ rule get_disease_umls_relationships:
         )
 
 
+# The MedDRA codes of the CUIs disease_umls_ids leaves out. disease_compendia attaches each to the clique its CUI
+# reaches through another concord and never merges cliques with them, so this file is not in disease_concords (#1169).
+rule get_disease_umls_followers:
+    input:
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        infile=config["intermediate_directory"] + "/disease/ids/UMLS",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_disease_umls_followers.tsv"
+    run:
+        diseasephenotype.build_disease_umls_followers(
+            input.mrconso, input.infile, output.outfile, output.metadata_yaml
+        )
+
+
 rule get_disease_doid_relationships:
     input:
         infile=config["download_directory"] + "/DOID/doid.json",
@@ -413,6 +430,8 @@ rule disease_compendia:
         bad_mp_xrefs="input_data/mp_badxrefs.txt",
         bad_umls_xrefs="input_data/umls_badxrefs.txt",
         close_matches=config["intermediate_directory"] + "/disease/concords/MONDO_close",
+        umls_followers=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
+        umls_followers_metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         synonyms=expand("{dd}/{ap}/synonyms", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         concords=expand(
@@ -452,7 +471,7 @@ rule disease_compendia:
         # basename (a typo, or the two dicts drifting) is caught by compute_cliques_for_impact_report().
         diseasephenotype.build_compendium(
             input.concords,
-            [*input.metadata_yamls, input.orphanet_metadata_yaml],
+            [*input.metadata_yamls, input.orphanet_metadata_yaml, input.umls_followers_metadata_yaml],
             input.idlists,
             input.close_matches,
             {
@@ -464,6 +483,7 @@ rule disease_compendia:
             },
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
+            followers=input.umls_followers,
         )
 
 
