@@ -226,6 +226,32 @@ def get_all_gzipped(file_list):
     return list(map(lambda x: x + ".gz", file_list))
 
 
+# The config.yaml settings, other than directories, that write_compendium() and the factories it builds read for
+# themselves, so every rule that writes a compendium depends on them. tests/test_config_rerun_params.py runs
+# write_compendium() and fails if this list and what it reads differ.
+WRITE_COMPENDIUM_CONFIG_KEYS = (
+    "biolink_version",  # which prefixes a class keeps, their order, and each clique's ancestor types
+    "common",  # which shared files supply labels, synonyms and descriptions
+    "demote_labels_longer_than",  # preferred labels
+    "preferred_name_boost_prefixes",  # preferred labels
+    "ubergraph_iri_stem_to_prefix_map",  # which information content values are found
+)
+
+
+def get_write_compendium_config(config):
+    """Return the settings write_compendium() reads, for a compendium rule to declare among its ``params:``.
+
+    Snakemake reruns a rule when its params change, but not when a value that its Python reads with get_config() does.
+    So every rule that writes to ``compendia/`` declares ``**util.get_write_compendium_config(config)``, though nothing
+    reads those params: without them, editing one of these settings would leave an existing local compendium unchanged.
+    Unpack it with ``**`` so that each setting is its own param: Snakemake's reason for a rerun then prints only the
+    setting that changed, rather than all of them twice.
+
+    :param config: The Snakemake `config` dictionary.
+    """
+    return {key: config[key] for key in WRITE_COMPENDIUM_CONFIG_KEYS}
+
+
 # Each config.yaml list of identifier prefixes, mapped to the directory (under intermediate_directory) that holds one
 # ids file per prefix. The compendium rules read `<intermediate_directory>/<dir>/ids/<prefix>` for every prefix in
 # the list, so each one needs a rule that writes it. The directory names differ from the config key in places

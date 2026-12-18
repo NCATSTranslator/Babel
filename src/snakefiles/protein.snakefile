@@ -166,6 +166,8 @@ rule protein_compendia:
         runtime="12h",
         mem="512G",
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["protein_unique_prefixes"],
     run:

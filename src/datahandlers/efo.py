@@ -226,9 +226,10 @@ def make_concords(
     Each EFO id is concorded through its exactMatches, or, if it has none, through its oboInOwl:hasDbXref xrefs.
 
     :param excluded_target_prefixes: xref/exactMatch targets whose CURIE prefix is in this
-        collection are dropped. The disease/phenotype build passes ``[MP]`` here so EFO's
-        (untrusted) direct xrefs to Mammalian Phenotype terms never enter the concord — see
-        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES and docs/sources/MP/disjointness.md.
+        collection are dropped. The disease/phenotype build passes
+        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES here, so that EFO's (untrusted) direct xrefs to
+        Mammalian Phenotype terms and its citations of the papers a term was curated from never enter
+        the concord — see docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/README.md.
     :param exact_match_only_types: Biolink types (the ids file's second column) whose EFO ids are concorded
         through exactMatches only, never falling back to xrefs. See diseasephenotype.EFO_EXACT_MATCH_ONLY_TYPES.
     """

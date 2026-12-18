@@ -1,72 +1,58 @@
-import ftplib
 import os
 import urllib.error
-import urllib.request
 
-from src.babel_utils import get_config, get_user_agent, pull_via_ftp
+from src.babel_utils import get_config
 from src.metadata.provenance import write_metadata
 from src.prefixes import PANTHERFAMILY
-from src.util import ensure_parent_dir, get_logger
-
-logger = get_logger(__name__)
-
-FTP_HOST = "ftp.pantherdb.org"
-# PANTHER's HTTP mirror of FTP_HOST: the same paths, below this.
-HTTP_ROOT = "https://data.pantherdb.org/ftp"
+from src.util import ensure_parent_dir
+from src.utils.http_download import download_url, is_transient_error
 
 
 def family_file_location(version) -> tuple[str, str]:
-    """Return (directory, file name) of a PANTHER release's human sequence classification file, on FTP_HOST.
+    """Return (directory URL, file name) of a PANTHER release's human sequence classification file.
 
     The directory is the release's own rather than current_release/: the file name has the version in it, so
     under current_release/ it stops existing on the day PANTHER publishes the next release.
     """
-    return f"/sequence_classifications/{version}/PANTHER_Sequence_Classification_files/", f"PTHR{version}_human"
+    return (
+        f"https://data.pantherdb.org/ftp/sequence_classifications/{version}/PANTHER_Sequence_Classification_files/",
+        f"PTHR{version}_human",
+    )
 
 
 def pull_pantherfamily(version):
     """Download a PANTHER release's human sequence classification file to PANTHER.FAMILY/family.csv.
 
-    version is config.yaml's panther_family_version. Tries FTP first, then the HTTP mirror, since HPC nodes
-    often firewall outbound FTP, and raises RuntimeError with a manual-download command if both fail.
+    version is config.yaml's panther_family_version. Uses HTTPS alone, because PANTHER no longer serves FTP
+    (docs/sources/PANTHER/README.md, "Download"). download_url() retries transient failures with doubling waits and
+    writes the file atomically. If the download still fails, raises RuntimeError with a manual-download command; an
+    error writing the local file propagates unchanged.
     """
-    ftp_dir, ftp_file = family_file_location(version)
-    outfile = f"{PANTHERFAMILY}/family.csv"
-    config = get_config()
-    ofilename = os.path.join(config["download_directory"], outfile)
-
-    try:
-        pull_via_ftp(FTP_HOST, ftp_dir, ftp_file, outfilename=outfile)
-        return
-    except ftplib.all_errors as e:
-        logger.warning(f"FTP download from {FTP_HOST} failed ({e}); falling back to HTTP mirror.")
-
-    http_url = HTTP_ROOT + ftp_dir + ftp_file
-    logger.info(f"Downloading {http_url} → {ofilename}")
+    url = "".join(family_file_location(version))
+    ofilename = os.path.join(get_config()["download_directory"], PANTHERFAMILY, "family.csv")
     ensure_parent_dir(ofilename)
-    req = urllib.request.Request(http_url, headers={"User-Agent": get_user_agent()})
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp, open(ofilename, "wb") as outf:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                outf.write(chunk)
-    except (urllib.error.URLError, TimeoutError) as e:
+        download_url(url, ofilename)
+    except Exception as e:
+        # An HTTPError such as a 404 is not transient, but it is still the server failing, not the local disk.
+        if not (isinstance(e, urllib.error.HTTPError) or is_transient_error(e)):
+            raise
+        # The command makes the directory because Snakemake removes an empty one when the rule fails, and renames the
+        # file because a failed wget -O leaves an empty one, which Snakemake would accept as the rule's output.
         raise RuntimeError(
-            f"Both FTP and HTTP downloads failed for PANTHER family file.\n"
-            f"  URL: {http_url}\n"
+            f"Could not download the PANTHER family file.\n"
+            f"  URL: {url}\n"
             f"  Local path: {ofilename}\n"
-            f"  To download manually: wget '{http_url}' -O '{ofilename}'"
+            f"  To download manually: mkdir -p '{os.path.dirname(ofilename)}' && wget '{url}' -O '{ofilename}.part'"
+            f" && mv '{ofilename}.part' '{ofilename}'"
         ) from e
 
 
-def pull_labels(infile, outfile, metadata_yaml, version):
-    """Write the label of every family and subfamily in infile, and their provenance to metadata_yaml.
+def pull_labels(infile, version, outfile, metadata_yaml):
+    """Write PANTHER main-family and subfamily labels from infile to outfile, and their provenance to metadata_yaml.
 
-    infile is the file pull_pantherfamily() downloaded, and version the release it is from.
+    version is the release pull_pantherfamily() downloaded infile from, whose URL the metadata records as the source.
     """
-    ftp_dir, ftp_file = family_file_location(version)
     SUBFAMILY_COLUMN = 3
     MAINFAMILY_NAME_COLUMN = 4
     SUBFAMILY_NAME_COLUMN = 5
@@ -103,7 +89,7 @@ def pull_labels(infile, outfile, metadata_yaml, version):
             {
                 "type": "download",
                 "name": "PANTHER Sequence Classification: Human",
-                "url": f"ftp://{FTP_HOST}{ftp_dir}{ftp_file}",
+                "url": "".join(family_file_location(version)),
             }
         ],
     )

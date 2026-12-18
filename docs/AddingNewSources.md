@@ -113,7 +113,7 @@ In `src/createcompendia/<pipeline>.py`:
   N instead, without a word (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects
   an empty list. The rule that runs the builder declares the entry as a `params:` value
   (`unique_prefixes=config[...]`), so that editing it reruns the rule; a new reader needs one too,
-  and `tests/babel_utils/test_unique_prefixes_from_config.py` fails without it. `glom()` has no
+  and `tests/test_config_rerun_params.py` fails without it. `glom()` has no
   default for `unique_prefixes`, so a new pipeline must name its restriction; pass `()` in code only
   where it cannot matter, such as a builder that loads ids files alone (`cell_line`, `genefamily`,
   `macromolecular_complex`), or where restricting nothing is the design (the GeneProtein
@@ -211,11 +211,23 @@ In `src/snakefiles/<pipeline>.snakefile`:
   the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
   and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
   checks the `config.yaml` labels lists.
-- Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
-  or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
-  not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`
-  silently keeps the old output. `rule filter_unichem` (its source list) and the MeSH download
-  rules (`mesh_year`) are the examples.
+- Declare every `config.yaml` value that a rule reads among its `params:`, and any Python constant
+  its output depends on. Snakemake reruns a rule when its params change, but not when a value that
+  its `run:` block, or the Python it calls, looks up does, so a local run that reuses
+  `babel_downloads/` silently keeps the old output.
+  - If the `run:` block uses the value itself, pass it as `params.<name>`, as `rule get_mesh`
+    (`mesh_year`) and `rule filter_unichem` (its source list, a Python constant) do.
+  - If the Python reads it with `get_config()`, declare it all the same, with a "Rerun trigger only"
+    comment, as `rule chemical_compendia` does with `chemical_type_order`. A rule that writes to
+    `compendia/` declares `**util.get_write_compendium_config(config)`, the settings that
+    `write_compendium()` reads.
+  - Directories need no param, because they are part of the rule's input and output paths.
+
+  `tests/test_config_rerun_params.py` follows each rule's code to the config values it reads, and
+  fails for one that isn't declared. It can only follow a key written as a string literal, so write
+  `get_config()["mesh_year"]`, not a key worked out at run time. If a rerun would do harm, list the
+  value in that file's `UNDECLARED_ON_PURPOSE` with the reason. The test doesn't check Python
+  constants.
 
 ### 5. Update `config.yaml`
 
