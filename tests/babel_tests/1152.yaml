@@ -10,3 +10,7 @@ babel_tests:
   ResolvesWith:
     - [MESH:D002921, HP:0100699]
     - [MONDO:0005594, UMLS:C5554042]
+  # Without MONDO:0005594, the scar clique takes HP's type (classify_disease_clique()).
+  ResolvesWithType:
+    - [biolink:PhenotypicFeature, HP:0100699, MESH:D002921]
+    - [biolink:Disease, MONDO:0005594]
