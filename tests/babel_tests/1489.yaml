@@ -1,8 +1,6 @@
 # EFO:0803536 "multiple sclerosis symptom measurement" normalized to the disease, because its only xref is to it.
 # input_data/efo_badxrefs.txt drops that xref. The last line is a guard that the disease itself is unaffected.
-#
-# Named for the pull request, which has no issue of its own: `issue` is its number too.
-issue: 1461
+issue: 1489
 pull_request: 1461
 babel_tests:
   DoesNotResolveWith:
