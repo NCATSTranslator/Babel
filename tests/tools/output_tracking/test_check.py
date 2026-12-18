@@ -256,6 +256,19 @@ def test_amending_an_existing_file_need_not_close_its_issue(tmp_path):
     assert check_pull_request(_pull_request(body="Adds a guard.", number=1300), changed, _files(checkout)) == []
 
 
+def test_a_sub_issues_test_file_needs_the_sub_issue_closed_not_only_its_parent(tmp_path):
+    """Should ask a pull request to close the sub-issue its test file is named for, as docs/PullRequests.md says.
+
+    Here #1285 is a sub-issue carrying the BabelTests for a parent, #1284, that we can't edit.
+    Closing the parent alone would leave the sub-issue open, failing `[XPASS(strict)]` every run.
+    """
+    changed = [SOURCE_CHANGE, ChangedFile("A", TEST_FILE), ChangedFile("A", UNRELEASED_FILE)]
+    checkout = _files(_checkout(tmp_path))
+    (problem, _see_docs) = check_pull_request(_pull_request(body="Closes #1284."), changed, checkout)
+    assert "doesn't close #1285" in problem
+    assert check_pull_request(_pull_request(body="Closes #1284, closes #1285."), changed, checkout) == []
+
+
 def _checkout_with_own_number(tmp_path, unreleased):
     """Write a BabelTest file numbered for pull request 1457 itself, and its unreleased file, into tmp_path."""
     (tmp_path / "tests" / "babel_tests").mkdir(parents=True)

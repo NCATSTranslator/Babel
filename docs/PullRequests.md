@@ -60,6 +60,12 @@ babel_tests:
 
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
   later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`).
+- **When the block is on a sub-issue**, because its parent is an issue you can't edit
+  ([`docs/Triage.md`](Triage.md), "Adding automated tests to issues"), the file is named for the
+  sub-issue, and the description closes both: `Closes #<parent>, closes #<sub-issue>`. The
+  sub-issue is the one babel-validation reads, so it is the one a failed build reopens (step 3 of
+  "After the merge"); `babel-check-pr` asks only that the description close the issue the file is
+  named for.
 - **A pull request with no issue to close names the file for itself**, with its own number as both
   `issue` and `pull_request`. That suits a change nobody would file an issue about, such as moving
   to a source's new release
