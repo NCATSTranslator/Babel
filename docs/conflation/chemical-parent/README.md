@@ -33,6 +33,8 @@ Re-run it against a new build before changing the grouping rule, and commit the 
   later runs take a minute or two.
 - [`salt-review-2025dec11.md`](salt-review-2025dec11.md) is the report after the last review round:
   92.8% of curated multi-component records resolve, and no unreviewed component blocks more than 5.
+  It predates the change of lithium and strontium from `drop` to `keep`, so it counts their salts
+  of organic anions as resolved; re-running the script updates it.
 
 To extend the list, run the script, mark the top rows of the sheet `drop` (counterion or solvent) or
 `keep` (anything else, including co-actives and metal centres), append them to the list, and re-run.

@@ -65,7 +65,9 @@ This is rule 3 of #1173.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
   reviewed list of components, each marked `drop` (a counterion or solvent) or `keep`. Anything not
   on the list is kept. Metal centres are `keep`: standard InChI disconnects metals, so cobalamin's
-  cobalt and cisplatin's platinum would otherwise be stripped.
+  cobalt and cisplatin's platinum would otherwise be stripped. So are the cations that are the
+  active part of their salts (lithium, strontium, magnesium): dropping lithium would map lithium
+  salicylate onto salicylic acid, and strontium ranelate onto ranelic acid.
 - `rule chemicalparent_salt_parents` maps a salt to its parent only when exactly one distinct
   component remains *and* it contains carbon. If none remains (a bare counterion, or a salt whose
   every part is on the drop list, such as lysine hydrochloride), several remain (a combination

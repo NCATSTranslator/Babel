@@ -54,6 +54,13 @@ LITHIUM_HYDROXIDE = "InChI=1S/Li.H2O/h;1H2/q+1;/p-1"
 UNKEKULIZABLE = "InChI=1S/C78H42N4O4.4ClH/c1-81(5-9-85-13-11-83-7-3-79)15-75-67-53-43-32-23-19-20-22-27-21(19)28-25-30(23)38(43)49-41-34(25)45-36(28)47-40(27)48-37-29(22)26-31-24(20)33(32)44-39(31)50-42-35(26)46(37)58-62-52(42)64(60(50)68(75)54(44)53)74-66-65-71-61(51(41)63(59(49)67)73(65)78(74,75)18-81)57(45)69-55(47)56(48)70(58)77(72(62)66)17-82(2,16-76(69,71)77)6-10-86-14-12-84-8-4-80;;;;/h3-18,79-80H2,1-2H3;4*1H/q+2;;;;/p-2"
 # UniChem UCI 1065244, magnesium sulfate, from structure.tsv.gz (downloaded 2026-11-13).
 MAGNESIUM_SULFATE = "InChI=1S/Mg.H2O4S/c;1-5(2,3)4/h;(H2,1,2,3,4)/q+2;/p-2"
+# UniChem UCI 24780583, lithium salicylate, from structure.tsv.gz (downloaded 2026-11-16).
+LITHIUM_SALICYLATE = "InChI=1S/C7H6O3.Li/c8-6-4-2-1-3-5(6)7(9)10;/h1-4,8H,(H,9,10);/q;+1/p-1"
+# UniChem UCI 1075713, strontium ranelate, from structure.tsv.gz (downloaded 2026-11-16).
+STRONTIUM_RANELATE = (
+    "InChI=1S/C12H10N2O8S.2Sr/c13-2-6-5(1-7(15)16)10(12(21)22)23-11(6)14(3-8(17)18)4-9(19)20;;"
+    "/h1,3-4H2,(H,15,16)(H,17,18)(H,19,20)(H,21,22);;/q;2*+2/p-4"
+)
 # CID 4058, pethidine itself: a single component.
 PETHIDINE = "InChI=1S/C15H21NO2/c1-3-18-14(17)15(9-11-16(2)12-10-15)13-7-5-4-6-8-13/h4-8H,3,9-12H2,1-2H3"
 
@@ -68,6 +75,8 @@ SULFURIC_ACID_PARENT = "QAOWNCQODCNURD-UHFFFAOYSA"
 DATA = Path(__file__).parent.parent / "data" / "chemicalparent"
 UNICHEM_EXCERPT = DATA / "unichem-structure-excerpt.tsv"
 GTOPDB_EXCERPT = DATA / "gtopdb-ligands-excerpt.tsv"
+# The reviewed component list the pipeline reads.
+SHIPPED_DECISIONS = Path(__file__).parent.parent.parent / "input_data" / "chemical_parent_components.tsv"
 
 
 def write_unichem(tmp_path, rows):
@@ -316,7 +325,10 @@ def test_keep_decision_blocks_like_an_unlisted_component():
 
 @pytest.mark.unit
 def test_all_components_dropped_keeps_own_key():
-    """If every component is on the drop list (hydroxide as water, lithium), there is no parent to map to."""
+    """If every component is on the drop list (here hydroxide as water, and lithium), there is no parent to map to.
+
+    The shipped list keeps lithium; this list drops it only to exercise the every-component-dropped path.
+    """
     decisions = {WATER_PARENT: "drop", LITHIUM_ION_PARENT: "drop"}
     assert resolve_parent(components(LITHIUM_HYDROXIDE), decisions) == (EVERY_COMPONENT_DROPPED, None)
 
@@ -332,6 +344,27 @@ def test_magnesium_sulfate_does_not_collapse_into_the_magnesium_cation():
     """Mg2+ is kept and sulfate dropped, but magnesium sulfate is a drug of its own and must keep its own key."""
     decisions = {MAGNESIUM_ION_PARENT: "keep", SULFURIC_ACID_PARENT: "drop"}
     assert resolve_parent(components(MAGNESIUM_SULFATE), decisions) == (INORGANIC_PARENT, None)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "inchi",
+    [
+        pytest.param(LITHIUM_SALICYLATE, id="lithium salicylate"),
+        pytest.param(STRONTIUM_RANELATE, id="strontium ranelate"),
+    ],
+)
+def test_shipped_list_keeps_salts_whose_metal_is_the_active_part(inchi):
+    """With the list Babel ships, a lithium or strontium salt must not map onto its organic anion.
+
+    In these salts the metal is the drug, so dropping it as a counterion would conflate lithium salicylate with
+    salicylic acid and strontium ranelate with ranelic acid. Whether the record ends up BLOCKED or INORGANIC_PARENT
+    depends on how the anion is listed; either way it keeps its own key.
+    """
+    decisions = read_component_decisions(SHIPPED_DECISIONS)
+    outcome, parent = resolve_parent(components(inchi), decisions)
+    assert parent is None
+    assert outcome in (BLOCKED, INORGANIC_PARENT)
 
 
 @pytest.mark.unit
