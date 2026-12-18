@@ -273,7 +273,8 @@ When a non-trivial script produces a **committed** artifact (an audit CSV, a cur
 report table) under a source's task directory, commit the script alongside it in a `scripts/`
 subdirectory — e.g. `docs/sources/<PREFIX>/<task>/scripts/`. That way the artifact can be
 regenerated after an upstream refresh, and the next change can reuse or adapt the script instead of
-reverse-engineering how the file was built. Prefer scripts that
+reverse-engineering how the file was built. Run it with `uv run`, which makes `from src... import`
+work from any directory, so it needs no `sys.path` insert. Prefer scripts that
 **import the production classification/parsing code** rather than reimplementing it, so the
 committed artifact cannot drift from the pipeline. Worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/generate_csvs.py`, which regenerates the two

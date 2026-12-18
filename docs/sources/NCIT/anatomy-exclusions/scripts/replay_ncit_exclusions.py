@@ -26,17 +26,13 @@ differ slightly from this replay's.
 
 import argparse
 import csv
-import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia import anatomy  # noqa: E402
-from src.ubergraph import UberGraph  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.createcompendia import anatomy
+from src.ubergraph import UberGraph
+from src.util import get_config
 
 
 def excluded_curies_by_branch():

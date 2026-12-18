@@ -43,7 +43,7 @@ shared	0
 # 3. Cliques changed by dropping HP's publication rows (publication members ignored)
 publication members of cliques before	343
 publication members of cliques after	325
-cliques before	241197
-cliques after	241197
+cliques before	241120
+cliques after	241120
 only before	0
 only after	0
