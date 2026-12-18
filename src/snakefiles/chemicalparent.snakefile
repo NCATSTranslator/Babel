@@ -101,12 +101,14 @@ rule chemicalparent_conflation:
         # minutes for one lighter pass over the same files on 2026jul22, so the profile's 2h default is too tight.
         # Matches the other rules that scan the chemical compendia; replace once a benchmark exists.
         runtime="4h",
+    params:
+        biolink_version=config["biolink_version"],
     run:
         chemicalparent.build_conflation(
             input.chemical_compendia,
             input.salt_parents,
             input.carbon_free_parent_keys,
-            chemical_conflation_prefix_sort_order(config["biolink_version"]),
+            chemical_conflation_prefix_sort_order(params.biolink_version),
             output.outfile,
             output.metadata_yaml,
         )
