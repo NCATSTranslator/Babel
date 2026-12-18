@@ -28,7 +28,9 @@ from src.utils.download import atomic_hashed_write
 
 logger = get_logger(__name__)
 
-# How long a single request may take. Generous because some files (EBI's among them) are hundreds of MB.
+# How long a request waits for the server, for the connection and for each read, before failing. It limits each wait,
+# not the whole request, so a large file (EBI's run to hundreds of MB) needs no longer one. Other HTTP downloads use
+# src.utils.download.HTTP_TIMEOUT_SECS; this one is longer only because it predates that, and works.
 HTTP_REQUEST_TIMEOUT_SECS = 600
 
 # Every request is tried this many times, waiting HTTP_RETRY_DELAY_SECS and then twice as long before
