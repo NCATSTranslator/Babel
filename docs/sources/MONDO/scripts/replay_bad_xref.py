@@ -15,7 +15,7 @@ medgen among them), and an identifier NodeNorm doesn't know has none either; tho
 label blank. ``--no-labels`` skips the lookup. If the lookup fails, the TSV is still written, with
 every label blank, before the script raises.
 
-Three things make the replay an approximation of the next build rather than of the old one:
+Four things make the replay an approximation of the next build rather than of the old one:
 
 * Concord rows are read with each column stripped, since builds before ``read_concords()``
   became strict (e.g. 2026jul22's EFO concord) carry rows it now rejects.
@@ -23,6 +23,11 @@ Three things make the replay an approximation of the next build rather than of t
   (``SNOMEDCT_US_2025_09_01:78714004``) is renamed with today's ``norm()`` and that concord's
   ``config.yaml: disease_xref_prefixes`` map, as the next build's handlers will write it. Builds
   up to 2026jul22 wrote DOID's SNOMED xrefs stamped, so they joined nothing.
+* MONDO's three concords (``DEDUPLICATED_CONCORDS``) keep only the first copy of each row, as
+  ``diseasephenotype.write_mondo_concord()`` writes them. Builds made before #1466 wrote each row
+  of a term under both MONDO roots twice, and the overuse filter dropped every mapping such a term
+  had (#1054), so without this a replay of one of them shows about 260 terms losing mappings the
+  next build keeps.
 * Concords that ``config.yaml: disease_concords`` lists but the build lacks (2026jul22 has no
   ``MONDO_GARD`` or ``GARD_label``, and 2025dec11 no ``MP`` either) are skipped and named on stderr, and so is a missing
   ``umls/mesh_ownership.tsv``.
@@ -51,7 +56,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from src.babel_utils import VERSION_STAMPED_PREFIX, norm  # noqa: E402
 from src.createcompendia import diseasephenotype  # noqa: E402
+from src.prefixes import GARD, MONDO  # noqa: E402
 from src.util import Text, get_config  # noqa: E402
+
+# The concords diseasephenotype.write_mondo_concord() writes, each row once. An older build's copies can repeat rows
+# (#1054), which copy_concords() drops. Every other concord is copied with its repeats, as the next build writes them.
+DEDUPLICATED_CONCORDS = {MONDO, diseasephenotype.MONDO_CLOSE_BASENAME, f"{MONDO}_{GARD}"}
 
 
 def renormalize(curie, prefix_map):
@@ -65,11 +75,14 @@ def renormalize(curie, prefix_map):
 def copy_concords(disease_dir, workdir, as_built):
     """Copy the build's disease concords into `workdir`, stripped and (unless `as_built`) renormalized.
 
-    Returns ``(concord paths in disease_concords order, MONDO_close path, rows renamed)``.
+    A concord in ``DEDUPLICATED_CONCORDS`` keeps only the first copy of each row, even with `as_built`: the repeats
+    were a bug in writing the concord, not something a source changed.
+
+    Returns ``(concord paths in disease_concords order, MONDO_close path, rows renamed, repeated rows dropped)``.
     """
     config = get_config()
     prefix_maps = config["disease_xref_prefixes"]
-    paths, renamed = [], 0
+    paths, renamed, dropped = [], 0, 0
     for name in [*config["disease_concords"], diseasephenotype.MONDO_CLOSE_BASENAME]:
         source = disease_dir / "concords" / name
         if not source.exists():
@@ -77,15 +90,21 @@ def copy_concords(disease_dir, workdir, as_built):
             continue
         prefix_map = None if as_built or name not in prefix_maps else diseasephenotype.get_xref_prefix_map(name)
         target = workdir / name
+        seen = set() if name in DEDUPLICATED_CONCORDS else None
         with source.open() as inf, target.open("w") as outf:
             for line in inf:
                 cols = [col.strip() for col in line.rstrip("\n").split("\t")]
                 new = [renormalize(cols[0], prefix_map), cols[1], renormalize(cols[2], prefix_map)]
                 renamed += new != cols
+                if seen is not None:
+                    if tuple(new) in seen:
+                        dropped += 1
+                        continue
+                    seen.add(tuple(new))
                 outf.write("\t".join(new) + "\n")
         paths.append(target)
     mondoclose = paths.pop() if paths[-1].name == diseasephenotype.MONDO_CLOSE_BASENAME else None
-    return paths, mondoclose, renamed
+    return paths, mondoclose, renamed, dropped
 
 
 DEV_NODENORM = "https://nodenormalization-sri.renci.org"
@@ -189,7 +208,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)
-        concords, mondoclose, renamed = copy_concords(disease_dir, workdir, args.as_built)
+        concords, mondoclose, renamed, dropped = copy_concords(disease_dir, workdir, args.as_built)
         without_row = workdir / "badxrefs_without_row.txt"
         without_row.write_text("".join(line for line in lines if line.split() != row))
         # A concord the build lacks takes its bad-xrefs file with it: the production function raises on a file that
@@ -202,6 +221,7 @@ def main():
     runs = [("without_row", sorted(before - after, key=sorted)), ("with_row", sorted(after - before, key=sorted))]
     lookup_error = write_tsv(args.output, runs, None if args.no_labels else args.nodenorm)
     print(f"concord rows renamed: {renamed}")
+    print(f"repeated MONDO concord rows dropped: {dropped}")
     print(f"cliques without the row: {len(before):,}")
     print(f"cliques with the row:    {len(after):,}")
     print(args.output.read_text(), end="")

@@ -136,3 +136,28 @@ def test_no_lookup_without_nodenorm(monkeypatch, replay, tmp_path):
     assert replay.write_tsv(output, _RUNS, None) is None
     assert requests == []
     assert all(line.endswith("\t") for line in output.read_text().splitlines()[1:])
+
+
+# COPYING CONCORDS
+
+
+@pytest.mark.unit
+def test_repeated_rows_dropped_from_mondo_concords_only(replay, tmp_path):
+    """A row repeated in MONDO's concord should be copied once, and one repeated in another concord twice.
+
+    Builds made before #1466 repeated MONDO's rows, which the next build won't (#1054); a repeat elsewhere is what the
+    next build would write too, so the replay keeps it.
+    """
+    concords = tmp_path / "disease" / "concords"
+    concords.mkdir(parents=True)
+    (concords / "MONDO").write_text("MONDO:0000001\toio:exactMatch\tOMIM:100000\n" * 2)
+    (concords / "UMLS").write_text("UMLS:C0000001\teq\tHP:0000001\n" * 2)
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+    paths, mondoclose, renamed, dropped = replay.copy_concords(tmp_path / "disease", workdir, as_built=False)
+    assert (dropped, renamed, mondoclose) == (1, 0, None)
+    copied = {path.name: path.read_text().splitlines() for path in paths}
+    assert copied == {
+        "MONDO": ["MONDO:0000001\toio:exactMatch\tOMIM:100000"],
+        "UMLS": ["UMLS:C0000001\teq\tHP:0000001"] * 2,
+    }
