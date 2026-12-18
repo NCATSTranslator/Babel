@@ -1,0 +1,12 @@
+# MONDO maps MONDO:0005594 "severe cutaneous adverse reaction" (SCAR) to MESH:D002921 "Cicatrix" as an exact match, which
+# merged SCAR's identifiers with those of scar. With that mapping suppressed (input_data/mondo_badxrefs.txt), MeSH's
+# Cicatrix stays with HP:0100699 "Scarring", and SCAR keeps its MONDO, EFO and UMLS identifiers.
+issue: 1152
+pull_request: 1499
+babel_tests:
+  DoesNotResolveWith:
+    - [MONDO:0005594, MESH:D002921]
+    - [MONDO:0005594, HP:0100699]
+  ResolvesWith:
+    - [MESH:D002921, HP:0100699]
+    - [MONDO:0005594, UMLS:C5554042]
