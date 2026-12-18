@@ -105,6 +105,11 @@ def closed_issues(body: str) -> set[int]:
     return {int(number) for number in _CLOSES.findall(body or "")}
 
 
+def is_issue_file(text: str | None, number: int) -> bool:
+    """True if an unreleased file's ``text`` is titled as issue ``number``'s, not a pull request's."""
+    return text is not None and text.split("\n", 1)[0].rstrip() == f"# Issue {number}"
+
+
 def mentions(text: str, number: int) -> bool:
     """True if ``text`` names ``#number`` (and not a longer number that starts with it)."""
     return re.search(rf"#{number}(?!\d)", text) is not None
@@ -145,19 +150,25 @@ def check_pull_request(
     own_unreleased = f"{UNRELEASED_DIR}/{pull_request.number}.md"
 
     # An unreleased file records this pull request's effect only if it is named for this pull
-    # request, or for an issue the description mentions (a check that no pull request owns). Editing
-    # another pull request's file, to fix a typo say, records nothing. A new file named for anything
+    # request, or is an issue's file (a check that no pull request owns) for an issue the description
+    # mentions. Which of the two a number is comes from the file's title line, `# Issue N` or
+    # `# Pull request N` (the drafter rejects any other): a description's `#N` can't say, since a
+    # "Follow-up to #1110" mentions a pull request. So editing another pull request's file, to fix a
+    # typo say, records nothing, however the description names it. A new file named for anything
     # else is either a mistyped number, which would credit the change to another pull request in the
     # release note, or an issue's check that the description doesn't mention.
     recording_unreleased = []
     for file in unreleased_files:
         number = unreleased_number(file.path)
-        if number == pull_request.number or mentions(pull_request.body, number):
+        if number == pull_request.number or (
+            is_issue_file(read_file(file.path), number) and mentions(pull_request.body, number)
+        ):
             recording_unreleased.append(file)
         elif file.status.startswith("A"):
             problems.append(
                 f"{file.path} is named for #{number}, which is neither this pull request (#{pull_request.number}) "
-                f"nor an issue its description mentions. Name it {pull_request.number}.md."
+                f"nor an issue its description mentions, in a file titled '# Issue {number}'. "
+                f"Name it {pull_request.number}.md."
             )
 
     if not test_files and not recording_unreleased:

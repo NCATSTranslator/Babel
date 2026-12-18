@@ -746,6 +746,8 @@ def test_unreleased_file_is_read_into_changes_and_checks(tmp_path):
     [
         (_UNRELEASED, "go-mappings.md", "must be named for its pull request or issue number"),
         (_UNRELEASED.replace("# Pull request 1110\n", ""), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("# Pull request 1110", "# Pull request 1111"), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("# Pull request 1110", "# PR 1110"), "1110.md", "must start with a title line"),
         (_UNRELEASED.replace("## To check on the next build", "## Checks"), "1110.md", "the only sections are"),
         (_UNRELEASED.replace("- [ ] The BabelTests", "- The BabelTests"), "1110.md", "a check is a checkbox item"),
         (_UNRELEASED + "\nA paragraph of explanation.\n", "1110.md", "expected a section heading or a list item"),

@@ -167,13 +167,21 @@ def test_unreleased_file_alone_is_enough(tmp_path):
     assert check_pull_request(_pull_request(body=""), changed, _files(_checkout(tmp_path, test_file=None))) == []
 
 
+def _unreleased_at(tmp_path, number, title):
+    """Write releases/unreleased/<number>.md, titled ``title``, into tmp_path; return its path."""
+    path = f"releases/unreleased/{number}.md"
+    (tmp_path / "releases" / "unreleased").mkdir(parents=True, exist_ok=True)
+    (tmp_path / path).write_text(f"{title}\n\n## To check on the next build\n\n- [ ] Something.\n")
+    return path
+
+
 def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_issue(tmp_path):
     """Should reject a file named for another number, which would credit the change to it in the release note.
 
-    A file named for an issue is how a check no pull request owns is recorded, so it passes when
-    the description mentions that issue.
+    A file titled for an issue is how a check no pull request owns is recorded, so it passes when
+    the description mentions that issue. A file titled for another pull request never does.
     """
-    wrong = "releases/unreleased/1113.md"
+    wrong = _unreleased_at(tmp_path, 1113, "# Issue 1113")
     (nothing_recorded, misnamed) = check_pull_request(
         _pull_request(body=""), [SOURCE_CHANGE, ChangedFile("A", wrong)], _files(tmp_path)
     )
@@ -187,21 +195,35 @@ def test_new_unreleased_file_must_be_named_for_this_pull_request_or_a_mentioned_
         == []
     )
 
+    another_pull_request = _unreleased_at(tmp_path, 1114, "# Pull request 1114")
+    (nothing_recorded, misnamed) = check_pull_request(
+        _pull_request(body="Builds on #1114."),
+        [SOURCE_CHANGE, ChangedFile("A", another_pull_request)],
+        _files(tmp_path),
+    )
+    assert "records no effect" in nothing_recorded
+    assert "is named for #1114" in misnamed
+
 
 @pytest.mark.parametrize("status", ["M", "D"])
-def test_editing_or_deleting_another_pull_requests_unreleased_file_records_nothing(tmp_path, status):
+@pytest.mark.parametrize("body", ["", "Follow-up to #1110."])
+def test_editing_or_deleting_another_pull_requests_unreleased_file_records_nothing(tmp_path, status, body):
     """Should not count a typo fix to, or the removal of, another pull request's file as this one's record.
 
-    Neither is judged for its name either: editing another file is fine, it just isn't a record.
+    Not even when the description mentions that pull request: `#1110` alone can't say whether it is
+    an issue, so the file's title decides. Neither is judged for its name either: editing another
+    file is fine, it just isn't a record.
     """
+    if status == "M":
+        _unreleased_at(tmp_path, 1110, "# Pull request 1110")
     changed = [SOURCE_CHANGE, ChangedFile(status, "releases/unreleased/1110.md")]
-    (problem,) = check_pull_request(_pull_request(body=""), changed, _files(tmp_path))
+    (problem,) = check_pull_request(_pull_request(body=body), changed, _files(tmp_path))
     assert "records no effect" in problem
 
 
 def test_editing_an_issues_unreleased_file_the_description_mentions_is_a_record(tmp_path):
-    """Should count a change to a file named for an issue the description mentions, as amending that check."""
-    changed = [SOURCE_CHANGE, ChangedFile("M", "releases/unreleased/1113.md")]
+    """Should count a change to a file titled for an issue the description mentions, as amending that check."""
+    changed = [SOURCE_CHANGE, ChangedFile("M", _unreleased_at(tmp_path, 1113, "# Issue 1113"))]
     assert check_pull_request(_pull_request(body="Updates the check for #1113."), changed, _files(tmp_path)) == []
 
 

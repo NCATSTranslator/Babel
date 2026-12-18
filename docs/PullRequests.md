@@ -123,14 +123,17 @@ automatically at the end of a build is
   and add the file once it has a number. A shared list was the first design and doesn't work:
   every pull request appends to it, and GitHub reports a conflict between any two that do. It
   doesn't honour `merge=union`, which git does.
-- **A title line, then either or both sections, each a flat list.** Nothing else: the release-note
-  drafter reads these files, and a paragraph under a heading would be lost. A check is a checkbox.
+- **A title line, `# Pull request N` or `# Issue N`, then either or both sections, each a flat
+  list.** Nothing else: the release-note drafter reads these files, and a paragraph under a heading
+  would be lost. A check is a checkbox.
 - **Write each entry for someone who was not there**: what changed, for how many identifiers, and
   what a consumer would see. For a check, say what to look at and what value means it passed.
 - **A change a consumer will notice** is identifiers that start or stop normalizing, cliques that
   merge, split or change type, a label or a file format that changes. A refactor, a test, a doc
   change or a new developer tool needs no file; the release note's pull request list covers those.
-- **A check that no pull request owns**, such as one an issue asks for, is named for the issue.
+- **A check that no pull request owns**, such as one an issue asks for, is named for the issue and
+  titled `# Issue N`. That title is what lets a later pull request for the issue amend the file:
+  `babel-check-pr` never counts an edit to a file titled for another pull request.
 
 `uv run python releases/scripts/draft_release_notes.py --unreleased` prints every file's entries in
 one place, and `tests/test_draft_release_notes.py` checks that every file parses.
@@ -152,17 +155,18 @@ description or the labels change. It passes when any of these is true:
   `src/tools/`) or `input_data/` but Markdown files, and neither `config.yaml` nor `Snakefile`;
 - it has the `no-output-change` label, or is a Dependabot upgrade;
 - it adds or changes a file in `tests/babel_tests/`, or a file in `releases/unreleased/` named for
-  this pull request or for an issue its description mentions. Deleting a file there, or editing one
-  that belongs to another pull request, records nothing.
+  this pull request, or titled `# Issue N` for an issue its description mentions. Deleting a file
+  there, or editing one that belongs to another pull request, records nothing, even when the
+  description mentions that pull request.
 
 For each BabelTest file it adds or changes, it also checks that `pull_request` names this pull
 request and that `releases/unreleased/<this pull request>.md` names the file's issue, and for a new
 file that the description closes that issue. For a file numbered for the pull request itself, it
 checks instead that the unreleased file names the test file. A new file in `releases/unreleased/`
-has to be named for this pull request, or for an issue the description mentions. Any other file in
-`tests/babel_tests/`, such as a `.yml` or one in a subdirectory, fails the check whatever else the
-pull request changes: nothing reads it, so it would assert nothing. The lists of paths and the
-reasons for them are constants in `src/tools/output_tracking/check.py`.
+has to be named for this pull request, or titled `# Issue N` for an issue the description
+mentions. Any other file in `tests/babel_tests/`, such as a `.yml` or one in a subdirectory, fails
+the check whatever else the pull request changes: nothing reads it, so it would assert nothing. The
+lists of paths and the reasons for them are constants in `src/tools/output_tracking/check.py`.
 
 A pull request that copies in the BabelTests of pull requests that merged earlier names none of
 them as its own, so it takes the label.
