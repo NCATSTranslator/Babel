@@ -156,6 +156,7 @@ Babel reads three things from the report, and nothing from its human-readable
   (`pubmed26n0361`, `pubmed26n1030`), in `ArticleIdList` or `ELocationID`. efetch adds one to the
   same version of each record, a pattern pubmed2db tracks in
   [TranslatorSRI/pubmed2db#59](https://github.com/TranslatorSRI/pubmed2db/issues/59).
+
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
@@ -163,6 +164,7 @@ Babel reads three things from the report, and nothing from its human-readable
   count catches is an intact shard from a different export. The checksums catch that too, even
   when the substitute has the same count, but only when the download rule runs; the count is
   checked on every parse.
+
 - `checks.structure.records_total` — must equal the sum of `records_by_shard`.
 
 ### Records

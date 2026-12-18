@@ -100,8 +100,8 @@ def write_umls_ids(mrconso, mrsty, outfile):
             if "Allele" in x[14] or "Mutation" in x[14]:
                 umls_keepers.remove(x[0])
     with open(outfile, "w") as outf:
-        for umls in umls_keepers:
-            outf.write(f"{UMLS}:{umls}\t{GENE}\n")
+        for cui in umls_keepers:
+            outf.write(f"{UMLS}:{cui}\t{GENE}\n")
 
 
 def read_ncbi_idfile(ncbi_idfile):

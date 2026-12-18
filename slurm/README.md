@@ -285,6 +285,117 @@ filesystem — set `BABEL_DUCKDB_TEMP_DIR` in the job environment; an individual
 `temp_directory` / `max_temp_directory_size` in its `duckdb_config`. Do not point the
 500 GB-spilling `export_*` rules at `/tmp` or `/dev/shm`.
 
+## Storage and Archiving on Hatteras
+
+This section is the current retention policy for past Babel runs. It came out of
+[issue #454](https://github.com/NCATSTranslator/Babel/issues/454), which remains the record of how
+the policy was arrived at and of the 2025 cleanup that applied it; the sizes below are that issue's
+measurements. Update this section, not the issue, when the policy changes.
+
+"Archiving" here means keeping a whole run on Hatteras. It is not the same as archiving a release's
+summary reports into `releases/<build>/` ([`../docs/RunningBabel.md`](../docs/RunningBabel.md),
+"Archiving a build's reports"): those ~420 KB are kept in the repository for good, so a release note
+and its summary tables outlive the run they came from.
+
+Three sizes are worth remembering, per run:
+
+| Directory                                 | Size  | Kept? |
+|-------------------------------------------|-------|-------|
+| `babel_downloads/`                        | ~200G | **No** — see below |
+| `babel_outputs/` (compendia uncompressed) | ~800G | Yes — this is what "a run" means for archiving purposes |
+| `babel_outputs/` (compendia compressed)   | ~600G | Yes |
+
+`intermediate/` lives inside `babel_outputs/` and is archived along with everything else there; it
+is not a separate tier.
+
+What *is* lost is `babel_downloads/` — the per-source snapshot the run was built from: each source's
+downloaded files plus the `labels`, `synonyms` and related extracts derived from them. It is never
+archived, and it is not reproducible after the fact: re-running the download rules fetches whatever
+the upstream sources hold *today*, not what they held when the run was built. Deleting a run's
+downloads therefore permanently forecloses questions of the form "what did this source actually say
+at the time?" — those have to be answered from `babel_outputs/intermediate/` instead.
+
+### Where a run lives
+
+Hatteras holds the **archive copy** under `/projects/babel/runs/<version>/` — the whole
+`babel_outputs/` tree as the pipeline wrote it. This is the copy the retention policy below keeps or
+deletes.
+
+RENCI Stars holds the **Stars copy**, written there by
+[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh) to distribute the build, not to
+back it up. Where it goes depends on the release: a Translator-only release goes to a directory
+shared with Translator users, and a public release to the public download directory named in
+[`../docs/Downloads.md`](../docs/Downloads.md), which also describes what each directory in the tree
+holds. So check both when looking for a run's Stars copy. The script copies all of `babel_outputs/`
+*except* `duckdb/duckdbs/`, so the `.duckdb` databases are the only current output it leaves out —
+and they can be rebuilt from the Parquet exports, which it copies.
+
+### Retention policy
+
+- Keep every run from the past 12 months.
+- Keep the most recent run of each earlier calendar year, so gross year-to-year comparisons stay
+  possible.
+- Delete every other run from Hatteras.
+
+**A run deleted from Hatteras under this policy is treated as lost.** Its Stars copy is not a
+backup, so don't copy a run to Stars, or keep its Stars copy, in order to delete it from Hatteras.
+If a Stars copy happens to survive and turns out to be needed, so much the better, but nothing
+should depend on one.
+
+Stars has a much larger quota than Hatteras, so its copies are deleted lazily: only when Stars
+itself needs space, and starting with the runs already deleted from Hatteras. When a release's Stars
+copy is deleted, its release note keeps the build's name and says it was deleted (see
+[`../releases/README.md`](../releases/README.md)).
+
+### What deleting a run loses
+
+Deleting a run from Hatteras loses all of its `babel_outputs/`, including `intermediate/`, which is
+the part most likely to be wanted later. It is what
+[`../docs/AddingNewSources.md`](../docs/AddingNewSources.md) and
+[`../docs/tools/SourceImpactReport.md`](../docs/tools/SourceImpactReport.md) assemble a
+source-impact report from, and what makes it possible to replay a compendium-building function over
+a finished build instead of rebuilding it (see
+[`../docs/sources/AGENTS.md`](../docs/sources/AGENTS.md)). With `babel_downloads/` already gone, it
+is also the only surviving evidence of what the run's sources contained.
+
+`babel_outputs/benchmarks/` and `babel_outputs/reports/slurm/slurm_efficiency_reports/` are tiny and
+worth copying somewhere durable even for a run you are deleting — they are what
+`babel-slurm-resources` reads to right-size the allocations in this file
+([`../docs/tools/Resources.md`](../docs/tools/Resources.md)).
+
+### What Stars holds for an old run
+
+If a deleted run's Stars copy turns out to be wanted, check what is actually there: older runs were
+copied more selectively than `rsync-to-server.sh` does today. Spot-checks on 2026-07-31 and
+2026-12-08 found that `2023nov5` and `2022dec2-2` have `compendia/`, `conflation/` and `synonyms/`
+but no `intermediate/` or `metadata/`, that `2025sep1` has the full tree, and that the four 2024
+releases (`2024mar24`, `2024jul13`, `2024aug18`, `2024oct24`) have no Stars copy left. Test builds
+and other runs that were never released may never have had one.
+
+### Housekeeping
+
+Run this before starting a new build, which needs room for its downloads and outputs (see
+[`../docs/checklists/StartingNewBuild.md`](../docs/checklists/StartingNewBuild.md)), and whenever
+Hatteras space runs short:
+
+```bash
+du -sh /projects/babel/runs/*
+```
+
+Apply the policy above to the listing, copy the benchmarks and SLURM efficiency reports of each run
+you plan to remove (see above), then delete. Some run directories are owned by other
+users and can only be removed by their owner, so expect to ask.
+
+### Options if the policy stops being enough
+
+Issue #454 weighed three, and only the first is in place today:
+
+1. **Delete** from Hatteras and treat the run as lost; its Stars copy lasts only until Stars needs
+   the space. This is the current policy.
+2. **Low-cost archiving at RENCI** — not investigated.
+3. **Cloud cold storage** — e.g. Amazon S3 Glacier Deep Archive at ~$0.00099/GB/month (≈$1/TB/month,
+   up to 12 hours to restore), which is roughly $0.60 per month per retained run. Not set up.
+
 ## Known Issues
 
 ### `bad allocation` with plenty of free RAM (`vm.max_map_count` / mmap-count exhaustion)

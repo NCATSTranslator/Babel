@@ -153,13 +153,17 @@ answer from the finished build's reports, the DuckDB `Edge` table, or Node Norma
    field is written from `release_name` in `config.yaml`, which is easy to leave pointing at a
    previous build, and it is what labels the *next* release's comparison report. If it fires, work
    out which release the value names before correcting it — do not just overwrite it.
+
 2. Leave `config.yaml`'s two pins alone until the **next** build is planned, then move both in one
    commit: `previous_release` to this release, `release_name` to the new build. They must never be
    equal — a run whose `release_name` matches its `previous_release` diffs its own baseline and
    reports that nothing changed, so `generate_prefix_comparison()` raises rather than write it. A
    unit test enforces the pairing.
+
 3. Add the index line to `releases/README.md` (newest first).
+
 4. Set the previous note's `Next release:` line to point at this one.
+
 5. Fill in the `## Deployed database sizes` table from the deployed Redis and Solr instances. The
    script emits the row skeleton; the numbers are not available from the build.
 
@@ -189,6 +193,7 @@ reading pass rather than a re-derivation.
    `## All changes in this release` checklist is still in the working copy and usually has it, since
    both were generated from the same PR range. If the PR turns out to be cited in an *earlier* note,
    the bullet is describing a change that already shipped: move it to `## Suggested deletions`.
+
 2. **Already-shipped PRs.** Check every cited PR against the earlier notes, not just the unlinked
    ones:
 
@@ -204,16 +209,20 @@ reading pass rather than a re-derivation.
    [#626](https://github.com/NCATSTranslator/Babel/pull/626) replaced it"). Distinguish the two by
    reading how the bullet uses it, and say which is which. Note that `v1.11` never deployed, so a PR
    appearing only there may never have reached a shipped note.
+
 3. **Duplication across sections.** The same change often appears as a headline under
    `## Areas that changed substantially` and as a paragraph in the per-repository notes below it.
    That is deliberate — the two serve
    different readers. Verify the two agree on the numbers and the PR links, and that they are far
    enough apart not to read as a stutter. Flag it if one says something the other contradicts.
+
 4. **Unexplained movers.** The script emits an unchecked item per compendium that moved ≥25%. Every
    box should end up ticked, explained above, or carrying a filed issue link. Do not delete an
    unticked one.
+
 5. **Overstated claims.** Check what a bullet asserts against what its PR actually did. `#482` was
    written up as "updated `*Factory` methods to use SQLite" when it converted `TaxonFactory` alone
    and explicitly deferred the rest. Prefer the specific name — a note is searchable history, and
    someone grepping `TaxonFactory` years later should land here.
+
 6. **Voice and link style.** One voice, one link form (see the house style above).
