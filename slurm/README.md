@@ -374,7 +374,9 @@ and other runs that were never released may never have had one.
 
 ### Housekeeping
 
-Run this when Hatteras space runs short — it is not on a schedule:
+Run this before starting a new build, which needs room for its downloads and outputs (see
+[`../docs/checklists/StartingNewBuild.md`](../docs/checklists/StartingNewBuild.md)), and whenever
+Hatteras space runs short:
 
 ```bash
 du -sh /projects/babel/runs/*
