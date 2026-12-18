@@ -176,8 +176,10 @@ the meantime (PR #1211).
 
 - The file has **CRLF line endings**. Edit it in a way that keeps them: Python's text mode
   rewrites every line. Check that `git diff --stat` shows only the rows you meant to change.
-- Every row needs a GitHub issue URL in its `url` column;
-  `tests/createcompendia/test_drugchemical.py` fails without one. A temporary row cites the issue
+- Every row needs a citation in its `url` column: the GitHub issue URL, or a Feedback report as
+  "Translator Feedback report N" (`input_data/manual_concords/README.md`).
+  `tests/createcompendia/test_drugchemical.py` fails on anything else. A stopgap row cites the
+  Babel issue, not the report. A temporary row cites the issue
   whose fix makes it redundant, and says so in its `notes`, so that one `grep` finds the set to
   delete. #1210 asks for a build report that flags redundant rows.
 - Search the issues for a `DoesNotResolveWith` that names the same pair without `conflations=none`,
