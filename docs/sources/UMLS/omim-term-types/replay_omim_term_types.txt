@@ -1,0 +1,10 @@
+every term type: 169345 UMLS concord rows, 250410 cliques
+OMIM_CONCORD_TTYS: 167848 UMLS concord rows, 251203 cliques
+Cliques split: 560, into 1379 pieces
+Separated pieces: 441 a lone UMLS CUI, 311 UMLS CUIs with other codes, 33 holds an OMIM code, 32 holds an HP term, 2 holds a MONDO term
+Cliques formed that did not exist before: 25
+Disease OMIM codes in MRCONSO: 10301; on more than one CUI: 994 (term types on the extra CUIs: {'ET': 893, 'ETAL': 575, 'ACR': 488, 'PHENO': 33, 'PHENO_ET': 15})
+Disease OMIM codes whose PT CUI the pipeline doesn't claim but another of whose CUIs it does: 18
+HP:0011743 with MONDO:0015129: every term type: joined, OMIM_CONCORD_TTYS: apart
+HP:0010445 with MONDO:0007172: every term type: joined, OMIM_CONCORD_TTYS: apart
+UMLS:C3489396 with MONDO:0007794: every term type: joined, OMIM_CONCORD_TTYS: apart

@@ -103,9 +103,11 @@ term carries it too:
 | C0011053 "Deafness" | [`MONDO:0044702`](http://purl.obolibrary.org/obo/MONDO_0044702) "X-linked external auditory canal atresia-dilated internal auditory canal-facial dysmorphism syndrome" | [`EFO:0001063`](http://www.ebi.ac.uk/efo/EFO_0001063) "deafness" xrefs OMIM:301018 "Deafness, X-linked 7" ([#1487](https://github.com/NCATSTranslator/Babel/issues/1487)) |
 
 The first three come through OMIM entry-term atoms (`ET`, `ETAL`) in MRCONSO, the pattern that
-`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT; OMIM could be restricted
-to its `PT` the same way. [`scripts/trace_concord_paths.py`](scripts/trace_concord_paths.py) prints
-the chain of concord rows behind each join, over the inputs `assemble_inputs.py` builds.
+`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT. `OMIM_CONCORD_TTYS`
+restricts OMIM to its `PT` the same way, which separates all three
+([`../../UMLS/omim-term-types/README.md`](../../UMLS/omim-term-types/README.md)).
+[`scripts/trace_concord_paths.py`](scripts/trace_concord_paths.py) prints the chain of concord rows
+behind each join, over the inputs `assemble_inputs.py` builds.
 
 The cost is mostly HP's layperson synonyms. HP adds names such as "Missing all teeth" and "Pinched
 bridge of nose" as `ET` atoms, and UMLS often gives each its own CUI, so those CUIs now become

@@ -1,0 +1,52 @@
+clique,clique_size,former_clique_size,members
+1,33,25,"MONDO:0017623 PTEN hamartoma tumor syndrome; OMIM:176920; DOID:0050657; UMLS:C0085261 Proteus Syndrome; UMLS:C0265326 Bannayan-Riley-Ruvalcaba Syndrome; UMLS:C4706610 Segmental outgrowth, lipomatosis, arteriovenous malformation, epidermal nevus syndrome"
+1,33,8,UMLS:C1866398 Proteus-Like Syndrome; UMLS:C1959582 PTEN Hamartoma Tumor Syndrome
+2,25,20,MONDO:0018944 gestational trophoblastic neoplasm; DOID:3590; UMLS:C0278796 Recurrent Gestational Trophoblastic Tumor; UMLS:C1135868 Gestational Trophoblastic Neoplasms
+2,25,5,UMLS:C2931618 Gestational trophoblastic disease
+3,24,23,MONDO:0044792 large congenital melanocytic nevus; OMIM:137550; DOID:0111359; UMLS:C1318558 Congenital melanocytic nevus; UMLS:C1842036 GIANT PIGMENTED HAIRY NEVUS
+3,24,1,HP:0005600 Congenital giant melanocytic nevus
+4,20,19,"MONDO:0018868 metachromatic leukodystrophy; DOID:10581; UMLS:C0023522 Leukodystrophy, Metachromatic"
+4,20,1,UMLS:C2713319 Arylsulfatase A Deficiency
+5,20,16,MONDO:0008855 MHC class II deficiency; DOID:5812; UMLS:C0242583 Bare Lymphocyte Syndrome; UMLS:C5447452 MHC Class II Deficiency
+5,20,4,UMLS:C2931418 Immunodeficiency by defective expression of major histocompatibility complex class II (disorder)
+6,19,18,MONDO:0018096 Weill-Marchesani syndrome; DOID:0050475; UMLS:C0265313 Weill-Marchesani syndrome
+6,19,1,"UMLS:C1869114 Weill-Marchesani Syndrome, Autosomal Recessive"
+7,19,17,MONDO:0009264 gastroschisis; OMIM:230750; DOID:11044; UMLS:C0265706 Gastroschisis
+7,19,2,HP:0001543 Gastroschisis
+8,18,14,MONDO:0018177 glioblastoma; DOID:3068; UMLS:C0017636 Glioblastoma; UMLS:CN227279
+8,18,3,UMLS:C1621958 Glioblastoma Multiforme
+8,18,1,HP:0012174 Glioblastoma multiforme
+9,16,15,MONDO:0010130 dihydropyrimidine dehydrogenase deficiency; OMIM:274270; DOID:14218; UMLS:C1959620 Dihydropyrimidine Dehydrogenase Deficiency
+9,16,1,UMLS:C3495551 Dihydropyrimidinuria
+10,16,15,MONDO:0015281 atrial standstill; HP:0025478 Atrial standstill; UMLS:C0541782 Atrial standstill
+10,16,1,"UMLS:C1838539 CARDIOMYOPATHY, FAMILIAL, WITH CONDUCTION DISTURBANCE"
+11,15,9,MONDO:0007194 familial bicuspid aortic valve; DOID:0080332; UMLS:C4749284 Familial bicuspid aortic valve
+11,15,6,HP:0001647 Bicuspid aortic valve; UMLS:C0149630 Bicuspid aortic valve
+12,14,13,MONDO:0018954 Loeys-Dietz syndrome; DOID:0050466; UMLS:C2697932 Loeys-Dietz Syndrome
+12,14,1,UMLS:C1836635 Loeys-Dietz Aortic Aneurysm Syndrome
+13,13,12,MONDO:0009349 holoprosencephaly 1; OMIM:236100; DOID:0110881; UMLS:C0266667 Cyclocephaly
+13,13,1,HP:0009914 Cyclopia
+14,12,11,MONDO:1060198 ischemic stroke; HP:0002140 Ischemic stroke; DOID:0051062; UMLS:C0948008 Ischemic stroke
+14,12,1,OMIM:601367
+15,11,10,"MONDO:0008329 autosomal dominant pseudohypoaldosteronism type 1; OMIM:177735; DOID:0060855; UMLS:C1449842 Pseudohypoaldosteronism, Type I, Autosomal Dominant; UMLS:C4288934 Hyponatremic Mineralocorticoid Resistance due to Mineralocorticoid Receptor Defect"
+15,11,1,"UMLS:C1449843 Pseudohypoaldosteronism, Type I, Autosomal Recessive"
+16,11,10,MONDO:0008832 right atrial isomerism; OMIM:208530; DOID:0060856; UMLS:C3178806 Right Atrial Isomerism
+16,11,1,HP:0011536 Right atrial isomerism
+17,11,7,UMLS:C0013403 Dysplastic Nevus Syndrome
+17,11,4,MONDO:0018453 familial atypical multiple mole melanoma syndrome; DOID:10041; UMLS:C0205747 Familial Atypical Multiple Mole-Melanoma
+18,11,7,HP:0001645 Sudden cardiac death; UMLS:C0085298 Sudden Cardiac Death
+18,11,4,"MONDO:0014974 sudden cardiac failure, alcohol-induced; OMIM:617223; UMLS:C4310663 SUDDEN CARDIAC FAILURE, ALCOHOL-INDUCED"
+19,11,7,MONDO:0015275 partial atrioventricular canal; UMLS:C4023290 Partial defect of atrioventricular canal
+19,11,4,HP:0010445 Primum atrial septal defect; UMLS:C0344735 Atrioventricular septal defect - isolated atrial component
+20,11,10,"MONDO:0011430 pulverulent cataract; HP:0010693 Pulverulent cataract; UMLS:C1833118 Cataract, Pulverulent"
+20,11,1,"UMLS:C1852438 CATARACT, COPPOCK-LIKE"
+21,11,7,MONDO:0015947 inherited ichthyosis; UMLS:C0856562 Ichthyosis inherited
+21,11,4,UMLS:C0020758 Congenital ichthyosis
+22,10,6,OMIM:174900; UMLS:C0345893 Juvenile polyposis syndrome
+22,10,4,MONDO:0017380 juvenile polyposis syndrome; DOID:0050787
+23,10,9,MONDO:0007590 hemifacial hypertrophy; OMIM:133900; UMLS:C1399354 HEMIFACIAL HYPERPLASIA
+23,10,1,HP:0005323 Hemifacial hypertrophy
+24,10,7,MONDO:0007101 familial primary localized cutaneous amyloidosis; UMLS:C1304242 Familial localized cutaneous amyloidosis
+24,10,3,UMLS:C0268398 Familial lichen amyloidosis
+25,5,4,UMLS:C0162473 Auriculotemporal Syndrome
+25,5,1,HP:6000637 Sweating and flushing in the preauricular area in response to mastication
