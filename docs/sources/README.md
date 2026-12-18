@@ -134,6 +134,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
   finished build.
+- **UMLS / OMIM** ([UMLS/omim-term-types/README.md](./UMLS/omim-term-types/README.md)) — why the
+  disease UMLS concord takes only OMIM's preferred-term atoms from MRCONSO, with a replay of the
+  disease cliques that splits and joins.
 - **UMLS / SNOMED CT** ([UMLS/snomed-term-types/README.md](./UMLS/snomed-term-types/README.md)) —
   why the disease and anatomy UMLS concords take only SNOMED CT's preferred-term and fully
   specified-name atoms from MRCONSO, with a replay of the disease cliques that splits and joins and

@@ -23,6 +23,7 @@ from src.datahandlers.umls import (
     DEFAULT_ACCEPTABLE_TTYS,
     GO_PREFERRED_TTYS,
     HPO_CONCORD_TTYS,
+    OMIM_CONCORD_TTYS,
     SNOMEDCT_CONCORD_TTYS,
     build_sets,
     pull_umls,
@@ -540,6 +541,16 @@ SNOMEDCT_399955009_ROWS = [
     "C4048704|ENG|S|L2998839|PF|S3258741|Y|A3395494|1767875018|399955009||SNOMEDCT_US|FN|399955009|Diffuse palmoplantar keratoderma of Thost-Unna (disorder)|9|N||",
 ]
 
+# Every MRCONSO.RRF (UMLS 2026AA) atom with SAB OMIM and code 240200, verbatim: its PT "HYPOADRENOCORTICISM, FAMILIAL" is
+# on C1868690, and ETAL atoms are on C0001403 "Addison Disease", C0266273 "Congenital absence of adrenal gland" and
+# C1846223.
+OMIM_240200_ROWS = [
+    "C0001403|ENG|P|L0001403|VC|S0352252|N|A24566321|||240200|OMIM|ETAL|240200|ADDISON DISEASE|0|N||",
+    "C0266273|ENG|S|L0368382|VC|S7492865|Y|A24591177|||240200|OMIM|ETAL|240200|ADRENAL APLASIA|0|N||",
+    "C1846223|ENG|P|L0266877|VC|S0348362|Y|A24616111|||240200|OMIM|ETAL|240200|ADRENAL HYPOPLASIA|0|N||",
+    "C1868690|ENG|P|L6454989|VC|S7519165|Y|A12031890|||240200|OMIM|PT|240200|HYPOADRENOCORTICISM, FAMILIAL|0|N||",
+]
+
 
 def write_mrconso(tmp_path, rows):
     mrconso = tmp_path / "MRCONSO.RRF"
@@ -632,6 +643,29 @@ def test_build_sets_maps_a_snomed_code_only_to_the_cui_of_its_preferred_term(tmp
 
 
 @pytest.mark.unit
+def test_build_sets_maps_an_omim_code_only_to_the_cui_of_its_preferred_term(tmp_path):
+    """By default an OMIM code should map only to the CUI holding its PT atom: OMIM:240200 to C1868690
+    "Hypoadrenocorticism, familial", not to C0266273 "Congenital absence of adrenal gland" or C0001403 "Addison Disease",
+    where UMLS files its ETAL atoms. Taking every term type should map it to all three, which is the merge
+    OMIM_CONCORD_TTYS prevents."""
+    mrconso = write_mrconso(tmp_path, OMIM_240200_ROWS)
+    idfile = tmp_path / "ids"
+    idfile.write_text("".join(f"UMLS:{cui}\t{DISEASE}\n" for cui in ["C0001403", "C0266273", "C1868690"]))
+    outfile = str(tmp_path / "concord")
+
+    build_sets(mrconso, str(idfile), outfile, {"OMIM": "OMIM"})
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {("UMLS:C1868690", "eq", "OMIM:240200")}
+
+    every_omim_atom = {source: ttys for source, ttys in DEFAULT_ACCEPTABLE_TTYS.items() if source != "OMIM"}
+    build_sets(mrconso, str(idfile), outfile, {"OMIM": "OMIM"}, acceptable_ttys=every_omim_atom)
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C0001403", "eq", "OMIM:240200"),
+        ("UMLS:C0266273", "eq", "OMIM:240200"),
+        ("UMLS:C1868690", "eq", "OMIM:240200"),
+    }
+
+
+@pytest.mark.unit
 def test_build_sets_metadata_names_only_non_default_term_types(tmp_path):
     """The concord metadata should name a term-type restriction only when it differs from DEFAULT_ACCEPTABLE_TTYS, so
     pipelines on the defaults keep the description they had before acceptable_ttys existed."""
@@ -672,6 +706,8 @@ def test_default_acceptable_ttys_cannot_be_changed_in_place():
         HPO_CONCORD_TTYS.add("ET")
     with pytest.raises(AttributeError):
         SNOMEDCT_CONCORD_TTYS.add("SY")
+    with pytest.raises(AttributeError):
+        OMIM_CONCORD_TTYS.add("ET")
 
 
 # PULL_UMLS

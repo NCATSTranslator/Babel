@@ -582,6 +582,19 @@ HPO_CONCORD_TTYS = frozenset({"PT"})
 # docs/sources/UMLS/snomed-term-types/README.md has the replay and its numbers.
 SNOMEDCT_CONCORD_TTYS = frozenset({"PT", "FN"})
 
+# The OMIM term types build_sets() concords a CUI to: the preferred term (PT) alone. In UMLS 2026AA each of the 10,301
+# OMIM codes in the disease pipeline's ids file has its PT on exactly one CUI. UMLS files OMIM's other names under
+# whichever CUI they mean, still carrying the code, and 994 of those codes also have atoms on other CUIs: entry terms
+# (ET), allelic-variant entry terms (ETAL), acronyms (ACR) and phenotype names (PHENO, PHENO_ET). OMIM:240200
+# "HYPOADRENOCORTICISM, FAMILIAL" has its PT on C1868690 but ETAL atoms "ADRENAL APLASIA" on C0266273 and "ADDISON
+# DISEASE" on C0001403, which put HP:0011743 "Adrenal gland agenesis" in MONDO:0015129 "chronic primary adrenal
+# insufficiency"; OMIM:108800 "ATRIAL SEPTAL DEFECT 1" (secundum type) has an ET "ATRIAL SEPTAL DEFECT, PRIMUM TYPE".
+# In a disease replay the restriction splits 560 cliques, mostly a subtype, an allelic variant or a susceptibility
+# locus separated from its parent disease, or a phenotype from a syndrome; 18 OMIM codes whose PT CUI the disease
+# pipeline doesn't claim lose their UMLS link. Keeping ET or ETAL was not measured, since the atoms behind these merges
+# are ET and ETAL ones. docs/sources/UMLS/omim-term-types/README.md has the replay.
+OMIM_CONCORD_TTYS = frozenset({"PT"})
+
 
 # MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
 # too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
@@ -591,6 +604,7 @@ SNOMEDCT_CONCORD_TTYS = frozenset({"PT", "FN"})
 #   DrugBank ID maps loosely to several CUIs.
 # - HPO: HPO_CONCORD_TTYS, HP's preferred term only.
 # - SNOMEDCT_US: SNOMEDCT_CONCORD_TTYS, SNOMED CT's preferred term and fully specified name.
+# - OMIM: OMIM_CONCORD_TTYS, OMIM's preferred term only.
 # Read-only (a mappingproxy of frozensets) because build_sets() uses it as its default: a caller that changed it in
 # place would change every later build_sets() call in the process. Build a variant with {**DEFAULT_ACCEPTABLE_TTYS, ...}.
 DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
@@ -599,6 +613,7 @@ DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
         "DRUGBANK": frozenset({"IN", "PIN", "MIN"}),
         "HPO": HPO_CONCORD_TTYS,
         "SNOMEDCT_US": SNOMEDCT_CONCORD_TTYS,
+        "OMIM": OMIM_CONCORD_TTYS,
     }
 )
 

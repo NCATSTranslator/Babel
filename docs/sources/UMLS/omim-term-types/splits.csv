@@ -1,0 +1,1380 @@
+clique,clique_size,piece,piece_size,members
+1,55,kept,52,MONDO:0007576 esophageal cancer; OMIM:133239; DOID:5041; UMLS:C0153413 Malignant neoplasm of upper third of esophagus; UMLS:C0153414 Malignant neoplasm of middle third of esophagus; UMLS:C0153415 Malignant neoplasm of lower third of esophagus; UMLS:C0153416 Malignant neoplasm of other specified part of esophagus; UMLS:C0546837 Malignant neoplasm of esophagus
+1,55,separated,1,"UMLS:C2751126 AERODIGESTIVE TRACT CANCER, SUSCEPTIBILITY TO"
+1,55,separated,1,"UMLS:C3149254 ESCC, SUSCEPTIBILITY TO"
+1,55,separated,1,"UMLS:C3149255 GASTRIC CARDIA ADENOCARCINOMA, SUSCEPTIBILITY TO"
+2,52,kept,51,"MONDO:0007079 alcohol dependence; HP:0030955 Addictive alcohol use; OMIM:103780; DOID:0050741; UMLS:C0001956 Alcohol Use Disorder; UMLS:C0001973 Alcoholic Intoxication, Chronic; UMLS:C0679287 primary vs secondary alcohol use disorder; UMLS:C0679288 primary alcohol use disorder; UMLS:C0679289 secondary alcohol use disorder; UMLS:C0679290 alcohol use disorder in the elderly; UMLS:C0841000 Personal history of alcohol use disorder; UMLS:C3650363 alcohol use with alcohol-induced disorder; UMLS:C4236928 Alcohol use disorder, moderate; UMLS:C4236929 Alcohol use disorder, severe; UMLS:C4268204 Alcohol use disorder, moderate, with alcohol-induced bipolar or related disorder; UMLS:C4268205 Alcohol use disorder, moderate, with alcohol-induced depressive disorder; UMLS:C4268206 Alcohol use disorder, severe, with alcohol-induced bipolar or related disorder; UMLS:C4268207 Alcohol use disorder, severe, with alcohol-induced depressive disorder; UMLS:C4268208 Alcohol use disorder, moderate, with alcohol-induced major neurocognitive disorder, amnestic-confabulatory type; UMLS:C4268209 Alcohol use disorder, severe, with alcohol-induced major neurocognitive disorder, amnestic-confabulatory type; UMLS:C4268210 Alcohol use disorder, moderate, with alcohol-induced major neurocognitive disorder, nonamnestic-confabulatory type; UMLS:C4268211 Alcohol use disorder, severe, with alcohol-induced major neurocognitive disorder, nonamnestic-confabulatory type; UMLS:C4268212 Alcohol use disorder, moderate, with alcohol-induced mild neurocognitive disorder; UMLS:C4268213 Alcohol use disorder, severe, with alcohol-induced mild neurocognitive disorder; UMLS:C4509034 Alcohol use disorder, moderate, in early remission; UMLS:C4509035 Alcohol use disorder, moderate, in sustained remission; UMLS:C4509036 Alcohol use disorder, severe, in early remission; UMLS:C4509037 Alcohol use disorder, severe, in sustained remission; UMLS:C4536264 alcohol use with alcohol induced psychotic disorder"
+2,52,separated,1,"UMLS:C3887915 AERODIGESTIVE TRACT CANCER, SQUAMOUS CELL, ALCOHOL-RELATED, PROTECTION AGAINST"
+3,50,kept,49,MONDO:0015459 nasopharyngeal carcinoma; OMIM:607107; DOID:9261; UMLS:C0153393 Malignant neoplasm of superior wall of nasopharynx; UMLS:C0153394 Malignant tumor of posterior wall of nasopharynx; UMLS:C0153395 Malignant tumor of lateral wall of nasopharynx; UMLS:C0153396 Malignant tumor of anterior wall of nasopharynx; UMLS:C0238301; UMLS:C2931822 Nasopharyngeal carcinoma
+3,50,separated,1,"UMLS:C1846758 NASOPHARYNGEAL CARCINOMA, SUSCEPTIBILITY TO, 1"
+4,45,kept,44,"MONDO:0007915 systemic lupus erythematosus; HP:0002725 Systemic lupus erythematosus; OMIM:152700; DOID:9074; UMLS:C0024141 Lupus Erythematosus, Systemic"
+4,45,separated,1,UMLS:C1835309 EXCESS LMW-DNA
+5,44,kept,43,MONDO:0001056 gastric cancer; HP:0012126 Stomach cancer; OMIM:613659; DOID:10534; UMLS:C0024623 Malignant neoplasm of stomach; UMLS:C0153421 Malignant neoplasm of body of stomach; UMLS:C0153422 Malignant neoplasm of lesser curvature of stomach; UMLS:C0153423 Malignant neoplasm of greater curvature of stomach
+5,44,separated,1,"UMLS:C3150911 GASTRIC CANCER, INTESTINAL"
+6,38,kept,37,"MONDO:0011996 chronic myeloid leukemia; HP:0005506 Chronic myelogenous leukemia; OMIM:608232; DOID:0081088; DOID:8552; UMLS:C0023473; UMLS:C0279543 Philadelphia chromosome positive chronic myelogenous leukemia; UMLS:C1292771 Chronic Myelogenous Leukemia, BCR-ABL1 Positive"
+6,38,separated,1,"UMLS:C5193152 LEUKEMIA, PHILADELPHIA CHROMOSOME-POSITIVE, RESISTANT TO IMATANIB"
+7,36,kept,35,"MONDO:0018874 acute myeloid leukemia; HP:0004808 Acute myeloid leukemia; OMIM:601626; DOID:9119; UMLS:C0023467 Leukemia, Myelocytic, Acute"
+7,36,separated,1,"UMLS:C3275959 LEUKEMIA, ACUTE MYELOID, SUSCEPTIBILITY TO"
+8,35,kept,22,MONDO:0008487 polycystic ovary syndrome; HP:0000147 Polycystic ovaries; OMIM:184700; DOID:11612; UMLS:C0032460 Polycystic Ovary Syndrome
+8,35,separated,13,DOID:11613; UMLS:C0206081 Hyperandrogenism; UMLS:C0235461 Androgen excess; UMLS:C1295651 Increased androgen level
+9,35,kept,22,MONDO:0018473 hyperlipoproteinemia type 3; OMIM:617347; DOID:3145; UMLS:C0020479 Hyperlipoproteinemia Type III
+9,35,separated,2,"UMLS:C1862556 Apolipoprotein E, Deficiency or Defect of"
+9,35,separated,2,UMLS:C1862557 Dysbetalipoproteinemia due to Defect in Apolipoprotein E-d
+9,35,separated,2,UMLS:C1862558 Familial Hyperbeta- and Prebetalipoproteinemia
+9,35,separated,2,UMLS:C1862560 Hyperlipemia with Familial Hypercholesterolemic Xanthomatosis
+9,35,separated,2,UMLS:C1862561 Broad-Betalipoproteinemia
+9,35,separated,2,UMLS:C1862562 Floating-Betalipoproteinemia
+9,35,separated,1,UMLS:C2676098 LOW DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 5
+10,35,kept,23,MONDO:0005012 cutaneous melanoma; HP:0012056 Cutaneous melanoma; DOID:8923; UMLS:C0151779 Cutaneous Melanoma; UMLS:C0153535 Malignant melanoma of skin of upper limb; UMLS:C0153536 Malignant melanoma of skin of lower limb
+10,35,separated,7,UMLS:C0013403 Dysplastic Nevus Syndrome
+10,35,separated,3,UMLS:C2314896 Familial Atypical Mole Melanoma Syndrome
+10,35,separated,2,"OMIM:155600; UMLS:C1835047 MELANOMA, CUTANEOUS MALIGNANT, SUSCEPTIBILITY TO, 1"
+11,35,kept,11,MONDO:0015827 distal renal tubular acidosis; HP:0008341 Distal renal tubular acidosis; UMLS:C1704380 Distal Renal Tubular Acidosis
+11,35,separated,2,OMIM:112010; UMLS:C1862191 BLOOD GROUP--WALDNER TYPE
+11,35,separated,2,OMIM:601551; UMLS:C1832168 BLOOD GROUP--FROESE
+11,35,separated,1,OMIM:109270
+11,35,separated,1,UMLS:C3892933 DIEGO BLOOD GROUP ANTIGEN PHENOTYPE
+11,35,separated,1,"UMLS:C4015889 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 TUSCALOOSA"
+11,35,separated,1,"UMLS:C4015890 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 MONTEFIORE"
+11,35,separated,1,"UMLS:C4015891 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 PRAGUE"
+11,35,separated,1,"UMLS:C4015892 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 CHUR"
+11,35,separated,1,"UMLS:C4015893 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 NOIRTERRE"
+11,35,separated,1,"UMLS:C4015894 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 LYON"
+11,35,separated,1,"UMLS:C4015895 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 GENAS"
+11,35,separated,1,"UMLS:C4015896 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 FUKUOKA"
+11,35,separated,1,"UMLS:C4015897 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 TOKYO"
+11,35,separated,1,"UMLS:C4015899 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 COIMBRA"
+11,35,separated,1,"UMLS:C4015900 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 CAPE TOWN"
+11,35,separated,1,"UMLS:C4015901 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 PRAGUE III"
+11,35,separated,1,"UMLS:C4015902 SPHEROCYTOSIS, TYPE 4, DUE TO BAND 3 PRAGUE II"
+11,35,separated,1,UMLS:C4015903 SWANN BLOOD GROUP ANTIGEN PHENOTYPE
+11,35,separated,1,UMLS:C4225456 CRYOHYDROCYTOSIS DUE TO BAND 3 BLACKBURN
+11,35,separated,1,UMLS:C4225644 CRYOHYDROCYTOSIS DUE TO BAND 3 HURSTPIERPOINT
+11,35,separated,1,UMLS:C4225645 CRYOHYDROCYTOSIS DUE TO BAND 3 HEMEL
+11,35,separated,1,UMLS:C4225646 BAND 3 MEMPHIS PHENOTYPE
+12,34,kept,33,"MONDO:0008903 lung cancer; OMIM:211980; DOID:1324; UMLS:C0024624 Malignant neoplasm of upper lobe, bronchus or lung; UMLS:C0153491 Malignant neoplasm of middle lobe, bronchus or lung; UMLS:C0153492 Malignant neoplasm of lower lobe, bronchus or lung; UMLS:C0153493 Malignant neoplasm of other parts of bronchus or lung; UMLS:C0242379 Malignant neoplasm of lung"
+12,34,separated,1,"UMLS:C1968897 LUNG CANCER, PROTECTION AGAINST"
+13,30,kept,28,MONDO:0007256 hepatocellular carcinoma; HP:0001402 Hepatocellular carcinoma; OMIM:114550; DOID:684; DOID:686; UMLS:C2239176 Liver carcinoma
+13,30,separated,2,UMLS:C2676033 Hepatoblastoma Caused By Somatic Mutation
+14,30,kept,28,"MONDO:0005148 type 2 diabetes mellitus; HP:0005978 Type II diabetes mellitus; OMIM:125853; DOID:9352; UMLS:C0011847 Diabetes; UMLS:C0011860 Diabetes Mellitus, Non-Insulin-Dependent"
+14,30,separated,1,"UMLS:C1852091 INSULIN RESISTANCE, SUSCEPTIBILITY TO"
+14,30,separated,1,"UMLS:C4017238 TYPE 2 DIABETES MELLITUS, PROTECTION AGAINST"
+15,29,kept,17,MONDO:0021055 classic familial adenomatous polyposis; OMIM:175100; DOID:0050424; UMLS:C0032580 Adenomatous Polyposis Coli
+15,29,separated,5,UMLS:C0017097 Gardner Syndrome
+15,29,separated,4,"UMLS:C2674616 Familial Adenomatous Polyposis, Attenuated"
+15,29,separated,1,UMLS:C2673218 Brain Tumor-Polyposis Syndrome 2
+15,29,separated,1,"UMLS:C2673224 ADENOMA, PERIAMPULLARY, SOMATIC"
+15,29,separated,1,"UMLS:C2713442 Polyposis, Adenomatous Intestinal"
+16,29,kept,23,MONDO:0044792 large congenital melanocytic nevus; OMIM:137550; DOID:0111359; UMLS:C1318558 Congenital melanocytic nevus; UMLS:C1842036 GIANT PIGMENTED HAIRY NEVUS
+16,29,separated,6,HP:0025510 Nevus spilus; UMLS:C0346099 Nevus spilus
+17,29,kept,27,"MONDO:0004980 atopic eczema; HP:0001047 Atopic dermatitis; OMIM:603165; DOID:3310; UMLS:C0011615 Dermatitis, Atopic"
+17,29,separated,2,"UMLS:C1864155 Dermatitis, Atopic, 1"
+18,29,kept,22,MONDO:0008685 Wolff-Parkinson-White syndrome; HP:0001716 Wolff-Parkinson-White syndrome; OMIM:194200; DOID:384; UMLS:C0043202 Wolff-Parkinson-White Syndrome; UMLS:C0392470 Anomalous atrioventricular excitation
+18,29,separated,4,UMLS:C0032915 Preexcitation Syndrome
+18,29,separated,3,UMLS:C0264897 Accessory Atrioventricular Bundle (disorder)
+19,28,kept,25,"MONDO:0018229 Stevens-Johnson syndrome; OMIM:608579; DOID:0050426; UMLS:C0038325 Stevens-Johnson Syndrome; UMLS:C1840548 SEVERE CUTANEOUS ADVERSE REACTION, SUSCEPTIBILITY TO"
+19,28,separated,1,"UMLS:C1837818 TOXIC EPIDERMAL NECROLYSIS, SUSCEPTIBILITY TO"
+19,28,separated,1,"UMLS:C2608081 STEVENS-JOHNSON SYNDROME, SUSCEPTIBILITY TO"
+19,28,separated,1,"UMLS:C3277286 HYPERSENSITIVITY SYNDROME, CARBAMAZEPINE-INDUCED, SUSCEPTIBILITY TO"
+20,28,kept,27,MONDO:0018881 myelodysplastic syndrome; HP:0002863 Myelodysplasia; OMIM:614286; DOID:0050908; UMLS:C0026985 Myelodysplasia; UMLS:C0033027 Preleukemia; UMLS:C2713368 Hematopoetic Myelodysplasia; UMLS:C3463824 MYELODYSPLASTIC SYNDROME
+20,28,separated,1,"UMLS:C3276787 MYELODYSPLASTIC SYNDROME, SUSCEPTIBILITY TO"
+21,28,kept,22,MONDO:0015912 macrothrombocytopenia and granulocyte inclusions with or without nephritis or sensorineural hearing loss; OMIM:155100; DOID:0060651; UMLS:C0340978 May-Hegglin anomaly; UMLS:C1834478 MACROTHROMBOCYTOPENIA AND PROGRESSIVE SENSORINEURAL DEAFNESS; UMLS:C5200934 Macrothrombocytopenia and Granulocyte Inclusions with or without Nephritis or Sensorineural Hearing Loss
+21,28,separated,2,UMLS:C1842035 Giant Platelet Syndrome with Thrombocytopenia
+21,28,separated,2,UMLS:C0398641 Epstein syndrome (disorder)
+21,28,separated,2,UMLS:C0403445 Fechtner syndrome (disorder)
+22,27,kept,25,"MONDO:0017623 PTEN hamartoma tumor syndrome; OMIM:176920; DOID:0050657; UMLS:C0085261 Proteus Syndrome; UMLS:C0265326 Bannayan-Riley-Ruvalcaba Syndrome; UMLS:C4706610 Segmental outgrowth, lipomatosis, arteriovenous malformation, epidermal nevus syndrome"
+22,27,separated,2,UMLS:C1867610 Macrocephaly mesodermal hamartoma spectrum
+23,27,kept,23,"MONDO:0007240 progressive familial heart block, type 1A; HP:0011710 Bundle branch block; OMIM:113900; DOID:0111074; UMLS:C0006384 Bundle-Branch Block; UMLS:C1879286 Hereditary bundle branch system defect"
+23,27,separated,2,"UMLS:C1861983 Heart Block, Nonprogressive"
+23,27,separated,2,"UMLS:C1861984 Cardiac Conduction Defect, Nonprogressive"
+24,27,kept,23,"MONDO:0015129 chronic primary adrenal insufficiency; OMIM:240200; DOID:13774; UMLS:C0001403 Addison Disease; UMLS:C1868690 Hypoadrenocorticism, familial; UMLS:C5848257 Primary adrenocortical insufficiency"
+24,27,separated,4,HP:0011743 Adrenal gland agenesis; UMLS:C0266273 Congenital absence of adrenal gland
+25,27,kept,24,MONDO:0008608 Down syndrome; OMIM:190685; DOID:14250; UMLS:C0013080 Down Syndrome
+25,27,separated,2,UMLS:C1860787 DOWN SYNDROME CRITICAL REGION
+25,27,separated,1,UMLS:C1860786 DOWN SYNDROME CHROMOSOME REGION
+26,26,kept,20,MONDO:0005298 osteoporosis; HP:0000939 Osteoporosis; OMIM:166710; DOID:11476; UMLS:C0029456 Osteoporosis
+26,26,separated,4,"UMLS:C0029459 Osteoporosis, Senile"
+26,26,separated,1,"UMLS:C2674640 FRACTURE, HIP, SUSCEPTIBILITY TO"
+26,26,separated,1,UMLS:C3888192 BONE MINERAL DENSITY QUANTITATIVE TRAIT LOCUS
+27,26,kept,24,MONDO:0009451 Nezelof syndrome; HP:0005359 Aplasia of the thymus; OMIM:242700; DOID:2012; UMLS:C0152094 Nezelof's syndrome; UMLS:C0685894 Congenital absence of thymus
+27,26,separated,2,UMLS:C1744558 T-lymphocyte deficiency
+28,25,kept,23,MONDO:0007661 Tourette syndrome; OMIM:137580; DOID:11119; UMLS:C0040517 Gilles de la Tourette syndrome
+28,25,separated,2,UMLS:C1392622 Chronic Motor Tics
+29,25,kept,22,MONDO:0009412 scurvy; OMIM:240400; DOID:13577; DOID:13724; UMLS:C0003969 Ascorbic Acid Deficiency; UMLS:C0036474 Scurvy
+29,25,separated,2,"UMLS:C1855867 L-Gulonolactone Oxidase, Nonfunctional"
+29,25,separated,1,UMLS:C5574898 L-GULONOLACTONE OXIDASE PSEUDOGENE
+30,25,kept,17,MONDO:0009291 glycogen storage disease III; OMIM:232400; DOID:2748; UMLS:C0017922 Glycogen Storage Disease Type III
+30,25,separated,2,UMLS:C1968739 Glycogen Storage Disease IIIA
+30,25,separated,2,UMLS:C1968740 Glycogen Storage Disease IIIB
+30,25,separated,2,UMLS:C1968741 Glycogen Storage Disease IIIC
+30,25,separated,2,UMLS:C1968742 Glycogen Storage Disease IIID
+31,25,kept,17,MONDO:0010100 Tay-Sachs disease; OMIM:272800; DOID:3320; UMLS:C0039373 Tay-Sachs Disease
+31,25,separated,2,"UMLS:C1848913 Tay-Sachs Disease, Juvenile"
+31,25,separated,2,"UMLS:C1848915 Gm2-Gangliosidosis, Adult Chronic Type"
+31,25,separated,2,"UMLS:C1848917 Tay-Sachs Disease, Pseudo-AB Variant"
+31,25,separated,2,"UMLS:C2749283 Gm2-Gangliosidosis, Variant B1"
+32,24,kept,23,MONDO:0007959 medulloblastoma; HP:0002885 Medulloblastoma; OMIM:155255; DOID:0050902; DOID:0060104; UMLS:C0025149 Medulloblastoma; UMLS:C1334410 Localized Primitive Neuroectodermal Tumor
+32,24,separated,1,UMLS:C5774316 MEDULLOBLASTOMA PREDISPOSITION SYNDROME
+33,24,kept,9,"MONDO:0010139 isolated thyroid-stimulating hormone deficiency; OMIM:275100; DOID:0070123; UMLS:C0271789 Hypothyroidism, Congenital, Nongoitrous, 4"
+33,24,separated,9,HP:0008245 Pituitary hypothyroidism; UMLS:C3665349 Secondary hypothyroidism
+33,24,separated,4,"UMLS:C4082174 Thyrotropin deficiency, isolated"
+33,24,separated,2,"UMLS:C1848794 Thyrotropin, Biologically Inactive"
+34,24,kept,12,MONDO:0007390 coumarin resistance; OMIM:122700; DOID:0080665; DOID:0080666; UMLS:C0750384 Coumarin Resistance; UMLS:C2608079 Warfarin Sensitivity
+34,24,separated,2,UMLS:C2675747 Coumarin Sensitivity
+34,24,separated,1,OMIM:122720
+34,24,separated,1,"UMLS:C1852514 TEGAFUR, POOR METABOLISM OF"
+34,24,separated,1,"UMLS:C1852516 NICOTINE, POOR METABOLISM OF"
+34,24,separated,1,"UMLS:C4017430 CYP2A6, V1 PHENOTYPE"
+34,24,separated,1,UMLS:C4017431 CYPA6*2 PHENOTYPE
+34,24,separated,1,UMLS:C4017432 CYP2A6*4A PHENOTYPE
+34,24,separated,1,UMLS:C4017433 CYP2A6*11 PHENOTYPE
+34,24,separated,1,UMLS:C4017434 CYP2A6*3 PHENOTYPE
+34,24,separated,1,"UMLS:C4017435 CYP2A6, V2 PHENOTYPE"
+34,24,separated,1,UMLS:C4017436 CYP2A6*12A PHENOTYPE
+35,24,kept,22,"MONDO:0008136 isolated optic nerve hypoplasia; HP:0000609 Optic nerve hypoplasia; OMIM:165550; DOID:0111531; UMLS:C0338502 Optic Nerve Hypoplasia; UMLS:C1833797 Optic Nerve Hypoplasia, Bilateral"
+35,24,separated,2,"UMLS:C1833798 Optic Nerve Aplasia, Bilateral"
+36,24,kept,23,MONDO:0005002 chronic obstructive pulmonary disease; HP:0006510 Chronic pulmonary obstruction; OMIM:606963; DOID:3083; UMLS:C0024117 Chronic Obstructive Airway Disease
+36,24,separated,1,"UMLS:C2751329 PULMONARY DISEASE, CHRONIC OBSTRUCTIVE, RATE OF DECLINE OF LUNG FUNCTION IN"
+37,24,kept,22,MONDO:0009861 phenylketonuria; OMIM:261600; DOID:9281; UMLS:C0031485 Phenylketonurias
+37,24,separated,2,"UMLS:C2678416 Hyperphenylalaninemia, Non-Pku Mild"
+38,23,kept,10,MONDO:0008832 right atrial isomerism; OMIM:208530; DOID:0060856; UMLS:C3178806 Right Atrial Isomerism
+38,23,separated,5,HP:0031855 Right isomerism; UMLS:C0175707 Asplenia Syndrome
+38,23,separated,4,UMLS:C0265357 Polysplenia Syndrome
+38,23,separated,2,UMLS:C1876171 Polyasplenia
+38,23,separated,2,"UMLS:C1876173 Heterotaxy, Visceroatrial, Autosomal Recessive"
+39,23,kept,22,MONDO:0007762 hyperlipoproteinemia type V; OMIM:144650; DOID:0111421; DOID:1171; UMLS:C0020481 Hyperlipoproteinemia Type V
+39,23,separated,1,"UMLS:C3489395 Hyperchylomicronemia With Hyperprebetalipoproteinemia, Familial"
+40,23,kept,22,MONDO:0010198 Wernicke-Korsakoff syndrome; OMIM:277730; DOID:10915; UMLS:C0349464 Wernicke-Korsakoff Syndrome; UMLS:C2931917 Alcohol induced encephalopathy
+40,23,separated,1,UMLS:C2931918 Transketolase defect
+41,23,kept,19,"MONDO:0010622 recessive X-linked ichthyosis; OMIM:308100; DOID:1700; UMLS:C0079588 Ichthyosis, X-Linked; UMLS:C2720163 Placental Steroid Sulfatase Deficiency"
+41,23,separated,2,"UMLS:C2677713 Ichthyosis, X-Linked, Complicated"
+41,23,separated,2,UMLS:C2717836 Steroid Sulfatase Deficiency Disease
+42,23,kept,22,MONDO:0005090 schizophrenia; HP:0100753 Schizophrenia; OMIM:181500; DOID:5419; UMLS:C0036341 Schizophrenia
+42,23,separated,1,UMLS:C4538533 SCHIZOPHRENIA WITH OR WITHOUT AN AFFECTIVE DISORDER
+43,22,kept,14,OMIM:171400; DOID:0050430; UMLS:C0025268 Multiple Endocrine Neoplasia Type 2a
+43,22,separated,8,OMIM:155240; DOID:0050547; UMLS:C1833921 Familial medullary thyroid carcinoma
+44,22,kept,16,MONDO:0001734 tuberous sclerosis; DOID:13515; UMLS:C0041341 Tuberous Sclerosis
+44,22,separated,6,OMIM:191100; DOID:0080324; UMLS:C1854465 Tuberous Sclerosis 1
+45,22,kept,18,MONDO:0007488 Lewy body dementia; OMIM:127750; DOID:12217; UMLS:C0752347 Lewy Body Disease
+45,22,separated,2,UMLS:C1851957 Diffuse Lewy Body Disease with Gaze Palsy
+45,22,separated,2,UMLS:C1851958 Lewy Body Variant of Alzheimer Disease
+46,22,kept,20,MONDO:0012727 Kawasaki disease; OMIM:611775; DOID:13378; UMLS:C0026691 Mucocutaneous Lymph Node Syndrome
+46,22,separated,2,UMLS:C2936917 Infantile polyarteritis
+47,22,kept,17,MONDO:0010526 Fabry disease; OMIM:301500; DOID:14499; UMLS:C0002986 Fabry Disease
+47,22,separated,3,HP:0001071 Angiokeratoma corporis diffusum; UMLS:C5960004 Angiokeratoma Corporis Diffusum
+47,22,separated,2,"UMLS:C1970820 Fabry Disease, Cardiac Variant"
+48,22,kept,16,MONDO:0009276 Bernard-Soulier syndrome; OMIM:231200; DOID:2217; UMLS:C0005129 Bernard-Soulier Syndrome
+48,22,separated,2,"UMLS:C1856447 Bernard-Soulier Syndrome, Type B"
+48,22,separated,2,"UMLS:C1856448 Bernard-Soulier Syndrome, Type C"
+48,22,separated,1,UMLS:C2713537 Deficiency of Platelet Glycoprotein 1b
+48,22,separated,1,"UMLS:C3278148 BERNARD-SOULIER SYNDROME, TYPE A1"
+49,22,kept,19,"MONDO:0009020 macular corneal dystrophy; OMIM:217800; DOID:2565; UMLS:C0024439 Macular corneal dystrophy; UMLS:C1636149 Macular dystrophy, corneal type 1"
+49,22,separated,3,UMLS:C1691013 Macular corneal dystrophy Type II (disorder)
+50,22,kept,15,MONDO:0002728 rhabdoid tumor; HP:0034557 Rhabdoid tumor; DOID:3672; UMLS:C0206743 Rhabdoid Tumor
+50,22,separated,4,OMIM:609322; UMLS:C1836327 Rhabdoid Tumor Predisposition Syndrome 1
+50,22,separated,2,"UMLS:C1836326 Teratoid Tumor, Atypical"
+50,22,separated,1,"UMLS:C2750405 Malignant Rhabdoid Tumor, Somatic"
+51,21,kept,14,"MONDO:0009277 glaucoma 3A; OMIM:231300; DOID:11211; UMLS:C0311251 Simple buphthalmos; UMLS:C1856439 GLAUCOMA 3, PRIMARY CONGENITAL, A"
+51,21,separated,6,HP:0000557 Buphthalmos; UMLS:C4551507 Buphthalmos
+51,21,separated,1,"UMLS:C3278153 GLAUCOMA, PRIMARY OPEN ANGLE, JUVENILE-ONSET"
+52,21,kept,18,MONDO:0008300 Prader-Willi syndrome; OMIM:176270; DOID:11983; UMLS:C0032897 Prader-Willi Syndrome
+52,21,separated,2,UMLS:C1867859 Prader-Willi-Like Syndrome Associated With Chromosome 6
+52,21,separated,1,UMLS:C1867858 PRADER-WILLI SYNDROME CHROMOSOME REGION
+53,21,kept,17,MONDO:0010787 Kearns-Sayre syndrome; OMIM:530000; DOID:12934; UMLS:C0022541 Kearns-Sayre syndrome
+53,21,separated,4,UMLS:C2931928 Mitochondrial cytopathy
+54,21,kept,20,MONDO:0009387 familial lipoprotein lipase deficiency; OMIM:238600; DOID:14118; UMLS:C0023817 Hyperlipoproteinemia Type I
+54,21,separated,1,UMLS:C1969232 HIGH DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 11
+55,21,kept,19,MONDO:0007947 Marfan syndrome; OMIM:154700; DOID:14323; UMLS:C0024796 Marfan Syndrome
+55,21,separated,2,"UMLS:C4721845 Marfan Syndrome, Type I"
+56,21,kept,13,"MONDO:0007201 blepharophimosis, ptosis, and epicanthus inversus syndrome; OMIM:110100; DOID:14778; UMLS:C0220663 Blepharophimosis, Ptosis, and Epicanthus Inversus"
+56,21,separated,2,UMLS:C1862260 BPES type I
+56,21,separated,2,UMLS:C1862261 BPES type II
+56,21,separated,2,UMLS:C1862264 Bpes With Duane Retraction Syndrome
+56,21,separated,1,UMLS:C1862262 Bpes With Ovarian Failure
+56,21,separated,1,UMLS:C1862263 Bpes Without Ovarian Failure
+57,21,kept,20,"MONDO:0007656 Gerstmann-Straussler-Scheinker syndrome; OMIM:137440; DOID:4249; UMLS:C0017495 Gerstmann-Straussler-Scheinker Disease; UMLS:C2931022 Amyloidosis, Cerebral, with Spongiform Encephalopathy"
+57,21,separated,1,"UMLS:C3805618 CEREBRAL AMYLOID ANGIOPATHY, PRNP-RELATED"
+58,21,kept,18,MONDO:0007186 gastroesophageal reflux disease; OMIM:109350; DOID:8534; UMLS:C0017168 Gastroesophageal reflux disease
+58,21,separated,3,UMLS:C3813607 Infantile Gastroesophageal Reflux
+59,21,kept,12,MONDO:0021064 jugulotympanic paraganglioma; HP:0003001 Glomus jugular tumor; UMLS:C0017671 Glomus Jugulare Tumor
+59,21,separated,6,UMLS:C0030422 Extra-Adrenal Paraganglioma
+59,21,separated,3,"OMIM:168000; UMLS:C3494181 Glomus Tumors, Familial, 1"
+60,21,kept,14,"MONDO:0007817 IgE responsiveness, atopic; OMIM:147050; UMLS:C0020523 Immediate hypersensitivity; UMLS:C1840253 IgE RESPONSIVENESS, ATOPIC"
+60,21,separated,6,HP:0003212 Increased circulating IgE concentration; UMLS:C0236175 Increased circulating IgE concentration
+60,21,separated,1,"UMLS:C1840254 ATOPY, SUSCEPTIBILITY TO"
+61,20,kept,18,MONDO:0008684 Wolf-Hirschhorn syndrome; OMIM:194190; DOID:0050460; UMLS:C0796117 Pitt-Rogers-Danks Syndrome; UMLS:C1956097 Wolf-Hirschhorn Syndrome
+61,20,separated,2,UMLS:C0796202 Wittwer syndrome
+62,20,kept,19,"MONDO:0009673 spinal muscular atrophy, type II; OMIM:253550; DOID:0050530; DOID:0060160; UMLS:C0393538 Muscular Atrophy, Spinal, Type II; UMLS:C0700595 Spinal Muscular Atrophies of Childhood"
+62,20,separated,1,"UMLS:C2931358 Muscular atrophy, spinal, infantile chronic form"
+63,20,kept,18,MONDO:0010857 semantic dementia; HP:0030219 Semantic dementia; OMIM:600274; DOID:0051060; DOID:0081391; UMLS:C0338462 Semantic Dementia; UMLS:C0520716 Pallidopontonigral degeneration; UMLS:C3811924 Frontotemporal dementia with parkinsonism-17
+63,20,separated,2,UMLS:C1838313 Pick Complex
+64,20,kept,19,MONDO:0007925 myelodysplastic syndrome associated with isolated del(5q); OMIM:153550; DOID:0090016; UMLS:C1292779 Myelodysplastic Syndrome with Isolated del(5q)
+64,20,separated,1,"UMLS:C1835193 MEGAKARYOCYTES, UNILOBULAR NUCLEATED"
+65,20,kept,18,MONDO:0009058 cystathioninuria; HP:0003153 Cystathioninuria; OMIM:219500; DOID:0090142; UMLS:C0220993 Cystathioninuria; UMLS:C0268616 Gamma-cystathionase deficiency
+65,20,separated,2,UMLS:C3495552 Cystathionase Deficiency
+66,20,kept,15,MONDO:0009234 congenital high-molecular-weight kininogen deficiency; HP:0005527 Reduced kininogen activity; OMIM:228960; DOID:0111676; UMLS:C0272340 High molecular weight kininogen deficiency
+66,20,separated,2,"UMLS:C2673570 Kininogen Deficiency, High Molecular Weight and Low Molecular Weight"
+66,20,separated,1,"UMLS:C1856719 Kininogen Deficiency, Total"
+66,20,separated,1,UMLS:C2673571 FLAUJEAC TRAIT
+66,20,separated,1,UMLS:C2673572 WILLIAMS TRAIT
+67,20,kept,16,"MONDO:0007753 Frey syndrome; HP:0025277 Gustatory sweating; OMIM:144100; DOID:11599; UMLS:C0038994 Sweating, Gustatory"
+67,20,separated,4,UMLS:C0162473 Auriculotemporal Syndrome
+68,20,kept,16,MONDO:0010726 Rett syndrome; OMIM:312750; DOID:1206; UMLS:C0035372 Rett Syndrome
+68,20,separated,2,"UMLS:C1839332 Rett Syndrome, Preserved Speech Variant"
+68,20,separated,2,"UMLS:C2677682 Rett Syndrome, Zappella Variant"
+69,20,kept,18,MONDO:0008504 supravalvular aortic stenosis; HP:0004381 Supravalvular aortic stenosis; OMIM:185500; DOID:1929; UMLS:C0003499 Supravalvular aortic stenosis
+69,20,separated,2,"UMLS:C2936909 Supravalvar aortic stenosis, eisenberg type"
+70,20,kept,19,MONDO:0007113 Angelman syndrome; OMIM:105830; DOID:1932; UMLS:C0162635 Angelman Syndrome; UMLS:C2930801 Happy puppet syndrome (formerly)
+70,20,separated,1,UMLS:C5574895 ANGELMAN SYNDROME CHROMOSOME REGION
+71,20,kept,16,MONDO:0007417 Darier disease; OMIM:124200; DOID:2734; UMLS:C0022595 Keratosis Follicularis
+71,20,separated,2,"UMLS:C1852296 Darier Disease, Acral Hemorrhagic Type"
+71,20,separated,2,"UMLS:C1852297 Darier Disease, Segmental"
+72,20,kept,16,MONDO:0009292 glycogen storage disease due to glycogen branching enzyme deficiency; OMIM:232500; DOID:2750; UMLS:C0017923 Glycogen Storage Disease Type IV
+72,20,separated,2,"UMLS:C2936914 Cirrhosis, familial, with deposition of abnormal glycogen"
+72,20,separated,2,"UMLS:C1856301 GSD IV, Classic Hepatic"
+73,20,kept,18,"MONDO:0009738 sialidosis type 2; OMIM:256150; OMIM:256550; DOID:3343; UMLS:C0268232 Nephrosialidosis; UMLS:C3888317 Sialidosis, type 2; UMLS:C4282398 Sialidase deficiency"
+73,20,separated,2,UMLS:C0268228 Neuraminidase 1 deficiency
+74,20,kept,19,MONDO:0002679 cerebral infarction; HP:0025722 Cerebral infarct; DOID:3526; UMLS:C0007785 Cerebral Infarction
+74,20,separated,1,OMIM:601367
+75,20,kept,19,MONDO:0008383 rheumatoid arthritis; HP:0001370 Rheumatoid arthritis; OMIM:180300; DOID:7148; UMLS:C0003873 Rheumatoid Arthritis
+75,20,separated,1,"UMLS:C1833448 RHEUMATOID ARTHRITIS, SUSCEPTIBILITY TO"
+76,20,kept,11,MONDO:0100042 cardiac conduction defect; OMIM:115080; UMLS:C0264886 Conduction disorder of the heart
+76,20,separated,7,HP:0001645 Sudden cardiac death; UMLS:C0085298 Sudden Cardiac Death
+76,20,separated,2,UMLS:C1861884 Familial Sudden Death
+77,19,kept,18,MONDO:0007251 campomelic dysplasia; OMIM:114290; DOID:0050463; UMLS:C1842462 CAMPOMELIC DYSPLASIA WITH AUTOSOMAL SEX REVERSAL; UMLS:C1861922 CAMPOMELIC DYSPLASIA; UMLS:C1861923 Acampomelic Campomelic Dysplasia
+77,19,separated,1,UMLS:C3549544 ACAMPOMELIC CAMPOMELIC DYSPLASIA WITH AUTOSOMAL SEX REVERSAL
+78,19,kept,16,MONDO:0009517 Donohue syndrome; OMIM:246200; DOID:0050470; UMLS:C0265344 Donohue Syndrome
+78,19,separated,3,"UMLS:C0271689 Insulin Receptor, Defect in"
+79,19,kept,18,"MONDO:0007154 arteriovenous malformations of the brain; HP:0002408 Cerebral arteriovenous malformation; OMIM:108010; DOID:0060688; UMLS:C0007772 Intracranial Arteriovenous Malformation; UMLS:C0917804 Arteriovenous Malformations, Cerebral"
+79,19,separated,1,"UMLS:C2676095 INTRACRANIAL HEMORRHAGE IN BRAIN ARTERIOVENOUS MALFORMATIONS, SUSCEPTIBILITY TO"
+80,19,kept,17,MONDO:0011479 postural orthostatic tachycardia syndrome; OMIM:604715; DOID:0111154; UMLS:C1299624 Postural Orthostatic Tachycardia Syndrome
+80,19,separated,2,UMLS:C2930833 Irritable heart
+81,19,kept,17,MONDO:0031219 mismatch repair cancer syndrome; DOID:0112182; UMLS:C0265325 Turcot syndrome (disorder); UMLS:C4321324 Constitutional Mismatch Repair Deficiency Syndrome
+81,19,separated,2,OMIM:276300; UMLS:C5399763 mismatch repair cancer syndrome 1
+82,19,kept,18,MONDO:0007540 multiple endocrine neoplasia type 1; OMIM:131100; DOID:10017; UMLS:C0025267 Multiple Endocrine Neoplasia Type 1
+82,19,separated,1,UMLS:C3149237 MEN1 SOMATIC MUTATIONS
+83,19,kept,17,MONDO:0009958 adult Refsum disease; OMIM:266500; DOID:10582; UMLS:C0034960 Refsum Disease
+83,19,separated,2,"UMLS:C2749345 Refsum Disease, Adult, 1"
+84,19,kept,17,MONDO:0009264 gastroschisis; OMIM:230750; DOID:11044; UMLS:C0265706 Gastroschisis
+84,19,separated,2,HP:0010866 Abdominal wall defect; UMLS:C0238577 Abdominal wall defect
+85,19,kept,16,MONDO:0008564 DiGeorge syndrome; OMIM:188400; DOID:11198; UMLS:C0012236 DiGeorge Syndrome
+85,19,separated,2,UMLS:C1861129 Takao VCF Syndrome
+85,19,separated,1,UMLS:C5574896 DIGEORGE SYNDROME CHROMOSOME REGION
+86,19,kept,17,MONDO:0010631 incontinentia pigmenti; OMIM:308300; DOID:12305; UMLS:C0021171 Bloch Sulzberger syndrome
+86,19,separated,2,"UMLS:C2930820 Incontinentia pigmenti, familial male-lethal type"
+87,19,kept,17,MONDO:0008262 Poland syndrome; OMIM:173800; DOID:12961; UMLS:C0032357 Poland Syndrome
+87,19,separated,2,"UMLS:C1868156 Pectoralis Muscle, Absence of"
+88,19,kept,17,MONDO:0010421 Bruton-type agammaglobulinemia; OMIM:300755; DOID:14179; UMLS:C0221026 X-linked agammaglobulinemia
+88,19,separated,2,UMLS:C0241932 X-linked hypogammaglobulinemia
+89,19,kept,17,MONDO:0008224 hyperkalemic periodic paralysis; HP:0007215 Periodic hyperkalemic paralysis; OMIM:170500; DOID:14451; UMLS:C0238357 Hyperkalemic periodic paralysis
+89,19,separated,2,"UMLS:C1868433 Normokalemic Periodic Paralysis, Potassium-Sensitive"
+90,19,kept,17,MONDO:0010298 Lesch-Nyhan syndrome; OMIM:300322; DOID:1919; UMLS:C0023374 Lesch-Nyhan Syndrome
+90,19,separated,2,"UMLS:C1845892 Lesch-Nyhan Syndrome, Neurologic Variant"
+91,19,kept,11,MONDO:0010002 Rothmund-Thomson syndrome; DOID:2732; UMLS:C0032339 Rothmund-Thomson syndrome
+91,19,separated,4,OMIM:618625; UMLS:C5231433 Rothmund Thomson syndrome type 1
+91,19,separated,4,"OMIM:268400; UMLS:C5203410 ROTHMUND-THOMSON SYNDROME, TYPE 2"
+92,19,kept,16,MONDO:0009072 Dandy-Walker syndrome; OMIM:220200; DOID:2785; UMLS:C0010964 Dandy-Walker Syndrome
+92,19,separated,3,HP:0001305 Dandy-Walker malformation; UMLS:C2931867 Dandy-Walker malformation
+93,19,kept,18,MONDO:0007699 Hashimoto thyroiditis; HP:0000872 Hashimoto thyroiditis; OMIM:140300; DOID:7188; UMLS:C0677607 Hashimoto Disease
+93,19,separated,1,UMLS:C3887534 THYROID AUTOANTIBODIES (finding)
+94,19,kept,14,MONDO:0008708 acrocallosal syndrome; OMIM:200990; DOID:9250; UMLS:C0796147 Acrocallosal Syndrome
+94,19,separated,3,"UMLS:C2931760 Acrocallosal syndrome, Schinzel type"
+94,19,separated,1,UMLS:C3277723 JOUBERT SYNDROME 12
+94,19,separated,1,"UMLS:C3280899 JOUBERT SYNDROME 12/15, DIGENIC"
+95,19,kept,18,MONDO:0009067 cystinuria; HP:0003131 Cystinuria; OMIM:220100; DOID:9266; UMLS:C0010691 Cystinuria
+95,19,separated,1,"UMLS:C1857390 Cystinuria, Type A-B"
+96,19,kept,17,MONDO:0008728 classic congenital adrenal hyperplasia due to 21-hydroxylase deficiency; OMIM:201910; UMLS:C0268287 Deficiency of steroid 21-monooxygenase; UMLS:C0852654 21-hydroxylase deficiency; UMLS:C2936858 Congenital adrenal hyperplasia due to 21 hydroxylase deficiency; UMLS:C4273964 Classic congenital adrenal hyperplasia due to 21-hydroxylase deficiency
+96,19,separated,2,"UMLS:C1859995 Hyperandrogenism, Nonclassic Type, due to 21-Hydroxylase Deficiency"
+97,19,kept,14,"MONDO:0007329 cirrhosis, familial; OMIM:215600; UMLS:C0267809 Cirrhosis, Cryptogenic; UMLS:C0268074 Indian childhood cirrhosis; UMLS:C1861556 Cirrhosis, Familial (autosomal recessive)"
+97,19,separated,2,"UMLS:C1859088 COPPER TOXICOSIS, IDIOPATHIC"
+97,19,separated,2,UMLS:C1876165 Copper-Overload Cirrhosis
+97,19,separated,1,UMLS:C1876166 Endemic Tyrolean Infantile Cirrhosis
+98,19,kept,18,"MONDO:0007750 hypercholesterolemia, familial, 1; OMIM:143890; UMLS:C0745103 Hyperlipoproteinemia Type IIa"
+98,19,separated,1,UMLS:C3276941 LOW DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 2
+99,19,kept,10,MONDO:0015270 butyrylcholinesterase deficiency; OMIM:617936; UMLS:C1283400 Butyrylcholinesterase deficiency
+99,19,separated,2,UMLS:C0268379 Pseudocholinesterase deficiency
+99,19,separated,2,UMLS:C1867467 Acholinesterasemia
+99,19,separated,2,"UMLS:C1867469 Butyrylcholinesterase Deficiency, Fluoride-Resistant, Japanese Type"
+99,19,separated,1,UMLS:C1622434 Suxamethonium sensitivity
+99,19,separated,1,"UMLS:C1867468 Apnea, Postanesthetic"
+99,19,separated,1,"UMLS:C1867470 Hypocholinesterasemia, Fluoride-Resistant, Japanese Type"
+100,18,kept,14,MONDO:0008830 aspartylglucosaminuria; OMIM:208400; DOID:0050461; UMLS:C0268225 Aspartylglucosaminuria
+100,18,separated,4,HP:0012068 Aspartylglucosaminuria; UMLS:C2931840 Aspartylglucosamidase (AGA) deficiency
+101,18,kept,10,MONDO:0012830 chromosome 10q23 deletion syndrome; OMIM:612242; DOID:0060389; UMLS:C2677102 Chromosome 10q23 Deletion Syndrome; UMLS:C4225669 CHROMOSOME 10q22.3-q23.2 DELETION SYNDROME
+101,18,separated,6,OMIM:174900; UMLS:C0345893 Juvenile polyposis syndrome
+101,18,separated,1,UMLS:C1832940 JUVENILE POLYPOSIS OF STOMACH
+101,18,separated,1,UMLS:C1868081 Juvenile Polyposis Coli
+102,18,kept,12,"MONDO:0010235 X-linked intellectual disability-psychosis-macroorchidism syndrome; OMIM:300055; DOID:0060827; UMLS:C0796222 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED, SYNDROMIC 13"
+102,18,separated,2,"UMLS:C1848211 Intellectual Developmental Disorder with Psychosis, Pyramidal Signs, and Macroorchidism"
+102,18,separated,2,"UMLS:C1968551 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED, 79"
+102,18,separated,2,"UMLS:C1968552 Mental Retardation, X-Linked, With Spasticity"
+103,18,kept,16,MONDO:0008428 septooptic dysplasia; HP:0100842 Septo-optic dysplasia; OMIM:182230; DOID:0060857; UMLS:C0338503 Septo-Optic Dysplasia
+103,18,separated,2,UMLS:C2750027 Growth Hormone Deficiency With Pituitary Anomalies
+104,18,kept,16,MONDO:0008303 familial male-limited precocious puberty; OMIM:176410; DOID:0111545; UMLS:C0342549 Familial Testotoxicosis; UMLS:C1504412 Testotoxicosis
+104,18,separated,2,"UMLS:C2674612 Leydig Cell Adenoma, Somatic, with Male-Limited Precocious Puberty"
+105,18,kept,16,MONDO:0008397 aplasia of lacrimal and salivary glands; OMIM:180920; DOID:0111549; UMLS:C0158667 Aplasia of Lacrimal and Salivary Glands
+105,18,separated,2,UMLS:C1867059 Parotid Aplasia or Hypoplasia
+106,18,kept,14,"MONDO:0010713 properdin deficiency, X-linked; OMIM:312060; DOID:0111768; UMLS:C0398762 Properdin deficiency disease; UMLS:C1839454 PROPERDIN DEFICIENCY, X-LINKED"
+106,18,separated,2,"UMLS:C1839455 Properdin Deficiency, Type II"
+106,18,separated,2,"UMLS:C1839456 Properdin Deficiency, Type III"
+107,18,kept,17,MONDO:0010645 oculocerebrorenal syndrome; OMIM:309000; DOID:1056; UMLS:C0028860 Oculocerebrorenal Syndrome
+107,18,separated,1,"UMLS:C2713392 Phosphatidylinositol 4,5-Bisphosphate 5-Phosphatase Deficiency"
+108,18,kept,16,MONDO:0007340 cleidocranial dysplasia 1; OMIM:119600; DOID:13994; UMLS:C0008928 Cleidocranial Dysplasia
+108,18,separated,1,"UMLS:C5774312 CLEIDOCRANIAL DYSPLASIA 1, FORME FRUSTE, WITH BRACHYDACTYLY"
+108,18,separated,1,"UMLS:C5774315 CLEIDOCRANIAL DYSPLASIA 1, FORME FRUSTE, DENTAL ANOMALIES ONLY"
+109,18,kept,16,MONDO:0009107 diastrophic dysplasia; OMIM:222600; DOID:14687; UMLS:C0220726 Diastrophic dysplasia
+109,18,separated,2,"UMLS:C1857255 Diastrophic Dysplasia, Broad Bone-Platyspondylic Variant"
+110,18,kept,16,MONDO:0019023 cutaneous mastocytosis; HP:0200151 Cutaneous mastocytosis; OMIM:154800; DOID:3663; UMLS:C1136033 Cutaneous Mastocytosis
+110,18,separated,1,"UMLS:C4749142 MASTOCYTOSIS, INDOLENT"
+110,18,separated,1,UMLS:C4749143 MASTOCYTOSIS WITH ASSOCIATED HEMATOLOGIC DISORDER
+111,18,kept,17,MONDO:0010108 testicular germ cell tumor; OMIM:273300; DOID:5557; UMLS:C1336708 Testicular Germ Cell Tumor
+111,18,separated,1,UMLS:C3463918 EMBRYONAL CELL CARCINOMA
+112,18,kept,17,"MONDO:0007064 severe combined immunodeficiency, autosomal recessive, T cell-negative, B cell-negative, NK cell-negative, due to adenosine deaminase deficiency; OMIM:102700; DOID:5810; UMLS:C0268124 Adenosine deaminase deficiency; UMLS:C0392607 Severe combined immunodeficiency due to adenosine deaminase deficiency"
+112,18,separated,1,UMLS:C1863239 Partial adenosine deaminase deficiency
+113,18,kept,11,MONDO:0019781 astrocytoma (excluding glioblastoma); HP:0009592 Astrocytoma; UMLS:C0004114 Astrocytoma
+113,18,separated,3,UMLS:C1621958 Glioblastoma Multiforme
+113,18,separated,2,"UMLS:C1842010 Glioma of Brain, Familial"
+113,18,separated,2,OMIM:137800; UMLS:C2750850 GLIOMA SUSCEPTIBILITY 1
+114,18,kept,11,MONDO:0007233 second branchial cleft anomaly; OMIM:113600; UMLS:C0079037 Branchial Cleft Anomalies; UMLS:C3874315 Second branchial cleft cyst
+114,18,separated,7,HP:0009796 Branchial cyst; UMLS:C5979969 Branchial cyst
+115,17,kept,15,"MONDO:0008523 Blau syndrome; OMIM:186580; DOID:0050678; UMLS:C1861303 Granulomatous inflammatory arthritis, dermatitis and uveitis, familial; UMLS:C5201146 Blau syndrome"
+115,17,separated,2,"UMLS:C1836122 SARCOIDOSIS, EARLY-ONSET"
+116,17,kept,11,MONDO:0009441 autosomal recessive congenital ichthyosis 1; OMIM:242300; DOID:0060656; UMLS:C4551630 Ichthyosis Congenita I
+116,17,separated,4,UMLS:C0020758 Congenital ichthyosis
+116,17,separated,1,UMLS:C3536797 Ichthyosis Congenita II
+116,17,separated,1,UMLS:C3543867 Collodion Fetus
+117,17,kept,15,MONDO:0010574 syndromic X-linked intellectual disability 5; OMIM:304340; DOID:0060800; UMLS:C0796254 Pettigrew syndrome
+117,17,separated,2,"UMLS:C1845078 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 59"
+118,17,kept,13,"MONDO:0011871 Niemann-Pick disease type B; OMIM:607616; DOID:0070112; UMLS:C0268243 Niemann-Pick Disease, Type B"
+118,17,separated,2,"UMLS:C1843418 Niemann-Pick Disease, Type F"
+118,17,separated,2,"UMLS:C2675644 Niemann-Pick Disease, Intermediate, With Visceral Involvement And Rapid Progression"
+119,17,kept,16,MONDO:0010580 immune dysregulation-polyendocrinopathy-enteropathy-X-linked syndrome; OMIM:304790; DOID:0090110; UMLS:C0342288 Insulin-dependent diabetes mellitus secretory diarrhea syndrome
+119,17,separated,1,"UMLS:C1844663 ISLETS OF LANGERHANS, ABSENCE OF"
+120,17,kept,16,MONDO:0013512 hemoglobin H disease; OMIM:613978; DOID:0110031; UMLS:C3161174 Hemoglobin H Disease
+120,17,separated,1,"UMLS:C3279561 HEMOGLOBIN H DISEASE, NONDELETIONAL"
+121,17,kept,11,"MONDO:0009267 Gaucher disease type III; OMIM:231000; DOID:0110959; UMLS:C0268251 Gaucher Disease, Type 3"
+121,17,separated,2,"UMLS:C1856491 Gaucher Disease, Type IIIa"
+121,17,separated,2,"UMLS:C1856492 Gaucher Disease, Type IIIb"
+121,17,separated,2,"UMLS:C1856493 Gaucher Disease, Norrbottnian Type"
+122,17,kept,16,"MONDO:0008093 nevus, epidermal; HP:0010816 Epidermal nevus; OMIM:162900; DOID:0111162; UMLS:C0334082 Epidermal Nevus"
+122,17,separated,1,"UMLS:C4011754 Nevus, Keratinocytic, Nonepidermolytic"
+123,17,kept,15,MONDO:0008195 paramyotonia congenita of Von Eulenburg; OMIM:168300; DOID:0111538; UMLS:C0221055 Paramyotonia Congenita (disorder)
+123,17,separated,2,UMLS:C1868619 Paramyotonia Congenita Without Cold Paralysis
+124,17,kept,14,MONDO:0008305 Currarino triad; OMIM:176450; DOID:0111546; UMLS:C1531773 Currarino triad
+124,17,separated,2,UMLS:C1867774 Sacral Agenesis Syndrome
+124,17,separated,1,"UMLS:C1867775 Sacral Agenesis, Hereditary, With Presacral Mass, Anterior Meningocele, And-Or Teratoma, And Anorectal Malformation"
+125,17,kept,15,MONDO:0010704 otopalatodigital syndrome type 1; OMIM:311300; DOID:0111783; UMLS:C0265251 Oto-Palato-digital syndrome type 1
+125,17,separated,2,UMLS:C2748919 Frontootopalatodigital Osteodysplasia
+126,17,kept,15,"MONDO:0018945 XK-related neurodegenerative disease; OMIM:300842; DOID:0112107; UMLS:C0398568 Neuroacanthocytosis, Mcleod Type"
+126,17,separated,2,UMLS:C0878670 McLeod phenotype
+127,17,kept,16,"MONDO:0009902 cutaneous porphyria; OMIM:263700; DOID:13271; UMLS:C0162530 Porphyria, Erythropoietic; UMLS:C5886774 Porphyria, Erythropoietic, Congenital"
+127,17,separated,1,UMLS:C2718078 Deficiency of Uroporphyrinogen III Synthase
+128,17,kept,13,MONDO:0009796 ornithine aminotransferase deficiency; OMIM:258870; DOID:1415; UMLS:C0018425 Gyrate Atrophy
+128,17,separated,4,HP:0012026 Hyperornithinemia; UMLS:C0599035 Hyperornithinemia
+129,17,kept,15,MONDO:0010130 dihydropyrimidine dehydrogenase deficiency; OMIM:274270; DOID:14218; UMLS:C1959620 Dihydropyrimidine Dehydrogenase Deficiency
+129,17,separated,2,UMLS:C0274576 Poisoning by fluorouracil
+130,17,kept,16,MONDO:0008876 Bloom syndrome; OMIM:210900; DOID:2717; UMLS:C0005859 Bloom Syndrome
+130,17,separated,1,"UMLS:C4746755 MICROCEPHALY, GROWTH RESTRICTION, AND INCREASED SISTER CHROMATID EXCHANGE 1"
+131,17,kept,14,MONDO:0009925 autosomal recessive inherited pseudoxanthoma elasticum; OMIM:264800; DOID:2738
+131,17,separated,2,UMLS:C0376359 Autosomal recessive pseudoxanthoma elasticum
+131,17,separated,1,"UMLS:C3279392 PSEUDOXANTHOMA ELASTICUM, MODIFIER OF SEVERITY OF"
+132,17,kept,15,MONDO:0009949 pyruvate carboxylase deficiency disease; OMIM:266150; DOID:3651; UMLS:C0034341 Pyruvate Carboxylase Deficiency Disease
+132,17,separated,2,UMLS:C2931141 Leigh necrotizing encephalopathy due to pyruvate carboxylase deficiency
+133,17,kept,15,MONDO:0008294 acute intermittent porphyria; OMIM:176000; DOID:3890; UMLS:C0162565 Acute intermittent porphyria
+133,17,separated,2,UMLS:C2936779 Hydroxymethylbilane Synthase Deficiency
+134,17,kept,15,MONDO:0008310 Hutchinson-Gilford progeria syndrome; OMIM:176670; DOID:3911; UMLS:C0033300 Progeria
+134,17,separated,2,"UMLS:C2750285 Progeria Syndrome, Childhood-Onset"
+135,17,kept,15,MONDO:0009623 Nijmegen breakage syndrome; OMIM:251260; DOID:7400; UMLS:C0398791 Nijmegen Breakage Syndrome
+135,17,separated,2,UMLS:C1855057 ATAXIA-TELANGIECTASIA VARIANT V2
+136,17,kept,15,MONDO:0009665 biotinidase deficiency; OMIM:253260; DOID:856; UMLS:C0220754 Biotinidase Deficiency
+136,17,separated,2,"UMLS:C1854698 Multiple Carboxylase Deficiency, Juvenile-Onset"
+137,17,kept,13,MONDO:0007476 familial Dupuytren contracture; HP:0005679 Dupuytren contracture; OMIM:126900; UMLS:C0013312 Dupuytren Contracture; UMLS:C0410062 Dupuytren's contracture of finger
+137,17,separated,2,UMLS:C1851997 Dupuytren Contracture 1
+137,17,separated,2,"UMLS:C1851998 Plantar Fibromatosis, Familial"
+138,17,kept,8,UMLS:C1866398 Proteus-Like Syndrome; UMLS:C1959582 PTEN Hamartoma Tumor Syndrome
+138,17,separated,3,MONDO:0008021 Cowden syndrome 1; OMIM:158350
+138,17,separated,2,UMLS:C1834711 CEREBELLOPARENCHYMAL DISORDER VI
+138,17,separated,2,UMLS:C1834712 Cerebellar Granule Cell Hypertrophy and Megalencephaly
+138,17,separated,2,UMLS:C1866376 Pten Hamartoma Tumor Syndrome With Granular Cell Tumor
+139,17,kept,12,MONDO:0008185 hereditary chronic pancreatitis; OMIM:167800; UMLS:C0238339 Hereditary pancreatitis
+139,17,separated,3,"UMLS:C1868653 Pancreatitis, Calcific"
+139,17,separated,1,"UMLS:C1832108 PANCREATITIS, CHRONIC, PROTECTION AGAINST"
+139,17,separated,1,"UMLS:C1969419 PANCREATITIS, CHRONIC, SUSCEPTIBILITY TO"
+140,17,kept,15,HP:0002902 Hyponatremia; UMLS:C0020625 Hyponatremia
+140,17,separated,2,OMIM:613508; UMLS:C3150755 SODIUM SERUM LEVEL QUANTITATIVE TRAIT LOCUS 1
+141,16,kept,15,MONDO:0008846 atransferrinemia; HP:0012239 Atransferrinemia; OMIM:209300; DOID:0050649; UMLS:C0521802 Congenital atransferrinemia
+141,16,separated,1,UMLS:C3277918 TRANSFERRIN SERUM LEVEL QUANTITATIVE TRAIT LOCUS 1
+142,16,kept,14,MONDO:0008740 agnathia-otocephaly complex; OMIM:202650; DOID:0060341; UMLS:C0265242 Otocephaly
+142,16,separated,2,UMLS:C1876185 Dysgnathia complex
+143,16,kept,15,MONDO:0009532 Miller-Dieker lissencephaly syndrome; OMIM:247200; DOID:0060469; UMLS:C0265219 Miller Dieker syndrome
+143,16,separated,1,UMLS:C1855481 MILLER-DIEKER SYNDROME CHROMOSOME REGION
+144,16,kept,12,MONDO:0009179 recessive dystrophic epidermolysis bullosa; OMIM:226600; DOID:0060642; UMLS:C0079474 Hallopeau-Siemens Disease
+144,16,separated,2,"UMLS:C2673611 Epidermolysis Bullosa Dystrophica, Autosomal Recessive, Localisata Variant"
+144,16,separated,2,"UMLS:C2673612 Epidermolysis Bullosa Dystrophica Inversa, Autosomal Recessive"
+145,16,kept,9,"MONDO:0007783 malignant hyperthermia, susceptibility to, 1; OMIM:145600; DOID:0080990; UMLS:C2930980 Malignant hyperthermia susceptibility type 1"
+145,16,separated,7,HP:0002047 Malignant hyperthermia; UMLS:C5779784 Malignant hyperthermia
+146,16,kept,12,"MONDO:0011475 Charcot-Marie-Tooth disease type 4B2; OMIM:604563; DOID:0110190; UMLS:C1858278 Charcot-Marie-Tooth disease, Type 4B2"
+146,16,separated,2,"UMLS:C1858279 Charcot-Marie-Tooth disease, Type 4B2, with early-onset glaucoma"
+146,16,separated,2,"UMLS:C1858280 Charcot-Marie-Tooth Neuropathy, Type 4B2, with Early-Onset Glaucoma"
+147,16,kept,14,"MONDO:0011925 congenital merosin-deficient muscular dystrophy 1A; OMIM:607855; DOID:0110636; UMLS:C1263858 Muscular dystrophy congenital, merosin negative"
+147,16,separated,2,"UMLS:C1842898 Muscular Dystrophy, Congenital, due to Partial LAMA2 Deficiency"
+148,16,kept,15,MONDO:0009258 classic galactosemia; OMIM:230400; DOID:0111459; UMLS:C0268151 Classical galactosemia
+148,16,separated,1,"UMLS:C3278146 GALACTOSEMIA, DUARTE VARIANT"
+149,16,kept,15,MONDO:0008157 Buschke-Ollendorff syndrome; OMIM:166700; DOID:0111536; UMLS:C0265514 Dermatofibrosis lenticularis disseminata
+149,16,separated,1,"UMLS:C3149399 DERMATOFIBROSIS LENTICULARIS DISSEMINATA, ISOLATED"
+150,16,kept,15,"MONDO:0009916 46,XY disorder of sex development due to 17-beta-hydroxysteroid dehydrogenase 3 deficiency; OMIM:264300; DOID:0112248; UMLS:C0268296 17-Hydroxysteroid Dehydrogenase Deficiency; UMLS:C1849695 Polycystic Ovarian Disease due to 17-Ketosteroid Reductase Deficiency"
+150,16,separated,1,UMLS:C4694050 POLYCYSTIC OVARY SYNDROME DUE TO 17-KETOSTEROID REDUCTASE DEFICIENCY
+151,16,kept,15,MONDO:0008667 von Hippel-Lindau disease; OMIM:193300; DOID:14175; UMLS:C0019562 Von Hippel-Lindau Syndrome
+151,16,separated,1,"UMLS:C2674004 VON HIPPEL-LINDAU SYNDROME, MODIFIERS OF"
+152,16,kept,14,MONDO:0007042 Saethre-Chotzen syndrome; OMIM:101400; DOID:14768; UMLS:C0175699 Saethre-Chotzen Syndrome
+152,16,separated,2,UMLS:C1863370 Saethre-Chotzen Syndrome with Eyelid Anomalies
+153,16,kept,13,"MONDO:0009923 46,XY disorder of sex development due to 5-alpha-reductase 2 deficiency; OMIM:264600; UMLS:C0268297 Pseudovaginal Perineoscrotal Hypospadias; UMLS:C3669122 5-Alpha Reductase Deficiency"
+153,16,separated,3,HP:0000054 Micropenis; UMLS:C4551492 Micropenis
+154,15,kept,11,"MONDO:0010619 X-linked dominant hypophosphatemic rickets; OMIM:307800; DOID:0050445; UMLS:C0733682 Hypophosphatemic Rickets, X-Linked Dominant; UMLS:C3536984 Vitamin D-Resistant Rickets, X-Linked"
+154,15,separated,4,UMLS:C2363065 Vitamin D-resistant rickets
+155,15,kept,13,"MONDO:0019107 Rh deficiency syndrome; OMIM:268150; DOID:0050641; UMLS:C0272052 Rh Deficiency Syndrome; UMLS:C1849387 Rh-Null, Regulator Type"
+155,15,separated,2,UMLS:C1292175 Rh>mod< blood group phenotype
+156,15,kept,13,"MONDO:0010735 Kennedy disease; OMIM:313200; DOID:0060161; UMLS:C1839259 Bulbo-Spinal Atrophy, X-Linked"
+156,15,separated,2,"UMLS:C2931395 Bulbospinal neuronopathy, X-linked recessive"
+157,15,kept,13,"MONDO:0009999 autosomal recessive Robinow syndrome; OMIM:268310; DOID:0060764; UMLS:C1849334 Robinow syndrome, autosomal recessive; UMLS:C5399974 ROBINOW SYNDROME, AUTOSOMAL RECESSIVE 1"
+157,15,separated,1,"UMLS:C3151609 ROBINOW SYNDROME, AUTOSOMAL RECESSIVE, WITH APLASIA/HYPOPLASIA OF PHALANGES AND METACARPALS/METATARSALS"
+157,15,separated,1,"UMLS:C3151610 ROBINOW SYNDROME, AUTOSOMAL RECESSIVE, WITH BRACHY-SYN-POLYDACTYLY"
+158,15,kept,14,MONDO:0008434 Smith-Magenis syndrome; OMIM:182290; DOID:0060768; UMLS:C0795864 Smith-Magenis syndrome
+158,15,separated,1,UMLS:C1866927 SMITH-MAGENIS SYNDROME CHROMOSOME REGION
+159,15,kept,14,MONDO:0009550 renal hypomagnesemia 3; OMIM:248250; DOID:0060880; UMLS:C0268448 Primary hypomagnesemia (disorder); UMLS:C4511528 Familial primary hypomagnesemia with hypercalciuria and nephrocalcinosis without severe ocular involvement
+159,15,separated,1,"UMLS:C3151482 HYPERCALCIURIA, CHILDHOOD, SELF-LIMITING"
+160,15,kept,11,"MONDO:0008270 polydactyly of a triphalangeal thumb; OMIM:174500; DOID:0060986; UMLS:C1868114 Polydactyly, Preaxial II"
+160,15,separated,4,HP:0001199 Triphalangeal thumb; UMLS:C0241397 Triphalangeal thumb
+161,15,kept,13,"MONDO:0009756 Niemann-Pick disease type A; OMIM:257200; DOID:0070111; UMLS:C0268242 Niemann-Pick Disease, Type A"
+161,15,separated,2,"UMLS:C2675646 Niemann-Pick Disease, Intermediate, Protracted Neurovisceral"
+162,15,kept,12,"MONDO:0007758 epidermolytic palmoplantar keratoderma, 1; OMIM:144200; DOID:0070552; UMLS:C1840427 Palmoplantar Keratoderma, Epidermolytic, with Knuckle Pads; UMLS:C4048704 Diffuse palmoplantar keratoderma of Thost-Unna"
+162,15,separated,2,"UMLS:C3489794 Palmoplantar Keratoderma, Vorner Type"
+162,15,separated,1,UMLS:C3489771 Keratosis Palmaris et Plantaris Familiaris
+163,15,kept,12,MONDO:0007549 generalized dominant dystrophic epidermolysis bullosa; OMIM:131750; DOID:0080224; UMLS:C0432322 Autosomal dominant generalized dystrophic epidermolysis bullosa
+163,15,separated,3,UMLS:C0079136 Cockayne-Touraine Disease
+164,15,kept,14,MONDO:0007145 aplasia cutis congenita; HP:0001057 Aplasia cutis congenita; OMIM:107600; DOID:0080661; UMLS:C0282160 Aplasia Cutis Congenita
+164,15,separated,1,UMLS:C2931779 Congenital defect of skull and scalp
+165,15,kept,13,"MONDO:0016002 Ehlers-Danlos syndrome, kyphoscoliotic type 1; OMIM:225400; DOID:0080734; UMLS:C0268342 Ehlers-Danlos syndrome type 6; UMLS:C4551497 Ehlers-Danlos syndrome kyphoscoliotic type"
+165,15,separated,2,UMLS:C2936777 Nevo syndrome
+166,15,kept,13,MONDO:0016489 delta-beta-thalassemia; DOID:0080773; UMLS:C0271985 Delta-Beta Thalassemia
+166,15,separated,2,OMIM:141749; UMLS:C1841621 FETAL HEMOGLOBIN QUANTITATIVE TRAIT LOCUS 1
+167,15,kept,13,MONDO:0009779 autosomal recessive omodysplasia; OMIM:258315; DOID:0080844; UMLS:C1850318 Omodysplasia type 1
+167,15,separated,2,"UMLS:C2936816 Micromelic dysplasia, congenital, with dislocation of radius"
+168,15,kept,14,"MONDO:0011225 severe combined immunodeficiency due to DCLRE1C deficiency; OMIM:602450; DOID:0090012; UMLS:C1865370 Severe combined immunodeficiency with sensitivity to ionizing radiation; UMLS:C1865371 SEVERE COMBINED IMMUNODEFICIENCY, ATHABASKAN-TYPE"
+168,15,separated,1,"UMLS:C1865373 SEVERE COMBINED IMMUNODEFICIENCY, PARTIAL"
+169,15,kept,13,MONDO:0009863 BH4-deficient hyperphenylalaninemia A; OMIM:261640; DOID:0090106; UMLS:C0878676 6-pyruvoyl-tetrahydropterin synthase deficiency
+169,15,separated,2,"UMLS:C2678415 Hyperphenylalaninemia, BH4-Deficient, Due To Partial PTS Deficiency"
+170,15,kept,7,"MONDO:0007281 cataract 4 multiple types; OMIM:115700; DOID:0110234; UMLS:C3540850 CATARACT 4, MULTIPLE TYPES"
+170,15,separated,3,"HP:0010926 Aculeiform cataract; UMLS:C1861832 CATARACT, CRYSTALLINE ACULEIFORM"
+170,15,separated,2,"UMLS:C1837023 CATARACT, CONGENITAL, CERULEAN TYPE, 3"
+170,15,separated,2,"UMLS:C3888390 Cataract, Punctate, Progressive Juvenile-Onset"
+170,15,separated,1,"UMLS:C3888391 CATARACT, NONNUCLEAR POLYMORPHIC CONGENITAL"
+171,15,kept,13,MONDO:0009675 autosomal recessive limb-girdle muscular dystrophy type 2A; OMIM:253600; DOID:0110275; UMLS:C1869123 Limb-girdle muscular dystrophy type 2A
+171,15,separated,2,UMLS:C1299884 Eosinophilic myositis (disorder)
+172,15,kept,12,MONDO:0009349 holoprosencephaly 1; OMIM:236100; DOID:0110881; UMLS:C0266667 Cyclocephaly
+172,15,separated,3,HP:0002139 Arrhinencephaly; UMLS:C0078982 Arhinencephaly
+173,15,kept,13,MONDO:0007922 lymphedema-distichiasis syndrome; OMIM:153400; DOID:0111509; UMLS:C0265345 Lymphedema distichiasis syndrome
+173,15,separated,2,UMLS:C2675066 Lymphedema-Distichiasis Syndrome with Renal Disease and Diabetes Mellitus
+174,15,kept,13,MONDO:0009070 D-glyceric aciduria; OMIM:220120; DOID:0111626; UMLS:C0342765 D-Glyceric aciduria; UMLS:C1291386 D-glycericacidemia
+174,15,separated,2,UMLS:C3887877 Deficiency of glycerate kinase
+175,15,kept,13,MONDO:0014222 immunodeficiency 14; OMIM:615513; DOID:0111936; UMLS:C3714976 ACTIVATED PI3K-DELTA SYNDROME
+175,15,separated,2,UMLS:C5907821 Activated PI3K-Delta Syndrome 1
+176,15,kept,11,"MONDO:0010239 lissencephaly type 1 due to doublecortin gene mutation; OMIM:300067; DOID:0112239; UMLS:C4551968 Lissencephaly, X-Linked, 1"
+176,15,separated,2,UMLS:C1848070 Lissencephaly and agenesis of corpus callosum
+176,15,separated,2,"UMLS:C1848200 SUBCORTICAL BAND HETEROTOPIA, X-LINKED"
+177,15,kept,9,MONDO:0007590 hemifacial hypertrophy; OMIM:133900; UMLS:C1399354 HEMIFACIAL HYPERPLASIA
+177,15,separated,6,HP:0000324 Facial asymmetry; UMLS:C1306710 Facial asymmetry
+178,15,kept,11,MONDO:0010831 familial caudal dysgenesis; OMIM:600145; UMLS:C1838568 Sacral defect and anterior sacral meningocele; UMLS:C2931053 Rudd Klimek syndrome
+178,15,separated,4,HP:0010305 Absence of the sacrum; UMLS:C0344490 Sacral agenesis
+179,15,kept,14,"MONDO:0015167 amniotic band syndrome; OMIM:217100; UMLS:C0002636 Amniotic Band Syndrome; UMLS:C0220724 CONSTRICTING BANDS, CONGENITAL"
+179,15,separated,1,UMLS:C1857577 ADAM COMPLEX
+180,15,kept,14,MONDO:0007250 camptodactyly of fingers; HP:0012385 Camptodactyly; OMIM:114200; UMLS:C0685409 Congenital Camptodactyly; UMLS:C2751430 Camptodactyly 1; UMLS:C2931353 Familial streblodactyly
+180,15,separated,1,UMLS:C1306668 Streblodactyly
+181,14,kept,12,MONDO:0009411 autoimmune polyendocrine syndrome type 1; OMIM:240300; DOID:0050167; UMLS:C0085859 Polyglandular Type I Autoimmune Syndrome
+181,14,separated,1,"UMLS:C1855868 Polyglandular Deficiency Syndrome, Persian-Jewish Type"
+181,14,separated,1,"UMLS:C1855869 Autoimmune Polyendocrinopathy Syndrome, Type I, Autosomal Dominant"
+182,14,kept,12,MONDO:0008521 tarsal-carpal coalition syndrome; OMIM:186570; DOID:0050789; UMLS:C1861305 TARSAL-CARPAL COALITION SYNDROME
+182,14,separated,2,UMLS:C1861306 Synostosis of Talus and Calcaneus with Short Stature
+183,14,kept,12,MONDO:0011338 Omenn syndrome; OMIM:603554; DOID:0060010; UMLS:C2700553 Omenn Syndrome
+183,14,separated,2,"UMLS:C2931884 Reticuloendotheliosis, familial, with eosinophilia"
+184,14,kept,12,MONDO:0007435 dentatorubral-pallidoluysian atrophy; OMIM:125370; DOID:0060162; UMLS:C0751781 Dentatorubral-Pallidoluysian Atrophy
+184,14,separated,2,UMLS:C2931846 Myoclonic epilepsy with choreoathetosis
+185,14,kept,11,MONDO:0012790 amyotrophic lateral sclerosis type 10; OMIM:612069; DOID:0060201; UMLS:C2677565 Amyotrophic Lateral Sclerosis 10
+185,14,separated,1,"UMLS:C3148872 FRONTOTEMPORAL DEMENTIA WITH TDP43 INCLUSIONS, TARDBP-RELATED"
+185,14,separated,1,"UMLS:C3150169 FRONTOTEMPORAL LOBAR DEGENERATION WITH TDP43 INCLUSIONS, TARDBP-RELATED"
+185,14,separated,1,"UMLS:C3150171 FTLD-TDP, TARDBP-RELATED"
+186,14,kept,13,MONDO:0011812 Duane-radial ray syndrome; OMIM:607323; DOID:0060747; UMLS:C1623209 Okihiro Syndrome; UMLS:C5848304 Acrorenoocular syndrome
+186,14,separated,1,"UMLS:C0751084 Duane Retraction Syndrome, Type 3"
+187,14,kept,12,MONDO:0009151 cleft lip/palate-ectodermal dysplasia syndrome; OMIM:225060; DOID:0060773; UMLS:C2931488 Zlotogora-Ogur syndrome
+187,14,separated,2,"UMLS:C1857043 Cleft Lip with or without Cleft Palate, Nonsyndromic, 7"
+188,14,kept,12,"MONDO:0010407 intellectual disability, X-linked syndromic, Turner type; OMIM:309590; DOID:0060811; UMLS:C2678046 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED, SYNDROMIC, TURNER TYPE"
+188,14,separated,2,UMLS:C0796003 Juberg-Marsidi syndrome
+189,14,kept,11,"MONDO:0009548 renal hypomagnesemia 5 with ocular involvement; OMIM:248190; DOID:0060881; UMLS:C2931121 Meier Blumberg Imahorn syndrome; UMLS:C4721891 HYPOMAGNESEMIA 5, RENAL, WITH OR WITHOUT OCULAR INVOLVEMENT"
+189,14,separated,3,"UMLS:C1855466 Hypomagnesemia 5, Renal, with Ocular Involvement"
+190,14,kept,7,MONDO:0800497 interstitial lung disease 2; OMIM:178500; DOID:0060971; UMLS:C5561926 INTERSTITIAL LUNG DISEASE 2
+190,14,separated,4,HP:0031950 Usual interstitial pneumonia; UMLS:C4721509 Usual Interstitial Pneumonia
+190,14,separated,2,UMLS:C4721952 Familial Idiopathic Pulmonary Fibrosis
+190,14,separated,1,UMLS:C4721508 Hamman-Rich Disease
+191,14,kept,11,MONDO:0008746 oculocutaneous albinism type 2; OMIM:203200; DOID:0070096; UMLS:C0268495 Oculocutaneous albinism type 2
+191,14,separated,3,UMLS:C0268497 Brown oculocutaneous albinism
+192,14,kept,9,"MONDO:0012212 Loeys-Dietz syndrome 1; OMIM:609192; DOID:0070235; UMLS:C2697933 Loeys-Dietz Syndrome Type 1; UMLS:C4551955 Loeys-Dietz Syndrome, Type 1a"
+192,14,separated,2,UMLS:C2931764 Furlong syndrome
+192,14,separated,2,"UMLS:C2674127 Loeys-Dietz Syndrome, Type 2A"
+192,14,separated,1,UMLS:C1836635 Loeys-Dietz Aortic Aneurysm Syndrome
+193,14,kept,13,"MONDO:0007561 multiple epiphyseal dysplasia type 1; OMIM:132400; DOID:0070303; UMLS:C1838280 Epiphyseal dysplasia, multiple, 1"
+193,14,separated,1,"UMLS:C1851538 Epiphyseal Dysplasia, Ribbing Type"
+194,14,kept,12,MONDO:0012792 mitochondrial DNA depletion syndrome 8a; OMIM:604712; OMIM:612075; DOID:0070331; DOID:0080127; UMLS:C2749861 MITOCHONDRIAL DNA DEPLETION SYNDROME 8A (ENCEPHALOMYOPATHIC TYPE WITH RENAL TUBULOPATHY)
+194,14,separated,1,"UMLS:C2749862 Mitochondrial Neurogastrointestinal Encephalopathy Syndrome, Rrm2b-Related"
+194,14,separated,1,UMLS:C3150172 MITOCHONDRIAL DNA DEPLETION SYNDROME 8B (MNGIE TYPE)
+195,14,kept,13,MONDO:0007909 familial multiple lipomatosis; OMIM:151900; DOID:0070518; UMLS:C1275273 Familial Multiple Lipomatosis
+195,14,separated,1,"UMLS:C3489413 Lipomatosis, Multiple"
+196,14,kept,12,"MONDO:0011198 spondyloepimetaphyseal dysplasia, Missouri type; OMIM:602111; DOID:0080030; UMLS:C1865832 Spondyloepimetaphyseal Dysplasia, Missouri Type"
+196,14,separated,2,UMLS:C2748495 Metaphyseal Anadysplasia 1
+197,14,kept,12,"MONDO:0018931 mucolipidosis type III, alpha/beta; OMIM:252600; DOID:0080071; UMLS:C0033788 Pseudo-Hurler Polydystrophy"
+197,14,separated,2,"UMLS:C2673375 Mucolipidosis III Alpha Beta, Atypical"
+198,14,kept,12,MONDO:0008060 nonsyndromic congenital nail disorder 1; OMIM:161050; DOID:0080079; UMLS:C0406443 Twenty nail dystrophy
+198,14,separated,2,UMLS:C0423801 Growth of nails
+199,14,kept,13,MONDO:0007867 nonsyndromic congenital nail disorder 2; HP:0001598 Concave nail; OMIM:149300; DOID:0080080; UMLS:C0221261 Koilonychia; UMLS:C0266000 Congenital Koilonychia
+199,14,separated,1,UMLS:C3276971 KOILONYCHIA WITH LEUKONYCHIA
+200,14,kept,8,MONDO:0024523 aortic valve disease 1; OMIM:109730; DOID:0080333; UMLS:C3887892 Aortic Valve Disease 1
+200,14,separated,6,HP:0001647 Bicuspid aortic valve; UMLS:C0149630 Bicuspid aortic valve
+201,14,kept,13,MONDO:0012342 7q11.23 microduplication syndrome; OMIM:609757; DOID:0080926; UMLS:C1857844 Williams-Beuren Region Duplication Syndrome; UMLS:C4512054 7q11.23 microduplication syndrome
+201,14,separated,1,UMLS:C3149767 CHROMOSOME 7q11.23 TRIPLICATION SYNDROME
+202,14,kept,12,MONDO:0012675 corticosteroid-binding globulin deficiency; OMIM:611489; DOID:0090030; UMLS:C1852529 Corticosteroid-Binding Globulin Deficiency
+202,14,separated,2,"UMLS:C1969107 Corticosteroid-Binding Globulin, Elevated"
+203,14,kept,8,MONDO:0007172 atrial septal defect 1; OMIM:108800; DOID:0110106; UMLS:C1862389 ATRIAL SEPTAL DEFECT 1
+203,14,separated,4,HP:0010445 Primum atrial septal defect; UMLS:C0344735 Atrioventricular septal defect - isolated atrial component
+203,14,separated,2,"UMLS:C1862392 Atrial Septal Defect, Secundum Type"
+204,14,kept,13,"MONDO:0011527 Charcot-Marie-Tooth disease type 4E; OMIM:605253; DOID:0110195; UMLS:C4721436 NEUROPATHY, CONGENITAL HYPOMYELINATING, 1, AUTOSOMAL RECESSIVE; UMLS:C4721437 Charcot-Marie-Tooth disease, Type 4E"
+204,14,separated,1,"UMLS:C4749147 NEUROPATHY, CONGENITAL HYPOMYELINATING, 1, AUTOSOMAL DOMINANT"
+205,14,kept,12,"MONDO:0021018 autosomal dominant limb-girdle muscular dystrophy type 1D (DNAJB6); OMIM:603511; DOID:0110305; UMLS:C3501858 Muscular Dystrophy, Limb-Girdle, Type 1D; UMLS:C4721885 MUSCULAR DYSTROPHY, LIMB-GIRDLE, AUTOSOMAL DOMINANT 1"
+205,14,separated,2,"UMLS:C3148763 MUSCULAR DYSTROPHY, LIMB-GIRDLE, TYPE 1E"
+206,14,kept,9,"MONDO:0008647 hypertrophic cardiomyopathy 1; OMIM:192600; DOID:0110307; UMLS:C3495498 Cardiomyopathy, Familial Hypertrophic, 1"
+206,14,separated,3,UMLS:C0700053 Idiopathic hypertrophic subaortic stenosis
+206,14,separated,2,HP:0001670 Asymmetric septal hypertrophy; UMLS:C0205700 Asymmetric Septal Hypertrophy
+207,14,kept,12,"MONDO:0007269 dilated cardiomyopathy 1A; OMIM:115200; DOID:0110425; UMLS:C5979868 CARDIOMYOPATHY, DILATED, 1A"
+207,14,separated,2,"UMLS:C1449563 Cardiomyopathy, Familial Idiopathic"
+208,14,kept,12,MONDO:0100316 long QT syndrome 1; OMIM:192500; DOID:0110644; UMLS:C4551647 Romano-Ward Syndrome
+208,14,separated,1,"UMLS:C1843738 LONG QT SYNDROME 1, ACQUIRED, SUSCEPTIBILITY TO"
+208,14,separated,1,"UMLS:C3277700 LONG QT SYNDROME 1/2, DIGENIC"
+209,14,kept,10,"MONDO:0009215 Fanconi anemia complementation group A; OMIM:227650; DOID:0111095; UMLS:C3469521 Fanconi Anemia, Complementation Group A"
+209,14,separated,2,UMLS:C1856796 Estren-Dameshek Variant of Fanconi Anemia
+209,14,separated,2,UMLS:C1856797 Estren-Dameshek Variant of Fanconi Pancytopenia
+210,14,kept,13,"MONDO:0011835 sensory ataxic neuropathy, dysarthria, and ophthalmoparesis; OMIM:607459; DOID:0111276; UMLS:C1843851 Sensory ataxic neuropathy, dysarthria, and ophthalmoparesis"
+210,14,separated,1,"UMLS:C4225440 EPILEPSY, PROGRESSIVE MYOCLONIC, WITH SENSORY ATAXIC NEUROPATHY"
+211,14,kept,13,MONDO:0007615 laurin-Sandrow syndrome; OMIM:135750; DOID:0111350; UMLS:C1851100 LAURIN-SANDROW SYNDROME
+211,14,separated,1,"UMLS:C1851101 Laurin-Sandrow Syndrome, Segmental"
+212,14,kept,12,"MONDO:0007109 congenital dyserythropoietic anemia type 3; OMIM:105600; DOID:0111399; UMLS:C0271934 Congenital dyserythropoietic anemia, type III; UMLS:C5676874 ANEMIA, CONGENITAL DYSERYTHROPOIETIC, TYPE IIIa"
+212,14,separated,2,"UMLS:C1862933 Erythroreticulosis, Hereditary Benign"
+213,14,kept,12,"MONDO:0008799 anophthalmia/microphthalmia-esophageal atresia syndrome; OMIM:206900; DOID:0111801; UMLS:C1859773 Microphthalmia, Syndromic 3"
+213,14,separated,2,UMLS:C1859774 Optic Nerve Hypoplasia and Abnormalities of the Central Nervous System
+214,14,kept,12,MONDO:0011565 metabolic syndrome X; OMIM:605552; DOID:14221; UMLS:C4552048 ABDOMINAL OBESITY-METABOLIC SYNDROME 1
+214,14,separated,1,UMLS:C1854178 ABDOMINAL OBESITY-METABOLIC SYNDROME QUANTITATIVE TRAIT LOCUS 1
+214,14,separated,1,"UMLS:C1970051 METABOLIC SYNDROME, PROTECTION AGAINST"
+215,14,kept,13,MONDO:0005579 idiopathic generalized epilepsy; OMIM:600669; DOID:1827; UMLS:C0270850 Idiopathic generalized epilepsy
+215,14,separated,1,"UMLS:C2748800 EPILEPSY, IDIOPATHIC GENERALIZED, SUSCEPTIBILITY TO, LOCUS ON CHROMOSOME 8"
+216,14,kept,12,MONDO:0018875 Li-Fraumeni syndrome; OMIM:151623; DOID:3012; UMLS:C0085390 Li-Fraumeni Syndrome
+216,14,separated,2,UMLS:C2675080 Li-Fraumeni-Like Syndrome
+217,14,kept,13,MONDO:0011972 ovarian hyperstimulation syndrome; OMIM:608115; DOID:5425; UMLS:C0085083 Ovarian Hyperstimulation Syndrome
+217,14,separated,1,"UMLS:C3494162 Ovarian Hyperstimulation Syndrome, Familial Gestational Spontaneous"
+218,14,kept,10,MONDO:0009606 methemoglobinemia due to deficiency of methemoglobin reductase; OMIM:250800; UMLS:C0268193 NADH cytochrome B5 reductase deficiency
+218,14,separated,1,"UMLS:C2749559 Methemoglobinemia, Type I"
+218,14,separated,1,"UMLS:C2749560 Methemoglobinemia, Type Ii"
+218,14,separated,1,"UMLS:C2749561 Nadh-Cytochrome B5 Reductase Deficiency, Type I"
+218,14,separated,1,"UMLS:C2749562 Nadh-Cytochrome B5 Reductase Deficiency, Type Ii"
+219,14,kept,6,"MONDO:0011158 autoimmune lymphoproliferative syndrome type 1; OMIM:601859; UMLS:C2717884 Autoimmune Lymphoproliferative Syndrome Type 1, Autosomal Dominant"
+219,14,separated,3,"UMLS:C1866119 Autoimmune Lymphoproliferative Syndrome, Type IA"
+219,14,separated,3,"UMLS:C1866120 Autoimmune Lymphoproliferative Syndrome, Type IB"
+219,14,separated,2,"UMLS:C1866121 Autoimmune Lymphoproliferative Syndrome, Type I, Autosomal Recessive"
+220,14,kept,12,"MONDO:0009353 homocystinuria due to methylene tetrahydrofolate reductase deficiency; OMIM:236250; UMLS:C0268615 5,10-Methylenetetrahydrofolate reductase deficiency; UMLS:C1856061 Methylenetetrahydrofolate reductase deficiency"
+220,14,separated,2,"UMLS:C1856059 Mthfr Deficiency, Thermolabile Type"
+221,14,kept,11,MONDO:0007041 Apert syndrome; OMIM:101200; UMLS:C0001193 Apert syndrome
+221,14,separated,2,UMLS:C1863391 Vogt Cephalodactyly
+221,14,separated,1,UMLS:C1863389 Apert-Crouzon Disease
+222,14,kept,12,"MONDO:0009421 hypogonadism, male; HP:0000026 Male hypogonadism; OMIM:241100; UMLS:C0151721 Testicular hypogonadism"
+222,14,separated,2,UMLS:C2673479 Hypogonadism and Testicular Atrophy
+223,14,kept,11,MONDO:0012328 trichilemmal cyst; HP:0025246 Trichilemmal cyst; OMIM:609649; UMLS:C1864801 TRICHILEMMAL CYST 1; UMLS:C2266788 Trichilemmal cyst
+223,14,separated,3,UMLS:C0086809 Pilar cyst
+224,13,kept,11,MONDO:0010578 deafness dystonia syndrome; OMIM:304700; DOID:0050757; UMLS:C0796074 MOHR-TRANEBJAERG SYNDROME
+224,13,separated,2,UMLS:C1839564 Jensen syndrome
+225,13,kept,11,MONDO:0016163 spinocerebellar ataxia 7; OMIM:164500; DOID:0050958; UMLS:C0752125 Spinocerebellar Ataxia Type 7
+225,13,separated,2,UMLS:C5848204 Autosomal dominant cerebellar ataxia type 2
+226,13,kept,11,MONDO:0008047 episodic ataxia type 1; OMIM:160120; DOID:0050989; UMLS:C1719788 Episodic ataxia type 1
+226,13,separated,2,UMLS:C2674766 Myokymia 1
+227,13,kept,11,"MONDO:0007321 autosomal dominant chondrodysplasia punctata; OMIM:118650; DOID:0060293; UMLS:C1442935 Chondrodysplasia Punctata, Autosomal Dominant"
+227,13,separated,1,UMLS:C1861578 Chondrodysplasia Punctata Due To Vitamin K Deficiency
+227,13,separated,1,UMLS:C1861579 Chondrodysplasia Punctata Due To Warfarin Teratogenicity
+228,13,kept,12,MONDO:0013256 chromosome 15q24 deletion syndrome; OMIM:613406; DOID:0060395; UMLS:C3150674 CHROMOSOME 15q24 DELETION SYNDROME; UMLS:C3697269 15q24 Microdeletion
+228,13,separated,1,UMLS:C3150675 CHROMOSOME 15q24 DUPLICATION SYNDROME
+229,13,kept,11,MONDO:0009612 methylmalonic aciduria due to methylmalonyl-CoA mutase deficiency; OMIM:251000; DOID:0060740; UMLS:C1855114 Methylmalonic Aciduria due to Methylmalonyl-CoA Mutase Deficiency
+229,13,separated,1,"UMLS:C1855115 Methylmalonic Aciduria, mut(0) Type"
+229,13,separated,1,"UMLS:C1855116 Methylmalonic Aciduria, mut(-) Type"
+230,13,kept,12,MONDO:0008306 ABri amyloidosis; OMIM:176500; DOID:0070029; UMLS:C5190835 Familial dementia British type
+230,13,separated,1,"UMLS:C0342608 Amyloid Polyneuropathy, British Type"
+231,13,kept,11,"MONDO:0009757 Niemann-Pick disease, type C1; OMIM:257220; DOID:0070113; UMLS:C0268247 Niemann-Pick Disease, Type D; UMLS:C3179455 Niemann-Pick Disease, Type C1"
+231,13,separated,2,"UMLS:C1850363 Niemann-Pick Disease, Nova Scotian Type"
+232,13,kept,12,MONDO:0011724 encephalopathy due to GLUT1 deficiency; OMIM:606777; DOID:0070561; UMLS:C4551966 GLUT1 DEFICIENCY SYNDROME 1
+232,13,separated,1,"UMLS:C3149117 GLUT1 DEFICIENCY SYNDROME 1, AUTOSOMAL RECESSIVE"
+233,13,kept,11,"MONDO:0009260 GM1 gangliosidosis type 1; OMIM:230500; DOID:0080502; UMLS:C0268271 Gangliosidosis, Generalized GM1, Type 1"
+233,13,separated,2,"UMLS:C1968748 Gangliosidosis, Generalized GM1, Type I, with Cardiac Involvement"
+234,13,kept,9,"MONDO:0011393 hypoalphalipoproteinemia, primary, 1; OMIM:604091; DOID:0080957; UMLS:C5231558 HYPOALPHALIPOPROTEINEMIA, PRIMARY, 1"
+234,13,separated,2,UMLS:C2931838 Familial HDL deficiency
+234,13,separated,2,"UMLS:C1704429 Hypoalphalipoproteinemia, Familial"
+235,13,kept,9,"MONDO:0011913 Alzheimer disease 3; OMIM:607822; DOID:0110042; UMLS:C1843013 Alzheimer disease, familial, type 3"
+235,13,separated,2,"UMLS:C1843014 Alzheimer Disease, Familial, 3, with Spastic Paraparesis and Unusual Plaques"
+235,13,separated,2,"UMLS:C1843015 Alzheimer Disease, Familial, 3, with Spastic Paraparesis and Apraxia"
+236,13,kept,11,"MONDO:0011674 Charcot-Marie-Tooth disease dominant intermediate B; OMIM:606482; DOID:0110197; UMLS:C1847902 Charcot-Marie-Tooth Disease, Dominant Intermediate B"
+236,13,separated,2,"UMLS:C1847903 Charcot-Marie-Tooth Neuropathy, Dominant Intermediate B, with Neutropenia"
+237,13,kept,12,"MONDO:0014252 familial hypobetalipoproteinemia 1; OMIM:615558; DOID:0111062; UMLS:C1862596 Familial hypobetalipoproteinemia; UMLS:C4551990 Hypobetalipoproteinemia, Familial, 1"
+237,13,separated,1,UMLS:C4760580 LOW DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 4
+238,13,kept,12,MONDO:0009111 dihydropyrimidinuria; OMIM:222748; DOID:0111629; UMLS:C0342803 Dihydropyrimidinase deficiency
+238,13,separated,1,UMLS:C3495551 Dihydropyrimidinuria
+239,13,kept,12,"MONDO:0012413 syndromic microphthalmia type 5; OMIM:610125; DOID:0111806; UMLS:C1864690 Microphthalmia, Syndromic 5"
+239,13,separated,1,"UMLS:C4225436 RETINAL DYSTROPHY, EARLY-ONSET, WITH OR WITHOUT PITUITARY DYSFUNCTION"
+240,13,kept,12,MONDO:0007534 Beckwith-Wiedemann syndrome; OMIM:130650; DOID:5572; UMLS:C0004903 Beckwith-Wiedemann Syndrome
+240,13,separated,1,UMLS:C1851719 BECKWITH-WIEDEMANN SYNDROME CHROMOSOME REGION
+241,13,kept,10,MONDO:0011818 isolated focal cortical dysplasia type II; HP:0032051 Focal cortical dysplasia type II; OMIM:607341; UMLS:C1846385 FOCAL CORTICAL DYSPLASIA OF TAYLOR
+241,13,separated,2,"UMLS:C1846388 CORTICAL DYSPLASIA OF TAYLOR, DYSPLASIA ONLY"
+241,13,separated,1,"UMLS:C1846389 Focal Cortical Dysplasia of Taylor, Type IIb"
+242,13,kept,10,MONDO:0019115 obesity due to melanocortin 4 receptor deficiency; UMLS:C4054546 Melanocortin 4 receptor deficiency; UMLS:C4273958 Obesity due to melanocortin 4 receptor deficiency
+242,13,separated,2,OMIM:618406; UMLS:C4759928 BODY MASS INDEX QUANTITATIVE TRAIT LOCUS 20
+242,13,separated,1,"UMLS:C5193151 OBESITY, RESISTANCE TO"
+243,13,kept,11,MONDO:0008273 actinic prurigo; OMIM:174770; UMLS:C0406217 Actinic prurigo
+243,13,separated,2,UMLS:C1868090 Juvenile Spring Eruption of Ears
+244,13,kept,9,MONDO:0007116 hereditary neurocutaneous angioma; OMIM:106070; UMLS:C1275084 Angioma hereditary neurocutaneous
+244,13,separated,2,UMLS:C1862897 Spinal Arterial Venous Malformations with Cutaneous Hemangiomas
+244,13,separated,2,"UMLS:C1862898 Hemangiomatosis, Disseminated"
+245,13,kept,9,MONDO:0010778 cyclic vomiting syndrome; OMIM:500007; UMLS:C0152164 Cyclical vomiting syndrome
+245,13,separated,2,UMLS:C1838991 Cyclic Vomiting Syndrome with Neuromuscular Disease
+245,13,separated,2,UMLS:C1838992 Cyclic Vomiting Syndrome-Plus
+246,12,kept,11,"MONDO:0021013 trichothiodystrophy 4, nonphotosensitive; OMIM:234050; DOID:0050528; UMLS:C1313961 Trichorrhexis nodosa syndrome; UMLS:C3495483 Amish Brittle Hair Brain Syndrome"
+246,12,separated,1,"UMLS:C4083251 Trichothiodystrophy, Nonphotosensitive 1"
+247,12,kept,11,MONDO:0008233 pheochromocytoma; HP:0002666 Pheochromocytoma; OMIM:171300; DOID:0050771; UMLS:C0031511 Pheochromocytoma
+247,12,separated,1,"UMLS:C3149711 PHEOCHROMOCYTOMA, SUSCEPTIBILITY TO"
+248,12,kept,11,"MONDO:0013267 distal 16p11.2 microdeletion syndrome; OMIM:613444; DOID:0060398; UMLS:C3150701 CHROMOSOME 16p11.2 DELETION SYNDROME, 220-KB; UMLS:C4518824 Distal 16p11.2 microdeletion syndrome"
+248,12,separated,1,UMLS:C3150702 BODY MASS INDEX QUANTITATIVE TRAIT LOCUS 16
+249,12,kept,11,"MONDO:0009917 pseudohypoaldosteronism, type IB1, autosomal recessive; OMIM:264350; DOID:0060854; UMLS:C5774176 PSEUDOHYPOALDOSTERONISM, TYPE IB1, AUTOSOMAL RECESSIVE"
+249,12,separated,1,"UMLS:C1449843 Pseudohypoaldosteronism, Type I, Autosomal Recessive"
+250,12,kept,11,"MONDO:0014358 AHDC1-related intellectual disability - obstructive sleep apnea - mild dysmorphism syndrome; OMIM:615829; DOID:0070055; UMLS:C4014419 AHDC1-related intellectual disability, obstructive sleep apnea, mild dysmorphism syndrome"
+250,12,separated,1,"UMLS:C5436345 MENTAL RETARDATION, AUTOSOMAL DOMINANT 25, FORMERLY"
+251,12,kept,8,"MONDO:0024264 hypothyroidism, congenital, nongoitrous, 2; OMIM:218700; DOID:0070124; UMLS:C1869118 Hypothyroidism, Congenital, Nongoitrous, 2"
+251,12,separated,4,HP:0008188 Thyroid dysgenesis; UMLS:C1563716 Thyroid Dysgenesis
+252,12,kept,11,MONDO:0010052 spermatogenic failure 4; OMIM:270960; DOID:0070176; UMLS:C0232981 Arrest of spermatogenesis
+252,12,separated,1,"UMLS:C3279437 PREGNANCY LOSS, RECURRENT, 4"
+253,12,kept,10,MONDO:0010877 Charcot-Marie-Tooth disease type 5; OMIM:600361; DOID:0080067; UMLS:C4721916 Hereditary Motor-Sensory Neuropathy with Pyramidal Signs
+253,12,separated,2,UMLS:C0751602 Hereditary Autosomal Dominant Spastic Paraplegia
+254,12,kept,11,MONDO:0009747 mitochondrial DNA depletion syndrome 6 (hepatocerebral type); OMIM:256810; DOID:0080125; UMLS:C1850406 NAVAJO NEUROHEPATOPATHY
+254,12,separated,1,UMLS:C1850407 Navajo Familial Neurogenic Arthropathy
+255,12,kept,9,"MONDO:0007088 Alzheimer disease type 1; OMIM:104300; DOID:0080348; UMLS:C1863052 ALZHEIMER DISEASE, FAMILIAL, 1"
+255,12,separated,2,"UMLS:C1863053 Alzheimer Disease, Early-Onset, With Cerebral Amyloid Angiopathy"
+255,12,separated,1,"UMLS:C3549448 ALZHEIMER DISEASE, PROTECTION AGAINST"
+256,12,kept,8,MONDO:0008953 peroxisome biogenesis disorder 1A (Zellweger); OMIM:214100; DOID:0080476; UMLS:C4721541 PEROXISOME BIOGENESIS DISORDER 1A (ZELLWEGER)
+256,12,separated,2,"UMLS:C1865803 Peroxisome Biogenesis Disorder, Complementation Group 1"
+256,12,separated,2,"UMLS:C1865804 Peroxisome Biogenesis Disorder, Complementation Group E"
+257,12,kept,10,"MONDO:0013930 peroxisome biogenesis disorder 4A (Zellweger); OMIM:614862; DOID:0080479; UMLS:C1832230 Peroxisome Biogenesis Disorder, Complementation Group 4; UMLS:C3553936 Peroxisome Biogenesis Disorder 4A"
+257,12,separated,1,"UMLS:C1832231 Peroxisome Biogenesis Disorder, Complementation Group 6"
+257,12,separated,1,"UMLS:C1832232 Peroxisome Biogenesis Disorder, Complementation Group C"
+258,12,kept,8,MONDO:0013942 peroxisome biogenesis disorder 8A (Zellweger); OMIM:614876; DOID:0080483; UMLS:C3553959 Peroxisome Biogenesis Disorder 8A
+258,12,separated,2,"UMLS:C1863998 Peroxisome Biogenesis Disorder, Complementation Group 9"
+258,12,separated,2,"UMLS:C1863999 Peroxisome Biogenesis Disorder, Complementation Group D"
+259,12,kept,10,"MONDO:0009261 GM1 gangliosidosis type 2; OMIM:230600; DOID:0080501; UMLS:C0268272 Gangliosidosis, Generalized GM1, Type 2"
+259,12,separated,2,"UMLS:C1968746 Gangliosidosis, Generalized GM1, Late-Infantile Type"
+260,12,kept,11,MONDO:0007648 hereditary diffuse gastric adenocarcinoma; OMIM:137215; DOID:0080764; UMLS:C1708349 DIFFUSE GASTRIC AND LOBULAR BREAST CANCER SYNDROME; UMLS:C4721859 Hereditary Diffuse Gastric Adenocarcinoma
+260,12,separated,1,UMLS:C5677027 DIFFUSE GASTRIC AND LOBULAR BREAST CANCER SYNDROME WITH CLEFT LIP AND WITH OR WITHOUT CLEFT PALATE
+261,12,kept,8,"MONDO:0013945 peroxisome biogenesis disorder 9B; OMIM:614879; DOID:0081438; UMLS:C2749346 Refsum Disease, Adult, 2"
+261,12,separated,2,"UMLS:C1866351 Peroxisome Biogenesis Disorder, Complementation Group 11"
+261,12,separated,2,"UMLS:C1866352 Peroxisome Biogenesis Disorder, Complementation Group R"
+262,12,kept,10,"MONDO:0011822 Bartter disease type 3; OMIM:607364; DOID:0110144; UMLS:C1846343 Bartter syndrome, type 3"
+262,12,separated,2,"UMLS:C1846344 Bartter Syndrome, Type 3, with Hypocalciuria"
+263,12,kept,10,"MONDO:0012531 xeroderma pigmentosum group B; OMIM:610651; DOID:0110850; UMLS:C0268136 Xeroderma pigmentosum, group B"
+263,12,separated,2,UMLS:C1970808 Xeroderma Pigmentosum B-Cockayne Syndrome
+264,12,kept,11,"MONDO:0010268 X-linked lissencephaly with abnormal genitalia; OMIM:300215; DOID:0112238; UMLS:C1846171 Lissencephaly, X-Linked, 2"
+264,12,separated,1,UMLS:C1846172 Hydranencephaly and Abnormal Genitalia
+265,12,kept,9,MONDO:0008296 familial porphyria cutanea tarda; OMIM:176100; UMLS:C0268323 Familial porphyria cutanea tarda
+265,12,separated,3,UMLS:C0342861 Uroporphyrinogen decarboxylase deficiency
+266,12,kept,7,"MONDO:0014306 deficiency of adenosine deaminase 2; OMIM:615688; UMLS:C3887654 POLYARTERITIS NODOSA, CHILDHOOD-ONSET"
+266,12,separated,5,UMLS:C4289994 adenosine deaminase 2 deficiency
+267,12,kept,10,"MONDO:0010038 growth delay due to insulin-like growth factor I resistance; OMIM:270450; UMLS:C1849157 Insulin-Like Growth Factor I, Resistance To"
+267,12,separated,2,"UMLS:C1849158 Insulin-Like Growth Factor I, Resistance to, due to Increased Binding Protein"
+268,12,kept,11,MONDO:0013000 porphyria due to ALA dehydratase deficiency; OMIM:612740; UMLS:C0268328 Porphobilinogen synthase deficiency
+268,12,separated,1,"UMLS:C2748608 LEAD POISONING, SUSCEPTIBILITY TO"
+269,12,kept,9,MONDO:0013700 pancreatic triacylglycerol lipase deficiency; OMIM:614338; UMLS:C3280527 Pancreatic Lipase Deficiency
+269,12,separated,1,"UMLS:C3280528 COLIPASE, CONGENITAL ABSENCE OF PANCREATIC"
+269,12,separated,1,"UMLS:C3280529 LIPASE AND COLIPASE, DEFICIENCY OF"
+269,12,separated,1,"UMLS:C3280530 LIPASE AND COLIPASE, CONGENITAL ABSENCE OF PANCREATIC"
+270,12,kept,11,"MONDO:0007751 hypercholesterolemia, autosomal dominant, type B; OMIM:144010; UMLS:C1704417 Hyperlipoproteinemia Type IIb"
+270,12,separated,1,"UMLS:C3888316 Hypercholesterolemia, familial, due to ligand-defective apolipoprotein B"
+271,12,kept,8,MONDO:0009383 transient familial neonatal hyperbilirubinemia; OMIM:237900; UMLS:C0270210 Lucey-Driscoll syndrome (disorder)
+271,12,separated,4,UMLS:C0270215 Neonatal jaundice due to delayed conjugation from breast milk inhibitor
+272,12,kept,11,"MONDO:0015278 familial pancreatic carcinoma; OMIM:260350; UMLS:C2931038 Pancreatic carcinoma, familial; UMLS:C4255450 Familial malignant neoplasm of pancreas"
+272,12,separated,1,UMLS:C5779842 Pancreatic Acinar Carcinoma
+273,12,kept,10,"MONDO:0007316 Chiari malformation type I; HP:0007099 Chiari type I malformation; OMIM:118420; UMLS:C0750929 Arnold-Chiari Malformation, Type I"
+273,12,separated,2,UMLS:C1861647 Chiari Malformation Type I with Syringomyelia
+274,12,kept,5,"MONDO:0020523 familial parathyroid adenoma; UMLS:C1840403 Parathyroid Adenoma, Familial"
+274,12,separated,4,UMLS:C4551961 Familial Isolated Hyperparathyroidism
+274,12,separated,3,OMIM:145000; UMLS:C1840402 HYPERPARATHYROIDISM 1
+275,12,kept,2,UMLS:C0391848 P2 phenotype (finding)
+275,12,separated,2,UMLS:C1292197 P1 phenotype (finding)
+275,12,separated,2,UMLS:C1292198 P>1<^k^ phenotype
+275,12,separated,2,UMLS:C1292199 P>2<^k^ phenotype
+275,12,separated,2,UMLS:C0599990 Blood group p phenotype (finding)
+275,12,separated,1,OMIM:111400
+275,12,separated,1,UMLS:C3549486 NOR POLYAGGLUTINATION SYNDROME
+276,11,kept,10,MONDO:0010184 methylmalonic aciduria and homocystinuria type cblC; OMIM:277400; DOID:0050715; UMLS:C1848561 Cobalamin C disease
+276,11,separated,1,"UMLS:C4693974 METHYLMALONIC ACIDURIA AND HOMOCYSTINURIA, cblC TYPE, DIGENIC"
+277,11,kept,10,MONDO:0007103 amyotrophic lateral sclerosis type 1; OMIM:105400; DOID:0060193; UMLS:C1862939 AMYOTROPHIC LATERAL SCLEROSIS 1
+277,11,separated,1,"UMLS:C3542025 AMYOTROPHIC LATERAL SCLEROSIS 1, AUTOSOMAL RECESSIVE"
+278,11,kept,9,MONDO:0012908 complement component 6 deficiency; OMIM:612446; DOID:0060299; UMLS:C2676232 Complement Component 6 Deficiency
+278,11,separated,2,"UMLS:C2676233 C6 Deficiency, Subtotal"
+279,11,kept,10,"MONDO:0008200 autosomal dominant Parkinson disease 1; OMIM:168601; DOID:0060367; UMLS:C1868595 PARKINSON DISEASE 1, AUTOSOMAL DOMINANT; UMLS:C3489791 Parkinson Disease, Familial, Type 1"
+279,11,separated,1,UMLS:C1868596 Atypical Parkinson Disease
+280,11,kept,10,"MONDO:0007631 chromosome 16p12.1 deletion syndrome, 520kb; OMIM:136570; DOID:0060399; UMLS:C1850985 Fragile Site 16p12; UMLS:C3149276 CHROMOSOME 16p12.1 DELETION SYNDROME, 520-KB"
+280,11,separated,1,"UMLS:C5574897 FRAGILE SITE, DISTAMYCIN A TYPE, RARE, FRA(16)(p12.1)"
+281,11,kept,10,"MONDO:0009549 severe early-childhood-onset retinal dystrophy; OMIM:248200; DOID:0061241; UMLS:C1855465 Stargardt Disease 1; UMLS:C1858080 Retinal Dystrophy, Early Onset Severe"
+281,11,separated,1,UMLS:C4282180 Juvenile macular degeneration
+282,11,kept,9,"MONDO:0007974 intellectual disability, autosomal dominant 1; OMIM:156200; DOID:0070031; UMLS:C1969562 INTELLECTUAL DEVELOPMENTAL DISORDER, AUTOSOMAL DOMINANT 1"
+282,11,separated,1,UMLS:C3277090 CHROMOSOME 2q23.1 DELETION SYNDROME
+282,11,separated,1,UMLS:C5677023 CHROMOSOME 2q23.1 DUPLICATION SYNDROME
+283,11,kept,7,"MONDO:0010763 spermatogenic failure, Y-linked, 1; OMIM:400042; DOID:0070186; UMLS:C4551960 Sertoli Cell-Only Syndrome, Type I"
+283,11,separated,2,"UMLS:C1839073 Sertoli cell-only syndrome, Y-linked"
+283,11,separated,1,"UMLS:C6012762 SERTOLI CELL-ONLY SYNDROME, TYPE II, Y-LINKED"
+283,11,separated,1,"UMLS:C6012763 INCOMPLETE SERTOLI CELL-ONLY SYNDROME, Y-LINKED"
+284,11,kept,9,MONDO:0013426 aneurysm-osteoarthritis syndrome; OMIM:613795; DOID:0070237; UMLS:C3151087 LOEYS-DIETZ SYNDROME 3
+284,11,separated,2,UMLS:C4760764 Aneurysm osteoarthritis syndrome
+285,11,kept,10,"MONDO:0011601 neonatal intrahepatic cholestasis due to citrin deficiency; OMIM:605814; DOID:0070341; UMLS:C1853942 CITRULLINEMIA, TYPE II, NEONATAL-ONSET"
+285,11,separated,1,UMLS:C6012694 FAILURE TO THRIVE AND DYSLIPIDEMIA CAUSED BY CITRIN DEFICIENCY
+286,11,kept,8,MONDO:0013932 peroxisome biogenesis disorder 5A (Zellweger); OMIM:614866; DOID:0080480; UMLS:C3553940 Peroxisome Biogenesis Disorder 5A
+286,11,separated,1,"UMLS:C3539010 PEROXISOME BIOGENESIS DISORDER, COMPLEMENTATION GROUP F"
+286,11,separated,1,"UMLS:C3553941 PEROXISOME BIOGENESIS DISORDER, COMPLEMENTATION GROUP 5"
+286,11,separated,1,"UMLS:C3553942 PEROXISOME BIOGENESIS DISORDER, COMPLEMENTATION GROUP 10"
+287,11,kept,7,MONDO:0013948 peroxisome biogenesis disorder 10A (Zellweger); OMIM:614882; DOID:0080484; UMLS:C3553999 PEROXISOME BIOGENESIS DISORDER 10A (ZELLWEGER)
+287,11,separated,2,"UMLS:C1864171 Peroxisome Biogenesis Disorder, Complementation Group 12"
+287,11,separated,2,"UMLS:C1864172 Peroxisome Biogenesis Disorder, Complementation Group G"
+288,11,kept,7,MONDO:0013949 peroxisome biogenesis disorder 11A (Zellweger); OMIM:614883; DOID:0080485; UMLS:C3554000 PEROXISOME BIOGENESIS DISORDER 11A (ZELLWEGER)
+288,11,separated,2,"UMLS:C1866259 Peroxisome Biogenesis Disorder, Complementation Group 13"
+288,11,separated,2,"UMLS:C1866260 Peroxisome Biogenesis Disorder, Complementation Group H"
+289,11,kept,7,MONDO:0013951 peroxisome biogenesis disorder 12A (Zellweger); OMIM:614886; DOID:0080486; UMLS:C3554002 PEROXISOME BIOGENESIS DISORDER 12A (ZELLWEGER)
+289,11,separated,2,"UMLS:C1838299 Peroxisome Biogenesis Disorder, Complementation Group 14"
+289,11,separated,2,"UMLS:C1838300 Peroxisome Biogenesis Disorder, Complementation Group J"
+290,11,kept,7,MONDO:0020724 cerebral cavernous malformation 1; OMIM:116860; DOID:0080491; UMLS:C1366911 Cerebral Cavernous Malformations 1
+290,11,separated,2,UMLS:C1861785 Cavernous Malformations of CNS and Retina
+290,11,separated,2,UMLS:C1861786 Hyperkeratotic Cutaneous Capillary-Venous Malformations Associated With Cerebral Capillary Malformations
+291,11,kept,9,"MONDO:0018264 oculocutaneous albinism type 6; OMIM:113750; DOID:0080614; UMLS:C3805375 ALBINISM, OCULOCUTANEOUS, TYPE VI"
+291,11,separated,2,"UMLS:C2676042 Skin-Hair-Eye Pigmentation, Variation In, 4"
+292,11,kept,10,MONDO:0010706 premature ovarian failure 1; OMIM:311360; DOID:0080857; UMLS:C4552079 Premature Ovarian Failure 1
+292,11,separated,1,"UMLS:C3494522 Hypergonadotropic Ovarian Failure, X-Linked"
+293,11,kept,8,"MONDO:0024522 amyloidosis, primary localized cutaneous, 1; OMIM:105250; DOID:0080930; UMLS:C4551501 AMYLOIDOSIS, PRIMARY LOCALIZED CUTANEOUS, 1"
+293,11,separated,3,UMLS:C0268398 Familial lichen amyloidosis
+294,11,kept,9,"MONDO:0008055 myotonia congenita, autosomal dominant; OMIM:160800; DOID:0081336; UMLS:C2936781 Generalized Myotonia of Thomsen"
+294,11,separated,2,UMLS:C0270959 Myotonia Levior
+295,11,kept,9,MONDO:0013766 familial cold autoinflammatory syndrome 3; OMIM:614468; DOID:0090064; UMLS:C3280914 FAMILIAL COLD AUTOINFLAMMATORY SYNDROME 3
+295,11,separated,2,UMLS:C4722480 PLCG2-associated antibody deficiency and immune dysregulation
+296,11,kept,9,MONDO:0007794 hypogonadotropic hypogonadism 7 with or without anosmia; OMIM:146110; DOID:0090078; UMLS:C0342384 Idiopathic hypogonadotropic hypogonadism
+296,11,separated,2,"UMLS:C3489396 Hypogonadism, Isolated Hypogonadotropic"
+297,11,kept,9,"MONDO:0007152 arrhythmogenic right ventricular dysplasia 1; OMIM:107970; DOID:0110070; UMLS:C1862511 Arrhythmogenic Right Ventricular Dysplasia, Familial, 1"
+297,11,separated,2,"UMLS:C1862512 Cardiomyopathy, Right Ventricular Dilated"
+298,11,kept,9,"MONDO:0011242 Bartter disease type 4A; OMIM:602522; DOID:0110145; UMLS:C1865270 BARTTER SYNDROME, TYPE 4A"
+298,11,separated,2,UMLS:C2748440 Sensorineural Deafness With Mild Renal Dysfunction
+299,11,kept,8,"MONDO:0014883 hypertrophic cardiomyopathy 26; OMIM:617047; DOID:0110327; UMLS:C4310749 CARDIOMYOPATHY, FAMILIAL HYPERTROPHIC, 26"
+299,11,separated,1,"UMLS:C5830134 CARDIOMYOPATHY, DILATED, 1PP"
+299,11,separated,1,UMLS:C5830135 ARRHYTHMOGENIC RIGHT VENTRICULAR CARDIOMYOPATHY 15
+299,11,separated,1,"UMLS:C5830688 ARRHYTHMOGENIC RIGHT VENTRICULAR DYSPLASIA, FAMILIAL, 15"
+300,11,kept,9,"MONDO:0011094 dilated cardiomyopathy 1C; OMIM:601493; DOID:0110423; UMLS:C1832244 Cardiomyopathy, Dilated, 1C"
+300,11,separated,1,UMLS:C3152137 LEFT VENTRICULAR NONCOMPACTION 3
+300,11,separated,1,"UMLS:C4225414 CARDIOMYOPATHY, FAMILIAL HYPERTROPHIC, 24"
+301,11,kept,9,"MONDO:0009076 autosomal recessive nonsyndromic hearing loss 1A; OMIM:220290; DOID:0110475; UMLS:C2673759 Deafness, Autosomal Recessive 1A"
+301,11,separated,1,"UMLS:C2673760 Deafness, Digenic, Gjb2-Gjb6"
+301,11,separated,1,"UMLS:C2673761 Deafness, Digenic, Gjb2-Gjb3"
+302,11,kept,10,"MONDO:0012170 autosomal recessive nonsyndromic hearing loss 36; OMIM:609006; DOID:0110494; UMLS:C1837007 DEAFNESS, AUTOSOMAL RECESSIVE 36, WITH OR WITHOUT VESTIBULAR INVOLVEMENT; UMLS:C3496242 Deafness, Autosomal Recessive 36"
+302,11,separated,1,"UMLS:C3149566 DEAFNESS, AUTOSOMAL DOMINANT, WITHOUT VESTIBULAR INVOLVEMENT"
+303,11,kept,9,MONDO:0011377 long QT syndrome 3; OMIM:603830; DOID:0110646; UMLS:C1859062 LONG QT SYNDROME 3
+303,11,separated,1,"UMLS:C1838527 LONG QT SYNDROME 3, ACQUIRED, SUSCEPTIBILITY TO"
+303,11,separated,1,"UMLS:C3276240 LONG QT SYNDROME 2/3, DIGENIC"
+304,11,kept,10,MONDO:0013372 long QT syndrome 5; OMIM:613695; DOID:0110647; UMLS:C1867904 LONG QT SYNDROME 5
+304,11,separated,1,"UMLS:C3150956 LONG QT SYNDROME 5, ACQUIRED, SUSCEPTIBILITY TO"
+305,11,kept,9,"MONDO:0011452 hypotrichosis 7; OMIM:604379; DOID:0110704; UMLS:C1836672 Total Hypotrichosis, Mari type"
+305,11,separated,1,"UMLS:C3148823 WOOLLY HAIR, AUTOSOMAL RECESSIVE 2, WITH OR WITHOUT HYPOTRICHOSIS"
+305,11,separated,1,UMLS:C3148824 WH/HT
+306,11,kept,9,"MONDO:0011232 migraine, familial hemiplegic, 2; OMIM:602481; DOID:0111182; UMLS:C1865322 MIGRAINE, FAMILIAL HEMIPLEGIC, 2"
+306,11,separated,2,"UMLS:C1865323 Migraine, Familial Basilar"
+307,11,kept,10,"MONDO:0011891 febrile seizures, familial, 8; OMIM:607681; DOID:0111298; UMLS:C1858674 GENERALIZED EPILEPSY WITH FEBRILE SEIZURES PLUS, TYPE 3; UMLS:C1969810 FEBRILE CONVULSIONS, FAMILIAL, 8"
+307,11,separated,1,"UMLS:C1843244 EPILEPSY, CHILDHOOD ABSENCE, SUSCEPTIBILITY TO, 2"
+308,11,kept,10,MONDO:0007744 cholesterol-ester transfer protein deficiency; OMIM:143470; DOID:0111369; UMLS:C3149462 HYPERALPHALIPOPROTEINEMIA 1; UMLS:C3875011 Familial hyperalphalipoproteinemia
+308,11,separated,1,UMLS:C3149463 HIGH DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 10
+309,11,kept,9,"MONDO:0020712 46,XY sex reversal 1; OMIM:400044; DOID:0111778; UMLS:C2748896 46,Xy Gonadal Dysgenesis, Complete, Sry-Related"
+309,11,separated,2,"UMLS:C2748897 46,Xy True Hermaphroditism, Sry-Related"
+310,11,kept,8,"MONDO:0008316 thrombophilia due to protein C deficiency, autosomal dominant; OMIM:176860; DOID:0111909; UMLS:C2674321 Thrombophilia, Hereditary, Due To Protein C Deficiency, Autosomal Dominant"
+310,11,separated,3,"UMLS:C2674322 Protein C Deficiency, Acquired"
+311,11,kept,9,"MONDO:0957318 nephrolithiasis, calcium oxalate; HP:0008672 Calcium oxalate nephrolithiasis; UMLS:C1833683 NEPHROLITHIASIS, CALCIUM OXALATE"
+311,11,separated,2,"OMIM:167030; UMLS:C5779632 NEPHROLITHIASIS, CALCIUM OXALATE, 1"
+312,11,kept,7,MONDO:0859565 atrioventricular septal defect; OMIM:606215; UMLS:C1389018 Atrioventricular Septal Defect
+312,11,separated,4,HP:0006695 Atrioventricular canal defect; UMLS:C1389016 ATRIOVENTRICULAR CANAL DEFECT
+313,11,kept,10,MONDO:0100151 nephropathic cystinosis; OMIM:219800; UMLS:C2930877 Abderhalden-Kaufmann-Lignac syndrome; UMLS:C2931187 Nephropathic cystinosis
+313,11,separated,1,"UMLS:C2749685 CYSTINOSIS, ATYPICAL NEPHROPATHIC"
+314,11,kept,9,"MONDO:0016419 hereditary breast carcinoma; OMIM:114480; UMLS:C0346153 Breast Cancer, Familial"
+314,11,separated,2,"UMLS:C1861906 Breast Cancer, Familial Male"
+315,11,kept,9,MONDO:0009615 methylmalonic acidemia due to methylmalonyl-CoA epimerase deficiency; OMIM:251120; UMLS:C1855100 Methylmalonyl-CoA Epimerase Deficiency
+315,11,separated,2,UMLS:C1855101 Methylmalonyl-CoA Epimerase Deficiency with Sepiapterin Reductase Deficiency
+316,11,kept,9,MONDO:0017790 gastric adenocarcinoma and proximal polyposis of the stomach; OMIM:619182; UMLS:C4749917 Gastric adenocarcinoma and proximal polyposis of stomach
+316,11,separated,2,HP:0033769 Fundic gland polyposis; UMLS:C1868001 Fundic gland polyposis
+317,11,kept,5,"MONDO:0054550 avascular necrosis of femoral head, primary, 1; OMIM:608805; UMLS:C4551562 AVASCULAR NECROSIS OF FEMORAL HEAD, PRIMARY, 1"
+317,11,separated,4,UMLS:C0410480 Avascular Necrosis of Femur Head
+317,11,separated,2,UMLS:C0524595 Aseptic Necrosis of Femur Head
+318,11,kept,8,"MONDO:0100553 OPTN-related open angle glaucoma; OMIM:137760; UMLS:C0339573 Glaucoma, Primary Open Angle"
+318,11,separated,2,"UMLS:C1842026 GLAUCOMA 1, OPEN ANGLE, E"
+318,11,separated,1,"UMLS:C3278152 GLAUCOMA, PRIMARY OPEN ANGLE, ADULT-ONSET"
+319,11,kept,8,MONDO:0010172 VACTERL with hydrocephalus; OMIM:276950; UMLS:C1848599 VACTERL Association With Hydrocephalus
+319,11,separated,2,UMLS:C1848600 Vater Association With Hydrocephalus
+319,11,separated,1,UMLS:C2749240 Vater Association With Macrocephaly And Ventriculomegaly
+320,11,kept,9,MONDO:0010742 pentalogy of Cantrell; OMIM:313850; UMLS:C0559483 Pentalogy of Cantrell
+320,11,separated,2,"UMLS:C1839173 Midline Defects, X-Linked"
+321,11,kept,6,"MONDO:0010233 heterotopia, periventricular, X-linked dominant; OMIM:300049; UMLS:C1848213 Periventricular Heterotopia, X-Linked"
+321,11,separated,2,"UMLS:C1845235 Heterotopia, Periventricular, Ehlers-Danlos Variant"
+321,11,separated,2,"UMLS:C1848214 Heterotopia, Periventricular Nodular, with Frontometaphyseal Dysplasia"
+321,11,separated,1,UMLS:C4551969 Bilateral Periventricular Nodular Heterotopia
+322,11,kept,10,MONDO:0011146 tetrasomy 12p; OMIM:601803; UMLS:C0265449 Pallister-Killian syndrome
+322,11,separated,1,"UMLS:C2748628 Hexasomy 12p, Mosaic"
+323,11,kept,10,MONDO:0010122 congenital thrombotic thrombocytopenic purpura; OMIM:274150; UMLS:C1268935 Congenital Thrombotic Thrombocytopenic Purpura
+323,11,separated,1,UMLS:C1956258 Familial Thrombotic Thrombocytopenic Purpura
+324,11,kept,4,"MONDO:0011386 microvascular complications of diabetes, susceptibility to, 1; OMIM:603933; UMLS:C2676832 MICROVASCULAR COMPLICATIONS OF DIABETES, SUSCEPTIBILITY TO, 1"
+324,11,separated,1,"UMLS:C2676833 MICROVASCULAR COMPLICATIONS OF DIABETES, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C2676835 NEPHROPATHY, DIABETIC, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C2676836 END-STAGE RENAL DISEASE, DIABETIC, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C2676837 PROLIFERATIVE RETINOPATHY, DIABETIC, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C2676838 NONPROLIFERATIVE RETINOPATHY, DIABETIC, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C2676839 NEUROPATHY, DIABETIC, SUSCEPTIBILITY TO"
+324,11,separated,1,"UMLS:C4017829 MICROVASCULAR COMPLICATIONS OF DIABETES, PROTECTION AGAINST"
+325,10,kept,9,"MONDO:0010480 anemia, nonspherocytic hemolytic, due to G6PD deficiency; OMIM:300908; DOID:0051003; UMLS:C2720289 ANEMIA, NONSPHEROCYTIC HEMOLYTIC, DUE TO G6PD DEFICIENCY"
+325,10,separated,1,"UMLS:C1851319 FAVISM, SUSCEPTIBILITY TO"
+326,10,kept,9,"MONDO:0011613 autosomal recessive early-onset Parkinson disease 6; OMIM:605909; DOID:0060369; UMLS:C1853833 Parkinson Disease 6, Autosomal Recessive Early-Onset"
+326,10,separated,1,"UMLS:C1970035 PARKINSON DISEASE 6, LATE-ONSET, SUSCEPTIBILITY TO"
+327,10,kept,9,MONDO:0013336 chromosome 19p13.13 deletion syndrome; OMIM:613638; DOID:0060426; UMLS:C3150894 19p13.13 microdeletion syndrome
+327,10,separated,1,UMLS:C3150895 CHROMOSOME 19p13.13 DUPLICATION SYNDROME
+328,10,kept,8,MONDO:0008104 Noonan syndrome 1; OMIM:163950; DOID:0060578; UMLS:C4551602 Noonan Syndrome 1
+328,10,separated,1,"UMLS:C0041409 Turner Syndrome, Male"
+328,10,separated,1,UMLS:C1527404 Female Pseudo-Turner Syndrome
+329,10,kept,8,"MONDO:0014678 intellectual disability, autosomal dominant 39; OMIM:616521; DOID:0070069; UMLS:C4225296 INTELLECTUAL DEVELOPMENTAL DISORDER, AUTOSOMAL DOMINANT 39"
+329,10,separated,1,UMLS:C4225432 CHROMOSOME 2p25.3 DUPLICATION SYNDROME
+329,10,separated,1,UMLS:C4225433 CHROMOSOME 2p25.3 DELETION SYNDROME
+330,10,kept,8,"MONDO:0012626 Meckel syndrome, type 4; OMIM:611134; DOID:0070118; UMLS:C1970161 MECKEL SYNDROME, TYPE 4"
+330,10,separated,2,UMLS:C1970162 Meckel-Like Cerebrorenodigital Syndrome
+331,10,kept,9,"MONDO:0010767 spermatogenic failure, Y-linked, 2; OMIM:415000; DOID:0070187; UMLS:C1839071 Spermatogenic Failure, Nonobstructive, Y-Linked"
+331,10,separated,1,UMLS:C1839072 AZF REGIONS
+332,10,kept,8,MONDO:0010906 orofacial cleft 11; OMIM:600625; DOID:0080404; UMLS:C2677434 OROFACIAL CLEFT 11
+332,10,separated,2,"UMLS:C1833563 Cleft Lip, Congenital Healed"
+333,10,kept,8,MONDO:0013938 peroxisome biogenesis disorder 7A (Zellweger); OMIM:614872; DOID:0080482; UMLS:C3888385 Peroxisome Biogenesis Disorder 7A
+333,10,separated,1,"UMLS:C3539168 PEROXISOME BIOGENESIS DISORDER, COMPLEMENTATION GROUP A"
+333,10,separated,1,"UMLS:C3553950 PEROXISOME BIOGENESIS DISORDER, COMPLEMENTATION GROUP 8"
+334,10,kept,8,"MONDO:0024456 anterior segment dysgenesis 3; OMIM:601631; DOID:0080608; UMLS:C1866560 Iridogoniodysgenesis, Type 1; UMLS:C5975707 ANTERIOR SEGMENT DYSGENESIS 3"
+334,10,separated,2,"UMLS:C1866561 Glaucoma Iridogoniodysplasia, Familial"
+335,10,kept,8,MONDO:0033946 hereditary angioedema with C1Inh deficiency; OMIM:106100; DOID:0080939; UMLS:C4552294 Hereditary angioedema with C1Inh (C1 esterase inhibitor) deficiency
+335,10,separated,2,UMLS:C1862892 Hereditary Angioedema Type II
+336,10,kept,9,"MONDO:0032931 pontocerebellar hypoplasia, hypotonia, and respiratory insufficiency syndrome, neonatal lethal; OMIM:618810; DOID:0081396; UMLS:C5394137 PONTOCEREBELLAR HYPOPLASIA, HYPOTONIA, AND RESPIRATORY INSUFFICIENCY SYNDROME, NEONATAL LETHAL"
+336,10,separated,1,"UMLS:C5394596 CHROMOSOME 1p36.33 DELETION SYNDROME, ATAD3 GENE CLUSTER, AUTOSOMAL RECESSIVE"
+337,10,kept,8,"MONDO:0010521 amelogenesis imperfecta type 1E; OMIM:301200; DOID:0110058; UMLS:C1845053 Amelogenesis Imperfecta, Hypomaturation Type, with Snow-Capped Teeth"
+337,10,separated,2,"UMLS:C1845052 AMELOGENESIS IMPERFECTA, HYPOPLASTIC/HYPOMATURATION, X-LINKED 1"
+338,10,kept,8,MONDO:0013231 Leber congenital amaurosis 14; OMIM:613341; DOID:0110188; UMLS:C2750063 Leber Congenital Amaurosis 14
+338,10,separated,1,"UMLS:C2750064 Retinal Dystrophy, Early-Onset Severe, Lrat-Related"
+338,10,separated,1,"UMLS:C2750065 RETINITIS PIGMENTOSA, JUVENILE, LRAT-RELATED"
+339,10,kept,8,"MONDO:0011413 cataract 9 multiple types; OMIM:604219; DOID:0110266; UMLS:C1858679 CATARACT, AUTOSOMAL DOMINANT"
+339,10,separated,2,"UMLS:C3888098 Cataract, Autosomal Recessive Congenital 1"
+340,10,kept,9,"MONDO:0010544 cataract 40; OMIM:302200; DOID:0110272; UMLS:C2930878 Cataract, congenital, with microcornea or slight microphthalmia; UMLS:C4049004 CATARACT 40"
+340,10,separated,1,"UMLS:C4049005 Cataract, total congenital with posterior sutural opacities in Heterozygotes"
+341,10,kept,8,MONDO:0011458 Leber congenital amaurosis 4; OMIM:604393; DOID:0110332; UMLS:C1858386 Leber Congenital Amaurosis 4
+341,10,separated,1,"UMLS:C2751763 Retinitis Pigmentosa, Juvenile, Aipl1-Related"
+341,10,separated,1,"UMLS:C2751764 Cone-Rod Dystrophy, Aipl1-Related"
+342,10,kept,8,"MONDO:0010987 autosomal recessive nonsyndromic hearing loss 8; OMIM:601072; DOID:0110527; UMLS:C1832827 DEAFNESS, CHILDHOOD-ONSET NEUROSENSORY, AUTOSOMAL RECESSIVE 8"
+342,10,separated,2,"UMLS:C1854414 Deafness, Autosomal Recessive 10"
+343,10,kept,8,"MONDO:0010986 autosomal recessive nonsyndromic hearing loss 9; OMIM:601071; DOID:0110535; UMLS:C1832828 Deafness, Autosomal Recessive 9"
+343,10,separated,2,"UMLS:C1832830 Auditory Neuropathy, Nonsyndromic Recessive"
+344,10,kept,9,MONDO:0013367 long QT syndrome 2; OMIM:613688; DOID:0110645; UMLS:C3150943 Long Qt Syndrome 2
+344,10,separated,1,"UMLS:C3279092 LONG QT SYNDROME 2/5, DIGENIC"
+345,10,kept,8,MONDO:0013370 long QT syndrome 6; OMIM:613693; DOID:0110648; UMLS:C3150953 Long Qt Syndrome 6
+345,10,separated,1,"UMLS:C3150954 LONG QT SYNDROME 6, ACQUIRED, SUSCEPTIBILITY TO"
+345,10,separated,1,"UMLS:C3276241 LONG QT SYNDROME 3/6, DIGENIC"
+346,10,kept,8,MONDO:0012444 neurodegeneration with brain iron accumulation 2B; OMIM:610217; DOID:0110736; UMLS:C1857747 Neurodegeneration With Brain Iron Accumulation 2B
+346,10,separated,2,UMLS:C2750220 Karak Syndrome
+347,10,kept,9,"MONDO:0011558 Usher syndrome type 2C; OMIM:605472; DOID:0110839; UMLS:C2931213 Usher syndrome, type 2C"
+347,10,separated,1,"UMLS:C3148929 USHER SYNDROME, TYPE IIC, GPR98/PDZD7 DIGENIC"
+348,10,kept,9,"MONDO:0009815 autosomal recessive osteopetrosis 1; OMIM:259700; DOID:0110942; UMLS:C1850127 Osteopetrosis, Autosomal Recessive 1"
+348,10,separated,1,"UMLS:C4551971 Marble Bones, Autosomal Recessive"
+349,10,kept,9,MONDO:0012849 Joubert syndrome 9; OMIM:612285; DOID:0111004; UMLS:C2676788 Joubert Syndrome 9
+349,10,separated,1,"UMLS:C3280898 JOUBERT SYNDROME 9/15, DIGENIC"
+350,10,kept,9,"MONDO:0010693 nystagmus 1, congenital, X-linked; OMIM:310700; DOID:0111790; UMLS:C1839580 Nystagmus 1, congenital, X- linked"
+350,10,separated,1,"UMLS:C3151880 Nystagmus, Infantile Periodic Alternating, X-Linked"
+351,10,kept,8,"MONDO:0011125 trichothiodystrophy 1, photosensitive; OMIM:601675; DOID:0111873; UMLS:C1866504 Photosensitive Trichothiodystrophy"
+351,10,separated,2,"UMLS:C1866505 Ichthyosis, Congenital, with Trichothiodystrophy"
+352,10,kept,7,"MONDO:0007052 growth hormone secreting pituitary adenoma 1; OMIM:102200; DOID:0112009; UMLS:C4538355 PITUITARY ADENOMA 1, MULTIPLE TYPES"
+352,10,separated,1,UMLS:C1863340 PITUITARY ADENOMA PREDISPOSITION
+352,10,separated,1,"UMLS:C3489630 Somatotrophinoma, Familial"
+352,10,separated,1,UMLS:C4521132 ACROMEGALY DUE TO PITUITARY ADENOMA 1
+353,10,kept,8,MONDO:0010406 chromosome Xp11.22 duplication syndrome; OMIM:300705; DOID:0112037; UMLS:C0796238 CHROMOSOME Xp11.22 DUPLICATION SYNDROME
+353,10,separated,2,"UMLS:C0796223 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 17"
+354,10,kept,5,"MONDO:0021024 malaria, susceptibility to; OMIM:611162; UMLS:C1970028 MALARIA, SUSCEPTIBILITY TO"
+354,10,separated,1,"UMLS:C1855457 MALARIA, CEREBRAL, SUSCEPTIBILITY TO"
+354,10,separated,1,"UMLS:C1969379 MALARIA, CEREBRAL, RESISTANCE TO"
+354,10,separated,1,"UMLS:C1970029 MALARIA, SEVERE, SUSCEPTIBILITY TO"
+354,10,separated,1,"UMLS:C1970030 MALARIA, SEVERE, RESISTANCE TO"
+354,10,separated,1,"UMLS:C2720293 MALARIA, RESISTANCE TO"
+355,10,kept,9,"MONDO:0007772 pseudohypoaldosteronism type 2A; OMIM:145260; UMLS:C1840389 Pseudohypoaldosteronism, Type IIa"
+355,10,separated,1,"UMLS:C2713447 Hyperpotassemia and Hypertension, Familial"
+356,10,kept,9,MONDO:0012081 15q11q13 microduplication syndrome; OMIM:608636; UMLS:C2675336 Duplication 15q11-q13 Syndrome
+356,10,separated,1,UMLS:C3807826 CHROMOSOME 15q11.2 DUPLICATION SYNDROME
+357,10,kept,8,"MONDO:0007403 inherited Creutzfeldt-Jakob disease; OMIM:123400; UMLS:C0751254 Creutzfeldt-Jakob Disease, Familial"
+357,10,separated,2,"UMLS:C1969957 Creutzfeldt-Jakob Disease, Heidenhain Variant"
+358,10,kept,8,"MONDO:0010027 free sialic acid storage disease, infantile form; OMIM:269920; UMLS:C1096902 Infantile Sialic Acid Storage Disease"
+358,10,separated,2,UMLS:C2930923 N-Acetylneuraminic acid storage disease
+359,10,kept,9,MONDO:0010507 Xq25 microduplication syndrome; OMIM:300979; UMLS:C4311049 CHROMOSOME Xq25 DUPLICATION SYNDROME; UMLS:C5447842 Xq25 microduplication syndrome
+359,10,separated,1,UMLS:C5677024 CHROMOSOME Xq25 TRIPLICATION SYNDROME
+360,10,kept,6,"MONDO:0009097 persistent hyperplastic primary vitreous, autosomal recessive; OMIM:221900; UMLS:C1969783 Persistent Hyperplastic Primary Vitreous, Autosomal Recessive"
+360,10,separated,2,"UMLS:C1857299 RETINAL NONATTACHMENT, NONSYNDROMIC CONGENITAL"
+360,10,separated,2,UMLS:C1867315 Retinal Nonattachment And Falciform Detachment
+361,10,kept,8,MONDO:0007931 vitelliform macular dystrophy 2; OMIM:153700; UMLS:C2745945 Juvenile-Onset Vitelliform Macular Dystrophy
+361,10,separated,2,"UMLS:C2675055 Best Vitelliform Macular Dystrophy, Multifocal"
+362,10,kept,5,"MONDO:0009273 hydatidiform mole, recurrent, 1; OMIM:231090; UMLS:C3463897 HYDATIDIFORM MOLE, RECURRENT, 1"
+362,10,separated,5,UMLS:C2931618 Gestational trophoblastic disease
+363,10,kept,7,MONDO:0019182 inherited obesity; OMIM:601665; UMLS:C4054476 Monogenic Obesity
+363,10,separated,3,UMLS:C0039870 Thinness
+364,10,kept,8,"MONDO:0017694 glycogen storage disease due to acid maltase deficiency, infantile onset; OMIM:232300; UMLS:C3888924 Glycogen storage disease due to acid maltase deficiency, infantile onset"
+364,10,separated,2,UMLS:C2931347 Cardiac form of generalized glycogenosis
+365,10,kept,7,"MONDO:0009591 metachromatic leukodystrophy, juvenile form; OMIM:250100; UMLS:C0751276 Metachromatic leukodystrophy, juvenile type"
+365,10,separated,2,UMLS:C1855255 Pseudoarylsulfatase A Deficiency
+365,10,separated,1,UMLS:C2713319 Arylsulfatase A Deficiency
+366,10,kept,8,"MONDO:0007820 fused mandibular incisors; OMIM:147251; UMLS:C3494175 Incisors, Fused Mandibular"
+366,10,separated,2,HP:0011089 Double tooth; UMLS:C4551900 Double tooth
+367,10,kept,5,"MONDO:0009360 hydrocephalus, nonsyndromic, autosomal recessive 1; OMIM:236600; UMLS:C3887608 HYDROCEPHALUS, CONGENITAL, 1"
+367,10,separated,5,HP:0002119 Ventriculomegaly; UMLS:C1531647 Cerebral ventriculomegaly
+368,10,kept,6,"MONDO:0971005 MHC class II deficiency 1; OMIM:209920; UMLS:C1859534 Bare Lymphocyte Syndrome, Type II, Complementation Group A"
+368,10,separated,4,UMLS:C2931418 Immunodeficiency by defective expression of major histocompatibility complex class II (disorder)
+369,10,kept,9,"MONDO:0007989 congenital microcoria; HP:0007728 Congenital miosis; OMIM:156600; UMLS:C1303009 Microcoria, congenital"
+369,10,separated,1,UMLS:C4225452 CHROMOSOME 13q32 DELETION SYNDROME
+370,10,kept,8,MONDO:0010743 thrombocytopenia 1; OMIM:313900; UMLS:C1839163 Thrombocytopenia 1
+370,10,separated,2,"UMLS:C1839164 Thrombocytopenia, X-Linked, Intermittent"
+371,10,kept,8,MONDO:0008921 carnosinemia; OMIM:212200; UMLS:C3495555 Carnosinemia
+371,10,separated,2,UMLS:C5700357 Carnosinase Deficiency
+372,10,kept,8,"MONDO:0010525 neural tube defects, X-linked; OMIM:301410; UMLS:C1845026 Neural tube defects X-linked; UMLS:C2931178 Anencephaly and spina bifida X-linked"
+372,10,separated,2,"UMLS:C1845027 Spina Bifida, X-Linked"
+373,10,kept,8,MONDO:0012465 hypercoagulability syndrome due to glycosylphosphatidylinositol deficiency; OMIM:610293; UMLS:C5201145 GLYCOSYLPHOSPHATIDYLINOSITOL BIOSYNTHESIS DEFECT 1
+373,10,separated,2,UMLS:C1853205 Glycosylphosphatidylinositol deficiency
+374,9,kept,8,MONDO:0014278 immunodeficiency 18; OMIM:615615; DOID:0060017; DOID:0111971; UMLS:C3810127 IMMUNODEFICIENCY 18
+374,9,separated,1,"UMLS:C3810128 IMMUNODEFICIENCY 18, SEVERE COMBINED IMMUNODEFICIENCY VARIANT"
+375,9,kept,8,"MONDO:0012474 autosomal dominant nocturnal frontal lobe epilepsy 4; OMIM:610353; DOID:0060685; UMLS:C1835905 Epilepsy, Nocturnal Frontal Lobe, Type 4"
+375,9,separated,1,"UMLS:C4692954 SEIZURES, BENIGN FAMILIAL INFANTILE, 6"
+376,9,kept,8,"MONDO:0013266 neurodevelopmental disorder with hypotonia, stereotypic hand movements, and impaired language; OMIM:613443; DOID:0070050; UMLS:C3150700 NEURODEVELOPMENTAL DISORDER WITH HYPOTONIA, STEREOTYPIC HAND MOVEMENTS, AND IMPAIRED LANGUAGE"
+376,9,separated,1,"UMLS:C4225434 CHROMOSOME 5q14.3 DELETION SYNDROME, PROXIMAL"
+377,9,kept,8,"MONDO:0010964 epiphyseal dysplasia, multiple, 3; OMIM:600969; DOID:0070304; UMLS:C1832998 EPIPHYSEAL DYSPLASIA, MULTIPLE, 3"
+377,9,separated,1,"UMLS:C3152083 EPIPHYSEAL DYSPLASIA, MULTIPLE, 3, WITH MYOPATHY"
+378,9,kept,8,MONDO:0024507 aniridia 1; OMIM:106210; DOID:0070532; UMLS:C0344542 Aniridia type 1
+378,9,separated,1,"UMLS:C3805349 CATARACTS, CONGENITAL, WITH LATE-ONSET CORNEAL DYSTROPHY"
+379,9,kept,7,"MONDO:0011451 cardioencephalomyopathy, fatal infantile, due to cytochrome c oxidase deficiency 1; OMIM:604377; DOID:0080357; UMLS:C5399977 MITOCHONDRIAL COMPLEX IV DEFICIENCY, NUCLEAR TYPE 2"
+379,9,separated,2,"UMLS:C1858424 Cardioencephalomyopathy, Fatal Infantile, due to Cytochrome C Oxidase Deficiency"
+380,9,kept,7,MONDO:0021035 alopecia-intellectual disability syndrome 1; OMIM:203650; DOID:0080628; UMLS:C1859878 Alopecia-Mental Retardation Syndrome 1
+380,9,separated,2,UMLS:C4551986 AMR Syndrome
+381,9,kept,8,MONDO:0007171 atrial standstill 1; OMIM:108770; DOID:0080662; UMLS:C4551959 ATRIAL STANDSTILL 1
+381,9,separated,1,"UMLS:C1838539 CARDIOMYOPATHY, FAMILIAL, WITH CONDUCTION DISTURBANCE"
+382,9,kept,8,"MONDO:0010232 intestinal pseudoobstruction, neuronal, chronic idiopathic, X-linked; OMIM:300048; DOID:0080681; UMLS:C2746068 Congenital idiopathic intestinal pseudoobstruction"
+382,9,separated,1,"UMLS:C3806579 CONGENITAL SHORT BOWEL SYNDROME, X-LINKED"
+383,9,kept,8,MONDO:0013065 premature ovarian failure 7; OMIM:612964; DOID:0080864; UMLS:C2751825 Premature Ovarian Failure 7
+383,9,separated,1,"UMLS:C4479664 ADRENAL INSUFFICIENCY, NR5A1-RELATED"
+384,9,kept,8,"MONDO:0011561 Alzheimer disease 6; OMIM:605526; DOID:0110038; UMLS:C1854187 ALZHEIMER DISEASE 6, LATE-ONSET"
+384,9,separated,1,UMLS:C2676409 PLASMA BETA-AMYLOID-42 LEVEL QUANTITATIVE TRAIT LOCUS
+385,9,kept,8,"MONDO:0012506 arrhythmogenic right ventricular dysplasia 11; OMIM:610476; DOID:0110082; UMLS:C1864850 Arrhythmogenic Right Ventricular Dysplasia, Familial, 11"
+385,9,separated,1,"UMLS:C4310824 ARRHYTHMOGENIC RIGHT VENTRICULAR DYSPLASIA, FAMILIAL, 11, AND MILD PALMOPLANTAR KERATODERMA WITH OR WITHOUT WOOLLY HAIR"
+386,9,kept,7,"MONDO:0007278 cataract 32 multiple types; OMIM:115650; DOID:0110227; UMLS:C3887926 CATARACT 32, MULTIPLE TYPES"
+386,9,separated,2,"UMLS:C1857718 Cataract, posterior polar, 5"
+387,9,kept,8,"MONDO:0012527 cataract 11 multiple types; OMIM:610623; DOID:0110249; UMLS:C1864567 Cataract, posterior polar, 4"
+387,9,separated,1,UMLS:C3808029 CATARACT 11 WITH MICROPHTHALMIA AND NEURODEVELOPMENTAL ABNORMALITIES
+388,9,kept,8,"MONDO:0012808 dilated cardiomyopathy 1AA; OMIM:612158; DOID:0110428; UMLS:C2677338 Cardiomyopathy, Dilated, 1AA"
+388,9,separated,1,"UMLS:C4225403 CARDIOMYOPATHY, FAMILIAL HYPERTROPHIC, 23, WITH OR WITHOUT VENTRICULAR NONCOMPACTION"
+389,9,kept,7,"MONDO:0014100 dilated cardiomyopathy 1KK; OMIM:615248; DOID:0110445; UMLS:C3714995 CARDIOMYOPATHY, DILATED, 1KK"
+389,9,separated,1,"UMLS:C3714998 CARDIOMYOPATHY, FAMILIAL HYPERTROPHIC, 22"
+389,9,separated,1,"UMLS:C3808963 CARDIOMYOPATHY, FAMILIAL RESTRICTIVE, 4"
+390,9,kept,8,"MONDO:0011660 autosomal dominant nonsyndromic hearing loss 22; OMIM:606346; DOID:0110552; UMLS:C2931767 Deafness, autosomal dominant nonsyndromic sensorineural 22"
+390,9,separated,1,"UMLS:C3149009 DEAFNESS, AUTOSOMAL DOMINANT 22, WITH HYPERTROPHIC CARDIOMYOPATHY"
+391,9,kept,8,"MONDO:0009484 primary ciliary dyskinesia 1; OMIM:244400; DOID:0110594; UMLS:C4551906 Ciliary Dyskinesia, Primary, 1, With Or Without Situs Inversus"
+391,9,separated,1,UMLS:C4317124 Polynesian Bronchiectasis
+392,9,kept,8,"MONDO:0012748 primary ciliary dyskinesia 7; OMIM:611884; DOID:0110605; UMLS:C2678473 Ciliary Dyskinesia, Primary, 7"
+392,9,separated,1,"UMLS:C4552030 Ciliary Dyskinesia, Primary, 7, With Or Without Situs Inversus"
+393,9,kept,8,"MONDO:0010984 Usher syndrome type 1D; OMIM:601067; DOID:0110831; UMLS:C1832845 USHER SYNDROME, TYPE ID"
+393,9,separated,1,"UMLS:C3152102 USH1D/F, CDH23/PCDH15, DIGENIC"
+394,9,kept,7,"MONDO:0008834 asthma, nasal polyps, and aspirin intolerance; OMIM:208550; DOID:0111579; UMLS:C1859648 Asthma, Nasal Polyps, And Aspirin Intolerance"
+394,9,separated,2,UMLS:C1858067 ASTHMA AND NASAL POLYPS
+395,9,kept,8,"MONDO:0010432 thrombophilia, X-linked, due to factor 9 defect; OMIM:300807; DOID:0111899; UMLS:C2749016 Thrombophilia, X-Linked, Due To Factor Ix Defect"
+395,9,separated,1,"UMLS:C3275410 DEEP VENOUS THROMBOSIS, PROTECTION AGAINST"
+396,9,kept,8,"MONDO:0012872 thrombophilia, familial, due to decreased release of tissue plasminogen activator; OMIM:612348; DOID:0111906; UMLS:C2676721 Thrombophilia, Familial, Due To Decreased Release Of Tissue Plasminogen Activator"
+396,9,separated,1,"UMLS:C2676722 Hyperfibrinolysis, Familial, Due To Increased Release Of Tissue Plasminogen Activator"
+397,9,kept,7,"MONDO:0010256 intellectual disability, X-linked 21; OMIM:300143; DOID:0112022; UMLS:C5551510 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 21"
+397,9,separated,2,"UMLS:C0796241 INTELLECTUAL DEVELOPMENTAL DISORDER, X-LINKED 34"
+398,9,kept,7,DOID:5585; UMLS:C0345982; UMLS:C0546476 Multiple self-healing squamous epithelioma
+398,9,separated,2,"OMIM:132800; UMLS:C4083047 MULTIPLE SELF-HEALING SQUAMOUS EPITHELIOMA, SUSCEPTIBILITY TO"
+399,9,kept,7,"MONDO:0004951 susceptibility to HIV infection; OMIM:609423; UMLS:C1836230 HUMAN IMMUNODEFICIENCY VIRUS TYPE 1, SUSCEPTIBILITY TO"
+399,9,separated,1,"UMLS:C1836231 HIV-1, RESISTANCE TO"
+399,9,separated,1,"UMLS:C1836232 ACQUIRED IMMUNODEFICIENCY SYNDROME, PROGRESSION TO"
+400,9,kept,8,MONDO:0011888 immunodeficiency 67; OMIM:607676; UMLS:C1843256 IRAK4 Deficiency
+400,9,separated,1,"UMLS:C1970686 INVASIVE PNEUMOCOCCAL DISEASE, PROTECTION AGAINST"
+401,9,kept,7,"MONDO:0012700 renal tubular acidosis, distal, 4, with hemolytic anemia; OMIM:611590; UMLS:C5436235 RENAL TUBULAR ACIDOSIS, DISTAL, 4, WITH HEMOLYTIC ANEMIA"
+401,9,separated,2,"UMLS:C1969039 Renal Tubular Acidosis, Distal, With Normal Red Cell Morphology"
+402,9,kept,7,MONDO:0009970 renal tubular dysgenesis of genetic origin; OMIM:267430; UMLS:C5681536 Renal tubular dysgenesis of genetic origin
+402,9,separated,2,UMLS:C2678367 Renal Tubular Dysgenesis With Choanal Atresia And Athelia
+403,9,kept,7,MONDO:0013003 isolated congenital hypoglossia/aglossia; OMIM:612776; UMLS:C2748587 Hypoglossia With Situs Inversus
+403,9,separated,2,"UMLS:C2748588 Hypoglossia, Isolated"
+404,9,kept,8,"MONDO:0007272 hereditary hypercarotenemia and vitamin A deficiency; OMIM:115300; UMLS:C2676023 Hypercarotenemia And Vitamin A Deficiency, Autosomal Dominant"
+404,9,separated,1,"UMLS:C2676024 CAROTENOIDS, PLASMA LEVEL OF, QUANTITATIVE TRAIT LOCUS 1"
+405,9,kept,7,MONDO:0017325 early-onset epileptic encephalopathy and intellectual disability due to GRIN2A mutation; OMIM:245570; UMLS:C4749281 GRIN2A developmental and epileptic encephalopathy
+405,9,separated,2,"UMLS:C1832814 Rolandic Epilepsy, Intellectual Development Disorder, And Speech Dyspraxia, Autosomal Dominant"
+406,9,kept,5,MONDO:0009361 autosomal recessive hydrocephalus due to congenital stenosis of aqueduct of Sylvius; OMIM:236635; UMLS:C0431355 Hydrocephalus associated with congenital aqueduct stenosis
+406,9,separated,4,HP:0002410 Aqueductal stenosis; UMLS:C0266476 Congenital stenosis of aqueduct of Sylvius
+407,9,kept,7,"MONDO:0009384 Leydig cell hypoplasia, type 1; OMIM:238320; UMLS:C0266432 Leydig cell agenesis"
+407,9,separated,1,"UMLS:C2673497 Leydig Cell Hypoplasia, Type II"
+407,9,separated,1,"UMLS:C3668935 Luteinizing Hormone Resistance, Female"
+408,9,kept,6,"MONDO:0024533 pulmonary hypertension, primary, 1; OMIM:178600; UMLS:C4552070 Pulmonary Hypertension, Primary, 1"
+408,9,separated,1,"UMLS:C1969342 PULMONARY HYPERTENSION, PRIMARY, DEXFENFLURAMINE-ASSOCIATED"
+408,9,separated,1,"UMLS:C1969343 Pulmonary Hypertension, Primary, Fenfluramine-Associated"
+408,9,separated,1,"UMLS:C3714844 Pulmonary Hypertension, Primary, 1, With Hereditary Hemorrhagic Telangiectasia"
+409,9,kept,7,"MONDO:0013082 Hirschsprung disease-ganglioneuroblastoma syndrome; UMLS:C2751683 Hirschsprung disease ganglioneuroblastoma; UMLS:C5191058 Hirschsprung disease, ganglioneuroblastoma syndrome"
+409,9,separated,2,"OMIM:613013; UMLS:C2751682 NEUROBLASTOMA, SUSCEPTIBILITY TO, 2"
+410,9,kept,6,MONDO:0020754 visceral myopathy 1; OMIM:155310; UMLS:C5542197 VISCERAL MYOPATHY 1
+410,9,separated,2,UMLS:C1835084 Megaduodenum and-or Megacystis
+410,9,separated,1,UMLS:C0042781 Visceral Myopathy
+411,9,kept,8,MONDO:0054698 proteasome-associated autoinflammatory syndrome 1; OMIM:256040; UMLS:C4746851 CANDLE syndrome
+411,9,separated,1,"UMLS:C4749059 PROTEASOME-ASSOCIATED AUTOINFLAMMATORY SYNDROME 1, DIGENIC"
+412,9,kept,6,"MONDO:0008990 cleft larynx, posterior; OMIM:215800; UMLS:C1859083 Novak syndrome"
+412,9,separated,3,"UMLS:C0858233 Stridor, Congenital"
+413,9,kept,8,MONDO:0008659 transcobalamin I deficiency; OMIM:193090; UMLS:C0342700 Transcobalamin I Deficiency
+413,9,separated,1,UMLS:C2674026 R BINDER DEFICIENCY WITH LACTOFERRIN DEFICIENCY
+414,9,kept,8,MONDO:0010717 pyruvate dehydrogenase E1-alpha deficiency; OMIM:312170; UMLS:C1839413 Pyruvate Dehydrogenase E1 Alpha Deficiency
+414,9,separated,1,"UMLS:C0751597 Ataxia with Lactic Acidosis, Type I"
+415,9,kept,8,MONDO:0011500 Becker nevus syndrome; OMIM:604919; UMLS:C1858042 Becker Nevus Syndrome
+415,9,separated,1,"UMLS:C5848751 BECKER NEVUS, ISOLATED"
+416,9,kept,8,"MONDO:0044871 dystonia, focal, task-specific; OMIM:611284; UMLS:C1969807 Dystonia, Focal, Task-Specific"
+416,9,separated,1,UMLS:C2749929 Musician's Dystonia
+417,9,kept,8,MONDO:0009352 classic homocystinuria; OMIM:236200; UMLS:C0751202 Cystathionine beta-Synthase Deficiency Disease
+417,9,separated,1,"UMLS:C3150344 HYPERHOMOCYSTEINEMIA, THROMBOTIC, CBS-RELATED"
+418,9,kept,8,MONDO:0016581 conotruncal heart malformations; OMIM:217095; UMLS:C1857586 Conotruncal cardiac defects
+418,9,separated,1,UMLS:C0795907 CONOTRUNCAL ANOMALY FACE SYNDROME
+419,9,kept,4,UMLS:C0205990 Vaginal Prolapse
+419,9,separated,4,"MONDO:0008313 pelvic organ prolapse, susceptibility to; OMIM:176780; UMLS:C2752090 PELVIC ORGAN PROLAPSE, SUSCEPTIBILITY TO"
+419,9,separated,1,UMLS:C1868686 PROLAPSE OF VAGINA AND RECTUM
+420,9,kept,7,OMIM:145001; UMLS:C1704981 Hyperparathyroidism-Jaw Tumor Syndrome
+420,9,separated,2,"UMLS:C1840394 Parathyroid Adenomatosis, Familial Cystic"
+421,9,kept,4,OMIM:613065; UMLS:C1961102 Precursor Cell Lymphoblastic Leukemia Lymphoma
+421,9,separated,1,"UMLS:C2751594 LEUKEMIA, ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO, 1"
+421,9,separated,1,"UMLS:C2751595 LEUKEMIA, ACUTE LYMPHOCYTIC, SUSCEPTIBILITY TO, 1"
+421,9,separated,1,"UMLS:C2751596 LEUKEMIA, B-CELL ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO"
+421,9,separated,1,"UMLS:C2751597 LEUKEMIA, T-CELL ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO"
+421,9,separated,1,"UMLS:C2751598 LEUKEMIA, ACUTE LYMPHOBLASTIC, B-HYPERDIPLOID, SUSCEPTIBILITY TO"
+422,8,kept,7,MONDO:0013299 chromosome 6q11-q14 deletion syndrome; OMIM:613544; DOID:0060423; UMLS:C3150790 CHROMOSOME 6q11-q14 DELETION SYNDROME
+422,8,separated,1,UMLS:C3150791 CHROMOSOME 6q13-q14 DELETION SYNDROME
+423,8,kept,7,"MONDO:0009631 isolated microphthalmia 1; OMIM:251600; DOID:0060840; UMLS:C1855052 MICROPHTHALMIA, ISOLATED 1"
+423,8,separated,1,"UMLS:C4551977 Microphthalmos, Autosomal Recessive"
+424,8,kept,7,MONDO:0054699 proteasome-associated autoinflammatory syndrome 3; OMIM:617591; DOID:0060916; UMLS:C4747850 PROTEASOME-ASSOCIATED AUTOINFLAMMATORY SYNDROME 3
+424,8,separated,1,"UMLS:C4749149 PROTEASOME-ASSOCIATED AUTOINFLAMMATORY SYNDROME 3, DIGENIC"
+425,8,kept,7,MONDO:0958235 Ullrich congenital muscular dystrophy 1B; OMIM:620727; DOID:0060942; UMLS:C5935582 ULLRICH CONGENITAL MUSCULAR DYSTROPHY 1B
+425,8,separated,1,"UMLS:C5935566 ULLRICH CONGENITAL MUSCULAR DYSTROPHY 1A/1B, DIGENIC"
+426,8,kept,7,MONDO:0958185 mitochondrial trifunctional protein deficiency 2; OMIM:620300; DOID:0060999; UMLS:C5830374 MITOCHONDRIAL TRIFUNCTIONAL PROTEIN DEFICIENCY 2
+426,8,separated,1,UMLS:C5830693 MITOCHONDRIAL TRIFUNCTIONAL PROTEIN DEFICIENCY 2 WITH MYOPATHY AND NEUROPATHY
+427,8,kept,7,MONDO:0011258 branchiootic syndrome 1; OMIM:602588; DOID:0061209; UMLS:C1865143 BRANCHIOOTIC SYNDROME 1
+427,8,separated,1,UMLS:C3551443 ANTERIOR SEGMENT ANOMALIES WITH OR WITHOUT CATARACT
+428,8,kept,7,MONDO:0010194 Weill-Marchesani syndrome 1; OMIM:277600; DOID:0061273; UMLS:C4552002 WEILL-MARCHESANI SYNDROME 1
+428,8,separated,1,"UMLS:C1869114 Weill-Marchesani Syndrome, Autosomal Recessive"
+429,8,kept,7,"MONDO:0013819 intellectual disability, autosomal dominant 14; OMIM:614607; DOID:0070044; UMLS:C3553247 COFFIN-SIRIS SYNDROME 2"
+429,8,separated,1,UMLS:C4749148 CHROMOSOME 1p36.11 DUPLICATION SYNDROME
+430,8,kept,6,"MONDO:0100531 Emery-Dreifuss muscular dystrophy 1, X-linked; OMIM:310300; DOID:0070246"
+430,8,separated,2,"UMLS:C2930996 Muscular dystrophy, tardive Emery-Dreifuss type, with contractures"
+431,8,kept,7,MONDO:0027676 congenital anomalies of kidney and urinary tract 2; OMIM:143400; DOID:0080207; UMLS:C5574705 CONGENITAL ANOMALIES OF KIDNEY AND URINARY TRACT 2
+431,8,separated,1,UMLS:C4048262 Hydronephrosis Due To Pujo
+432,8,kept,6,OMIM:613254; DOID:0080325; UMLS:C1860707 Tuberous Sclerosis 2
+432,8,separated,2,"UMLS:C2750460 Tsc2 Angiomyolipomas, Renal, Modifier Of"
+433,8,kept,7,MONDO:0044776 premature ovarian failure 10; OMIM:612885; DOID:0080867; UMLS:C4225402 PREMATURE OVARIAN FAILURE 10
+433,8,separated,1,"UMLS:C2752067 MENOPAUSE, NATURAL, AGE AT, QUANTITATIVE TRAIT LOCUS 3"
+434,8,kept,7,MONDO:0008519 multiple synostoses syndrome 1; OMIM:186500; DOID:0081317; UMLS:C0342282 Multiple synostoses syndrome 1
+434,8,separated,1,UMLS:C4551826 Deafness-symphalangism syndrome of Herrmann
+435,8,kept,7,"MONDO:0014207 age related macular degeneration 14; OMIM:615489; DOID:0110026; UMLS:C3809653 MACULAR DEGENERATION, AGE-RELATED, 14"
+435,8,separated,1,"UMLS:C3809654 MACULAR DEGENERATION, AGE-RELATED, REDUCED RISK OF"
+436,8,kept,6,"MONDO:0100436 cataract 2, multiple types; OMIM:604307; DOID:0110235; UMLS:C4721890 CATARACT 2, MULTIPLE TYPES"
+436,8,separated,1,HP:0010698 Nuclear pulverulent cataract
+436,8,separated,1,"UMLS:C1852438 CATARACT, COPPOCK-LIKE"
+437,8,kept,7,MONDO:0013263 retinitis pigmentosa 54; OMIM:613428; DOID:0110364; UMLS:C3150691 RETINITIS PIGMENTOSA 54
+437,8,separated,1,UMLS:C5829987 CONE-ROD DYSTROPHY 23
+438,8,kept,7,"MONDO:0011350 autosomal dominant nonsyndromic hearing loss 17; OMIM:603622; DOID:0110548; UMLS:C1863659 DEAFNESS, AUTOSOMAL DOMINANT 17"
+438,8,separated,1,UMLS:C1863660 COCHLEOSACCULAR DEGENERATION
+439,8,kept,7,"MONDO:0010442 46,XX sex reversal 3; OMIM:300833; DOID:0111762; UMLS:C3151782 46,XX SEX REVERSAL 3"
+439,8,separated,1,UMLS:C3151783 CHROMOSOME Xq26 DELETION SYNDROME
+440,8,kept,7,"MONDO:0032832 intellectual developmental disorder with nasal speech, dysmorphic facies, and variable skeletal anomalies; OMIM:618608; UMLS:C5231426 INTELLECTUAL DEVELOPMENTAL DISORDER WITH NASAL SPEECH, DYSMORPHIC FACIES, AND VARIABLE SKELETAL ANOMALIES"
+440,8,separated,1,UMLS:C5231501 CHROMOSOME 12q15 DELETION SYNDROME
+441,8,kept,7,"MONDO:0006065 lactose intolerance adult type; OMIM:223100; UMLS:C0268181 Lactose Intolerance, Adult Type"
+441,8,separated,1,UMLS:C1857231 LACTASE PERSISTENCE
+442,8,kept,6,"MONDO:0008734 adrenocortical carcinoma, hereditary; OMIM:202300; UMLS:C1859972 ADRENOCORTICAL CARCINOMA, HEREDITARY"
+442,8,separated,2,"UMLS:C1859973 Adrenocortical Carcinoma, Pediatric"
+443,8,kept,6,"MONDO:0012310 fibrosis of extraocular muscles, congenital, with synergistic divergence; OMIM:609612; UMLS:C1865040 fibrosis of extraocular muscles, congenital, with synergistic divergence"
+443,8,separated,2,"UMLS:C1865041 external ophthalmoplegia, synergistic divergence, jaw winking, and oculocutaneous hypopigmentation"
+444,8,kept,6,"MONDO:0012408 microphthalmia, isolated, with coloboma 3; OMIM:610092; UMLS:C1864721 Microphthalmia, Isolated, with Coloboma 3"
+444,8,separated,2,"UMLS:C1864722 Microphthalmia, Cataracts, and Iris Abnormalities"
+445,8,kept,6,"MONDO:0012793 hypouricemia, renal, 2; OMIM:612076; UMLS:C2677549 Hypouricemia, Renal, 2"
+445,8,separated,1,"UMLS:C2677550 URIC ACID CONCENTRATION, SERUM, QUANTITATIVE TRAIT LOCUS 2"
+445,8,separated,1,UMLS:C2677551 GOUT SUSCEPTIBILITY 2
+446,8,kept,7,"MONDO:0012854 bilateral microtia-deafness-cleft palate syndrome; OMIM:612290; UMLS:C2676772 Microtia, Hearing Impairment, And Cleft Palate"
+446,8,separated,1,UMLS:C3808166 MICROTIA WITH OR WITHOUT HEARING IMPAIRMENT
+447,8,kept,7,"MONDO:0011420 short stature due to partial GHR deficiency; OMIM:604271; UMLS:C1858656 Short Stature, Idiopathic, Autosomal"
+447,8,separated,1,UMLS:C3888131 INCREASED RESPONSIVENESS TO GROWTH HORMONE
+448,8,kept,6,"MONDO:8000012 neurologic, endocrine, and pancreatic disease, multisystem, infantile-onset 1; OMIM:616263; UMLS:C4015728 NEUROLOGIC, ENDOCRINE, AND PANCREATIC DISEASE, MULTISYSTEM, INFANTILE-ONSET 1"
+448,8,separated,2,"UMLS:C5779989 Infantile multisystem neurologic, endocrine, pancreatic disease"
+449,8,kept,6,MONDO:0007719 diaphragmatic hernia 1; OMIM:142340; UMLS:C1840643 DIAPHRAGMATIC HERNIA 1
+449,8,separated,2,"UMLS:C1840644 Diaphragm, Complete Agenesis Of"
+450,8,kept,6,"MONDO:0008319 protoporphyria, erythropoietic, 1; OMIM:177000; UMLS:C4692546 PROTOPORPHYRIA, ERYTHROPOIETIC, 1"
+450,8,separated,2,UMLS:C0349426 Ferrochelatase deficiency
+451,8,kept,6,"MONDO:0008817 arterial calcification, generalized, of infancy, 1; OMIM:208000; UMLS:C4551985 ARTERIAL CALCIFICATION, GENERALIZED, OF INFANCY, 1"
+451,8,separated,2,"UMLS:C1859728 Coronary Sclerosis, Medial, of Infancy"
+452,8,kept,7,"MONDO:0009180 junctional epidermolysis bullosa, non-Herlitz type; OMIM:226650; UMLS:C0268374 Adult junctional epidermolysis bullosa (disorder)"
+452,8,separated,1,UMLS:C0079297 Epidermolysis Bullosa Progressiva
+453,8,kept,6,"MONDO:0011120 neural tube defects, folate-sensitive; OMIM:601634; UMLS:C1866558 Neural tube defect, folate-sensitive"
+453,8,separated,2,"UMLS:C1866559 Spina Bifida, Folate-Sensitive"
+454,8,kept,7,MONDO:0015275 partial atrioventricular canal; UMLS:C4023290 Partial defect of atrioventricular canal
+454,8,separated,1,HP:0011577 Partial atrioventricular canal defect
+455,8,kept,7,"MONDO:0007365 seizures, benign familial neonatal, 1; OMIM:121200; UMLS:C2751195 Epilepsy, Benign Neonatal, 1, And-Or Myokymia; UMLS:C3149074 SEIZURES, BENIGN FAMILIAL NEONATAL, 1"
+455,8,separated,1,"UMLS:C3149075 SEIZURES, BENIGN FAMILIAL NEONATAL, 1, AND/OR MYOKYMIA"
+456,8,kept,6,"MONDO:0010880 telangiectasia, hereditary hemorrhagic, type 2; OMIM:600376; UMLS:C1838163 OSLER-RENDU-WEBER SYNDROME 2"
+456,8,separated,2,UMLS:C1832529 HEREDITARY HEMORRHAGIC TELANGIECTASIA-RELATED PULMONARY ARTERIAL HYPERTENSION
+457,8,kept,4,MONDO:0060690 phenytoin toxicity; OMIM:617955; UMLS:C0149969 PHENYTOIN TOXICITY
+457,8,separated,2,UMLS:C1851507 Arene Oxide Detoxification Defect
+457,8,separated,2,"UMLS:C1851508 Diphenylhydantoin, Defect in Hydroxylation of"
+458,8,kept,4,"MONDO:0012454 alcohol sensitivity, acute; OMIM:610251; UMLS:C2674838 ALCOHOL SENSITIVITY, ACUTE"
+458,8,separated,1,OMIM:100650
+458,8,separated,1,"UMLS:C2608086 HANGOVER, SUSCEPTIBILITY TO"
+458,8,separated,1,"UMLS:C2751719 ALCOHOL DEPENDENCE, PROTECTION AGAINST"
+458,8,separated,1,"UMLS:C3149226 ESOPHAGEAL CANCER, ALCOHOL-RELATED, SUSCEPTIBILITY TO"
+459,8,kept,4,"MONDO:0011556 basal cell carcinoma, susceptibility to, 1; OMIM:605462; UMLS:C2751544 BASAL CELL CARCINOMA, SUSCEPTIBILITY TO, 1"
+459,8,separated,2,"UMLS:C1854245 Basal cell carcinoma, multiple"
+459,8,separated,2,"UMLS:C2751545 Basal Cell Carcinoma, Nonsyndromic"
+460,8,kept,7,"MONDO:0014448 hyperthyroxinemia, familial dysalbuminemic; OMIM:615999; UMLS:C0342185 Hyperthyroxinemia, Familial Dysalbuminemic"
+460,8,separated,1,"UMLS:C5543652 HYPERTRIIODOTHYRONINEMIA, FAMILIAL DYSALBUMINEMIC"
+461,8,kept,4,OMIM:305000; UMLS:C1148551 X-Linked Dyskeratosis Congenita
+461,8,separated,3,UMLS:C1846142 HOYERAAL-HREIDARSSON SYNDROME
+461,8,separated,1,"UMLS:C3806774 GROWTH RETARDATION, PRENATAL, WITH PROGRESSIVE PANCYTOPENIA AND CEREBELLAR HYPOPLASIA"
+462,7,kept,6,MONDO:0009960 inflammatory bowel disease 1; OMIM:266600; DOID:0110892
+462,7,separated,1,"UMLS:C2675113 CROHN DISEASE-ASSOCIATED GROWTH FAILURE, SUSCEPTIBILITY TO"
+463,7,kept,6,"MONDO:0012484 prosopagnosia, hereditary; OMIM:610382; UMLS:C2931455 Prosopagnosia, hereditary"
+463,7,separated,1,"UMLS:C0751842 Prosopagnosia, Developmental"
+464,7,kept,5,"MONDO:0008333 pseudoxanthoma elasticum, forme fruste; OMIM:177850; UMLS:C1867450 Pseudoxanthoma Elasticum, Incomplete"
+464,7,separated,2,"UMLS:C1867451 Pseudoxanthoma Elasticum, Heterozygous"
+465,7,kept,6,"MONDO:0011733 parasomnia, sleep bruxism type; OMIM:606840; UMLS:C1847399 Faciomandibular myoclonus, nocturnal"
+465,7,separated,1,"UMLS:C3149124 PARASOMNIA, SLEEPTALKING TYPE"
+466,7,kept,6,MONDO:0009165 Aicardi-Goutieres syndrome 1; OMIM:225750; UMLS:C0796126 AICARDI-GOUTIERES SYNDROME 1
+466,7,separated,1,"UMLS:C3150315 AICARDI-GOUTIERES SYNDROME 1, AUTOSOMAL DOMINANT"
+467,7,kept,5,"MONDO:0014059 microphthalmia, isolated, with coloboma 9; OMIM:615145; UMLS:C3554592 MICROPHTHALMIA/COLOBOMA 9"
+467,7,separated,1,"UMLS:C5193017 MICROPHTHALMIA, SYNDROMIC 15"
+467,7,separated,1,UMLS:C5193150 MICROPHTHALMIA AND/OR COLOBOMA WITH DEVELOPMENTAL DELAY
+468,7,kept,6,MONDO:0054780 elliptocytosis 3; OMIM:617948; UMLS:C1866810 ELLIPTOCYTOSIS 3
+468,7,separated,1,"UMLS:C4016380 ANEMIA, PERINATAL HEMOLYTIC, FATAL OR NEAR-FATAL"
+469,7,kept,6,MONDO:0014741 DeSanto-Shinawi syndrome due to WAC point mutation; OMIM:616708; UMLS:C5681129 Desanto-Shinawi syndrome due to WAC point mutation
+469,7,separated,1,UMLS:C4225431 CHROMOSOME 10p12-p11 DELETION SYNDROME
+470,7,kept,6,"MONDO:0007881 tooth agenesis, selective, 4; OMIM:150400; UMLS:C1835492 Tooth Agenesis, Selective, 4"
+470,7,separated,1,"UMLS:C1835493 Succedaneous Teeth, Agenesis Of"
+471,7,kept,5,"MONDO:0009356 autosomal recessive humeroradial synostosis; OMIM:236400; UMLS:C5975703 Humeroradial synostosis, autosomal recessive"
+471,7,separated,2,UMLS:C1856055 Humeroradial Multiple Synostosis Syndrome
+472,7,kept,6,"MONDO:0011369 hypercholesterolemia, autosomal dominant, 3; OMIM:603776; UMLS:C1863551 HYPERCHOLESTEROLEMIA, FAMILIAL, 3"
+472,7,separated,1,UMLS:C3276239 LOW DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 1
+473,7,kept,5,MONDO:0024506 Adams-Oliver syndrome 1; OMIM:100300; UMLS:C4551482 Adams-Oliver syndrome 1
+473,7,separated,2,"UMLS:C1970140 Aplasia Cutis Congenita, Congenital Heart Defect, And Frontonasal Cysts"
+474,7,kept,5,MONDO:0030116 silver-russell syndrome 2; OMIM:618905; UMLS:C5394446 SILVER-RUSSELL SYNDROME 2
+474,7,separated,2,UMLS:C5400127 Maternal uniparental disomy of chromosome 7
+475,7,kept,5,MONDO:0054581 Townes-Brocks syndrome 1; OMIM:107480; UMLS:C4551481 TOWNES-BROCKS SYNDROME 1
+475,7,separated,2,UMLS:C1862683 Townes-Brocks-Branchiootorenal-Like Syndrome
+476,7,kept,4,MONDO:0100259 peroxisome biogenesis disorder due to PEX1 defect; OMIM:234580; UMLS:C4551980 HEIMLER SYNDROME 1
+476,7,separated,3,UMLS:C1856186 Deafness enamel hypoplasia nail defects
+477,7,kept,6,MONDO:0007447 autosomal dominant vibratory urticaria; OMIM:125630
+477,7,separated,1,UMLS:C1852146 DERMODISTORTIVE URTICARIA
+478,7,kept,5,MONDO:0009488 keratoconus posticus circumscriptus; OMIM:244600; UMLS:C1855645 Keratoconus posticus circumscriptus
+478,7,separated,2,UMLS:C1855646 Keratoconus Posticus Circumscriptus with Associated Malformations
+479,7,kept,5,"MONDO:0008530 teeth, odd shapes of; OMIM:187000; UMLS:C1861274 Teeth, Odd Shapes Of"
+479,7,separated,1,UMLS:C1861275 Lobodontia
+479,7,separated,1,"UMLS:C1861276 Conical Teeth, Multiple"
+480,7,kept,5,MONDO:0010784 chloramphenicol toxicity; OMIM:515000; UMLS:C0274502 Poisoning by chloramphenicol
+480,7,separated,2,UMLS:C0008170 Chloramphenicol Resistance
+481,7,kept,6,"MONDO:0012627 epilepsy, idiopathic generalized, susceptibility to, 13; OMIM:611136; UMLS:C1970160 Epilepsy, Childhood Absence, Susceptibility To, 4; UMLS:C4013473 EPILEPSY, IDIOPATHIC GENERALIZED, SUSCEPTIBILITY TO, 13"
+481,7,separated,1,"UMLS:C2749942 EPILEPSY, JUVENILE MYOCLONIC, SUSCEPTIBILITY TO, 5"
+482,7,kept,1,OMIM:608902
+482,7,separated,1,"UMLS:C1837155 DRUG METABOLISM, ULTRARAPID, CYP2D6-RELATED"
+482,7,separated,1,"UMLS:C1837156 DEBRISOQUINE, POOR METABOLISM OF"
+482,7,separated,1,"UMLS:C1837157 DEBRISOQUINE, ULTRARAPID METABOLISM OF"
+482,7,separated,1,"UMLS:C1837158 SPARTEINE, POOR METABOLISM OF"
+482,7,separated,1,"UMLS:C1837159 NORTRIPTYLINE, POOR METABOLISM OF"
+482,7,separated,1,"UMLS:C1837160 CODEINE, ULTRARAPID METABOLISM OF"
+483,6,kept,5,MONDO:0007763 nonpapillary renal cell carcinoma; OMIM:144700; DOID:0050387
+483,6,separated,1,UMLS:C2750825 NONPAPILLARY RENAL CARCINOMA 1 LOCUS
+484,6,kept,5,MONDO:0958181 mitochondrial trifunctional protein deficiency 1; OMIM:609015; DOID:0070619
+484,6,separated,1,UMLS:C5830705 MITOCHONDRIAL TRIFUNCTIONAL PROTEIN DEFICIENCY 1 WITH MYOPATHY AND NEUROPATHY
+485,6,kept,3,OMIM:616754; UMLS:C1859408 BOMBAY PHENOTYPE
+485,6,separated,1,UMLS:C1859411 PARA-BOMBAY PHENOTYPE
+485,6,separated,1,UMLS:C4225430 REUNION VARIANT
+485,6,separated,1,"UMLS:C4749062 BOMBAY PHENOTYPE, DIGENIC"
+486,6,kept,5,"MONDO:0008567 thyroid cancer, nonmedullary, 1; OMIM:188550; UMLS:C4721429 THYROID CANCER, NONMEDULLARY, 1"
+486,6,separated,1,UMLS:C3501844 Familial Nonmedullary Thyroid Cancer
+487,6,kept,4,"MONDO:0009472 acetylation, slow; OMIM:243400; UMLS:C0878587 ACETYLATION, SLOW"
+487,6,separated,1,"UMLS:C2673468 ACETYLATION, FAST"
+487,6,separated,1,"UMLS:C2673470 INH INACTIVATION, FAST"
+488,6,kept,4,"MONDO:0012039 myocardial infarction, susceptibility to; OMIM:608446; UMLS:C1832662 MYOCARDIAL INFARCTION, SUSCEPTIBILITY TO"
+488,6,separated,1,"UMLS:C1838021 MYOCARDIAL INFARCTION, SUSCEPTIBILITY TO, 1"
+488,6,separated,1,"UMLS:C3277063 MYOCARDIAL INFARCTION, PROTECTION AGAINST"
+489,6,kept,4,"MONDO:0012292 hepatitis C virus, susceptibility to; OMIM:609532; UMLS:C1835407 HEPATITIS C VIRUS, SUSCEPTIBILITY TO"
+489,6,separated,1,"UMLS:C1836031 HCV, RESISTANCE TO"
+489,6,separated,1,"UMLS:C2750389 HEPATITIS C VIRUS INFECTION, RESPONSE TO THERAPY OF"
+490,6,kept,5,"MONDO:0011973 zinc deficiency, transient neonatal; OMIM:608118; UMLS:C1842486 Zinc Deficiency, Neonatal, due to Low Breast Milk Zinc"
+490,6,separated,1,"UMLS:C1842485 ZINC IN BREAST MILK, REDUCED"
+491,6,kept,4,"MONDO:0010940 inherited susceptibility to asthma; OMIM:600807; UMLS:C1869116 ASTHMA, SUSCEPTIBILITY TO"
+491,6,separated,1,"UMLS:C1833269 ASTHMA, PROTECTION AGAINST"
+491,6,separated,1,"UMLS:C1833270 ASTHMA, DIMINISHED RESPONSE TO ANTILEUKOTRIENE TREATMENT IN"
+492,6,kept,5,"MONDO:0013103 epilepsy, idiopathic generalized, susceptibility to, 10; OMIM:613060; UMLS:C2751603 EPILEPSY, IDIOPATHIC GENERALIZED, SUSCEPTIBILITY TO, 10"
+492,6,separated,1,"UMLS:C3150399 GENERALIZED EPILEPSY WITH FEBRILE SEIZURES PLUS, TYPE 5, SUSCEPTIBILITY TO"
+493,6,kept,4,"MONDO:0011875 epilepsy, idiopathic generalized, susceptibility to, 11; OMIM:607628; UMLS:C2750893 EPILEPSY, IDIOPATHIC GENERALIZED, SUSCEPTIBILITY TO, 11"
+493,6,separated,1,"UMLS:C2750894 EPILEPSY, JUVENILE MYOCLONIC, SUSCEPTIBILITY TO, 8"
+493,6,separated,1,"UMLS:C2750895 EPILEPSY, JUVENILE ABSENCE, SUSCEPTIBILITY TO, 2"
+494,6,kept,4,"MONDO:0013253 breast-ovarian cancer, familial, susceptibility to, 3; OMIM:613399; UMLS:C3150659 BREAST-OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 3"
+494,6,separated,1,"UMLS:C3150660 BREAST CANCER, FAMILIAL, SUSCEPTIBILITY TO, 3"
+494,6,separated,1,"UMLS:C3150661 OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 3"
+495,6,kept,5,"MONDO:0000070 Mycobacterium tuberculosis, susceptibility; OMIM:607948; UMLS:C1834752 MYCOBACTERIUM TUBERCULOSIS, SUSCEPTIBILITY TO; UMLS:C2936833 Mycobacterium tuberculosis, susceptibility to infection by"
+495,6,separated,1,"UMLS:C1969665 MYCOBACTERIUM TUBERCULOSIS, PROTECTION AGAINST"
+496,6,kept,3,OMIM:618807; UMLS:C5394134 LIPOPROTEIN(a) QUANTITATIVE TRAIT LOCUS
+496,6,separated,2,"UMLS:C1835362 Lp(A) Deficiency, Congenital"
+496,6,separated,1,"UMLS:C5394595 LIPOPROTEIN(a), ELEVATED LEVEL OF"
+497,6,kept,2,"UMLS:C1836026 PROGUANIL, POOR METABOLISM OF"
+497,6,separated,1,OMIM:609535
+497,6,separated,1,"UMLS:C1836024 MEPHENYTOIN, POOR METABOLISM OF"
+497,6,separated,1,"UMLS:C2674941 CLOPIDOGREL, POOR METABOLISM OF"
+497,6,separated,1,"UMLS:C4225437 OMEPRAZOLE, POOR METABOLISM OF"
+498,5,kept,3,HP:0002212 Curly hair; UMLS:C0558165 Curly hair (finding)
+498,5,separated,2,OMIM:139450; UMLS:C2697452 HAIR MORPHOLOGY 2
+499,5,kept,4,"MONDO:0010440 autism, susceptibility to, X-linked 4; OMIM:300830; UMLS:C0795888 AUTISM, SUSCEPTIBILITY TO, X-LINKED 4"
+499,5,separated,1,UMLS:C4082794 CHROMOSOME Xp22 DELETION SYNDROME
+500,5,kept,4,MONDO:0029143 intellectual developmental disorder with hypertelorism and distinctive facies; OMIM:618147; UMLS:C4748381 INTELLECTUAL DEVELOPMENTAL DISORDER WITH HYPERTELORISM AND DISTINCTIVE FACIES
+500,5,separated,1,UMLS:C4749153 CHROMOSOME 14q32 DELETION SYNDROME
+501,5,kept,4,"MONDO:0100519 epilepsy, idiopathic generalized, susceptibility to, 17; OMIM:602477; UMLS:C5561931 EPILEPSY, IDIOPATHIC GENERALIZED, SUSCEPTIBILITY TO, 17"
+501,5,separated,1,"UMLS:C5561932 GENERALIZED EPILEPSY WITH FEBRILE SEIZURES PLUS, TYPE 11"
+502,5,kept,4,"MONDO:0007350 coloboma, ocular, autosomal dominant; OMIM:120200; UMLS:C5886785 MICROPHTHALMIA/COLOBOMA 12"
+502,5,separated,1,UMLS:C4554007 Uveoretinal Coloboma
+503,5,kept,4,"MONDO:0012147 coronary heart disease, susceptibility to, 5; OMIM:608901; UMLS:C1837173 CORONARY HEART DISEASE, SUSCEPTIBILITY TO, 5"
+503,5,separated,1,"UMLS:C4229399 Coronary artery disease, early-onset"
+504,5,kept,4,"MONDO:0007502 ear pits, posterior helical; OMIM:128710; UMLS:C1851900 EAR PITS, POSTERIOR HELICAL"
+504,5,separated,1,"UMLS:C3276675 EARLOBE INDENTATIONS, POSTERIOR"
+505,5,kept,4,MONDO:0007418 Darwinian tubercle of pinna; OMIM:124300; UMLS:C1852294 DARWINIAN TUBERCLE OF PINNA
+505,5,separated,1,UMLS:C2751189 DARWINIAN NOTCH
+506,5,kept,4,"MONDO:0100460 tobacco addiction, susceptibility to; OMIM:188890; UMLS:C1861063 TOBACCO ADDICTION, SUSCEPTIBILITY TO"
+506,5,separated,1,"UMLS:C4016025 NICOTINE DEPENDENCE, PROTECTION AGAINST"
+507,5,kept,4,"MONDO:0011409 hepatic fibrosis, severe, susceptibility to, due to Schistosoma mansoni infection; OMIM:604201; UMLS:C1858709 HEPATIC FIBROSIS, SEVERE, SUSCEPTIBILITY TO, DUE TO SCHISTOSOMA MANSONI INFECTION"
+507,5,separated,1,"UMLS:C2751781 HEPATIC FIBROSIS, SEVERE, SUSCEPTIBILITY TO, DUE TO SCHISTOSOMA JAPONICUM INFECTION"
+508,5,kept,4,"MONDO:0011138 systemic lupus erythematosus, susceptibility to, 1; OMIM:601744; UMLS:C1866373 SYSTEMIC LUPUS ERYTHEMATOSUS, SUSCEPTIBILITY TO, 1"
+508,5,separated,1,"UMLS:C1864265 SYSTEMIC LUPUS ERYTHEMATOSUS, RESISTANCE TO, 1"
+509,5,kept,3,"MONDO:0800432 obesity, susceptibility to; UMLS:C1866432 OBESITY, SUSCEPTIBILITY TO"
+509,5,separated,2,OMIM:617885; UMLS:C4693522 BODY MASS INDEX QUANTITATIVE TRAIT LOCUS 19
+510,5,kept,4,"MONDO:0012595 leprosy, susceptibility to, 4; OMIM:610988; UMLS:C1970254 LEPROSY, SUSCEPTIBILITY TO, 4"
+510,5,separated,1,"UMLS:C2750103 LEPROSY, EARLY-ONSET, SUSCEPTIBILITY TO"
+511,5,kept,3,"MONDO:0800410 UV-induced skin damage, susceptibility to; UMLS:C2678403 UV-INDUCED SKIN DAMAGE, SUSCEPTIBILITY TO"
+511,5,separated,2,"OMIM:266300; UMLS:C1849452 SKIN/HAIR/EYE PIGMENTATION, VARIATION IN, 2"
+512,5,kept,4,"MONDO:0012488 hepatitis B virus, susceptibility to; OMIM:610424; UMLS:C1864880 HEPATITIS B VIRUS, SUSCEPTIBILITY TO"
+512,5,separated,1,"UMLS:C3552303 HEPATITIS B VIRUS, RESISTANCE TO"
+513,5,kept,4,"MONDO:0800187 immunodeficiency 83, susceptibility to viral infections; OMIM:613002; UMLS:C2751803 IMMUNODEFICIENCY 83, SUSCEPTIBILITY TO VIRAL INFECTIONS"
+513,5,separated,1,"UMLS:C5562079 PNEUMONITIS, INFECTION (VIRAL)-INDUCED, SUSCEPTIBILITY TO"
+514,5,kept,4,"MONDO:0013185 leprosy, susceptibility to, 5; OMIM:613223; UMLS:C2750733 LEPROSY, SUSCEPTIBILITY TO, 5"
+514,5,separated,1,"UMLS:C2750734 LEPROSY, PROTECTION AGAINST"
+515,5,kept,4,"MONDO:0013180 asthma-related traits, susceptibility to, 8; OMIM:613207; UMLS:C2750782 ASTHMA-RELATED TRAITS, SUSCEPTIBILITY TO, 8"
+515,5,separated,1,"UMLS:C2750783 RHINOCONJUNCTIVITIS, SUSCEPTIBILITY TO"
+516,5,kept,4,MONDO:0013564 anhaptoglobinemia; OMIM:614081; UMLS:C3279786 ANHAPTOGLOBINEMIA
+516,5,separated,1,UMLS:C3279787 HYPOHAPTOGLOBINEMIA
+517,5,kept,4,"MONDO:0013713 dengue virus, susceptibility to; OMIM:614371; UMLS:C3280582 DENGUE VIRUS, SUSCEPTIBILITY TO"
+517,5,separated,1,"UMLS:C1858186 DENGUE FEVER, PROTECTION AGAINST"
+518,5,kept,4,"MONDO:0100048 graft-versus-host disease, susceptibility to; OMIM:614395; UMLS:C3280677 GRAFT-VERSUS-HOST DISEASE, SUSCEPTIBILITY TO"
+518,5,separated,1,"UMLS:C3280678 GRAFT-VERSUS-HOST DISEASE, RESISTANCE TO"
+519,5,kept,4,"MONDO:0800431 efavirenz central nervous system toxicity, susceptibility to; OMIM:614546; UMLS:C3281153 EFAVIRENZ, POOR METABOLISM OF"
+519,5,separated,1,"UMLS:C3281154 EFAVIRENZ CENTRAL NERVOUS SYSTEM TOXICITY, SUSCEPTIBILITY TO"
+520,5,kept,3,"MONDO:0800215 multicentric Castleman disease, susceptibility to; UMLS:C3541461 MULTICENTRIC CASTLEMAN DISEASE, SUSCEPTIBILITY TO"
+520,5,separated,2,"OMIM:148000; UMLS:C3538945 KAPOSI SARCOMA, SUSCEPTIBILITY TO"
+521,5,kept,4,"MONDO:0014251 melioidosis, susceptibility to; OMIM:615557; UMLS:C3809925 MELIOIDOSIS, SUSCEPTIBILITY TO"
+521,5,separated,1,"UMLS:C3715193 MELIOIDOSIS, RESISTANCE TO"
+522,5,kept,4,"MONDO:0007723 Hirschsprung disease, susceptibility to, 1; OMIM:142623; UMLS:C3888239 HIRSCHSPRUNG DISEASE, SUSCEPTIBILITY TO, 1"
+522,5,separated,1,"UMLS:C3888125 HIRSCHSPRUNG DISEASE, PROTECTION AGAINST"
+523,5,kept,3,OMIM:212540; UMLS:C1859312 CAMFAK syndrome
+523,5,separated,2,"UMLS:C1876169 Cataract, Microcephaly, Arthrogryposis, Kyphosis Syndrome"
+524,5,kept,3,"OMIM:601228; UMLS:C1832587 POLYPOSIS SYNDROME, HEREDITARY MIXED, 1"
+524,5,separated,1,"UMLS:C2677290 COLORECTAL CANCER, SUSCEPTIBILITY TO, 4"
+524,5,separated,1,"UMLS:C2677291 COLORECTAL CANCER, SUSCEPTIBILITY TO, ON CHROMOSOME 15"
+525,5,kept,2,UMLS:C1861889 Monocyte Esterase Deficiency
+525,5,separated,2,"OMIM:618057; UMLS:C4748035 DRUG METABOLISM, ALTERED, CES1-RELATED"
+525,5,separated,1,UMLS:C4749152 CARBOXYLESTERASE 1 DEFICIENCY
+526,5,kept,2,OMIM:601884; UMLS:C1866079 BONE MINERAL DENSITY QUANTITATIVE TRAIT LOCUS 1
+526,5,separated,2,UMLS:C1277579 At risk of osteoporosis
+526,5,separated,1,UMLS:C1866080 HIGH BONE MASS
+527,4,kept,3,OMIM:617749; UMLS:C3888204 ACTN3 DEFICIENCY
+527,4,separated,1,UMLS:C3888203 SPRINTING PERFORMANCE
+528,4,kept,3,MONDO:0009572 autosomal recessive familial Mediterranean fever; OMIM:249100
+528,4,separated,1,"UMLS:C5399837 Familial Mediterranean Fever, Autosomal Recessive"
+529,4,kept,3,HP:0002236 Frontal upsweep of hair; OMIM:139400; UMLS:C1185616 Hair whorls
+529,4,separated,1,UMLS:C1841698 DOUBLE HAIR WHORL
+530,4,kept,3,"OMIM:162260; UMLS:C2931480 Neurofibromatosis, Type 3, mixed central and peripheral"
+530,4,separated,1,"UMLS:C1834231 Neurofibromas, Palmar Cutaneous"
+531,4,kept,2,OMIM:171200; UMLS:C1868397 THIOUREA TASTING
+531,4,separated,1,UMLS:C1868398 PHENYLTHIOCARBAMIDE TASTING
+531,4,separated,1,UMLS:C1868401 PROP TASTING
+532,4,kept,2,"OMIM:189300; UMLS:C1861055 TONGUE CURLING, FOLDING, OR ROLLING"
+532,4,separated,1,UMLS:C1861056 CLOVERLEAF TONGUE
+532,4,separated,1,UMLS:C1861057 TREFOIL TONGUE
+533,4,kept,2,"OMIM:601800; UMLS:C2677190 SKIN/HAIR/EYE PIGMENTATION, VARIATION IN, 3"
+533,4,separated,2,"OMIM:614456; UMLS:C3152204 MELANOMA, CUTANEOUS MALIGNANT, SUSCEPTIBILITY TO, 8"
+534,4,kept,2,"OMIM:604370; UMLS:C2676676 BREAST-OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 1"
+534,4,separated,1,"UMLS:C2676677 BREAST CANCER, FAMILIAL, SUSCEPTIBILITY TO, 1"
+534,4,separated,1,"UMLS:C2676678 OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 1"
+535,4,kept,2,"OMIM:612555; UMLS:C2675520 BREAST-OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 2"
+535,4,separated,1,"UMLS:C2675521 BREAST CANCER, FAMILIAL, SUSCEPTIBILITY TO, 2"
+535,4,separated,1,"UMLS:C2675522 OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 2"
+536,4,kept,2,OMIM:613460; UMLS:C3150710 FASTING PLASMA GLUCOSE LEVEL QUANTITATIVE TRAIT LOCUS 6
+536,4,separated,1,UMLS:C3150711 BIRTH WEIGHT QUANTITATIVE TRAIT LOCUS 3
+536,4,separated,1,"UMLS:C3150712 PLASMA GLUCOSE, 2-HOUR, QUANTITATIVE TRAIT LOCUS 1"
+537,3,kept,1,OMIM:109690
+537,3,separated,1,UMLS:C5193154 ADRB2 POLYMORPHISM
+537,3,separated,1,UMLS:C5830689 RECLASSIFIED - ADRB2 POLYMORPHISM
+538,3,kept,2,UMLS:C1292164 i>adult< phenotype
+538,3,separated,1,OMIM:110800
+539,3,kept,2,UMLS:C1292244 KELL-NULL PHENOTYPE
+539,3,separated,1,OMIM:110900
+540,3,kept,2,OMIM:147260; UMLS:C1840233 IMMUNOGLOBULIN SWITCH SEQUENCES
+540,3,separated,1,UMLS:C1840234 IMMUNOGLOBULIN-INDEPENDENT SWITCH SEQUENCES
+541,3,kept,2,"OMIM:256700; UMLS:C2749485 NEUROBLASTOMA, SUSCEPTIBILITY TO, 1"
+541,3,separated,1,"UMLS:C2749484 NEUROBLASTOMA, SUSCEPTIBILITY TO"
+542,3,kept,2,OMIM:268240; UMLS:C1849383 RHEUMATIC FEVER-RELATED ANTIGEN
+542,3,separated,1,"UMLS:C5700307 RHEUMATIC FEVER, ACUTE, SUSCEPTIBILITY TO"
+543,3,kept,2,OMIM:603783; UMLS:C1863535 INTELLIGENCE QUANTITATIVE TRAIT LOCUS 1
+543,3,separated,1,UMLS:C2751900 SELF-PERCEIVED ABILITY
+544,3,kept,2,"OMIM:603855; UMLS:C1859047 CYSTIC FIBROSIS, MODIFIER OF, 1"
+544,3,separated,1,"UMLS:C3276246 MECONIUM ILEUS IN CYSTIC FIBROSIS, SUSCEPTIBILITY TO"
+545,3,kept,2,OMIM:606255; UMLS:C1853477 STATURE AS A QUANTITATIVE TRAIT
+545,3,separated,1,UMLS:C1853478 STATURE QUANTITATIVE TRAIT LOCUS 1
+546,3,kept,2,OMIM:608852; UMLS:C3160731 Pulmonary function (finding)
+546,3,separated,1,"UMLS:C5231500 LUNG FUNCTION, SMOKING-RELATED ACCELERATED RATE OF DECLINE IN"
+547,3,kept,2,OMIM:612052; UMLS:C3150168 SMOKING AS A QUANTITATIVE TRAIT LOCUS 3
+547,3,separated,1,UMLS:C2677571 LUNG CANCER SUSCEPTIBILITY 2
+548,3,kept,2,OMIM:613219; UMLS:C2750735 FASTING PLASMA GLUCOSE LEVEL QUANTITATIVE TRAIT LOCUS 2
+548,3,separated,1,UMLS:C3150459 BIRTH WEIGHT QUANTITATIVE TRAIT LOCUS 1
+549,3,kept,2,OMIM:614411; UMLS:C3280715 GLYCEROL QUANTITATIVE TRAIT LOCUS
+549,3,separated,1,UMLS:C3553098 BODY MASS INDEX QUANTITATIVE TRAIT LOCUS 17
+550,3,kept,2,"OMIM:614519; UMLS:C3281105 HEMORRHAGE, INTRACEREBRAL, SUSCEPTIBILITY TO"
+550,3,separated,1,"UMLS:C1862876 STROKE, HEMORRHAGIC, SUSCEPTIBILITY TO"
+551,3,kept,1,OMIM:615018
+551,3,separated,1,UMLS:C5562071 Sd(a) POLYAGGLUTINATION SYNDROME
+551,3,separated,1,UMLS:C5562080 Sd(a-) PHENOTYPE
+552,3,kept,2,"OMIM:615121; UMLS:C3554539 STOMATIN-LIKE PROTEIN-2, HYPERPHOSPHORYLATION OF"
+552,3,separated,1,UMLS:C4083252 Hyperphosphorylated paratarg-7
+553,3,kept,2,OMIM:617966; UMLS:C4693795 LOW DENSITY LIPOPROTEIN CHOLESTEROL LEVEL QUANTITATIVE TRAIT LOCUS 7
+553,3,separated,1,"UMLS:C4694051 EZETIMIBE, RESPONSE TO"
+554,3,kept,2,"OMIM:621420; UMLS:C1862873 ANGIOTENSIN I-CONVERTING ENZYME, PLASMA LEVEL OF"
+554,3,separated,1,"UMLS:C1862874 ANGIOTENSIN I-CONVERTING ENZYME, BENIGN SERUM INCREASE"
+555,2,kept,1,OMIM:110450
+555,2,separated,1,UMLS:C1862554 COLTON-NULL PHENOTYPE
+556,2,kept,1,OMIM:110700
+556,2,separated,1,"UMLS:C1970105 PLASMODIUM VIVAX, RESISTANCE TO"
+557,2,kept,1,OMIM:615264
+557,2,separated,1,UMLS:C3808966 VEL-NULL PHENOTYPE
+558,2,kept,1,OMIM:618983
+558,2,separated,1,UMLS:C5436967 LEWIS-NEGATIVE PHENOTYPE
+559,2,kept,1,OMIM:619812
+559,2,separated,1,UMLS:C5677026 EMM-NULL PHENOTYPE
+560,2,kept,1,OMIM:620975
+560,2,separated,1,UMLS:C5975698 AnWj-negative phenotype
