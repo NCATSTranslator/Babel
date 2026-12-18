@@ -83,3 +83,26 @@ next build's will be) with UMLS 2026AA, it adds 8,155 CUIs to 8,155 cliques hold
 1,464 MedDRA codes, 1,377 of them following one of those CUIs. `HP:0002527` "Falls" gains
 `UMLS:C0085639` and its three MedDRA codes; `HP:0000256` "Macrocephaly" gains `UMLS:C2243051`. Those
 CUIs and codes would otherwise be in `umls.txt`.
+
+## CUIs left out by semantic type
+
+Only an unclaimed CUI whose semantic types are all `T033`/`T034` follows its HP term.
+`count_other_hp_cuis.py` counts the other unclaimed CUIs that hold an HP term's `PT` atom, and with
+`--edge-parquet` says where a finished build put each CUI and its HP term:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/count_other_hp_cuis.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF \
+    babel_outputs/intermediate/disease/ids/UMLS --edge-parquet <build>/duckdb/parquet
+```
+
+With UMLS 2026AA and the same disease ids, there are 276, mostly `T082` "Spatial Concept" (79) and
+`T080` "Qualitative Concept" (64). Where 2026jul22 put them:
+
+| HP terms | HP term | its CUI |
+|---|---|---|
+| 209 | in no compendium: none is under `HP:0000118` "Phenotypic abnormality", the only part of HP the disease pipeline reads | `umls.txt` or `BiologicalProcess` |
+| 33 | `PhenotypicFeature` | `umls.txt` |
+| 12 | in the same clique as its CUI | |
+| 5 | in the same clique as its CUI | also in a `CellularComponent` clique |
+| 17 | `PhenotypicFeature` | only another pipeline's compendium (`CellularComponent`, `BiologicalProcess`, `Cell`, `OrganismTaxon`, `AnatomicalEntity`, `Protein`) |
