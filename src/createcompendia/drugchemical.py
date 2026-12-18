@@ -337,6 +337,30 @@ def _validate_and_apply_manual_concords(
     return skipped, applied_curies
 
 
+def _get_conflation_prefix_sort_order(biolink_model_toolkit) -> dict[str, int]:
+    """
+    The order in which a conflation's cliques are sorted by the prefix of their preferred identifier.
+
+    This is the order of biolink:ChemicalEntity's id_prefixes in the Biolink Model, with RXCUI, which
+    the model doesn't list for that class, at the bottom.
+
+    :param biolink_model_toolkit: The Toolkit from get_biolink_model_toolkit(). It is left unchanged.
+    :return: A dictionary of each prefix to its position, 0 being the most preferred.
+    :raises RuntimeError: If the Biolink Model lists no prefixes for biolink:ChemicalEntity.
+    """
+    biolink_chemical_entity = biolink_model_toolkit.get_element(CHEMICAL_ENTITY)
+    # A copy, because the Toolkit is cached and shared by the whole process: appending to its own list would
+    # register RXCUI for biolink:ChemicalEntity in every later caller.
+    conflation_prefix_order = list(biolink_chemical_entity["id_prefixes"])
+    if not conflation_prefix_order:
+        raise RuntimeError(f"The Biolink Model doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}")
+
+    # Add RXCUI at the bottom.
+    conflation_prefix_order.append("RXCUI")
+
+    return {prefix: i for i, prefix in enumerate(conflation_prefix_order)}
+
+
 def build_conflation(
     manual_concord_filename,
     rxn_concord,
@@ -530,8 +554,9 @@ def build_conflation(
     # CHEBI:5931 "insulin human" get placed further down in the conflation list than lots of other identifiers,
     # including UNII:AVT680JB39 "Insulin pork", which is NOT good.
     #
-    # So, instead, we order them by prefix using the ChemicalEntity prefix sort order.
-    conflation_prefix_sort_order = chemical_conflation_prefix_sort_order(config["biolink_version"])
+    # So, instead, I'm going to group them by prefix and then to sort it using the ChemicalEntity
+    # prefix sort order.
+    conflation_prefix_sort_order = _get_conflation_prefix_sort_order(biolink_model_toolkit)
     logger.info(f"Using prefix sort order: {json.dumps(conflation_prefix_sort_order, indent=2)}")
 
     # Write out all the resulting cliques.
@@ -641,19 +666,13 @@ def build_conflation(
 
 
 def chemical_conflation_prefix_sort_order(biolink_version):
-    """Map each prefix to its rank for ordering chemical conflation members.
+    """Map each prefix to its rank for ordering chemical conflation members, for a Biolink Model version.
 
-    The order is the Biolink ChemicalEntity ``id_prefixes`` list with RXCUI appended at the bottom; a prefix in
-    neither ranks after all of them (see conflation_member_sort_key()).
+    The order is the Biolink ChemicalEntity ``id_prefixes`` list with RXCUI appended at the bottom (see
+    _get_conflation_prefix_sort_order()); a prefix in neither ranks after all of them (see
+    conflation_member_sort_key()).
     """
-    biolink_chemical_entity = get_biolink_model_toolkit(biolink_version).get_element(CHEMICAL_ENTITY)
-    conflation_prefix_order = list(biolink_chemical_entity["id_prefixes"])
-    if not conflation_prefix_order:
-        raise RuntimeError(
-            f"Biolink model {biolink_version} doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}"
-        )
-    conflation_prefix_order.append(RXCUI)
-    return {prefix: i for i, prefix in enumerate(conflation_prefix_order)}
+    return _get_conflation_prefix_sort_order(get_biolink_model_toolkit(biolink_version))
 
 
 # Rank given to a prefix missing from the chemical conflation prefix order, and the IC assumed for a clique that

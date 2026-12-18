@@ -1,0 +1,364 @@
+# The genomes whose Ensembl gene and protein IDs Babel takes, one per row. Read by read_genome_list() in
+# src/datahandlers/ensembl.py; docs/sources/ENSEMBL/Download.md says how each row is matched to a genebuild.
+#
+# These are the genomes legacy Ensembl covered in release 116, its last (species_EnsemblVertebrates.txt), that the new
+# Ensembl platform also has. #1438 asks how to choose genomes from the new platform's species.json instead.
+#
+#   species   Ensembl's production name. A name for Babel's own use: genomes are matched by assembly, not by this.
+#   assembly  The assembly's accession. A newer version of it is taken if this one has no usable genebuild.
+#   provider  Whose annotation to take: always this one, even where the assembly has others. Use only "ensembl" or,
+#             for an annotation legacy Ensembl imported and served, its provider (yeast's "community" is SGD's). Any
+#             other provider's IDs, such as those of a "braker" or "refseq" genebuild, aren't Ensembl's but would be
+#             written as ENSEMBL CURIEs, and no later check would notice.
+#   name      Ensembl's display name, for people reading this file.
+#
+# After adding or removing rows, adjust ensembl_min_genebuilds in config.yaml.
+species	assembly	provider	name
+acanthochromis_polyacanthus	GCA_002109545.1	ensembl	Spiny chromis
+accipiter_nisus	GCA_004320145.1	ensembl	Eurasian sparrowhawk
+ailuropoda_melanoleuca	GCA_002007445.2	ensembl	Giant panda
+amazona_collaria	GCA_003947215.1	ensembl	Yellow-billed parrot
+amphilophus_citrinellus	GCA_000751415.1	ensembl	Midas cichlid
+amphiprion_ocellaris	GCA_022539595.1	ensembl	Clown anemonefish
+amphiprion_percula	GCA_003047355.2	ensembl	Orange clownfish
+anabas_testudineus	GCA_900324465.3	ensembl	Climbing perch
+anas_platyrhynchos	GCA_008746955.1	ensembl	Mallard
+anas_platyrhynchos_platyrhynchos	GCA_002743455.1	ensembl	Duck
+anas_zonorhyncha	GCA_002224875.1	ensembl	Eastern spot-billed duck
+anolis_carolinensis	GCA_000090745.2	ensembl	Green anole
+anser_brachyrhynchus	GCA_002592135.1	ensembl	Pink-footed goose
+anser_cygnoides	GCA_002166845.1	ensembl	Swan goose
+aotus_nancymaae	GCA_000952055.2	ensembl	Ma's night monkey
+apteryx_haastii	GCA_003342985.1	ensembl	Great spotted kiwi
+apteryx_owenii	GCA_003342965.1	ensembl	Little spotted kiwi
+apteryx_rowi	GCA_003343035.1	ensembl	Okarito brown kiwi
+aquila_chrysaetos_chrysaetos	GCA_900496995.2	ensembl	Golden eagle
+astatotilapia_calliptera	GCA_900246225.5	ensembl	Eastern happy
+astyanax_mexicanus	GCA_000372685.2	ensembl	Mexican tetra
+athene_cunicularia	GCA_003259725.1	ensembl	Burrowing owl
+balaenoptera_musculus	GCA_009873245.2	ensembl	Blue whale
+betta_splendens	GCA_900634795.2	ensembl	Siamese fighting fish
+bison_bison_bison	GCA_000754665.1	ensembl	American bison
+bos_grunniens	GCA_005887515.1	ensembl	Domestic yak
+bos_indicus_hybrid	GCA_003369695.2	ensembl	Hybrid - Bos Indicus
+bos_taurus	GCA_002263795.4	ensembl	Cattle
+bubo_bubo	GCA_010303855.1	ensembl	Eurasian eagle-owl
+buteo_japonicus	GCA_010312235.1	ensembl	Eastern buzzard
+caenorhabditis_elegans	GCA_000002985.3	wormbase	Caenorhabditis elegans (Nematode, N2)
+cairina_moschata_domestica	GCA_009194515.1	ensembl	Muscovy Duck (domestic type)
+calidris_pugnax	GCA_001431845.1	ensembl	Ruff
+calidris_pygmaea	GCA_003697955.1	ensembl	Spoon-billed sandpiper
+callithrix_jacchus	GCA_011100555.1	ensembl	White-tufted-ear marmoset
+callorhinchus_milii	GCA_000165045.2	ensembl	Elephant shark
+camarhynchus_parvulus	GCA_902806625.1	ensembl	Small tree finch
+camelus_dromedarius	GCA_000803125.2	ensembl	Arabian camel
+canis_lupus_dingo	GCA_003254725.1	ensembl	Dingo
+canis_lupus_familiaris	GCA_014441545.1	ensembl	Dog
+capra_hircus	GCA_001704415.1	ensembl	Goat
+carassius_auratus	GCA_003368295.1	ensembl	Goldfish
+carlito_syrichta	GCA_000164805.2	ensembl	Tarsier
+castor_canadensis	GCA_001984765.1	ensembl	American beaver
+catagonus_wagneri	GCA_004024745.2	ensembl	Chacoan peccary
+catharus_ustulatus	GCA_009819885.1	ensembl	Swainson's thrush
+cavia_aperea	GCA_000688575.1	ensembl	Brazilian guinea pig
+cavia_porcellus	GCA_000151735.1	ensembl	Guinea Pig
+cebus_imitator	GCA_001604975.1	ensembl	Panamanian white-faced capuchin
+cercocebus_atys	GCA_000955945.1	ensembl	Sooty mangabey
+cervus_hanglu_yarkandensis	GCA_010411085.1	ensembl	Yarkand deer
+chelonoidis_abingdonii	GCA_003597395.1	ensembl	Abingdon island giant tortoise
+chelydra_serpentina	GCA_007922165.1	ensembl	Common snapping turtle
+chinchilla_lanigera	GCA_000276665.1	ensembl	Long-tailed chinchilla
+chlorocebus_sabaeus	GCA_000409795.2	ensembl	Vervet-AGM
+chrysemys_picta_bellii	GCA_000241765.2	ensembl	Painted turtle
+chrysolophus_pictus	GCA_003413605.1	ensembl	Golden pheasant
+ciona_intestinalis	GCA_000224145.1	ensembl	C.intestinalis
+clupea_harengus	GCA_900700415.2	ensembl	Atlantic herring
+colobus_angolensis_palliatus	GCA_000951035.1	ensembl	Angola colobus
+corvus_moneduloides	GCA_009650955.1	ensembl	New Caledonian crow
+cottoperca_gobio	GCA_900634415.1	ensembl	Channel bull blenny
+coturnix_japonica	GCA_001577835.1	ensembl	Japanese quail
+cricetulus_griseus_picr	GCA_003668045.2	ensembl	Chinese hamster PICR
+crocodylus_porosus	GCA_001723895.1	ensembl	Australian saltwater crocodile
+cyanistes_caeruleus	GCA_002901205.1	ensembl	Blue tit
+cyclopterus_lumpus	GCA_009769545.1	ensembl	Lumpfish
+cynoglossus_semilaevis	GCA_000523025.1	ensembl	Tongue sole
+cyprinodon_variegatus	GCA_000732505.1	ensembl	Sheepshead minnow
+cyprinus_carpio_carpio	GCA_905221575.1	ensembl	Common carp
+danio_rerio	GCA_000002035.4	ensembl	Zebrafish
+dasypus_novemcinctus	GCA_000208655.2	ensembl	Armadillo
+delphinapterus_leucas	GCA_002288925.3	ensembl	Beluga whale
+denticeps_clupeoides	GCA_900700375.2	ensembl	Denticle herring
+dicentrarchus_labrax	GCA_905237075.1	ensembl	European seabass
+dipodomys_ordii	GCA_000151885.2	ensembl	Kangaroo rat
+dromaius_novaehollandiae	GCA_003342905.1	ensembl	Emu
+drosophila_melanogaster	GCA_000001215.4	flybase	Drosophila melanogaster - (Fruit fly)
+echeneis_naucrates	GCA_900963305.1	ensembl	Live sharksucker
+electrophorus_electricus	GCA_013358815.1	ensembl	Electric eel
+eptatretus_burgeri	GCA_900186335.2	ensembl	Hagfish
+equus_asinus	GCA_016077325.2	ensembl	Donkey
+equus_caballus	GCA_002863925.1	ensembl	Horse
+erpetoichthys_calabaricus	GCA_900747795.2	ensembl	Reedfish
+erythrura_gouldiae	GCA_003676055.1	ensembl	Gouldian finch
+esox_lucius	GCA_011004845.1	ensembl	Northern pike
+falco_tinnunculus	GCA_010332995.1	ensembl	Common kestrel
+felis_catus	GCA_018350175.1	ensembl	Domestic cat
+ficedula_albicollis	GCA_000247815.2	ensembl	Collared flycatcher
+fukomys_damarensis	GCA_000743615.1	ensembl	Damara mole rat
+fundulus_heteroclitus	GCA_000826765.1	ensembl	Mummichog
+gadus_morhua	GCA_902167405.1	ensembl	Atlantic cod
+gadus_morhua_gca010882105v1	GCA_010882105.1	ensembl	Gadus morhua (Celtic Sea) - GCA_010882105.1
+gallus_gallus	GCA_016699485.1	ensembl	Chicken
+gambusia_affinis	GCA_003097735.1	ensembl	Western mosquitofish
+gasterosteus_aculeatus	GCA_016920845.1	ensembl	Stickleback
+geospiza_fortis	GCA_000277835.1	ensembl	Medium ground-finch
+gopherus_agassizii	GCA_002896415.1	ensembl	Agassiz's desert tortoise
+gopherus_evgoodei	GCA_007399415.1	ensembl	Goodes thornscrub tortoise
+gorilla_gorilla	GCA_000151905.3	ensembl	Gorilla
+gouania_willdenowi	GCA_900634775.1	ensembl	Blunt-snouted clingfish
+haplochromis_burtoni	GCA_000239415.1	ensembl	Burton's mouthbrooder
+heterocephalus_glaber_female	GCA_944319715.1	ensembl	Naked mole-rat female
+hippocampus_comes	GCA_001891065.1	ensembl	Tiger tail seahorse
+homo_sapiens	GCA_000001405.29	ensembl	Human
+hucho_hucho	GCA_003317085.1	ensembl	Huchen
+ictalurus_punctatus	GCA_004006655.3	ensembl	Channel catfish
+ictidomys_tridecemlineatus	GCA_000236235.1	ensembl	Squirrel
+jaculus_jaculus	GCA_000280705.1	ensembl	Lesser Egyptian jerboa
+junco_hyemalis	GCA_003829775.2	ensembl	Dark-eyed junco
+kryptolebias_marmoratus	GCA_001649575.2	ensembl	Mangrove rivulus
+labrus_bergylta	GCA_900080235.1	ensembl	Ballan wrasse
+larimichthys_crocea	GCA_000972845.2	ensembl	Large yellow croaker
+lates_calcarifer	GCA_900066035.1	ensembl	Barramundi perch
+laticauda_laticaudata	GCA_004320025.1	ensembl	Blue-ringed sea krait
+latimeria_chalumnae	GCA_000225785.1	ensembl	Coelacanth
+lepidothrix_coronata	GCA_001604755.1	ensembl	Blue-crowned manakin
+lepisosteus_oculatus	GCA_000242695.1	ensembl	Spotted gar
+leptobrachium_leishanense	GCA_009667805.1	ensembl	Leishan spiny toad
+lonchura_striata_domestica	GCA_002197715.1	ensembl	Bengalese finch
+loxodonta_africana	GCA_000001905.1	ensembl	Elephant
+lynx_canadensis	GCA_007474595.1	ensembl	Canada lynx
+macaca_fascicularis	GCA_011100615.1	ensembl	Crab-eating macaque
+macaca_mulatta	GCA_003339765.3	ensembl	Macaque
+macaca_nemestrina	GCA_000956065.1	ensembl	Pig-tailed macaque
+malurus_cyaneus_samueli	GCA_009741485.1	ensembl	Superb fairywren
+manacus_vitellinus	GCA_001715985.2	ensembl	Golden-collared manakin
+mandrillus_leucophaeus	GCA_000951045.1	ensembl	Drill
+marmota_marmota_marmota	GCA_001458135.1	ensembl	Alpine marmot
+mastacembelus_armatus	GCA_900324485.2	ensembl	Zig-zag eel
+maylandia_zebra	GCA_000238955.5	ensembl	Zebra mbuna
+meleagris_gallopavo	GCA_000146605.4	ensembl	Turkey
+melopsittacus_undulatus	GCA_012275295.1	ensembl	Budgerigar
+meriones_unguiculatus	GCA_002204375.1	ensembl	Mongolian gerbil
+mesocricetus_auratus	GCA_000349665.1	ensembl	Golden Hamster
+microcebus_murinus	GCA_000165445.3	ensembl	Mouse Lemur
+microtus_ochrogaster	GCA_000317375.1	ensembl	Prairie vole
+mola_mola	GCA_001698575.1	ensembl	Ocean sunfish
+monodelphis_domestica	GCA_000002295.1	ensembl	Opossum
+monodon_monoceros	GCA_005190385.2	ensembl	Narwhal
+monopterus_albus	GCA_001952655.1	ensembl	Swamp eel
+moschus_moschiferus	GCA_004024705.2	ensembl	Siberian musk deer
+mus_caroli	GCA_900094665.2	community	Ryukyu mouse
+mus_musculus	GCA_000001635.9	ensembl	Mouse
+mus_pahari	GCA_900095145.2	community	Shrew mouse
+mus_spicilegus	GCA_003336285.1	ensembl	Steppe mouse
+mus_spretus	GCA_921997135.2	ensembl	Western wild mouse
+myotis_lucifugus	GCA_000147115.1	ensembl	Microbat
+myripristis_murdjan	GCA_902150065.1	ensembl	Pinecone soldierfish
+naja_naja	GCA_009733165.1	ensembl	Indian cobra
+nannospalax_galili	GCA_000622305.1	ensembl	Upper Galilee mountains blind mole rat
+neogobius_melanostomus	GCA_007210695.1	ensembl	Round goby
+neolamprologus_brichardi	GCA_000239395.1	ensembl	Lyretail cichlid
+neovison_vison	GCA_900108605.1	ensembl	American mink
+nomascus_leucogenys	GCA_000146795.3	ensembl	Gibbon
+notechis_scutatus	GCA_900518725.1	ensembl	Mainland tiger snake
+nothobranchius_furzeri	GCA_001465895.2	ensembl	Turquoise killifish
+nothoprocta_perdicaria	GCA_003342845.1	ensembl	Chilean tinamou
+numida_meleagris	GCA_002078875.2	ensembl	Helmeted guineafowl
+octodon_degus	GCA_000260255.1	ensembl	Degu
+oncorhynchus_kisutch	GCA_002021735.2	ensembl	Coho salmon
+oncorhynchus_mykiss	GCA_013265735.3	ensembl	Rainbow trout
+oncorhynchus_tshawytscha	GCA_018296145.1	ensembl	Chinook salmon
+oreochromis_aureus	GCA_013358895.1	ensembl	Blue tilapia
+oreochromis_niloticus	GCA_001858045.3	ensembl	Nile tilapia
+ornithorhynchus_anatinus	GCA_004115215.2	ensembl	Platypus
+oryctolagus_cuniculus	GCA_000003625.1	ensembl	Rabbit
+oryzias_javanicus	GCA_003999625.1	ensembl	Javanese ricefish
+oryzias_latipes	GCA_002234675.1	ensembl	Japanese medaka HdrR
+oryzias_melastigma	GCA_002922805.2	ensembl	Indian medaka
+oryzias_sinensis	GCA_008586565.1	ensembl	Chinese medaka
+otolemur_garnettii	GCA_000181295.3	ensembl	Bushbaby
+otus_sunia	GCA_010365825.1	ensembl	Oriental scops-owl
+ovis_aries	GCA_016772045.2	ensembl	Sheep
+pan_paniscus	GCA_000258655.2	ensembl	Bonobo
+pan_troglodytes	GCA_000001515.5	ensembl	Chimpanzee
+panthera_leo	GCA_008795835.1	ensembl	Lion
+panthera_pardus	GCA_001857705.1	ensembl	Leopard
+panthera_tigris_altaica	GCA_000464555.1	ensembl	Tiger
+papio_anubis	GCA_008728515.1	ensembl	Olive baboon
+parambassis_ranga	GCA_900634625.2	ensembl	Indian glassy fish
+paramormyrops_kingsleyae	GCA_002872115.1	ensembl	Paramormyrops kingsleyae
+parus_major	GCA_001522545.2	ensembl	Great Tit
+pavo_cristatus	GCA_005519975.1	ensembl	Indian peafowl
+pelusios_castaneus	GCA_007922175.1	ensembl	West African mud turtle
+periophthalmus_magnuspinnatus	GCA_000787105.1	ensembl	Periophthalmus magnuspinnatus
+peromyscus_maniculatus_bairdii	GCA_003704035.1	ensembl	Northern American deer mouse
+phascolarctos_cinereus	GCA_002099425.1	ensembl	Koala
+phasianus_colchicus	GCA_004143745.1	ensembl	Ring-necked pheasant
+phocoena_sinus	GCA_008692025.1	ensembl	Vaquita
+physeter_catodon	GCA_002837175.2	ensembl	Sperm whale
+piliocolobus_tephrosceles	GCA_002776525.2	ensembl	Ugandan red Colobus
+podarcis_muralis	GCA_004329235.1	ensembl	Common wall lizard
+poecilia_formosa	GCA_000485575.1	ensembl	Amazon molly
+poecilia_latipinna	GCA_001443285.1	ensembl	Sailfin molly
+poecilia_mexicana	GCA_001443325.1	ensembl	Shortfin molly
+poecilia_reticulata	GCA_000633615.2	ensembl	Guppy
+pogona_vitticeps	GCA_900067755.1	ensembl	Central bearded dragon
+pongo_abelii	GCA_002880775.3	ensembl	Sumatran orangutan
+prolemur_simus	GCA_003258685.1	ensembl	Greater bamboo lemur
+propithecus_coquereli	GCA_000956105.1	ensembl	Coquerel's sifaka
+pseudonaja_textilis	GCA_900518735.1	ensembl	Eastern brown snake
+pundamilia_nyererei	GCA_000239375.1	ensembl	Makobe Island cichlid
+pygocentrus_nattereri	GCA_015220715.1	ensembl	Red-bellied piranha
+rattus_norvegicus	GCA_036323735.1	ensembl	Norway rat - BN/NHsdMcwi
+rhinolophus_ferrumequinum	GCA_004115265.3	ensembl	Greater horseshoe bat
+rhinopithecus_bieti	GCA_001698545.1	ensembl	Black snub-nosed monkey
+rhinopithecus_roxellana	GCA_000769185.1	ensembl	Golden snub-nosed monkey
+saccharomyces_cerevisiae	GCA_000146045.2	community	Saccharomyces cerevisiae
+saimiri_boliviensis_boliviensis	GCA_000235385.1	ensembl	Bolivian squirrel monkey
+salarias_fasciatus	GCA_902148845.1	ensembl	Jewelled blenny
+salmo_salar	GCA_905237065.2	ensembl	Atlantic salmon
+salmo_trutta	GCA_901001165.1	ensembl	Brown trout
+salvator_merianae	GCA_003586115.1	ensembl	Argentine black and white tegu
+sander_lucioperca	GCA_008315115.1	ensembl	Pike-perch
+sarcophilus_harrisii	GCA_902635505.1	ensembl	Tasmanian devil
+sciurus_vulgaris	GCA_902686455.1	ensembl	Eurasian red squirrel
+scleropages_formosus	GCA_900964775.1	ensembl	Asian bonytongue
+scophthalmus_maximus	GCA_013347765.1	ensembl	Turbot
+serinus_canaria	GCA_000534875.1	ensembl	Common canary
+seriola_dumerili	GCA_002260705.1	ensembl	Greater amberjack
+seriola_lalandi_dorsalis	GCA_002814215.1	ensembl	Yellowtail amberjack
+sinocyclocheilus_anshuiensis	GCA_001515605.1	ensembl	Blind barbel
+sinocyclocheilus_grahami	GCA_001515645.1	ensembl	Golden-line barbel
+sinocyclocheilus_rhinocerous	GCA_001515625.1	ensembl	Horned golden-line barbel
+sparus_aurata	GCA_900880675.1	ensembl	Gilthead seabream
+spermophilus_dauricus	GCA_002406435.1	ensembl	Daurian ground squirrel
+sphaeramia_orbicularis	GCA_902148855.1	ensembl	Orbiculate cardinalfish
+sphenodon_punctatus	GCA_003113815.1	ensembl	Tuatara
+stachyris_ruficeps	GCA_008694505.1	ensembl	Rufous-capped babbler
+stegastes_partitus	GCA_000690725.1	ensembl	Bicolor damselfish
+strigops_habroptila	GCA_004027225.1	ensembl	Kakapo
+strix_occidentalis_caurina	GCA_002372975.1	ensembl	Northern spotted owl
+struthio_camelus_australis	GCA_000698965.1	ensembl	African ostrich
+suricata_suricatta	GCA_006229205.1	ensembl	Meerkat
+sus_scrofa	GCA_000003025.6	ensembl	Pig
+sus_scrofa_bamei	GCA_001700235.1	ensembl	Pig - Bamei
+sus_scrofa_berkshire	GCA_001700575.1	ensembl	Pig - Berkshire
+sus_scrofa_gca015776825v1	GCA_015776825.1	ensembl	Pig - Duroc
+sus_scrofa_gca017957985v1	GCA_017957985.1	ensembl	Pig - Meishan (GCA_017957985.1)
+sus_scrofa_hampshire	GCA_001700165.1	ensembl	Pig - Hampshire
+sus_scrofa_jinhua	GCA_001700295.1	ensembl	Pig - Jinhua
+sus_scrofa_landrace	GCA_001700215.1	ensembl	Pig - Landrace
+sus_scrofa_largewhite	GCA_001700135.1	ensembl	Pig - Largewhite
+sus_scrofa_meishan	GCA_001700195.1	ensembl	Pig - Meishan
+sus_scrofa_pietrain	GCA_001700255.1	ensembl	Pig - Pietrain
+sus_scrofa_rongchang	GCA_001700155.1	ensembl	Pig - Rongchang
+sus_scrofa_tibetan	GCA_000472085.2	ensembl	Pig - Tibetan
+sus_scrofa_usmarc	GCA_002844635.1	ensembl	Pig USMARC
+sus_scrofa_wuzhishan	GCA_000325925.2	ensembl	Pig - Wuzhishan
+taeniopygia_guttata	GCA_003957565.2	ensembl	Zebra finch
+takifugu_rubripes	GCA_901000725.2	ensembl	Fugu
+terrapene_carolina_triunguis	GCA_002925995.2	ensembl	Three-toed box turtle
+theropithecus_gelada	GCA_003255815.1	ensembl	Gelada
+urocitellus_parryii	GCA_003426925.1	ensembl	Arctic ground squirrel
+ursus_americanus	GCA_003344425.1	ensembl	American black bear
+ursus_maritimus	GCA_000687225.1	ensembl	Polar bear
+ursus_thibetanus_thibetanus	GCA_009660055.1	ensembl	Asiatic black bear
+varanus_komodoensis	GCA_004798865.1	ensembl	Komodo dragon
+vombatus_ursinus	GCA_900497805.2	ensembl	Common wombat
+vulpes_vulpes	GCA_003160815.1	ensembl	Red fox
+xenopus_tropicalis	GCA_000004195.4	ensembl	Tropical clawed frog
+xiphophorus_couchianus	GCA_001444195.1	ensembl	Monterrey platyfish
+xiphophorus_maculatus	GCA_002775205.2	ensembl	Platyfish
+zalophus_californianus	GCA_009762305.1	ensembl	California sea lion
+zonotrichia_albicollis	GCA_000385455.1	ensembl	White-throated sparrow
+zosterops_lateralis_melanops	GCA_001281735.1	ensembl	Silver-eye
+#
+# Not taken: 75 further strains, breeds and assemblies of a species that has another genome above. 2026jul22, the last
+# BioMart build, had none of their IDs in its ids files, and no concord names any of their 3.3M gene IDs, so each gene
+# would be an unlabelled single-ID clique. #1389 asks whether to add them; to add one, uncomment its row. They are
+# listed by name since no rule on the names fits: BioMart did serve 12 other pig breeds, and some three-part names are
+# a species' only genome (colobus_angolensis_palliatus).
+#astyanax_mexicanus_pachon	GCA_004802775.1	ensembl	Pachon cavefish
+#bos_taurus_gca963921495v1	GCA_963921495.1	ensembl	Cattle - Norwegian Red (NRF)
+#bos_taurus_hybrid	GCA_003369685.2	ensembl	Hybrid - Bos Taurus
+#bos_taurus_tuli	GCA_040285425.1	ensembl	Cattle - Tuli
+#bos_taurus_wagyu	GCA_040286185.1	ensembl	Cattle - Wagyu
+#canis_lupus_familiarisbasenji	GCA_004886185.1	ensembl	Dog - Basenji
+#canis_lupus_familiarisboxer	GCA_000002285.4	ensembl	Dog - Boxer
+#canis_lupus_familiarisgreatdane	GCA_005444595.1	ensembl	Dog - Great Dane
+#canis_lupus_familiarisgsd	GCA_011100685.1	ensembl	Dog - German Shepherd
+#capra_hircus_blackbengal	GCA_004361675.1	ensembl	Goat (black bengal)
+#capra_hircus_gca015443085v1	GCA_015443085.1	ensembl	Goat - Saanen Dairy
+#capra_hircus_gca026652205v1	GCA_026652205.1	ensembl	Goat - Xinong Saanen Dairy
+#cricetulus_griseus_chok1gshd	GCA_900186095.1	community	Chinese hamster CHOK1GS
+#cricetulus_griseus_crigri	GCA_000223135.1	ensembl	Chinese hamster CriGri
+#cyprinus_carpio_germanmirror	GCA_004011555.1	ensembl	Common carp german mirror
+#cyprinus_carpio_hebaored	GCA_004011595.1	ensembl	Common carp hebao red
+#cyprinus_carpio_huanghe	GCA_004011575.1	ensembl	Common carp huanghe
+#equus_asinus_gca041296235v2	GCA_041296235.2	ensembl	Donkey (EquAss-T2T_v2)
+#felis_catus_abyssinian	GCA_000181335.4	ensembl	Cat - Abyssinian
+#gallus_gallus_gca000002315v5	GCA_000002315.5	ensembl	Chicken (Red Jungle fowl)
+#gallus_gallus_gca016700215v2	GCA_016700215.2	ensembl	Chicken (paternal White leghorn layer)
+#gasterosteus_aculeatus_gca006229185v1	GCA_006229185.1	ensembl	Three-spined sticklebacki - Freshwater BOT
+#gasterosteus_aculeatus_gca006232265v1	GCA_006232265.1	ensembl	Three-spined sticklebacki - Marine BAM
+#gasterosteus_aculeatus_gca006232285v1	GCA_006232285.1	ensembl	Three-spined sticklebacki - Marine SYL
+#heterocephalus_glaber_male	GCA_944319725.1	ensembl	Naked mole-rat male
+#mus_musculus_129s1svimj	GCA_921998555.2	ensembl	Mouse 129S1/SvImJ
+#mus_musculus_aj	GCA_921998355.2	ensembl	Mouse A/J
+#mus_musculus_akrj	GCA_922000895.2	ensembl	Mouse AKR/J
+#mus_musculus_balbcj	GCA_921997145.2	ensembl	Mouse BALB/cJ
+#mus_musculus_c3hhej	GCA_921997125.2	ensembl	Mouse C3H/HeJ
+#mus_musculus_c57bl6nj	GCA_921999865.2	ensembl	Mouse C57BL/6NJ
+#mus_musculus_casteij	GCA_921999005.2	ensembl	Mouse CAST/EiJ
+#mus_musculus_cbaj	GCA_921998905.2	ensembl	Mouse CBA/J
+#mus_musculus_dba2j	GCA_921998315.2	ensembl	Mouse DBA/2J
+#mus_musculus_fvbnj	GCA_921998635.2	ensembl	Mouse FVB/NJ
+#mus_musculus_lpj	GCA_947599735.1	ensembl	Mouse LP/J
+#mus_musculus_molossinusjf1msj	GCA_921999095.2	ensembl	Mouse JF1/MsJ
+#mus_musculus_nodshiltj	GCA_921998325.2	ensembl	Mouse NOD/ShiLtJ
+#mus_musculus_nzohlltj	GCA_947593165.1	ensembl	Mouse NZO/HlLtJ
+#mus_musculus_pwkphj	GCA_921998335.2	ensembl	Mouse PWK/PhJ
+#mus_musculus_wsbeij	GCA_921998345.2	ensembl	Mouse WSB/EiJ
+#oryzias_latipes_hni	GCA_002234715.1	ensembl	Japanese medaka HNI
+#oryzias_latipes_hsok	GCA_002234695.1	ensembl	Japanese medaka HSOK
+#ovis_aries_gca011170295v1	GCA_011170295.1	ensembl	Sheep - Hu
+#ovis_aries_gca018804185v1	GCA_018804185.1	ensembl	Sheep - East friesian
+#ovis_aries_gca022416685v1	GCA_022416685.1	ensembl	Sheep - Qiaoke
+#ovis_aries_gca022416695v1	GCA_022416695.1	ensembl	Sheep - White dorper
+#ovis_aries_gca022416755v1	GCA_022416755.1	ensembl	Sheep - Ujimqin
+#ovis_aries_gca022416775v1	GCA_022416775.1	ensembl	Ovis aries (Texel sheep) - GCA_022416775.1
+#ovis_aries_gca022416915v1	GCA_022416915.1	ensembl	Sheep - Polled Dorset
+#ovis_aries_gca022432825v1	GCA_022432825.1	ensembl	Sheep - Chinese merino
+#ovis_aries_gca022432835v1	GCA_022432835.1	ensembl	Sheep - Kermani
+#ovis_aries_gca024222175v1	GCA_024222175.1	ensembl	Sheep - Romanov
+#ovis_aries_texel	GCA_000298735.1	ensembl	Sheep - Texel
+#rattus_norvegicus_shrspbbbutx	GCA_021556685.1	ensembl	Rat - SHRSP/BbbUtx
+#rattus_norvegicus_shrutx	GCA_023515785.1	ensembl	Rat - SHR/Utx RGD_8142385
+#rattus_norvegicus_wkybbb	GCA_023515805.1	ensembl	Rat - WKY/Bbb RGD_1581635
+#salmo_salar_gca021399835v1	GCA_021399835.1	ensembl	Atlantic salmon - North American Atlantic Salmon
+#salmo_salar_gca923944775v1	GCA_923944775.1	ensembl	Atlantic salmon - North American origin Brian
+#salmo_salar_gca931346935v2	GCA_931346935.2	ensembl	Atlantic salmon - European origin ALTA
+#sus_scrofa_gca007644095v1	GCA_007644095.1	ensembl	Pig - Bama miniature
+#sus_scrofa_gca018555405v1	GCA_018555405.1	ensembl	Pig - NIHS-2020
+#sus_scrofa_gca019290145v1	GCA_019290145.1	ensembl	Pig - PB115
+#sus_scrofa_gca020567905v1	GCA_020567905.1	ensembl	Pig - Ningxiang
+#sus_scrofa_gca021656055v1	GCA_021656055.1	ensembl	Pig - euw1 (european wild boar)
+#sus_scrofa_gca024718415v1	GCA_024718415.1	ensembl	Pig - Ossabaw miniature
+#sus_scrofa_gca037447515v1	GCA_037447515.1	ensembl	Pig - Chenghua
+#sus_scrofa_gca039654815v1	GCA_039654815.1	ensembl	Pig - Korean minipig (GCA_039654815.1)
+#sus_scrofa_gca040869115v1	GCA_040869115.1	ensembl	Pig - Juema
+#sus_scrofa_gca041937265v1	GCA_041937265.1	ensembl	Pig - Banna miniature
+#sus_scrofa_gca044906105v1	GCA_044906105.1	ensembl	Pig - Large White (GCA_044906105.1)
+#sus_scrofa_gca044906185v1	GCA_044906185.1	ensembl	Pig - HJB
+#sus_scrofa_gca046128825v1	GCA_046128825.1	ensembl	Pig - Ghungroo
+#sus_scrofa_gca048338725v1	GCA_048338725.1	ensembl	Pig - Wuzhishan (GCA_048338725.1)
+#sus_scrofa_gca963921485v1	GCA_963921485.1	ensembl	Pig - Norwegian Landrace
