@@ -29,6 +29,11 @@ uv run python docs/sources/UMLS/meddra-follows-cui/scripts/count_codes_per_cui.p
     babel_downloads/UMLS/MRCONSO.RRF MDR SNOMEDCT_US
 ```
 
+Taking only SNOMED CT's `PT` and `FN` atoms, as
+[#1447](https://github.com/NCATSTranslator/Babel/pull/1447) does for the UMLS concord, none of the
+386,110 codes is on two CUIs (add `--ttys PT FN`), so SNOMED CT could follow its CUI under that
+restriction.
+
 ## What it adds, estimated against 2026jul22
 
 `estimate_restored.py` replays the rule over a finished build's DuckDB `Edge` tables, taking each
