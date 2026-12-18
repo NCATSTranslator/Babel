@@ -55,7 +55,26 @@ that wrote MRCONSO partners. A code whose CUI another pipeline holds (a `Biologi
 `OrganismTaxon`) stays out, since only the disease pipeline and leftover UMLS apply the rule.
 
 The split between the disease compendia and `umls.txt` depends on which CUIs reach a disease
-clique, and the next build will put far fewer there. HP's 2026-09-01 release dropped its UMLS
-xrefs ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), and the UMLS concord doesn't
-cover `T033` CUIs, so `UMLS:C0085639` "Falls" no longer joins `HP:0002527` "Falls", and
-`MEDDRA:10016173` follows the CUI into `umls.txt` instead. Either way the code normalizes again.
+clique. HP's 2026-09-01 release dropped its UMLS xrefs
+([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), and the UMLS concord doesn't cover
+`T033` CUIs, so in the next build no HP xref puts `UMLS:C0085639` "Falls" in `HP:0002527` "Falls"'s
+clique. `UMLS_followers` does instead: an unclaimed `T033`/`T034` CUI holding an HP term's `PT` atom
+joins that term's clique first, and its MedDRA codes follow it there
+([#1493](https://github.com/NCATSTranslator/Babel/issues/1493)).
+
+## Replaying the disease cliques
+
+`replay_disease_followers.py` writes `UMLS_followers` and runs the disease clique computation over a
+build's `intermediate/disease/` without and with it:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/replay_disease_followers.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF babel_outputs/intermediate \
+    data/meddra-follows-cui --show HP:0002527 HP:0000256
+```
+
+Over a disease build of `main` from 2026-12-02 (its HP concord already without UMLS xrefs, as the
+next build's will be) with UMLS 2026AA, it adds 8,155 CUIs to 8,155 cliques holding an HP term, and
+1,464 MedDRA codes, 1,377 of them following one of those CUIs. `HP:0002527` "Falls" gains
+`UMLS:C0085639` and its three MedDRA codes; `HP:0000256` "Macrocephaly" gains `UMLS:C2243051`. Those
+CUIs and codes would otherwise be in `umls.txt`.
