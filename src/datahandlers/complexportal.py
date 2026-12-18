@@ -6,7 +6,7 @@ from src.categories import MACROMOLECULAR_COMPLEX
 from src.metadata.provenance import write_metadata
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import COMPLEXPORTAL
-from src.utils.ebi_ftp import download_ebi_file, list_ebi_directory
+from src.utils.http_download import download_url, list_http_directory
 
 COMPLEXPORTAL_COMPLEXTAB_URL = "https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/"
 COMPLEXPORTAL_MANIFEST = "downloaded_tsv_files.txt"
@@ -41,11 +41,11 @@ COMPLEXTAB_HEADER = "\t".join(COMPLEXTAB_COLUMNS) + "\n"
 def fetch_complexportal_tsv_filenames(url=COMPLEXPORTAL_COMPLEXTAB_URL):
     """Return the ComplexPortal TSV filenames listed in the ComplexTAB directory at `url`, sorted.
 
-    Reads the HTTPS directory listing through list_ebi_directory(), which retries the refused
+    Reads the HTTPS directory listing through list_http_directory(), which retries the refused
     connections ftp.ebi.ac.uk is prone to. Raises if the listing names no TSV file, which most likely
     means EBI has changed its listing format (see docs/sources/DownloadPatterns.md).
     """
-    tsv_filenames = [entry for entry in list_ebi_directory(url) if entry.endswith(".tsv")]
+    tsv_filenames = [entry for entry in list_http_directory(url) if entry.endswith(".tsv")]
     if not tsv_filenames:
         raise RuntimeError(f"No ComplexPortal TSV files found at {url}")
     return tsv_filenames
@@ -69,7 +69,7 @@ def pull_complexportal(manifest_file=None):
 
     filenames = fetch_complexportal_tsv_filenames()
     for filename in filenames:
-        download_ebi_file(COMPLEXPORTAL_COMPLEXTAB_URL + filename, os.path.join(download_dir, filename))
+        download_url(COMPLEXPORTAL_COMPLEXTAB_URL + filename, os.path.join(download_dir, filename))
 
     with open(manifest_file, "w") as manifest:
         manifest.writelines(f"{fn}\n" for fn in filenames)

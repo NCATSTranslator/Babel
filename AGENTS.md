@@ -177,6 +177,11 @@ dropped every Orphanet CURIE
   prefix or local ID), then raises once, listing them all. Fix the source that produced them; never
   catch the error. The check runs on the output because a concord alone can put a CURIE into a
   compendium (#1109).
+- **Rules declare the config values they read** — every `config.yaml` value that a rule's `run:`
+  block, or any Python it calls, reads must be among its `params:`, or a local build keeps stale
+  output after an edit. `tests/test_config_rerun_params.py` traces each rule's code and names the
+  ones that don't. Fix a failure by adding the param (`docs/AddingNewSources.md`, step 4); add to
+  its `UNDECLARED_ON_PURPOSE` only when a rerun would be wrong or harmful.
 - **`SynonymFilter`** (`src/synonyms/filter.py`) checks every label/synonym against
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
   `action` field and the `should_suppress()` contract.
@@ -220,6 +225,12 @@ dropped every Orphanet CURIE
   or scanning JSONL. `Edge.parquet` is sorted by `curie` in builds after 2026jul22. Over HTTP, query
   it with DuckDB 2.0 or later, or with one `curie = '...'` per CURIE: before 2.0, `IN` can't use the
   sort for prefixes of 7 or more characters (`docs/DataFormats.md`, "Looking up CURIEs quickly").
+- **Build audits as DuckDB checks** — a question about the finished output that one SQL query
+  answers ("no clique should …", "at least N identifiers should …") is a YAML file in
+  `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
+  fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
+  `uv run babel-duckdb-checks <build> --out data/duckdb-checks/<build>` runs them over an earlier
+  or published build, to try a check on real data before committing it.
 - **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
   out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
   have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws
@@ -390,25 +401,24 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
   constant there first.
 
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
-  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
-  for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/ebi_ftp.py` for anything on
-  `ftp.ebi.ac.uk`, whose bursts of refused connections it retries through. `src/babel_utils.py`
-  holds the pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`,
-  `make_local_name()`). When you *do* hand-roll one, grep for the pattern first: if the same few
-  lines already appear in
-  several modules, promote it to a module in the `src/utils/` package and route the existing call
-  sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
-  hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
-  same latent bug.) New helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`:
-  those are to move into `src/utils/` and `src/model/` (#1223). Likewise, a pipeline rule or
-  developer tool opens its DuckDB connection with `with connect_duckdb(...) as db:` from
-  `src/utils/duckdb_setup.py`, not `duckdb.connect()`: it applies `config.yaml`'s
-  `duckdb_config`, gives the connection its own spill directory and deletes it on close, and logs
-  the settings and memory headroom that a DuckDB out-of-memory failure otherwise leaves no record
-  of. Plain `duckdb.connect()` is right for an in-memory test fixture, a read-only look at a
-  finished database, or a small analysis script under `docs/` — none of which needs build
-  settings or a spill directory.
+  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
+  one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/http_download.py` for
+  downloading over HTTP(S) with retries (written for `ftp.ebi.ac.uk`'s bursts of refused
+  connections). `src/babel_utils.py` holds the pipeline-level ones (`glom()`, `write_compendium()`,
+  `pull_via_wget()`, `make_local_name()`). When you *do* hand-roll one, grep for the pattern first:
+  if the same few lines already appear in several modules, promote it to a module in the
+  `src/utils/` package and route the existing call sites through it rather than adding an n+1th
+  copy. (`ensure_parent_dir()` came from ten hand-rolled copies of
+  `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the same latent bug.) New
+  helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`: those are to move into
+  `src/utils/` and `src/model/` (#1223). Likewise, a pipeline rule or developer tool opens its
+  DuckDB connection with `with connect_duckdb(...) as db:` from `src/utils/duckdb_setup.py`, not
+  `duckdb.connect()`: it applies `config.yaml`'s `duckdb_config`, gives the connection its own spill
+  directory and deletes it on close, and logs the settings and memory headroom that a DuckDB
+  out-of-memory failure otherwise leaves no record of. Plain `duckdb.connect()` is right for an
+  in-memory test fixture, a read-only look at a finished database, or a small analysis script under
+  `docs/` — none of which needs build settings or a spill directory.
 
 - **Error handling** — raise exceptions (`RuntimeError`, `ValueError`) rather than
   `print(...) + exit(1)`, which bypasses Python's exception machinery and breaks unit testing.

@@ -120,7 +120,6 @@ synonyms. Entries are in the same order as the compendium's cliques.
     "GenomicEntity",
     "ChemicalEntityOrGeneOrGeneProduct",
     "PhysicalEssence",
-    "OntologyClass",
     "BiologicalEntity",
     "ThingWithTaxon",
     "NamedThing",
@@ -143,7 +142,21 @@ This entry consists of the following fields:
 | shortest_name_length    | 4                                  | The length of the shortest synonym in the `names` list, in order to sort results for the shortest name.                                                                                                                                     |
 | taxa                    | ["NCBITaxon:9606"]                 | The list of taxa that this concept is found in. This should be identical to the entry in the corresponding Compendia file.                                                                                                                  |
 | taxon_specific          | true or false                      | True if this concept is associated with one or more specific taxa; false if it is not taxon-specific.                                                                                                                                       |
-| types                   | ["Gene", "GeneOrGeneProduct", ...] | A list of Biolink types (without the `biolink:` prefix) for this concept. This is arranged in the same order provided by the Biolink Model Toolkit, starting with the narrowest concept, expanding to the broadest, followed by mixins.     |
+| types                   | ["Gene", "GeneOrGeneProduct", ...] | A list of Biolink types (without the `biolink:` prefix) for this concept: its own type first, then its ancestors in the order provided by the Biolink Model Toolkit. `OntologyClass` is left out unless it is the concept's own type (see [below](#types-in-synonym-files)). |
+
+### Types in synonym files
+
+A synonym record's `types` is decided in one place, `synonym_record_types()` in
+`src/synonyms/record_types.py`, which `write_compendium()` calls for every record. It lists the
+clique's own type and then its ancestors, leaving out `OntologyClass`: a mixin that most Biolink
+classes inherit, so it says nothing about what a concept is. A clique typed `OntologyClass`
+itself keeps it, so the list is never empty and its first entry is always the clique's own type. A
+conflated record lists the union of its cliques' types, in conflation order.
+[`synonyms/ontology-class/`](synonyms/ontology-class/README.md) counts the records this changed
+(195.5 million of 2026jul22's 331.5 million). `NamedThing` and
+`Entity` are still listed; what every Babel output should do with them is
+[#1178](https://github.com/NCATSTranslator/Babel/issues/1178). NodeNorm's responses are unaffected,
+because it computes a clique's ancestors itself, so they still include `biolink:OntologyClass`.
 
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
@@ -326,7 +339,12 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
 
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories
-(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. Timings on 2026jul22: a filtered scan
+(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. The index lists each partition
+percent-encoded, as `filename%3DCell/`: write `filename=Cell/` in the URLs you pass. With the
+encoded form, `hive_partitioning = true` sets `filename` to the whole URL, without an error.
+`crawl_directory_listing()` in `src/utils/directory_listing.py` lists a build's files, and
+`babel-duckdb-checks` ([`tools/DuckDBChecks.md`](tools/DuckDBChecks.md)) does both steps for the
+build's checks. Timings on 2026jul22: a filtered scan
 of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of every compendium's
 `Edge.parquet` takes about 4 minutes (a lookup of one CURIE is much faster in a later build: see
 "Looking up CURIEs quickly" below), as does a join against the attached 20 GB Protein
@@ -383,13 +401,14 @@ These three tables are derived from the compendia JSONL for each semantic type.
 
 `Clique.parquet` — one row per clique, sorted by `clique_leader`:
 
-| Column                   | Type   | Meaning                                                   |
-|--------------------------|--------|-----------------------------------------------------------|
-| clique_leader            | STRING | CURIE of the preferred identifier for the clique          |
-| preferred_name           | STRING | Preferred display name for the clique                     |
-| clique_identifier_count  | INT    | Number of identifiers in the clique                       |
-| biolink_type             | STRING | Biolink type, e.g. `biolink:Gene`                         |
-| information_content      | FLOAT  | Information content value (0–100)                         |
+| Column                  | Type     | Meaning                                                 |
+|-------------------------|----------|---------------------------------------------------------|
+| clique_leader           | STRING   | CURIE of the preferred identifier for the clique        |
+| preferred_name          | STRING   | Preferred display name for the clique                   |
+| clique_identifier_count | INT      | Number of identifiers in the clique                     |
+| biolink_type            | STRING   | Biolink type, e.g. `biolink:Gene`                       |
+| information_content     | FLOAT    | Information content value (0–100)                       |
+| taxa                    | STRING[] | The clique's taxa: the union of its identifiers' `taxa` |
 
 We get information content values as the [`normalizedInformationContent` from Ubergraph].
 
@@ -510,6 +529,14 @@ table exists to describe the concord and identifier files above:
 Labels are intentionally not exported here: `ids/` files carry only `CURIE\tbiolink:Type`, and the
 label for any identifier that landed in a clique is already available in `Node.parquet` (join
 `Identifier.curie` to `Node.curie`).
+
+## DuckDB checks (`reports/duckdb/checks/`)
+
+One `<check>.tsv` per check in `src/reports/duckdb_checks/` (the query's full result, tab-separated
+with a header), and a `summary.json` holding each check's `description`, `issue`, `expect`,
+`row_count`, `passed` and the first 20 rows as `sample`. A check that misses its `expect` fails the
+build through `rule assert_duckdb_checks_pass`. [`DuckDBChecks.md`](DuckDBChecks.md) explains how to
+write one.
 
 ## Shared-synonym audit (`reports/duckdb/shared_synonyms/`)
 

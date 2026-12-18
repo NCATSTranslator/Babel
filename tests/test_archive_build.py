@@ -102,6 +102,20 @@ def test_manifest_takes_shared_synonym_summaries_but_not_their_dumps(tmp_path):
 
 
 @pytest.mark.unit
+def test_manifest_takes_the_duckdb_checks_summary_but_not_the_check_results(tmp_path):
+    """A build from before the DuckDB checks must still archive; a later one archives their summary.json, but not
+    the full per-check TSVs beside it."""
+    build = _make_build(tmp_path)
+    assert not [p for p in abd.resolve_manifest(build) if "/checks/" in p]
+
+    checks_dir = build / "reports" / "duckdb" / "checks"
+    checks_dir.mkdir(parents=True)
+    (checks_dir / "summary.json").write_text("{}")
+    (checks_dir / "mixed_taxa_cliques.tsv").write_text("huge")
+    assert [p for p in abd.resolve_manifest(build) if "/checks/" in p] == ["reports/duckdb/checks/summary.json"]
+
+
+@pytest.mark.unit
 def test_a_missing_required_file_names_every_one_that_is_missing(tmp_path):
     """One report per run, not one per re-run: an incomplete build should fail once, informatively."""
     build = _make_build(tmp_path)
