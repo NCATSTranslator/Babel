@@ -44,6 +44,16 @@ never forms a group. `rule chemicalparent_inchi_components` lists those parent k
 groups this leaves out. The salt rule below uses the same test. Carbonic acid, bicarbonate and
 carbonate have carbon, and still group.
 
+A few carbon-free charge states are one chemical in biology all the same, and group despite the
+rule: those whose parent keys are listed in
+[`input_data/chemical_parent_carbon_free_groups.tsv`](../input_data/chemical_parent_carbon_free_groups.tsv),
+one row per parent key with a name, an example InChI and the reason. It lists only ammonia, whose
+group joins ammonia, ammonium and three PubChem-only multiply protonated forms. The list can only
+add groups, so a carbon-free parent key that isn't on it stays apart, as water and hydroxide do. A
+unit test checks each row's example InChI against its parent key, and the conflation's metadata
+counts the listed parent keys that grouped and any that are no longer carbon-free.
+[#1393](https://github.com/NCATSTranslator/Babel/issues/1393) tracks which others to add.
+
 ### Salts and hydrates
 
 A salt or hydrate is one record with several disconnected components (fluoxetine hydrochloride's
