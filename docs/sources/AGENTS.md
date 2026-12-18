@@ -152,10 +152,9 @@ bad xref back into the compendia with nothing anywhere saying why, and a tab ins
 the easy way to write one.
 See the code comments at `diseasephenotype.DEFAULT_BAD_XREFS` and the `disease_compendia`
 Snakemake rule (`src/snakefiles/diseasephenotype.snakefile`) for the registration gotcha: a key
-must be added in **both** places. `compute_cliques_for_impact_report()` now raises if a key names
-no concord basename (a typo), but a key added to one dict and not the other — or forgotten
-entirely — still fails open, so a unit test asserting a new key exists and its pairs parse remains
-the cheap guard for that.
+must be added in **both** places. `compute_cliques_for_impact_report()` raises if a key names no
+concord basename (a typo), and a unit test fails if the two dicts differ. A file registered in
+neither still fails open, so add a test that one of its pairs is dropped.
 
 `input_data/efo_label_badxrefs.txt` is applied earlier, by `build_efo_label_concord()` as it writes
 the `EFO_label` concord, so it isn't in `DEFAULT_BAD_XREFS`: that function's docstring says why.
