@@ -312,17 +312,18 @@ at the time?" — those have to be answered from `babel_outputs/intermediate/` i
 
 ### Where a run lives
 
-Hatteras holds the **working copy** under `/projects/babel/runs/<version>/` — the whole
-`babel_outputs/` tree as the pipeline wrote it.
+Hatteras holds the **archive copy** under `/projects/babel/runs/<version>/` — the whole
+`babel_outputs/` tree as the pipeline wrote it. This is the copy the retention policy below keeps or
+deletes.
 
 RENCI Stars holds the **Stars copy**, written there by
-[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh). Where it goes depends on the
-release: a Translator-only release goes to a directory shared with Translator users, and a public
-release to the public download directory named in [`../docs/Downloads.md`](../docs/Downloads.md),
-which also describes what each directory in the tree holds. So check both before deciding a run has
-no Stars copy. The script copies all of `babel_outputs/` *except* `duckdb/duckdbs/`, so the
-`.duckdb` databases are the only current output it leaves out — and they can be rebuilt from the
-Parquet exports, which it copies.
+[`../scripts/rsync-to-server.sh`](../scripts/rsync-to-server.sh) to distribute the build, not to
+back it up. Where it goes depends on the release: a Translator-only release goes to a directory
+shared with Translator users, and a public release to the public download directory named in
+[`../docs/Downloads.md`](../docs/Downloads.md), which also describes what each directory in the tree
+holds. So check both when looking for a run's Stars copy. The script copies all of `babel_outputs/`
+*except* `duckdb/duckdbs/`, so the `.duckdb` databases are the only current output it leaves out —
+and they can be rebuilt from the Parquet exports, which it copies.
 
 ### Retention policy
 
@@ -331,30 +332,21 @@ Parquet exports, which it copies.
   possible.
 - Delete every other run from Hatteras.
 
-Stars copies are deleted to save space too, after a time, so a Stars copy is not a permanent archive
-either. When one is, its release note keeps the build's name and says it was deleted (see
+**A run deleted from Hatteras under this policy is treated as lost.** Its Stars copy is not a
+backup, so don't copy a run to Stars, or keep its Stars copy, in order to delete it from Hatteras.
+If a Stars copy happens to survive and turns out to be needed, so much the better, but nothing
+should depend on one.
+
+Stars has a much larger quota than Hatteras, so its copies are deleted lazily: only when Stars
+itself needs space, and starting with the runs already deleted from Hatteras. When a release's Stars
+copy is deleted, its release note keeps the build's name and says it was deleted (see
 [`../releases/README.md`](../releases/README.md)).
 
-### Before deleting a run, check what Stars actually has for it
+### What deleting a run loses
 
-The policy assumes deleting from Hatteras is safe because Stars holds a copy. **That assumption does
-not hold for every run** — check the specific run rather than trusting the assumption.
-Spot-checking the Stars copies on 2026-07-31 and 2026-12-08 found both failure modes:
-
-- **No copy at all.** `2024oct24` had none, and as of 2026-12-08 neither do the other 2024
-  releases (`2024mar24`, `2024jul13`, `2024aug18`): their Stars copies were deleted to save space.
-  Test builds and other runs that were never released may never have had one. Deleting any of these
-  from Hatteras would lose them outright. (`2025dec11-umls-level-0`, missing from the shared
-  directory on 2026-07-31, is in the public one.)
-- **A partial copy.** Older runs were copied more selectively than `rsync-to-server.sh` does
-  today: `2023nov5` and `2022dec2-2` have `compendia/`, `conflation/` and `synonyms/` but no
-  `intermediate/` or `metadata/`, whereas `2025sep1` has the full tree.
-
-So: list the run's Stars directory, diff it against the Hatteras copy, and copy over anything
-missing before removing anything.
-
-`intermediate/` is the part most likely to be wanted later, and the part most often absent from an
-older Stars copy. It is what [`../docs/AddingNewSources.md`](../docs/AddingNewSources.md) and
+Deleting a run from Hatteras loses all of its `babel_outputs/`, including `intermediate/`, which is
+the part most likely to be wanted later. It is what
+[`../docs/AddingNewSources.md`](../docs/AddingNewSources.md) and
 [`../docs/tools/SourceImpactReport.md`](../docs/tools/SourceImpactReport.md) assemble a
 source-impact report from, and what makes it possible to replay a compendium-building function over
 a finished build instead of rebuilding it (see
@@ -366,6 +358,15 @@ worth copying somewhere durable even for a run you are deleting — they are wha
 `babel-slurm-resources` reads to right-size the allocations in this file
 ([`../docs/tools/Resources.md`](../docs/tools/Resources.md)).
 
+### What Stars holds for an old run
+
+If a deleted run's Stars copy turns out to be wanted, check what is actually there: older runs were
+copied more selectively than `rsync-to-server.sh` does today. Spot-checks on 2026-07-31 and
+2026-12-08 found that `2023nov5` and `2022dec2-2` have `compendia/`, `conflation/` and `synonyms/`
+but no `intermediate/` or `metadata/`, that `2025sep1` has the full tree, and that the four 2024
+releases (`2024mar24`, `2024jul13`, `2024aug18`, `2024oct24`) have no Stars copy left. Test builds
+and other runs that were never released may never have had one.
+
 ### Housekeeping
 
 Run this when Hatteras space runs short — it is not on a schedule:
@@ -374,16 +375,16 @@ Run this when Hatteras space runs short — it is not on a schedule:
 du -sh /projects/babel/runs/*
 ```
 
-Apply the policy above to the listing, verify the Stars copy of each run you plan to remove (and
-re-copy it if it is missing or partial), then delete. Some run directories are owned by other
+Apply the policy above to the listing, copy the benchmarks and SLURM efficiency reports of each run
+you plan to remove (see above), then delete. Some run directories are owned by other
 users and can only be removed by their owner, so expect to ask.
 
 ### Options if the policy stops being enough
 
 Issue #454 weighed three, and only the first is in place today:
 
-1. **Delete**, keeping the Stars copy for as long as there is room for it. This is the current
-   policy.
+1. **Delete** from Hatteras and treat the run as lost; its Stars copy lasts only until Stars needs
+   the space. This is the current policy.
 2. **Low-cost archiving at RENCI** — not investigated.
 3. **Cloud cold storage** — e.g. Amazon S3 Glacier Deep Archive at ~$0.00099/GB/month (≈$1/TB/month,
    up to 12 hours to restore), which is roughly $0.60 per month per retained run. Not set up.
