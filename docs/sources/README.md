@@ -130,6 +130,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   rule against a published build, and the duplicate-clique-leader control behind it.
   [UMLS/meddra-follows-cui/](./UMLS/meddra-follows-cui/README.md) — why a MedDRA code follows its
   CUI into whichever clique the CUI ends up in, and what that adds to a build.
+  [UMLS/unclaimed-finding-cuis/](./UMLS/unclaimed-finding-cuis/README.md) — the `T033`/`T034` CUIs
+  the disease pipeline doesn't claim that UMLS ties to an HP term, and how many of those links the
+  next build loses.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a

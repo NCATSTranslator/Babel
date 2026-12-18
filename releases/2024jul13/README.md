@@ -1,6 +1,6 @@
 # Babel Translator "Fugu" July 2024 Release
 
-* Babel: [2024jul13](https://stars.renci.org/var/babel_outputs/2024jul13/) (approx
+* Babel: 2024jul13 (deleted from Stars to save space) (approx
   [Babel 2024jul13](https://github.com/NCATSTranslator/Babel/releases/tag/2024jul13))
   * [CURIE summary](./reports/content/compendia_report.json)
 

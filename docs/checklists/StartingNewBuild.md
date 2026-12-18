@@ -95,6 +95,11 @@ change on its own, so its commit message becomes its release-note line.
 
 ## 6. Prepare the run directory
 
+- [ ] Make room on Hatteras: apply the retention policy in
+      [`../../slurm/README.md`](../../slurm/README.md#storage-and-archiving-on-hatteras) to the past
+      runs under `/projects/babel/runs/`, following its "Housekeeping" steps. The new run needs
+      ~200G for its downloads and up to ~800G for its outputs, and a run deleted there is treated as
+      lost, so this is the time to decide which ones go.
 - [ ] Before emptying anything, size the rules from the previous run's benchmarks:
       `uv run babel-slurm-resources <run-dir>` on the previous build
       ([`../tools/Resources.md`](../tools/Resources.md)). It reads that run's
