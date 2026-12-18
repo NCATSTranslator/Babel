@@ -4,10 +4,12 @@ Since [#818](https://github.com/NCATSTranslator/Babel/pull/818), the disease pip
 UMLS CUIs whose semantic type is `T033` "Finding" or `T034` "Laboratory or Test Result", so the
 UMLS concord (`umls.build_sets()`) writes none of their MRCONSO pairs. Until HP's 2026-09-01
 release, HP's own `UMLS:` xrefs still put many of those CUIs in their HP term's clique. That release
-dropped them ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so in the next build
-nothing joins such a CUI to its HP term. It goes to leftover UMLS instead, as does any MedDRA code
-on it. `UMLS:C0085639` "Falls", for example, holds `HP:0002527` "Falls"'s preferred-term atom, yet
-won't share its clique.
+dropped them ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so nothing in the
+UMLS or HP concords joins such a CUI to its HP term any more: `UMLS:C0085639` "Falls", for example,
+holds `HP:0002527` "Falls"'s preferred-term atom. The disease pipeline's `UMLS_followers` concord
+now puts each such CUI in its HP term's clique instead
+([#1493](https://github.com/NCATSTranslator/Babel/issues/1493)); without it, the CUI would go to
+leftover UMLS, with any MedDRA code on it.
 
 `scripts/count_hp_atoms.py` counts these CUIs. It reports the ones holding an HP term's preferred
 term (`PT`) atom separately, because those are the links the UMLS concord would make once
@@ -46,7 +48,10 @@ With UMLS 2026AA, disease ids files built from `main` on 2026-12-02, and 2025dec
 
 So until [#818], the UMLS concord linked almost every one of these HP terms to the CUI that stands
 for it. 2026jul22, the first build after [#818], kept 4,056 of the links through HP's own xrefs
-(read from that build's concords, which aren't published). The next build, with HP's 2026-09-01
-release, keeps almost none.
+(read from that build's concords, which aren't published). HP's 2026-09-01 release removed those
+xrefs, so these links now come from the disease pipeline's `UMLS_followers` concord instead, which
+puts each such CUI in its HP term's clique
+([#1493](https://github.com/NCATSTranslator/Babel/issues/1493);
+[`meddra-follows-cui/`](../meddra-follows-cui/README.md#replaying-the-disease-cliques) replays it).
 
 [#818]: https://github.com/NCATSTranslator/Babel/pull/818
