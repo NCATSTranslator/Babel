@@ -1,4 +1,5 @@
 import gzip
+import http.client
 import os
 import re
 import sqlite3
@@ -26,6 +27,7 @@ from src.synonyms.filter import get_synonym_filter
 from src.synonyms.record_types import synonym_record_types
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
 from src.utils.download import (
+    HTTP_TIMEOUT_SECS,
     atomic_hashed_write,
     connect_ftp,
     describe_wget_redirect_failure,
@@ -241,7 +243,7 @@ class ThrottledRequester:
                 time.sleep(waittime.total_seconds())
                 throttled = True
         self.last_time = datetime.now()
-        response = requests.get(url)
+        response = requests.get(url, timeout=HTTP_TIMEOUT_SECS)
         return response, throttled
 
     def get_json(self, url):
@@ -317,6 +319,9 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     :type verify_gzip: bool, optional
     :return: The path to the downloaded (and optionally decompressed) file.
     :rtype: str
+    :raises RuntimeError: if the download fails, including when the server stops responding for HTTP_TIMEOUT_SECS.
+        MAX_DOWNLOAD_ERROR is 1, so a network failure is not retried here: the partial file is deleted and the
+        error is left to the rule's `retries:`.
     """
     # Everything goes in downloads
     download_dir = get_config()["download_directory"]
@@ -352,7 +357,7 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
         # leave us reading from an exhausted handle on the next retry.
         try:
             req = urllib.request.Request(download_url, headers={"User-Agent": user_agent})
-            with opener.open(req) as handle, open(dl_file_name, "wb") as compressed_file:
+            with opener.open(req, timeout=HTTP_TIMEOUT_SECS) as handle, open(dl_file_name, "wb") as compressed_file:
                 # while there is data
                 while True:
                     # read a block of data
@@ -364,7 +369,12 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
 
                     # write out the data to the output file
                     compressed_file.write(data)
-        except urllib.error.URLError as e:
+        # URLError covers a failure to connect, including a connect timeout. Once the body is being read, a server
+        # that goes quiet raises a bare TimeoutError, a dropped connection a ConnectionError, and a cut-off response
+        # http.client.IncompleteRead; all three must come here too, so the partial file is deleted on the next pass.
+        # This is the network subset of src.utils.http_download.is_transient_error(), which can't be imported here:
+        # that module imports this one.
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:
             raise_if_cloudflare_challenge(download_url, dl_file_name, e)
             logger.warning(f"Download attempt {download_attempt} of {download_url} failed with network/HTTP error: {e}")
             time.sleep(5 * download_attempt)
