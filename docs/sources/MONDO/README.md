@@ -263,3 +263,16 @@ clique into the euthyroid identifiers and those of Graves ophthalmopathy in gene
 other. In builds from 2026jul22 on, the general ones are in the clique of
 [`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
 SNOMED CT code that 2025dec11's UMLS concord lacks.
+
+For [`MONDO:0005594`](http://purl.obolibrary.org/obo/MONDO_0005594) "severe cutaneous adverse
+reaction" and its exact match to [`MESH:D002921`](http://id.nlm.nih.gov/mesh/D002921) "Cicatrix"
+([#1152](https://github.com/NCATSTranslator/Babel/issues/1152),
+[monarch-initiative/mondo#10612](https://github.com/monarch-initiative/mondo/issues/10612)), the
+replay is over a local disease build of 2026-12-02, which is not public. Over 2025dec11 the row
+changes nothing: EFO then mapped `EFO:0006346` "severe cutaneous adverse reaction" to the same MeSH
+record, a second bridge. EFO has since made that class obsolete, and the 2026-12-02 build's EFO
+concord has no row for it. There the row splits one 15-member clique into the five identifiers of
+severe cutaneous adverse reaction and the ten of scar, among them
+[`HP:0100699`](http://purl.obolibrary.org/obo/HP_0100699) "Scarring", and changes no other clique
+(445,480 cliques without it, 445,481 with it). MONDO dropped the match in its 2026-11-03 release,
+but Babel reads MONDO through UberGraph, which still served 2026-09-01 in December 2026.

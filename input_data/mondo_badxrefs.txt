@@ -31,3 +31,13 @@ MONDO:0003280 SNOMEDCT:61960001
 # docs/sources/MONDO/bad-xref-replays/ has the replay.
 # Remove once MONDO drops the mapping.
 MONDO:0018756 DOID:0081120
+#https://github.com/monarch-initiative/mondo/issues/10612 (fixed in MONDO 2026-11-03; https://github.com/NCATSTranslator/Babel/issues/1152)
+# MONDO:0005594 "severe cutaneous adverse reaction" (SCAR) has a skos:exactMatch to MESH:D002921
+# "Cicatrix", a slip on the abbreviation. It is the only edge joining the SCAR identifiers
+# (EFO:0006346, UMLS:C5554042) to those of scar (HP:0100699, UMLS:C0008767, NCIT:C34483), so it
+# merges the two. MONDO replaced it with a broadMatch to MESH:D003875 "Drug Eruptions" in its
+# 2026-11-03 release, but Babel reads MONDO through UberGraph, which still served MONDO 2026-09-01
+# on 2026-12-18. docs/sources/MONDO/bad-xref-replays/ has the replay over a 2026-12-02 build, and
+# docs/sources/MONDO/README.md says why not over a public one.
+# Remove once UberGraph serves a MONDO release from 2026-11-03 on.
+MONDO:0005594 MESH:D002921
