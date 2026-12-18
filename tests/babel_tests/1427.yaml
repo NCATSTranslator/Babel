@@ -6,6 +6,11 @@
 # workaround ships, which would make the issue look ready to close before MONDO has fixed anything.
 issue: 1427
 pull_request: 1420
+purpose: long-term
+justification: >-
+  Kept off #1427, which tracks the report to MONDO: these pass once Babel's workaround ships,
+  which would make that issue look ready to close before MONDO has fixed anything. Move them to
+  #1427 once MONDO fixes the mapping.
 babel_tests:
   ResolvesWith:
     - [DOID:0081120, MONDO:0001509, MESH:D049970, EFO:1001466]

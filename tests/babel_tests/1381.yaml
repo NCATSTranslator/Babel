@@ -4,6 +4,10 @@
 # whose id Ensembl also gives its protein; 2026jul22 had it in Protein as well as Gene (#276).
 issue: 1381
 pull_request: 1382
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that the Ensembl FTP download brings in the new
+  genomes' ids (#1382); the assertions stay on #1381.
 babel_tests:
   Resolves:
     - ENSEMBL:ENSUTTG00000000002

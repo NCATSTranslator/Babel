@@ -21,6 +21,8 @@ pytestmark = pytest.mark.unit
 VALID = """\
 issue: 1109
 pull_request: 1110
+purpose: post-build
+justification: Check the next build before it is deployed.
 babel_tests:
   DoesNotResolve:
     - "UniProtKB:P0DP24|P0DP23|P0DP25"
@@ -46,6 +48,7 @@ def test_valid_file_is_normalized_into_params_lists(tmp_path):
     assert test_file.pull_requests == (1110,)
     assert test_file.assertions["DoesNotResolve"] == [["UniProtKB:P0DP24|P0DP23|P0DP25"]]
     assert test_file.assertions["DoesNotResolveWith"] == [["NCIT:C16375", "UniProtKB:P0DP24"]]
+    assert (test_file.purpose, test_file.justification) == ("post-build", "Check the next build before it is deployed.")
 
 
 def test_a_flat_list_of_strings_is_one_params_list_per_string(tmp_path):
@@ -85,6 +88,13 @@ def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
         (lambda t: t.replace("pull_request: 1110", "pull_request: '1110'"), "`pull_request` must be"),
         (lambda t: t.replace("pull_request: 1110\n", ""), "`pull_request` must be"),
         (lambda t: t.replace("babel_tests:", "babel_test:"), "unknown keys ['babel_test']"),
+        (lambda t: t.replace("purpose: post-build\n", ""), "`purpose` must be one of"),
+        (lambda t: t.replace("purpose: post-build", "purpose: temporary"), "`purpose` must be one of"),
+        (
+            lambda t: t.replace("justification: Check the next build before it is deployed.\n", ""),
+            "`justification` must",
+        ),
+        (lambda t: t.replace("Check the next build before it is deployed.", "' '"), "`justification` must"),
         (lambda t: t + "  Needed: []\n", "`Needed` is a placeholder"),
         (lambda t: t + "  Not-A-Name:\n    - CHEBI:1\n", "is not an assertion name"),
         (lambda t: t + "  Resolves:\n    - no\n", "not strings (quote them)"),
@@ -112,6 +122,8 @@ common: &common
   pull_request: 1000
 <<: *common
 pull_request: 1110
+purpose: long-term
+justification: A guard.
 babel_tests:
   Resolves:
     - "NCIT:C16375"

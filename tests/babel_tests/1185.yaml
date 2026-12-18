@@ -3,6 +3,10 @@
 # orphanet:<n> still resolves, which is for NodeNorm to decide (#1185).
 issue: 1185
 pull_request: 1309
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ORDO:Orphanet_<n> identifiers normalize
+  with their MONDO terms (#1309); the assertions stay on #1185.
 babel_tests:
   ResolvesWith:
     - [ORDO:Orphanet_558, MONDO:0007947]

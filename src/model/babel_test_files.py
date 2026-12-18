@@ -1,15 +1,18 @@
 """Read and check the BabelTest files in ``tests/babel_tests/``.
 
 A pull request that changes Babel's output states the effect as BabelTests: assertions about which
-CURIEs normalize, with what, as what type and under what label. They are written twice, on the
-issue the pull request closes (where babel-validation runs them against every deployed NodeNorm)
-and in ``tests/babel_tests/<issue>.yaml`` (where a build can be held to exactly the assertions in
-its own commit). ``docs/PullRequests.md`` has the rule and the reasons; this module is the one
-reader of the second copy::
+CURIEs normalize, with what, as what type and under what label. They belong on the issue the pull
+request closes, where babel-validation runs them against every deployed NodeNorm and, once the
+issue closes, keeps running them as regression tests. A file in ``tests/babel_tests/`` is the
+exception, kept for one of the reasons in ``PURPOSES`` and saying why in ``justification``, so a
+reviewer can judge whether it should be on an issue instead. ``docs/PullRequests.md`` has the
+rule; this module is the one reader of the files::
 
     # tests/babel_tests/1109.yaml
     issue: 1109
     pull_request: 1110
+    purpose: post-build
+    justification: Check on the next build, before it is deployed, that the three malformed CURIEs are gone.
     babel_tests:
       DoesNotResolve:
         - "UniProtKB:P0DP24|P0DP23|P0DP25"
@@ -38,7 +41,17 @@ BABEL_TESTS_DIR = "tests/babel_tests"
 
 # The only keys a file may have. An unknown key is an error and not ignored, because a misspelt
 # `babel_test:` would otherwise be a file that asserts nothing and passes.
-_ALLOWED_KEYS = {"issue", "pull_request", "babel_tests"}
+_ALLOWED_KEYS = {"issue", "pull_request", "purpose", "justification", "babel_tests"}
+
+# Why a BabelTest is in the repository rather than only on an issue, which is where it belongs by
+# default. Each value decides what happens to the file at a release (draft_release_notes.py):
+# - `post-build`: an assumption worth checking against a build's own output as soon as it finishes,
+#   before it is deployed. Deleted in the commit that adds the release's note, by then checked.
+# - `no-issue`: it couldn't be put on an issue (GitHub was down, or there was no way to write one;
+#   a sub-issue is the route for an issue nobody here can edit). The next release's draft asks for
+#   it to be moved onto one.
+# - `long-term`: some other reason to keep it here for good, which `justification` has to give.
+PURPOSES = ("post-build", "no-issue", "long-term")
 
 # What an assertion name looks like; the same pattern babel-validation applies to issue bodies.
 _ASSERTION_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
@@ -95,6 +108,8 @@ class BabelTestFile:
     path: Path
     issue: int
     pull_requests: tuple[int, ...]
+    purpose: str
+    justification: str
     assertions: dict[str, list[list[str]]]
 
     def curies_and_params(self) -> list[str]:
@@ -150,7 +165,7 @@ def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
     """Check the text of the BabelTest file at ``path``, raising ``ValueError`` that lists everything wrong.
 
     ``path`` names the file in messages and decides the issue number it must hold; the text need
-    not come from disk (the pull request check reads it from a commit). All the problems are
+    not come from disk (the release drafter may read it from a commit). All the problems are
     reported at once, so a file with three mistakes needs one round trip through CI and not three.
     """
     path = Path(path)
@@ -161,7 +176,7 @@ def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
     except yaml.YAMLError as err:
         raise ValueError(f"{path}: not valid YAML: {err}") from err
     if not isinstance(content, dict):
-        raise ValueError(f"{path}: must be a mapping with the keys `issue`, `pull_request` and `babel_tests`")
+        raise ValueError(f"{path}: must be a mapping with the keys {sorted(_ALLOWED_KEYS)}")
 
     problems: list[str] = []
     unknown = sorted(str(key) for key in set(content) - _ALLOWED_KEYS)
@@ -175,6 +190,13 @@ def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
         problems.append(f"the file for issue {issue} must be named {issue}.yaml")
 
     pull_requests = _pull_requests(content.get("pull_request"), problems)
+
+    purpose = content.get("purpose")
+    if purpose not in PURPOSES:
+        problems.append(f"`purpose` must be one of {list(PURPOSES)}, not {purpose!r}")
+    justification = content.get("justification")
+    if not isinstance(justification, str) or not justification.strip():
+        problems.append("`justification` must say why this BabelTest is kept here rather than only on an issue")
 
     assertions: dict[str, list[list[str]]] = {}
     babel_tests = content.get("babel_tests")
@@ -191,7 +213,14 @@ def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
 
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
-    return BabelTestFile(path=path, issue=issue, pull_requests=pull_requests, assertions=assertions)
+    return BabelTestFile(
+        path=path,
+        issue=issue,
+        pull_requests=pull_requests,
+        purpose=purpose,
+        justification=justification.strip(),
+        assertions=assertions,
+    )
 
 
 def is_babel_test_path(path: str) -> bool:
