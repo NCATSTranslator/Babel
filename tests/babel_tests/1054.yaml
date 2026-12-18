@@ -15,3 +15,9 @@ babel_tests:
     # Guard, not on the issue: "Cronkhite-Canada syndrome" regains MONDO's outdated mapping to
     # "Intestinal Polyposis", but for a row in input_data/mondo_badxrefs.txt (#1467).
     - ["MESH:D044483", "MONDO:0008283"]
+    # Guards, not on the issue: each HP phenotype would join the disease's clique through a UMLS CUI
+    # that MONDO maps to, but for a row in input_data/umls_badxrefs.txt (#1507).
+    - ["HP:0007437", "MONDO:0007888"]  # multiple cutaneous leiomyomas
+    - ["HP:0009798", "MONDO:0007681"]  # euthyroid goiter
+    - ["HP:0007524", "MONDO:0008081"]  # atypical neurofibromatosis
+    - ["HP:0032222", "MONDO:0015524"]  # serrated intestinal polyps

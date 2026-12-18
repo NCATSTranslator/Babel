@@ -26,3 +26,17 @@ UMLS:C0029221 SNOMEDCT:2776000
 # "glioblastoma". docs/sources/MONDO/bad-xref-replays/ has the replay: cutting it changes only those two cliques.
 # Remove once UMLS no longer files an OMIM:137800 atom under C1621958.
 UMLS:C1621958 OMIM:137800
+# https://github.com/NCATSTranslator/Babel/issues/1507
+# UMLS files each of these HP phenotypes' codes under a disease's CUI, and MONDO maps the disease to that CUI, so once
+# MONDO's mappings came back (#1054) each pair would put the phenotype in the disease's clique, typed biolink:Disease.
+# HP's own concord links none of the four to a disease. Cut until #1507 decides whether a phenotype may share a
+# clique with a disease through UMLS alone. docs/sources/MONDO/bad-xref-replays/ has a replay for each row: cutting it
+# changes only the clique it was added for, and the phenotype's own.
+# "Hereditary Leiomyomatosis and Renal Cell Cancer" / "Multiple cutaneous leiomyomas"
+UMLS:C1708350 HP:0007437
+# "Euthyroid Goiter", where UMLS also files OMIM:138800 "goiter, multinodular 1" / "Euthyroid goiter"
+UMLS:C0302859 HP:0009798
+# "Neurofibromatosis, type 4, of Riccardi" / "Atypical neurofibromatosis"
+UMLS:C0220695 HP:0007524
+# "Hyperplastic polyposis syndrome" / "Serrated intestinal polyps", which keeps UMLS:C5139207 "Serrated intestinal polyps"
+UMLS:C4296896 HP:0032222

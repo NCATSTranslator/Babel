@@ -266,11 +266,14 @@ other. In builds from 2026jul22 on, the general ones are in the clique of
 [`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
 SNOMED CT code that 2025dec11's UMLS concord lacks.
 
-Two rows were added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054),
+Six rows were added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054),
 because it gave MONDO terms back mappings that would have made a bad merge. Their replays, marked
 `2026dec02`, are over a local disease build of 2026-12-02, brought up to the code of that fix by
-`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` and with the repeated rows removed
-from its `concords/MONDO`. Each moves identifiers between two cliques and changes no other:
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`. `replay_bad_xref.py` then drops
+the rows that build repeated in MONDO's concords, as the fix writes them, so the same two commands
+measure these rows again over any disease build made before the fix that has a `MONDO_GARD`
+concord, which the assembler copies (2026jul22 has none). Each row splits one clique or moves
+identifiers between two, and changes no other:
 
 - [`MONDO:0008283`](http://purl.obolibrary.org/obo/MONDO_0008283) "Cronkhite-Canada syndrome"
   ([#1467](https://github.com/NCATSTranslator/Babel/issues/1467)): `MESH:D044483` "Intestinal
@@ -280,3 +283,21 @@ from its `concords/MONDO`. Each moves identifiers between two cliques and change
   [`HP:0012174`](http://purl.obolibrary.org/obo/HP_0012174) "Glioblastoma multiforme" go from
   [`MONDO:0024498`](http://purl.obolibrary.org/obo/MONDO_0024498) "glioma susceptibility 1" to
   [`MONDO:0018177`](http://purl.obolibrary.org/obo/MONDO_0018177) "glioblastoma".
+- Four rows in `umls_badxrefs.txt`
+  ([#1507](https://github.com/NCATSTranslator/Babel/issues/1507)), each of which keeps an HP
+  phenotype out of a disease's clique. UMLS files the HP code under a CUI that MONDO maps the
+  disease to, and nothing else links the two. Each HP term leaves the clique, with any CUI of its
+  own:
+  - [`HP:0007437`](http://purl.obolibrary.org/obo/HP_0007437) "Multiple cutaneous leiomyomas",
+    from [`MONDO:0007888`](http://purl.obolibrary.org/obo/MONDO_0007888) "hereditary
+    leiomyomatosis and renal cell cancer";
+  - [`HP:0009798`](http://purl.obolibrary.org/obo/HP_0009798) "Euthyroid goiter", from
+    [`MONDO:0007681`](http://purl.obolibrary.org/obo/MONDO_0007681) "goiter, multinodular 1, with
+    or without Sertoli-Leydig cell tumors";
+  - [`HP:0007524`](http://purl.obolibrary.org/obo/HP_0007524) "Atypical neurofibromatosis", from
+    [`MONDO:0008081`](http://purl.obolibrary.org/obo/MONDO_0008081) "neurofibromatosis, type IV,
+    of Riccardi";
+  - [`HP:0032222`](http://purl.obolibrary.org/obo/HP_0032222) "Serrated intestinal polyps", with
+    `UMLS:C5139207` "Serrated intestinal polyps", from
+    [`MONDO:0015524`](http://purl.obolibrary.org/obo/MONDO_0015524) "hyperplastic polyposis
+    syndrome".
