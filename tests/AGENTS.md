@@ -76,8 +76,8 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   `shredded-value-without-full-name-keeps-middle-pieces` asserts that leak rather than ignoring it,
   and is the case to invert if that gap is ever closed.
 
-- **`tests/babel_tests/` is not pytest** — each `<issue>.yaml` there holds the BabelTests a merged
-  pull request claims the next build will satisfy, and pytest only checks that the files are well
-  formed (`tests/model/test_babel_test_files.py`). An assertion about a CURIE's clique, type or
-  label in a *finished build* goes there, with its issue; see
+- **`tests/babel_tests/` is not pytest** — an assertion about a CURIE's clique, type or label in a
+  *finished build* is a BabelTest, and belongs on its issue. A `<issue>.yaml` there is the
+  exception, with a `purpose` (`post-build`, `no-issue` or `long-term`) and a `justification`;
+  pytest only checks that the files are well formed (`tests/model/test_babel_test_files.py`). See
   [`docs/PullRequests.md`](../docs/PullRequests.md) before adding or deleting one.

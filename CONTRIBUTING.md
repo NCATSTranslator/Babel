@@ -91,11 +91,9 @@ trade-offs), see [docs/Testing.md](./docs/Testing.md).
 ### Pull requests that change Babel's output
 
 A pull request is tested alone, and the whole pipeline only runs at a full build. So a pull request
-that changes what Babel produces says what it expects in a form the next build can be checked
-against: BabelTests on the issue it closes and in `tests/babel_tests/`, and a short file of its own
-in `releases/unreleased/`. [docs/PullRequests.md](./docs/PullRequests.md) explains what to add, and
-the `check-output-tracking` check on your pull request will tell you if something is missing. If
-your change doesn't affect the output, say so in the description and a maintainer will label it.
+that changes what Babel produces says what it expects in a form that can be checked later:
+BabelTests on the issue it closes, and a short file of its own in `releases/unreleased/` for the
+release note. [docs/PullRequests.md](./docs/PullRequests.md) explains what to add.
 
 ### Writing a new concord, compendium, or data source
 

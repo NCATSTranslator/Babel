@@ -564,8 +564,8 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. Nor does it read `tests/babel_tests/N.yaml`, this
-repository's copy of a fixed issue's block (below): fix a block in both places. For an issue you
+editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a
+block copied there (below) is corrected in both places. For an issue you
 can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
 (`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
 (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
@@ -581,19 +581,24 @@ babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put 
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
 
-**A pull request that can change Babel's output records the effect where the next build can check
-it.** A pull request is tested alone, and the pipeline only runs whole at a full build, so a claim
-about the output stays unverified for months. Before opening or updating a pull request that
-touches `src/` (outside `src/tools/`), `config.yaml`, `input_data/` or `Snakefile`, give it all
-three of: `Closes #N` for an issue whose `babel_tests` block states the effect; the same assertions
-in `tests/babel_tests/N.yaml`; and `releases/unreleased/<pull request number>.md`, naming `#N`
-under "Changes consumers will notice" and "To check on the next build". A change BabelTests can't
-express (a benchmark, a report count, a file format) needs that file alone. One that leaves the
-output as it was needs the `no-output-change` label: say in the description why the output is
-unchanged and ask for it, never add it yourself. Run `uv run babel-check-pr` before pushing; CI
-runs it on every pull request. The issue closes at merge and is reopened, and its test file
-deleted, if a build doesn't deliver it. [`docs/PullRequests.md`](docs/PullRequests.md) has both
-file formats and what happens after the merge.
+**When a pull request will change Babel's output, record the effect.** A pull request is tested
+alone, and the pipeline only runs whole at a full build, so a claim about the output stays
+unverified for months. Nothing checks for these, so it is on you to add them:
+
+- **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
+  to check on the next build. The release note is drafted from these files.
+- **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
+  reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
+  and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
+  sub-issue as above; with no issue at all, suggest one to the maintainer.
+- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
+  build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
+  on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
+  with a `justification` a reviewer can judge.
+
+A change BabelTests can't express (a benchmark, a report count, a file format) needs the
+`releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file
+formats and what happens after the merge.
 
 **Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
 here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the

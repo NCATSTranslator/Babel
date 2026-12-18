@@ -43,6 +43,12 @@ triage. **Delete those files, and only those, in the commit that adds the note**
 top of the draft has the `git rm` command naming them. A file added after the tag stays for the
 next release. Without a tag the draft reads every file, and says so on stderr.
 
+The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
+repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
+`git rm` also names the build's `post-build` files, which the build has been checked against by
+the time the note is written, and each `no-issue` file becomes a checklist item to move its
+BabelTests onto an issue.
+
 ## Preparing a release note
 
 [`releases.yaml`](releases.yaml) records which Babel build shipped with which NodeNorm and NameRes

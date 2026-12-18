@@ -56,14 +56,16 @@ When the release being drafted is the newest in `releases.yaml`, the draft also 
 `releases/unreleased/`, the files pull requests left as they merged (`docs/PullRequests.md`):
 
 - **`## To check before this note is finished`**, at the top, lists what each asked to have checked
-  on this build. Work through it: tick each as you confirm it against the build, and treat one
+  on this build, and asks for each `no-issue` file in `tests/babel_tests/` to be moved onto an
+  issue. Work through it: tick each as you confirm it against the build, and treat one
   that fails as a bug in the build, not a line to delete. The note is not finished while any is
   unticked. Delete the section before publishing.
 - **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
   pull request checklist below; most belong under "Improvements to Babel's output".
 
 In the commit that adds the note, run the `git rm` from the comment near the top of the draft, so
-that no entry is in both places. It names only the files committed at the build's tag, never the
+that no entry is in both places; it also deletes the build's `post-build` BabelTest files, which
+have done their job. It names only the files committed at the build's tag, never the
 whole directory: a file added since is a pull request the build doesn't contain, so it stays for the
 next release (the drafter lists those on stderr). Nothing fails if you forget; the next draft would
 repeat this release's entries.

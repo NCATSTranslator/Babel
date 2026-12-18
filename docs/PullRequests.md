@@ -7,75 +7,82 @@ then, what a pull request says it does to the output ("these 540 CUIs now normal
 term") is a prediction. By the time a build can confirm it, the pull request merged months ago and
 nobody remembers what it predicted.
 
-So a pull request that can change the output writes its prediction down in a form a build can be
-checked against. This page is the rule, how to follow it, and what happens to the record after the
-merge.
+So a pull request that will change the output writes its prediction down where it can be checked
+later. This page says what to write, where, and what happens to it after the merge. Nothing fails
+a pull request that leaves it out: it is guidance for whoever writes the pull request, which is
+often a coding agent, and for its reviewer.
 
-## What a pull request carries
+## What a pull request records
 
 A pull request that changes what a consumer sees (which CURIEs normalize, what they normalize
-with, their type or their label) carries three things:
+with, their type or their label) records two things:
 
-1. **A closing reference to an issue with BabelTests.** The description says `Closes #N`, and
-   issue `N` has a `babel_tests` block asserting the state the change should produce, with
-   `Resolves` guards for what it must not break.
-   [Triage.md](Triage.md#adding-automated-tests-to-issues) has the syntax.
-2. **The same assertions in [`tests/babel_tests/N.yaml`](../tests/babel_tests/).**
-3. **A file of its own, `releases/unreleased/<pull request number>.md`**, naming `#N`: a line
-   under "Changes consumers will notice", and an item under "To check on the next build" saying
-   that the BabelTests on `#N` pass.
+1. **BabelTests on the issue it closes.** The description says `Closes #N`, and issue `N` has a
+   `babel_tests` block asserting the state the change should produce, with `Resolves` guards for
+   what it must not break. [Triage.md](Triage.md#adding-automated-tests-to-issues) has the syntax.
+   babel-validation runs the block against every deployed NodeNorm and NameRes, so it says when
+   the fix reaches the servers (and so when to tell whoever reported the problem), and once the
+   issue is closed it keeps running as a regression test.
+2. **A file of its own, `releases/unreleased/<pull request number>.md`**, naming `#N`: a line
+   under "Changes consumers will notice" for the release note, and an item under "To check on the
+   next build" saying that the BabelTests on `#N` pass.
 
-Two kinds of pull request carry less:
+Where the BabelTests go depends on the issue:
 
+- **A reported problem** gets them on the reporter's issue. If you can't edit it, file a sub-issue
+  that carries the block and close both: `Closes #<parent>, closes #<sub-issue>` (Triage.md,
+  "Adding automated tests to issues").
+- **A change with no issue**: suggest one to the maintainer rather than filing it unasked. A
+  change nobody would file an issue about, such as moving to a source's new release, may do
+  without BabelTests and record its checks in the `releases/unreleased/` file alone.
 - **The output changes in a way BabelTests can't express**, such as a benchmark, a count in a
-  report or a file format. It needs the `releases/unreleased/` file alone, saying what to look at
-  on the next build and what value means it passed.
-- **The output doesn't change**: a refactor, a logging change, a new report. It needs the
-  `no-output-change` label. Say in the description why the output is the same, and a maintainer
-  adds the label; it is a claim someone else has accepted, so don't add it to your own pull
-  request.
+  report or a file format: the `releases/unreleased/` file alone, saying what to look at on the
+  next build and what value means it passed.
 
-A pull request that only touches documentation, tests, developer tools, CI or release notes needs
-none of this, and the check below passes it without a label.
+A pull request that doesn't change the output (a refactor, a logging change, a new report, docs,
+tests, developer tools, CI) records nothing.
 
 [#1110](https://github.com/NCATSTranslator/Babel/pull/1110) is the worked example. It closes
-[#1109](https://github.com/NCATSTranslator/Babel/issues/1109), whose assertions are in
-[`tests/babel_tests/1109.yaml`](../tests/babel_tests/1109.yaml), and
-[`releases/unreleased/1110.md`](../releases/unreleased/1110.md) names the issue.
+[#1109](https://github.com/NCATSTranslator/Babel/issues/1109), whose description carries the
+assertions, and [`releases/unreleased/1110.md`](../releases/unreleased/1110.md) names the issue.
 
-## The BabelTest file
+## BabelTests in the repository
+
+A BabelTest belongs on an issue. `tests/babel_tests/` holds the exceptions, each saying which of
+three reasons it is there for:
+
+- **`post-build`**: an assumption worth checking against a build's own output as soon as it
+  finishes, before it is deployed. The release that was checked against it deletes it.
+- **`no-issue`**: it couldn't be put on an issue, because GitHub was down or there was no way to
+  write one. A sub-issue is the route for an issue nobody here can edit, so this is rare. The next
+  release's draft asks for it to be moved onto an issue.
+- **`long-term`**: any other reason to keep it here for good.
 
 ```yaml
-# tests/babel_tests/1109.yaml
-issue: 1109
-pull_request: 1110
+# tests/babel_tests/1489.yaml
+issue: 1489
+pull_request: 1461
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that the EFO measurement no longer normalizes to
+  the disease (#1461); the assertions stay on #1489.
 babel_tests:
-  DoesNotResolve:
-    - "UniProtKB:P0DP24|P0DP23|P0DP25"
-  Resolves:
-    - "NCIT:C16375"
   DoesNotResolveWith:
-    - ["NCIT:C16375", "UniProtKB:P0DP24"]
+    - ["EFO:0803536", "MONDO:0005301"]
+  ResolvesWithType:
+    - ["biolink:ClinicalFinding", "EFO:0803536"]
+    - ["biolink:Disease", "MONDO:0005301"]
 ```
 
+- **`justification` says why the test is here** rather than only on an issue, for a reviewer to
+  judge. A file without `purpose` and `justification` fails the unit tests.
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
-  later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`).
-- **When the block is on a sub-issue**, because its parent is an issue you can't edit
-  ([`docs/Triage.md`](Triage.md), "Adding automated tests to issues"), the file is named for the
-  sub-issue, and the description closes both: `Closes #<parent>, closes #<sub-issue>`. The
-  sub-issue is the one babel-validation reads, so it is the one a failed build reopens (step 3 of
-  "After the merge"); `babel-check-pr` asks only that the description close the issue the file is
-  named for.
-- **A pull request with no issue to close names the file for itself**, with its own number as both
-  `issue` and `pull_request`. That suits a change nobody would file an issue about, such as moving
-  to a source's new release
-  ([`tests/babel_tests/1457.yaml`](https://github.com/NCATSTranslator/Babel/blob/main/tests/babel_tests/1457.yaml)).
-  babel-validation reads only issues, so nothing runs these assertions against a deployed NodeNorm:
-  the `releases/unreleased/` file has to name the test file, so that someone does. Prefer an issue
-  for anything a user could report.
-- **`babel_tests` is the issue's block**, in the same syntax, and may hold more: a guard that
-  matters to this change but that nobody would file an issue about belongs here. Say why in a YAML
-  comment.
+  later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`). A file for a
+  sub-issue is named for the sub-issue, which is the one carrying the block. A file with no issue
+  at all takes its pull request's number as both `issue` and `pull_request`.
+- **babel-validation never reads these files.** A `post-build` copy of an issue's block is checked
+  against the build; the block on the issue is what runs against the deployments, so correct a
+  test in both places.
 - **Each entry under an assertion is one params list.** `- [A, B]` is one assertion about `A` and
   `B`; `- A` and `- B` are two assertions about one CURIE each. For `HasLabel`, that means
   `- ["MONDO:0005578", "arthritic joint disease"]`.
@@ -96,19 +103,8 @@ uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#11
 ```
 
 An open issue whose fix hasn't been built is expected to fail there, which is the point: the
-assertions describe the output after the change, not before it.
-
-### Why the assertions are written twice
-
-The copy on the issue is the one babel-validation runs, daily, against every deployed NodeNorm and
-NameRes. It answers "is this fixed in what people are using?", and it is what tells us to reopen an
-issue when a release doesn't deliver.
-
-The copy in the repository is tied to a commit. An issue's open or closed state follows `main`, so
-a build cut last month can't fairly be held to an issue closed yesterday. The files in the
-build's own checkout are exactly the assertions that code claims to satisfy, they are reviewed in
-the same diff as the change, and a build can read them without calling GitHub. Running them
-automatically at the end of a build is
+assertions describe the output after the change, not before it. Running every issue's BabelTests
+against a build's own output, to report what the build will fix before it is deployed, is
 [#916](https://github.com/NCATSTranslator/Babel/issues/916).
 
 ## The unreleased-changes file
@@ -122,7 +118,7 @@ automatically at the end of a build is
 
 ## To check on the next build
 
-- [ ] The BabelTests on #1109 pass (`tests/babel_tests/1109.yaml`).
+- [ ] The BabelTests on #1109 pass.
 ```
 
 - **One file per pull request, named for its number.** So open the pull request first, as a draft,
@@ -138,47 +134,11 @@ automatically at the end of a build is
   merge, split or change type, a label or a file format that changes. A refactor, a test, a doc
   change or a new developer tool needs no file; the release note's pull request list covers those.
 - **A check that no pull request owns**, such as one an issue asks for, is named for the issue and
-  titled `# Issue N`. That title is what lets a later pull request for the issue amend the file:
-  `babel-check-pr` never counts an edit to a file titled for another pull request.
+  titled `# Issue N`, so a later pull request for the issue can add to it. Leave another pull
+  request's file alone unless it is wrong.
 
 `uv run python releases/scripts/draft_release_notes.py --unreleased` prints every file's entries in
 one place, and `tests/test_draft_release_notes.py` checks that every file parses.
-
-## The check
-
-`babel-check-pr` reads a pull request's changed files, description and labels, and says what is
-missing:
-
-```shell
-uv run babel-check-pr          # the current branch's pull request
-uv run babel-check-pr 1131     # another one, from a checkout of its branch
-```
-
-The `check-output-tracking` workflow runs it on every pull request, and again when the
-description or the labels change. It passes when any of these is true:
-
-- the pull request touches nothing that decides the output: nothing under `src/` (apart from
-  `src/tools/`) or `input_data/` but Markdown files, and neither `config.yaml` nor `Snakefile`;
-- it has the `no-output-change` label, or is a Dependabot upgrade;
-- it adds or changes a file in `tests/babel_tests/`, or a file in `releases/unreleased/` named for
-  this pull request, or titled `# Issue N` for an issue its description mentions. Deleting a file
-  there, or editing one that belongs to another pull request, records nothing, even when the
-  description mentions that pull request.
-
-For each BabelTest file it adds or changes, it also checks that `pull_request` names this pull
-request and that `releases/unreleased/<this pull request>.md` names the file's issue, and for a new
-file that the description closes that issue. For a file numbered for the pull request itself, it
-checks instead that the unreleased file names the test file. A new file in `releases/unreleased/`
-has to be named for this pull request, or titled `# Issue N` for an issue the description
-mentions. Any other file in `tests/babel_tests/`, such as a `.yml` or one in a subdirectory, fails
-the check whatever else the pull request changes: nothing reads it, so it would assert nothing. The
-lists of paths and the reasons for them are constants in `src/tools/output_tracking/check.py`.
-
-A pull request that copies in the BabelTests of pull requests that merged earlier names none of
-them as its own, so it takes the label.
-
-It cannot tell whether the assertions are true, or whether they cover the change. That is what
-review is for, and what the next build finds out.
 
 ## After the merge
 
@@ -187,13 +147,15 @@ review is for, and what the next build finds out.
    [babel-validation dashboard](https://translatorsri.github.io/babel-validation/) shows a closed
    issue failing, which is how it reports a regression. The issue's "To check on the next build"
    item in the pull request's `releases/unreleased/` file is what says this one is expected.
-2. **Build.** Once the build is on Exp, run the assertions for every issue named under "To check
-   on the next build" (the command above, with `--target exp`) and tick off the ones that pass.
+2. **Build.** Check the build against the `post-build` files in `tests/babel_tests/`. Once it is
+   on Exp, run the assertions for every issue named under "To check on the next build" (the command
+   above, with `--target exp`) and tick off the ones that pass.
 3. **A failure means the change didn't do what it said.** Reopen the issue with a comment naming
-   the build and the assertion that failed, and delete its file from `tests/babel_tests/` in the
-   same commit that records the failure: every file there is a claim that the code in that commit
-   satisfies it, and this one has just been shown not to. The pull request that fixes it adds the
-   file back.
+   the build and the assertion that failed. If it has a file in `tests/babel_tests/`, delete it in
+   the same commit that records the failure: every file there is a claim that the code in that
+   commit satisfies it, and this one has just been shown not to. The pull request that fixes it
+   adds the file back.
 4. **Release.** The entries move from `releases/unreleased/` into the note of the first release
-   whose build contains the pull request ([`releases/README.md`](../releases/README.md)). The
-   BabelTest files stay, as regression tests for every later build.
+   whose build contains the pull request, and the build's `post-build` BabelTest files are deleted
+   with them ([`releases/README.md`](../releases/README.md)). The BabelTests on the issues stay,
+   as regression tests for every later deployment.
