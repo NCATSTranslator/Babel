@@ -30,6 +30,7 @@ from pathlib import Path
 from src.createcompendia import diseasephenotype
 from src.datahandlers import umls
 from src.prefixes import HP, MEDDRA, MESH, NCIT, OMIM, SNOMEDCT
+from src.util import get_config
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent
 # The SAB -> prefix map build_disease_umls_relationships() passes to build_sets().
@@ -52,14 +53,22 @@ def hpo_atoms_by_code(mrconso):
 
 
 def cliques(intermediate, umls_concord):
-    """Glom every concord in ``intermediate`` except its own UMLS concord, with ``umls_concord`` in its place."""
+    """Glom the concords in ``intermediate``, with ``umls_concord`` in place of its own UMLS concord.
+
+    Concords and ids files go in config.yaml's order, as the build passes them: concord order decides which HP term a
+    clique keeps when two compete under disease_unique_prefixes. A concord the directory lacks is skipped. MONDO_close is
+    added so compute_cliques_for_impact_report() can pick it out as the close-match map.
+    """
+    config = get_config()
     concords = [
-        str(p)
-        for p in sorted((intermediate / "concords").iterdir())
-        if p.is_file() and not p.name.startswith("metadata") and p.name != "UMLS"
+        str(umls_concord) if name == "UMLS" else str(intermediate / "concords" / name)
+        for name in [*config["disease_concords"], "MONDO_close"]
+        if name == "UMLS" or (intermediate / "concords" / name).is_file()
     ]
-    concords.append(str(umls_concord))
-    ids = [str(p) for p in sorted((intermediate / "ids").iterdir()) if p.is_file()]
+    # An older build's ids files may not match config's names (Orphanet before ORDO); keep them, after the rest.
+    names = [n for n in config["disease_ids"] if (intermediate / "ids" / n).is_file()]
+    names += sorted(p.name for p in (intermediate / "ids").iterdir() if p.is_file() and p.name not in names)
+    ids = [str(intermediate / "ids" / n) for n in names]
     present = {Path(c).name for c in concords}
     badxrefs = {name: path for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items() if name in present}
     dicts, _ = diseasephenotype.compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
