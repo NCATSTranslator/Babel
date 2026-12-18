@@ -152,6 +152,8 @@ rule anatomy_compendia:
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_compendia.tsv"
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["anatomy_unique_prefixes"],
     run:

@@ -64,13 +64,13 @@ rule protein_umls_ids:
 
 rule protein_ensembl_ids:
     input:
-        infile=config["download_directory"] + "/ENSEMBL/BioMartDownloadComplete",
+        manifest=config["download_directory"] + "/ENSEMBL/genesets.tsv",
     output:
         outfile=config["intermediate_directory"] + "/protein/ids/ENSEMBL",
     benchmark:
         config["output_directory"] + "/benchmarks/protein_ensembl_ids.tsv"
     run:
-        protein.write_ensembl_protein_ids(config["download_directory"] + "/ENSEMBL", output.outfile)
+        protein.write_ensembl_protein_ids(input.manifest, output.outfile)
 
 
 rule get_protein_uniprotkb_ensembl_relationships:
@@ -166,6 +166,8 @@ rule protein_compendia:
         runtime="12h",
         mem="512G",
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["protein_unique_prefixes"],
     run:

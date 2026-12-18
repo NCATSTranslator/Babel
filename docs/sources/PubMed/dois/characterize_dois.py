@@ -1,7 +1,7 @@
 """Characterize the malformed DOIs in a pubmed2db export, measure what repairing them would produce, and
 write the table of repairs that Babel applies.
 
-PubMed publishes ``ArticleId[@IdType='doi']`` as the publisher supplied it, so several hundred of the ~37M
+PubMed publishes ``ArticleId[@IdType='doi']`` as the publisher supplied it, so several hundred of the ~33M
 DOIs in an export contain a space or other text. ``write_compendium()`` fails the build on a CURIE that
 ``curie_format_problem()`` rejects, so Babel has to either repair or skip each one
 (https://github.com/NCATSTranslator/Babel/issues/1112). This script is the evidence for which: it streams
@@ -68,10 +68,10 @@ Regenerate with (``--export-dir`` defaults to the download of the export pinned 
 
 It makes two parallel passes over the export (about a minute on 8 cores), then about 1,500 requests to
 doi.org's handle API and 450 to Crossref's REST API, a second apart (about 40 minutes from cold). Answers are
-cached in ``data/pubmed-dois/doi_org_cache.json`` and ``crossref_cache.json``, so a re-run only asks about
-what it has no answer for; delete a cache to re-ask. ``--offline`` uses only the caches, so it writes the
-repairs table only if they already answer for everything. See "Malformed DOIs" in
-docs/sources/PubMed/README.md for what the counts mean for Babel.
+cached in ``doi_org_cache.json`` and ``crossref_cache.json`` in ``<download_directory>/PubMed2DB/doi_lookups/``
+(``babel_downloads/`` by default), so a re-run only asks about what it has no answer for; delete a cache to
+re-ask. ``--offline`` uses only the caches, so it writes the repairs table only if they already answer for
+everything. See "Malformed DOIs" in docs/sources/PubMed/README.md for what the counts mean for Babel.
 """
 
 import argparse
@@ -101,8 +101,13 @@ from src.prefixes import DOI
 from src.util import MALFORMED_CURIE_CHARS_RE, curie_format_problem, get_config, get_repo_root
 
 OUTPUT_DIR = Path(__file__).parent
-CACHE_FILE = get_repo_root() / "data/pubmed-dois/doi_org_cache.json"
-CROSSREF_CACHE_FILE = get_repo_root() / "data/pubmed-dois/crossref_cache.json"
+# doi.org's and Crossref's answers, cached beside the pubmed2db exports rather than in data/. They are about DOIs,
+# not about one export, so each new export reuses most of them, and a cold cache costs ~40 minutes of lookups; the
+# downloads directory is cleared less often than data/ (AGENTS.md, "Scratch space"), and a clone or worktree
+# that links in a shared one picks up these answers along with the exports.
+DOI_LOOKUP_CACHE_DIR = get_repo_root() / get_config()["download_directory"] / "PubMed2DB" / "doi_lookups"
+CACHE_FILE = DOI_LOOKUP_CACHE_DIR / "doi_org_cache.json"
+CROSSREF_CACHE_FILE = DOI_LOOKUP_CACHE_DIR / "crossref_cache.json"
 # https://www.doi.org/the-identifier/resources/factsheets/doi-resolution-documentation#5-proxy-server-rest-api
 DOI_ORG_HANDLE_API = "https://doi.org/api/handles/"
 # https://api.crossref.org/swagger-ui/index.html#/Works/get_works__doi_ -- 404 for a DOI Crossref doesn't hold.
@@ -425,7 +430,8 @@ class Crossref:
 
 def main():
     config = get_config()
-    default_export_dir = os.path.join(config["download_directory"], "PubMed2DB", config["pubmed2db_version"])
+    # Anchored at the repo root like DOI_LOOKUP_CACHE_DIR, so both name the same babel_downloads/ wherever this runs.
+    default_export_dir = get_repo_root() / config["download_directory"] / "PubMed2DB" / config["pubmed2db_version"]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--export-dir", default=default_export_dir, help="A downloaded pubmed2db export.")
     parser.add_argument("--workers", type=int, default=os.cpu_count())

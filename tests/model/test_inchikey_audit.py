@@ -53,6 +53,14 @@ def test_components_are_connected_structureless_groups_with_their_boundary_edges
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("curie", ["PUBCHEM.COMPOUND:962", "GTOPDB:1204"])
+def test_sources_whose_structures_bypass_unichem_still_count(curie):
+    """PubChem and GtoPdb give Babel their structures directly (#1207, #1206), so they are missing from UniChem's source
+    list, but a record of theirs with no key is as suspicious as any other source's and should count towards a tier."""
+    assert structure_source_count({curie}) == 1
+
+
+@pytest.mark.unit
 def test_structure_source_count_counts_distinct_unichem_sources_only():
     """Two ChEMBL records count once, and vocabularies that never carry structures (MeSH, RxNorm) not at all."""
     members = ["CHEMBL.COMPOUND:CHEMBL1", "CHEMBL.COMPOUND:CHEMBL2", "DRUGBANK:DB1", "MESH:D1", "RXCUI:1"]
