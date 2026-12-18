@@ -87,13 +87,13 @@ def test_pull_via_ftp_writes_complete_files_only(tmp_path, decompress):
     data = gzip.compress(text.encode()) if decompress else text.encode()
     config = {"download_directory": str(tmp_path)}
     with patch("src.babel_utils.get_config", return_value=config):
-        with patch("src.babel_utils.FTP", _FakeFTP({"f": data})):
+        with patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data})):
             out = pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=decompress, outfilename="SRC/out")
         assert open(out).read() == text
         assert sorted(p.name for p in (tmp_path / "SRC").iterdir()) == ["out"]
 
         (tmp_path / "SRC" / "out").unlink()
-        with patch("src.babel_utils.FTP", _FakeFTP({"f": data}, fail_after_bytes=8)):
+        with patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data}, fail_after_bytes=8)):
             with pytest.raises(EOFError):
                 pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=decompress, outfilename="SRC/out")
         assert list((tmp_path / "SRC").iterdir()) == []
@@ -106,7 +106,7 @@ def test_pull_via_ftp_decompresses_bytes_unchanged(tmp_path):
     config = {"download_directory": str(tmp_path)}
     with (
         patch("src.babel_utils.get_config", return_value=config),
-        patch("src.babel_utils.FTP", _FakeFTP({"f": gzip.compress(raw)})),
+        patch("src.babel_utils.connect_ftp", _FakeFTP({"f": gzip.compress(raw)})),
     ):
         out = pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")
     assert open(out, "rb").read() == raw
@@ -120,7 +120,7 @@ def test_pull_via_ftp_leaves_nothing_when_decompression_fails(tmp_path):
     config = {"download_directory": str(tmp_path)}
     with (
         patch("src.babel_utils.get_config", return_value=config),
-        patch("src.babel_utils.FTP", _FakeFTP({"f": data})),
+        patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data})),
     ):
         with pytest.raises(EOFError):
             pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")

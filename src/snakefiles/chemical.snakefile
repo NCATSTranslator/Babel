@@ -153,8 +153,11 @@ rule chemical_ncit_food_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_food_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing food_ncit_roots reruns the query.
+        ncit_roots=config["food_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["food_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_ncit_nonfood_codes:
@@ -166,8 +169,11 @@ rule chemical_ncit_nonfood_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_nonfood_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing nonfood_ncit_roots reruns the query.
+        ncit_roots=config["nonfood_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["nonfood_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_drugbank_food_extracts:
@@ -186,13 +192,16 @@ rule chemical_drugbank_food_extracts:
         outfile=config["intermediate_directory"] + "/chemicals/ids/DRUGBANK_food_extracts",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_drugbank_food_extracts.tsv"
+    params:
+        # A param, so that changing drugbank_extract_markers retypes the extracts.
+        extract_markers=config["drugbank_extract_markers"],
     run:
         drugbank.write_drugbank_food_extract_types(
             input.vocab_csv,
             input.unii_records,
             input.food_ncit_codes,
             input.nonfood_ncit_codes,
-            config["drugbank_extract_markers"],
+            params.extract_markers,
             output.outfile,
         )
 
@@ -479,6 +488,11 @@ rule chemical_compendia:
     resources:
         mem="512G",
         runtime="7h",  # This used to fully happen inside 6h, but after adding Food.txt it takes 5.5h, so let's give it a bit more time.
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
+        # Rerun trigger only: build_compendia() and create_typed_sets() read it from config.yaml themselves.
+        type_order=config["chemical_type_order"],
     run:
         chemicals.build_compendia(
             input.typesfile,

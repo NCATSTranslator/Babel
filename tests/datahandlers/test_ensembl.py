@@ -31,7 +31,7 @@ import pytest
 
 from src.datahandlers import ensembl
 from src.util import get_config, get_repo_root
-from src.utils.ebi_ftp import fetch_ebi_bytes
+from src.utils.http_download import fetch_url_bytes
 
 FIXTURES = get_repo_root() / "tests" / "data" / "ensembl"
 GENOME_LIST = get_repo_root() / "input_data" / "ensembl_genomes.tsv"
@@ -624,8 +624,8 @@ def test_live_known_stale_md5sums_are_still_needed(path, pinned_md5):
     """
     url = urllib.parse.urljoin(get_config()["ensembl_organisms_url"], path)
     md5sum_url = urllib.parse.urljoin(url, ensembl.GENESET_MD5SUM)
-    listed_md5 = ensembl.parse_md5sum(fetch_ebi_bytes(md5sum_url).decode("utf-8"), path.rsplit("/", 1)[1])
-    served_md5 = hashlib.md5(fetch_ebi_bytes(url)).hexdigest()
+    listed_md5 = ensembl.parse_md5sum(fetch_url_bytes(md5sum_url).decode("utf-8"), path.rsplit("/", 1)[1])
+    served_md5 = hashlib.md5(fetch_url_bytes(url)).hexdigest()
     assert listed_md5 != served_md5, (
         f"{md5sum_url} now gives {url} its served MD5 {served_md5}: remove its KNOWN_STALE_MD5SUMS entry "
         "and close the issue its comment names"

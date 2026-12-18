@@ -13,6 +13,7 @@ pipeline. Each tool lives in `src/tools/<tool>/` and is installed as a console s
 | [Overused xrefs](OverusedXrefs.md) | `uv run babel-overused-xrefs --concord <file> --out <csv>` | "Which xref targets in this concord will fuse unrelated cliques?" |
 | [InChIKey audit](InchikeyAudit.md) | `uv run babel-inchikey-audit --build <dir> --out <dir>` | "Which records were attached to a chemical structure they are not, and by which xref?" |
 | [Check concords](CheckConcords.md) | `uv run babel-check-concords <dir, file or URL> …` | "Would any row of these concords fail the build's concord parser?" |
+| [DuckDB checks](DuckDBChecks.md) | `uv run babel-duckdb-checks <build> --out <dir>` | "What do the build's DuckDB checks say about *this earlier or published build*?" |
 | [Compare resolution](CompareResolution.md) | `uv run babel-compare-resolution <CURIE> … [--name NAME] [--target dev]` | "How do these CURIEs normalize on each NodeNorm deployment, and why are they separate?" |
 | [Refresh Biolink Model](RefreshBiolinkModel.md) | `uv run babel-refresh-biolink-model <version>` | "How do I move Babel to a new Biolink Model release?" |
 | [SLURM errors](Errors.md) | `uv run babel-slurm-errors <version>` | "Which rules failed in this cluster run, and why?" |

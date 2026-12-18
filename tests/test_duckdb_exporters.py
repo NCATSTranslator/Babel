@@ -200,6 +200,60 @@ def test_export_compendia_to_parquet_memory_limit(compendium_file, tmp_path, mon
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "clique_taxa",
+    [
+        # One clique with two taxa and one with none.
+        [["NCBITaxon:9606", "NCBITaxon:40674"], []],
+        # Every clique without taxa: read_json then infers no element type, and the column must still be STRING[].
+        [[], []],
+    ],
+)
+def test_export_compendia_to_parquet_clique_taxa(tmp_path, clique_taxa):
+    """Clique.parquet must carry each record's top-level taxa, so a clique's taxa need no Edge-Node join."""
+    compendium = tmp_path / "Disease.txt"
+    records = [
+        {**record, "taxa": taxa, "type": "biolink:Disease"}
+        for record, taxa in zip(_COMPENDIUM_FIXTURE, clique_taxa, strict=True)
+    ]
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in records))
+    clique_parquet = str(tmp_path / "Clique.parquet")
+    export_compendia_to_parquet(
+        str(compendium), clique_parquet, str(tmp_path / "Edge.parquet"), str(tmp_path / "compendium.duckdb")
+    )
+
+    rows = duckdb.execute(f"SELECT clique_leader, taxa FROM read_parquet('{clique_parquet}') ORDER BY clique_leader")
+    assert rows.fetchall() == [("CHEBI:15422", clique_taxa[0]), ("CHEBI:15903", clique_taxa[1])]
+    column_types = {
+        row[0]: row[1] for row in duckdb.execute(f"DESCRIBE SELECT * FROM read_parquet('{clique_parquet}')").fetchall()
+    }
+    assert column_types["taxa"] == "VARCHAR[]"
+
+
+@pytest.mark.unit
+def test_export_compendia_to_parquet_clique_taxa_after_the_inference_sample(tmp_path):
+    """Clique.taxa should hold plain CURIEs even when the file's first taxon comes after the records read_json samples
+    to infer types. An all-empty sample makes it infer JSON[], and casting that to STRING[] keeps each string's JSON
+    quotes ('"NCBITaxon:9606"'), so every comparison with a taxon would silently match nothing."""
+    taxa = ["NCBITaxon:9606", "NCBITaxon:10090"]
+    # read_json samples 20,480 records by default; this is comfortably more.
+    records = [
+        {**_COMPENDIUM_FIXTURE[1], "identifiers": [{"i": f"CHEBI:{n}", "l": "", "d": [], "t": []}]}
+        for n in range(50_000)
+    ]
+    records.append({**_COMPENDIUM_FIXTURE[0], "taxa": taxa})
+    compendium = tmp_path / "Protein.txt"
+    compendium.write_text("".join(json.dumps(record) + "\n" for record in records))
+    clique_parquet = str(tmp_path / "Clique.parquet")
+    export_compendia_to_parquet(
+        str(compendium), clique_parquet, str(tmp_path / "Edge.parquet"), str(tmp_path / "compendium.duckdb")
+    )
+
+    rows = duckdb.execute(f"SELECT taxa, count(*) FROM read_parquet('{clique_parquet}') GROUP BY taxa ORDER BY ALL")
+    assert rows.fetchall() == [([], 50_000), (taxa, 1)]
+
+
+@pytest.mark.unit
 def test_export_conflation_to_parquet(geneprotein_conflation_file, tmp_path):
     duckdb_file = str(tmp_path / "conflation.duckdb")
     parquet_file = str(tmp_path / "Conflation.parquet")

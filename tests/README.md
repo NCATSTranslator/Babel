@@ -272,9 +272,10 @@ and how to add new checks or vocabularies.
   verifying that rate-limiting delays are correctly applied between requests.
   Uses a local HTTP server, so no network access is required.
 
-- **`test_ftp.py`** (`network`) — Tests FTP download utilities (`pull_via_ftp`) against the
-  NCBI FTP server. Covers pulling plain text and gzipped files to memory or disk
-  with optional decompression. Requires `--network` to run.
+- **`test_ftp.py`** (`unit` + `network`) — Tests FTP download utilities (`pull_via_ftp`). The unit
+  tests check, against a stub server on this machine, that a server that stops responding raises
+  `TimeoutError` rather than hanging. The network tests pull plain text and gzipped files from the
+  NCBI FTP server to memory or disk, with optional decompression.
 
 - **`test_docs_links.py`** (`unit`) — Checks the links in every tracked Markdown file and in the
   source that reports URLs to users (snakefiles, `CITATION.cff`, notebooks): relative links and

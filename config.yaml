@@ -31,7 +31,10 @@ mesh_year: "2026"
 # (docs/sources/MeSH/umls-mesh-skew/README.md), so 100 tolerates a few stray codes but not a dump a year behind.
 # Raise it only for a build that has to run on a skewed MeSH, and say why under build.workarounds.
 umls_mesh_skew_max_missing_codes: 100
-rxnorm_version: "07062026"
+# The RxNorm monthly release (MMDDYYYY), from https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html.
+# tests/datahandlers/test_umls_releases.py, a network test, fails once this is more than three releases behind, or once
+# umls_version is behind a UMLS release whose MeSH year NLM has published.
+rxnorm_version: "12072026"
 drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are currently not allowed, we need to reuse our most recent download.
 # The pubmed2db NDJSON export (https://github.com/TranslatorSRI/pubmed2db) this build reads PubMed from:
 # one record per PMID, latest version only, deletions applied. Before every release, and whenever you touch
@@ -462,9 +465,12 @@ disease_phenotype_taxa:
 # species on each term under "non-human animal disease" (dog, cattle, horse, ...), and leaves
 # cross-species grouping classes untaxed. diseasephenotype.write_mondo_taxa() writes
 # babel_downloads/MONDO/taxa from that; docs/sources/MONDO/README.md ("Taxa"). A clique's taxa are
-# the union of its members', so a MONDO human disease glommed with an MP term carries both 9606
-# and 40674. Each prefix listed here needs its own rule writing <download_directory>/<PREFIX>/taxa
-# (MONDO's is disease_mondo_taxa); listing one without a rule fails with MissingInputException.
+# the union of its members', so a MONDO human disease glommed with an MP term would carry both 9606
+# and 40674. Two DuckDB checks (src/reports/duckdb_checks/) fail the build on a problem here:
+# disease_cliques_have_one_taxon on any disease or phenotype clique with several taxa, and
+# mondo_ids_have_taxa if MONDO's taxa go missing. Each prefix listed here needs its own rule
+# writing <download_directory>/<PREFIX>/taxa (MONDO's is disease_mondo_taxa); listing one without a
+# rule fails with MissingInputException.
 disease_asserted_taxa: [MONDO]
 
 process_labels:   [GO, REACT, RHEA, EC, SMPDB, PANTHER.PATHWAY, UMLS]
@@ -573,6 +579,8 @@ chemical_extra_prefixes_by_biolink_class:
 # The types marked "not produced today" never appear in intermediate/chemicals/partials/types, but a
 # type missing from this list raises ValueError mid-build, so they are ranked here in advance. Counts
 # are identifiers, not cliques, from the babel-1.18 build.
+#
+# Declared as a `params:` value of rule chemical_compendia, so an edit here reruns it.
 chemical_type_order:
   - biolink:SmallMolecule                 # 115,171,614 identifiers
   - biolink:Polypeptide                   # 15,282

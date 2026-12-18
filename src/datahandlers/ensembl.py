@@ -43,7 +43,7 @@ from dataclasses import asdict, dataclass
 from functools import partial
 
 from src.util import ensure_parent_dir, get_logger
-from src.utils.ebi_ftp import download_ebi_file, fetch_ebi_bytes
+from src.utils.http_download import download_url, fetch_url_bytes
 
 logger = get_logger(__name__)
 
@@ -116,7 +116,7 @@ class Genebuild:
 def fetch_species_json(url) -> dict:
     """Fetch and parse the new Ensembl platform's species.json index (~60 MB)."""
     logger.info(f"Downloading {url}")
-    return json.loads(fetch_ebi_bytes(url))
+    return json.loads(fetch_url_bytes(url))
 
 
 def read_genome_list(path) -> list[dict]:
@@ -253,7 +253,7 @@ def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
         return out_path
     url = urllib.parse.urljoin(base_url, genebuild.path)
     expected_md5 = parse_md5sum(
-        fetch_ebi_bytes(urllib.parse.urljoin(url, GENESET_MD5SUM)).decode("utf-8"), os.path.basename(genebuild.path)
+        fetch_url_bytes(urllib.parse.urljoin(url, GENESET_MD5SUM)).decode("utf-8"), os.path.basename(genebuild.path)
     )
 
     def check_md5(actual_md5):
@@ -263,7 +263,7 @@ def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
             logger.info(f"{url} matches its KNOWN_STALE_MD5SUMS entry, not md5sum.txt's {expected_md5}")
 
     ensure_parent_dir(out_path)
-    download_ebi_file(url, out_path, "md5", check_md5)
+    download_url(url, out_path, "md5", check_md5)
     return out_path
 
 
@@ -310,7 +310,7 @@ def download_alternate_loci(source, ensembl_dir) -> str:
 
     if not _has_sha256(full_path, source["sha256"]):
         ensure_parent_dir(full_path)
-        download_ebi_file(source["url"], full_path, "sha256", check_sha256)
+        download_url(source["url"], full_path, "sha256", check_sha256)
     part_path = f"{out_path}.part"
     with gzip.open(full_path, "rt") as inf, gzip.open(part_path, "wt") as outf:
         outf.write("##gff-version 3\n")
