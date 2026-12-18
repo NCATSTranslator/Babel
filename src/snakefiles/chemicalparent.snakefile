@@ -97,6 +97,10 @@ rule chemicalparent_conflation:
         # the salt-parents map holds 4.66M keys (~1 GB); pass 2 holds only the cliques that group. Not yet
         # benchmarked on the cluster.
         mem="16G",
+        # Not benchmarked either. It reads every chemical compendium twice, and drugchemical_conflation took 31
+        # minutes for one lighter pass over the same files on 2026jul22, so the profile's 2h default is too tight.
+        # Matches the other rules that scan the chemical compendia; replace once a benchmark exists.
+        runtime="4h",
     run:
         chemicalparent.build_conflation(
             input.chemical_compendia,
