@@ -105,8 +105,8 @@ def write_umls_ids(mrconso, mrsty, outfile):
                 umls_keepers.remove(x[0])
     umls_keepers &= usable
     with open(outfile, "w") as outf:
-        for umls in umls_keepers:
-            outf.write(f"{UMLS}:{umls}\t{GENE}\n")
+        for cui in umls_keepers:
+            outf.write(f"{UMLS}:{cui}\t{GENE}\n")
 
 
 def read_ncbi_idfile(ncbi_idfile):
