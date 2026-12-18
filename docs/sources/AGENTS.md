@@ -225,8 +225,8 @@ warning rather than aborting the build.
 ## Leftover UMLS
 
 `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and sweeps up every valid
-UMLS concept in MRCONSO that no other compendium already claimed, writing each as a
-single-identifier clique into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
+UMLS concept in MRCONSO that no other compendium already claimed, writing each as a clique of its
+own, with its MedDRA codes, into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
 `TYPE_COMBO_OVERRIDES` tables at the top of that module — including the "runs last, so an override
 never fires for a CUI another pipeline already typed" reach caveat — are documented in the module
 itself. See [`docs/sources/UMLS/Leftover.md`](UMLS/Leftover.md) for the coverage report and the

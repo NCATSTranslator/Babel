@@ -138,7 +138,7 @@ In rough order of preference:
    protein, or a drug and its active ingredient, are different cliques in different compendia.
    [`docs/Conflation.md`](../Conflation.md) is how Babel links them.
 5. **Let leftovers fall to `umls.txt`.** A CUI that no pipeline claims is written by
-   `rule leftover_umls` as a single-identifier clique, so its label survives. That is a fallback
+   `rule leftover_umls` as a clique of its own, so its label survives. That is a fallback
    for CUIs no pipeline claims, not a fix for one that two pipelines claim.
 
 ## Checks
