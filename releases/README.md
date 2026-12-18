@@ -36,10 +36,12 @@ goes in it. To read them all in one place:
 uv run python releases/scripts/draft_release_notes.py --unreleased
 ```
 
-The draft of the next release starts from them: the checks become a checklist at the top of the
-draft, and the changes are listed under `## Bugfixes` to triage. **Delete the files in the commit
-that adds the note** (`git rm releases/unreleased/*.md`), so that no entry is in both places and the
-directory starts the next cycle empty.
+The draft of the next release starts from the files committed at its build's tag, since pull
+requests keep merging while the build runs and a later one's change isn't in the build. The checks
+become a checklist at the top of the draft, and the changes are listed under `## Bugfixes` to
+triage. **Delete those files, and only those, in the commit that adds the note**: a comment near the
+top of the draft has the `git rm` command naming them. A file added after the tag stays for the
+next release. Without a tag the draft reads every file, and says so on stderr.
 
 ## Preparing a release note
 

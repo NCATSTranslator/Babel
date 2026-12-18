@@ -62,8 +62,11 @@ When the release being drafted is the newest in `releases.yaml`, the draft also 
 - **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
   pull request checklist below; most belong under "Improvements to Babel's output".
 
-In the commit that adds the note, `git rm releases/unreleased/*.md`, so that no entry is in both
-places. Nothing fails if you forget; the next draft would repeat this release's entries.
+In the commit that adds the note, run the `git rm` from the comment near the top of the draft, so
+that no entry is in both places. It names only the files committed at the build's tag, never the
+whole directory: a file added since is a pull request the build doesn't contain, so it stays for the
+next release (the drafter lists those on stderr). Nothing fails if you forget; the next draft would
+repeat this release's entries.
 
 ## 3. Triage the pull request checklist
 

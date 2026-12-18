@@ -8,6 +8,7 @@ from-zero row is invisible until the published note renders).
 import http.client
 import importlib.util
 import json
+import subprocess
 import sys
 
 import pytest
@@ -769,6 +770,68 @@ def test_unreleased_files_are_read_in_number_order_and_none_is_fine(tmp_path):
     _unreleased_file(tmp_path)
     _unreleased_file(tmp_path, "# Pull request 986\n\n## To check on the next build\n\n- [ ] Memory.\n", "986.md")
     assert [entry.number for entry in drn.read_unreleased(tmp_path)] == [986, 1110]
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def tagged_build_repo(tmp_path, monkeypatch):
+    """A repository whose newest release, 2027jan, is tagged with releases/unreleased/1110.md in it.
+
+    A test then adds what merged after the tag. The drafter reads it as its own repository.
+    """
+    repo = tmp_path / "repo"
+    releases = repo / "releases"
+    releases.mkdir(parents=True)
+    (repo / "config.yaml").write_text("{}\n")
+    _unreleased_file(releases)
+    (releases / "releases.yaml").write_text(
+        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+    )
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "test@example.org")
+    _git(repo, "config", "user.name", "Test")
+    # A developer's global configuration may sign every commit through an agent that waits for approval.
+    _git(repo, "config", "commit.gpgsign", "false")
+    _git(repo, "config", "tag.gpgsign", "false")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "build")
+    _git(repo, "tag", "2027jan")
+    _unreleased_file(releases, "# Pull request 1500\n\n## To check on the next build\n\n- [ ] Later.\n", "1500.md")
+    monkeypatch.setattr(drn, "REPO_ROOT", repo)
+    monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
+    return repo
+
+
+@pytest.mark.unit
+def test_the_newest_note_starts_from_the_unreleased_files_at_its_builds_tag(tagged_build_repo, capsys):
+    """Should leave out a file added after the build was tagged, and name only the tagged files to delete.
+
+    The content still comes from the working tree, so a check ticked while verifying the build stays
+    ticked.
+    """
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(path.read_text().replace("- [ ] The BabelTests", "- [x] The BabelTests"))
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "- [x] #1110: The BabelTests on #1109 pass." in captured.out
+    assert "git rm releases/unreleased/1110.md -->" in captured.out
+    assert "1500" not in captured.out
+    assert "#1500" in captured.err
+
+
+@pytest.mark.unit
+def test_an_untagged_build_starts_from_every_unreleased_file_and_says_so(tagged_build_repo, capsys):
+    """Should read every file when the build has no tag to tell them apart by, and warn on stderr."""
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "git rm releases/unreleased/1110.md releases/unreleased/1500.md -->" in captured.out
+    assert "is not a git tag here" in captured.err
 
 
 @pytest.mark.unit

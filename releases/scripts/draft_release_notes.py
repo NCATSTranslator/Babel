@@ -218,13 +218,69 @@ def read_unreleased_file(path: Path) -> UnreleasedEntry:
     return UnreleasedEntry(int(path.stem), tuple(items["changes"]), tuple(items["checks"]))
 
 
-def read_unreleased(releases_dir: Path) -> list[UnreleasedEntry]:
+def read_unreleased(releases_dir: Path, only: set[int] | None = None) -> list[UnreleasedEntry]:
     """Every unreleased-changes file under ``releases_dir``, in number order; none is not an error.
 
     Right after a release the directory is empty, or absent, since git keeps no empty directories.
+    ``only``, if given, limits it to the files named for those numbers, leaving the rest unparsed.
     """
     paths = (releases_dir / UNRELEASED_DIR).glob("*.md")
+    if only is not None:
+        paths = [path for path in paths if path.stem.isdigit() and int(path.stem) in only]
     return sorted((read_unreleased_file(path) for path in paths), key=lambda entry: entry.number)
+
+
+def unreleased_numbers_at(repo_root: Path, ref: str) -> set[int]:
+    """The numbers of the ``releases/unreleased/`` files committed at ``ref``.
+
+    Which files a release's note starts from is decided here, at the build's tag, not by what the
+    working tree holds: pull requests keep merging between cutting a build and writing its note,
+    and the pull request list beside these entries stops at the same tag (``_range_for()``). Their
+    *content* is still read from the working tree, since a check is ticked there as the build is
+    verified.
+    """
+    listed = subprocess.run(
+        ["git", "-C", str(repo_root), "ls-tree", "--name-only", ref, "--", f"releases/{UNRELEASED_DIR}/"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return {int(Path(path).stem) for path in listed if Path(path).suffix == ".md" and Path(path).stem.isdigit()}
+
+
+def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> list[UnreleasedEntry]:
+    """The unreleased-changes files the draft of ``entry`` (the newest release) starts from.
+
+    With the build tagged in this checkout, that is the files committed at the tag; any file added
+    since belongs to a pull request the build doesn't contain, so it waits for the next release and
+    is named on stderr. Without a tag, or with a manifest outside this repository, there is nothing
+    to tell them apart by, so every file is read and stderr says to check each against the build.
+    """
+    build = entry.get("build")
+    in_repository = releases_dir.resolve() == (repo_root / "releases").resolve()
+    if not (build and in_repository and is_tag(repo_root, build)):
+        unreleased = read_unreleased(releases_dir)
+        if unreleased:
+            print(
+                f"{build or entry['id']} is not a git tag here, so the draft starts from every file in "
+                f"releases/{UNRELEASED_DIR}/, including any whose pull request merged after the build. "
+                "Leave those for the next release.",
+                file=sys.stderr,
+            )
+        return unreleased
+    in_build = unreleased_numbers_at(repo_root, build)
+    later = sorted(
+        int(path.stem)
+        for path in (releases_dir / UNRELEASED_DIR).glob("*.md")
+        if path.stem.isdigit() and int(path.stem) not in in_build
+    )
+    if later:
+        print(
+            f"Left out releases/{UNRELEASED_DIR}/ files added after {build} was tagged, which wait for the next "
+            f"release: {', '.join(f'#{number}' for number in later)}.",
+            file=sys.stderr,
+        )
+    return read_unreleased(releases_dir, only=in_build)
 
 
 def unreleased_checks(unreleased: list[UnreleasedEntry]) -> list[str]:
@@ -762,6 +818,16 @@ def draft(
     nameres = fetch_status(nameres_url) if nameres_url else None
     lines = [f"# {entry['title']}", ""]
     lines += provenance_block(entry, previous, repo_root)
+    if unreleased:
+        # Named file by file, not as a glob: a file added after the build was tagged is not in this
+        # draft (unreleased_for_release()), and deleting it would lose it from the next note too.
+        paths = " ".join(f"releases/{UNRELEASED_DIR}/{item.number}.md" for item in unreleased)
+        lines += [
+            "",
+            f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/. Delete them, and only",
+            "     them, in the commit that adds the note; any other file there waits for the next release:",
+            f"     git rm {paths} -->",
+        ]
 
     # Above everything else, because it is scaffolding with a deadline: each line is something a
     # merged pull request could not verify without this build. The note is not finished while any
@@ -774,7 +840,7 @@ def draft(
             "",
             "<!-- From `releases/unreleased/`: what merged pull requests asked to have checked on this",
             "     build. Tick each as it is confirmed; one that fails is a bug in this build. Delete",
-            "     this section, and the files it came from, before publishing. -->",
+            "     this section before publishing, and its files with the `git rm` above. -->",
             "",
             *checks,
         ]
@@ -975,7 +1041,9 @@ def main(argv: list[str] | None = None) -> int:
     # The files describe what has merged since the last release, so they belong to the newest entry
     # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
     # are read only for the newest, so a malformed file can't stop an older note from drafting.
-    unreleased = read_unreleased(manifest_path.parent) if entry["id"] == manifest[0]["id"] else []
+    unreleased = (
+        unreleased_for_release(entry, manifest_path.parent, repo_root) if entry["id"] == manifest[0]["id"] else []
+    )
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):

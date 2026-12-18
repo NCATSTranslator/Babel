@@ -184,6 +184,6 @@ review is for, and what the next build finds out.
    same commit that records the failure: every file there is a claim that the code in that commit
    satisfies it, and this one has just been shown not to. The pull request that fixes it adds the
    file back.
-4. **Release.** The entries move from `releases/unreleased/` into the release's note
-   ([`releases/README.md`](../releases/README.md)). The BabelTest files stay, as regression tests
-   for every later build.
+4. **Release.** The entries move from `releases/unreleased/` into the note of the first release
+   whose build contains the pull request ([`releases/README.md`](../releases/README.md)). The
+   BabelTest files stay, as regression tests for every later build.
