@@ -292,6 +292,11 @@ This section is the current retention policy for past Babel runs. It came out of
 the policy was arrived at and of the 2025 cleanup that applied it; the sizes below are that issue's
 measurements. Update this section, not the issue, when the policy changes.
 
+"Archiving" here means keeping a whole run on Hatteras. It is not the same as archiving a release's
+summary reports into `releases/<build>/` ([`../docs/RunningBabel.md`](../docs/RunningBabel.md),
+"Archiving a build's reports"): those ~420 KB are kept in the repository for good, so a release note
+and its summary tables outlive the run they came from.
+
 Three sizes are worth remembering, per run:
 
 | Directory                                 | Size  | Kept? |
