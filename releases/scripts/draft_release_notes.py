@@ -39,6 +39,8 @@ from pathlib import Path
 
 import yaml
 
+from src.model.babel_test_files import BABEL_TESTS_DIR, BabelTestFile, find_babel_test_files, load_babel_test_file
+
 # releases/scripts/draft_release_notes.py -> repo root. Deliberately not `src.util.get_repo_root`:
 # this is release engineering, not pipeline code, and importing from `src/` would need a sys.path
 # hack to buy a one-liner.
@@ -234,6 +236,17 @@ def read_unreleased(releases_dir: Path, only: set[int] | None = None) -> list[Un
     return sorted((read_unreleased_file(path) for path in paths), key=lambda entry: entry.number)
 
 
+def committed_names_at(repo_root: Path, ref: str, directory: str) -> set[str]:
+    """The names of the files committed directly in ``directory`` (repository-relative) at ``ref``."""
+    listed = subprocess.run(
+        ["git", "-C", str(repo_root), "ls-tree", "--name-only", ref, "--", f"{directory}/"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return {Path(path).name for path in listed}
+
+
 def unreleased_numbers_at(repo_root: Path, ref: str) -> set[int]:
     """The numbers of the ``releases/unreleased/`` files committed at ``ref``.
 
@@ -243,13 +256,8 @@ def unreleased_numbers_at(repo_root: Path, ref: str) -> set[int]:
     *content* is still read from the working tree, since a check is ticked there as the build is
     verified.
     """
-    listed = subprocess.run(
-        ["git", "-C", str(repo_root), "ls-tree", "--name-only", ref, "--", f"releases/{UNRELEASED_DIR}/"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    return {int(Path(path).stem) for path in listed if Path(path).suffix == ".md" and Path(path).stem.isdigit()}
+    names = committed_names_at(repo_root, ref, f"releases/{UNRELEASED_DIR}")
+    return {int(Path(name).stem) for name in names if Path(name).suffix == ".md" and Path(name).stem.isdigit()}
 
 
 def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> list[UnreleasedEntry]:
@@ -285,6 +293,33 @@ def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> 
             file=sys.stderr,
         )
     return read_unreleased(releases_dir, only=in_build)
+
+
+def babel_test_files_for_release(entry: dict, repo_root: Path) -> list[BabelTestFile]:
+    """The ``tests/babel_tests/`` files the draft of ``entry`` (the newest release) acts on.
+
+    Chosen like the unreleased-changes files (``unreleased_for_release()``): those committed at the
+    build's tag when it is tagged here, read from the working tree; every file otherwise. A
+    ``post-build`` file has done its job once this build has been checked, so the draft deletes it;
+    a ``no-issue`` file is a reminder to move its BabelTests onto an issue. A file deleted since the
+    tag, as one whose assertions failed on this build is, is left out.
+    """
+    paths = find_babel_test_files(repo_root)
+    build = entry.get("build")
+    if build and is_tag(repo_root, build):
+        at_tag = committed_names_at(repo_root, build, BABEL_TESTS_DIR)
+        paths = [path for path in paths if path.name in at_tag]
+    return [load_babel_test_file(path) for path in paths]
+
+
+def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
+    """A checklist item for each ``no-issue`` BabelTest file: its assertions belong on an issue."""
+    return [
+        f"- [ ] `{BABEL_TESTS_DIR}/{test_file.path.name}` has no issue: move its BabelTests onto one, "
+        f"or say why they stay ({test_file.justification})"
+        for test_file in babel_test_files
+        if test_file.purpose == "no-issue"
+    ]
 
 
 def unreleased_checks(unreleased: list[UnreleasedEntry]) -> list[str]:
@@ -811,39 +846,47 @@ def draft(
     nodenorm_url: str | None = None,
     nameres_url: str | None = None,
     unreleased: list[UnreleasedEntry] | None = None,
+    babel_test_files: list[BabelTestFile] | None = None,
 ) -> str:
     """Assemble the draft note.
 
-    ``unreleased`` is what ``releases/unreleased/`` held when the draft was made; pass it only for
-    the release those files are waiting for, which is the newest one in the manifest.
+    ``unreleased`` is what ``releases/unreleased/`` held when the draft was made, and
+    ``babel_test_files`` the in-repo BabelTest files; pass them only for the release those files
+    are waiting for, which is the newest one in the manifest.
     """
     release_id = entry["id"]
     nodenorm = fetch_status(nodenorm_url) if nodenorm_url else None
     nameres = fetch_status(nameres_url) if nameres_url else None
     lines = [f"# {entry['title']}", ""]
     lines += provenance_block(entry, previous, repo_root)
-    if unreleased:
-        # Named file by file, not as a glob: a file added after the build was tagged is not in this
-        # draft (unreleased_for_release()), and deleting it would lose it from the next note too.
-        paths = " ".join(f"releases/{UNRELEASED_DIR}/{item.number}.md" for item in unreleased)
+    # Named file by file, not as a glob: a file added after the build was tagged is not in this
+    # draft (unreleased_for_release()), and deleting it would lose it from the next note too.
+    done = [f"releases/{UNRELEASED_DIR}/{item.number}.md" for item in unreleased or []]
+    done += [
+        f"{BABEL_TESTS_DIR}/{test_file.path.name}"
+        for test_file in babel_test_files or []
+        if test_file.purpose == "post-build"
+    ]
+    if done:
         lines += [
             "",
-            f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/. Delete them, and only",
-            "     them, in the commit that adds the note; any other file there waits for the next release:",
-            f"     git rm {paths} -->",
+            f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and has checked these",
+            f"     post-build files in {BABEL_TESTS_DIR}/ against the build. Delete them, and only them,",
+            "     in the commit that adds the note; any other file there waits for the next release:",
+            f"     git rm {' '.join(done)} -->",
         ]
 
     # Above everything else, because it is scaffolding with a deadline: each line is something a
     # merged pull request could not verify without this build. The note is not finished while any
     # is unticked, and the section is deleted before it is published.
-    checks = unreleased_checks(unreleased or [])
+    checks = unreleased_checks(unreleased or []) + babel_test_checks(babel_test_files or [])
     if checks:
         lines += [
             "",
             "## To check before this note is finished",
             "",
-            "<!-- From `releases/unreleased/`: what merged pull requests asked to have checked on this",
-            "     build. Tick each as it is confirmed; one that fails is a bug in this build. Delete",
+            "<!-- From `releases/unreleased/` and `tests/babel_tests/`: what merged pull requests asked to",
+            "     have checked on this build. Tick each as it is confirmed; one that fails is a bug in this build. Delete",
             "     this section before publishing, and its files with the `git rm` above. -->",
             "",
             *checks,
@@ -1045,9 +1088,9 @@ def main(argv: list[str] | None = None) -> int:
     # The files describe what has merged since the last release, so they belong to the newest entry
     # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
     # are read only for the newest, so a malformed file can't stop an older note from drafting.
-    unreleased = (
-        unreleased_for_release(entry, manifest_path.parent, repo_root) if entry["id"] == manifest[0]["id"] else []
-    )
+    newest = entry["id"] == manifest[0]["id"]
+    unreleased = unreleased_for_release(entry, manifest_path.parent, repo_root) if newest else []
+    babel_test_files = babel_test_files_for_release(entry, repo_root) if newest else []
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):
@@ -1067,6 +1110,7 @@ def main(argv: list[str] | None = None) -> int:
             nodenorm_url=None if args.offline else args.nodenorm_status,
             nameres_url=None if args.offline else args.nameres_status,
             unreleased=unreleased,
+            babel_test_files=babel_test_files,
         ),
         end="",
     )

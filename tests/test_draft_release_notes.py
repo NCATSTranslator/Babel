@@ -825,6 +825,37 @@ def test_the_newest_note_starts_from_the_unreleased_files_at_its_builds_tag(tagg
     assert "#1500" in captured.err
 
 
+def _babel_test_file(repo, number, purpose):
+    directory = repo / "tests" / "babel_tests"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{number}.yaml").write_text(
+        f"issue: {number}\npull_request: 1110\npurpose: {purpose}\njustification: Why {number} is here.\n"
+        "babel_tests:\n  Resolves:\n    - CHEBI:15377\n"
+    )
+
+
+@pytest.mark.unit
+def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issue_ones(tagged_build_repo, capsys):
+    """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each no-issue one.
+
+    A long-term file, and a post-build one added after the tag, are left alone.
+    """
+    _babel_test_file(tagged_build_repo, 1109, "post-build")
+    _babel_test_file(tagged_build_repo, 1200, "no-issue")
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    _babel_test_file(tagged_build_repo, 1500, "post-build")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "git rm releases/unreleased/1110.md tests/babel_tests/1109.yaml -->" in out
+    assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
+    assert "1300.yaml" not in out
+    assert "1500.yaml" not in out
+
+
 @pytest.mark.unit
 def test_an_untagged_build_starts_from_every_unreleased_file_and_says_so(tagged_build_repo, capsys):
     """Should read every file when the build has no tag to tell them apart by, and warn on stderr."""
