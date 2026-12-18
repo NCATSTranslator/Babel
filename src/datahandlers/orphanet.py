@@ -13,13 +13,14 @@ from zipfile import ZipFile
 
 from src.babel_utils import pull_via_urllib
 from src.metadata.provenance import write_metadata
-from src.prefixes import OIO, ORPHANET
+from src.prefixes import OIO, ORPHANET, ORPHANET_LEGACY
 from src.util import get_logger
 
 logger = get_logger(__name__)
 
-# Every upper-cased prefix a source writes Orphanet under: ORPHANET for MONDO and HP's "Orphanet:558" (and the
-# "Orphanet:558" Text.opt_to_curie() makes of an orpha.net IRI), ORDO for DOID's "ORDO:2822" and Biolink's own form.
+# Every upper-cased prefix a source writes Orphanet under: ORPHANET for MONDO and HP's "Orphanet:558", which
+# Text.opt_to_curie() recases to prefixes.ORPHANET_LEGACY's "orphanet:558" (as it does an orpha.net IRI), and ORDO for
+# DOID's "ORDO:2822" and Biolink's own form.
 ORPHANET_SOURCE_PREFIXES = ("ORPHANET", ORPHANET)
 # The local-id prefix Biolink's ORDO namespace (http://www.orpha.net/ORDO/) leaves on the code.
 _LOCAL_ID_PREFIX = "Orphanet_"
@@ -58,6 +59,41 @@ def normalize_orphanet_curie(curie):
     if prefix.upper() not in ORPHANET_SOURCE_PREFIXES or not local_id:
         return curie
     return f"{ORPHANET}:{_LOCAL_ID_PREFIX}{local_id.removeprefix(_LOCAL_ID_PREFIX)}"
+
+
+def legacy_orphanet_curie(curie):
+    """Return the ``orphanet:<n>`` spelling Babel shipped before Biolink v4.4.5 for Babel's ``ORDO:Orphanet_<n>``.
+
+    Raises ValueError for anything else, including another spelling of an Orphanet CURIE: the alias is written only
+    beside an identifier the ingest wrote, so a CURIE not in Babel's form means the caller read the wrong file.
+    """
+    prefix, _, local_id = curie.partition(":")
+    code = local_id.removeprefix(_LOCAL_ID_PREFIX)
+    if prefix != ORPHANET or code == local_id or not code.isdigit():
+        raise ValueError(f"{curie!r} is not an Orphanet CURIE in Babel's form, {ORPHANET}:{_LOCAL_ID_PREFIX}<n>")
+    return f"{ORPHANET_LEGACY}:{code}"
+
+
+def write_legacy_concord(idsfile, outfile):
+    """Write a concord pairing every Orphanet identifier in ``idsfile`` with its pre-v4.4.5 spelling; return the count.
+
+    Each row is ``ORDO:Orphanet_<n>\\toio:exactMatch\\torphanet:<n>``, one per row of ``idsfile`` (``ids/ORDO``), so
+    each Orphanet clique gains its old CURIE as a second identifier and a client sending ``orphanet:<n>`` still
+    normalizes to it (#1185). norm() respells every source's Orphanet CURIE as ``ORDO:Orphanet_<n>``, so no
+    other concord names an ``orphanet:`` CURIE, and these rows can only add the alias to the clique its ``ORDO``
+    identifier is already in. config.yaml's disease_extra_prefixes_by_biolink_class lets write_compendium()
+    keep the alias, and since an extra prefix ranks after every registered one, it never leads a clique.
+
+    Only identifiers in ``ids/ORDO``, Orphanet's active codes, get the alias. A retired code that MONDO or DOID
+    still cross-references joins a clique without being in that file, and ships only as ``ORDO:Orphanet_<n>``.
+    """
+    count = 0
+    with open(idsfile) as inf, open(outfile, "w") as outf:
+        for line in inf:
+            curie = line.rstrip("\n").split("\t", 1)[0]
+            outf.write(f"{curie}\toio:exactMatch\t{legacy_orphanet_curie(curie)}\n")
+            count += 1
+    return count
 
 
 def is_orphanet_curie(text):

@@ -10,7 +10,6 @@ from collections import ChainMap, Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import Enum
-from ftplib import FTP
 from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
@@ -24,8 +23,15 @@ from src.metadata.provenance import write_combined_metadata
 from src.node import DescriptionFactory, InformationContentFactory, NodeFactory, SynonymFactory, TaxonFactory
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
+from src.synonyms.record_types import synonym_record_types
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
+from src.utils.download import (
+    atomic_hashed_write,
+    connect_ftp,
+    describe_wget_redirect_failure,
+    retrieve_ftp_file,
+    run_wget,
+)
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -171,8 +177,9 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
     If outfilename is None (default) then the data will be returned.
     Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
-    a later run to mistake for a finished download."""
-    ftp = FTP(ftpsite)
+    a later run to mistake for a finished download.
+    Raises TimeoutError if the server stops responding, at any point, for FTP_TIMEOUT_SECS."""
+    ftp = connect_ftp(ftpsite)
     ftp.login()
     ftp.cwd(ftpdir)
     print("   getting data")
@@ -674,7 +681,8 @@ def _clique_sort_key(clique):
     Most callers hand write_compendium() a set of cliques (`set([frozenset(x) for x in dicts.values()])`,
     or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
     per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
-    a different order (#1303).
+    a different order (#1303). A list is often built by iterating such a set, so write_compendium() sorts
+    every input, whatever its type, unless the caller passes sort_cliques=False.
     Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
     smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
     sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
@@ -717,6 +725,7 @@ def write_compendium(
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
     ic_factory=None,
+    sort_cliques=True,
 ):
     """
     :param metadata_yaml: The YAML files containing the metadata for this compendium.
@@ -751,6 +760,12 @@ def write_compendium(
         loaded from, so the file is still declared as the rule's input. The factory is passed explicitly
         rather than cached in ``src/node.py`` because a module-level cache keeps the several-hundred-MB
         dict for the life of the process, which in a local Snakemake run is every rule that follows.
+    :param sort_cliques: (OPTIONAL) Write the cliques ordered by _clique_sort_key() (the default), rather than
+        in the order `synonym_list` yields them. Sorting copies the cliques into a list, which costs 8 bytes a
+        clique for a set or list, but loads the whole of a stream into memory, so pass False only for a stream
+        that is already in a reproducible order, such as publications' _PublicationCliques, which reads its
+        shards in sorted order. Every input is sorted by default, lists included, because a list is usually
+        built by iterating a set, and then it has the set's hash order, which changes from run to run (#1303).
     :return:
     """
     # Check the arguments before loading anything: the factories below fetch the Biolink Model over the network.
@@ -841,12 +856,11 @@ def write_compendium(
         # Calculate an estimated time to completion.
         start_time = time.time_ns()
         count_slist = 0
-        # A set of cliques iterates in hash order, which changes from run to run (#1303), so write it sorted.
-        # This sorts the cliques, not the CURIEs inside each one: create_node() below still puts each clique's
-        # members in Biolink prefix order, so every clique keeps its leader. That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
-        # A list or a sized stream (publications' _PublicationCliques) keeps the caller's order: the caller
-        # chose it, and sorting a stream would load all of it into memory.
-        if isinstance(synonym_list, (set, frozenset)):
+        # Cliques usually come from a set, which iterates in hash order, which changes from run to run (#1303),
+        # so write them sorted (see sort_cliques above). This sorts the cliques, not the CURIEs inside each one:
+        # create_node() below still puts each clique's members in Biolink prefix order, so every clique keeps its
+        # leader.
+        if sort_cliques:
             synonym_list = sorted(synonym_list, key=_clique_sort_key)
         total_slist = len(synonym_list)
 
@@ -1019,8 +1033,8 @@ def write_compendium(
                     document = {
                         "curie": curie,
                         "names": synonyms_list,
-                        "types": [t[8:] for t in types],
-                    }  # remove biolink:
+                        "types": synonym_record_types(node["type"], types),
+                    }
 
                     count_synonyms += len(synonyms_list)
 

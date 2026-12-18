@@ -1,6 +1,7 @@
 import src.createcompendia.diseasephenotype as diseasephenotype
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+import src.datahandlers.orphanet as orphanet
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import parse_concord_line
 
@@ -137,8 +138,11 @@ rule disease_hp_taxa:
         outfile=config["download_directory"] + "/HP/taxa",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_hp_taxa.tsv"
+    params:
+        # A param, so that changing this taxon in disease_phenotype_taxa rewrites the file.
+        taxon=config["disease_phenotype_taxa"]["HP"],
     run:
-        diseasephenotype.write_phenotype_taxa(input.idfile, config["disease_phenotype_taxa"]["HP"], output.outfile)
+        diseasephenotype.write_phenotype_taxa(input.idfile, params.taxon, output.outfile)
 
 
 rule disease_mp_taxa:
@@ -149,8 +153,27 @@ rule disease_mp_taxa:
         outfile=config["download_directory"] + "/MP/taxa",
     benchmark:
         config["output_directory"] + "/benchmarks/disease_mp_taxa.tsv"
+    params:
+        # A param, so that changing this taxon in disease_phenotype_taxa rewrites the file.
+        taxon=config["disease_phenotype_taxa"]["MP"],
     run:
-        diseasephenotype.write_phenotype_taxa(input.idfile, config["disease_phenotype_taxa"]["MP"], output.outfile)
+        diseasephenotype.write_phenotype_taxa(input.idfile, params.taxon, output.outfile)
+
+
+rule disease_mondo_taxa:
+    # MONDO's own in_taxon assertions, reduced to the most specific taxon per term: NCBITaxon:9606
+    # for human diseases, the species for species-specific animal diseases, nothing for
+    # cross-species grouping classes. A term's own taxon beats an inherited one. Restricted to the ids
+    # file so it covers exactly the ingested ids; raises on an empty or incomplete UberGraph answer.
+    input:
+        idfile=config["intermediate_directory"] + "/disease/ids/MONDO",
+    output:
+        outfile=config["download_directory"] + "/MONDO/taxa",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_mondo_taxa.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    run:
+        diseasephenotype.write_mondo_taxa(input.idfile, output.outfile)
 
 
 rule disease_omim_ids:
@@ -291,6 +314,72 @@ rule disease_manual_concord:
         )
 
 
+rule disease_orphanet_legacy_concord:
+    # Pairs each ORDO:Orphanet_<n> with the orphanet:<n> Babel shipped before Biolink v4.4.5, so clients still
+    # sending the old form normalize (#1185); orphanet.write_legacy_concord() says why it can only add an alias.
+    input:
+        ids=config["intermediate_directory"] + "/disease/ids/ORDO",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/ORDO_legacy",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-ORDO_legacy.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_orphanet_legacy_concord.tsv"
+    run:
+        orphanet.write_legacy_concord(input.ids, output.outfile)
+        write_concord_metadata(
+            output.metadata_yaml,
+            name="Orphanet legacy CURIEs",
+            description=(
+                "Each Orphanet identifier in ids/ORDO paired with its pre-Biolink-v4.4.5 spelling, orphanet:<n>, "
+                "by orphanet.write_legacy_concord()."
+            ),
+            sources=[{"type": "Babel", "name": "ids/ORDO", "filename": input.ids}],
+            concord_filename=output.outfile,
+        )
+
+
+rule disease_efo_label_concord:
+    # EFO's disease classes are concorded through their exactMatches only, and few have one, so most would ship as
+    # single-identifier cliques beside an existing clique with the same label. This links each of them to an
+    # identically labelled identifier -- see docs/sources/EFO/label-matches/README.md and build_efo_label_concord().
+    input:
+        efo_ids=config["intermediate_directory"] + "/disease/ids/EFO",
+        efo_labels=config["download_directory"] + "/EFO/labels",
+        match_ids=expand(
+            "{dd}/disease/ids/{ap}",
+            dd=config["intermediate_directory"],
+            ap=config["disease_efo_label_match_prefixes"],
+        ),
+        match_labels=expand(
+            "{dd}/{ap}/labels",
+            dd=config["download_directory"],
+            ap=config["disease_efo_label_match_prefixes"],
+        ),
+        # Every disease concord but this one and GARD_label, which reads this one's output.
+        other_concords=expand(
+            "{dd}/disease/concords/{ap}",
+            dd=config["intermediate_directory"],
+            ap=[concord for concord in config["disease_concords"] if concord not in ("EFO_label", "GARD_label")],
+        ),
+        bad_matches="input_data/efo_label_badxrefs.txt",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/EFO_label",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-EFO_label.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_efo_label_concord.tsv"
+    run:
+        diseasephenotype.build_efo_label_concord(
+            input.efo_ids,
+            input.efo_labels,
+            input.match_ids,
+            input.match_labels,
+            input.other_concords,
+            input.bad_matches,
+            output.outfile,
+            output.metadata_yaml,
+        )
+
+
 rule disease_gard_label_concord:
     # GARD publishes no cross-references, so the ~277 registry terms MONDO and DOID do not map
     # would otherwise ship as single-identifier cliques duplicating concepts Babel already names.
@@ -334,6 +423,7 @@ rule disease_gard_label_concord:
 
 rule disease_compendia:
     input:
+        bad_efo_xrefs="input_data/efo_badxrefs.txt",
         bad_hpo_xrefs="input_data/badHPx.txt",
         bad_mondo_xrefs="input_data/mondo_badxrefs.txt",
         bad_mp_xrefs="input_data/mp_badxrefs.txt",
@@ -354,7 +444,11 @@ rule disease_compendia:
         idlists=expand("{dd}/disease/ids/{ap}", dd=config["intermediate_directory"], ap=config["disease_ids"]),
         # Per-prefix taxa files (read by TaxonFactory in write_compendium to set each
         # identifier's `t` field); declared here so they exist before the compendium is built.
-        taxa=expand("{dd}/{ap}/taxa", dd=config["download_directory"], ap=config["disease_phenotype_taxa"]),
+        taxa=expand(
+            "{dd}/{ap}/taxa",
+            dd=config["download_directory"],
+            ap=[*config["disease_phenotype_taxa"], *config["disease_asserted_taxa"]],
+        ),
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
@@ -364,6 +458,8 @@ rule disease_compendia:
     benchmark:
         config["output_directory"] + "/benchmarks/disease_compendia.tsv"
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["disease_unique_prefixes"],
     run:
@@ -376,6 +472,7 @@ rule disease_compendia:
             input.idlists,
             input.close_matches,
             {
+                "EFO": input.bad_efo_xrefs,
                 "HP": input.bad_hpo_xrefs,
                 "MONDO": input.bad_mondo_xrefs,
                 "MP": input.bad_mp_xrefs,
