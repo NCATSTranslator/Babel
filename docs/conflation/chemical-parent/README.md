@@ -16,9 +16,13 @@ parent compound in different charge states, salts or hydrates.
 - [`2026jul22.md`](2026jul22.md) is its output for the 2026jul22 build, with the carbon rule. Its
   DrugChemical input is that build's DuckDB `filename=DrugChemical/Conflation.parquet`, and its
   carbon-free parent keys were written by `write_carbon_free_parent_keys.py` from a UniChem
-  `structure.tsv.gz` downloaded 2026-11-16, months after the build. The rule leaves 6,072 parent
-  keys (13,076 cliques) ungrouped, among them water, hydroxide and oxonium; ammonia and ammonium;
-  and sulfuric acid, sulfate and hydrogen sulfate.
+  `structure.tsv.gz` downloaded 2026-11-16, months after the build. The carbon rule, with ammonia
+  grouped anyway as `input_data/chemical_parent_carbon_free_groups.tsv` lists it, leaves 6,071
+  parent keys (13,071 cliques) ungrouped, among them water, hydroxide and oxonium; and sulfuric
+  acid, sulfate and hydrogen sulfate. Its last section lists the 103 of them with two or more
+  curated cliques: the ones to review before adding a row to that list
+  ([#1393](https://github.com/NCATSTranslator/Babel/issues/1393)). The other 5,968 have at most one
+  clique with an identifier other than an InChIKey, PubChem CID or CAS number.
 
 Re-run it against a new build before changing the grouping rule, and commit the new report beside
 `2026jul22.md`.
