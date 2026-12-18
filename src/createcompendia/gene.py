@@ -76,6 +76,9 @@ def write_umls_ids(mrconso, mrsty, outfile):
             if cat == "A1.2.3.5":
                 umls_keepers.add(x[0])
     umls_keepers.difference_update(blacklist)
+    # CUIs with at least one English, unsuppressed atom. A CUI without one has no label (pull_umls() reads the same
+    # atoms), so it is left out, as umls.drop_cuis_without_label() leaves it out of the other pipelines (#70).
+    usable = set()
     # Now filter out OMIM variants
     with open(mrconso) as inf:
         for line in inf:
@@ -91,6 +94,7 @@ def write_umls_ids(mrconso, mrsty, outfile):
             suppress = x[16]
             if suppress == "O" or suppress == "E":
                 continue
+            usable.add(cui)
             # only keep sources we're looking for
             source = x[11]
             if source == "OMIM":
@@ -99,6 +103,7 @@ def write_umls_ids(mrconso, mrsty, outfile):
                     umls_keepers.remove(x[0])
             if "Allele" in x[14] or "Mutation" in x[14]:
                 umls_keepers.remove(x[0])
+    umls_keepers &= usable
     with open(outfile, "w") as outf:
         for umls in umls_keepers:
             outf.write(f"{UMLS}:{umls}\t{GENE}\n")

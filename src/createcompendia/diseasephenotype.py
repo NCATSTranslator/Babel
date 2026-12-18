@@ -484,7 +484,7 @@ def write_mesh_ids(outfile, mesh_registry):
     mesh.write_pipeline_ids("disease", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the disease/phenotype pipeline claims by semantic type, minus ``badumls``.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -534,6 +534,7 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, mesh_ownership=None):
         umlsmap,
         outfile,
         blocklist_umls_ids=badumls,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="disease",
     )

@@ -97,6 +97,7 @@ rule disease_umls_ids:
     input:
         badumls=config["input_directory"] + "/badumls",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/disease/ids/UMLS",
@@ -104,7 +105,11 @@ rule disease_umls_ids:
         config["output_directory"] + "/benchmarks/disease_umls_ids.tsv"
     run:
         diseasephenotype.write_umls_ids(
-            input.mrsty, output.outfile, input.badumls, mesh_ownership=input.mesh_ownership
+            input.mrsty,
+            output.outfile,
+            input.badumls,
+            umls_labels=input.umls_labels,
+            mesh_ownership=input.mesh_ownership,
         )
 
 

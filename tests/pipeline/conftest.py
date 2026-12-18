@@ -434,12 +434,32 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     def p(compendium):
         return _intermediate_id_path(compendium, "UMLS")
 
+    # rule get_umls_labels_and_synonyms: write_umls_ids() keeps only CUIs with a label here.
+    labels = make_local_name("labels", subpath="UMLS")
+    _maybe_run(
+        [
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ],
+        lambda: umls.pull_umls(
+            mrconso,
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ),
+        regenerate,
+        inputs=[mrconso],
+    )
+
     _maybe_run(p("gene"), lambda: gene.write_umls_ids(mrconso, mrsty, p("gene")), regenerate, inputs=[mrconso, mrsty])
     _maybe_run(
         p("processactivitypathway"),
-        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway")),
+        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway"), umls_labels=labels),
         regenerate,
-        inputs=[mrsty],
+        inputs=[mrsty, labels],
     )
 
     # The same arguments rule umls_mesh_ownership passes, keyed by the config's pipeline (directory) names.
@@ -461,16 +481,18 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     )
 
     writers = {
-        "chemicals": lambda: chemicals.write_umls_ids(mrsty, p("chemicals"), mesh_ownership=ownership),
-        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), mesh_ownership=ownership),
-        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), mesh_ownership=ownership),
-        "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
-            mrsty, p("diseasephenotype"), badumlsfile, mesh_ownership=ownership
+        "chemicals": lambda: chemicals.write_umls_ids(
+            mrsty, p("chemicals"), umls_labels=labels, mesh_ownership=ownership
         ),
-        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), mesh_ownership=ownership),
+        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), umls_labels=labels, mesh_ownership=ownership),
+        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), umls_labels=labels, mesh_ownership=ownership),
+        "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
+            mrsty, p("diseasephenotype"), badumlsfile, umls_labels=labels, mesh_ownership=ownership
+        ),
+        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), umls_labels=labels, mesh_ownership=ownership),
     }
     for name, write in writers.items():
-        _maybe_run(p(name), write, regenerate, inputs=[mrsty, ownership])
+        _maybe_run(p(name), write, regenerate, inputs=[mrsty, labels, ownership])
 
     return {name: p(name) for name in [*writers, "gene", "processactivitypathway"]}
 
