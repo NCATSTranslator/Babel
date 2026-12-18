@@ -89,6 +89,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   ([HP/pmid-xrefs/README.md](./HP/pmid-xrefs/README.md)) why HP's class-level citations (32 PMIDs on
   21 terms in hp.owl 2026-09-01) are dropped where its concord is built, with the replay showing
   they merged no clique.
+- **LOINC** ([LOINC/README.md](./LOINC/README.md)) — LOINC clinical observations as
+  `biolink:ClinicalFinding` in a dedicated `clinicalfinding` pipeline: the `CLASSTYPE=2` (Clinical)
+  filter, and the two downloads it can read, the official `loinc.csv` (which needs a LOINC account)
+  and the public mirror used by default.
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.

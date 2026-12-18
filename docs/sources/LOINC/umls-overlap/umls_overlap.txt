@@ -1,0 +1,32 @@
+# 1. LOINC codes with a UMLS CUI (MRCONSO SAB=LNC), by CLASSTYPE
+classtype	codes	with a CUI	with exactly one	named Deprecated	third-party copyright
+Laboratory	63215	63215	63215	3128	10
+Clinical	27883	27883	27883	956	596
+Claims attachments	1161	1161	1161	649	0
+Surveys	12413	12413	12413	211	6677
+
+# 2. Where the build put those CUIs
+classtype	compendium	Biolink type	CUIs
+Claims attachments	umls	biolink:ClinicalAttribute	1155
+Claims attachments	(none)		5
+Clinical	umls	biolink:ClinicalAttribute	27384
+Clinical	(none)		491
+Laboratory	umls	biolink:ClinicalAttribute	61200
+Laboratory	(none)		1965
+Laboratory	SmallMolecule	biolink:SmallMolecule	22
+Laboratory	MolecularMixture	biolink:MolecularMixture	1
+Surveys	umls	biolink:ClinicalAttribute	12261
+Surveys	(none)		152
+
+# 3. The 10 largest classes of the Clinical codes
+class	codes
+RAD	7319
+DOC.ONTOLOGY	3716
+PHENX	3703
+H&P.HX	892
+PULM	877
+CARD.US	809
+OB.US	793
+PANEL.PHENX	702
+H&P.PX	506
+TUMRRGT	481
