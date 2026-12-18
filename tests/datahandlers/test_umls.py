@@ -8,10 +8,25 @@ The MRSTY and MRCONSO rows are copied verbatim from UMLS 2026AA; each block name
 import pytest
 import yaml
 
-from src.categories import ANATOMICAL_ENTITY, BIOLOGICAL_PROCESS, CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
+from src.categories import (
+    ANATOMICAL_ENTITY,
+    BIOLOGICAL_PROCESS,
+    CHEMICAL_ENTITY,
+    DISEASE,
+    ORGANISM_TAXON,
+    PHENOTYPIC_FEATURE,
+    PROTEIN,
+)
 from src.createcompendia import anatomy, chemicals, diseasephenotype, gene, processactivitypathway, protein, taxon
 from src.datahandlers import umls
-from src.datahandlers.umls import DEFAULT_ACCEPTABLE_TTYS, GO_PREFERRED_TTYS, build_sets, pull_umls
+from src.datahandlers.umls import (
+    DEFAULT_ACCEPTABLE_TTYS,
+    GO_PREFERRED_TTYS,
+    HPO_CONCORD_TTYS,
+    SNOMEDCT_CONCORD_TTYS,
+    build_sets,
+    pull_umls,
+)
 from src.util import get_config
 from tests.conftest import assert_concordance_file_valid, assert_labels_file_valid, assert_synonyms_file_valid
 
@@ -506,6 +521,26 @@ C1152464_ROWS = [
 ]
 
 
+# Every MRCONSO.RRF (UMLS 2026AA) atom with SAB HPO and code HP:0001250 "Seizure", verbatim: its PT and two SYs are on
+# C0036572 "Seizures", and an ET "Epilepsy" is on C0014544.
+HP_0001250_ROWS = [
+    "C0014544|ENG|P|L0014544|PF|S0038381|N|A24668385|||HP:0001250|HPO|ET|HP:0001250|Epilepsy|0|N||",
+    "C0036572|ENG|P|L0036572|PF|S0084753|N|A28253485|||HP:0001250|HPO|SY|HP:0001250|Seizures|0|N||",
+    "C0036572|ENG|P|L0036572|VO|S0001664|N|A32328143|||HP:0001250|HPO|PT|HP:0001250|Seizure|0|N||",
+    "C0036572|ENG|S|L0299500|PF|S0370507|Y|A32328822|||HP:0001250|HPO|SY|HP:0001250|Epileptic seizure|0|N||",
+]
+
+# SNOMEDCT:399955009 "Diffuse palmoplantar keratoderma of Thost-Unna": its PT, FN and two SY atoms on C4048704, and a
+# third SY atom, "Tylosis", on C0870082 "Hyperkeratosis".
+SNOMEDCT_399955009_ROWS = [
+    "C0870082|ENG|S|L0405805|PF|S0096234|N|A2887754|1787047012|399955009||SNOMEDCT_US|SY|399955009|Tylosis|9|N||",
+    "C4048704|ENG|P|L2998890|PF|S3258742|N|A3395495|1779237015|399955009||SNOMEDCT_US|PT|399955009|Diffuse palmoplantar keratoderma of Thost-Unna|9|N||",
+    "C4048704|ENG|P|L2998890|VO|S3589439|Y|A3753722|1787048019|399955009||SNOMEDCT_US|SY|399955009|Thost-Unna diffuse palmoplantar keratoderma|9|N||",
+    "C4048704|ENG|S|L0589588|PF|S0745848|Y|A3076882|1787046015|399955009||SNOMEDCT_US|SY|399955009|Thost-Unna keratoderma|9|N||",
+    "C4048704|ENG|S|L2998839|PF|S3258741|Y|A3395494|1767875018|399955009||SNOMEDCT_US|FN|399955009|Diffuse palmoplantar keratoderma of Thost-Unna (disorder)|9|N||",
+]
+
+
 def write_mrconso(tmp_path, rows):
     mrconso = tmp_path / "MRCONSO.RRF"
     mrconso.write_text("".join(row + "\n" for row in rows))
@@ -552,6 +587,51 @@ def test_build_sets_go_term_type_restriction(tmp_path):
 
 
 @pytest.mark.unit
+def test_build_sets_maps_an_hp_term_only_to_the_cui_of_its_preferred_term(tmp_path):
+    """By default an HP term should map only to the CUI holding its PT atom: HP:0001250 "Seizure" to C0036572
+    "Seizures", not to C0014544 "Epilepsy", where UMLS files HP's entry term "Epilepsy". Taking every term type
+    should map it to both, which is the epilepsy merge HPO_CONCORD_TTYS prevents."""
+    mrconso = write_mrconso(tmp_path, HP_0001250_ROWS)
+    idfile = tmp_path / "ids"
+    idfile.write_text(f"UMLS:C0014544\t{DISEASE}\nUMLS:C0036572\t{PHENOTYPIC_FEATURE}\n")
+    outfile = str(tmp_path / "concord")
+
+    build_sets(mrconso, str(idfile), outfile, {"HPO": "HP"})
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {("UMLS:C0036572", "eq", "HP:0001250")}
+
+    every_hpo_atom = {source: ttys for source, ttys in DEFAULT_ACCEPTABLE_TTYS.items() if source != "HPO"}
+    build_sets(mrconso, str(idfile), outfile, {"HPO": "HP"}, acceptable_ttys=every_hpo_atom)
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C0014544", "eq", "HP:0001250"),
+        ("UMLS:C0036572", "eq", "HP:0001250"),
+    }
+
+
+@pytest.mark.unit
+def test_build_sets_maps_a_snomed_code_only_to_the_cui_of_its_preferred_term(tmp_path):
+    """By default a SNOMED CT code should map only to the CUI holding its PT and FN atoms: SNOMEDCT:399955009 to
+    C4048704 "Diffuse palmoplantar keratoderma of Thost-Unna", not to C0870082 "Hyperkeratosis", where UMLS files its
+    synonym "Tylosis". Taking every term type should map it to both, which is the merge SNOMEDCT_CONCORD_TTYS
+    prevents."""
+    mrconso = write_mrconso(tmp_path, SNOMEDCT_399955009_ROWS)
+    idfile = tmp_path / "ids"
+    idfile.write_text(f"UMLS:C0870082\t{DISEASE}\nUMLS:C4048704\t{DISEASE}\n")
+    outfile = str(tmp_path / "concord")
+
+    build_sets(mrconso, str(idfile), outfile, {"SNOMEDCT_US": "SNOMEDCT"})
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C4048704", "eq", "SNOMEDCT:399955009")
+    }
+
+    every_snomed_atom = {source: ttys for source, ttys in DEFAULT_ACCEPTABLE_TTYS.items() if source != "SNOMEDCT_US"}
+    build_sets(mrconso, str(idfile), outfile, {"SNOMEDCT_US": "SNOMEDCT"}, acceptable_ttys=every_snomed_atom)
+    assert {tuple(row) for row in assert_concordance_file_valid(outfile)} == {
+        ("UMLS:C0870082", "eq", "SNOMEDCT:399955009"),
+        ("UMLS:C4048704", "eq", "SNOMEDCT:399955009"),
+    }
+
+
+@pytest.mark.unit
 def test_build_sets_metadata_names_only_non_default_term_types(tmp_path):
     """The concord metadata should name a term-type restriction only when it differs from DEFAULT_ACCEPTABLE_TTYS, so
     pipelines on the defaults keep the description they had before acceptable_ttys existed."""
@@ -588,6 +668,10 @@ def test_default_acceptable_ttys_cannot_be_changed_in_place():
         DEFAULT_ACCEPTABLE_TTYS["MSH"].add("ET")
     with pytest.raises(AttributeError):
         GO_PREFERRED_TTYS.add("SY")
+    with pytest.raises(AttributeError):
+        HPO_CONCORD_TTYS.add("ET")
+    with pytest.raises(AttributeError):
+        SNOMEDCT_CONCORD_TTYS.add("SY")
 
 
 # PULL_UMLS

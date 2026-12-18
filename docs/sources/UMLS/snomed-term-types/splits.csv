@@ -1,0 +1,979 @@
+clique,clique_size,piece,piece_size,members
+1,76,kept,75,"MONDO:0003999 juvenile pilocytic astrocytoma; HP:0033680 Pilocytic astrocytoma; DOID:3069; DOID:3078; DOID:4851; DOID:5077; DOID:6726; DOID:6811; DOID:7005; DOID:7007; DOID:7008; UMLS:C0004114 Astrocytoma; UMLS:C0205768 Subependymal Giant Cell Astrocytoma; UMLS:C0280783 Juvenile Pilocytic Astrocytoma; UMLS:C0334579 Anaplastic astrocytoma; UMLS:C0334580 Protoplasmic astrocytoma; UMLS:C0334581 Gemistocytic astrocytoma; UMLS:C0334582 Fibrillary Astrocytoma; UMLS:C0334583 Pilocytic Astrocytoma; UMLS:C0338070 Childhood Cerebral Astrocytoma; UMLS:C0750935 Cerebral Astrocytoma; UMLS:C1842010 Glioma of Brain, Familial; UMLS:C2750850 GLIOMA SUSCEPTIBILITY 1; SNOMEDCT:1157043006; SNOMEDCT:128854008; SNOMEDCT:147101000119108; SNOMEDCT:1586004; SNOMEDCT:55094006; SNOMEDCT:55353007; SNOMEDCT:71314006; SNOMEDCT:73982001"
+1,76,separated,1,UMLS:C0334584 Spongioblastoma
+2,73,kept,72,MONDO:0005010 coronary artery disorder; HP:0001677 Coronary artery atherosclerosis; DOID:0061139; DOID:3393; UMLS:C0010054 Coronary Arteriosclerosis; UMLS:C0010068 Coronary heart disease; UMLS:C0151744 Myocardial Ischemia; UMLS:C0264694 Chronic ischemic heart disease; UMLS:C1956346 Coronary Artery Disease; SNOMEDCT:413838009; SNOMEDCT:413844008; SNOMEDCT:414024009; SNOMEDCT:414545008; SNOMEDCT:414795007; SNOMEDCT:53741008
+2,73,separated,1,UMLS:C1533195 Chronic coronary insufficiency
+3,73,kept,71,MONDO:0002008 labyrinthitis; HP:0002321 Vertigo; DOID:1468; DOID:2479; DOID:2952; DOID:3426; DOID:3930; UMLS:C0022890 Labyrinthine disorder; UMLS:C0022893 Labyrinthitis; UMLS:C0042571 Vertigo; UMLS:C0042594 Vestibular Diseases; UMLS:C0155503 Central Nervous System Origin Vertigo; UMLS:C0494559 Diseases of inner ear; UMLS:C1168225 Inner ear infection; SNOMEDCT:20425006; SNOMEDCT:232297009; SNOMEDCT:23919004; SNOMEDCT:399090003; SNOMEDCT:399153001
+3,73,separated,2,UMLS:C0259765 Labyrinthine vertigo
+4,71,kept,70,"MONDO:0004604 Hodgkin's lymphoma, lymphocytic-histiocytic predominance; HP:0012189 Hodgkin lymphoma; DOID:8543; DOID:8567; DOID:8628; DOID:8642; DOID:8654; UMLS:C0019829 Hodgkin Disease; UMLS:C0152266 Mixed Cellularity Hodgkin Lymphoma; UMLS:C0152267 Hodgkin lymphoma, lymphocyte depletion; UMLS:C1266194 Lymphocyte Rich Classical Hodgkin Lymphoma; SNOMEDCT:112687003; SNOMEDCT:1163005009; SNOMEDCT:118599009; SNOMEDCT:118602004; SNOMEDCT:118607005; SNOMEDCT:118609008; SNOMEDCT:128799007; SNOMEDCT:41529000; SNOMEDCT:836277009"
+4,71,separated,1,SNOMEDCT:118605002
+5,61,kept,58,"MONDO:0004471 bacterial arthritis; HP:0003095 Septic arthritis; DOID:813; UMLS:C0003869 Arthritis, Infectious; UMLS:C0157843 Infective arthritis of shoulder region; UMLS:C0157844 Unspecified infective arthritis involving upper arm; UMLS:C0157845 Unspecified infective arthritis involving forearm; UMLS:C0157846; UMLS:C0157847 Unspecified infective arthritis, pelvic region and thigh; UMLS:C0157848 Unspecified infective arthritis involving lower leg; UMLS:C0157849 infective arthritis of ankle and foot; UMLS:C1692886 Arthritis, Bacterial; SNOMEDCT:396234004; SNOMEDCT:428437005; SNOMEDCT:48245008"
+5,61,separated,3,"UMLS:C3891815 Arthritis, Suppurative; SNOMEDCT:372939007"
+6,47,kept,45,MONDO:0001150 hydrocephalus; HP:0001334 Communicating hydrocephalus; DOID:10908; DOID:14159; DOID:14524; DOID:1573; UMLS:C0009451 Communicating Hydrocephalus; UMLS:C0020255 Hydrocephalus; UMLS:C0154669 Senile degeneration of brain; UMLS:C0549423 Obstructive Hydrocephalus; SNOMEDCT:230745008
+6,47,separated,2,UMLS:C0270717 Acquired obstructive hydrocephalus; SNOMEDCT:82346000
+7,46,kept,44,"MONDO:0005338 open-angle glaucoma; HP:0012108 Open angle glaucoma; DOID:1067; DOID:1068; DOID:1070; UMLS:C0017612 Glaucoma, Open-Angle; UMLS:C0339573 Glaucoma, Primary Open Angle; SNOMEDCT:46168003; SNOMEDCT:77075001; SNOMEDCT:84494001"
+7,46,separated,1,SNOMEDCT:111513000
+7,46,separated,1,UMLS:C1411998 Secondary open-angle glaucoma with pigment dispersion
+8,46,kept,44,MONDO:0001797 chancroid; DOID:13778; DOID:2297; UMLS:C0007947 Chancroid; UMLS:C0023364 Leptospirosis; UMLS:C0043102 Weil Disease; SNOMEDCT:266143009; SNOMEDCT:77377001
+8,46,separated,2,UMLS:C0686708 Nanukayami; SNOMEDCT:93465000
+9,46,kept,35,MONDO:0003538 precursor lymphoblastic lymphoma/leukemia; HP:0006721 Acute lymphoblastic leukemia; DOID:5600; DOID:9952; UMLS:C0023449 Acute lymphocytic leukemia; UMLS:C1335469 Precursor Lymphoid Neoplasm; SNOMEDCT:91857003
+9,46,separated,9,"UMLS:C1961102 Precursor Cell Lymphoblastic Leukemia Lymphoma; UMLS:C2751594 LEUKEMIA, ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO, 1; UMLS:C2751595 LEUKEMIA, ACUTE LYMPHOCYTIC, SUSCEPTIBILITY TO, 1; UMLS:C2751596 LEUKEMIA, B-CELL ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO; UMLS:C2751597 LEUKEMIA, T-CELL ACUTE LYMPHOBLASTIC, SUSCEPTIBILITY TO; UMLS:C2751598 LEUKEMIA, ACUTE LYMPHOBLASTIC, B-HYPERDIPLOID, SUSCEPTIBILITY TO; SNOMEDCT:128822004"
+9,46,separated,2,UMLS:C0023453 L2 Acute Lymphoblastic Leukemia
+10,44,kept,43,MONDO:0005009 congestive heart failure; HP:0001635 Congestive heart failure; DOID:6000; UMLS:C0018801 Heart failure; UMLS:C0018802 Congestive heart failure; SNOMEDCT:42343007; SNOMEDCT:84114007
+10,44,separated,1,UMLS:C1959583 Myocardial Failure
+11,42,kept,29,MONDO:0001152 amnestic disorder; DOID:10914; DOID:11037; DOID:4544; UMLS:C0002622 Amnesia; UMLS:C0002625 Amnestic Disorder; UMLS:C0236795 Dissociative Amnesia; SNOMEDCT:3298001; SNOMEDCT:48167000
+11,42,separated,11,"HP:0002354 Memory impairment; UMLS:C0233794 Memory impairment; UMLS:C1963167 Memory Impairment, CTCAE_3; SNOMEDCT:386807006"
+11,42,separated,2,UMLS:C3887551 Memory dysfunction
+12,41,kept,40,MONDO:0001371 protein-energy malnutrition; DOID:11801; DOID:12328; DOID:13579; UMLS:C0022806 Kwashiorkor; UMLS:C0033677 Protein-Energy Malnutrition; UMLS:C0086588 Marasmus; SNOMEDCT:238107002; SNOMEDCT:29740003; SNOMEDCT:58262005
+12,41,separated,1,UMLS:C0311276 Severe malnutrition
+13,41,kept,37,MONDO:0017735 congenital aortic valve stenosis; HP:0001650 Aortic valve stenosis; DOID:1712; UMLS:C0003507 Aortic Valve Stenosis; UMLS:C0152417 Congenital stenosis of aortic valve; UMLS:C0155567 Rheumatic aortic stenosis; SNOMEDCT:18546004; SNOMEDCT:420503003; SNOMEDCT:60573004; SNOMEDCT:72011007
+13,41,separated,4,UMLS:C0265890 Congenital stenosis of aorta; SNOMEDCT:21234008
+14,41,kept,39,MONDO:0005048 pancreatic insulin-producing neuroendocrine tumor; HP:0012197 Insulinoma; DOID:1799; DOID:3892; UMLS:C0021670 insulinoma; UMLS:C0022134 Islet Cell Adenoma; UMLS:C0242363 Islet Cell Tumor; UMLS:C0496784 Malignant neoplasm of endocrine pancreas; UMLS:C5848150 Pancreatic Insulin-Producing Neuroendocrine Tumor; UMLS:C5848399 Pancreatic Neuroendocrine Neoplasm; SNOMEDCT:128878003; SNOMEDCT:1290080008; SNOMEDCT:254611009; SNOMEDCT:399528006; SNOMEDCT:76345009
+14,41,separated,2,UMLS:C5848398 Neoplasm of endocrine pancreas; SNOMEDCT:126864006
+15,40,kept,35,MONDO:0006248 hydatidiform mole; HP:0032192 Hydatidiform mole; DOID:3590; UMLS:C0020217 Hydatidiform Mole; UMLS:C0278796 Recurrent Gestational Trophoblastic Tumor; UMLS:C1135868 Gestational Trophoblastic Neoplasms; UMLS:C2931618 Gestational trophoblastic disease; SNOMEDCT:416402001; SNOMEDCT:44782008; SNOMEDCT:609517002; SNOMEDCT:609518007
+15,40,separated,5,"UMLS:C0549315 Hydatidiform mole, benign; SNOMEDCT:417044008; SNOMEDCT:417271000"
+16,39,kept,36,MONDO:0003725 breast adenosis; DOID:10352; DOID:10354; DOID:5998; UMLS:C0016034 Breast Fibrocystic Disease; UMLS:C0085750 Adenosis of Breast; UMLS:C1305875 Fibroadenosis of breast; SNOMEDCT:23260002; SNOMEDCT:27431007
+16,39,separated,2,UMLS:C1527375 Cystic Breast Disease
+16,39,separated,1,UMLS:C0205765 Chronic Cystic Mastitis
+17,38,kept,36,"MONDO:0007243 Burkitt lymphoma; HP:0030080 Burkitt lymphoma; DOID:8584; UMLS:C0006413 Burkitt Lymphoma; UMLS:C0079770 Lymphoma, Small Noncleaved-Cell; UMLS:C4721444 Burkitt Leukemia; SNOMEDCT:118617000; SNOMEDCT:22197008; SNOMEDCT:397400006; SNOMEDCT:77381001"
+17,38,separated,2,UMLS:C1368771 Burkitt-like lymphoma
+18,37,kept,35,"MONDO:0005302 attention deficit hyperactivity disorder, inattentive type; HP:0007018 Attention deficit hyperactivity disorder; DOID:1094; UMLS:C0041671 Attention Deficit Disorder; UMLS:C0339002 Attention deficit hyperactivity disorder, predominantly inattentive type; UMLS:C1263846 Attention deficit hyperactivity disorder; SNOMEDCT:35253001; SNOMEDCT:406506008"
+18,37,separated,2,UMLS:C1321905 Minimal Brain Dysfunction
+19,36,kept,20,"MONDO:0007758 epidermolytic palmoplantar keratoderma, 1; DOID:0070552; DOID:0080223; UMLS:C1721006 Keratoderma, Palmoplantar, Epidermolytic; UMLS:C1840427 Palmoplantar Keratoderma, Epidermolytic, with Knuckle Pads; UMLS:C3489771 Keratosis Palmaris et Plantaris Familiaris; UMLS:C3489794 Palmoplantar Keratoderma, Vorner Type; UMLS:C4048704 Diffuse palmoplantar keratoderma of Thost-Unna; SNOMEDCT:399955009"
+19,36,separated,6,HP:0000962 Hyperkeratosis; UMLS:C0870082 Hyperkeratosis; SNOMEDCT:26996000
+19,36,separated,6,UMLS:C0376154 Skin callus; SNOMEDCT:201040000
+19,36,separated,2,UMLS:C0678127 Tyloma
+19,36,separated,1,UMLS:C0086501 Keratoma
+19,36,separated,1,UMLS:C0406169 Hyperkeratotic callus
+20,34,kept,29,"MONDO:0021055 classic familial adenomatous polyposis; DOID:0050424; UMLS:C0017097 Gardner Syndrome; UMLS:C0032580 Adenomatous Polyposis Coli; UMLS:C2673218 Brain Tumor-Polyposis Syndrome 2; UMLS:C2673224 ADENOMA, PERIAMPULLARY, SOMATIC; UMLS:C2674616 Familial Adenomatous Polyposis, Attenuated; UMLS:C2713442 Polyposis, Adenomatous Intestinal; SNOMEDCT:423471004; SNOMEDCT:60876000; SNOMEDCT:70921007; SNOMEDCT:715866009; SNOMEDCT:72900001"
+20,34,separated,3,UMLS:C0334294 Multiple adenomatous polyps; SNOMEDCT:6379007
+20,34,separated,2,UMLS:C2713443 Familial Intestinal Polyposis
+21,34,kept,19,HP:0001480 Freckling; UMLS:C0016689 Freckles; UMLS:C0025209 Melanosis; UMLS:C0025218 Chloasma; SNOMEDCT:36209000; SNOMEDCT:403536009; SNOMEDCT:414662006; SNOMEDCT:48010006; SNOMEDCT:699225003
+21,34,separated,15,MONDO:0000736 dyschromatosis universalis hereditaria; DOID:0060304; UMLS:C2930995 Dyschromatosis universalis hereditaria; SNOMEDCT:239082002
+22,34,kept,29,MONDO:0044792 large congenital melanocytic nevus; HP:0025510 Nevus spilus; DOID:0111359; UMLS:C0346099 Nevus spilus; UMLS:C1318558 Congenital melanocytic nevus; UMLS:C1842036 GIANT PIGMENTED HAIRY NEVUS; SNOMEDCT:10291008; SNOMEDCT:1260467009; SNOMEDCT:254815002; SNOMEDCT:398660000; SNOMEDCT:398696001; SNOMEDCT:398943008
+22,34,separated,5,UMLS:C5886816 Lentiginous melanocytic nevus; SNOMEDCT:733523000
+23,34,kept,23,MONDO:0002407 capillary hemangioma; HP:0005306 Capillary hemangioma; DOID:2725; UMLS:C0206733 Strawberry nevus of skin; SNOMEDCT:254206003; SNOMEDCT:402867006; SNOMEDCT:56975005; SNOMEDCT:83343001
+23,34,separated,11,UMLS:C0085666 Spider nevus; SNOMEDCT:1197658008; SNOMEDCT:195382003
+24,32,kept,30,"MONDO:0009975 reticulum cell sarcoma; HP:0012539 Non-Hodgkin lymphoma; DOID:0060060; DOID:8538; UMLS:C0024302 Reticulosarcoma; UMLS:C0024305 Lymphoma, Non-Hodgkin; SNOMEDCT:1172592001; SNOMEDCT:189982000; SNOMEDCT:373168002"
+24,32,separated,2,UMLS:C1622254 Malignant lymphoma - small cleaved cell; SNOMEDCT:188675007
+25,32,kept,31,MONDO:0010643 acute leukemia; HP:0002488 Acute leukemia; DOID:12603; UMLS:C0085669 Acute leukemia; UMLS:C1378511 Undifferentiated leukemia; SNOMEDCT:24072005; SNOMEDCT:91855006
+25,32,separated,1,UMLS:C1378512 Blast cell leukemia
+26,32,kept,25,MONDO:0005492 urticaria; HP:0001025 Urticaria; DOID:1555; UMLS:C0029839 Other specified urticaria; UMLS:C0042109 Urticaria; SNOMEDCT:126485001; SNOMEDCT:64305001
+26,32,separated,5,UMLS:C0221232 Welts; SNOMEDCT:247472004
+26,32,separated,2,UMLS:C1536459 Nettle rash
+27,32,kept,29,MONDO:0004729 dyskinesia of esophagus; HP:0025271 Esophageal spasms; DOID:9192; UMLS:C0014858 Esophageal motility disorders; UMLS:C0014863 Esophageal spasm; SNOMEDCT:266434009; SNOMEDCT:79962008
+27,32,separated,3,UMLS:C1442915 Corkscrew esophagus
+28,31,kept,29,MONDO:0002450 prostatic adenoma; HP:0008711 Benign prostatic hyperplasia; DOID:11132; DOID:2883; UMLS:C0520477 Prostatic Adenoma; UMLS:C1704272 Benign Prostatic Hyperplasia; UMLS:C2937421 Prostatic Hyperplasia; SNOMEDCT:21173002; SNOMEDCT:266569009; SNOMEDCT:433234005
+28,31,separated,2,UMLS:C1739363 Prostatic Hypertrophy
+29,30,kept,29,MONDO:0016575 primary ciliary dyskinesia; HP:0012265 Ciliary dyskinesia; DOID:0050144; DOID:50144; DOID:9562; UMLS:C0008780 Ciliary Motility Disorders; UMLS:C0022521 Kartagener Syndrome; UMLS:C4551720 Primary Ciliary Dyskinesia; SNOMEDCT:42402006; SNOMEDCT:86204009
+29,30,separated,1,UMLS:C4317124 Polynesian Bronchiectasis
+30,30,kept,27,MONDO:0001155 gastrojejunal ulcer; DOID:10927; UMLS:C0156042 Acute gastrojejunal ulcer with hemorrhage; UMLS:C0392502 Chronic gastrojejunal ulcer without hemorrhage AND without perforation; UMLS:C1384631 Gastrojejunal ulcer; SNOMEDCT:16121001; SNOMEDCT:4269005; SNOMEDCT:63954007
+30,30,separated,3,UMLS:C0024799 Marginal ulcer
+31,30,kept,29,MONDO:0005294 peripheral vascular disease; DOID:341; UMLS:C0003834 Arterial insufficiency; UMLS:C0003838 Arterial Occlusive Diseases; UMLS:C0031115 Peripheral angiopathy in diseases classified elsewhere; UMLS:C0085096 Peripheral Vascular Diseases; SNOMEDCT:195374003; SNOMEDCT:400047006
+31,30,separated,1,SNOMEDCT:2929001
+32,30,kept,25,MONDO:0004629 subacute delirium; HP:0031258 Delirium; DOID:8645; UMLS:C0011206 Delirium; UMLS:C0154333 Subacute Delirium; SNOMEDCT:191507002; SNOMEDCT:2776000; SNOMEDCT:419567006
+32,30,separated,4,UMLS:C1285577 Acute confusional state; SNOMEDCT:130987000
+32,30,separated,1,UMLS:C1306588 Acute organic reaction
+33,30,kept,21,MONDO:0005859 mucocutaneous leishmaniasis; DOID:9155; UMLS:C1328252 Mucocutaneous leishmaniasis; UMLS:C3495436 American cutaneous leishmaniasis; SNOMEDCT:403135004; SNOMEDCT:721813000
+33,30,separated,4,UMLS:C0023288 Infection by Leishmania braziliensis; SNOMEDCT:39625001
+33,30,separated,2,UMLS:C0023284 Infection by Leishmania mexicana; SNOMEDCT:77327004
+33,30,separated,1,UMLS:C1318003 Andean cutaneous leishmaniasis
+33,30,separated,1,UMLS:C1321906 Chiclero ulcer
+33,30,separated,1,UMLS:C1328253 Leishmaniasis tegumentaria diffusa
+34,30,kept,19,MONDO:0011719 gastrointestinal stromal tumor; HP:0100723 Gastrointestinal stroma tumor; DOID:9253; UMLS:C0238198 Gastrointestinal Stromal Tumors; SNOMEDCT:1187383001; SNOMEDCT:420120006
+34,30,separated,5,UMLS:C2931518 Plexosarcoma
+34,30,separated,3,UMLS:C3179349 Gastrointestinal Stromal Sarcoma; SNOMEDCT:128756002
+34,30,separated,3,"UMLS:C1704399 Gastrointestinal stromal tumor, uncertain malignant potential; SNOMEDCT:128755003"
+35,30,kept,29,MONDO:0006744 endolymphatic hydrops; DOID:9848; DOID:9849; UMLS:C0025281 Meniere Disease; UMLS:C0206586 Endolymphatic Hydrops; SNOMEDCT:13445001; SNOMEDCT:27621000119100; SNOMEDCT:70831000119103; SNOMEDCT:9794007
+35,30,separated,1,"UMLS:C1527320 Vertigo, Aural"
+36,29,kept,28,MONDO:0001147 meningocele; HP:0002435 Meningocele; DOID:0060326; DOID:1088; UMLS:C0009730 Spinal meningocele; UMLS:C0025299 Meningocele; UMLS:C0025312 Meningomyelocele; UMLS:C0086664 Myelocele; UMLS:C0751316 Acquired Meningomyelocele; UMLS:C1261470 Congenital meningocele; SNOMEDCT:171131006; SNOMEDCT:172069000; SNOMEDCT:414667000; SNOMEDCT:65144005; SNOMEDCT:82058009
+36,29,separated,1,UMLS:C0391858 Syringomyelocele
+37,29,kept,27,"MONDO:0007240 progressive familial heart block, type 1A; HP:0011710 Bundle branch block; DOID:0111074; UMLS:C0006384 Bundle-Branch Block; UMLS:C1861983 Heart Block, Nonprogressive; UMLS:C1861984 Cardiac Conduction Defect, Nonprogressive; UMLS:C1879286 Hereditary bundle branch system defect; SNOMEDCT:283645003; SNOMEDCT:6374002"
+37,29,separated,2,UMLS:C0015643 Fascicular Block
+38,29,kept,28,MONDO:0001265 schizophreniform disorder; DOID:11328; DOID:5418; UMLS:C0036337 Schizoaffective Disorder; UMLS:C0036358 Schizophreniform Disorders; SNOMEDCT:191567000; SNOMEDCT:68890003; SNOMEDCT:88975006
+38,29,separated,1,UMLS:C1456872 Cyclic schizophrenia
+39,29,kept,20,MONDO:0002050 depressive disorder; HP:0000716 Depression; DOID:1596; UMLS:C0011570 Mental Depression; UMLS:C0011581 Depressive disorder; SNOMEDCT:35489007
+39,29,separated,9,UMLS:C0344315 Depressed mood; SNOMEDCT:366979004
+40,29,kept,27,MONDO:0017991 Takayasu arteritis; DOID:2508; UMLS:C0003490 Aortic Arch Syndromes; UMLS:C0039263 Takayasu Arteritis; SNOMEDCT:239937004; SNOMEDCT:359789008
+40,29,separated,2,UMLS:C0003510 Aortitis Syndrome
+41,29,kept,24,MONDO:0004979 asthma; HP:0002099 Asthma; DOID:2841; UMLS:C0004096 Asthma; SNOMEDCT:195967001; SNOMEDCT:31387002
+41,29,separated,5,UMLS:C0085129 Bronchial Hyperreactivity
+42,28,kept,24,MONDO:0004223 polyp of middle ear; HP:0009797 Cholesteatoma; DOID:7439; DOID:869; UMLS:C0008373 Cholesteatoma; UMLS:C0271466 Polyp of middle ear; SNOMEDCT:363668000; SNOMEDCT:575006; SNOMEDCT:73103007
+42,28,separated,4,UMLS:C0859865 Aural polyp
+43,28,kept,23,MONDO:0005129 cataract; HP:0000518 Cataract; DOID:83; UMLS:C0029531 Other cataract; UMLS:C0086543 Cataract; SNOMEDCT:193570009; SNOMEDCT:247053007
+43,28,separated,5,UMLS:C1510497 Lens Opacities
+44,28,kept,27,MONDO:0007547 epidermoid cysts; HP:0200040 Epidermoid cyst; UMLS:C0014511 Epithelial cyst; UMLS:C0259770 Epithelial inclusion cyst; SNOMEDCT:399999000; SNOMEDCT:417992006; SNOMEDCT:418323001; SNOMEDCT:418630001; SNOMEDCT:418930003; SNOMEDCT:419366003; SNOMEDCT:419603000; SNOMEDCT:419670003; SNOMEDCT:419893006
+44,28,separated,1,UMLS:C1314741 Steatoma
+45,28,kept,14,HP:0011854 Hemoperitoneum; UMLS:C0019065 Hemoperitoneum; SNOMEDCT:443826006
+45,28,separated,9,UMLS:C0236178 Intraabdominal hemorrhage
+45,28,separated,5,UMLS:C0019066 Nontraumatic hemoperitoneum; SNOMEDCT:45626005
+46,27,kept,24,MONDO:0005062 lymphoma; HP:0002665 Lymphoma; DOID:0060058; UMLS:C0024299 Lymphoma; UMLS:C0598798 Lymphoid neoplasm; SNOMEDCT:1163043007; SNOMEDCT:118600007; SNOMEDCT:414628006
+46,27,separated,2,UMLS:C0334621 Diffuse non-Hodgkin's mixed small and large cell (diffuse) lymphoma; SNOMEDCT:188676008
+46,27,separated,1,UMLS:C1536843 Malignant lymphoma - mixed lymphocytic-histiocytic
+47,27,kept,26,"MONDO:0005298 osteoporosis; HP:0000939 Osteoporosis; DOID:11476; UMLS:C0029456 Osteoporosis; UMLS:C0029459 Osteoporosis, Senile; UMLS:C2674640 FRACTURE, HIP, SUSCEPTIBILITY TO; UMLS:C3888192 BONE MINERAL DENSITY QUANTITATIVE TRAIT LOCUS; SNOMEDCT:18040001; SNOMEDCT:64859006"
+47,27,separated,1,"UMLS:C0001787 Osteoporosis, Age-Related"
+48,27,kept,24,MONDO:0002471 bursitis; HP:0025232 Bursitis; DOID:14188; DOID:2965; UMLS:C0006444 Bursitis; UMLS:C0311223 Frozen shoulder; SNOMEDCT:399114005; SNOMEDCT:84017003
+48,27,separated,2,UMLS:C0149848 Subdeltoid bursitis; SNOMEDCT:78715003
+48,27,separated,1,UMLS:C1306835 Periarthritis of shoulder
+49,27,kept,25,"MONDO:0010100 Tay-Sachs disease; DOID:3320; UMLS:C0039373 Tay-Sachs Disease; UMLS:C1848913 Tay-Sachs Disease, Juvenile; UMLS:C1848915 Gm2-Gangliosidosis, Adult Chronic Type; UMLS:C1848917 Tay-Sachs Disease, Pseudo-AB Variant; UMLS:C2749283 Gm2-Gangliosidosis, Variant B1; SNOMEDCT:111385000; SNOMEDCT:49562005"
+49,27,separated,2,UMLS:C0282220 Amaurotic Familial Idiocy
+50,26,kept,20,MONDO:0001531 blood coagulation disease; HP:0003256 Abnormality of the coagulation cascade; DOID:1247; UMLS:C0005779 Blood Coagulation Disorders; SNOMEDCT:362970003; SNOMEDCT:64779008
+50,26,separated,6,UMLS:C1458140 Bleeding tendency; SNOMEDCT:248250000
+51,26,kept,25,MONDO:0001566 hypercalcemia disease; HP:0003072 Hypercalcemia; DOID:12678; DOID:12679; UMLS:C0020437 Hypercalcemia; UMLS:C0027709 Nephrocalcinosis; UMLS:C5700155 Blood calcium increased; SNOMEDCT:66931009
+51,26,separated,1,SNOMEDCT:166702002
+52,25,kept,22,MONDO:0001356 iron deficiency anemia; HP:0001891 Iron deficiency anemia; DOID:11758; UMLS:C0029810 Other specified iron deficiency anemias; UMLS:C0162316 Iron deficiency anemia; SNOMEDCT:87522002
+52,25,separated,3,UMLS:C0008272 Asiderotic anemia
+53,25,kept,24,"MONDO:0005002 chronic obstructive pulmonary disease; HP:0006510 Chronic pulmonary obstruction; DOID:3083; UMLS:C0024117 Chronic Obstructive Airway Disease; UMLS:C2751329 PULMONARY DISEASE, CHRONIC OBSTRUCTIVE, RATE OF DECLINE OF LUNG FUNCTION IN; SNOMEDCT:13645005"
+53,25,separated,1,UMLS:C1527303 Chronic Airflow Obstruction
+54,25,kept,23,MONDO:0008145 Ollier disease; HP:0005701 Multiple enchondromatosis; DOID:4624; UMLS:C0014084 Enchondromatosis; UMLS:C0024454 Maffucci Syndrome; SNOMEDCT:268274005; SNOMEDCT:46041001
+54,25,separated,2,UMLS:C0013366 Dyschondroplasias
+55,25,kept,23,MONDO:0005306 ankylosing spondylitis; DOID:7147; UMLS:C0038013 Ankylosing spondylitis; SNOMEDCT:9631008
+55,25,separated,2,UMLS:C0038020 Spondylosis Deformans
+56,24,kept,22,MONDO:0000050 isolated congenital growth hormone deficiency; HP:0000839 Pituitary dwarfism; DOID:0060870; UMLS:C0013338 Pituitary dwarfism; UMLS:C3714796 Isolated somatotropin deficiency; UMLS:C5679572 Congenital IGHD; SNOMEDCT:2109003; SNOMEDCT:367460001
+56,24,separated,2,UMLS:C0392591 Asexual dwarfism; SNOMEDCT:7530009
+57,24,kept,21,MONDO:0001561 pyloric stenosis; HP:0002021 Pyloric stenosis; DOID:12639; DOID:3122; UMLS:C0034194 Pyloric Stenosis; UMLS:C0162651 Gastric outlet obstruction; SNOMEDCT:367403001
+57,24,separated,3,UMLS:C1541124 Pyloric obstruction; SNOMEDCT:244815007
+58,24,kept,22,MONDO:0008538 temporal arteritis; DOID:13375; UMLS:C0039483 Giant Cell Arteritis; UMLS:C1956391 Temporal Arteritis; SNOMEDCT:400130008; SNOMEDCT:414341000
+58,24,separated,2,UMLS:C1956390 Cranial Arteritis
+59,24,kept,21,MONDO:0005808 inclusion conjunctivitis; DOID:13800; UMLS:C0009770 Inclusion conjunctivitis; UMLS:C0343723 Neonatal chlamydial conjunctivitis; SNOMEDCT:231861005; SNOMEDCT:240591000
+59,24,separated,3,UMLS:C0392644 Inclusion conjunctivitis of the adult; SNOMEDCT:56009001
+60,24,kept,22,MONDO:0004574 pyridoxine deficiency anemia; DOID:8455; UMLS:C0272013 Anemia due to vitamin B>6< deficiency; UMLS:C0936215 Vitamin B 6 Deficiency; SNOMEDCT:386080007; SNOMEDCT:86448001
+60,24,separated,2,UMLS:C1527330 Pyridoxine Deficiency
+61,24,kept,22,MONDO:0004600 monocytic leukemia; DOID:8527; UMLS:C0153903 Other monocytic leukemia; UMLS:C0598894 Monocytic leukemia; SNOMEDCT:188744006; SNOMEDCT:52168008
+61,24,separated,1,UMLS:C1321422 Monoblastic leukemia
+61,24,separated,1,UMLS:C1321757 Histiocytic leukemia
+62,24,kept,20,"MONDO:0006805 intermediate coronary syndrome; DOID:8805; UMLS:C0002965 Angina, Unstable; SNOMEDCT:25106000"
+62,24,separated,4,UMLS:C0086666 Myocardial Preinfarction Syndrome; SNOMEDCT:4557003
+63,24,kept,21,MONDO:0008558 autoimmune thrombocytopenic purpura; DOID:8924; UMLS:C0398650 Immune thrombocytopenic purpura
+63,24,separated,2,UMLS:C0272293 Chronic idiopathic thrombocytopenic purpura; SNOMEDCT:13172003
+63,24,separated,1,UMLS:C0376362 Purpura Hemorrhagica
+64,24,kept,23,MONDO:0018805 bile duct cyst; HP:0100890 Cyst of the ductus choledochus; DOID:899; UMLS:C0008340 Choledochal Cyst; SNOMEDCT:1204346009; SNOMEDCT:1204371007; SNOMEDCT:397868007; SNOMEDCT:398197009; SNOMEDCT:440471007
+64,24,separated,1,"UMLS:C1257797 Choledochal Cyst, Type III"
+65,23,kept,21,MONDO:0002181 exostosis; HP:0100777 Exostoses; DOID:203; UMLS:C1442903 Exostoses; UMLS:C1956089 Osteophyte; SNOMEDCT:235231000119100; SNOMEDCT:416189003; SNOMEDCT:88998003
+65,23,separated,2,UMLS:C0015302 External hyperostosis; SNOMEDCT:80400009
+66,23,kept,14,MONDO:0002249 thrombocytosis disease; HP:0001894 Thrombocytosis; DOID:2228; UMLS:C0836924 Thrombocytosis; SNOMEDCT:6631009
+66,23,separated,9,UMLS:C0857460 Increased number of platelets; SNOMEDCT:415115007
+67,23,kept,20,MONDO:0003019 potassium deficiency disease; HP:0002900 Hypokalemia; DOID:4500; UMLS:C0020621 Hypokalemia; UMLS:C1514284 Potassium Deficiency Disorder; SNOMEDCT:43339004
+67,23,separated,2,UMLS:C0683388 Serum potassium level below reference range; SNOMEDCT:166690008
+67,23,separated,1,UMLS:C1971021 Potassium depletion
+68,23,kept,20,MONDO:0005833 lymphatic system disorder; HP:0002716 Lymphadenopathy; DOID:75; UMLS:C0024228 Lymphatic Diseases; UMLS:C0497156 Lymphadenopathy; UMLS:C4021976 Abnormality of the lymphatic system; SNOMEDCT:234087005; SNOMEDCT:30746006; SNOMEDCT:362971004
+68,23,separated,3,UMLS:C0920348 Disorder of lymphatic vessel; SNOMEDCT:3305006
+69,23,kept,19,"MONDO:0005446 cutaneous leishmaniasis; DOID:9111; UMLS:C0023283 Leishmaniasis, Cutaneous; UMLS:C0023285 Asian desert cutaneous leishmaniasis; SNOMEDCT:186807008; SNOMEDCT:240637006"
+69,23,separated,4,UMLS:C0086541 Urban cutaneous leishmaniasis; SNOMEDCT:41235001
+70,23,kept,19,MONDO:0005769 geniculate herpes zoster; DOID:9210; UMLS:C0017409 Herpes Zoster Oticus; UMLS:C0458220 Nervus intermedius neuralgia; SNOMEDCT:21954000; SNOMEDCT:95670000
+70,23,separated,4,UMLS:C0153031 Otitis externa caused by Herpes zoster; SNOMEDCT:36292003
+71,23,kept,21,MONDO:0004758 scotoma; HP:0000575 Scotoma; DOID:9335; UMLS:C0029657 Other localized visual field defect; UMLS:C0036454 Scotoma; UMLS:C0152192 Enlarged blind spot; SNOMEDCT:23388006; SNOMEDCT:33970004
+71,23,separated,1,SNOMEDCT:81016008
+71,23,separated,1,UMLS:C0344233 Retinal blind spot
+72,23,kept,21,MONDO:0004785 blepharitis; HP:0000498 Blepharitis; DOID:9423; UMLS:C0005741 Blepharitis; UMLS:C0155181 Infective dermatitis of eyelid of types resulting in deformity; SNOMEDCT:1231722004; SNOMEDCT:41446000
+72,23,separated,2,UMLS:C0686366 Marginal blepharitis
+73,22,kept,16,MONDO:0007650 MALT lymphoma; DOID:0050909; UMLS:C0242647 Mucosa-Associated Lymphoid Tissue Lymphoma; UMLS:C1850900 Familial primary gastric lymphoma; SNOMEDCT:277622004; SNOMEDCT:397350003; SNOMEDCT:445269007
+73,22,separated,5,UMLS:C1367652 BALT lymphoma
+73,22,separated,1,SNOMEDCT:128803008
+74,22,kept,16,MONDO:0016218 Guillain-Barre syndrome; DOID:12842; UMLS:C0018378 Guillain-Barre Syndrome; SNOMEDCT:40956001
+74,22,separated,6,UMLS:C3542501 Acute Infective Polyneuritis; SNOMEDCT:129131007; SNOMEDCT:193174005
+75,22,kept,21,MONDO:0001939 skin epithelioid hemangioma; DOID:14308; DOID:7365; UMLS:C0002989 Epithelioid hemangioma of skin; UMLS:C0033838 Kimura Disease; SNOMEDCT:399894006; SNOMEDCT:400131007
+75,22,separated,1,UMLS:C1368797 Pseudopyogenic Granuloma
+76,22,kept,18,"MONDO:0006598 phototoxic dermatitis; DOID:4407; UMLS:C0162830 Dermatitis, Phototoxic; SNOMEDCT:53597009"
+76,22,separated,4,UMLS:C1527358 Phototoxicity; SNOMEDCT:84326006
+77,22,kept,16,MONDO:0003265 adjustment disorder; DOID:507; UMLS:C0001546 Adjustment Disorders; UMLS:C0040701 Adjustment reaction; SNOMEDCT:17226007
+77,22,separated,3,UMLS:C0543947 Acute situational disturbance; SNOMEDCT:192041001
+77,22,separated,2,UMLS:C1522512 Transient Situational Disturbance
+77,22,separated,1,UMLS:C1522520 Adaptation reaction
+78,22,kept,18,MONDO:0008375 retinal detachment; HP:0000541 Retinal detachment; DOID:5327; UMLS:C0035305 Retinal Detachment; SNOMEDCT:42059000
+78,22,separated,4,UMLS:C0154844 Separation of retinal layers
+79,22,kept,21,MONDO:0018089 double outlet right ventricle; HP:0001719 Double outlet right ventricle; DOID:6406; UMLS:C0013069 Double Outlet Right Ventricle; UMLS:C3257801 Dextrotransposition of aorta; SNOMEDCT:204299009; SNOMEDCT:7484005
+79,22,separated,1,UMLS:C1956413 Taussig-Bing Anomaly
+80,22,kept,18,MONDO:0004069 inborn mitochondrial metabolism disorder; HP:0003737 Mitochondrial myopathy; DOID:699; DOID:700; UMLS:C0162670 Mitochondrial Myopathies; UMLS:C0751651 Mitochondrial Diseases; UMLS:C1456275 disorder of mitochondrial metabolism; SNOMEDCT:16851005
+80,22,separated,4,UMLS:C2931928 Mitochondrial cytopathy; SNOMEDCT:240096000
+81,22,kept,20,"MONDO:0008383 rheumatoid arthritis; HP:0001370 Rheumatoid arthritis; DOID:7148; UMLS:C0003873 Rheumatoid Arthritis; UMLS:C1833448 RHEUMATOID ARTHRITIS, SUSCEPTIBILITY TO; SNOMEDCT:69896004"
+81,22,separated,2,UMLS:C1306838 Proliferative arthritis
+82,22,kept,21,"MONDO:0021064 jugulotympanic paraganglioma; HP:0003001 Glomus jugular tumor; UMLS:C0017671 Glomus Jugulare Tumor; UMLS:C0030422 Extra-Adrenal Paraganglioma; UMLS:C3494181 Glomus Tumors, Familial, 1; SNOMEDCT:127030001; SNOMEDCT:302834008; SNOMEDCT:32037004; SNOMEDCT:51747000"
+82,22,separated,1,UMLS:C1306262 Heart base tumor
+83,21,kept,20,MONDO:0100610 autism spectrum disorder 1; DOID:0050432; UMLS:C0236792 Asperger Syndrome; SNOMEDCT:23560001
+83,21,separated,1,UMLS:C1306578 Schizoid disorder of childhood
+84,21,kept,20,MONDO:0005895 paragonimiasis; DOID:10699; UMLS:C0030424 Paragonimiasis; SNOMEDCT:30369007
+84,21,separated,1,UMLS:C1331542 Endemic oriental hemoptysis
+85,21,kept,20,"MONDO:0001824 polyneuropathy; HP:0001271 Polyneuropathy; DOID:1389; DOID:14402; UMLS:C0152025 Polyneuropathy; UMLS:C0393851 Polyneuropathy, Critical Illness; SNOMEDCT:42345000"
+85,21,separated,1,UMLS:C0751449 Acquired Polyneuropathy
+86,21,kept,20,"MONDO:0005040 germ cell tumor; HP:0002898 Embryonal neoplasm; DOID:2994; DOID:3095; DOID:688; UMLS:C0027654 Embryonal Neoplasm; UMLS:C0027658 Neoplasms, Germ Cell and Embryonal; UMLS:C0205851 Germ cell tumor; SNOMEDCT:115233005; SNOMEDCT:402878003"
+86,21,separated,1,SNOMEDCT:28307001
+87,21,kept,18,MONDO:0007035 acanthosis nigricans; HP:0000956 Acanthosis nigricans; DOID:3138; UMLS:C0000889 Acanthosis Nigricans; SNOMEDCT:402599005
+87,21,separated,3,UMLS:C0392440 Acquired acanthosis nigricans; SNOMEDCT:72129000
+88,21,kept,20,MONDO:0005173 actinic keratosis; HP:0025127 Actinic keratosis; DOID:8866; UMLS:C0022602 Actinic keratosis; SNOMEDCT:201101007; SNOMEDCT:856006
+88,21,separated,1,UMLS:C1442958 Actinic porokeratosis
+89,21,kept,20,MONDO:0015194 sideroblastic anemia; HP:0001924 Sideroblastic anemia; DOID:8955; UMLS:C0002896 Sideroblastic anemia; SNOMEDCT:41841004
+89,21,separated,1,UMLS:C4551661 Refractory sideroblastic anemia
+90,21,kept,16,MONDO:0019609 Zellweger spectrum disorders; DOID:905; UMLS:C0043459 Zellweger Syndrome; SNOMEDCT:88469006
+90,21,separated,5,UMLS:C0282526 Hyperpipecolic Acidemia; SNOMEDCT:13306007
+91,21,kept,12,MONDO:0004829 Krukenberg carcinoma; DOID:9597; UMLS:C0022790 Krukenberg Tumor; SNOMEDCT:359987004
+91,21,separated,6,UMLS:C3647143 Secondary malignant neoplasm of ovary; SNOMEDCT:94455000
+91,21,separated,3,UMLS:C1881801 Metastatic signet ring cell carcinoma; SNOMEDCT:4305004
+92,21,kept,17,MONDO:0011122 obesity disorder; HP:0001513 Obesity; DOID:9970; UMLS:C0028754 Obesity; SNOMEDCT:414915002; SNOMEDCT:414916001
+92,21,separated,4,UMLS:C1563743 adiposity
+93,21,kept,19,MONDO:0019157 myelodysplastic syndrome with ring sideroblasts; HP:0004828 Refractory anemia with ringed sideroblasts; UMLS:C1264195 Refractory anemia with ringed sideroblasts; UMLS:C4016601 Acquired idiopathic sideroblastic anemia; UMLS:C4330726 Myelodysplastic Syndrome with Ring Sideroblasts and Single Lineage Dysplasia; SNOMEDCT:109998009; SNOMEDCT:128846006
+93,21,separated,2,UMLS:C2826330 Myelodysplastic/Myeloproliferative Neoplasm with Ring Sideroblasts and Thrombocytosis
+94,21,kept,18,MONDO:0005892 otitis media with effusion; HP:0031353 Otitis media with effusion; UMLS:C0029883 Otitis Media with Effusion; UMLS:C0456498 Fluid level behind tympanic membrane; UMLS:C1455742 Chronic mucoid otitis media (disorder); SNOMEDCT:1004115000; SNOMEDCT:78868004
+94,21,separated,3,UMLS:C2242816 Chronic secretory otitis media
+95,21,kept,18,HP:0033589 Flatulence; UMLS:C0016204 Flatulence; SNOMEDCT:249504006; SNOMEDCT:267052005; SNOMEDCT:308698004; SNOMEDCT:40015002
+95,21,separated,3,UMLS:C0426623 Excessive upper gastrointestinal gas; SNOMEDCT:162076009
+96,21,kept,20,MONDO:0005073 melanocytic nevus; HP:0003764 Nevus; UMLS:C0027960 Nevus; UMLS:C0027962 Melanocytic nevus; SNOMEDCT:400096001
+96,21,separated,1,SNOMEDCT:51697005
+97,20,kept,18,MONDO:0018876 mantle cell lymphoma; DOID:0050746; UMLS:C4721414 Mantle cell lymphoma; SNOMEDCT:443487006; SNOMEDCT:74654000
+97,20,separated,2,UMLS:C0334638 Malignant lymphomatous polyposis
+98,20,kept,17,MONDO:0005475 migraine with aura; HP:0002077 Migraine with aura; DOID:10024; UMLS:C0154723 Migraine with Aura; SNOMEDCT:4473006
+98,20,separated,3,UMLS:C1735856 Migraine with Typical Aura; SNOMEDCT:230462002
+99,20,kept,16,MONDO:0006746 endomyocardial fibrosis; HP:0006685 Endocardial fibrosis; DOID:12932; UMLS:C0553980 Endomyocardial Fibrosis; SNOMEDCT:398716006
+99,20,separated,2,UMLS:C1959600 Obscure African cardiomyopathy
+99,20,separated,2,UMLS:C0014183 Restrictive cardiomyopathy with endomyocardial fibrosis; SNOMEDCT:398754006
+100,20,kept,18,MONDO:0006946 renal osteodystrophy; DOID:13068; UMLS:C0035086 Renal Osteodystrophy; UMLS:C4076240 Chronic kidney disease mineral and bone disorder; SNOMEDCT:16726004; SNOMEDCT:713313000
+100,20,separated,2,UMLS:C1527410 Renal rickets
+101,20,kept,18,MONDO:0005554 rheumatic disorder; DOID:1575; DOID:854; UMLS:C0009326 Collagen Diseases; UMLS:C0035435 Rheumatism; SNOMEDCT:396332003; SNOMEDCT:81573002
+101,20,separated,2,UMLS:C0041785 Diffuse disease of connective tissue
+102,20,kept,18,MONDO:0002078 heart septal defect; HP:0001671 Abnormal cardiac septum morphology; DOID:1681; UMLS:C0018816 Congenital septal defect of heart; UMLS:C5779791 Heart Septal Defects; SNOMEDCT:253273004; SNOMEDCT:396351009; SNOMEDCT:59494005
+102,20,separated,2,UMLS:C0332915 Congenital failure of fusion; SNOMEDCT:1297035005
+103,20,kept,18,MONDO:0002122 neuritis; HP:0031002 Neuritis; DOID:1803; DOID:683; UMLS:C0027813 Neuritis; UMLS:C0235025 Peripheral motor neuropathy; SNOMEDCT:128192007
+103,20,separated,2,UMLS:C0270933 Inflammatory neuropathy; SNOMEDCT:21018002
+104,20,kept,19,MONDO:0019136 Zygomycosis; DOID:8485; UMLS:C0026718 Mucormycosis; UMLS:C0043541 Zygomycosis; SNOMEDCT:59277005; SNOMEDCT:76627001
+104,20,separated,1,UMLS:C0300933 Phycomycosis
+105,20,kept,19,"MONDO:0009388 hyperlysinemia; HP:0002161 Hyperlysinemia; DOID:9274; UMLS:C0268553 Hyperlysinemias; UMLS:C0543533 Hyperlysinemia, type I; SNOMEDCT:58558003"
+105,20,separated,1,UMLS:C1527317 Alpha-Aminoadipic Semialdehyde Deficiency Disease
+106,20,kept,12,HP:0031249 Parageusia; UMLS:C0013378 Dysgeusia; SNOMEDCT:271801002
+106,20,separated,8,UMLS:C2364111 Ageusia; SNOMEDCT:36955009
+107,19,kept,13,MONDO:0000923 interstitial emphysema; DOID:10030; UMLS:C1370824 Interstitial emphysema; SNOMEDCT:11211003; SNOMEDCT:77690003
+107,19,separated,6,HP:6001021 Subcutaneous emphysema; UMLS:C0038536 Subcutaneous Emphysema; SNOMEDCT:3830001
+108,19,kept,18,MONDO:0020066 Ehlers-Danlos syndrome; DOID:13359; UMLS:C0013720 Ehlers-Danlos Syndrome; SNOMEDCT:398114001
+108,19,separated,1,UMLS:C1306601 Dermatorrhexis with dermatochalasis AND arthrochalasis
+109,19,kept,12,MONDO:0006777 hairy tongue; DOID:13500; UMLS:C0040414 Hairy tongue; SNOMEDCT:255225007
+109,19,separated,7,UMLS:C0235347 Black hairy tongue; SNOMEDCT:81934005
+110,19,kept,16,MONDO:0008327 exfoliation syndrome; DOID:13641; UMLS:C0206368 Exfoliation Syndrome; SNOMEDCT:111514006
+110,19,separated,3,UMLS:C0311341 Pseudoexfoliation of lens capsule; SNOMEDCT:44219007
+111,19,kept,16,MONDO:0008692 abetalipoproteinemia; HP:0008181 Abetalipoproteinemia; DOID:1386; UMLS:C0000744 Abetalipoproteinemia; SNOMEDCT:190787008
+111,19,separated,3,"UMLS:C1704299 Hypobetalipoproteinemia, Familial, Apolipoprotein B"
+112,19,kept,17,MONDO:0002119 ossifying fibroma; HP:0030426 Ossifying fibroma; DOID:180; UMLS:C0206640 Ossifying Fibroma; UMLS:C5400836 Ossifying Fibroma of the Jaws and Craniofacial Skeleton; SNOMEDCT:25603007; SNOMEDCT:302862001; SNOMEDCT:302863006; SNOMEDCT:80699009
+112,19,separated,2,UMLS:C0555196 Osteofibroma
+113,19,kept,17,MONDO:0016175 cutis laxa; HP:0000973 Cutis laxa; DOID:3144; UMLS:C0010495 Cutis Laxa; SNOMEDCT:58588007
+113,19,separated,2,UMLS:C2930812 Generalized elastolysis
+114,19,kept,16,MONDO:0006787 hidrocystoma; DOID:3893; UMLS:C0206672 Hidrocystoma; UMLS:C1704335 Apocrine cystadenoma; SNOMEDCT:1296894004; SNOMEDCT:254725004; SNOMEDCT:80549000
+114,19,separated,3,UMLS:C1704334 Eccrine hidrocystoma; SNOMEDCT:254716005
+115,19,kept,17,"MONDO:0007239 epidermolytic ichthyosis; HP:0007475 Congenital bullous ichthyosiform erythroderma; DOID:4603; UMLS:C0079153 Hyperkeratosis, Epidermolytic; SNOMEDCT:254167000"
+115,19,separated,2,UMLS:C0343110 Epidermolytic palmoplantar keratoderma of Vorner; SNOMEDCT:239071005
+116,19,kept,17,MONDO:0005524 sweat gland carcinoma; DOID:5667; DOID:7566; UMLS:C1266065 Eccrine porocarcinoma; UMLS:C1412016 Sweat gland carcinoma; SNOMEDCT:128685001; SNOMEDCT:254708001
+116,19,separated,2,UMLS:C0547064 Malignant skin tumor with eccrine differentiation; SNOMEDCT:254707006
+117,19,kept,18,MONDO:0004592 impetigo; DOID:8504; UMLS:C0021099 Impetigo; SNOMEDCT:48277006
+117,19,separated,1,UMLS:C0376186 Impetigo Contagiosa
+118,19,kept,18,MONDO:0019372 solitary bone cyst; HP:0012062 Bone cyst; UMLS:C0005937 Bone Cysts; SNOMEDCT:203465002; SNOMEDCT:203467005; SNOMEDCT:66954000
+118,19,separated,1,SNOMEDCT:112643007
+119,19,kept,16,MONDO:0000153 transposition of the great arteries; HP:0001669 Transposition of the great arteries; UMLS:C0040761 Transposition of Great Vessels; SNOMEDCT:26146002
+119,19,separated,3,UMLS:C3536741 Discordant ventriculoarterial connection; SNOMEDCT:204296002
+120,18,kept,17,"MONDO:0019469 T-cell large granular lymphocyte leukemia; DOID:0050751; UMLS:C1522378 Leukemia, Large Granular Lymphocytic; UMLS:C1955861 T-Cell Large Granular Lymphocyte Leukemia; SNOMEDCT:128819001; SNOMEDCT:277569004; SNOMEDCT:55081009; SNOMEDCT:699818003"
+120,18,separated,1,"UMLS:C1955860 Leukemia, Natural Killer Cell Large Granular Lymphocytic"
+121,18,kept,13,MONDO:0008783 Tangier disease; DOID:1388; UMLS:C0039292 Tangier Disease; SNOMEDCT:723579009
+121,18,separated,4,"UMLS:C1704429 Hypoalphalipoproteinemia, Familial; UMLS:C2931838 Familial HDL deficiency; SNOMEDCT:15346004"
+121,18,separated,1,UMLS:C0751544 Tangier Disease Neuropathy
+122,18,kept,12,"MONDO:0016358 limited cutaneous systemic sclerosis; DOID:1577; UMLS:C0748540 Scleroderma, Limited; UMLS:C5574860 Systemic sclerosis with limited cutaneous involvement; SNOMEDCT:298285004; SNOMEDCT:299276009"
+122,18,separated,6,HP:0011838 Sclerodactyly; UMLS:C0150988 Sclerodactyly; SNOMEDCT:201051000
+123,18,kept,16,"MONDO:0019125 relapsing polychondritis; DOID:2556; UMLS:C0032453 Polychondritis, Relapsing; SNOMEDCT:72275000"
+123,18,separated,2,UMLS:C2936897 Meyenburg-Altherr-Uehlinger syndrome
+124,18,kept,9,MONDO:0005137 nutritional disorder; DOID:374; UMLS:C3714509 Nutrition Disorders; SNOMEDCT:2492009
+124,18,separated,9,HP:0004395 Malnutrition; UMLS:C0162429 Malnutrition; SNOMEDCT:248325000; SNOMEDCT:65404009
+125,18,kept,13,MONDO:0005571 polycythemia; HP:0001901 Polycythemia; DOID:8432; UMLS:C0032461 Polycythemia
+125,18,separated,4,UMLS:C1527405 Erythrocytosis; SNOMEDCT:127062003
+125,18,separated,1,SNOMEDCT:109992005
+126,18,kept,16,MONDO:0008753 alkaptonuria; DOID:9270; UMLS:C0002066 Alkaptonuria; SNOMEDCT:360378009
+126,18,separated,2,"UMLS:C2931645 Ochronosis, hereditary"
+127,18,kept,17,MONDO:0005661 babesiosis; DOID:9643; UMLS:C0004576 Babesiosis; SNOMEDCT:21061004
+127,18,separated,1,UMLS:C0276852 Infection by Babesia bigemina
+128,18,kept,11,MONDO:0043512 traumatic encephalopathy; UMLS:C0236959 Dementia Due to Head Trauma; UMLS:C0876926 Traumatic Brain Injury; SNOMEDCT:127295002; SNOMEDCT:230282000
+128,18,separated,7,UMLS:C0546983 Post-Concussion Syndrome; SNOMEDCT:40425004
+129,18,kept,15,HP:0001065 Striae distensae; UMLS:C0152459 Linear atrophy; SNOMEDCT:201066002; SNOMEDCT:201067006; SNOMEDCT:47212006
+129,18,separated,3,UMLS:C0344310 Striae gravidarum; SNOMEDCT:271674009
+130,18,kept,13,UMLS:C0221512 Stomach ache; SNOMEDCT:271681002
+130,18,separated,5,UMLS:C0235309 Upset stomach; SNOMEDCT:162059005
+131,17,kept,14,MONDO:0000467 second-degree atrioventricular block; HP:0011706 Second degree atrioventricular block; DOID:0050822; UMLS:C0264906 Second degree atrioventricular block; SNOMEDCT:195042002
+131,17,separated,3,UMLS:C1621824 Partial atrioventricular block; SNOMEDCT:195039008
+132,17,kept,16,MONDO:0018059 meningococcal meningitis; DOID:0080176; UMLS:C0025294 Meningococcal meningitis; SNOMEDCT:192644005
+132,17,separated,1,UMLS:C0007813 Cerebrospinal meningitis
+133,17,kept,16,MONDO:0005126 tuberculoid leprosy; DOID:1025; UMLS:C0023351 Tuberculoid leprosy; SNOMEDCT:70143003
+133,17,separated,1,UMLS:C0086546 Nodular leprosy
+134,17,kept,11,MONDO:0001439 episcleritis periodica fugax; DOID:12124; UMLS:C0155351 Episcleritis periodica fugax; SNOMEDCT:31166000
+134,17,separated,6,HP:0100534 Episcleritis; UMLS:C0014583 Episcleritis; SNOMEDCT:815008
+135,17,kept,14,MONDO:0004995 cardiovascular disorder; DOID:1287; UMLS:C0007222 Cardiovascular Diseases; SNOMEDCT:49601007
+135,17,separated,3,UMLS:C0728936 Disorder of circulatory system
+136,17,kept,16,"MONDO:0003155 cavernous hemangioma; HP:0001048 Cavernous hemangioma; DOID:483; UMLS:C0018920 Hemangioma, Cavernous; SNOMEDCT:33377007; SNOMEDCT:416824008"
+136,17,separated,1,"UMLS:C1959589 Angioma, Cavernous"
+137,17,kept,16,MONDO:0005072 neuroblastoma; HP:0003006 Neuroblastoma; DOID:769; UMLS:C0027819 Neuroblastoma; SNOMEDCT:432328008; SNOMEDCT:87364003
+137,17,separated,1,UMLS:C0700095 Central neuroblastoma
+138,17,kept,15,MONDO:0019735 polymyalgia rheumatica; DOID:853; UMLS:C0032533 Polymyalgia Rheumatica; SNOMEDCT:65323003
+138,17,separated,2,UMLS:C1527406 Rhizomelic pseudopolyarthritis
+139,17,kept,14,MONDO:0004892 refractive error; DOID:9835; UMLS:C0034951 Refractive Errors; SNOMEDCT:39021009
+139,17,separated,3,UMLS:C1527310 Ametropia
+140,17,kept,9,HP:6000655 Femoral neck fracture; UMLS:C0015806 Femoral Neck Fractures; SNOMEDCT:5913000
+140,17,separated,8,UMLS:C0019557 Hip Fractures; SNOMEDCT:263225007
+141,17,kept,10,UMLS:C3714552 Weakness
+141,17,separated,7,HP:0025406 Asthenia; UMLS:C0004093 Asthenia; SNOMEDCT:13791008
+142,17,kept,14,"MONDO:0019434 systemic-onset juvenile idiopathic arthritis; UMLS:C1384600 Systemic onset juvenile chronic arthritis; UMLS:C1858558 Rheumatoid Arthritis, Systemic Juvenile; SNOMEDCT:201796004"
+142,17,separated,3,UMLS:C0087031 Juvenile-Onset Still Disease
+143,17,kept,14,MONDO:0017078 cephalocele; HP:0011815 Cephalocele; UMLS:C0014065 Congenital cerebral hernia; UMLS:C4551722 Encephalocele; SNOMEDCT:253101008; SNOMEDCT:55999004
+143,17,separated,3,UMLS:C0265541 Cranioschisis; SNOMEDCT:48777005
+144,17,kept,9,HP:0031284 Flushing; UMLS:C0016382 Flushing; SNOMEDCT:238810007
+144,17,separated,5,UMLS:C5848177 Face goes red; SNOMEDCT:271811009
+144,17,separated,3,UMLS:C0005874 Blushing; SNOMEDCT:20255002
+145,17,kept,9,UMLS:C0700590 Increased sweating; SNOMEDCT:52613005
+145,17,separated,8,UMLS:C0038990 Sweating; SNOMEDCT:161857006; SNOMEDCT:364538006; SNOMEDCT:415690000; SNOMEDCT:415691001
+146,16,kept,12,"MONDO:0021013 trichothiodystrophy 4, nonphotosensitive; DOID:0050528; UMLS:C1313961 Trichorrhexis nodosa syndrome; UMLS:C3495483 Amish Brittle Hair Brain Syndrome; UMLS:C4083251 Trichothiodystrophy, Nonphotosensitive 1; SNOMEDCT:403796005"
+146,16,separated,4,HP:0009886 Trichorrhexis nodosa; UMLS:C0263485 Clastothrix; SNOMEDCT:238736006
+147,16,kept,13,MONDO:0005291 brain aneurysm; DOID:10941; UMLS:C0007766 Intracranial Aneurysm; UMLS:C0751003 Brain Aneurysm; SNOMEDCT:128609009
+147,16,separated,3,UMLS:C0917996 Cerebral Aneurysm
+148,16,kept,15,MONDO:0001752 alveolar periostitis; DOID:13585; UMLS:C0013240 Alveolar periostitis; SNOMEDCT:251331003; SNOMEDCT:61804006
+148,16,separated,1,UMLS:C0085784 Alveolalgia
+149,16,kept,15,MONDO:0017987 syringomyelia; HP:0003396 Syringomyelia; DOID:327; UMLS:C0039144 Syringomyelia; SNOMEDCT:111496009
+149,16,separated,1,UMLS:C1522522 Hydrosyringomyelia
+150,16,kept,11,MONDO:0003424 oncocytic adenoma; DOID:5389; UMLS:C1510502 Oxyphilic Adenoma; SNOMEDCT:89439007
+150,16,separated,5,UMLS:C0949541 Hurthle Cell Tumor; SNOMEDCT:363639001
+151,16,kept,14,MONDO:0006650 anterior spinal artery syndrome; DOID:6712; UMLS:C0221069 Anterior Spinal Artery Syndrome; SNOMEDCT:282785008; SNOMEDCT:2972007
+151,16,separated,2,UMLS:C0263855 Anterior spinal artery compression syndrome; SNOMEDCT:14363008
+152,16,kept,11,"UMLS:C0024032 Low Birth Weights; UMLS:C0282667 Infant, Very Low Birth Weight; SNOMEDCT:276611006"
+152,16,separated,2,UMLS:C1313876 Light-for-dates without fetal malnutrition; SNOMEDCT:189445003
+152,16,separated,2,UMLS:C0302511 Small for gestational age fetus; SNOMEDCT:267258002
+152,16,separated,1,SNOMEDCT:276610007
+153,16,kept,10,MONDO:0016611 lipoblastoma; UMLS:C1260965 Lipoblastoma; SNOMEDCT:400102008
+153,16,separated,6,UMLS:C0334475 Lipoblastomatosis; SNOMEDCT:400149007; SNOMEDCT:421098004; SNOMEDCT:63629005
+154,16,kept,8,MONDO:0019620 congenital esophageal diverticulum; UMLS:C0266133 Congenital diverticulum of esophagus; SNOMEDCT:204667006
+154,16,separated,8,HP:0100628 Esophageal diverticulum; UMLS:C0014854 Esophageal diverticulum; SNOMEDCT:414133009
+155,16,kept,15,MONDO:0043468 acne keloid; UMLS:C0001145 Acne Keloid; SNOMEDCT:238742005; SNOMEDCT:238746008; SNOMEDCT:49265008
+155,16,separated,1,SNOMEDCT:403362001
+156,15,kept,14,"MONDO:0007078 pseudohypoparathyroidism type 1A; DOID:0080053; UMLS:C3494506 Pseudohypoparathyroidism, Type Ia; SNOMEDCT:58833000"
+156,15,separated,1,UMLS:C2931404 Albright's hereditary osteodystrophy
+157,15,kept,12,MONDO:0018543 autosomal dominant hypocalcemia; DOID:0090109; UMLS:C4048195 Autosomal dominant hypocalcemia; SNOMEDCT:711152006
+157,15,separated,3,UMLS:C0342345 Hypoparathyroidism - autosomal dominant
+158,15,kept,14,"MONDO:0006711 constrictive pericarditis; HP:0002563 Constrictive pericarditis; DOID:11481; UMLS:C0031048 Pericarditis, Constrictive; SNOMEDCT:85598007"
+158,15,separated,1,UMLS:C0031876 Pick Disease of Heart
+159,15,kept,14,MONDO:0006966 secondary Parkinson disease; DOID:13548; UMLS:C0030569 Secondary Parkinson Disease; SNOMEDCT:230292008; SNOMEDCT:265377002
+159,15,separated,1,SNOMEDCT:32798002
+160,15,kept,14,MONDO:0002379 cystic teratoma; DOID:2660; DOID:5565; DOID:7079; UMLS:C1368888 Adult cystic teratoma; UMLS:C1368898 Adult Teratoma; UMLS:C1368903 Cystic teratoma
+160,15,separated,1,SNOMEDCT:42717009
+161,15,kept,12,MONDO:0017169 multiple endocrine neoplasia; DOID:3125; UMLS:C0027662 Multiple Endocrine Neoplasia; SNOMEDCT:60549007
+161,15,separated,3,UMLS:C0311355 Polyglandular activity in multiple endocrine adenomatosis; SNOMEDCT:46724008
+162,15,kept,13,MONDO:0003014 rhinitis; HP:0012384 Rhinitis; DOID:4483; UMLS:C0035455 Rhinitis; SNOMEDCT:70076002
+162,15,separated,2,UMLS:C0240557 Irritation of nose
+163,15,kept,13,MONDO:0006779 heart aneurysm; DOID:9768; UMLS:C0018789 Heart Aneurysm; SNOMEDCT:65340007
+163,15,separated,2,UMLS:C1541919 Mural cardiac aneurysm (disorder)
+164,15,kept,11,MONDO:0004917 internal hordeolum; HP:0010608 Hordeolum internum; DOID:9908; UMLS:C0085690 Internal hordeolum; SNOMEDCT:414521009
+164,15,separated,4,UMLS:C0521730 Infected chalazion
+165,15,kept,12,MONDO:0006086 angiomyxoma; UMLS:C0027149 Myxoma; UMLS:C5551004 Angiomyxoma; SNOMEDCT:39143003; SNOMEDCT:404083008; SNOMEDCT:57723004
+165,15,separated,3,UMLS:C1306242 Aggressive angiomyxoma; SNOMEDCT:404085001
+166,15,kept,14,MONDO:0041526 pregnancy disorder with abortive outcome; UMLS:C0156543 Unspecified Abortion; SNOMEDCT:363681007
+166,15,separated,1,SNOMEDCT:386639001
+167,15,kept,10,"MONDO:0019476 primary cutaneous peripheral T-cell lymphoma not otherwise specified; UMLS:C0079774 Peripheral T-Cell Lymphoma; UMLS:C5854295 Primary Cutaneous Peripheral T-Cell Lymphoma, Not Otherwise Specified; SNOMEDCT:1163404000"
+167,15,separated,3,UMLS:C0334655 T-zone lymphoma (clinical); SNOMEDCT:109975001
+167,15,separated,2,"UMLS:C1337079 Peripheral T-Cell Lymphoma, Large Cell"
+168,14,kept,13,MONDO:0000158 developmental dysplasia of the hip; HP:0001385 Hip dysplasia; DOID:0060930; UMLS:C3280020 Developmental Dysplasia of the Hip; UMLS:C4551649 Congenital Dysplasia Of The Hip; SNOMEDCT:52781008
+168,14,separated,1,UMLS:C0431952 Congenital acetabular dysplasia
+169,14,kept,12,MONDO:0008824 fetal akinesia deformation sequence; HP:0001989 Fetal akinesia sequence; DOID:0111375; UMLS:C1276035 Pena-Shokeir syndrome type I; SNOMEDCT:401138005
+169,14,separated,2,UMLS:C0265228 Pena-Shokeir phenotype
+170,14,kept,13,MONDO:0001326 dental pulp necrosis; DOID:11623; UMLS:C0011407 Dental Pulp Necrosis; SNOMEDCT:42711005
+170,14,separated,1,"UMLS:C0376304 Gangrene, Dental Pulp"
+171,14,kept,13,MONDO:0001834 visual pathway disorder; DOID:1393; UMLS:C0155287 Disorder of visual pathways; SNOMEDCT:54767005; SNOMEDCT:95776004
+171,14,separated,1,UMLS:C1533675 Disorders of optic nerve and visual pathways
+172,14,kept,11,MONDO:0005853 malignant mixed neoplasm; DOID:154; UMLS:C0206625 Malignant Mixed Tumor; UMLS:C1368354 Mixed Neoplasm; SNOMEDCT:8145008
+172,14,separated,3,UMLS:C0344459 Malignant mixed salivary gland tumor; SNOMEDCT:425225007
+173,14,kept,13,MONDO:0005928 post-thrombotic syndrome; DOID:2364; UMLS:C0032807 Postphlebitic Syndrome; SNOMEDCT:20427003
+173,14,separated,1,SNOMEDCT:410013001
+174,14,kept,13,MONDO:0002329 testicular disorder; DOID:2519; UMLS:C0039584 Testicular Diseases; SNOMEDCT:64910008
+174,14,separated,1,SNOMEDCT:236763001
+175,14,kept,12,MONDO:0004026 skin tag; HP:0010609 Skin tags; DOID:6873; UMLS:C0037293 Skin tag; SNOMEDCT:201091002; SNOMEDCT:31069005
+175,14,separated,2,UMLS:C1384410 Fibrous polyp
+176,14,kept,12,MONDO:0004937 hypervitaminosis D; DOID:9971; UMLS:C1442839 Hypervitaminosis D; SNOMEDCT:27712000
+176,14,separated,2,UMLS:C0242154 Poisoning by vitamin D; SNOMEDCT:10553007
+177,14,kept,11,MONDO:0005594 severe cutaneous adverse reaction; UMLS:C2004491 Cicatrix; UMLS:C5554042 Severe cutaneous adverse reaction; SNOMEDCT:12402003; SNOMEDCT:275322007; SNOMEDCT:48677004
+177,14,separated,3,HP:0100699 Scarring; UMLS:C0008767 Cicatrization
+178,14,kept,8,"MONDO:0043862 voice disorders; UMLS:C0042940 Voice Disorders; UMLS:C0264600 Voice Disorder, Neurologic; SNOMEDCT:71941009"
+178,14,separated,5,UMLS:C1527340 Voice Disturbance; SNOMEDCT:38160000
+178,14,separated,1,SNOMEDCT:16617009
+179,14,kept,10,MONDO:0024249 pityriasis lichenoides; UMLS:C0162853 Pityriasis Lichenoides; SNOMEDCT:200983001
+179,14,separated,4,UMLS:C0162851 Chronic lichenoid pityriasis; SNOMEDCT:10057001
+180,14,kept,11,MONDO:0044210 thalassemia minor; UMLS:C0702157 Thalassemia trait; UMLS:C0869532 Beta thalassaemia minor; SNOMEDCT:19442009
+180,14,separated,3,UMLS:C0085578 Thalassemia Minor
+181,14,kept,10,MONDO:0100192 liver failure; HP:0001399 Hepatic failure; UMLS:C0085605 Liver Failure; SNOMEDCT:59927004
+181,14,separated,4,UMLS:C1306571 Hepatic Insufficiency
+182,14,kept,10,HP:0002063 Rigidity; UMLS:C0026837 Muscle Rigidity; SNOMEDCT:16046003
+182,14,separated,4,UMLS:C0221170 Muscular stiffness
+183,14,kept,8,MONDO:0024880 metastatic malignant neoplasm; UMLS:C2939419 Metastatic malignant neoplasm; SNOMEDCT:14799000
+183,14,separated,6,"UMLS:C0013930 Embolism, Tumor; SNOMEDCT:252986008"
+184,13,kept,11,MONDO:0000266 pulmonary aspergilloma; DOID:0050153; UMLS:C2350529 Pulmonary Aspergillosis; UMLS:C6062666 Pulmonary aspergilloma; SNOMEDCT:6042001
+184,13,separated,2,UMLS:C2350530 Bronchopulmonary Aspergillosis
+185,13,kept,12,"MONDO:0011176 intestinal hypomagnesemia 1; DOID:0060883; UMLS:C1321780 Hypomagnesmic tetany; UMLS:C1865974 Hypomagnesemia 1, Intestinal; SNOMEDCT:190856003"
+185,13,separated,1,UMLS:C3887522 Hypomagnesemic tetany of ruminants
+186,13,kept,12,"MONDO:0009161 Ehlers-Danlos syndrome, dermatosparaxis type; DOID:0080733; UMLS:C2700425 EHLERS-DANLOS SYNDROME, DERMATOSPARAXIS TYPE; SNOMEDCT:1237225007; SNOMEDCT:55711009"
+186,13,separated,1,"UMLS:C0268345 EHLERS-DANLOS SYNDROME, ARTHROCHALASIA TYPE"
+187,13,kept,11,MONDO:0001022 disuse amblyopia; DOID:10378; UMLS:C0152189 Stimulus deprivation amblyopia; SNOMEDCT:193638002
+187,13,separated,2,UMLS:C0152187 Amblyopia ex anopsia
+188,13,kept,12,MONDO:0005094 hemangiopericytoma; DOID:264; UMLS:C0018922 hemangiopericytoma; SNOMEDCT:134335004
+188,13,separated,1,SNOMEDCT:128736003
+189,13,kept,10,MONDO:0006897 periapical granuloma; DOID:4617; UMLS:C0031029 Periapical Granuloma; SNOMEDCT:81407003
+189,13,separated,3,UMLS:C0600297 Dental Granulomas
+190,13,kept,8,MONDO:0003159 vascular hemostatic disease; DOID:484; UMLS:C0600502 Vascular Hemostatic Disorders; SNOMEDCT:21112004
+190,13,separated,5,UMLS:C1368065 Vascular purpura
+191,13,kept,11,MONDO:0006778 halo nevus; UMLS:C0474824 Halo nevus; SNOMEDCT:398028009; SNOMEDCT:78325005
+191,13,separated,2,UMLS:C1377589 Regressing nevus
+192,13,kept,9,MONDO:0044875 coronary microvascular disorder; UMLS:C0206064 Microvascular Angina; SNOMEDCT:233845001
+192,13,separated,4,UMLS:C0856169 Endothelial dysfunction
+193,13,kept,10,MONDO:0015261 pseudopelade of Brocq; UMLS:C0086873 Pseudopelade; SNOMEDCT:238731001
+193,13,separated,3,UMLS:C2936846 Scarring alopecia; SNOMEDCT:400088006
+194,13,kept,9,MONDO:0019368 florid cemento-osseous dysplasia; UMLS:C0555197 Florid cemento-osseous dysplasia; SNOMEDCT:715634002
+194,13,separated,3,UMLS:C3698372 Focal cemento-osseous dysplasia; SNOMEDCT:699228001
+194,13,separated,1,SNOMEDCT:63937004
+195,13,kept,10,MONDO:0018608 pure autonomic failure; UMLS:C0393911 Pure Autonomic Failure; SNOMEDCT:84438001
+195,13,separated,3,UMLS:C2931939 Idiopathic orthostatic hypotension
+196,13,kept,12,MONDO:0010011 schizencephaly; HP:0010636 Schizencephaly; UMLS:C0266484 Schizencephaly; SNOMEDCT:253159001
+196,13,separated,1,SNOMEDCT:38353004
+197,13,kept,8,HP:0000752 Hyperactivity; UMLS:C0424295 Hyperactive behavior; SNOMEDCT:44548000
+197,13,separated,5,UMLS:C3887506 Hyperkinesia
+198,13,kept,11,MONDO:0024280 polyarticular arthritis; HP:0005764 Polyarticular arthritis; UMLS:C0162323 Polyarthritis; SNOMEDCT:416956002; SNOMEDCT:417373000
+198,13,separated,2,UMLS:C1692871 Inflammatory polyarthritis
+199,13,kept,7,HP:0012156 Hemophagocytosis; UMLS:C0876991 Histiocytosis haematophagic
+199,13,separated,6,UMLS:C0302486 Erythrophagocytosis; SNOMEDCT:61070002
+200,13,kept,11,UMLS:C2004521 Vitamin B12 deficiency anemia
+200,13,separated,2,UMLS:C0815316 Megaloblastic anemia due to vitamin B>12< deficiency; SNOMEDCT:49472006
+201,13,kept,12,UMLS:C0549201 Asteatotic eczema; SNOMEDCT:201025002; SNOMEDCT:201077008; SNOMEDCT:260046006
+201,13,separated,1,SNOMEDCT:400051008
+202,12,kept,8,MONDO:0000596 paraphilic disorder; HP:0025787 Paraphilia; DOID:0060044; UMLS:C0030482 Paraphilias; SNOMEDCT:50299009
+202,12,separated,3,UMLS:C1527307 Sexual deviations or disorders
+202,12,separated,1,UMLS:C0935617 Disorders of sexual preference
+203,12,kept,11,"MONDO:0008786 pyridoxine-responsive sideroblastic anemia; HP:0005522 Pyridoxine-responsive sideroblastic anemia; DOID:0060066; UMLS:C0272027 Pyridoxine-responsive sideroblastic anemia; UMLS:C1859787 Anemia, Sideroblastic, Pyridoxine-Responsive, Autosomal Recessive; SNOMEDCT:191260004"
+203,12,separated,1,SNOMEDCT:25443007
+204,12,kept,11,MONDO:0000809 purpura fulminans; DOID:0060538; UMLS:C0085650 Purpura Fulminans; SNOMEDCT:13507004
+204,12,separated,1,UMLS:C0311369 Fibrinolytic purpura
+205,12,kept,5,DOID:0081084; UMLS:C0522630 Acute myeloid leukemia with abnormal marrow eosinophils; SNOMEDCT:103688009
+205,12,separated,4,"MONDO:0100374 acute myeloid leukemia, t(16;16)(p13.1;q22); UMLS:C1332155 Acute myeloid leukemia, t(16;16)(p13;q22)"
+205,12,separated,2,UMLS:C1332156 Acute myelomonocytic leukemia with abnormal eosinophils
+205,12,separated,1,"UMLS:C1533174 Acute myeloid leukemia, inv(16)(p13q22)"
+206,12,kept,9,MONDO:0002297 epidermal appendage tumor; HP:0012842 Skin appendage neoplasm; DOID:2433; UMLS:C0345988 Neoplasm of skin with adnexal differentiation; SNOMEDCT:126489007
+206,12,separated,3,UMLS:C0334342 Skin appendage adenoma; SNOMEDCT:55681005
+207,12,kept,11,MONDO:0002311 retinal vascular disorder; DOID:2462; UMLS:C0154833 Retinal Vascular Disorder; SNOMEDCT:57534004
+207,12,separated,1,UMLS:C1363843 Changes in retinal vascular appearance
+208,12,kept,11,MONDO:0006989 suppurative periapical periodontitis; DOID:2562; UMLS:C0031024 Suppurative Periapical Periodontitis; SNOMEDCT:196341005
+208,12,separated,1,UMLS:C1328248 Alveolar abscess
+209,12,kept,10,MONDO:0002380 myoepithelial tumor; DOID:2661; UMLS:C0027070 Myoepithelioma; SNOMEDCT:1295245001; SNOMEDCT:69291002
+209,12,separated,2,UMLS:C1947949 Benign myoepithelioma
+210,12,kept,10,MONDO:0002410 pyeloureteritis cystica; DOID:2743; UMLS:C0156254 Pyeloureteritis cystica; SNOMEDCT:37779008
+210,12,separated,2,UMLS:C0259777 Ureteritis cystica
+211,12,kept,10,MONDO:0002581 spindle cell rhabdomyosarcoma; DOID:3260; UMLS:C1266134 Spindle cell rhabdomyosarcoma; SNOMEDCT:128749008; SNOMEDCT:404055006
+211,12,separated,2,UMLS:C4048700 Sclerosing rhabdomyosarcoma
+212,12,kept,9,MONDO:0002804 apocrine adenoma; DOID:3895; UMLS:C0334345 Apocrine adenoma; SNOMEDCT:307596009; SNOMEDCT:36318001
+212,12,separated,3,UMLS:C5970487 Tubular Apocrine Adenoma
+213,12,kept,11,MONDO:0021667 neuralgia; HP:0033345 Neuralgia; UMLS:C0027796 Neuralgia; SNOMEDCT:16269008
+213,12,separated,1,UMLS:C0751373 Paroxysmal Nerve Pain
+214,12,kept,10,HP:0010615 Angiofibromas; UMLS:C0206731 Angiofibroma; SNOMEDCT:1162933001; SNOMEDCT:302857002; SNOMEDCT:60392001
+214,12,separated,2,UMLS:C4721413 Juvenile angiofibroma
+215,12,kept,8,"MONDO:0043904 leishmaniasis, diffuse cutaneous; UMLS:C0085311 Diffuse cutaneous leishmaniasis; SNOMEDCT:38573008"
+215,12,separated,4,UMLS:C0152074 Ethiopian cutaneous leishmaniasis; SNOMEDCT:59121004
+216,12,kept,9,"MONDO:0008268 polydactyly-myopia syndrome; UMLS:C1868117 POLYDACTYLY, POSTAXIAL, WITH PROGRESSIVE MYOPIA; SNOMEDCT:733087007; SNOMEDCT:82639001"
+216,12,separated,3,UMLS:C0033046 Premenstrual syndrome
+217,12,kept,7,UMLS:C3665386 Abnormal vision; SNOMEDCT:7973008
+217,12,separated,5,HP:0000505 Visual impairment; UMLS:C3665347 Visual Impairment; SNOMEDCT:397540003
+218,12,kept,7,HP:0001337 Tremor; UMLS:C0040822 Tremor; SNOMEDCT:26079004
+218,12,separated,4,UMLS:C0234369 Trembling; SNOMEDCT:267079009
+218,12,separated,1,UMLS:C1527384 Involuntary Quiver
+219,12,kept,8,HP:0002329 Drowsiness; UMLS:C0013144 Drowsiness; SNOMEDCT:271782001; SNOMEDCT:79519003
+219,12,separated,4,UMLS:C2830004 Somnolence
+220,12,kept,8,UMLS:C1510410 Sense of smell altered; SNOMEDCT:112105008
+220,12,separated,4,UMLS:C0235287 Dysosmia
+221,12,kept,8,UMLS:C0332686 Epidermal burn of skin; SNOMEDCT:403190006; SNOMEDCT:77140003
+221,12,separated,4,UMLS:C0494853 Erythema Ab Igne; SNOMEDCT:238510001
+222,12,kept,6,UMLS:C0338831 Manic; SNOMEDCT:231494001
+222,12,separated,6,UMLS:C0151772 Manic psychosis
+223,12,kept,7,UMLS:C1331543 Puerperal pyrexia; SNOMEDCT:237348005
+223,12,separated,5,UMLS:C0269936 Puerperal sepsis; SNOMEDCT:2858002
+224,11,kept,7,MONDO:0001495 hematocele of tunica vaginalis testis; DOID:12332; UMLS:C0018931 Hematocele of tunica vaginalis testis; SNOMEDCT:66259004
+224,11,separated,4,UMLS:C1456400 Hematocele; SNOMEDCT:103620004
+225,11,kept,10,"MONDO:0006974 small cell sarcoma; DOID:3098; UMLS:C0206652 Sarcoma, Small Cell; SNOMEDCT:73506006"
+225,11,separated,1,UMLS:C3669048 Round cell tumor
+226,11,kept,10,MONDO:0006766 gait apraxia; HP:0010521 Gait apraxia; DOID:4260; UMLS:C1510417 Gait Apraxia; SNOMEDCT:30767006
+226,11,separated,1,UMLS:C0751838 Bruns' Apraxia of Gait
+227,11,kept,8,MONDO:0024245 ductal eccrine adenocarcinoma; DOID:5570; UMLS:C1260964 Eccrine ductal carcinoma; SNOMEDCT:400208002; SNOMEDCT:403939009
+227,11,separated,3,UMLS:C0334297 Carcinoma simplex; SNOMEDCT:45881000
+228,11,kept,8,MONDO:0029000 poisoning; UMLS:C0032343 Poisoning; SNOMEDCT:75478009
+228,11,separated,2,UMLS:C0600688 Toxic effect
+228,11,separated,1,UMLS:C0302332 Poisoning syndrome
+229,11,kept,9,MONDO:0010116 thoracomelic dysplasia; UMLS:C1848863 Thoracomelic Dysplasia; SNOMEDCT:783003009
+229,11,separated,2,UMLS:C2931227 Thoraco limb dysplasia Rivera type
+230,11,kept,6,MONDO:0001309 oculomotor nerve paralysis; UMLS:C1455809 Third cranial nerve weakness; SNOMEDCT:388980004
+230,11,separated,5,UMLS:C1442863 Cranial third nerve paresis
+231,11,kept,7,MONDO:0015947 inherited ichthyosis; UMLS:C0856562 Ichthyosis inherited; SNOMEDCT:13059002
+231,11,separated,4,UMLS:C0020758 Congenital ichthyosis
+232,11,kept,9,MONDO:0027026 Buschke Lowenstein tumor; UMLS:C0276264 Buschke-Lowenstein Tumor; SNOMEDCT:402910001
+232,11,separated,2,UMLS:C1622751 Penile verrucous carcinoma of Buschke-Lowenstein; SNOMEDCT:402911002
+233,11,kept,8,HP:0000711 Restlessness; UMLS:C3887611 Restlessness; SNOMEDCT:162221009
+233,11,separated,3,UMLS:C0700075 Motor restlessness
+234,11,kept,10,"MONDO:0024361 circadian rhythm sleep disorder; HP:0006979 Sleep-wake cycle disturbance; UMLS:C0877792 Sleep Disorders, Circadian Rhythm; SNOMEDCT:271794005"
+234,11,separated,1,UMLS:C0813142 Circadian Rhythm Disorders
+235,11,kept,8,HP:0020060 Decreased red blood cell count; UMLS:C0427457 Red blood cell count low (finding); SNOMEDCT:165423001
+235,11,separated,3,UMLS:C0221395 Erythropenia
+236,11,kept,10,HP:0025258 Stiff neck; UMLS:C0151315 Neck stiffness; SNOMEDCT:161882006
+236,11,separated,1,UMLS:C0581351 Crick in neck
+237,11,kept,5,HP:0030436 Fibrofolliculoma; UMLS:C0346011 Fibrofolliculoma; SNOMEDCT:128683008; SNOMEDCT:254699007
+237,11,separated,3,UMLS:C1704237 Trichodiscoma; SNOMEDCT:254700008
+237,11,separated,3,UMLS:C1704236 Perifollicular fibroma; SNOMEDCT:254698004
+238,11,kept,8,HP:0031352 Chest tightness; UMLS:C0232292 Chest tightness; SNOMEDCT:23924001
+238,11,separated,3,UMLS:C0438716 Chest pressure
+239,11,kept,7,"HP:0032325 Lacunar stroke; UMLS:C3178801 Stroke, Lacunar"
+239,11,separated,4,"UMLS:C0333559 Infarction, Lacunar; SNOMEDCT:230698000; SNOMEDCT:81037000"
+240,11,kept,7,MONDO:0022428 aluminosis; UMLS:C0311227 Aluminosis of lung; SNOMEDCT:90623003
+240,11,separated,4,UMLS:C0264437 Bauxite fibrosis of lung; SNOMEDCT:14700006
+241,11,kept,6,UMLS:C0264893 Nodal rhythm disorder; SNOMEDCT:71792006
+241,11,separated,5,UMLS:C0003813 Sinus Arrhythmia
+242,11,kept,8,UMLS:C1258666 Myxoid cyst; SNOMEDCT:445008009; SNOMEDCT:71307009
+242,11,separated,3,UMLS:C0158334 Ganglion of joint; SNOMEDCT:78435003
+243,11,kept,9,MONDO:0043254 papular urticaria; UMLS:C0263352 Papular urticaria; SNOMEDCT:55608001
+243,11,separated,2,UMLS:C2980107 Hebra's prurigo; SNOMEDCT:201016008
+244,11,kept,10,"MONDO:0010619 X-linked dominant hypophosphatemic rickets; UMLS:C2363065 Vitamin D-resistant rickets; UMLS:C3536984 Vitamin D-Resistant Rickets, X-Linked; SNOMEDCT:82236004"
+244,11,separated,1,UMLS:C2363067 Vitamin D-resistant osteomalacia
+245,10,kept,8,MONDO:0001136 chylocele of tunica vaginalis; DOID:10835; UMLS:C0156315 Chylocele of tunica vaginalis; SNOMEDCT:7864001
+245,10,separated,2,UMLS:C4759660 Chylocele; SNOMEDCT:234107009
+246,10,kept,9,"MONDO:0001947 suppurative thyroiditis; DOID:14350; UMLS:C0040150 Thyroiditis, Suppurative; SNOMEDCT:25476006"
+246,10,separated,1,UMLS:C0238465 Pyogenic thyroiditis
+247,10,kept,9,MONDO:0019456 acute myeloid leukemia with multilineage dysplasia; UMLS:C1292773 Acute myeloid leukemia with multilineage dysplasia; SNOMEDCT:445448008
+247,10,separated,1,SNOMEDCT:128827005
+248,10,kept,8,"MONDO:0020317 acute myeloid leukemia with 11q23 abnormalities; UMLS:C1292775 Acute myeloid leukemia, 11q23 abnormalities; SNOMEDCT:1157157006; SNOMEDCT:444911000"
+248,10,separated,2,UMLS:C5787553 Acute myeloid leukemia with KMT2A rearrangement; SNOMEDCT:128829008
+249,10,kept,5,UMLS:C0701824 Staggering gait; SNOMEDCT:78691002
+249,10,separated,3,HP:0030187 Titubation; UMLS:C0231690 Titubation
+249,10,separated,2,UMLS:C0231695 Cerebellar ataxic gait; SNOMEDCT:365884000
+250,10,kept,7,MONDO:0002420 tic disorder; HP:0100033 Tics; UMLS:C2169806 recurrent muscle twitches (symptom); SNOMEDCT:568005
+250,10,separated,3,UMLS:C0278076 Behavioral tic; SNOMEDCT:402732001
+251,10,kept,8,MONDO:0020797 decompression sickness; UMLS:C0011119 Decompression Sickness; SNOMEDCT:89684003
+251,10,separated,2,UMLS:C0028166 Nitrogen Narcosis; SNOMEDCT:48620000
+252,10,kept,8,"MONDO:0020707 central hearing loss; UMLS:C0018776 Hearing Loss, Central; SNOMEDCT:68467004"
+252,10,separated,2,"UMLS:C0004303 Auditory Diseases, Central"
+253,10,kept,9,MONDO:0024415 hemorrhagic duodenitis; UMLS:C0341245 Hemorrhagic duodenitis; SNOMEDCT:715834004; SNOMEDCT:95531001
+253,10,separated,1,UMLS:C0341247 Multiple duodenal erosions
+254,10,kept,4,"UMLS:C0018193 Granuloma, Foreign-Body"
+254,10,separated,4,UMLS:C0016549 Foreign-Body Reaction
+254,10,separated,2,UMLS:C1442907 Foreign body giant cell granuloma; SNOMEDCT:37058002
+255,10,kept,6,UMLS:C0043246 Laceration; SNOMEDCT:312608009; SNOMEDCT:35933005
+255,10,separated,4,UMLS:C3203359 Rupture; SNOMEDCT:125671007
+256,10,kept,5,UMLS:C0158915 Exceptionally large baby (disorder); SNOMEDCT:38206000
+256,10,separated,5,UMLS:C0015938 Fetal Macrosomia
+257,10,kept,8,UMLS:C0231530 Muscle twitch; SNOMEDCT:60238002
+257,10,separated,2,UMLS:C1704276 Spasmodic movement; SNOMEDCT:249966004
+258,9,kept,8,MONDO:0017138 Opitz G/BBB syndrome; DOID:0080697; SNOMEDCT:81771002
+258,9,separated,1,UMLS:C0175696 Congenital cleft larynx and Opitz-Frias syndrome
+259,9,kept,7,"MONDO:0100413 acute myeloid leukemia, biallelic CEBPA gene mutation; DOID:0081090; UMLS:C5230404 Acute myeloid leukemia with biallelic CEBPA mutation; SNOMEDCT:788740009"
+259,9,separated,2,UMLS:C5779785 Acute myeloid leukemia with CEBPA mutation; SNOMEDCT:703819004
+260,9,kept,8,DOID:11282; UMLS:C0152131 Solar Retinitis; SNOMEDCT:1135000
+260,9,separated,1,UMLS:C0339484 Photic retinopathy
+261,9,kept,6,MONDO:0003427 bronchus adenoma; DOID:5391; UMLS:C0149845 Bronchial adenoma
+261,9,separated,3,UMLS:C1305409 Atypical adenoma; SNOMEDCT:24482001
+262,9,kept,7,UMLS:C0700359 Organophosphate poisoning; SNOMEDCT:8260003
+262,9,separated,2,UMLS:C0274968 Poisoning of animals with phosphate salts; SNOMEDCT:71597002
+263,9,kept,7,MONDO:0015466 cranio-osteoarthropathy; UMLS:C2678439 CRANIOOSTEOARTHROPATHY; SNOMEDCT:720753002
+263,9,separated,2,UMLS:C2930922 Reginato Schiapachasse syndrome
+264,9,kept,8,MONDO:0015041 myelodysplastic syndrome with excess blasts-2; UMLS:C4704767 Myelodysplastic Syndrome Acute Myeloid Leukemia; SNOMEDCT:415284008
+264,9,separated,1,SNOMEDCT:397339001
+265,9,kept,8,"MONDO:0009180 junctional epidermolysis bullosa, non-Herlitz type; UMLS:C0079297 Epidermolysis Bullosa Progressiva; UMLS:C0268374 Adult junctional epidermolysis bullosa (disorder); SNOMEDCT:33662006"
+265,9,separated,1,SNOMEDCT:254193007
+266,9,kept,6,HP:0002064 Spastic gait; UMLS:C0231687 Spastic gait; SNOMEDCT:9447003
+266,9,separated,3,"UMLS:C0234996 Gait, Rigid"
+267,9,kept,7,"MONDO:0012817 Ewing sarcoma; HP:0006717 Peripheral neuroepithelioma; UMLS:C3489398 Neuroepithelioma, Peripheral; SNOMEDCT:254764001"
+267,9,separated,2,UMLS:C0878524 Peripheral neuroblastoma
+268,9,kept,5,HP:0010473 Porphyrinuria; UMLS:C0151861 Porphyruria; SNOMEDCT:44574006
+268,9,separated,3,UMLS:C3887599 Hematoporphyrinuria
+268,9,separated,1,UMLS:C3887600 Pink tooth
+269,9,kept,6,HP:0010867 Dyssynergia; UMLS:C0004134 Ataxia; SNOMEDCT:20262006
+269,9,separated,3,UMLS:C0231527 Muscular incoordination; SNOMEDCT:39384006
+270,9,kept,8,HP:0011848 Abdominal colic; UMLS:C0232488 Abdominal colic; SNOMEDCT:9991008
+270,9,separated,1,UMLS:C3665357 Intestinal colic
+271,9,kept,6,HP:0033053 Pseudoseizure; UMLS:C0349245 Dissociative convulsions; SNOMEDCT:191714002
+271,9,separated,3,UMLS:C1142430 Psychogenic seizure
+272,9,kept,6,HP:0033605 Pustular rash; UMLS:C0085641 Pustular rash; SNOMEDCT:48055004
+272,9,separated,3,UMLS:C3828435 Pustular Eruption
+273,9,kept,5,HP:0034839 Lymphoid hyperplasia; UMLS:C0333997 Lymphoid hyperplasia; SNOMEDCT:128863005; SNOMEDCT:43961000
+273,9,separated,3,"UMLS:C5886872 Lymphoid Hyperplasia, Reactive"
+273,9,separated,1,UMLS:C0333998 Nodular lymphoid hyperplasia
+274,9,kept,6,"HP:0100898 Connective tissue nevi; UMLS:C0334083 Connective tissue nevus, NOS; SNOMEDCT:22858003; SNOMEDCT:400091006"
+274,9,separated,2,UMLS:C3495371 Juvenile elastoma; SNOMEDCT:277812008
+274,9,separated,1,UMLS:C1306775 Glycosaminoglycans nevus
+275,9,kept,4,UMLS:C0263884 Cervical radiculitis; SNOMEDCT:11049006
+275,9,separated,4,UMLS:C0392447 Brachial (cervical) neuritis; SNOMEDCT:267977009; SNOMEDCT:27830001
+275,9,separated,1,UMLS:C1442950 Radicular syndrome of upper limbs
+276,9,kept,8,MONDO:0024327 chronic renal failure syndrome; UMLS:C0403447 Chronic Kidney Insufficiency; SNOMEDCT:723190009; SNOMEDCT:90688005
+276,9,separated,1,UMLS:C1579029 Chronic uremia
+277,9,kept,7,UMLS:C0034530 Radiation injury; SNOMEDCT:81018009
+277,9,separated,2,UMLS:C0034525 Effects of radiation
+278,9,kept,5,UMLS:C0016736 Frostbite; SNOMEDCT:370977006
+278,9,separated,4,UMLS:C1306570 Cold Injury; SNOMEDCT:38045000; SNOMEDCT:726523002
+279,9,kept,7,UMLS:C1384584 Generalized osteoarthritis; SNOMEDCT:201819000
+279,9,separated,2,UMLS:C0409952 Idiopathic osteoarthritis; SNOMEDCT:239862000
+280,9,kept,7,MONDO:0024461 angiomatosis; UMLS:C0002992 Angiomatosis; SNOMEDCT:14350002; SNOMEDCT:205562004
+280,9,separated,2,UMLS:C0700080 Vascular proliferation
+281,9,kept,3,"UMLS:C0334629 Hodgkin's disease, nodular sclerosis - mixed cellularity; SNOMEDCT:277611003"
+281,9,separated,3,"UMLS:C1264183 Hodgkin's Disease, Nodular Sclerosis, Lymphocyte Predominance; SNOMEDCT:277610002"
+281,9,separated,3,UMLS:C1521899 Grade I Nodular Sclerosis Hodgkin's Lymphoma; SNOMEDCT:45572000
+282,8,kept,6,MONDO:0006483 urothelial dysplasia; UMLS:C1275859 Transitional cell dysplasia; SNOMEDCT:399466007
+282,8,separated,2,UMLS:C1521918 Low-grade intraurothelial neoplasia
+283,8,kept,7,MONDO:0007014 vibrio infectious disease; UMLS:C0042636 Vibrio Infections; SNOMEDCT:406621006
+283,8,separated,1,SNOMEDCT:398557001
+284,8,kept,6,MONDO:0100130 adult acute respiratory distress syndrome; SNOMEDCT:67782005
+284,8,separated,2,UMLS:C1368020 Pulmonary insufficiency following trauma; SNOMEDCT:196153002
+285,8,kept,7,MONDO:0020761 Bowen disease of the skin; UMLS:C0006079 Bowen's Disease
+285,8,separated,1,SNOMEDCT:254656002
+286,8,kept,5,UMLS:C0271053 Cotton wool spots; SNOMEDCT:39832008
+286,8,separated,3,HP:0001147 Retinal exudate; UMLS:C0240897 Retinal exudates
+287,8,kept,6,HP:0002066 Gait ataxia; UMLS:C0751837 Gait Ataxia; SNOMEDCT:25136009
+287,8,separated,2,"UMLS:C0235000 Gait, Broadened"
+288,8,kept,6,HP:0002067 Bradykinesia; UMLS:C0233565 Bradykinesia; SNOMEDCT:399317006
+288,8,separated,2,UMLS:C0920289 Sluggishness
+289,8,kept,6,HP:0002638 Superficial thrombophlebitis; UMLS:C1510431 Superficial Thrombophlebitis; SNOMEDCT:2477008
+289,8,separated,2,UMLS:C0750876 Superficial phlebitis
+290,8,kept,6,HP:0004326 Cachexia; UMLS:C0006625 Cachexia; SNOMEDCT:238108007
+290,8,separated,2,UMLS:C0563273 General health deterioration; SNOMEDCT:285384003
+291,8,kept,7,HP:0025144 Shivering; UMLS:C0036973 Shivering; SNOMEDCT:248456009
+291,8,separated,1,SNOMEDCT:43724002
+292,8,kept,7,HP:0030788 Impacted cerumen; UMLS:C0021092 Impacted cerumen; SNOMEDCT:18070006
+292,8,separated,1,UMLS:C0259769 Inspissated cerumen
+293,8,kept,7,HP:5200270 Grandiosity; UMLS:C0233681 Grandiose delusions; SNOMEDCT:247667002
+293,8,separated,1,SNOMEDCT:247783009
+294,8,kept,5,HP:5200415 Persecutory delusion; UMLS:C1704268 Delusion of persecution; SNOMEDCT:216004
+294,8,separated,3,UMLS:C0151836 Paranoid reaction
+295,8,kept,6,UMLS:C0004760 Barotrauma; SNOMEDCT:1162486006; SNOMEDCT:406445001
+295,8,separated,2,UMLS:C1306873 Effects of air pressure; SNOMEDCT:44532001
+296,8,kept,4,UMLS:C0013781 Shock from electric current; SNOMEDCT:242784006
+296,8,separated,4,UMLS:C1556061 Electrical Injuries; SNOMEDCT:371708003
+297,8,kept,5,UMLS:C0269102 Endometrioma; SNOMEDCT:103678008
+297,8,separated,3,UMLS:C1536148 Chocolate cyst of ovary; SNOMEDCT:237116001
+298,8,kept,5,UMLS:C0153329 Late effects of tuberculosis
+298,8,separated,3,UMLS:C0494132 Sequelae of tuberculosis; SNOMEDCT:187251001
+299,8,kept,5,UMLS:C5848246 Lichen planus-like keratosis; SNOMEDCT:1290536004
+299,8,separated,3,UMLS:C1274594 Lichenoid actinic keratosis; SNOMEDCT:403198004
+300,8,kept,6,MONDO:0024287 congenital vascular malformation; UMLS:C1961121 Congenital vascular anomaly; SNOMEDCT:400159008
+300,8,separated,2,UMLS:C1275966 Congenital vascular disorder; SNOMEDCT:399982001
+301,8,kept,5,MONDO:0044794 benign melanocytic skin nevus; UMLS:C1456781 Benign melanocytic nevus; SNOMEDCT:1163403006
+301,8,separated,3,UMLS:C3665593 Melanocytic nevus of skin; SNOMEDCT:400010006
+302,8,kept,3,"UMLS:C1956130 Lymphoma, Follicular, Grade 1; SNOMEDCT:46744002"
+302,8,separated,3,"UMLS:C0079765 Lymphoma, Small Cleaved-Cell, Follicular; SNOMEDCT:277625002; SNOMEDCT:307646004"
+302,8,separated,2,"UMLS:C1264188 Follicular non-Hodgkin's lymphoma, small cleaved cell; SNOMEDCT:109970006"
+303,8,kept,4,UMLS:C1321861 Adenocarcinoma in adenomatous polyp; SNOMEDCT:29421000119105; SNOMEDCT:43233001
+303,8,separated,2,UMLS:C1377621 Adenocarcinoma in tubular adenoma
+303,8,separated,2,UMLS:C1377617 Carcinoma in a polyp
+304,7,kept,6,MONDO:0003693 clear cell cystadenofibroma; DOID:5895; UMLS:C1377853 Clear cell cystadenofibroma
+304,7,separated,1,SNOMEDCT:58161009
+305,7,kept,4,UMLS:C5574859 Mild Neurocognitive Disorder; SNOMEDCT:386805003
+305,7,separated,3,UMLS:C1270972 Mild cognitive disorder
+306,7,kept,4,UMLS:C1363854 Hand-Arm Vibration Syndrome
+306,7,separated,3,UMLS:C0340685 Vibration syndrome; SNOMEDCT:234033004
+307,7,kept,5,MONDO:0044816 familial idiopathic torsion dystonia; SNOMEDCT:230318005
+307,7,separated,2,UMLS:C5779546 Genetic torsion dystonia
+308,7,kept,4,HP:0001319 Neonatal hypotonia; UMLS:C2267233 Neonatal Hypotonia; SNOMEDCT:205294008
+308,7,separated,3,UMLS:C0270971 Floppy infant syndrome
+309,7,kept,5,MONDO:0007508 Rapp-Hodgkin syndrome; SNOMEDCT:7731005
+309,7,separated,2,HP:0007476 obsolete Anhidrotic ectodermal dysplasia; UMLS:C1706004 Anhydrotic Ectodermal Dysplasias
+310,7,kept,4,HP:0010717 Osseous syndactyly of toes; UMLS:C0158738 Syndactyly of toes with fusion of bones; SNOMEDCT:38859008
+310,7,separated,3,UMLS:C0265660 Syndactyly of the toes; SNOMEDCT:32113001
+311,7,kept,4,UMLS:C0473462 Abnormality of forces of labor; SNOMEDCT:35882009
+311,7,separated,3,UMLS:C0013420 Abnormal uterine contraction
+312,7,kept,5,UMLS:C0429468 Anovulatory (finding); SNOMEDCT:251663001
+312,7,separated,2,UMLS:C0404572 Female infertility of anovulatory origin; SNOMEDCT:266609001
+313,7,kept,6,UMLS:C0853154 Fetal arrhythmia
+313,7,separated,1,SNOMEDCT:276512006
+314,7,kept,4,MONDO:0043224 multi-infarct dementia; SNOMEDCT:56267009
+314,7,separated,3,UMLS:C0600359 Arteriosclerotic Dementia
+315,7,kept,6,UMLS:C0343863 Candida infection of genital region; SNOMEDCT:240706001
+315,7,separated,1,SNOMEDCT:240707005
+316,7,kept,4,UMLS:C0152229 Unattended death; SNOMEDCT:15355001
+316,7,separated,3,UMLS:C0476463 Found dead; SNOMEDCT:419973004
+317,7,kept,6,UMLS:C0266617 Congenital anomaly of face; SNOMEDCT:398206004; SNOMEDCT:398302004
+317,7,separated,1,SNOMEDCT:32003007
+318,7,kept,4,UMLS:C0266909 Periapical abscess with sinus; SNOMEDCT:74598008
+318,7,separated,3,UMLS:C0011361 Dental Fistula
+319,7,kept,4,UMLS:C2242996 Has tingling sensation
+319,7,separated,3,UMLS:C0423572 Pins and needles; SNOMEDCT:62507009
+320,7,kept,5,UMLS:C0038435 Stress; SNOMEDCT:262188008; SNOMEDCT:73595000
+320,7,separated,2,"UMLS:C0038443 Stress, Psychological"
+321,7,kept,4,UMLS:C5848403 Myelodysplastic Syndrome with Mutated SF3B1; SNOMEDCT:1251598004; SNOMEDCT:1260217004
+321,7,separated,3,UMLS:C1301356 Myelodysplastic syndrome with ring sideroblasts and multilineage dysplasia
+322,7,kept,3,UMLS:C0334394 Adenocarcinoma with cartilaginous and osseous metaplasia; SNOMEDCT:56484001
+322,7,separated,2,UMLS:C1377648 Adenocarcinoma with osseous metaplasia
+322,7,separated,2,UMLS:C1377647 Adenocarcinoma with cartilaginous metaplasia
+323,6,kept,4,SNOMEDCT:67776007
+323,6,separated,2,UMLS:C0750880 Monocyte count - finding; SNOMEDCT:365631001
+324,6,kept,5,UMLS:C0003130 Anoxia; SNOMEDCT:29658002
+324,6,separated,1,UMLS:C0003129 Anoxemia
+325,6,kept,5,"UMLS:C0206646 Fibromatosis, Abdominal"
+325,6,separated,1,SNOMEDCT:400153009
+326,6,kept,5,HP:0000366 Abnormality of the nose; UMLS:C0265736 Congenital anomaly of nose; SNOMEDCT:128274005
+326,6,separated,1,SNOMEDCT:72089000
+327,6,kept,4,HP:0002312 Clumsiness; UMLS:C0233844 Clumsiness; SNOMEDCT:7006003
+327,6,separated,2,UMLS:C0234981 Fumbling
+328,6,kept,4,HP:0011530 Retinal hole; UMLS:C4551442 Hole in retina
+328,6,separated,2,UMLS:C0392074 Retinal round hole; SNOMEDCT:302888003
+329,6,kept,4,HP:0025605 Lid lag on downgaze; UMLS:C0234664 Lid lag; SNOMEDCT:89893000
+329,6,separated,2,UMLS:C0278217 Graefe sign
+330,6,kept,5,HP:0033667 Diminished mental health; UMLS:C0278061 Abnormal mental state; SNOMEDCT:419284004
+330,6,separated,1,SNOMEDCT:228150001
+331,6,kept,4,HP:0200041 Skin erosion; UMLS:C3887524 Skin Erosion
+331,6,separated,2,UMLS:C0241069 Superficial ulcer of skin (disorder); SNOMEDCT:93448009
+332,6,kept,5,"HP:5200214 Somatic hallucination; UMLS:C0233774 Hallucinations, Somatic; SNOMEDCT:762620006; SNOMEDCT:85550003"
+332,6,separated,1,UMLS:C5848087 Hallucinations of internal bodily sensation
+333,6,kept,3,UMLS:C0007020 Carbon Monoxide Poisoning
+333,6,separated,3,UMLS:C1370867 Toxic effect of carbon monoxide; SNOMEDCT:17383000
+334,6,kept,4,UMLS:C0267853 Calculus of gallbladder with cholecystitis; SNOMEDCT:25924004
+334,6,separated,2,UMLS:C1621825 Bile duct calculus with cholecystitis; SNOMEDCT:36483003
+335,6,kept,4,UMLS:C0266449 Congenital anomaly of brain; SNOMEDCT:57148006
+335,6,separated,2,UMLS:C0596364 Congenital disease of brain
+336,6,kept,4,UMLS:C0266498 Congenital anomaly of spinal cord; SNOMEDCT:81042008
+336,6,separated,1,UMLS:C1306780 Congenital lesion of spinal cord
+336,6,separated,1,UMLS:C1306781 Congenital disease of spinal cord
+337,6,kept,5,UMLS:C1322253 Infected eczema; SNOMEDCT:400079002
+337,6,separated,1,UMLS:C1535511 Infective eczema
+338,6,kept,4,UMLS:C1636781 Encephalitis due to protozoa; SNOMEDCT:418455000
+338,6,separated,2,UMLS:C0393457 Parasitic encephalitis
+339,6,kept,3,UMLS:C0391820 Gouty nephropathy
+339,6,separated,3,UMLS:C0268769 Chronic gouty nephropathy; SNOMEDCT:190829000
+340,6,kept,5,UMLS:C0549206 Patient currently pregnant; SNOMEDCT:77386006
+340,6,separated,1,UMLS:C0549169 Confirmation of pregnancy
+341,6,kept,3,UMLS:C0869330 Struck by lightning
+341,6,separated,3,UMLS:C0023702 Lightning Injuries; SNOMEDCT:38577009
+342,6,kept,5,UMLS:C0312416 Morning Sickness; SNOMEDCT:51885006
+342,6,separated,1,UMLS:C0240352 Morning nausea
+343,6,kept,5,"UMLS:C0085808 Aneurysm, Mycotic; SNOMEDCT:233991005; SNOMEDCT:51668007"
+343,6,separated,1,"UMLS:C0004616 Aneurysm, Bacterial"
+344,6,kept,3,UMLS:C1536454 Pharyngeal fistula
+344,6,separated,3,UMLS:C0396009 Pharyngocutaneous fistula; SNOMEDCT:232413009
+345,6,kept,5,MONDO:0024878 secondary carcinoma; UMLS:C0085668 Secondary carcinoma
+345,6,separated,1,SNOMEDCT:79282002
+346,6,kept,5,UMLS:C1321686 Fecaloma
+346,6,separated,1,SNOMEDCT:89158005
+347,6,kept,4,UMLS:C1442879 Phrenic nerve paralysis
+347,6,separated,2,UMLS:C0238371 Phrenic nerve lesion; SNOMEDCT:277321001
+348,6,kept,4,UMLS:C0334569 Odontogenic myxoma; SNOMEDCT:34941004
+348,6,separated,2,UMLS:C1377940 Odontogenic myxofibroma
+349,6,kept,5,MONDO:0012893 osteoarthritis susceptibility 5; UMLS:C4759728 OSTEOARTHRITIS SUSCEPTIBILITY 5; SNOMEDCT:239872002
+349,6,separated,1,UMLS:C0263772 Coxae malum senilis
+350,6,kept,4,UMLS:C0154129 Neoplasm of uncertain behavior; SNOMEDCT:118616009; SNOMEDCT:86251006
+350,6,separated,2,"UMLS:C0677041 Neoplasm, uncertain whether benign or malignant"
+351,5,kept,3,MONDO:0044344 Schistosoma japonicum infectious disease; SNOMEDCT:268058007
+351,5,separated,2,UMLS:C3495690 Katayama Fever
+352,5,kept,4,HP:0002345 Action tremor; UMLS:C0234376 Action Tremor
+352,5,separated,1,SNOMEDCT:30721006
+353,5,kept,3,HP:0008629 Pulsatile tinnitus; UMLS:C0751559 Pulsatile Tinnitus
+353,5,separated,2,UMLS:C0395959 Tinnitus of Vascular Origin; SNOMEDCT:232322006
+354,5,kept,4,HP:0025203 Caput medusae; UMLS:C0221226 Distended umbilical veins; SNOMEDCT:111294009
+354,5,separated,1,SNOMEDCT:402844009
+355,5,kept,3,UMLS:C0235844 Neonatal agitation; SNOMEDCT:16997008
+355,5,separated,2,UMLS:C0795700 Neonatal hyperkinesia
+356,5,kept,3,UMLS:C0161679 Toxic effect of ethyl alcohol; SNOMEDCT:82782008
+356,5,separated,2,UMLS:C0392620 Alcohol poisoning
+357,5,kept,3,UMLS:C1455780 Aortic valve sclerosis; SNOMEDCT:67754003
+357,5,separated,2,UMLS:C1331537 Aortic sclerosis
+358,5,kept,4,UMLS:C0160111 Sprain of unspecified site of back
+358,5,separated,1,SNOMEDCT:281598004
+359,5,kept,3,UMLS:C0683369 Clouded consciousness; SNOMEDCT:40917007
+359,5,separated,2,UMLS:C0813178 Bewilderment
+360,5,kept,3,UMLS:C0008062 Child Sexual Abuse
+360,5,separated,2,UMLS:C1691210 Child sex abuse (finding); SNOMEDCT:95922009
+361,5,kept,4,UMLS:C0158641 Congenital cystic lung; SNOMEDCT:87119009
+361,5,separated,1,UMLS:C0555213 Congenital polycystic disease of lung
+362,5,kept,3,UMLS:C2243023 Constructional apraxia; SNOMEDCT:76251002
+362,5,separated,2,"UMLS:C0234527 Apraxia, Motor; SNOMEDCT:53863007"
+363,5,kept,4,UMLS:C0405581 Testicular dysfunction
+363,5,separated,1,SNOMEDCT:73820008
+364,5,kept,3,UMLS:C0474395 Behavior showing increased motor activity; SNOMEDCT:28277004
+364,5,separated,2,UMLS:C1536696 Overactivity
+365,5,kept,3,UMLS:C0432983 Laceration of lower limb; SNOMEDCT:283357002
+365,5,separated,2,UMLS:C0561263 Laceration of lower leg; SNOMEDCT:283387008
+366,5,kept,4,UMLS:C0161680 Toxic effect of methyl alcohol; SNOMEDCT:212809004
+366,5,separated,1,UMLS:C0392621 Methyl alcohol poisoning
+367,5,kept,4,UMLS:C0029225 Organic delusional disorder; SNOMEDCT:5510009
+367,5,separated,1,UMLS:C0478655 Paranoid organic state
+368,5,kept,3,UMLS:C0435908 Bimalleolar Fractures; SNOMEDCT:263244000
+368,5,separated,2,UMLS:C0272773 Pott's fracture of ankle
+369,5,kept,4,UMLS:C0033139 Primary Insomnia; SNOMEDCT:3972004
+369,5,separated,1,UMLS:C1561842 Idiopathic insomnia
+370,5,kept,4,UMLS:C0337664 Smoker; SNOMEDCT:77176002
+370,5,separated,1,UMLS:C3241966 Current Smoker
+371,5,kept,3,UMLS:C0265675 Congenital postural scoliosis; SNOMEDCT:20944008
+371,5,separated,2,UMLS:C0559260 Congenital scoliosis
+372,5,kept,3,UMLS:C1261120 Chronic bullous emphysema; SNOMEDCT:195957006
+372,5,separated,2,UMLS:C1305953 Emphysematous bulla
+373,5,kept,4,UMLS:C0275865 Congenital syphilitic osteochondritis; SNOMEDCT:58392004
+373,5,separated,1,UMLS:C0392640 Parrot's pseudoparalysis
+374,5,kept,3,UMLS:C0264289 Hypertrophic pharyngitis; SNOMEDCT:87326000
+374,5,separated,2,UMLS:C1455703 Chronic granular pharyngitis; SNOMEDCT:2365002
+375,5,kept,3,"UMLS:C0268357 Osteogenesis imperfecta, type 1A; SNOMEDCT:234968002"
+375,5,separated,2,UMLS:C0268356 Osteogenesis imperfecta with blue sclerae AND normal teeth; SNOMEDCT:64404003
+376,5,kept,3,UMLS:C2939156 Development of sexuality; SNOMEDCT:118201000; SNOMEDCT:363904003
+376,5,separated,2,UMLS:C0033944 Psychosexual Development
+377,5,kept,4,"UMLS:C0023439 Leukemia, Eosinophilic, Acute; SNOMEDCT:1162993004"
+377,5,separated,1,SNOMEDCT:277604002
+378,5,kept,3,UMLS:C0334558 Malignant odontogenic tumor; SNOMEDCT:26888009
+378,5,separated,2,UMLS:C0542511 Odontogenic sarcoma
+379,5,kept,4,UMLS:C2584703 Endemic congenital iodine deficiency syndrome of myxedematous type; SNOMEDCT:440092001; SNOMEDCT:64491003
+379,5,separated,1,"UMLS:C1578691 Myxedema, Congenital"
+380,5,kept,3,UMLS:C5886794 Orbit Solitary Fibrous Tumor; SNOMEDCT:254999005
+380,5,separated,2,UMLS:C0346353 Hemangiopericytoma of orbit
+381,5,kept,3,"UMLS:C0079745 Lymphoma, Large-Cell, Follicular; SNOMEDCT:307647008"
+381,5,separated,2,"UMLS:C1956131 Lymphoma, Follicular, Grade 3; SNOMEDCT:40411000"
+382,5,kept,3,"UMLS:C0205865 Fibro-odontoma, Ameloblastic; SNOMEDCT:84983008"
+382,5,separated,2,UMLS:C1704220 Odontoameloblastoma; SNOMEDCT:49043004
+383,5,kept,3,UMLS:C0334391 Complex epithelial neoplasm; SNOMEDCT:115220004
+383,5,separated,2,UMLS:C1314684 Mixed squamous cell and glandular papilloma; SNOMEDCT:107692003
+384,5,kept,3,UMLS:C0334373 Intraductal papillary adenocarcinoma with invasion; SNOMEDCT:64524002
+384,5,separated,2,UMLS:C1321863 Infiltrating and papillary adenocarcinoma
+385,5,kept,3,UMLS:C0334290 Adenocarcinoma in situ in adenomatous polyp; SNOMEDCT:60286009
+385,5,separated,2,UMLS:C1377632 Adenocarcinoma in situ in tubular adenoma
+386,5,kept,3,UMLS:C1291704 Thelarche finding; SNOMEDCT:102888000; SNOMEDCT:118186000
+386,5,separated,2,UMLS:C0518181 Development of the breasts; SNOMEDCT:364375002
+387,5,kept,2,UMLS:C0392461 Serous pleurisy; SNOMEDCT:275501002
+387,5,separated,2,UMLS:C0264552 Serofibrinous pleurisy; SNOMEDCT:60031001
+387,5,separated,1,UMLS:C1305385 Acute fibrinous pleuritis
+388,4,kept,3,HP:0000445 Wide nose; UMLS:C0426421 Wide nose; SNOMEDCT:249321001
+388,4,separated,1,UMLS:C1849367 Nasal bridge wide
+389,4,kept,3,HP:0007461 Hemangiomatosis; UMLS:C1384590 Hemangiomatosis; SNOMEDCT:47669001
+389,4,separated,1,SNOMEDCT:254785001
+390,4,kept,2,HP:0032443 Past medical history; UMLS:C0455458 PMH - past medical history
+390,4,separated,2,UMLS:C2317559 History of clinical finding; SNOMEDCT:417662000
+391,4,kept,2,"HP:0034360 Action myoclonus; UMLS:C0751354 Myoclonus, Action"
+391,4,separated,2,"UMLS:C0021712 Myoclonus, Intention; SNOMEDCT:27572006"
+392,4,kept,3,HP:0100767 Abnormal placenta morphology; UMLS:C1306893 Anomaly of placenta; SNOMEDCT:33552005
+392,4,separated,1,UMLS:C0266746 Malformation of placenta
+393,4,kept,3,UMLS:C0341233 Acute duodenal ulcer; SNOMEDCT:196652006
+393,4,separated,1,UMLS:C0341236 Acute peptic ulcer of duodenum
+394,4,kept,3,UMLS:C0153989 Benign neoplasm of skin of hip and lower limb
+394,4,separated,1,SNOMEDCT:92370004
+395,4,kept,3,UMLS:C0275083 Facial eczema; SNOMEDCT:300924008
+395,4,separated,1,UMLS:C1305873 Pithomycotoxicosis
+396,4,kept,3,UMLS:C0159813 Closed fracture of midcervical section of femur; SNOMEDCT:52450003
+396,4,separated,1,UMLS:C0272731 Closed transcervical fracture of femur
+397,4,kept,3,UMLS:C0272889 Sprain of hip; SNOMEDCT:17883008
+397,4,separated,1,UMLS:C0272890 Thigh sprain
+398,4,kept,3,UMLS:C1313863 Late effect of injury; SNOMEDCT:14817008
+398,4,separated,1,UMLS:C1331610 Sequela of injury
+399,4,kept,2,UMLS:C0238009 Meningococcal arthropathy
+399,4,separated,2,UMLS:C1457881 Arthritis caused by Neisseria meningitidis; SNOMEDCT:9467007
+400,4,kept,2,UMLS:C0238363 Petroleum distillate poisoning
+400,4,separated,2,UMLS:C0274841 Toxic effect of petroleum ether; SNOMEDCT:86473001
+401,4,kept,3,UMLS:C0264542 Adhesion of pleura; SNOMEDCT:34038005
+401,4,separated,1,UMLS:C0264544 Adhesion of lung
+402,4,kept,3,"UMLS:C0152124 Confusion, Reactive; SNOMEDCT:191678001"
+402,4,separated,1,SNOMEDCT:280943007
+403,4,kept,3,UMLS:C0161696 Toxic effect of caustic alkali; SNOMEDCT:212835003
+403,4,separated,1,UMLS:C0237978 Alkali poisoning
+404,4,kept,3,UMLS:C0161681 Toxic effect of 2-propanol; SNOMEDCT:212813006
+404,4,separated,1,UMLS:C0549459 Isopropyl alcohol poisoning
+405,4,kept,3,UMLS:C0562381 Victim of abuse (finding); SNOMEDCT:386702006
+405,4,separated,1,UMLS:C0392672 Battered person syndrome
+406,4,kept,3,UMLS:C0424566 Not getting enough sleep; SNOMEDCT:248256006
+406,4,separated,1,UMLS:C0751505 Insufficient Sleep Syndrome
+407,4,kept,2,UMLS:C0231171 Physical impairment
+407,4,separated,2,UMLS:C0684336 Impaired health; SNOMEDCT:40226000
+408,4,kept,2,UMLS:C0264096 Larsen-Johansson syndrome
+408,4,separated,2,UMLS:C0264095 Juvenile osteochondrosis of the secondary patellar center; SNOMEDCT:203389008
+409,4,kept,3,UMLS:C0040332 Tobacco Dependence; SNOMEDCT:89765005
+409,4,separated,1,UMLS:C1306274 Tabagism
+410,4,kept,3,UMLS:C0162385 Intertrochanteric Fractures; SNOMEDCT:127287001
+410,4,separated,1,UMLS:C1306879 Extracapsular fracture of neck of femur
+411,4,kept,3,MONDO:1010183 macular telangiectasia type 2; UMLS:C5232269 MacTel (macular telangiectasia) type 2
+411,4,separated,1,SNOMEDCT:823016000
+412,4,kept,3,"UMLS:C0016507 Foot Deformities, Acquired; SNOMEDCT:295051000119105"
+412,4,separated,1,SNOMEDCT:240244006
+413,4,kept,2,UMLS:C0026865 Mushroom Poisoning
+413,4,separated,2,UMLS:C0497026 Toxic effect from eating mushrooms; SNOMEDCT:86505009
+414,4,kept,2,UMLS:C1281429 Exogenous obesity
+414,4,separated,2,UMLS:C0451819 Simple obesity; SNOMEDCT:415530009
+415,4,kept,3,UMLS:C0264769 Rheumatic aortic valve disease; SNOMEDCT:12023003
+415,4,separated,1,UMLS:C0684196 chronic rheumatic heart disease of aortic valve
+416,4,kept,3,UMLS:C0334609 Hemangioblastic Meningioma; SNOMEDCT:35701008
+416,4,separated,1,UMLS:C1527197 Angioblastic Meningioma
+417,4,kept,3,UMLS:C0232306 Electrocardiogram: left ventricle hypertrophy (finding); SNOMEDCT:25488008
+417,4,separated,1,SNOMEDCT:164873001
+418,4,kept,3,UMLS:C0233126 Frequency of uterine contraction; SNOMEDCT:364270005
+418,4,separated,1,SNOMEDCT:251681003
+419,4,kept,2,UMLS:C0340747 Varicose veins of perineum in pregnancy; SNOMEDCT:1144435009
+419,4,separated,2,UMLS:C5441556 Varicose veins of genitalia in pregnancy; SNOMEDCT:234058009
+420,4,kept,2,UMLS:C0728842 Poisoning by cannabis; SNOMEDCT:1149328002
+420,4,separated,2,UMLS:C0006872 Cannabis sativa poisoning (disorder); SNOMEDCT:16292008
+421,4,kept,2,UMLS:C1509150 Impetigo follicularis; SNOMEDCT:200708003
+421,4,separated,2,UMLS:C0302160 Superficial folliculitis; SNOMEDCT:267812007
+422,4,kept,2,UMLS:C0274518 Rifampicin poisoning; SNOMEDCT:212509008
+422,4,separated,2,UMLS:C0573655 Rifampin overdose; SNOMEDCT:296790007
+423,4,kept,3,UMLS:C0553084 Finding of red blood cell morphology; SNOMEDCT:364710001; SNOMEDCT:365619003
+423,4,separated,1,SNOMEDCT:82461003
+424,4,kept,2,"UMLS:C4759723 Elephantiasis, Bancroftian; SNOMEDCT:91586009"
+424,4,separated,1,UMLS:C0344009 Lymphadenitis due to Wuchereria bancrofti
+424,4,separated,1,UMLS:C1392634 Chyluria due to Wuchereria bancrofti
+425,3,kept,2,UMLS:C0347941 Chest mass
+425,3,separated,1,SNOMEDCT:440299000
+426,3,kept,2,UMLS:C0271685 Diabetic Amyotrophy
+426,3,separated,1,SNOMEDCT:39058009
+427,3,kept,2,UMLS:C0149720 Laxative abuse
+427,3,separated,1,SNOMEDCT:280982009
+428,3,kept,2,UMLS:C0428409 Progesterone level
+428,3,separated,1,SNOMEDCT:46264006
+429,3,kept,2,UMLS:C0428373 Urine dopamine level
+429,3,separated,1,SNOMEDCT:30581005
+430,3,kept,2,UMLS:C0543478 Residual Tumor
+430,3,separated,1,SNOMEDCT:17964000
+431,3,kept,2,UMLS:C0232305 Electrocardiogram: right ventricle hypertrophy (finding)
+431,3,separated,1,SNOMEDCT:164877000
+432,3,kept,2,UMLS:C0344186 Frost nip; SNOMEDCT:241966002
+432,3,separated,1,SNOMEDCT:112632004
+433,3,kept,2,UMLS:C1302136 Platycytes (finding); SNOMEDCT:398938001
+433,3,separated,1,SNOMEDCT:112660002
+434,3,kept,2,UMLS:C5441560 Sclerosis of cusp of aortic valve; SNOMEDCT:1144420008
+434,3,separated,1,UMLS:C0428796 Senile sclerosis of aortic cusp
+435,3,kept,2,UMLS:C0427965 Antimicrobial susceptibility; SNOMEDCT:365705006
+435,3,separated,1,SNOMEDCT:14788002
+436,3,kept,2,UMLS:C4318466 Bilateral posterior capsule opacification; SNOMEDCT:15737281000119100
+436,3,separated,1,UMLS:C2071507 secondary cataract of both eyes
+437,3,kept,2,UMLS:C0700226 Pulmonary mycobacterium avium-intracellulare infection; SNOMEDCT:373435003
+437,3,separated,1,SNOMEDCT:186342000
+438,3,kept,2,UMLS:C0271423 Acute contact otitis externa; SNOMEDCT:18953001
+438,3,separated,1,UMLS:C2242828 Acute reactive otitis externa
+439,3,kept,2,UMLS:C0263283 Contact dermatitis caused by urushiol from Pacific poison oak; SNOMEDCT:409784006
+439,3,separated,1,SNOMEDCT:200824008
+440,3,kept,2,UMLS:C0751019 Carotid Circulation Transient Ischemic Attack; SNOMEDCT:230716006
+440,3,separated,1,"UMLS:C1527335 Transient Ischemic Attack, Anterior Circulation"
+441,3,kept,2,UMLS:C0429585 Refraction measurement - finding; SNOMEDCT:366060000
+441,3,separated,1,SNOMEDCT:251794006
+442,3,kept,2,UMLS:C5981336 Fetal chromosomal abnormality; SNOMEDCT:267253006
+442,3,separated,1,UMLS:C0404618 Fetus with chromosomal abnormality
+443,3,kept,2,UMLS:C1260920 Kneeling (finding); SNOMEDCT:55864004
+443,3,separated,1,SNOMEDCT:282982000
+444,3,kept,2,UMLS:C0241716 Mass of vulva; SNOMEDCT:289477004
+444,3,separated,1,UMLS:C0566908 Lump of vulva
+445,3,kept,2,UMLS:C0677661 Emotional upset; SNOMEDCT:309838005
+445,3,separated,1,UMLS:C1306324 Emotional crisis
+446,3,kept,2,UMLS:C2718076 Fetal Mummification; SNOMEDCT:38651009
+446,3,separated,1,UMLS:C3714710 Mummified Fetus
+447,3,kept,2,"UMLS:C0268383 Familial amyloid polyneuropathy, type VI; SNOMEDCT:5134006"
+447,3,separated,1,"UMLS:C1527337 Familial Amyloid Polyneuropathy, Appalachian Type"
+448,3,kept,2,UMLS:C0271712 Hypoglycemia of childhood; SNOMEDCT:68581004
+448,3,separated,1,UMLS:C1456352 Hypoglycemia of infancy
+449,3,kept,2,UMLS:C0265973 Vascular hamartoma of skin; SNOMEDCT:69390003
+449,3,separated,1,UMLS:C1318490 Vascular nevus of skin
+450,3,kept,2,UMLS:C2017636 Somatic dysfunction of pelvic region; SNOMEDCT:720016003
+450,3,separated,1,UMLS:C0158525 Nonallopathic lesion of pelvic region
+451,3,kept,2,UMLS:C1331611 Late effect of fracture of spine AND/OR trunk without spinal cord lesion; SNOMEDCT:9341001
+451,3,separated,1,UMLS:C0274273 Sequelae of fracture of spine
+452,2,kept,1,SNOMEDCT:104328008
+452,2,separated,1,UMLS:C0518944 Antimitochondrial autoantibody level
+453,2,kept,1,SNOMEDCT:111644004
+453,2,separated,1,"UMLS:C0435903 Closed fracture of tibia and fibula, proximal"
+454,2,kept,1,SNOMEDCT:123613000
+454,2,separated,1,UMLS:C1306446 Elephantiasis vulvae
+455,2,kept,1,SNOMEDCT:211659009
+455,2,separated,1,UMLS:C1306015 Chemical burn of eyelids and periocular area
+456,2,kept,1,SNOMEDCT:240568004
+456,2,separated,1,UMLS:C0795684 Meningovascular syphilis
+457,2,kept,1,SNOMEDCT:267936005
+457,2,separated,1,UMLS:C1963544 Joint ankylosis of the ankle and foot
+458,2,kept,1,SNOMEDCT:418757007
+458,2,separated,1,UMLS:C0857807 Accidental ingestion
+459,2,kept,1,SNOMEDCT:61099007
+459,2,separated,1,UMLS:C1305932 Fourth disease
+460,2,kept,1,SNOMEDCT:72933006
+460,2,separated,1,UMLS:C0160779 Late effect of fracture of multiple bones
+461,2,kept,1,SNOMEDCT:9344009
+461,2,separated,1,UMLS:C0435905 Open fracture of upper end of tibia AND fibula

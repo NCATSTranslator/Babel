@@ -31,3 +31,9 @@ MONDO:0003280 SNOMEDCT:61960001
 # docs/sources/MONDO/bad-xref-replays/ has the replay.
 # Remove once MONDO drops the mapping.
 MONDO:0018756 DOID:0081120
+#https://github.com/NCATSTranslator/Babel/issues/1445 (not yet reported upstream to MONDO)
+# MONDO:0001386 "visual epilepsy" asserts skos:exactMatch to MESH:D012640, which is "Seizures". The UMLS concord puts
+# that MeSH code on UMLS:C0036572 "Seizures", HP:0001250's CUI, so the mapping merges seizure into visual epilepsy.
+# DOID:11832 makes the same mapping (input_data/doid_badxrefs.txt); both rows are needed to separate them. Remove once
+# MONDO drops the mapping.
+MONDO:0001386 MESH:D012640

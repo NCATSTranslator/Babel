@@ -1,0 +1,3 @@
+Anatomy CUIs (by semantic type, without MeSH ownership): 158239
+SNOMED CT codes on more than one anatomy CUI: 72
+SNOMED CT codes whose PT CUI anatomy doesn't claim but another of whose CUIs it does: 3

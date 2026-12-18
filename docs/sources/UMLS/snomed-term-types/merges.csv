@@ -1,0 +1,88 @@
+clique,clique_size,former_clique_size,members
+1,31,30,MONDO:0009891 acquired polycythemia vera; DOID:8997; UMLS:C0032463 Polycythemia Vera; UMLS:C0152272 Chronic erythremia; SNOMEDCT:128841001
+1,31,1,SNOMEDCT:109992005
+2,25,21,MONDO:0009441 autosomal recessive congenital ichthyosis 1; HP:0007479 Congenital nonbullous ichthyosiform erythroderma; DOID:0060655; DOID:0060656; UMLS:C0079154 Congenital Nonbullous Ichthyosiform Erythroderma; UMLS:C3536797 Ichthyosis Congenita II; UMLS:C3543867 Collodion Fetus; UMLS:C4551630 Ichthyosis Congenita I; SNOMEDCT:267372009
+2,25,4,UMLS:C0020758 Congenital ichthyosis
+3,24,15,MONDO:0006873 nutritional deficiency disease; DOID:5113; UMLS:C0011156 Deficiency Diseases; UMLS:C4761312 Nutritional Deficiency; SNOMEDCT:363246002; SNOMEDCT:47563007; SNOMEDCT:70241007
+3,24,9,HP:0004395 Malnutrition; UMLS:C0162429 Malnutrition; SNOMEDCT:248325000; SNOMEDCT:65404009
+4,22,21,MONDO:0017410 porencephaly; DOID:0060263; UMLS:C0302892 Congenital porencephaly; UMLS:C1867983 Familial porencephaly; UMLS:C3698507 Encephaloclastic Porencephaly; UMLS:C4082173 Porencephaly; SNOMEDCT:1162864000; SNOMEDCT:698837003
+4,22,1,SNOMEDCT:38353004
+5,21,20,"MONDO:0007758 epidermolytic palmoplantar keratoderma, 1; DOID:0070552; DOID:0080223; UMLS:C1721006 Keratoderma, Palmoplantar, Epidermolytic; UMLS:C1840427 Palmoplantar Keratoderma, Epidermolytic, with Knuckle Pads; UMLS:C3489771 Keratosis Palmaris et Plantaris Familiaris; UMLS:C3489794 Palmoplantar Keratoderma, Vorner Type; UMLS:C4048704 Diffuse palmoplantar keratoderma of Thost-Unna; SNOMEDCT:399955009"
+5,21,1,HP:0007559 Localized epidermolytic hyperkeratosis
+6,21,17,MONDO:0010787 Kearns-Sayre syndrome; DOID:12934; UMLS:C0022541 Kearns-Sayre syndrome; SNOMEDCT:25792000; SNOMEDCT:77835008
+6,21,4,UMLS:C2931928 Mitochondrial cytopathy; SNOMEDCT:240096000
+7,21,14,MONDO:0002243 hemorrhagic disease; DOID:2213; UMLS:C0019087 Hemorrhagic Disorders
+7,21,6,UMLS:C1458140 Bleeding tendency; SNOMEDCT:248250000
+7,21,1,HP:0001892 Abnormal bleeding
+8,16,12,"MONDO:0011393 hypoalphalipoproteinemia, primary, 1; DOID:0080957; DOID:0080958; UMLS:C5231558 HYPOALPHALIPOPROTEINEMIA, PRIMARY, 1"
+8,16,4,"UMLS:C1704429 Hypoalphalipoproteinemia, Familial; UMLS:C2931838 Familial HDL deficiency; SNOMEDCT:15346004"
+9,15,14,MONDO:0000485 spasmodic dystonia; HP:0001618 Dysphonia; DOID:0050844; UMLS:C1527344 Dysphonia; UMLS:C1963946 Laryngeal dystonia; SNOMEDCT:3331000119108
+9,15,1,SNOMEDCT:16617009
+10,15,14,MONDO:0003460 clear cell adenofibroma; DOID:5477; DOID:5479; DOID:5482; UMLS:C0334317 Cystadenofibroma; UMLS:C1377850 Papillary Adenofibroma; UMLS:C5848071 Clear Cell Adenofibroma
+10,15,1,SNOMEDCT:58161009
+11,14,13,MONDO:0000923 interstitial emphysema; DOID:10030; UMLS:C1370824 Interstitial emphysema; SNOMEDCT:11211003; SNOMEDCT:77690003
+11,14,1,HP:0032965 Interstitial emphysema
+12,12,11,MONDO:0017604 marginal zone lymphoma; DOID:0050748; UMLS:C1367654 Marginal Zone B-Cell Lymphoma; SNOMEDCT:447100004
+12,12,1,SNOMEDCT:128803008
+13,12,9,MONDO:0004169 premenstrual tension; DOID:727; UMLS:C0376356 Premenstrual Tension
+13,12,3,UMLS:C0033046 Premenstrual syndrome
+14,12,11,MONDO:0016238 solitary fibrous tumor; UMLS:C1266119 Solitary fibrous tumor
+14,12,1,SNOMEDCT:128736003
+15,11,10,"MONDO:0007525 Ehlers-Danlos syndrome, arthrochalasia type; DOID:0080727; UMLS:C4551623 EHLERS-DANLOS SYNDROME, ARTHROCHALASIA TYPE, 1; SNOMEDCT:4170004"
+15,11,1,"UMLS:C0268345 EHLERS-DANLOS SYNDROME, ARTHROCHALASIA TYPE"
+16,11,10,MONDO:0002598 germinoma; HP:0100620 Germinoma; DOID:3304; UMLS:C0206660 Germinoma
+16,11,1,SNOMEDCT:28307001
+17,11,10,MONDO:0044778 nodular lymphocyte predominant Hodgkin lymphoma; UMLS:C1334968 Nodular Lymphocyte Predominant Hodgkin Lymphoma; SNOMEDCT:70600005
+17,11,1,SNOMEDCT:118605002
+18,10,9,MONDO:0021095 parkinsonian disorder; HP:0001300 Parkinsonism; DOID:0080855; UMLS:C0242422 Parkinsonian Disorders
+18,10,1,SNOMEDCT:32798002
+19,10,9,"MONDO:0007660 familial ossifying fibroma; UMLS:C3495361 Gigantiform Cementoma, Familial"
+19,10,1,SNOMEDCT:63937004
+20,9,8,MONDO:0956962 benign teratoma; DOID:0080602; UMLS:C1879828 Benign Teratoma
+20,9,1,SNOMEDCT:42717009
+21,9,8,"MONDO:0009484 primary ciliary dyskinesia 1; DOID:0110594; UMLS:C4551906 Ciliary Dyskinesia, Primary, 1, With Or Without Situs Inversus"
+21,9,1,UMLS:C4317124 Polynesian Bronchiectasis
+22,9,8,MONDO:0020673 arterial occlusion; HP:0025324 Arterial occlusion; UMLS:C0264995 Occlusion of artery (disorder)
+22,9,1,SNOMEDCT:2929001
+23,9,8,UMLS:C2364111 Ageusia; SNOMEDCT:36955009
+23,9,1,HP:0041051 Ageusia
+24,8,7,"MONDO:0100409 acute myeloid leukemia, t(3;5)(q25;q34); DOID:0081092; UMLS:C2825139 Acute Myeloid Leukemia with Myelodysplasia-Related Changes"
+24,8,1,SNOMEDCT:128827005
+25,8,7,UMLS:C3665386 Abnormal vision; SNOMEDCT:7973008
+25,8,1,HP:0000572 Visual loss
+26,7,6,MONDO:0020760 skin squamous cell carcinoma in situ; UMLS:C2314897 Skin Squamous Cell Carcinoma In Situ
+26,7,1,SNOMEDCT:254656002
+27,7,6,MONDO:0024879 metastatic carcinoma; UMLS:C1384494 Metastatic Carcinoma
+27,7,1,SNOMEDCT:79282002
+28,6,5,MONDO:0859597 cns neuroblastoma with FOXR2 activation; DOID:0080906; UMLS:C5670625
+28,6,1,UMLS:C0700095 Central neuroblastoma
+29,6,5,UMLS:C3887506 Hyperkinesia
+29,6,1,HP:0002487 Hyperkinetic movements
+30,6,5,HP:0025143 Chills; UMLS:C0085593 Chills
+30,6,1,SNOMEDCT:43724002
+31,6,5,UMLS:C0271053 Cotton wool spots; SNOMEDCT:39832008
+31,6,1,HP:0031606 Retinal cotton wool spot
+32,5,4,HP:0002080 Intention tremor; UMLS:C4551520 Intention tremor
+32,5,1,SNOMEDCT:30721006
+33,5,4,UMLS:C0221170 Muscular stiffness
+33,5,1,HP:0003552 Muscle stiffness
+34,4,3,"MONDO:0100373 acute myeloid leukemia, inv(16)(p13.1;q22)"
+34,4,1,"UMLS:C1533174 Acute myeloid leukemia, inv(16)(p13q22)"
+35,4,3,UMLS:C0265660 Syndactyly of the toes; SNOMEDCT:32113001
+35,4,1,HP:0001770 Toe syndactyly
+36,4,3,HP:0031111 Cutaneous hamartoma; UMLS:C1302724 Hamartoma of skin; SNOMEDCT:399921006
+36,4,1,SNOMEDCT:51697005
+37,4,3,UMLS:C1704236 Perifollicular fibroma; SNOMEDCT:254698004
+37,4,1,HP:0032225 Perifollicular fibroma
+38,4,3,UMLS:C1704237 Trichodiscoma; SNOMEDCT:254700008
+38,4,1,HP:0032228 Trichodiscoma
+39,3,2,HP:0012064 Unicameral bone cyst; UMLS:C4082185 Unicameral bone cyst
+39,3,1,SNOMEDCT:112643007
+40,2,1,HP:0000431 Wide nasal bridge
+40,2,1,UMLS:C1849367 Nasal bridge wide
+41,2,1,HP:0011658 Double outlet right ventricle with subpulmonary ventricular septal defect without pulmonary stenosis
+41,2,1,UMLS:C1956413 Taussig-Bing Anomaly
+42,2,1,HP:0032203 Lymphoid nodular hyperplasia
+42,2,1,UMLS:C0333998 Nodular lymphoid hyperplasia
+43,2,1,HP:5200215 Visceral hallucination
+43,2,1,UMLS:C5848087 Hallucinations of internal bodily sensation

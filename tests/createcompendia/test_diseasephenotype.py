@@ -1033,6 +1033,16 @@ def test_mp_badxrefs_is_wired_up_and_drops_the_bifid_scrotum_xref():
 
 
 @pytest.mark.unit
+def test_visual_epilepsy_mappings_to_mesh_seizures_are_dropped():
+    """MONDO:0001386 and DOID:11832 "visual epilepsy" both map to MESH:D012640 "Seizures", which merges HP:0001250
+    "Seizure" into visual epilepsy (#1445). Both pairs should be in the bad-xref file of the concord that asserts
+    them, and DOID's file should be registered, since a basename missing from DEFAULT_BAD_XREFS filters nothing."""
+    assert "DOID" in diseasephenotype.DEFAULT_BAD_XREFS
+    for source, pair in [("MONDO", ("MONDO:0001386", "MESH:D012640")), ("DOID", ("DOID:11832", "MESH:D012640"))]:
+        assert pair in diseasephenotype.read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS[source])
+
+
+@pytest.mark.unit
 def test_doid_overuse_filter_drops_gard_ids_claimed_twice():
     """A GARD id cited by two DOID terms must be dropped from DOID's concord, like an ICD family code.
 

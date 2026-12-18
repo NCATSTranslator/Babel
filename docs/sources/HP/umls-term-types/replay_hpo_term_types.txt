@@ -1,0 +1,7 @@
+every term type: 171116 UMLS concord rows, 248850 cliques
+HPO_CONCORD_TTYS: 169345 UMLS concord rows, 250410 cliques
+Cliques split: 1209, into 2832 pieces
+Separated pieces: 1083 a lone UMLS CUI, 322 UMLS CUIs with their codes, 217 holds an HP term, 1 holds a MONDO term
+Cliques formed that did not exist before: 61
+HP codes in MRCONSO: 19393; on more than one CUI: 1337 (term types on the extra CUIs: {'ET': 1454, 'SY': 458})
+HP codes whose PT CUI the pipeline doesn't claim but another of whose CUIs it does (they lose their link): 11
