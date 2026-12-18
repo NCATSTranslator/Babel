@@ -44,10 +44,22 @@ When a new issue arrives, work through the following steps:
 
 ### Adding automated tests to issues
 
-The [babel-validation] project can run automated checks against live NodeNorm and NameRes
-instances that are triggered by issues. You can embed tests directly in an issue's description
-using two syntaxes. A test in a comment never runs: the harness searches and parses the description
-only, so add or correct a test by editing the description.
+The [babel-validation] project can run automated checks against live NodeNorm and NameRes instances
+that are triggered by issues. You can embed tests directly in an issue's description using two
+syntaxes. A test in a comment never runs: the harness searches and parses the description only, so
+add or correct a test by editing the description. To add a test to an issue you cannot edit, file a
+sub-issue that carries it, and close the sub-issue when you close its parent: the harness goes by
+the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
+is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
+
+The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
+babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the
+Babel issue it points to. NodeNorm tests run with GeneProtein and DrugChemical conflation both on,
+whatever the deployment's default, so a `ResolvesWith` passes for two cliques that a conflation
+joins. To test the cliques themselves, add `conflations=none` to the test's parameters
+([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
+For the full workflow of answering a normalization report, including writing and checking these
+tests, see [docs/issues/AGENTS.md](./issues/AGENTS.md).
 
 #### Wiki syntax (single assertion)
 
