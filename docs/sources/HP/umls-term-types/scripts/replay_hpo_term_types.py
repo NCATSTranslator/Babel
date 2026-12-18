@@ -76,6 +76,22 @@ def cliques(intermediate, umls_concord):
     return {curie: frozenset(clique) for curie, clique in dicts.items()}
 
 
+def build_umls_concord(intermediate, mrconso, acceptable_ttys, out):
+    """Write the disease UMLS concord build_disease_umls_relationships() would, with these term types, to ``out``."""
+    acceptable = {}
+    for prefix, name in [(OMIM, "OMIM"), (NCIT, "NCIT")]:
+        with open(intermediate / "ids" / name) as inf:
+            acceptable[prefix] = {line.split()[0] for line in inf}
+    umls.build_sets(
+        mrconso,
+        str(intermediate / "ids" / "UMLS"),
+        str(out),
+        DISEASE_UMLS_SOURCES,
+        acceptable_identifiers=acceptable,
+        acceptable_ttys=acceptable_ttys,
+    )
+
+
 def pieces_in(state, clique):
     """The parts ``state`` divides ``clique``'s members into."""
     return {state.get(curie, frozenset([curie])) & clique for curie in clique}
@@ -103,10 +119,6 @@ def main():
         return "; ".join(f"{m} {labels.get(m, '')}".strip() for m in shown)
 
     ids_umls = args.intermediate / "ids" / "UMLS"
-    acceptable = {}
-    for prefix, name in [(OMIM, "OMIM"), (NCIT, "NCIT")]:
-        with open(args.intermediate / "ids" / name) as inf:
-            acceptable[prefix] = {line.split()[0] for line in inf}
     every_hpo_atom = {source: ttys for source, ttys in umls.DEFAULT_ACCEPTABLE_TTYS.items() if source != "HPO"}
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -114,14 +126,7 @@ def main():
         for name, ttys in [("every term type", every_hpo_atom), ("HPO_CONCORD_TTYS", umls.DEFAULT_ACCEPTABLE_TTYS)]:
             concord = Path(tmp) / name.replace(" ", "_") / "UMLS"
             concord.parent.mkdir()
-            umls.build_sets(
-                args.mrconso,
-                str(ids_umls),
-                str(concord),
-                DISEASE_UMLS_SOURCES,
-                acceptable_identifiers=acceptable,
-                acceptable_ttys=ttys,
-            )
+            build_umls_concord(args.intermediate, args.mrconso, ttys, concord)
             states[name] = cliques(args.intermediate, concord)
             print(
                 f"{name}: {sum(1 for _ in open(concord))} UMLS concord rows, {len(set(states[name].values()))} cliques"

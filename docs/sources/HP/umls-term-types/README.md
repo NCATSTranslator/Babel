@@ -97,14 +97,15 @@ term carries it too:
 | [`HP:0011743`](http://purl.obolibrary.org/obo/HP_0011743) "Adrenal gland agenesis" | [`MONDO:0015129`](http://purl.obolibrary.org/obo/MONDO_0015129) "chronic primary adrenal insufficiency" | UMLS files OMIM:240200 on C0266273 "Congenital absence of adrenal gland" as an `ETAL` atom |
 | [`HP:0010445`](http://purl.obolibrary.org/obo/HP_0010445) "Primum atrial septal defect" | [`MONDO:0007172`](http://purl.obolibrary.org/obo/MONDO_0007172) "atrial septal defect 1" (secundum type) | UMLS files OMIM:108800 on C0344735 as an `ET` atom |
 | C3489396 "Hypogonadism, Isolated Hypogonadotropic" | [`MONDO:0007794`](http://purl.obolibrary.org/obo/MONDO_0007794) "hypogonadotropic hypogonadism 7 with or without anosmia" | UMLS files OMIM:146110 on C3489396 as an `ETAL` atom |
-| [`HP:0011565`](http://purl.obolibrary.org/obo/HP_0011565) "Common atrium" | [`MONDO:0020290`](http://purl.obolibrary.org/obo/MONDO_0020290) "familial atrioventricular septal defect" | HP and [`DOID:0050651`](http://purl.obolibrary.org/obo/DOID_0050651) "atrioventricular septal defect" both xref ICD10:Q21.2 |
-| [`HP:0011793`](http://purl.obolibrary.org/obo/HP_0011793) "Neoplasm by anatomical site" | [`MONDO:0004992`](http://purl.obolibrary.org/obo/MONDO_0004992) "cancer" | [`DOID:0050686`](http://purl.obolibrary.org/obo/DOID_0050686) "organ system cancer" xrefs MESH:D009371 "Neoplasms by Site" |
-| C0009398 "Color vision defect" | [`MONDO:0008610`](http://purl.obolibrary.org/obo/MONDO_0008610) "blue color blindness" | [`DOID:11661`](http://purl.obolibrary.org/obo/DOID_11661) "blue color blindness" xrefs MESH:D003117 "Color Vision Defects" |
-| C0011053 "Deafness" | [`MONDO:0044702`](http://purl.obolibrary.org/obo/MONDO_0044702) "X-linked external auditory canal atresia-dilated internal auditory canal-facial dysmorphism syndrome" | [`EFO:0001063`](http://www.ebi.ac.uk/efo/EFO_0001063) "deafness" xrefs OMIM:301018 |
+| [`HP:0011565`](http://purl.obolibrary.org/obo/HP_0011565) "Common atrium" | [`MONDO:0020290`](http://purl.obolibrary.org/obo/MONDO_0020290) "familial atrioventricular septal defect" | HP and [`DOID:0050651`](http://purl.obolibrary.org/obo/DOID_0050651) "atrioventricular septal defect" both xref ICD10:Q21.2 ([#1205](https://github.com/NCATSTranslator/Babel/issues/1205)) |
+| [`HP:0011793`](http://purl.obolibrary.org/obo/HP_0011793) "Neoplasm by anatomical site" | [`MONDO:0004992`](http://purl.obolibrary.org/obo/MONDO_0004992) "cancer" | MONDO exactMatches [`DOID:0050686`](http://purl.obolibrary.org/obo/DOID_0050686) "organ system cancer", which xrefs MESH:D009371 "Neoplasms by Site" (2026jul22 already has this join) |
+| C0009398 "Color vision defect" | [`MONDO:0008610`](http://purl.obolibrary.org/obo/MONDO_0008610) "blue color blindness" | [`DOID:11661`](http://purl.obolibrary.org/obo/DOID_11661) "blue color blindness" xrefs MESH:D003117 "Color Vision Defects", as do five other DOID terms ([#1488](https://github.com/NCATSTranslator/Babel/issues/1488)) |
+| C0011053 "Deafness" | [`MONDO:0044702`](http://purl.obolibrary.org/obo/MONDO_0044702) "X-linked external auditory canal atresia-dilated internal auditory canal-facial dysmorphism syndrome" | [`EFO:0001063`](http://www.ebi.ac.uk/efo/EFO_0001063) "deafness" xrefs OMIM:301018 "Deafness, X-linked 7" ([#1487](https://github.com/NCATSTranslator/Babel/issues/1487)) |
 
 The first three come through OMIM entry-term atoms (`ET`, `ETAL`) in MRCONSO, the pattern that
-`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT; OMIM could be
-restricted to its `PT` the same way.
+`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT; OMIM could be restricted
+to its `PT` the same way. [`scripts/trace_concord_paths.py`](scripts/trace_concord_paths.py) prints
+the chain of concord rows behind each join, over the inputs `assemble_inputs.py` builds.
 
 The cost is mostly HP's layperson synonyms. HP adds names such as "Missing all teeth" and "Pinched
 bridge of nose" as `ET` atoms, and UMLS often gives each its own CUI, so those CUIs now become
