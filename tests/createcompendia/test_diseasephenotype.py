@@ -40,13 +40,14 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
 
 from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, unique_prefixes_from_config
 from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError
-from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
+from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO, ORPHANET
 from src.ubergraph import build_sets
 from src.util import Text, get_config
 from tests.conftest import REPO_ROOT, assert_taxa_file_valid, glom_dict_from_cliques
@@ -240,6 +241,119 @@ def test_excluding_either_side_skips_mondo_gard(tmp_path, excluded):
         concordances=[mondo_gard], identifiers=[ids], excluded_sources={excluded}, badxrefs={}
     )
     assert set(dicts.keys()) == {"HP:0000001"}
+
+
+# --- MONDO_Orphanet: MONDO's equivalentObsolete cross-references to retired Orphanet codes ---
+
+
+def _build_mondo_orphanet(tmp_path, statuses, xrefs_by_root):
+    """Run build_mondo_orphanet_concord() against a stub UberGraph; return (rows, metadata dict)."""
+    statusfile = _write_lines(tmp_path / "statuses", [f"{curie}\t{status}" for curie, status in statuses.items()])
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs_with_source.side_effect = lambda root, source: xrefs_by_root.get(root, {})
+    outfile, metadata_yaml = tmp_path / "MONDO_Orphanet", tmp_path / "metadata-MONDO_Orphanet.yaml"
+    with patch.object(diseasephenotype, "UberGraph", return_value=fake_uber):
+        diseasephenotype.build_mondo_orphanet_concord(str(statusfile), str(outfile), str(metadata_yaml))
+    for call in fake_uber.get_subclasses_and_xrefs_with_source.call_args_list:
+        assert call.args[1] == "MONDO:equivalentObsolete"
+    return outfile.read_text().splitlines(), yaml.safe_load(metadata_yaml.read_text())
+
+
+@pytest.mark.unit
+def test_mondo_orphanet_concord_keeps_only_non_rare_codes(tmp_path):
+    """Only an equivalentObsolete cross-reference to a "non rare in Europe" code becomes a row.
+
+    The MONDO-to-Orphanet pairs are MONDO's equivalentObsolete xrefs (mondo.obo 2026-12-01) and the
+    statuses are the 2026 pack's; the OMIM target and the HP subject are made up, to check that other
+    prefixes and non-MONDO subjects are ignored. A deprecated or obsolete code has a replacement
+    Orphanet names, which MONDO can disagree with (#1334 decides): Orphanet moved 965 to 1517 "Cantú
+    syndrome", while MONDO keeps it on MONDO:0007051 "acromegaloid facial appearance syndrome". An
+    active code's status is Orphanet's to give, and a code missing from the nomenclature can't be
+    checked. Orphanet's mixed-case spelling is normalized, and a pair returned under both MONDO roots
+    is written once.
+    """
+    statuses = {
+        "ORDO:Orphanet_206": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Crohn disease"
+        "ORDO:Orphanet_106": "Inactive: Non rare disease in Europe",  # "NON RARE IN EUROPE: Autism"
+        "ORDO:Orphanet_965": "Inactive: Deprecated",
+        "ORDO:Orphanet_166305": "Inactive: Obsolete",
+        "ORDO:Orphanet_397695": "Active",  # "3q27.3 microdeletion syndrome", equivalentObsolete on MONDO:0018341
+    }
+    crohn = {"MONDO:0005011": {"Orphanet:206", "OMIM:266600"}}
+    rows, metadata = _build_mondo_orphanet(
+        tmp_path,
+        statuses,
+        {
+            "MONDO:0000001": {
+                **crohn,
+                "MONDO:0005258": {"orphanet:106"},
+                "MONDO:0007051": {"Orphanet:965"},
+                "MONDO:0015640": {"Orphanet:166305"},
+                "MONDO:0018341": {"Orphanet:397695"},
+                "MONDO:0012503": {"Orphanet:3315"},  # not in the 2026 nomenclature
+                "HP:0100280": {"Orphanet:206"},
+            },
+            "MONDO:0042489": crohn,
+        },
+    )
+    assert rows == [f"{MONDO}:0005011\txref\tORDO:Orphanet_206", f"{MONDO}:0005258\txref\tORDO:Orphanet_106"]
+    assert metadata["counts"]["skipped_by_orphanet_status"] == {
+        "Active": 1,
+        "Inactive: Deprecated": 1,
+        "Inactive: Obsolete": 1,
+        "not in the nomenclature": 1,
+    }
+
+
+@pytest.mark.unit
+def test_mondo_orphanet_concord_raises_when_no_code_matches(tmp_path):
+    """An empty concord means the statuses file and MONDO's xrefs disagree on spelling, so it must not pass quietly.
+
+    A statuses file keyed ``ORDO:206`` rather than ``ORDO:Orphanet_206`` is the case this catches.
+    """
+    with pytest.raises(RuntimeError, match="MONDO_Orphanet"):
+        _build_mondo_orphanet(
+            tmp_path,
+            {"ORDO:206": "Inactive: Non rare disease in Europe"},
+            {"MONDO:0000001": {"MONDO:0005011": {"Orphanet:206"}}},
+        )
+
+
+@pytest.mark.unit
+def test_mondo_orphanet_concord_puts_an_unlisted_code_in_its_mondo_clique(tmp_path):
+    """A non-rare code is in no ids file, so the concord alone must put it in the MONDO clique.
+
+    Excluding either side (``--source MONDO`` or ``--source Orphanet``) must skip it, as for
+    MONDO_GARD.
+    """
+    ids = _write_lines(tmp_path / "MONDO", [f"MONDO:0005011\t{DISEASE}"])
+    concord = _write_lines(tmp_path / f"{MONDO}_Orphanet", ["MONDO:0005011\txref\tORDO:Orphanet_206"])
+
+    dicts, types = diseasephenotype.compute_cliques_for_impact_report(
+        concordances=[concord], identifiers=[ids], badxrefs={}
+    )
+    assert dicts["MONDO:0005011"] == {"MONDO:0005011", "ORDO:Orphanet_206"}
+    assert "ORDO:Orphanet_206" not in types
+
+    for excluded in ("MONDO", "Orphanet"):
+        dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+            concordances=[concord], identifiers=[ids], excluded_sources={excluded}, badxrefs={}
+        )
+        assert "ORDO:Orphanet_206" not in dicts
+
+
+@pytest.mark.unit
+def test_mondo_orphanet_concord_is_registered_before_doid_and_overuse_filtered():
+    """MONDO_Orphanet must be read by the build, before DOID, and drop a code two MONDO terms claim.
+
+    Unlisted, the file would be built and never read. After DOID, a DOID xref could put a non-rare
+    code in a different MONDO clique than MONDO does; MONDO is a unique prefix, so the first concord
+    to claim it wins. The overuse filter stops a future MONDO release that names one code on two terms
+    from awarding it to whichever row sorts first.
+    """
+    concords = get_config()["disease_concords"]
+    assert concords.index(f"{MONDO}_Orphanet") < concords.index(DOID)
+    assert diseasephenotype.OVERUSE_FILTERED_CONCORDS[f"{MONDO}_Orphanet"] == [ORPHANET]
 
 
 @pytest.mark.unit

@@ -18,6 +18,7 @@ from src.datahandlers.orphanet import (
     normalize_orphanet_curie,
     parse_nomenclature,
     pull_orphanet_labels_and_synonyms,
+    read_statuses,
     write_legacy_concord,
 )
 from src.prefixes import OIO
@@ -321,8 +322,10 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
     with ZipFile(pack, "w") as zf:
         zf.writestr("Orphanet_Nomenclature_Pack_EN/", "")
         zf.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml", EXCERPT_2026.read_bytes())
-    labelfile, synonymfile = tmp_path / "labels", tmp_path / "synonyms"
-    pull_orphanet_labels_and_synonyms(str(pack), str(labelfile), str(synonymfile), str(tmp_path / "metadata.yaml"))
+    labelfile, synonymfile, statusfile = tmp_path / "labels", tmp_path / "synonyms", tmp_path / "statuses"
+    pull_orphanet_labels_and_synonyms(
+        str(pack), str(labelfile), str(synonymfile), str(statusfile), str(tmp_path / "metadata.yaml")
+    )
 
     labels = dict(assert_labels_file_valid(str(labelfile)))
     assert labels == {
@@ -335,6 +338,14 @@ def test_pull_orphanet_labels_and_synonyms_from_a_pack(tmp_path):
         ["ORDO:Orphanet_166024", exact, "Multiple epiphyseal dysplasia, Al-Gazali type"],
         ["ORDO:Orphanet_166038", exact, "Metaphyseal chondrodysplasia, Kaitila type"],
     ]
+    # Every code, inactive ones included, goes to the statuses file, in file order.
+    assert read_statuses(str(statusfile)) == {
+        "ORDO:Orphanet_166024": "Active",
+        "ORDO:Orphanet_166038": "Active: Historical Entity",
+        "ORDO:Orphanet_166068": "Inactive: Deprecated",
+        "ORDO:Orphanet_166305": "Inactive: Obsolete",
+        "ORDO:Orphanet_206": "Inactive: Non rare disease in Europe",
+    }
 
 
 @pytest.mark.unit
@@ -349,7 +360,7 @@ def test_pull_orphanet_labels_and_synonyms_records_the_release(tmp_path):
         zf.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml", EXCERPT_2026.read_bytes())
     metadata_yaml = tmp_path / "metadata.yaml"
     pull_orphanet_labels_and_synonyms(
-        str(pack), str(tmp_path / "labels"), str(tmp_path / "synonyms"), str(metadata_yaml)
+        str(pack), str(tmp_path / "labels"), str(tmp_path / "synonyms"), str(tmp_path / "statuses"), str(metadata_yaml)
     )
 
     metadata = yaml.safe_load(metadata_yaml.read_text())
@@ -370,3 +381,15 @@ def test_pull_orphanet_labels_and_synonyms_records_the_release(tmp_path):
         "labels": 2,
         "synonyms": 3,
     }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "line", ["ORDO:Orphanet_206\tInactive: Retired\n", "ORDO:Orphanet_206\n", "ORDO:Orphanet_206\tActive\textra\n"]
+)
+def test_read_statuses_raises_on_a_row_it_did_not_write(tmp_path, line):
+    """A row that isn't CURIE<tab>known status means the file isn't what the handler wrote."""
+    statusfile = tmp_path / "statuses"
+    statusfile.write_text("ORDO:Orphanet_166024\tActive\n" + line)
+    with pytest.raises(ValueError, match=":2:"):
+        read_statuses(str(statusfile))

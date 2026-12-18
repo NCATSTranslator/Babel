@@ -917,7 +917,7 @@ def orphanet_pack():
 
 @pytest.fixture(scope="session")
 def orphanet_pipeline_outputs(orphanet_pack, regenerate):
-    """Run pull_orphanet_labels_and_synonyms on the pack; returns {pack, labels, synonyms, metadata} paths.
+    """Run pull_orphanet_labels_and_synonyms on the pack; returns {pack, labels, synonyms, statuses, metadata} paths.
 
     Output files go to babel_downloads/ORDO/, where get_orphanet_labels_and_synonyms writes them.
     Reused unless --regenerate is passed or the pack is newer.
@@ -926,14 +926,15 @@ def orphanet_pipeline_outputs(orphanet_pack, regenerate):
 
     labels = make_local_name("labels", subpath="ORDO")
     synonyms = make_local_name("synonyms", subpath="ORDO")
+    statuses = make_local_name("statuses", subpath="ORDO")
     metadata = make_local_name("metadata.yaml", subpath="ORDO")
     _maybe_run(
-        [labels, synonyms, metadata],
-        lambda: pull_orphanet_labels_and_synonyms(orphanet_pack, labels, synonyms, metadata),
+        [labels, synonyms, statuses, metadata],
+        lambda: pull_orphanet_labels_and_synonyms(orphanet_pack, labels, synonyms, statuses, metadata),
         regenerate,
         inputs=[orphanet_pack],
     )
-    return {"pack": orphanet_pack, "labels": labels, "synonyms": synonyms, "metadata": metadata}
+    return {"pack": orphanet_pack, "labels": labels, "synonyms": synonyms, "statuses": statuses, "metadata": metadata}
 
 
 # ---------------------------------------------------------------------------
