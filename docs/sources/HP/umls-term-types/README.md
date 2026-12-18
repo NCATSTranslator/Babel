@@ -53,12 +53,16 @@ next build's:
 
 - MRCONSO from UMLS 2026AA;
 - HP, MONDO, MONDO_close, MONDO_GARD and MP concords regenerated from UberGraph on 2026-12-17
-  (HP and MONDO 2026-09-01; HP has no UMLS or SNOMED CT xrefs), by calling
-  `diseasephenotype.build_disease_obo_relationships()` on an empty `concords/` directory;
+  (HP and MONDO 2026-09-01; HP has no UMLS or SNOMED CT xrefs);
 - DOID, EFO and Manual concords, and every ids file, from the
   [2025dec11 build](https://stars.renci.org/var/babel/2025dec11/intermediate/disease/), the newest
-  on `stars.renci.org`. Three rows of its EFO concord have a space before the object, which the
-  current EFO handler strips and `read_concords()` rejects, so strip them first.
+  on `stars.renci.org`, with the padding stripped from three EFO rows.
+
+[`scripts/assemble_inputs.py`](scripts/assemble_inputs.py) builds that directory:
+
+```bash
+uv run python docs/sources/HP/umls-term-types/scripts/assemble_inputs.py data/hp-replay/intermediate/disease
+```
 
 So the counts are close to, not exactly, what the next build will show. The replay over a finished
 build's `intermediate/disease` will give that build's own numbers.

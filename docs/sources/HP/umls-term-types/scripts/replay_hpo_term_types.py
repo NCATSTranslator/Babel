@@ -15,9 +15,10 @@ compute_cliques_for_impact_report(), and writes, beside the README:
 
 Only the UMLS concord differs between the two runs, so every difference is the restriction's.
 
-Usage:
+Usage, over the inputs assemble_inputs.py builds and the UMLS release in config.yaml:
     uv run python docs/sources/HP/umls-term-types/scripts/replay_hpo_term_types.py \\
-        --intermediate babel_outputs/intermediate/disease --mrconso babel_downloads/UMLS/MRCONSO.RRF \\
+        --intermediate data/hp-replay/intermediate/disease --mrconso babel_downloads/UMLS/MRCONSO.RRF \\
+        --labels babel_downloads/MONDO/labels babel_downloads/HP/labels babel_downloads/UMLS/labels \\
         > docs/sources/HP/umls-term-types/replay_hpo_term_types.txt
 """
 
