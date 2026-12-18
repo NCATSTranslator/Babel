@@ -26,6 +26,11 @@ and chloride. A query for hydroxide answered with water would be wrong, so a par
 the same structures alone. An organic acid and its conjugate base (valproic acid and valproate) are the forms #1173
 asks to merge; carbonic acid, bicarbonate and carbonate have carbon, and group.
 
+A few carbon-free parent keys are one chemical in biology all the same: ammonia and ammonium interconvert in water,
+as an organic acid and its conjugate base do. ``input_data/chemical_parent_carbon_free_groups.tsv`` lists those, and
+they group despite having no carbon (see load_carbon_free_groups()). The list only ever adds groups to the carbon
+rule, so a parent key missing from it stays apart, which is the cautious default; it grows by review (#1393).
+
 The second InChIKey block stays in the parent key, so stereoisomers (dexamethasone/betamethasone) and
 isotope-labelled forms never group. #1173's rule 2 (stereo-unspecified to specified) is not implemented.
 
@@ -68,6 +73,12 @@ SALT_PARENTS_TSV_HEADER = ["salt_parent_key", "parent_key"]
 
 # Header of the carbon-free parent keys file written by inchi_components.write_inchi_components().
 CARBON_FREE_PARENT_KEYS_TSV_HEADER = ["parent_key"]
+
+# Columns of input_data/chemical_parent_carbon_free_groups.tsv, the reviewed carbon-free parent keys that group anyway.
+CARBON_FREE_GROUPS_TSV_HEADER = ["parent_key", "name", "example_inchi", "note"]
+
+# A parent key: an InChIKey without its protonation block (the first group of INCHIKEY_PATTERN).
+PARENT_KEY_PATTERN = re.compile(r"^[A-Z]{14}-[A-Z]{8}[SN][A-Z]$")
 
 
 def split_inchikey(curie):
@@ -138,7 +149,9 @@ def grouping_parents(inchikey_curies, salt_parents):
     return {key[0] for key in keys if key is not None}
 
 
-def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free_parent_keys=frozenset()):
+def group_cliques_by_parent_key(
+    clique_inchikeys, salt_parents=None, carbon_free_parent_keys=frozenset(), carbon_free_groups=frozenset()
+):
     """Group clique leaders that share a parent key.
 
     :param clique_inchikeys: an iterable of (clique leader, list of the clique's INCHIKEY CURIEs). It may be every
@@ -147,9 +160,11 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free
     :param carbon_free_parent_keys: parent keys whose structure has no carbon (see load_carbon_free_parent_keys()).
         Cliques sharing one of these are not grouped; see the module docstring. A parent key with no InChI in the
         sources isn't in the set, and groups.
+    :param carbon_free_groups: carbon-free parent keys that group anyway (see load_carbon_free_groups()).
     :return: (groups, counts). ``groups`` maps a parent key to the list of (leader, protonation flags, via salt)
         sharing it, for parent keys shared by two or more cliques, in input order. ``counts`` records how many
-        cliques were considered and how many were left out for carrying several structures or having no carbon.
+        cliques were considered, how many were left out for carrying several structures or having no carbon, and
+        how many carbon-free groups were kept because ``carbon_free_groups`` lists them.
     """
     by_parent = defaultdict(list)
     counts = defaultdict(int)
@@ -171,13 +186,18 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free
     groups = {}
     counts["carbon_free_groups_skipped"] = 0
     counts["cliques_in_carbon_free_groups_skipped"] = 0
+    counts["carbon_free_groups_allowed"] = 0
+    counts["cliques_in_carbon_free_groups_allowed"] = 0
     for parent, members in by_parent.items():
         if len(members) < 2:
             continue
         if parent in carbon_free_parent_keys:
-            counts["carbon_free_groups_skipped"] += 1
-            counts["cliques_in_carbon_free_groups_skipped"] += len(members)
-            continue
+            if parent not in carbon_free_groups:
+                counts["carbon_free_groups_skipped"] += 1
+                counts["cliques_in_carbon_free_groups_skipped"] += len(members)
+                continue
+            counts["carbon_free_groups_allowed"] += 1
+            counts["cliques_in_carbon_free_groups_allowed"] += len(members)
         groups[parent] = members
     counts["groups"] = len(groups)
     counts["cliques_in_groups"] = sum(len(members) for members in groups.values())
@@ -201,6 +221,37 @@ def load_carbon_free_parent_keys(filename):
             raise ValueError(f"{filename}: expected header {CARBON_FREE_PARENT_KEYS_TSV_HEADER}, got {header}")
         keys = {row[0] for row in reader}
     logger.info(f"Loaded {len(keys):,} carbon-free parent keys from {filename}")
+    return keys
+
+
+def load_carbon_free_groups(filename):
+    """Read the reviewed list of carbon-free parent keys that group anyway into a set of parent keys.
+
+    The list exists for carbon-free structures whose charge states are one chemical in biology (ammonia and
+    ammonium), against the carbon rule's default of keeping them apart; see the module docstring. Every row needs a
+    well-formed parent key and a name, and a parent key may appear only once. Its example InChI and note are for
+    reviewers; tests/createcompendia/test_chemicalparent.py checks each example InChI against its parent key.
+
+    :raises ValueError: on a wrong header, a short row, a malformed or repeated parent key, or a missing name.
+    """
+    keys = set()
+    with open(filename, newline="") as inf:
+        reader = csv.reader(inf, delimiter="\t")
+        header = next(reader)
+        if header != CARBON_FREE_GROUPS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {CARBON_FREE_GROUPS_TSV_HEADER}, got {header}")
+        for line_number, row in enumerate(reader, start=2):
+            if len(row) != len(CARBON_FREE_GROUPS_TSV_HEADER):
+                raise ValueError(f"{filename}:{line_number}: expected {len(header)} columns, got {len(row)}: {row}")
+            key, name = row[0], row[1]
+            if not PARENT_KEY_PATTERN.match(key):
+                raise ValueError(f"{filename}:{line_number}: not a parent key (InChIKey without -P): {key!r}")
+            if not name.strip():
+                raise ValueError(f"{filename}:{line_number}: {key} has no name")
+            if key in keys:
+                raise ValueError(f"{filename}:{line_number}: {key} is listed twice")
+            keys.add(key)
+    logger.info(f"Loaded {len(keys):,} carbon-free parent keys that group anyway from {filename}")
     return keys
 
 
@@ -323,14 +374,19 @@ def build_conflation(
     prefix_sort_order,
     outfilename,
     metadata_yaml,
+    carbon_free_groups_filename=None,
 ):
     """Write the ChemicalParent conflation file: one JSON list of clique leaders per group.
 
     Reads the chemical compendia twice (see find_shared_parent_key_hashes() for why). Groups are written in
     parent-key order so the file is reproducible.
+
+    :param carbon_free_groups_filename: the reviewed list of carbon-free parent keys that group anyway (see
+        load_carbon_free_groups()), or None to group no carbon-free parent key.
     """
     salt_parents, conflicting_salt_parents = load_salt_parents(salt_parents_filename)
     carbon_free_parent_keys = load_carbon_free_parent_keys(carbon_free_parent_keys_filename)
+    carbon_free_groups = load_carbon_free_groups(carbon_free_groups_filename) if carbon_free_groups_filename else set()
     shared_hashes, inchikey_clique_count = find_shared_parent_key_hashes(chemical_compendia, salt_parents)
 
     clique_info = {}
@@ -340,12 +396,18 @@ def build_conflation(
             clique_info[leader] = (ic, size)
             yield leader, inchikeys
 
-    groups, counts = group_cliques_by_parent_key(candidates(), salt_parents, carbon_free_parent_keys)
+    groups, counts = group_cliques_by_parent_key(
+        candidates(), salt_parents, carbon_free_parent_keys, carbon_free_groups
+    )
     counts = {
         "cliques_with_inchikey": inchikey_clique_count,
         "salt_parent_keys": len(salt_parents),
         "salt_parent_keys_conflicting": len(conflicting_salt_parents),
         "carbon_free_parent_keys": len(carbon_free_parent_keys),
+        "carbon_free_groups_listed": len(carbon_free_groups),
+        # A listed parent key that isn't carbon-free groups anyway, so its row does nothing in this build: either
+        # its structure gained carbon (a wrong row) or no source has its InChI any more. Worth a look, not an error.
+        "carbon_free_groups_listed_not_carbon_free": len(carbon_free_groups - carbon_free_parent_keys),
         **counts,
     }
     logger.info(f"ChemicalParent counts: {counts}")
@@ -369,6 +431,17 @@ def build_conflation(
                 "name": "Carbon-free parent keys",
                 "filenames": [carbon_free_parent_keys_filename],
             },
+            *(
+                [
+                    {
+                        "type": "manual",
+                        "name": "Carbon-free parent keys that group anyway",
+                        "filenames": [carbon_free_groups_filename],
+                    }
+                ]
+                if carbon_free_groups_filename
+                else []
+            ),
         ],
         counts=counts,
     )

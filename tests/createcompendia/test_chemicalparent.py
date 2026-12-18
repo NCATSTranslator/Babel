@@ -16,8 +16,10 @@ import yaml
 
 from src.createcompendia import chemicalparent
 from src.createcompendia.chemicalparent import (
+    CARBON_FREE_GROUPS_TSV_HEADER,
     build_conflation,
     group_cliques_by_parent_key,
+    load_carbon_free_groups,
     load_carbon_free_parent_keys,
     load_salt_parents,
     order_group,
@@ -29,12 +31,17 @@ from src.createcompendia.drugchemical import (
     UNRANKED_PREFIX_ORDER,
     conflation_member_sort_key,
 )
+from src.createcompendia.inchi_components import has_carbon, parent_key
 
 FIXTURE = Path(__file__).parent.parent / "data" / "chemicalparent" / "ChemicalEntity-2025dec11-excerpt.txt"
 # Three lines copied verbatim from 2025dec11's compendia/ChemicalEntity.txt: (Z)-nifurstyrenic acid (CHEBI:234121),
 # (Z)-nifurstyrenate (CHEBI:234141) and sodium (Z)-nifurstyrenate (CHEBI:234142).
 NIFURSTYRENATE_FIXTURE = (
     Path(__file__).parent.parent / "data" / "chemicalparent" / "ChemicalEntity-2025dec11-nifurstyrenate.txt"
+)
+# The reviewed list of carbon-free parent keys that group anyway, as the pipeline reads it.
+SHIPPED_CARBON_FREE_GROUPS = (
+    Path(__file__).parent.parent.parent / "input_data" / "chemical_parent_carbon_free_groups.tsv"
 )
 # The salt's row of the salt-parents file written by inchi_components.write_salt_parents() from PubChem's
 # CID-InChI-Key.gz (2026-11-10) and the reviewed component list: it splits into the (Z)-nifurstyrenate anion and Na+.
@@ -45,6 +52,14 @@ def write_salt_parents(tmp_path, rows):
     """Write a salt-parents file with the given (InChIKey, parent key) rows and return its path."""
     path = tmp_path / "salt_parents.tsv"
     path.write_text("".join(f"{key}\t{parent}\n" for key, parent in [("salt_parent_key", "parent_key"), *rows]))
+    return path
+
+
+def write_carbon_free_groups(tmp_path, rows):
+    """Write a list of carbon-free parent keys that group anyway, from (parent key, name) rows; return its path."""
+    path = tmp_path / "carbon_free_groups.tsv"
+    lines = ["\t".join(CARBON_FREE_GROUPS_TSV_HEADER)] + [f"{key}\t{name}\t\t" for key, name in rows]
+    path.write_text("\n".join(lines) + "\n")
     return path
 
 
@@ -196,6 +211,74 @@ def test_inorganic_charge_states_stay_apart():
 
 
 @pytest.mark.unit
+def test_listed_carbon_free_parent_key_groups():
+    """With ammonia's parent key on the list, ammonia and ammonium group; water and its ions still stay apart."""
+    cliques = [(curie, [key]) for curie, key in (WATER, HYDROXIDE, OXONIUM, AMMONIA, AMMONIUM)]
+    groups, counts = group_cliques_by_parent_key(cliques, {}, CARBON_FREE_PARENT_KEYS, {"QGZKDVFQNNGYKY-UHFFFAOYSA"})
+    assert {parent: [leader for leader, _, _ in members] for parent, members in groups.items()} == {
+        "QGZKDVFQNNGYKY-UHFFFAOYSA": [AMMONIA[0], AMMONIUM[0]]
+    }
+    assert counts["carbon_free_groups_allowed"] == 1
+    assert counts["cliques_in_carbon_free_groups_allowed"] == 2
+    assert counts["carbon_free_groups_skipped"] == 1
+    assert counts["cliques_in_carbon_free_groups_skipped"] == 3
+
+
+@pytest.mark.unit
+def test_load_carbon_free_groups(tmp_path):
+    """A well-formed list should load into a set of parent keys."""
+    path = write_carbon_free_groups(tmp_path, [("QGZKDVFQNNGYKY-UHFFFAOYSA", "Ammonia")])
+    assert load_carbon_free_groups(path) == {"QGZKDVFQNNGYKY-UHFFFAOYSA"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "rows, message",
+    [
+        pytest.param([("QGZKDVFQNNGYKY-UHFFFAOYSA-N", "Ammonia")], "not a parent key", id="full InChIKey"),
+        pytest.param([("qgzkdvfqnngyky-uhfffaoysa", "Ammonia")], "not a parent key", id="lower case"),
+        pytest.param([("QGZKDVFQNNGYKY-UHFFFAOYSA", " ")], "has no name", id="no name"),
+        pytest.param(
+            [("QGZKDVFQNNGYKY-UHFFFAOYSA", "Ammonia"), ("QGZKDVFQNNGYKY-UHFFFAOYSA", "Ammonium")],
+            "listed twice",
+            id="repeated key",
+        ),
+    ],
+)
+def test_load_carbon_free_groups_rejects_bad_rows(tmp_path, rows, message):
+    """A malformed or repeated parent key, or a row without a name, should fail the build rather than be ignored."""
+    with pytest.raises(ValueError, match=message):
+        load_carbon_free_groups(write_carbon_free_groups(tmp_path, rows))
+
+
+@pytest.mark.unit
+def test_load_carbon_free_groups_rejects_wrong_header(tmp_path):
+    """A list whose columns have changed should fail loudly."""
+    path = tmp_path / "carbon_free_groups.tsv"
+    path.write_text("parent_key\tname\nQGZKDVFQNNGYKY-UHFFFAOYSA\tAmmonia\n")
+    with pytest.raises(ValueError, match="expected header"):
+        load_carbon_free_groups(path)
+
+
+@pytest.mark.unit
+def test_shipped_carbon_free_groups_match_their_example_inchis():
+    """Each row of the shipped list should be carbon-free, with its example InChI hashing to its parent key.
+
+    This catches a parent key copied from the wrong structure, and a row that the carbon rule doesn't apply to and so
+    does nothing.
+    """
+    from rdkit import Chem
+
+    keys = load_carbon_free_groups(SHIPPED_CARBON_FREE_GROUPS)
+    assert "QGZKDVFQNNGYKY-UHFFFAOYSA" in keys  # Ammonia and ammonium (#1393).
+    with open(SHIPPED_CARBON_FREE_GROUPS) as f:
+        rows = [line.rstrip("\n").split("\t") for line in f][1:]
+    for key, name, example_inchi, _ in rows:
+        assert not has_carbon(example_inchi), f"{name}: {example_inchi} has carbon, so the carbon rule never applies"
+        assert parent_key(Chem.InchiToInchiKey(example_inchi)) == key, f"{name}: {example_inchi} isn't {key}"
+
+
+@pytest.mark.unit
 def test_load_carbon_free_parent_keys(tmp_path):
     """The file inchi_components.write_inchi_components() writes should load into a set; a wrong header raises."""
     path = write_carbon_free(tmp_path, sorted(CARBON_FREE_PARENT_KEYS))
@@ -277,9 +360,13 @@ def test_build_conflation_from_real_compendium_lines(tmp_path):
         "salt_parent_keys": 0,
         "salt_parent_keys_conflicting": 0,
         "carbon_free_parent_keys": 0,
+        "carbon_free_groups_listed": 0,
+        "carbon_free_groups_listed_not_carbon_free": 0,
         "candidate_cliques": 5,
         "carbon_free_groups_skipped": 0,
         "cliques_in_carbon_free_groups_skipped": 0,
+        "carbon_free_groups_allowed": 0,
+        "cliques_in_carbon_free_groups_allowed": 0,
         "groups": 2,
         "cliques_in_groups": 5,
         "cliques_in_groups_via_salt": 0,
@@ -324,6 +411,40 @@ def test_build_conflation_skips_carbon_free_groups(tmp_path):
     assert counts["carbon_free_parent_keys"] == 1
     assert counts["carbon_free_groups_skipped"] == 1
     assert counts["cliques_in_carbon_free_groups_skipped"] == 3
+
+
+@pytest.mark.unit
+def test_build_conflation_groups_listed_carbon_free_parent_keys(tmp_path):
+    """With diphosphonic acid's carbon-free parent key on the list, it groups again, and the metadata says why.
+
+    The list's second row names a parent key that isn't carbon-free in this build, which is counted, not an error.
+    """
+    outfile = tmp_path / "ChemicalParent.txt"
+    metadata = tmp_path / "ChemicalParent.yaml"
+    build_conflation(
+        [str(FIXTURE)],
+        str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path, [DIPHOSPHONIC_ACID_PARENT])),
+        PREFIX_ORDER,
+        str(outfile),
+        str(metadata),
+        carbon_free_groups_filename=str(
+            write_carbon_free_groups(
+                tmp_path, [(DIPHOSPHONIC_ACID_PARENT, "Diphosphonic acid"), ("QGZKDVFQNNGYKY-UHFFFAOYSA", "Ammonia")]
+            )
+        ),
+    )
+    assert [json.loads(line) for line in outfile.read_text().splitlines()] == [
+        ["CHEBI:58975", "CHEBI:58976"],
+        ["CHEBI:29205", "CHEBI:29262", "CHEBI:33463"],
+    ]
+    written = yaml.safe_load(metadata.read_text())
+    counts = written["counts"]
+    assert counts["carbon_free_groups_listed"] == 2
+    assert counts["carbon_free_groups_listed_not_carbon_free"] == 1
+    assert counts["carbon_free_groups_skipped"] == 0
+    assert counts["carbon_free_groups_allowed"] == 1
+    assert counts["cliques_in_carbon_free_groups_allowed"] == 3
 
 
 @pytest.mark.unit

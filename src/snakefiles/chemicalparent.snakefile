@@ -87,6 +87,7 @@ rule chemicalparent_conflation:
         chemical_compendia=expand("{do}/compendia/{co}", do=config["output_directory"], co=config["chemical_outputs"]),
         salt_parents=config["intermediate_directory"] + "/chemicalparent/salt_parents.tsv",
         carbon_free_parent_keys=config["intermediate_directory"] + "/chemicalparent/carbon_free_parent_keys.tsv",
+        carbon_free_groups=config["input_directory"] + "/chemical_parent_carbon_free_groups.tsv",
     output:
         outfile=config["output_directory"] + "/conflation/ChemicalParent.txt",
         metadata_yaml=config["output_directory"] + "/metadata/ChemicalParent.yaml",
@@ -111,6 +112,7 @@ rule chemicalparent_conflation:
             chemical_conflation_prefix_sort_order(params.biolink_version),
             output.outfile,
             output.metadata_yaml,
+            carbon_free_groups_filename=input.carbon_free_groups,
         )
 
 
