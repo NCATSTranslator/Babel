@@ -8,18 +8,31 @@ They build a Biolink Model Toolkit, which reads the copy of the model vendored i
 
 import pytest
 
-from src.categories import ACTIVITY, COHORT, DRUG, PHENOMENON, PHYSICAL_ENTITY
+from src.babel_utils import TypedClique
+from src.categories import (
+    ACTIVITY,
+    CLINICAL_FINDING,
+    COHORT,
+    DISEASE,
+    DRUG,
+    PHENOMENON,
+    PHENOTYPIC_FEATURE,
+    PHYSICAL_ENTITY,
+    PROCEDURE,
+)
 from src.createcompendia.leftover_umls import (
+    LEFTOVER_EXTRA_PREFIXES,
     STY_OVERRIDES,
     TYPE_COMBO_OVERRIDES,
     DuplicateUmlsTracker,
     apply_generic_demotion,
+    attach_followers_to_leftover_cliques,
+    curies_with_prefixes,
     summarize_compendium_umls_by_semantic_type,
     tui_to_biolink_type,
     writable_output_types,
 )
 from src.node import NodeFactory
-from src.prefixes import UMLS
 from src.util import get_biolink_model_toolkit, get_config
 
 BIOLINK_VERSION = get_config()["biolink_version"]
@@ -129,7 +142,7 @@ def test_all_override_target_types_are_writable():
     """
     Reproduces the production failure in seconds: every Biolink type the leftover UMLS rule can emit
     from its manual override tables must be writable by NodeFactory.create_node() when the rule's
-    extra_prefixes=[UMLS] is supplied. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
+    LEFTOVER_EXTRA_PREFIXES are supplied. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
     have no id_prefixes of their own; before the fix these raised "No Biolink prefixes for ..." deep
     inside write_compendium() after a ~5h HPC run. create_node() with empty identifiers exercises the
     same get_prefixes() call and then returns None without touching any labels or files.
@@ -137,7 +150,9 @@ def test_all_override_target_types_are_writable():
     factory = NodeFactory(label_dir=None, biolink_version=BIOLINK_VERSION)
     for output_type in sorted(writable_output_types()):
         # Must not raise. (Returns None because input_identifiers is empty.)
-        factory.create_node(input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[UMLS])
+        factory.create_node(
+            input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=LEFTOVER_EXTRA_PREFIXES
+        )
 
 
 @pytest.mark.unit
@@ -270,3 +285,67 @@ def test_duplicate_umls_tracker():
     # Occurrences are de-duped by (compendium, leader): C4 has 3 distinct cliques.
     occ_by_curie = {curie: occ for curie, occ, _scope in tracker.duplicates()}
     assert len({(o[0], o[2]) for o in occ_by_curie["UMLS:C4"]}) == 3
+
+
+# MEDDRA FOLLOWS ITS CUI (#1169)
+
+
+@pytest.mark.unit
+def test_leftover_cliques_take_their_cuis_meddra_codes():
+    """Each leftover clique should gain, sorted after its CUI, the MedDRA codes on that CUI, except a code another
+    compendium already holds; a clique with no codes should come back unchanged."""
+    cliques = [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1306577"]),
+        TypedClique(node_type=PROCEDURE, identifiers=["UMLS:C0000001"]),
+    ]
+    follower_codes = {
+        "MEDDRA:10087930": "UMLS:C0852908",
+        "MEDDRA:10013709": "UMLS:C0852908",
+        "MEDDRA:10011906": "UMLS:C1306577",
+        "MEDDRA:10099999": "UMLS:C9999999",  # its CUI is not a leftover clique
+    }
+    result, attached = attach_followers_to_leftover_cliques(cliques, follower_codes, {"MEDDRA:10011906"})
+    assert result == [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908", "MEDDRA:10013709", "MEDDRA:10087930"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1306577"]),
+        TypedClique(node_type=PROCEDURE, identifiers=["UMLS:C0000001"]),
+    ]
+    assert attached == 2
+
+
+@pytest.mark.unit
+def test_attach_followers_to_leftover_cliques_expects_single_cui_cliques():
+    """A leftover clique that already holds more than its CUI means the rule changed underneath this step: raise."""
+    with pytest.raises(ValueError, match="holding only its CUI"):
+        attach_followers_to_leftover_cliques(
+            [TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1", "UMLS:C2"])], {}, set()
+        )
+
+
+@pytest.mark.unit
+def test_curies_with_prefixes_collects_while_passing_cliques_through():
+    """curies_with_prefixes() should yield every clique unchanged and note each member CURIE of the given prefixes."""
+    clusters = [
+        {"type": DISEASE, "identifiers": [{"i": "MONDO:0005044"}, {"i": "MEDDRA:10020772"}]},
+        {"type": PHENOTYPIC_FEATURE, "identifiers": [{"i": "HP:0002527"}]},
+    ]
+    found = set()
+    assert list(curies_with_prefixes(iter(clusters), {"MEDDRA"}, found)) == clusters
+    assert found == {"MEDDRA:10020772"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("node_type", [PHENOMENON, CLINICAL_FINDING, PHENOTYPIC_FEATURE, DISEASE, PROCEDURE])
+def test_leftover_clique_keeps_umls_first(node_type, tmp_path):
+    """A leftover clique holding a CUI and a MedDRA code should be written with the CUI as its preferred identifier,
+    and keep the code, whether or not Biolink registers UMLS and MEDDRA for its type. The label directory is empty:
+    create_node() looks there for each prefix's labels, as write_compendium()'s factory does."""
+    factory = NodeFactory(label_dir=str(tmp_path), biolink_version=BIOLINK_VERSION)
+    node = factory.create_node(
+        input_identifiers=["MEDDRA:10013709", "UMLS:C0852908"],
+        node_type=node_type,
+        labels={},
+        extra_prefixes=LEFTOVER_EXTRA_PREFIXES,
+    )
+    assert [identifier["identifier"] for identifier in node["identifiers"]] == ["UMLS:C0852908", "MEDDRA:10013709"]
