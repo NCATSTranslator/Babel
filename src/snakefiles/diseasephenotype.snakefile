@@ -230,6 +230,9 @@ rule disease_mondo_orphanet_concord:
     benchmark:
         config["output_directory"] + "/benchmarks/disease_mondo_orphanet_concord.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download; per-request retry-with-backoff lives in TripleStore.
+    params:
+        # build_mondo_orphanet_concord() normalizes MONDO's xrefs with this map, so a change to it reruns the rule.
+        disease_xref_prefixes=config["disease_xref_prefixes"],
     run:
         diseasephenotype.build_mondo_orphanet_concord(input.statusfile, output.outfile, output.metadata_yaml)
 
