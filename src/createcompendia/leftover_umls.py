@@ -14,7 +14,6 @@ from src.categories import (
     DEVICE,
     DRUG,
     FOOD,
-    GROSS_ANATOMICAL_STRUCTURE,
     NAMED_THING,
     PHENOMENON,
     PHYSICAL_ENTITY,
@@ -65,19 +64,10 @@ STY_OVERRIDES: dict[str, str | None] = {
     # than the generic biolink:Activity that bmt assigns. See biolink/biolink-model#1156.
     "T058": CLINICAL_INTERVENTION,
     # https://github.com/NCATSTranslator/Babel/issues/421
-    # bmt has no STY mapping for these semantic types, so the concepts were being dropped as
-    # unmapped. The overrides below keep them, typed as proposed in the issue. See the linked
-    # biolink-model issues in each case.
-    # "Genetic Function" -> biolink:BiologicalProcess (biolink/biolink-model#1601).
+    # bmt has no STY mapping for "Genetic Function", so its concepts were being dropped as unmapped.
+    # This keeps them, typed as proposed in the issue (biolink/biolink-model#1601). Biolink 4.6.0 maps
+    # the issue's other four semantic types (T021, T120, T122, T168) itself, to the types proposed there.
     "T045": BIOLOGICAL_PROCESS,
-    # "Fully Formed Anatomical Structure" -> biolink:GrossAnatomicalStructure (biolink/biolink-model#1602).
-    "T021": GROSS_ANATOMICAL_STRUCTURE,
-    # "Chemical Viewed Functionally" -> biolink:ChemicalEntity (biolink/biolink-model#1600).
-    "T120": CHEMICAL_ENTITY,
-    # "Biomedical or Dental Material" -> biolink:ChemicalEntity (biolink/biolink-model#1599).
-    "T122": CHEMICAL_ENTITY,
-    # "Food" -> biolink:Food (biolink/biolink-model#1598).
-    "T168": FOOD,
     # https://github.com/NCATSTranslator/Babel/issues/817
     # "Occupation or Discipline", "Biomedical Occupation or Discipline", and "Professional or
     # Occupational Group" are all mapped to PopulationOfIndividualOrganisms as a placeholder until
@@ -169,7 +159,7 @@ def tui_to_biolink_type(umls_tui: str, toolkit=None, biolink_version: str | None
 
     :param umls_tui: The UMLS TUI to look up (e.g. ``"T047"``).
     :param toolkit: A BMT Toolkit instance.  Ignored when ``biolink_version`` is given.
-    :param biolink_version: Biolink Model version string (e.g. ``"4.3.6"``), used to build
+    :param biolink_version: Biolink Model version string (e.g. ``"v4.6.0"``), used to build
         a toolkit when ``toolkit`` is not provided.
     :return: A formatted Biolink type string (e.g. ``"biolink:Disease"``), or ``None`` if
         no mapping exists for the TUI.

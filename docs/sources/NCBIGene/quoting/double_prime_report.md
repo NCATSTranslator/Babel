@@ -6,9 +6,9 @@ Every distinct token is in [`double_prime_tokens.csv`](./double_prime_tokens.csv
 ## How often
 
 Occurrence counts by category (see the script docstring for definitions).
-'open'/'close' are issue-#744 pipe-split markers (artifacts); 'valid' (trailing
-`''`, no open marker), 'internal' (`''` mid-text), and 'symbol_field_valid' are
-all genuine double-prime candidates.
+'open'/'close' are issue-[#744](https://github.com/NCATSTranslator/Babel/issues/744) pipe-split
+markers (artifacts); 'valid' (trailing `''`, no open marker), 'internal' (`''` mid-text),
+and 'symbol_field_valid' are all genuine double-prime candidates.
 
 ```text
 aliases_close                             277
@@ -80,7 +80,9 @@ aliases (locus tags and the like) sit *inside* it, the fragment order is meaning
 value's internal commas became `|` — indistinguishable from the delimiter. Rejoining yields garbage.
 
 This costs nothing: `Full_name_from_nomenclature_authority` / `Other_designations` carry the correct
-value, and Babel already reads both. See issue #932 for the junk comma-pieces that do remain.
+value, and Babel already reads both. See issue
+[#932](https://github.com/NCATSTranslator/Babel/issues/932) for the junk comma-pieces that do
+remain.
 
 ### Gene 814788 (`CYP71B9`)
 

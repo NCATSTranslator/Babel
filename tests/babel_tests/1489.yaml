@@ -1,0 +1,10 @@
+# EFO:0803536 "multiple sclerosis symptom measurement" normalized to the disease, because its only xref is to it.
+# input_data/efo_badxrefs.txt drops that xref. The last line is a guard that the disease itself is unaffected.
+issue: 1489
+pull_request: 1461
+babel_tests:
+  DoesNotResolveWith:
+    - ["EFO:0803536", "MONDO:0005301"]
+  ResolvesWithType:
+    - ["biolink:ClinicalFinding", "EFO:0803536"]
+    - ["biolink:Disease", "MONDO:0005301"]

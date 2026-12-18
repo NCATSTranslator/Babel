@@ -1,5 +1,7 @@
 from src.reports import report_tables
 from src.reports import prefix_comparison
+from src.reports.umls_mesh_skew import check_umls_mesh_skew, generate_umls_mesh_skew_report
+from src.datahandlers.mesh import read_mesh_rdf_year
 from src.reports.source_impact_details import NEW_CLIQUES_CSV, NEW_XREFS_SUMMARY_CSV
 from src.snakefiles.util import get_all_compendia, get_all_synonyms, get_all_gzipped
 import os
@@ -39,8 +41,11 @@ rule check_compendia_files:
         donefile=config["output_directory"] + "/reports/check_compendia_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_compendia_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=compendia_files,
     run:
-        assert_files_in_directory(compendia_path, compendia_files, output.donefile)
+        assert_files_in_directory(compendia_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Synonyms files.
@@ -52,8 +57,11 @@ rule check_synonyms_gzipped_files:
         donefile=config["output_directory"] + "/reports/check_synonyms_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_synonyms_gzipped_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=get_all_gzipped(synonyms_files),
     run:
-        assert_files_in_directory(synonyms_path, get_all_gzipped(synonyms_files), output.donefile)
+        assert_files_in_directory(synonyms_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Conflation files.
@@ -65,8 +73,11 @@ rule check_conflation_files:
         donefile=config["output_directory"] + "/reports/check_conflation_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_conflation_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=conflation_files,
     run:
-        assert_files_in_directory(conflations_path, conflation_files, output.donefile)
+        assert_files_in_directory(conflations_path, params.expected_files, output.donefile)
 
 
 # Generate a report of CURIE prefixes by file.
@@ -190,6 +201,46 @@ rule generate_mapping_sources_table:
         report_tables.generate_mapping_sources_table(input.metadata_yaml_files, output.mapping_sources_table)
 
 
+# Count UMLS MSH codes that have no record in the MeSH dump, so UMLS/MeSH version skew is visible.
+rule generate_umls_mesh_skew_report:
+    input:
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        # The records in the dump, as rule get_mesh_labels already read them from mesh.nt.
+        mesh_labels=config["download_directory"] + "/MESH/labels",
+        # The year of the dump actually downloaded, which is what the report names; config.yaml's mesh_year may
+        # not be, e.g. for a mesh.nt kept from an earlier run.
+        mesh_rdf_source=config["download_directory"] + "/MESH/rdf_source.json",
+    output:
+        report=config["output_directory"] + "/reports/umls_mesh_skew.json",
+    benchmark:
+        config["output_directory"] + "/benchmarks/generate_umls_mesh_skew_report.tsv"
+    params:
+        umls_version=config["umls_version"],
+    run:
+        generate_umls_mesh_skew_report(
+            input.mrconso,
+            input.mesh_labels,
+            params.umls_version,
+            read_mesh_rdf_year(input.mesh_rdf_source),
+            output.report,
+        )
+
+
+# The control behind the report above: fails the build when mesh_year has fallen behind umls_version (see
+# src.reports.umls_mesh_skew.check_umls_mesh_skew). rule umls_mesh_ownership waits for it, so a skewed MeSH dump
+# stops the MeSH-owning pipelines before they build their compendia on it.
+rule check_umls_mesh_skew:
+    input:
+        report=config["output_directory"] + "/reports/umls_mesh_skew.json",
+    output:
+        checked=config["output_directory"] + "/reports/umls_mesh_skew.checked",
+    localrule: True
+    params:
+        max_missing_codes=config["umls_mesh_skew_max_missing_codes"],
+    run:
+        check_umls_mesh_skew(input.report, params.max_missing_codes, output.checked)
+
+
 # Optional per-source impact report. Not part of all_reports.
 # Invoke with e.g.:
 #   snakemake babel_outputs/reports/source_impact/EMAPA.md
@@ -233,6 +284,7 @@ rule all_reports:
         config["output_directory"] + "/reports/tables/cliques_table.csv",
         config["output_directory"] + "/reports/tables/mapping_sources_table.csv",
         config["output_directory"] + "/reports/tables/prefix_comparison.md",
+        config["output_directory"] + "/reports/umls_mesh_skew.checked",
     output:
         x=config["output_directory"] + "/reports/reports_done",
     shell:

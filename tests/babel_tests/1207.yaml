@@ -1,0 +1,17 @@
+# PubChem's InChIKeys are read from PubChem, not from UniChem, whose keys for 2.47 million CIDs no
+# longer match PubChem's. Conflation is off because #1211's manual DrugChemical rows would join the
+# first two pairs under conflation whether or not this is fixed.
+issue: 1207
+pull_request: 1213
+babel_tests:
+  ResolvesWith:
+    - ["CHEBI:9168", "PUBCHEM.COMPOUND:5284616", "conflations=none"]  # sirolimus
+    - ["CHEBI:79699", "PUBCHEM.COMPOUND:6918289", "conflations=none"]  # temsirolimus
+    # One nintedanib tautomer, with HMDB's record of it; joining it to the drug is #1208.
+    - ["HMDB:HMDB0255615", "PUBCHEM.COMPOUND:135423438", "conflations=none"]
+  DoesNotResolveWith:
+    - ["PUBCHEM.COMPOUND:5284616", "PUBCHEM.COMPOUND:21944094"]  # sirolimus and its 24Z isomer
+  Resolves:
+    - "PUBCHEM.COMPOUND:21944094"
+    - "MESH:D020123"
+    - "MESH:C401859"

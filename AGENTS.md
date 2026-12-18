@@ -1,27 +1,24 @@
 # AGENTS.md
 
 This file provides guidance to coding agents — Claude Code, Codex, Cursor, and others — when
-working with code in this repository. It is the canonical, agent-agnostic instruction file; the
-root `CLAUDE.md` is a one-line `@AGENTS.md` import so Claude Code picks it up automatically.
+working with code in this repository. It is the canonical, agent-agnostic instruction file.
 
 ## Directory-scoped instructions
 
-Some directories carry their own `CLAUDE.md` with conventions specific to that area. Claude Code
-loads the nearest one automatically when you edit files there; **other agents should read the
-`CLAUDE.md` nearest the files they are editing.** They live in:
+Some directories have their own `AGENTS.md` for that area: read the one nearest the files you are
+working on, which most coding agents do by default. They live in the directories below;
+[`docs/AgentInstructions.md`](docs/AgentInstructions.md) covers adding one, and why there are no
+`CLAUDE.md` files.
 
 - `tests/` — how to write a test once you know where it goes.
 - `src/datahandlers/` — code-level conventions for the data-source handlers.
-- `src/tools/` (plus `src/tools/clique_diff/`, `src/tools/slurm/`,
+- `src/tools/` (plus `src/tools/clique_diff/`, `src/tools/overused_xrefs/`, `src/tools/slurm/`,
   `src/tools/source_impact_report/`) — the "thin CLI frontend" convention and per-tool notes.
 - `docs/sources/` — cross-cutting xref / source-data conventions.
 - `docs/sources/DRUGBANK/` — DrugBank ingest gotchas (CC-0 vocabulary only, the UNII typing bridge).
+- `docs/issues/` — answering a normalization report (also read it before starting one; see below).
 - `input_data/manual_concords/` — how each manual concord file is read, and what a row really
-  merges.
-
-(Agents that merge nested `AGENTS.md` up the tree won't see these `CLAUDE.md` files — only this
-root file. If per-directory cross-agent context ever matters, pair each with an `AGENTS.md` holding
-the content and a one-line `@AGENTS.md` `CLAUDE.md` shim; not worth it today.)
+  merges. This one is a pointer to the directory's `README.md`, since curators read the guide too.
 
 ## Project Overview
 
@@ -54,7 +51,9 @@ repository root, `input_data/`, or `docs/`.
 for pipeline downloads and partial builds. Local runs reuse existing downloads so testing a change
 doesn't re-fetch every source; full runs on the HPC start from scratch to pick up the latest
 upstream files. So don't copy pipeline downloads into `data/` — use `babel_downloads/` — and don't
-assume a local download is current.
+assume a local download is current. A developer tool's cache of upstream lookups that outlives one
+build can live there too, beside the download it is about (`PubMed2DB/doi_lookups/`), so it is not
+lost when `data/` is cleared.
 
 ## Key Commands
 
@@ -79,12 +78,13 @@ Tests use four marks (`unit`/`network`/`slow`/`pipeline`); network and pipeline 
 by default. See `tests/README.md` for the full taxonomy and where to add a new test.
 
 Memory-hungry tests also carry a parametrized `min_memory_gb(n)` guard (registered in
-`pyproject.toml`, enforced in `tests/conftest.py`) that auto-skips them on machines with less than
-`n` GiB of RAM — an in-memory RDF store can need 8-10x a dump's on-disk size. Size a new rule's
-`mem=` or a test's `min_memory_gb` empirically with `src/tools/memory/estimate_rdf_load_memory.py`
-(see `docs/tools/Memory.md`). The two are rounded in opposite directions: a rule's estimate is
-converted from GiB to decimal GB and rounded *up* to a bucket, with a `# mem estimate:` comment for
-the next sizing pass to replace, while a guard stays at the estimate itself.
+`pyproject.toml`, enforced in the top-level `conftest.py`) that auto-skips them on machines with
+less than `n` GiB of RAM — an in-memory RDF store can need 8-10x a dump's on-disk size. Size a new
+rule's `mem=` or a test's `min_memory_gb` empirically with
+`src/tools/memory/estimate_rdf_load_memory.py` (see `docs/tools/Memory.md`). The two are rounded in
+opposite directions: a rule's estimate is converted from GiB to decimal GB and rounded *up* to a
+bucket, with a `# mem estimate:` comment for the next sizing pass to replace, while a guard stays at
+the estimate itself.
 
 - `docs/Testing.md` — testing strategy: cadence per environment (per-PR, nightly, weekly,
   pre-release), GitHub Actions vs HPC self-hosted runner trade-offs, and other strategies.
@@ -106,6 +106,11 @@ rewraps Markdown to fit.
   intermediate directory names when they differ (e.g., `diseasephenotype → disease`,
   `processactivitypathway → process`). Update this when adding a new semantic type whose
   directory name doesn't match its Python module name.
+- Every prefix in a `*_ids` list in `config.yaml` (e.g. `gene_ids`) needs a rule whose output is
+  `<intermediate_directory>/<type>/ids/<prefix>`. `check_id_prefix_rules()` in
+  `src/snakefiles/util.py` enforces this when Snakemake loads the workflow; it must stay the last
+  statement of the top-level `Snakefile`, since it can only see rules defined before it runs. A new
+  semantic type's `*_ids` list needs an entry in `ID_PREFIX_LISTS` there.
 
 ## Architecture
 
@@ -117,12 +122,21 @@ session.
 
 ### Biolink Model Usage
 
+[`docs/BiolinkModel.md`](docs/BiolinkModel.md) is the overview of what Babel takes from the model.
+The rules for code that uses it:
+
 The Biolink Model version is set in `config.yaml` — read it via `get_config()["biolink_version"]`
 rather than hard-coding a version — and feeds both `NodeFactory` and `get_biolink_model_toolkit()`.
-That helper takes the version as a **required** argument, and the version may be a git SHA rather
-than an `x.y.z` tag. To check whether a prefix is registered for a Biolink class — the check that
-decides whether `NodeFactory.create_node()` keeps or silently drops a CURIE — use
-`get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+That helper takes the version as a **required** argument, and the version is a git ref used as is: a
+release tag with its `v` (`v4.6.0`) or a full commit SHA. To check whether a prefix is registered
+for a Biolink class — the check that decides whether `NodeFactory.create_node()` keeps or silently
+drops a CURIE — use `get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+
+The model files for that version are vendored in `input_data/biolink_model/`, and both helpers read
+them, so a build and the unit tests never fetch the Biolink Model. Never edit them, or
+`biolink_version`, by hand: `uv run babel-refresh-biolink-model <version>` replaces both together
+(`docs/tools/RefreshBiolinkModel.md`). Weekly network tests fail as soon as Biolink or bmt publishes
+a newer release, so upgrades happen between builds rather than just before one.
 
 Always use the mapped `biolink:`-prefixed class URI (`biolink:ChemicalEntity`), never the raw
 element name (`chemical entity`); `get_element()` (no `.get()` method — see `get_prefixes()`'s
@@ -131,6 +145,13 @@ canonical prefix-constant registry; its `id_prefixes` order in the Biolink Model
 `NodeFactory` picks as preferred. To resolve a CURIE to a URL use
 `src/util.py:get_biolink_prefix_map()` (`converter.expand("EMAPA:0")`), not a hand-rolled map.
 The node output schema is in `NodeFactory.create_node()`'s docstring in `src/node.py`.
+
+Before moving `biolink_version`, compare every class's `id_prefixes`, and the prefix map, between
+the two versions: `uv run python releases/scripts/compare_biolink_versions.py <old> <new>` does
+both, and with `--icrdf` replays the information-content lookup too. A release can rename a prefix
+Babel writes: v4.4.5 replaced `orphanet:<n>` with `ORDO:Orphanet_<n>`, which would have silently
+dropped every Orphanet CURIE
+([`docs/sources/Orphanet/README.md`](docs/sources/Orphanet/README.md)).
 
 ### Subsystem gotchas
 
@@ -156,19 +177,29 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
   prefix or local ID), then raises once, listing them all. Fix the source that produced them; never
   catch the error. The check runs on the output because a concord alone can put a CURIE into a
   compendium (#1109).
+- **Rules declare the config values they read** — every `config.yaml` value that a rule's `run:`
+  block, or any Python it calls, reads must be among its `params:`, or a local build keeps stale
+  output after an edit. `tests/test_config_rerun_params.py` traces each rule's code and names the
+  ones that don't. Fix a failure by adding the param (`docs/AddingNewSources.md`, step 4); add to
+  its `UNDECLARED_ON_PURPOSE` only when a rerun would be wrong or harmful.
 - **`SynonymFilter`** (`src/synonyms/filter.py`) checks every label/synonym against
   `input_data/obsolete_synonyms.yaml` before it enters a compendium — see its docstring for the
   `action` field and the `should_suppress()` contract.
 - **A UMLS CUI follows its MeSH descriptor** — `rule umls_mesh_ownership` reads the `ids/MESH` of
   the five pipelines that write both `ids/MESH` and `ids/UMLS`
   (`config.yaml: umls_mesh_owning_pipelines`) and gives each CUI whose descriptors exactly one of
-  them claims to that pipeline (`umls.compute_mesh_owners()`); each of those pipelines'
-  `*_umls_ids` rule then adds the CUIs it owns and drops the ones another pipeline owns, and its
-  compendium rule skips concord pairs naming a CUI another pipeline owns. Gene's and process's CUIs
-  have no owner (neither concords UMLS to MeSH). Decide ownership in that one place: a pipeline
-  deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment therefore
-  moves CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
-  `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build.
+  them claims to that pipeline (`umls.compute_mesh_owners()`); each of those pipelines' `*_umls_ids`
+  rule then adds the CUIs it owns and drops the ones another pipeline owns, and its compendium rule
+  skips concord pairs naming a CUI another pipeline owns. Gene's and process's CUIs have no owner
+  (neither concords UMLS to MeSH). The same file gives taxon every MeSH record with an NCBI Taxon
+  registry number, so other compendia skip concord pairs naming one too; `mesh.write_ids()` leaves
+  those records out of every other `ids/MESH` (#1240). Decide ownership in that one place: a
+  pipeline deciding for itself drops CUIs no other pipeline adds. Changing a MeSH tree assignment
+  (all five pipelines' are declared in `src/datahandlers/mesh/tree_numbers.py`) therefore moves
+  CUIs. `docs/sources/UMLS/CuiFollowsMesh.md`; measure a change with
+  `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` before a build. That rule
+  also waits for `rule check_umls_mesh_skew`, which fails the build when `mesh_year` lags
+  `umls_version` (`docs/sources/MeSH/Ingestion.md`, "Source data").
 - **Duplicate clique leaders fail the build** — `rule assert_no_unexpected_duplicate_clique_leaders`
   raises for any row of `reports/duckdb/duplicate_clique_leaders.tsv` not in
   `input_data/known_duplicate_clique_leaders.tsv` (each row names its issue). Never add a row
@@ -185,13 +216,27 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
 - **Leftover UMLS** — `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and
   writes every unclaimed valid MRCONSO concept as a single-identifier clique into
   `compendia/umls.txt` so its label survives downstream. Manual Biolink-type override tables and
-  their drift test: [`docs/sources/CLAUDE.md`](docs/sources/CLAUDE.md) and
+  their drift test: [`docs/sources/AGENTS.md`](docs/sources/AGENTS.md) and
   `docs/sources/UMLS/Leftover.md`.
 - **DuckDB export** — `src/snakefiles/duckdb.snakefile` builds a queryable DuckDB database
   (`Node`/`Clique`/`Edge`/`Conflation`) alongside the JSONL compendia (schema in
   `docs/DataFormats.md`); its `Edge` table answers "which clique contains CURIE X" in one query
   (`SELECT DISTINCT clique_leader FROM Edge WHERE curie IN (...)`), far cheaper than re-running glom
-  or scanning JSONL.
+  or scanning JSONL. `Edge.parquet` is sorted by `curie` in builds after 2026jul22. Over HTTP, query
+  it with DuckDB 2.0 or later, or with one `curie = '...'` per CURIE: before 2.0, `IN` can't use the
+  sort for prefixes of 7 or more characters (`docs/DataFormats.md`, "Looking up CURIEs quickly").
+- **Build audits as DuckDB checks** — a question about the finished output that one SQL query
+  answers ("no clique should …", "at least N identifiers should …") is a YAML file in
+  `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
+  fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
+  `uv run babel-duckdb-checks <build> --out data/duckdb-checks/<build>` runs them over an earlier
+  or published build, to try a check on real data before committing it.
+- **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
+  out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
+  have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws
+  its own unseeded random 50 pairs per record, so never compare two of these files pair by pair:
+  compare names from the `Synonyms` Parquet exports instead. Format in `docs/DataFormats.md`
+  ("SAPBERT training data"); worked example in `docs/conflation/geneprotein-sapbert-pairs/`.
 - **Chemical compendium output types** — `config.yaml: chemical_outputs` is the single fan-out list
   for chemical compendium types; adding a subtype needs an entry there *and* a matching hardcoded
   `check_*` report rule in `chemical.snakefile` or `rule chemical`'s DAG breaks. Full note in
@@ -220,10 +265,10 @@ The node output schema is in `NodeFactory.create_node()`'s docstring in `src/nod
 
 Source-specific notes live under `docs/sources/<PREFIX>/` — see
 [`docs/sources/README.md`](docs/sources/README.md) for the index and
-[`docs/sources/CLAUDE.md`](docs/sources/CLAUDE.md) for cross-cutting xref/data-quality conventions
+[`docs/sources/AGENTS.md`](docs/sources/AGENTS.md) for cross-cutting xref/data-quality conventions
 (read it before adding or filtering a source's cross-references). Developer tools each live in
-`src/tools/<tool>/` with their own `CLAUDE.md`, documented in `docs/tools/`; see
-`src/tools/CLAUDE.md` for the "thin CLI frontend" convention.
+`src/tools/<tool>/` with their own `AGENTS.md`, documented in `docs/tools/`; see
+`src/tools/AGENTS.md` for the "thin CLI frontend" convention.
 
 ## Running Babel
 
@@ -257,6 +302,12 @@ shipped with which build — that mapping is not derivable from anywhere else, a
 next release's comparison baseline. [`releases/README.md`](releases/README.md) is the process, and
 `releases/scripts/draft_release_notes.py` drafts the mechanical parts.
 
+Use [`docs/checklists/StartingNewBuild.md`](docs/checklists/StartingNewBuild.md) when preparing a
+new build on a release branch, and also when your own change needs special handling in the next
+build (a pin to move, a download to reuse or fetch by hand, a pipeline test to rerun, a pull request
+to land first). In that case, read it to see where the step will be picked up, such as the release
+PR's "Before running" list or `build.workarounds` in `config.yaml`, and put the step there.
+
 That directory also holds ~420 KB of the build's summary reports, mirroring the build directory's
 own paths so a release directory *is* a (tiny) build directory — `--build-dir releases/2026jul22`
 works unchanged. [`releases/ARTIFACTS.md`](releases/ARTIFACTS.md) says what each file is, and why a
@@ -264,6 +315,17 @@ repo-wide lint or scan must exclude `reports/` and `metadata/` — but not the n
 
 A release is also the natural cadence for re-checking SLURM sizing against the run's benchmarks
 (`docs/tools/Resources.md`), and for the archive/pin steps in `docs/RunningBabel.md`.
+
+## Responding to a normalization report
+
+**Read [`docs/issues/AGENTS.md`](docs/issues/AGENTS.md) before answering a report that a CURIE
+splits, merges, or has the wrong label or type, or that a name lookup ranks the wrong result
+first** — from Translator's Feedback tracker, a reasoner's tracker, or here. For one from the
+Feedback tracker, read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) first (see "Triaging
+Translator Feedback reports" below). The guide covers finding which build a deployment serves,
+`uv run babel-compare-resolution`, the causes seen so far, filing one issue per cause, manual
+DrugChemical stopgaps, the BabelTests that can and can't be written, and drafting the reply for
+review before it is posted.
 
 ## Adding a new data source
 
@@ -281,14 +343,16 @@ build (~500 GB RAM) is impractical. Two things the report exists to catch: an id
 Biolink type (see `docs/Development.md`), and a prefix not yet registered in the Biolink Model for
 its class (`write_compendium()` silently drops such CURIEs — check, don't assume.
 `extra_prefixes=[...]` is the escape hatch, and it is what keeps members alive when **retyping** a
-clique to a class that doesn't register their prefix — see `docs/AddingNewSources.md`).
+clique to a class that doesn't register their prefix. A pipeline sets it through its
+`<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, never a list in Python — see step
+1 of `docs/AddingNewSources.md`, which lists every map).
 **Generate and commit the report** (`uv run source-impact-report --source <SOURCE>`) and, for
 changes that *restructure* existing cliques, follow up with `babel-clique-diff` — see
-`src/tools/source_impact_report/CLAUDE.md` and `src/tools/clique_diff/CLAUDE.md` for the tool
+`src/tools/source_impact_report/AGENTS.md` and `src/tools/clique_diff/AGENTS.md` for the tool
 internals.
 
 Use `retries: 3` (not `retries: 10`) on network-backed Snakemake rules (UberGraph, FTP, HTTP) — see
-`docs/AddingNewSources.md` step 4 for why. `src/tools/slurm/CLAUDE.md` covers analyzing a
+`docs/AddingNewSources.md` step 4 for why. `src/tools/slurm/AGENTS.md` covers analyzing a
 (possibly partial) run on the cluster.
 
 ## Conventions
@@ -296,8 +360,8 @@ Use `retries: 3` (not `retries: 10`) on network-backed Snakemake rules (UberGrap
 Point-of-use conventions live where they apply: process-level guidance for adding/enhancing an
 ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandler code rules
 (attribute files, IRI parsing, pyoxigraph, file-path args) are in
-[`src/datahandlers/CLAUDE.md`](src/datahandlers/CLAUDE.md); test conventions are in
-[`tests/CLAUDE.md`](tests/CLAUDE.md). The rules below apply repo-wide.
+[`src/datahandlers/AGENTS.md`](src/datahandlers/AGENTS.md); test conventions are in
+[`tests/AGENTS.md`](tests/AGENTS.md). The rules below apply repo-wide.
 
 - **Configuration over constants** — `config.yaml` records the *big decisions that shape a build*:
   which ontologies a pipeline includes, which version of a download is used, which prefixes are
@@ -337,23 +401,24 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
   constant there first.
 
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
-  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py)
-  for one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers. `src/babel_utils.py` holds the
-  pipeline-level ones (`glom()`, `write_compendium()`, `pull_via_wget()`, `make_local_name()`).
-  When you *do* hand-roll one, grep for the pattern first: if the same few lines already appear in
-  several modules, promote it to a module in the `src/utils/` package and route the existing call
-  sites through it rather than adding an n+1th copy. (`ensure_parent_dir()` came from ten
-  hand-rolled copies of `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the
-  same latent bug.) New helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`:
-  those are to move into `src/utils/` and `src/model/` (#1223). Likewise, a pipeline rule or
-  developer tool opens its DuckDB connection with `with connect_duckdb(...) as db:` from
-  `src/utils/duckdb_setup.py`, not `duckdb.connect()`: it applies `config.yaml`'s
-  `duckdb_config`, gives the connection its own spill directory and deletes it on close, and logs
-  the settings and memory headroom that a DuckDB out-of-memory failure otherwise leaves no record
-  of. Plain `duckdb.connect()` is right for an in-memory test fixture, a read-only look at a
-  finished database, or a small analysis script under `docs/` — none of which needs build
-  settings or a spill directory.
+  logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
+  one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/http_download.py` for
+  downloading over HTTP(S) with retries (written for `ftp.ebi.ac.uk`'s bursts of refused
+  connections). `src/babel_utils.py` holds the pipeline-level ones (`glom()`, `write_compendium()`,
+  `pull_via_wget()`, `make_local_name()`). When you *do* hand-roll one, grep for the pattern first:
+  if the same few lines already appear in several modules, promote it to a module in the
+  `src/utils/` package and route the existing call sites through it rather than adding an n+1th
+  copy. (`ensure_parent_dir()` came from ten hand-rolled copies of
+  `os.makedirs(os.path.dirname(f), exist_ok=True)`, nine of which shared the same latent bug.) New
+  helpers go in `src/utils/`, not `src/util.py` or `src/babel_utils.py`: those are to move into
+  `src/utils/` and `src/model/` (#1223). Likewise, a pipeline rule or developer tool opens its
+  DuckDB connection with `with connect_duckdb(...) as db:` from `src/utils/duckdb_setup.py`, not
+  `duckdb.connect()`: it applies `config.yaml`'s `duckdb_config`, gives the connection its own spill
+  directory and deletes it on close, and logs the settings and memory headroom that a DuckDB
+  out-of-memory failure otherwise leaves no record of. Plain `duckdb.connect()` is right for an
+  in-memory test fixture, a read-only look at a finished database, or a small analysis script under
+  `docs/` — none of which needs build settings or a spill directory.
 
 - **Error handling** — raise exceptions (`RuntimeError`, `ValueError`) rather than
   `print(...) + exit(1)`, which bypasses Python's exception machinery and breaks unit testing.
@@ -409,20 +474,35 @@ the build: `DRUGBANK:DB09341` "Dextrose, unspecified form" reaches the D-glucose
 Normalization — never from the concords that fed it.
 
 To measure a change to a compendium-building function, replaying it over a finished build's
-`intermediate/` is seconds where a rebuild is hours — see `docs/sources/CLAUDE.md` ("Replaying a
+`intermediate/` is seconds where a rebuild is hours — see `docs/sources/AGENTS.md` ("Replaying a
 pipeline function beats rebuilding to measure a change") for how, and for what it cannot show.
 
 When a bug fix is easy to cover with a test, suggest adding one as part of the fix.
 
 To see what type or clique Babel currently assigns a CURIE in the **last released** build without a
 local build, query the development Node Normalization service, e.g.
-`https://nodenormalization-sri.renci.org/get_normalized_nodes?curie=DRUGBANK:DB00965&conflate=true&drug_chemical_conflate=true`
+`https://nodenormalization-sri.renci.org/get_normalized_nodes?curie=DRUGBANK:DB00965&conflate=false&drug_chemical_conflate=false`
 — it returns the clique's `type` and `equivalent_identifiers`, so you can check current typing or
 whether two CURIEs already share a clique (the released-build analogue of the DuckDB `Edge` table).
+Always set both conflation parameters: with conflation on, the answer can be several of Babel's
+cliques merged (a protein comes back as its gene), and the defaults differ between NodeNorm Redis
+and NodeNorm ES. Set one to `true` only to see what conflation does.
 
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
-every other compendium too.
+every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
+more than one pipeline; how each is split, and what to check when changing one, is in
+[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md).
+
+## Triaging Translator Feedback reports
+
+Reports in Translator's private Feedback tracker are triaged from this repository with a tool that
+lives in babel-validation. Read [`docs/FeedbackTriage.md`](docs/FeedbackTriage.md) before a session:
+it covers setting up a computer, running a session, where stopgap fixes go, and the confidentiality
+rules every report comes with. Never write the address of that tracker, or of the private triage
+repository, in a file here, as a URL or as `owner/repo`: say "Translator Feedback report N". Issues,
+pull requests and comments should still link to the report they are about, as
+`owner/repo#N`, since that link shows up on the report too.
 
 ## Documentation
 
@@ -440,6 +520,25 @@ PURL and include the preferred label in double-quotes:
 
 Resolve CURIEs with `get_biolink_prefix_map()` (see Biolink Model Usage above). Preferred labels
 come from `babel_downloads/<PREFIX>/labels` (tab-separated `CURIE\tlabel`).
+
+Link issue and pull request references in a Markdown file. GitHub turns `#123` and
+`owner/repo#123` into links only in issues, pull requests, comments and commit messages, not in a
+file it renders from the repository, where they stay plain text that a reader has to look up by
+hand. Write them as links, keeping the reference as the link text:
+
+```markdown
+[#1328](https://github.com/NCATSTranslator/Babel/issues/1328)
+[biolink/biolink-model#1563](https://github.com/biolink/biolink-model/issues/1563)
+```
+
+Use `/pull/` for a pull request. An `/issues/` URL redirects to the pull request if the number turns
+out to be one, so it is the safe default when unsure. PR and issue bodies keep bare references,
+which GitHub links, and which closing keywords need. In a report a script writes, put the link in
+the script, or the next run takes it out again.
+
+`AGENTS.md` files are the exception, at the root and in every subdirectory: keep their references
+bare (`#1240`). They are written to be read as plain text, where a bare number reads more easily
+than a link, and an agent that needs the issue or PR can look it up (`gh issue view 1240`).
 
 ### GitHub pull requests and issues
 
@@ -460,15 +559,40 @@ code that would have to change to undo it, and let the description point there.
 
 **Add or update BabelTests whenever you file or edit a Babel issue about output data** — a CURIE's
 clique, type, label, or whether it normalizes at all. The
-[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans this repo's
-issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them against live
-NodeNorm and NameRes; its README documents the assertion types. Assert the state the fix should
-produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix
-must not break. An open issue is one strict expected failure, so pytest reports it as FAILED
-`[XPASS(strict)]` once *every* assertion passes. That red result means the issue can be closed, not
-that the block is broken, so don't weaken its assertions to make it go away. A closed issue's
-assertions become regression tests. Check a new block with
+[babel-validation](https://github.com/TranslatorSRI/babel-validation) harness scans the descriptions
+of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` markers) and runs them
+against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
+with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
+`conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
+editing the issue description, not by commenting. For an issue you can't edit, file a sub-issue that
+carries the block and close that sub-issue with its parent (`docs/Triage.md`, "Adding automated
+tests to issues"). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
+`HasLabel`, …), plus `Resolves` guards for what the fix must not break. Leave out an interim state
+that the final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the
+fix lands it fails, and the issue never reads as closeable. An open issue is one strict expected
+failure, so pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red
+result means the issue can be closed, not that the block is broken, so don't weaken its assertions
+to make it go away. A closed issue's assertions become regression tests, whatever it was closed as,
+so move them into the issue that stays open, or delete them, before closing one as a duplicate or
+not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
-babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker
-in prose that only explains the syntax: the harness runs it wherever it appears. #1109 and #1111
-are worked examples.
+babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
+prose that only explains the syntax: the harness runs it wherever it appears in the
+description. #1109 and #1111 are worked examples.
+
+**Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
+here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the
+Biolink Model doesn't register) or in another project's tool, don't open an issue, pull request or
+comment in that project's repository mid-session. The maintainer reviews these between coding
+sessions and sends them on later, usually through a coding agent with none of this session's
+context. So suggest filing an issue in this repository on the `Upstream` milestone, titled "Report
+to <project>: …". Write it only once the maintainer asks you to file it, and include:
+
+- the draft report, quoted and ready to paste, with the URL of the tracker it goes to;
+- what a later agent needs to check it: the source release and where it was read, each identifier
+  with its label, and what the record says;
+- the Babel issues and PRs that found or work around it, and the workaround to remove once upstream
+  fixes it (a bad-xref row, an override, a skipped test), by file.
+
+Issue #1335 is a worked example. Once the report is sent, link it from the Babel issue and from
+the workaround's comment, so whoever removes the workaround can check the upstream fix first.

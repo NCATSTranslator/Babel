@@ -1,11 +1,10 @@
-import copy
 import gzip
-import json
 import logging
 import os
 import re
 import sys
 from collections import namedtuple
+from functools import cache
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from time import gmtime
@@ -62,6 +61,17 @@ def get_repo_root():
     path works there — but the CLI entry points (the source-impact report, the clique diff) can
     be invoked from anywhere, and a module-level constant built from a relative path would then
     silently point at nothing.
+
+    Prefer this to counting ``Path(__file__).parents[n]`` in each caller, where the count is wrong
+    as soon as the caller moves. It needs no marker-file search because it counts from this file,
+    whose place in the repo is fixed.
+
+    That includes the analysis scripts under ``docs/``: ``uv run`` installs this project in
+    editable mode (``[tool.uv] package = true`` in ``pyproject.toml``), so ``from src.util import
+    ...`` works from any script and any working directory, and a script needs no
+    ``sys.path.insert`` of a root counted up from ``__file__``. The exception is
+    ``releases/scripts/``, which deliberately imports nothing from ``src/`` because release tooling
+    is kept independent of pipeline code, and so computes the root itself.
     """
     return Path(__file__).resolve().parents[1]
 
@@ -214,9 +224,6 @@ class Text:
                 new_prefix = cls.prefixmap[p.lower()]
             except KeyError:
                 new_prefix = p
-            if new_prefix == "ORPHANET":
-                print("?")
-                print(text)
         if isinstance(text, LabeledID):
             newident = f"{new_prefix}:{Text.un_curie(text.identifier)}"
             return LabeledID(newident, text.label)
@@ -340,87 +347,6 @@ def curie_format_problem(curie):
     return None
 
 
-class Resource:
-    @staticmethod
-    def get_resource_path(resource_name):
-        """Given a string resolve it to a module relative file path unless it is already an absolute path."""
-        resource_path = resource_name
-        if not resource_path.startswith(os.sep):
-            resource_path = os.path.join(os.path.dirname(__file__), resource_path)
-        return resource_path
-
-    @staticmethod
-    def load_json(path):
-        result = None
-        with open(path) as stream:
-            result = json.loads(stream.read())
-        return result
-
-    @staticmethod
-    def load_yaml(path):
-        result = None
-        with open(path) as stream:
-            result = yaml.load(stream.read())
-        return result
-
-    def get_resource_obj(resource_name, format="json"):
-        result = None
-        path = Resource.get_resource_path(resource_name)
-        if os.path.exists(path):
-            m = {"json": Resource.load_json, "yaml": Resource.load_yaml}
-            if format in m:
-                result = m[format](path)
-        return result
-
-    @staticmethod
-    # Modified from:
-    # Copyright Ferry Boender, released under the MIT license.
-    def deepupdate(target, src, overwrite_keys=[]):
-        """Deep update target dict with src
-        For each k,v in src: if k doesn't exist in target, it is deep copied from
-        src to target. Otherwise, if v is a list, target[k] is extended with
-        src[k]. If v is a set, target[k] is updated with v, If v is a dict,
-        recursively deep-update it.
-
-        Updated to deal with yaml structure: if you have a list of yaml dicts,
-        want to merge them by "name"
-
-        If there are particular keys you want to overwrite instead of merge, send in overwrite_keys
-        """
-        if isinstance(src, dict):
-            for k, v in src.items():
-                if k in overwrite_keys:
-                    target[k] = copy.deepcopy(v)
-                elif isinstance(v, list):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    elif isinstance(v[0], dict):
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                    else:
-                        target[k].extend(v)
-                elif isinstance(v, dict):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    else:
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                elif isinstance(v, set):
-                    if k not in target:
-                        target[k] = v.copy()
-                    else:
-                        target[k].update(v.copy())
-                else:
-                    target[k] = copy.copy(v)
-        else:
-            # src is a list of dicts, target is a list of dicts, want to merge by name (yikes)
-            src_elements = {x["name"]: x for x in src}
-            target_elements = {x["name"]: x for x in target}
-            for name in src_elements:
-                if name in target_elements:
-                    Resource.deepupdate(target_elements[name], src_elements[name], overwrite_keys)
-                else:
-                    target.append(src_elements[name])
-
-
 class DataStructure:
     @staticmethod
     def to_named_tuple(type_name, d):
@@ -469,66 +395,121 @@ def get_config():
     if config_yaml is not None:
         return config_yaml
 
-    cname = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
+    cname = get_repo_root() / "config.yaml"
     with open(cname) as yaml_file:
         config_yaml = yaml.safe_load(yaml_file)
     return config_yaml
 
 
-_GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+# What biolink_version may be: a Biolink Model release tag (v4.6.0, v4.2.6-rc5) or a full, lowercase commit SHA.
+_BIOLINK_TAG_RE = re.compile(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?")
+GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
-def _biolink_ref(biolink_version: str) -> str:
-    """Return the git ref to use in a GitHub URL for a Biolink Model version string.
+def check_biolink_version(biolink_version: str) -> None:
+    """Raise ``ValueError`` unless ``biolink_version`` is a Biolink Model release tag or a 40-character commit SHA.
 
-    Version strings (e.g. ``"4.3.6"``) are prefixed with ``v`` as GitHub release tags
-    require.  Commit SHAs (40 lowercase hex characters) are returned unchanged — adding
-    ``v`` would produce an invalid ref.
+    Both are git refs, so a checked version goes into a GitHub URL unchanged. A release number without the ``v``
+    (``"4.6.0"``) is refused rather than corrected: ``config.yaml`` and the vendored manifest are compared as
+    strings, so accepting two spellings of one release would make a vendored version look like another one.
     """
-    if _GIT_SHA_RE.match(biolink_version):
-        return biolink_version
-    return f"v{biolink_version}"
+    if _BIOLINK_TAG_RE.fullmatch(biolink_version) or GIT_SHA_RE.fullmatch(biolink_version):
+        return
+    hint = f" Write it as v{biolink_version}." if _BIOLINK_TAG_RE.fullmatch(f"v{biolink_version}") else ""
+    raise ValueError(
+        f"{biolink_version!r} is not a Biolink Model release tag (such as v4.6.0) or a 40-character commit SHA.{hint}"
+    )
 
 
+@cache
 def get_biolink_model_toolkit(biolink_version):
     """
     Return a BMT Toolkit object for the specified Biolink Model version.
 
-    The model YAML is fetched from GitHub on first use. Pass the version string from
-    config.yaml (``biolink_version`` key, e.g. ``"4.3.6"`` or a Git commit SHA).
-    Do not include the leading ``v`` for version numbers; it is prepended automatically.
+    Cached per version: constructing a Toolkit reads ``biolink-model.yaml`` (from GitHub, for a version
+    that isn't vendored) and parses it through linkml, and callers construct one far more often than the handful of distinct
+    versions in play would suggest. ``write_compendium`` builds a ``NodeFactory`` -- and therefore a
+    Toolkit -- on every call, and the chemical build calls it once per entry in
+    ``config.yaml: chemical_outputs``, so an uncached Toolkit meant eight fetches and eight full
+    model parses in a single rule. A build uses exactly one ``biolink_version``, so in practice this
+    cache holds one entry.
+
+    Every caller in the process gets the same Toolkit, so treat it as read-only: anything set on it is
+    seen by every later caller. BMT offers no read-only view to enforce that; nothing in Babel sets
+    state on it today. Unlike icRDF (see ``write_compendium``'s ``ic_factory``), keeping it for the
+    life of the process is cheap next to a full model parse per caller.
+
+    For the version vendored in ``input_data/biolink_model/`` -- always ``config.yaml: biolink_version``,
+    which a unit test enforces -- the Toolkit is built from the committed ``biolink-model.yaml`` and
+    ``predicate_mapping.yaml``, with no network access (see ``src/utils/biolink_model.py``). Any other
+    version is fetched from GitHub, both files at that version's tag or commit. The predicate map is
+    always passed explicitly: left to itself, bmt downloads it from the Biolink release bmt was written
+    for (its ``LATEST_BIOLINK_RELEASE``), whichever model the Toolkit is built from.
+
+    Pass the version string from config.yaml (``biolink_version`` key): a release tag, with its ``v``, or a
+    Git commit SHA (see ``check_biolink_version()``).
     Always use mapped class URIs from the returned toolkit
     (e.g. ``get_element(x)["class_uri"]`` → ``"biolink:ChemicalEntity"``), not raw
     element names.
 
-    :param biolink_version: The Biolink Model version to use (e.g. ``"4.3.6"`` or a commit SHA).
+    :param biolink_version: The Biolink Model version to use (e.g. ``"v4.6.0"`` or a commit SHA).
     :return: A Toolkit instance from the bmt library using the specified Biolink version.
+    :raises ValueError: If ``biolink_version`` is neither a release tag nor a commit SHA.
     """
-    ref = _biolink_ref(biolink_version)
-    return Toolkit(f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/biolink-model.yaml")
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import raw_github_url, vendored_biolink_file  # noqa: PLC0415
+
+    check_biolink_version(biolink_version)
+    schema = vendored_biolink_file("biolink-model.yaml", biolink_version)
+    predicate_map = vendored_biolink_file("predicate_mapping.yaml", biolink_version)
+    if schema is not None and predicate_map is not None:
+        return Toolkit(str(schema), predicate_map=str(predicate_map))
+    return Toolkit(
+        raw_github_url(biolink_version, "biolink-model.yaml"),
+        predicate_map=raw_github_url(biolink_version, "predicate_mapping.yaml"),
+    )
 
 
 def get_biolink_prefix_map():
     """
-    Get the prefix map for the BioLink Model.
+    Get the prefix map for the BioLink Model, for ``config.yaml: biolink_version``.
+
+    Read from the copy vendored in ``input_data/biolink_model/`` when that is the configured version, which
+    a unit test enforces, and otherwise fetched from GitHub (see ``src/utils/biolink_model.py``).
 
     :return: The prefix map for the BioLink Model.
     :raises RuntimeError: If the BioLink version is not supported.
+    :raises ValueError: If ``biolink_version`` is neither a release tag nor a commit SHA.
     """
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import vendored_biolink_file  # noqa: PLC0415
+
     config = get_config()
     biolink_version = config["biolink_version"]
-    if biolink_version.startswith("1.") or biolink_version.startswith("2."):
+    check_biolink_version(biolink_version)
+    # From v4.0.0 on, read the hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored
+    # biolink_model_prefix_map.json, which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or
+    # MOD, and ICD10 expanding to an ICD-9-CM URL).
+    #
+    # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are both
+    # http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix, so which of the two
+    # compress() picks for such an IRI doesn't matter here. Both paths below need it: the vendored copy is the same
+    # file.
+    vendored = vendored_biolink_file("biolink-model-prefix-map.json", biolink_version)
+    if vendored is not None:
+        return curies.Converter.from_prefix_map(vendored, strict=False)
+    if biolink_version.startswith(("v1.", "v2.")):
         raise RuntimeError(f"Biolink version {biolink_version} is not supported.")
-    ref = _biolink_ref(biolink_version)
-    if biolink_version.startswith("3."):
+    if biolink_version.startswith("v3."):
         # biolink-model v3.* releases keeps the prefix map in a different place.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/prefix-map/biolink-model-prefix-map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{biolink_version}/prefix-map/biolink-model-prefix-map.json"
         )
     else:
         # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink_model_prefix_map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{biolink_version}/project/prefixmap/biolink-model-prefix-map.json",
+            strict=False,
         )
 
 

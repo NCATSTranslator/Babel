@@ -14,7 +14,7 @@ Babel currently generates two conflations:
    followed by (2) within each prefix group: lower information content first, larger cliques first,
    and finally from the numerically smallest suffix to the numerically largest suffix.
    `input_data/manual_concords/drugchemical.tsv` adds pairs no source links; how to write a row is
-   in [`input_data/manual_concords/CLAUDE.md`](../input_data/manual_concords/CLAUDE.md).
+   in [`input_data/manual_concords/README.md`](../input_data/manual_concords/README.md).
 
 ## How are conflations generated in Babel and used in NodeNorm?
 
@@ -41,3 +41,9 @@ conflation turned on, it determines the types of a conflated clique by:
    determined by the [Biolink Model Toolkit](https://github.com/biolink/biolink-model-toolkit).
 3. Add all the types and ancestors for all the other identifiers in the conflation without
    duplication.
+
+The conflated synonym files (`GeneProteinConflated.txt.gz`, `DrugChemicalConflated.txt.gz`, built by
+`src/synonyms/synonymconflation.py`) merge types the same way: the types of each clique in
+conflation order, without duplication. Conflation doesn't filter them: each record's types were
+chosen when its synonym file was written, which leaves `OntologyClass` out of every synonym file
+alike (see [Types in synonym files](DataFormats.md#types-in-synonym-files)).

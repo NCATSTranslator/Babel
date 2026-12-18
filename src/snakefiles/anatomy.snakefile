@@ -53,13 +53,15 @@ rule anatomy_ncit_ids:
 
 rule anatomy_mesh_ids:
     input:
-        config["download_directory"] + "/MESH/mesh.nt",
+        infile=config["download_directory"] + "/MESH/mesh.nt",
+        # Records with an NCBI Taxon registry number are left to taxon (#1240).
+        mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
     output:
         outfile=config["intermediate_directory"] + "/anatomy/ids/MESH",
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_mesh_ids.tsv"
     run:
-        anatomy.write_mesh_ids(output.outfile)
+        anatomy.write_mesh_ids(output.outfile, input.mesh_registry)
 
 
 rule anatomy_umls_ids:
@@ -150,6 +152,8 @@ rule anatomy_compendia:
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_compendia.tsv"
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["anatomy_unique_prefixes"],
     run:
