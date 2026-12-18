@@ -20,6 +20,7 @@ from src.categories import (
     PHYSICAL_ENTITY,
     PROCEDURE,
 )
+from src.createcompendia import leftover_umls
 from src.createcompendia.leftover_umls import (
     LEFTOVER_EXTRA_PREFIXES,
     STY_OVERRIDES,
@@ -340,8 +341,10 @@ def test_curies_with_prefixes_collects_while_passing_cliques_through():
 def test_leftover_clique_keeps_umls_first(node_type, tmp_path):
     """A leftover clique holding a CUI and a MedDRA code should be written with the CUI as its preferred identifier,
     and keep the code, whether or not Biolink registers UMLS and MEDDRA for its type. The label directory is empty:
-    create_node() looks there for each prefix's labels, as write_compendium()'s factory does."""
+    create_node() looks there for each prefix's labels, as write_compendium()'s factory does. common_labels is set
+    empty so the factory doesn't read babel_downloads/, which CI doesn't have."""
     factory = NodeFactory(label_dir=str(tmp_path), biolink_version=BIOLINK_VERSION)
+    factory.common_labels = {}
     node = factory.create_node(
         input_identifiers=["MEDDRA:10013709", "UMLS:C0852908"],
         node_type=node_type,
@@ -349,3 +352,54 @@ def test_leftover_clique_keeps_umls_first(node_type, tmp_path):
         extra_prefixes=LEFTOVER_EXTRA_PREFIXES,
     )
     assert [identifier["identifier"] for identifier in node["identifiers"]] == ["UMLS:C0852908", "MEDDRA:10013709"]
+
+
+# The MDR atoms of two T033 "Finding" CUIs, copied verbatim from UMLS 2026AA (as in tests/datahandlers/test_umls.py):
+# C0852908 "Drug ineffective" and C0085639 "Falls". C0852908's come first, the reverse of MRCONSO's CUI order, so
+# that only write_leftover_umls()'s own sort puts the cliques in CUI order.
+LEFTOVER_MRCONSO = (
+    "C0852908|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|Y|A35789411|||10087930|MDR|PT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A0004512|||10016173|MDR|PT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0372190|Y|A25734980|||10016173|MDR|LLT|10016177|Falling|3|N||\n"
+    "C0085639|ENG|S|L1016910|PF|S1636361|Y|A25701755|||10016173|MDR|LLT|10016178|Falling down|3|N||\n"
+)
+LEFTOVER_MRSTY = "C0085639|T033|A2.2|Finding|AT45587757|2048|\nC0852908|T033|A2.2|Finding|AT08789570||\n"
+
+
+@pytest.mark.unit
+def test_write_leftover_umls_writes_each_cui_with_its_meddra_codes(tmp_path, monkeypatch):
+    """write_leftover_umls() should hand write_compendium() each leftover CUI with the MedDRA codes MRCONSO puts on
+    it, except one another compendium already holds, in CUI order and with LEFTOVER_EXTRA_PREFIXES. write_compendium()
+    is replaced by a stub that records its arguments, so nothing is written or labelled. The other compendium is
+    constructed: a PhenotypicFeature clique holding HP:0002527 and one of Falls's MedDRA codes."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(LEFTOVER_MRCONSO)
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(LEFTOVER_MRSTY)
+    compendium = tmp_path / "PhenotypicFeature.txt"
+    compendium.write_text(
+        '{"type": "biolink:PhenotypicFeature", "identifiers": [{"i": "HP:0002527"}, {"i": "MEDDRA:10016177"}]}\n'
+    )
+    calls = []
+    monkeypatch.setattr(leftover_umls, "write_compendium", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    leftover_umls.write_leftover_umls(
+        [],
+        [str(compendium)],
+        str(mrconso),
+        str(mrsty),
+        str(tmp_path / "umls.txt"),
+        str(tmp_path / "umls-synonyms.txt"),
+        str(tmp_path / "reports" / "log.txt"),
+        BIOLINK_VERSION,
+        str(tmp_path / "icRDF.tsv"),
+    )
+
+    ((args, kwargs),) = calls
+    assert list(args[1]) == [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0085639", "MEDDRA:10016173", "MEDDRA:10016178"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908", "MEDDRA:10013709", "MEDDRA:10087930"]),
+    ]
+    assert kwargs["extra_prefixes"] == LEFTOVER_EXTRA_PREFIXES
+    assert kwargs["sort_cliques"] is False
