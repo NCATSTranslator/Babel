@@ -1,0 +1,7 @@
+# UMLS concepts with the semantic type "Cell or Molecular Dysfunction" (T049) were typed Disease; they
+# are phenotypic features. The last two share a clique with a MeSH C23 descriptor that was already
+# PhenotypicFeature, and lost a one-to-one vote to the CUI's Disease.
+issue: 1328
+babel_tests:
+  ResolvesWithType:
+    - [biolink:PhenotypicFeature, UMLS:C0012860, UMLS:C0919532, UMLS:C1257806]

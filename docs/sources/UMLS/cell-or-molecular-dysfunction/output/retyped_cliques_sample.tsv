@@ -1,0 +1,101 @@
+clique_leader	preferred_name	old_type	new_type	size	variant_like_name	new_clique_leader	members_dropped	size_bucket	listed_because
+UMLS:C0004403	Autosome Abnormalities	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C0004403	0	1	example of kind
+UMLS:C0008625	Chromosome Aberrations	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C0008625	0	2	example of kind
+UMLS:C0008628	Chromosome Deletion	biolink:Disease	biolink:PhenotypicFeature	4	True	UMLS:C0008628	0	3+	example of kind
+UMLS:C0010827	Cytopathogenic Effect, Viral	biolink:Disease	biolink:PhenotypicFeature	3	False	UMLS:C0010827	0	3+	example of kind
+UMLS:C0025570	Squamous metaplasia	biolink:Disease	biolink:PhenotypicFeature	5	False	HP:0020094	0	3+	leader change
+UMLS:C0038859	Suppressor Mutation	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C0038859	0	2	example of kind
+UMLS:C0151630	Erythrocyte vacuolization	biolink:Disease	biolink:PhenotypicFeature	12	False	UMLS:C0151630	0	3+	example of kind
+UMLS:C0333688	Endoreduplication	biolink:Disease	biolink:PhenotypicFeature	3	False	UMLS:C0333688	0	3+	example of kind
+UMLS:C0333732	Karyorrhexis	biolink:Disease	biolink:PhenotypicFeature	4	False	NCIT:C39616	0	3+	leader change
+UMLS:C0333768	Tubular aggregates	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C0333768	0	2	example of kind
+UMLS:C0333813	Cabot's ring body (morphologic abnormality)	biolink:Disease	biolink:PhenotypicFeature	3	False	UMLS:C0333813	0	3+	example of kind
+UMLS:C0333865	Cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8326	0	3+	leader change
+UMLS:C0333866	Mild cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8327	0	3+	leader change
+UMLS:C0333867	Moderate cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8328	0	3+	leader change
+UMLS:C0333868	Severe cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8329	0	3+	leader change
+UMLS:C0333869	Squamous cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8330	0	3+	leader change
+UMLS:C0333870	Mild squamous cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8331	0	3+	leader change
+UMLS:C0333871	Moderate squamous cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8332	0	3+	leader change
+UMLS:C0333872	Severe squamous cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8333	0	3+	leader change
+UMLS:C0333876	Columnar cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8337	0	3+	leader change
+UMLS:C0333877	Mild columnar cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8338	0	3+	leader change
+UMLS:C0333878	Moderate columnar cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8339	0	3+	leader change
+UMLS:C0333879	Severe columnar cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8340	0	3+	leader change
+UMLS:C0333880	Glandular cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8341	0	3+	leader change
+UMLS:C0333881	Mild glandular cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8342	0	3+	leader change
+UMLS:C0333882	Moderate glandular cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8343	0	3+	leader change
+UMLS:C0333883	Severe glandular cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8344	0	3+	leader change
+UMLS:C0333884	Transitional cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8345	0	3+	leader change
+UMLS:C0333885	Mild transitional cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8346	0	3+	leader change
+UMLS:C0333886	Moderate transitional cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8347	0	3+	leader change
+UMLS:C0333887	Severe transitional cell atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8348	0	3+	leader change
+UMLS:C0333894	Post-radiation cytologic changes with dysplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8349	0	3+	leader change
+UMLS:C0333895	Atypia suspicious for malignancy	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8350	0	3+	leader change
+UMLS:C0333896	Koilocytotic atypia	biolink:Disease	biolink:PhenotypicFeature	5	False	NCIT:C8351	0	3+	leader change
+UMLS:C0333897	Mild koilocytotic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8352	0	3+	leader change
+UMLS:C0333898	Moderate koilocytotic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8353	0	3+	leader change
+UMLS:C0333899	Severe koilocytotic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8354	0	3+	leader change
+UMLS:C0334030	Atypical squamous metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8357	0	3+	leader change
+UMLS:C0334031	Keratin pearl formation	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C35951	0	3+	leader change
+UMLS:C0334033	Transitional cell metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C179634	0	3+	leader change
+UMLS:C0334035	Glandular metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8358	0	3+	leader change
+UMLS:C0334038	Gastric metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8361	0	3+	leader change
+UMLS:C0334046	Mild dysplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8362	0	3+	leader change
+UMLS:C0334048	Severe dysplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8364	0	3+	leader change
+UMLS:C0432448	balanced; translocation	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C0432448	0	1	example of kind
+UMLS:C0522616	Atypical apocrine metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8456	0	3+	leader change
+UMLS:C0522619	Diffuse dysplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C8458	0	3+	leader change
+UMLS:C0544886	Somatic mutation	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C0544886	0	3+	example of kind
+UMLS:C0544901	Nucleolar hypertrophy	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C0544901	0	2	example of kind
+UMLS:C0544993	Basement membrane alteration	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C0544993	0	2	example of kind
+UMLS:C0596402	cytotoxicity	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C27988	0	2	leader change
+UMLS:C0795859	Chromosome 15q, tetrasomy	biolink:Disease	biolink:PhenotypicFeature	3	False	UMLS:C0795859	0	3+	example of kind
+UMLS:C0969675	Uniparental Heterodisomy	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0032383	0	2	leader change
+UMLS:C0969676	Uniparental Isodisomy	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0032384	0	2	leader change
+UMLS:C1265926	Focal cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C179891	0	3+	leader change
+UMLS:C1265927	Diffuse cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C1265927	0	2	example of kind
+UMLS:C1317225	Chromosome 15 uniparental disomy	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1317225	0	1	example of kind
+UMLS:C1317977	Epithelial metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C96363	0	3+	leader change
+UMLS:C1512695	Increased NFkappaB Pathway Activation	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C36593	0	2	leader change
+UMLS:C1514688	Radiation Induced DNA Damage	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C18754	0	2	leader change
+UMLS:C1516516	Chromosomal Duplication	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C1516516	0	3+	example of kind
+UMLS:C1517967	Loss of Chromosome 18	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1517967	0	1	example of kind
+UMLS:C2004480	Macrocytosis (morphologic abnormality)	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C120894	0	3+	leader change
+UMLS:C2931337	Chromosome 3, monosomy 3p25	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C2931337	0	2	example of kind
+UMLS:C3266995	Anaplastic lymphoma kinase gene and nucleophosmin gene fusion overexpression	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C3266995	0	3+	example of kind
+UMLS:C3274243	EGFR NM_005228.3:c.2239_2247del9	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C3274243	0	1	example of kind
+UMLS:C3898500	MSH6 mutation	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C3898500	0	2	example of kind
+UMLS:C4022856	Skewed maternal X inactivation	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0012546	0	2	leader change
+UMLS:C4022976	Autosomal dominant inheritance with paternal imprinting	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0012274	0	2	leader change
+UMLS:C4068124	CES1 gene.c.428G>A	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C4068124	0	1	example of kind
+UMLS:C4524832	U2AF1 gene mutation	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C4524832	0	2	example of kind
+UMLS:C4687549	TP53 NP_000537.3:p.G245S	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C4687549	0	1	example of kind
+UMLS:C4761098	Gap junction protein beta 2 gene mutation	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C4761098	0	3+	example of kind
+UMLS:C5237005	Near Diploidy	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C5237005	0	1	example of kind
+UMLS:C5237740	JAK2 NP_004963.1:p.G996R	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C5237740	0	1	example of kind
+UMLS:C5438829	Proximal deletion of long arm of chromosome 6	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C5438829	0	2	example of kind
+UMLS:C5670170	EGFR NP_005219.2:p.C797X	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C5670170	0	1	example of kind
+UMLS:C5670535	Global DNA Hypomethylation	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C186435	0	2	leader change
+UMLS:C5936716	Abnormal lymph-node cellular finding	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020231	0	2	leader change
+UMLS:C5936717	Abnormal lymph-node cellular antigen expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020233	0	2	leader change
+UMLS:C5936749	Cytologic atypia in mantle cells	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020270	0	2	leader change
+UMLS:C5936752	Lymph-node lymphocyte monocytoid morphology	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020274	0	2	leader change
+UMLS:C5936753	Reduced lymph node lymphocyte morphological variability	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020275	0	2	leader change
+UMLS:C5936756	Abnormal lymph-node lymphoctye nuclear morphology	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020278	0	2	leader change
+UMLS:C5936757	Irregular lymph-node lymphocyte nuclei	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020279	0	2	leader change
+UMLS:C5936758	Lymph-node Dutcher bodies	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020280	0	2	leader change
+UMLS:C5936759	Finely dispersed lymph node lymphocyte chromatin	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020281	0	2	leader change
+UMLS:C5936760	Abnormal lymph-node lymphocyte chromatin	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020282	0	2	leader change
+UMLS:C5936761	Clumping of lymph node lymphocyte chromatin	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020283	0	2	leader change
+UMLS:C5936762	Abnormal lymph-node lymphocyte cytoplasm morphology	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020284	0	2	leader change
+UMLS:C5936763	Decreased lymph node lymphocyte cytoplasm	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020285	0	2	leader change
+UMLS:C5936764	Increased lymph node lymphocyte cytoplasm	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020286	0	2	leader change
+UMLS:C5936765	Abnormal level of lymph-node cellular CD19 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020287	0	2	leader change
+UMLS:C5936766	Abnormal lymph-node cellular B-cell marker expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020288	0	2	leader change
+UMLS:C5936767	Abnormal level of lymph-node cellular CD20 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020289	0	2	leader change
+UMLS:C5936769	Increased lymph-node cellular CD20 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020291	0	2	leader change
+UMLS:C5936770	Decreased lymph-node cellular CD20 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020292	0	2	leader change
+UMLS:C5936771	Decreased lymph-node cellular CD19 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020293	0	2	leader change
+UMLS:C5936772	Increased lymph-node cellular CD19 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020294	0	2	leader change
+UMLS:C5936773	Germinal center B-lymphocyte BCL2 expression	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0020296	0	2	leader change
