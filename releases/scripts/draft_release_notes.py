@@ -192,9 +192,9 @@ def read_unreleased_file(path: Path) -> UnreleasedEntry:
     items: dict[str, list[str]] = {"changes": [], "checks": []}
     section = None
     lines = path.read_text(encoding="utf-8").splitlines()
-    # The title says whose file it is, and babel-check-pr reads it: a pull request may record its
-    # effect in an issue's file (`is_issue_file()` in src/tools/output_tracking/check.py), never in
-    # another pull request's, and the number alone can't tell the two apart.
+    # The title says whose file it is, which the number alone can't: GitHub numbers issues and pull
+    # requests together. A later pull request for an issue may add to that issue's file; another pull
+    # request's file is its own record, to be fixed only by mistake.
     titles = (f"# Pull request {path.stem}", f"# Issue {path.stem}")
     if not lines or lines[0].rstrip() not in titles:
         raise ValueError(f"{path}:1: must start with a title line, '{titles[0]}' or '{titles[1]}'")

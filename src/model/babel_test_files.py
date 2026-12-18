@@ -23,8 +23,6 @@ The ``babel_tests`` mapping has the syntax of the block on an issue (``docs/Tria
 checks here are structural only: whether an assertion name exists, and whether it has been given
 the right number of parameters, is babel-validation's to say.
 
-This module imports nothing but the standard library and PyYAML, so the pull request check
-(``src/tools/output_tracking``) can run it without installing the pipeline's dependencies.
 """
 
 import re

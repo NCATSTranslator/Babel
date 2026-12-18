@@ -58,7 +58,6 @@ babel-check-concords = "src.tools.check_concords.cli:main"
 babel-duckdb-checks = "src.tools.duckdb_checks.cli:main"
 babel-compare-resolution = "src.tools.compare_resolution.cli:main"
 babel-refresh-biolink-model = "src.tools.biolink_model.cli:main"
-babel-check-pr = "src.tools.output_tracking.cli:main"
 
 [tool.uv]
 package = true
