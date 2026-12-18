@@ -42,7 +42,9 @@ personality disorder" from "Borderline personality disorder", "Swollen Lymph Nod
 [`scripts/replay_hpo_term_types.py`](scripts/replay_hpo_term_types.py) regenerates the disease UMLS
 concord twice from MRCONSO, once taking every HPO term type and once with `HPO_CONCORD_TTYS`, gloms
 each with the pipeline's other concords through `compute_cliques_for_impact_report()`, and diffs the
-two. Only the UMLS concord differs between the runs. Its output is
+two. Only the UMLS concord differs between the runs; both take only SNOMED CT's `PT` and `FN` atoms
+(`SNOMEDCT_CONCORD_TTYS`). Concords and ids files go to `glom()` in `config.yaml`'s order, as in the
+build, because that order decides which HP term a clique keeps when two compete. Its output is
 [`replay_hpo_term_types.txt`](replay_hpo_term_types.txt), with every split clique in
 [`splits.csv`](splits.csv) and every newly formed one in [`merges.csv`](merges.csv).
 
@@ -50,29 +52,55 @@ No finished build carries HP without its UMLS xrefs, so the inputs were assemble
 next build's:
 
 - MRCONSO from UMLS 2026AA;
-- HP, MONDO, MONDO_close, MONDO_GARD and MP concords regenerated from UberGraph on 2026-12-16
-  (HP 2026-12-09, with no UMLS or SNOMED xrefs);
-- DOID, EFO and Manual concords, and every ids file, from the January 2026 build on
-  `stars.renci.org`, the newest there.
+- HP, MONDO, MONDO_close, MONDO_GARD and MP concords regenerated from UberGraph on 2026-12-17
+  (HP and MONDO 2026-09-01; HP has no UMLS or SNOMED CT xrefs), by calling
+  `diseasephenotype.build_disease_obo_relationships()` on an empty `concords/` directory;
+- DOID, EFO and Manual concords, and every ids file, from the
+  [2025dec11 build](https://stars.renci.org/var/babel/2025dec11/intermediate/disease/), the newest
+  on `stars.renci.org`. Three rows of its EFO concord have a space before the object, which the
+  current EFO handler strips and `read_concords()` rejects, so strip them first.
 
 So the counts are close to, not exactly, what the next build will show. The replay over a finished
 build's `intermediate/disease` will give that build's own numbers.
 
 ### Results
 
-- **1,200 cliques split**, into 2,803 pieces. Of the 1,603 pieces separated from the larger part:
-  - 1,082 are a single UMLS CUI, usually an `ET` or `SY` concept narrower or broader than the HP
+- **1,209 cliques split**, into 2,832 pieces. Of the 1,623 pieces separated from the larger part:
+  - 1,083 are a single UMLS CUI, usually an `ET` or `SY` concept narrower or broader than the HP
     term ("Hypomania", "Persistent Vegetative State" from "Coma", "Dilatation of aorta" from
     "Aortic aneurysm");
-  - 308 are a CUI with its SNOMED CT, MedDRA, NCIt or MeSH codes;
-  - 212 hold an HP term, nearly all a phenotype separated from a disease that has it as one feature:
+  - 322 are a CUI with its SNOMED CT, MedDRA, NCIt or MeSH codes;
+  - 217 hold an HP term, nearly all a phenotype separated from a disease that has it as one feature:
     "Acral overgrowth" from acromegaly, "Reduced factor XI activity" from congenital factor XI
     deficiency, "Rootless teeth" from dentin dysplasia type I, "Seizure" from epilepsy.
-- **56 cliques form that didn't before.** Most are an HP term joining its MONDO twin ("Sinusitis",
-  "Erysipelas", "Congestive heart failure", "Periodontitis"): with its extra CUIs gone, the HP term
-  no longer brings a second HP term into the clique, which `disease_unique_prefixes` had refused.
+- **61 cliques form that didn't before.** In 50 of them an HP term joins the clique that already
+  holds its `PT` CUI. It had been kept out because another HP term's `ET` or `SY` atom was on one
+  of the clique's CUIs, and `disease_unique_prefixes` allows one HP term per clique. In 27 of the
+  50 the clique gives up that other HP term in exchange. Most of these joins are an HP term meeting
+  its MONDO twin ("Sinusitis", "Erysipelas", "Congestive heart failure", "Neoplasm"), and most
+  exchanges are improvements: sialorrhea takes "Excessive salivation" instead of "Drooling", and
+  dyschezia takes "Painful defecation" instead of "Constipation". The other 11 join pieces that
+  have no lone HP term.
 - **11 HP terms lose their UMLS link**: their `PT` is on a CUI the disease pipeline doesn't claim,
   and only an `SY` or `ET` atom was on one it does.
+
+Some joins follow a CUI or HP term into a clique that an older, wrong mapping had already
+over-merged. The HP term goes where its `PT` CUI already was, so the error isn't new, but now an HP
+term carries it too:
+
+| Joins | Clique | Edge that was already there |
+| --- | --- | --- |
+| [`HP:0011743`](http://purl.obolibrary.org/obo/HP_0011743) "Adrenal gland agenesis" | [`MONDO:0015129`](http://purl.obolibrary.org/obo/MONDO_0015129) "chronic primary adrenal insufficiency" | UMLS files OMIM:240200 on C0266273 "Congenital absence of adrenal gland" as an `ETAL` atom |
+| [`HP:0010445`](http://purl.obolibrary.org/obo/HP_0010445) "Primum atrial septal defect" | [`MONDO:0007172`](http://purl.obolibrary.org/obo/MONDO_0007172) "atrial septal defect 1" (secundum type) | UMLS files OMIM:108800 on C0344735 as an `ET` atom |
+| C3489396 "Hypogonadism, Isolated Hypogonadotropic" | [`MONDO:0007794`](http://purl.obolibrary.org/obo/MONDO_0007794) "hypogonadotropic hypogonadism 7 with or without anosmia" | UMLS files OMIM:146110 on C3489396 as an `ETAL` atom |
+| [`HP:0011565`](http://purl.obolibrary.org/obo/HP_0011565) "Common atrium" | [`MONDO:0020290`](http://purl.obolibrary.org/obo/MONDO_0020290) "familial atrioventricular septal defect" | HP and [`DOID:0050651`](http://purl.obolibrary.org/obo/DOID_0050651) "atrioventricular septal defect" both xref ICD10:Q21.2 |
+| [`HP:0011793`](http://purl.obolibrary.org/obo/HP_0011793) "Neoplasm by anatomical site" | [`MONDO:0004992`](http://purl.obolibrary.org/obo/MONDO_0004992) "cancer" | [`DOID:0050686`](http://purl.obolibrary.org/obo/DOID_0050686) "organ system cancer" xrefs MESH:D009371 "Neoplasms by Site" |
+| C0009398 "Color vision defect" | [`MONDO:0008610`](http://purl.obolibrary.org/obo/MONDO_0008610) "blue color blindness" | [`DOID:11661`](http://purl.obolibrary.org/obo/DOID_11661) "blue color blindness" xrefs MESH:D003117 "Color Vision Defects" |
+| C0011053 "Deafness" | [`MONDO:0044702`](http://purl.obolibrary.org/obo/MONDO_0044702) "X-linked external auditory canal atresia-dilated internal auditory canal-facial dysmorphism syndrome" | [`EFO:0001063`](http://www.ebi.ac.uk/efo/EFO_0001063) "deafness" xrefs OMIM:301018 |
+
+The first three come through OMIM entry-term atoms (`ET`, `ETAL`) in MRCONSO, the pattern that
+`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT; OMIM could be
+restricted to its `PT` the same way.
 
 The cost is mostly HP's layperson synonyms. HP adds names such as "Missing all teeth" and "Pinched
 bridge of nose" as `ET` atoms, and UMLS often gives each its own CUI, so those CUIs now become
