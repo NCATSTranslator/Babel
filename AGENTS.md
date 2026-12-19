@@ -613,12 +613,13 @@ unverified for months. Nothing checks for these, so it is on you to add them:
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
   and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
   sub-issue as above; with no issue at all, suggest one to the maintainer.
-- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
-  build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
-  on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
-  with a `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
-  intricate the block. The build runs every file there (`rule run_babel_tests`) and fails on a
-  false assertion; `uv run babel-tests import --issue N --pr M` writes one from the issue's block.
+- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the build's
+  own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put on an issue
+  (`no-issue`), or another reason to keep it here (`long-term`). Each file says which, with a
+  `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
+  intricate the block. The build runs every file there (`rule run_babel_tests`) and fails on a false
+  assertion; `uv run babel-tests import --issue N --pr M --justification "..."` writes one from the
+  issue's block.
 
 A change BabelTests can't express (a benchmark, a report count, a file format) needs the
 `releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file

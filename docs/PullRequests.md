@@ -103,7 +103,7 @@ that each assertion exists and has the right number of parameters. The unit test
 checks. To write the file from the issue, and to see what a deployment says about it:
 
 ```shell
-GITHUB_TOKEN=$(gh auth token) uv run babel-tests import --issue 1109 --pr 1110
+GITHUB_TOKEN=$(gh auth token) uv run babel-tests import --issue 1109 --pr 1110 --justification "..."
 uv run babel-tests run 1109 --nodenorm https://nodenormalization-sri.renci.org/
 ```
 

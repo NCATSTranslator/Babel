@@ -6,7 +6,7 @@
     uv run babel-tests run --build-dir babel_outputs  # against a build's Parquet exports
     uv run babel-tests run --nodenorm https://nodenormalization-sri.renci.org/
     uv run babel-tests run 1109 1285 --build-dir ...  # only these issues' files
-    uv run babel-tests import --issue 1285 --pr 1131  # write tests/babel_tests/1285.yaml from the issue
+    uv run babel-tests import --issue 1285 --pr 1131 --justification "..."  # write tests/babel_tests/1285.yaml
     uv run babel-tests compare --build-dir ... --nodenorm https://... --github-issues
 
 ``run`` exits 1 if any assertion fails. Against a build it is the same code as the pipeline's
@@ -21,7 +21,9 @@ one that includes assertions that fail.
 
 ``import`` copies an issue's ``babel_tests`` block (or its one-line markers) into a file, using
 babel-validation's parser so the file holds exactly what babel-validation would run. It needs a
-GitHub token in ``GITHUB_TOKEN``; ``GITHUB_TOKEN=$(gh auth token)`` works.
+GitHub token in ``GITHUB_TOKEN``; ``GITHUB_TOKEN=$(gh auth token)`` works. The file's ``purpose`` is ``post-build`` unless
+``--purpose`` says otherwise, and ``--justification`` says why it is kept in the repository rather
+than only on the issue (``docs/PullRequests.md``).
 """
 
 import argparse
@@ -32,7 +34,13 @@ from pathlib import Path
 
 import yaml
 
-from src.model.babel_test_files import BABEL_TESTS_DIR, BabelTestFile, load_babel_test_file, load_babel_test_files
+from src.model.babel_test_files import (
+    BABEL_TESTS_DIR,
+    PURPOSES,
+    BabelTestFile,
+    load_babel_test_file,
+    load_babel_test_files,
+)
 from src.reports import babel_tests
 from src.util import get_repo_root
 
@@ -123,7 +131,17 @@ def compare(args) -> int:
             assertions = {name: lists for name, lists in assertions.items() if name.lower() != "needed"}
             if assertions:
                 path = args.repo_root / BABEL_TESTS_DIR / f"{issue.number}.yaml"
-                test_files.append(BabelTestFile(path=path, issue=issue.number, pull_requests=(), assertions=assertions))
+                # Never written: a stand-in for the issue's block, so its purpose is only there to fill the field.
+                test_files.append(
+                    BabelTestFile(
+                        path=path,
+                        issue=issue.number,
+                        pull_requests=(),
+                        purpose="long-term",
+                        justification=f"Read from #{issue.number} by `babel-tests compare --github-issues`.",
+                        assertions=assertions,
+                    )
+                )
 
     parquet_root = args.parquet_root or args.build_dir / "duckdb" / "parquet"
     stand_in = babel_tests.ParquetNodeNorm(parquet_root, progress_bar=False)
@@ -156,7 +174,13 @@ def import_issue(args) -> int:
     if not assertions:
         raise RuntimeError(f"{REPOSITORY}#{args.issue} has no BabelTests to import")
 
-    content = {"issue": args.issue, "pull_request": args.pr, "babel_tests": assertions}
+    content = {
+        "issue": args.issue,
+        "pull_request": args.pr,
+        "purpose": args.purpose,
+        "justification": args.justification,
+        "babel_tests": assertions,
+    }
     if args.pr is None:
         del content["pull_request"]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -208,6 +232,15 @@ def main(argv=None) -> int:
     import_parser.add_argument("--issue", type=int, required=True, help="The issue number.")
     import_parser.add_argument(
         "--pr", type=int, help="The pull request that closes it. Leave out only for an issue closed by hand."
+    )
+    import_parser.add_argument(
+        "--purpose",
+        choices=PURPOSES,
+        default="post-build",
+        help="Why the file is in the repository rather than only on the issue (default: post-build).",
+    )
+    import_parser.add_argument(
+        "--justification", required=True, help="Why, in a sentence a reviewer can judge (docs/PullRequests.md)."
     )
     import_parser.add_argument("--force", action="store_true", help="Replace an existing file.")
     import_parser.set_defaults(function=import_issue)

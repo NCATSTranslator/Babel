@@ -10,8 +10,8 @@ uv run babel-tests check                          # are the files well formed? (
 uv run babel-tests run --build-dir babel_outputs  # against a build's Parquet exports
 uv run babel-tests run --nodenorm https://nodenormalization-sri.renci.org/
 uv run babel-tests run 1109 1285 --build-dir …    # only these issues' files
-uv run babel-tests import --issue 1285 --pr 1131  # write the file from the issue's block
-uv run babel-tests import --issue 490             # an issue closed by hand: no pull request
+uv run babel-tests import --issue 1285 --pr 1131 --justification "…"  # write the file from the issue's block
+uv run babel-tests import --issue 490 --justification "…"  # an issue closed by hand: no pull request
 uv run babel-tests compare --build-dir … --nodenorm https://… --github-issues
 ```
 

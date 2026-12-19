@@ -47,9 +47,11 @@ def repo(tmp_path):
     directory = tmp_path / "tests" / "babel_tests"
     directory.mkdir(parents=True)
     (directory / "10.yaml").write_text(
-        "issue: 10\npull_request: 11\nbabel_tests:\n  ResolvesWith:\n    - [CHEBI:1, CHEBI:2]\n"
+        "issue: 10\npull_request: 11\npurpose: post-build\njustification: A test file.\nbabel_tests:\n  ResolvesWith:\n    - [CHEBI:1, CHEBI:2]\n"
     )
-    (directory / "20.yaml").write_text("issue: 20\npull_request: 21\nbabel_tests:\n  Resolves:\n    - CHEBI:404\n")
+    (directory / "20.yaml").write_text(
+        "issue: 20\npull_request: 21\npurpose: post-build\njustification: A test file.\nbabel_tests:\n  Resolves:\n    - CHEBI:404\n"
+    )
     return tmp_path
 
 
@@ -78,7 +80,7 @@ def test_check_passes_well_formed_files(repo, capsys):
 def test_check_fails_on_an_unknown_assertion(repo, capsys):
     """Should exit 1 and name the misspelt assertion."""
     (repo / "tests" / "babel_tests" / "30.yaml").write_text(
-        "issue: 30\npull_request: 31\nbabel_tests:\n  ResolveWith:\n    - [CHEBI:1, CHEBI:2]\n"
+        "issue: 30\npull_request: 31\npurpose: post-build\njustification: A test file.\nbabel_tests:\n  ResolveWith:\n    - [CHEBI:1, CHEBI:2]\n"
     )
     assert cli.main(["--repo-root", str(repo), "check"]) == 1
     assert "`ResolveWith` is not an assertion babel-validation knows" in capsys.readouterr().out
@@ -184,9 +186,14 @@ def test_import_writes_a_file_the_reader_accepts(tmp_path, monkeypatch, capsys):
             SimpleNamespace(assertion="DoesNotResolve", param_sets=[["UniProtKB:P0DTC1|P0DTD1"]]),
         ],
     )
-    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110"]) == 0
+    assert (
+        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110", "--justification", "Why."])
+        == 0
+    )
     path = tmp_path / "tests" / "babel_tests" / "1109.yaml"
-    assert path.read_text().startswith("# An issue with a two-line title\nissue: 1109\npull_request: 1110\n")
+    assert path.read_text().startswith(
+        "# An issue with a two-line title\nissue: 1109\npull_request: 1110\npurpose: post-build\njustification: Why.\n"
+    )
     test_file = load_babel_test_file(path)
     assert test_file.assertions == {
         "DoesNotResolve": [["UniProtKB:P0DP24|P0DP23|P0DP25"], ["UniProtKB:P0DTC1|P0DTD1"]],
@@ -199,7 +206,7 @@ def test_import_writes_a_file_the_reader_accepts(tmp_path, monkeypatch, capsys):
 def test_import_without_a_pull_request_writes_none(tmp_path, monkeypatch):
     """Should leave `pull_request` out of the file for an issue that was closed by hand."""
     _fake_github(monkeypatch, [SimpleNamespace(assertion="Resolves", param_sets=[["CHEBI:1"]])])
-    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109"]) == 0
+    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--justification", "Why."]) == 0
     path = tmp_path / "tests" / "babel_tests" / "1109.yaml"
     assert "pull_request" not in path.read_text()
     assert load_babel_test_file(path).pull_requests == ()
@@ -209,10 +216,29 @@ def test_import_refuses_to_replace_a_file_or_write_an_empty_one(tmp_path, monkey
     """Should raise for an issue with no BabelTests, and for an existing file unless --force is given."""
     _fake_github(monkeypatch, [])
     with pytest.raises(RuntimeError, match="has no BabelTests to import"):
-        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110"])
+        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110", "--justification", "Why."])
 
     _fake_github(monkeypatch, [SimpleNamespace(assertion="Resolves", param_sets=[["CHEBI:1"]])])
-    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110"]) == 0
+    assert (
+        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110", "--justification", "Why."])
+        == 0
+    )
     with pytest.raises(RuntimeError, match="pass --force to replace it"):
-        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110"])
-    assert cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110", "--force"]) == 0
+        cli.main(["--repo-root", str(tmp_path), "import", "--issue", "1109", "--pr", "1110", "--justification", "Why."])
+    assert (
+        cli.main(
+            [
+                "--repo-root",
+                str(tmp_path),
+                "import",
+                "--issue",
+                "1109",
+                "--pr",
+                "1110",
+                "--justification",
+                "Why.",
+                "--force",
+            ]
+        )
+        == 0
+    )
