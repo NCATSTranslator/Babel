@@ -1,0 +1,6 @@
+# Conflate Chirality? was: Two cliques for Coenzyme A
+issue: 547
+babel_tests:
+  DoesNotResolveWith:
+  - - PUBCHEM.COMPOUND:6816
+    - PUBCHEM.COMPOUND:87642

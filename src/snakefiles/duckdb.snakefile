@@ -1,7 +1,9 @@
 import glob
 
+import src.reports.babel_tests
 import src.reports.duckdb_checks
 import src.reports.duckdb_reports
+from src.model.babel_test_files import find_babel_test_files
 from src.snakefiles.util import (
     duckdb_memory_limit_mb,
     get_all_compendia,
@@ -10,6 +12,7 @@ from src.snakefiles.util import (
 )
 import src.exporters.duckdb_exporters as duckdb_exporters
 import os
+from src.util import get_repo_root
 
 ### Write all compendia, synonym and conflation files into DuckDB databases.
 
@@ -408,6 +411,55 @@ rule assert_no_unexpected_duplicate_clique_leaders:
         )
 
 
+rule run_babel_tests:
+    # Run the BabelTests in tests/babel_tests/ against this build's own Parquet exports. Each file is what a
+    # merged pull request said the next build would contain (docs/PullRequests.md); this writes one row per
+    # result, and assert_babel_tests_pass below fails the build on any that is false.
+    input:
+        config["output_directory"] + "/duckdb/done",
+        # The files of the checkout the build runs from, so that a build is held to the assertions in
+        # its own commit, and so that editing or deleting one re-runs this rule.
+        test_files=[str(path) for path in find_babel_test_files(get_repo_root())],
+    output:
+        babel_tests_tsv=config["output_directory"] + "/reports/duckdb/babel_tests.tsv",
+    benchmark:
+        config["output_directory"] + "/benchmarks/run_babel_tests.tsv"
+    resources:
+        # mem estimate: 0.3 GB peak RSS over 2026jul22's exports on one thread, 1.2 GB on twelve
+        # (docs/tools/BabelTests.md). The cost is
+        # the scan of every Edge.parquet for the CURIEs the files name, so it grows with the build and
+        # not with the number of files; 16G, the default, leaves room for both.
+        mem="16G",
+    params:
+        parquet_dir=config["output_directory"] + "/duckdb/parquet/",
+        # Every compendium must have been exported: a missing one would make each CURIE in it look
+        # like one that doesn't normalize, which passes DoesNotResolve.
+        expected_compendia=[os.path.splitext(fn)[0] for fn in get_all_compendia(config)],
+        # Read by ParquetNodeNorm for the class ancestors ResolvesWithType compares against.
+        biolink_version=config["biolink_version"],
+    run:
+        src.reports.babel_tests.run_babel_tests(
+            get_repo_root(),
+            params.parquet_dir,
+            output.babel_tests_tsv,
+            expected_compendia=params.expected_compendia,
+            # Without these DuckDB sizes itself to the whole node, not to this job's one CPU and 16G.
+            duckdb_config={"memory_limit": "12G", "threads": 1},
+        )
+
+
+rule assert_babel_tests_pass:
+    # The control behind the report above (see src.reports.babel_tests.assert_babel_tests_pass). The report
+    # is written first so it can be read when this rule goes red.
+    input:
+        babel_tests_tsv=config["output_directory"] + "/reports/duckdb/babel_tests.tsv",
+    output:
+        checked=config["output_directory"] + "/reports/duckdb/babel_tests.checked",
+    localrule: True
+    run:
+        src.reports.babel_tests.assert_babel_tests_pass(input.babel_tests_tsv, output.checked)
+
+
 # Declarative checks: every src/reports/duckdb_checks/*.yaml is an SQL query over the build's Parquet tables plus the
 # result it should have (src/reports/duckdb_checks.py, docs/DuckDBChecks.md). This rule runs them all and writes the
 # results; assert_duckdb_checks_pass below fails the build on any check that misses its expectation, so a failed
@@ -501,6 +553,7 @@ rule all_duckdb_reports:
         duplicate_clique_leaders_checked=config["output_directory"] + "/reports/duckdb/duplicate_clique_leaders.checked",
         duckdb_checks_checked=config["output_directory"] + "/reports/duckdb/checks.checked",
         prefix_report_json=config["output_directory"] + "/reports/duckdb/prefix_report.json",
+        babel_tests_checked=config["output_directory"] + "/reports/duckdb/babel_tests.checked",
     output:
         x=config["output_directory"] + "/reports/duckdb/done",
     shell:

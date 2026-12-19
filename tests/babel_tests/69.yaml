@@ -1,0 +1,6 @@
+# Remove `CHEBI:CHEBI:41423` from PUBCHEM.COMPOUND:2662 results
+issue: 69
+pull_request: 78
+babel_tests:
+  DoesNotResolve:
+  - CHEBI:CHEBI:41423

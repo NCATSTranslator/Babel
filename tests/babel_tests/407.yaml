@@ -1,0 +1,7 @@
+# CHEBI:2386 returns null
+issue: 407
+pull_request: 483
+babel_tests:
+  ResolvesWith:
+  - - CHEBI:2386
+    - CHEBI:46195

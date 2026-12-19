@@ -1,0 +1,6 @@
+# Node Normalizer not merging two bodies of terms for arginine
+issue: 558
+babel_tests:
+  DoesNotResolveWith:
+  - - CHEBI:29016
+    - CHEBI:16467

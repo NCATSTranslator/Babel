@@ -1,0 +1,6 @@
+# Salubrinal clique is split
+issue: 152
+babel_tests:
+  ResolvesWith:
+  - - UNII:J8PSF5Z8KJ
+    - PUBCHEM.COMPOUND:5717801

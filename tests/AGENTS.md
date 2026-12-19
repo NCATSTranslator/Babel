@@ -78,6 +78,7 @@ see [`README.md`](README.md) — this file only covers how to write one once you
 
 - **`tests/babel_tests/` is not pytest** — an assertion about a CURIE's clique, type or label in a
   *finished build* is a BabelTest, and belongs on its issue. A `<issue>.yaml` there is the
-  exception, with a `purpose` (`post-build`, `no-issue` or `long-term`) and a `justification`;
-  pytest only checks that the files are well formed (`tests/model/test_babel_test_files.py`). See
+  exception, with a `purpose` (`post-build`, `no-issue` or `long-term`) and a `justification`. The
+  build runs them (`rule run_babel_tests`); pytest only checks that the files are well formed
+  (`tests/model/test_babel_test_files.py`, `tests/reports/test_babel_tests.py`). See
   [`docs/PullRequests.md`](../docs/PullRequests.md) before adding or deleting one.

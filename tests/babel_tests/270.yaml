@@ -1,0 +1,7 @@
+# EFO:0010702 should be combined with UMLS:C4324621 via MedDRA:10079385
+issue: 270
+babel_tests:
+  ResolvesWith:
+  - - EFO:0010702
+    - MedDRA:10079385
+    - UMLS:C4324621

@@ -1,0 +1,6 @@
+# Better UMLS labels being skipped because of the length filter
+issue: 698
+babel_tests:
+  HasLabel:
+  - - UMLS:C0040332
+    - Tobacco Dependence

@@ -61,6 +61,9 @@ repository rather than only on an issue. Each file there says why in its `purpos
 the build against it first, so none is deleted without having been run. Each `no-issue` file
 becomes a checklist item to move its BabelTests onto an issue.
 
+The build itself checks the BabelTests among those checks: `reports/duckdb/babel_tests.tsv` has the
+results.
+
 ## Preparing a release note
 
 [`releases.yaml`](releases.yaml) records which Babel build shipped with which NodeNorm and NameRes

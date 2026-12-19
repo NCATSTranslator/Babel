@@ -1,0 +1,6 @@
+# Water no longer a SmallMolecule in Babel 2025aug17
+issue: 490
+babel_tests:
+  ResolvesWithType:
+  - - biolink:SmallMolecule
+    - PUBCHEM.COMPOUND:962

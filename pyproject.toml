@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "babel-validation",
     "beautifulsoup4>=4.14.2",
     "biopython>=1.85",
     "bmt>=1.5.0", # earlier releases fetch predicate_map with requests, so can't read the vendored file
@@ -55,12 +56,16 @@ source-impact-report = "src.tools.source_impact_report.cli:main"
 babel-overused-xrefs = "src.tools.overused_xrefs.cli:main"
 babel-inchikey-audit = "src.tools.inchikey_audit.cli:main"
 babel-check-concords = "src.tools.check_concords.cli:main"
+babel-tests = "src.tools.babel_tests.cli:main"
 babel-duckdb-checks = "src.tools.duckdb_checks.cli:main"
 babel-compare-resolution = "src.tools.compare_resolution.cli:main"
 babel-refresh-biolink-model = "src.tools.biolink_model.cli:main"
 
 [tool.uv]
 package = true
+
+[tool.uv.sources]
+babel-validation = { git = "https://github.com/TranslatorSRI/babel-validation", rev = "5f63bd695095b126a99054ed4c923435fd376fa4" }
 
 [build-system]
 requires = ["setuptools>=83.0.0"]

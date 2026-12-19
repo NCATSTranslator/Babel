@@ -94,6 +94,15 @@ directory — it is stamped from `release_name` at build time, so a run that sta
 moved carries the previous build's name, and that value labels the baseline in the next comparison.
 `archive_build.py` refuses to archive a report whose `name` disagrees.
 
+### `reports/duckdb/babel_tests.tsv`
+
+Every assertion in `tests/babel_tests/` at the build's commit, and whether the build satisfied it:
+one row per result, with the issue and pull request it came from. Written by `run_babel_tests` →
+`src/reports/babel_tests.py:run_babel_tests()`. A released build has no `failed` row, because
+`rule assert_babel_tests_pass` fails the build on one; the rows worth reading are the `warning`s (a
+CURIE in two compendia) and `not_checkable`s (an assertion only NameRes can answer). Builds before
+the rule existed don't have the file. See [`docs/PullRequests.md`](../docs/PullRequests.md).
+
 ### `reports/umls_mesh_skew.json`
 
 How far the build's MeSH dump lagged its UMLS release (`umls_version`): the MeSH codes in UMLS's
@@ -158,7 +167,7 @@ way. `releases/scripts/`, the notes and this file are ordinary repository conten
 
 Everything else in a build directory, on purpose:
 
-- `reports/duckdb/**/*.tsv{,.gz}` — the duplicate-CURIE, identically-labelled-clique and
+- The other `reports/duckdb/**/*.tsv{,.gz}` — the duplicate-CURIE, identically-labelled-clique and
   shared-synonym (`shared_synonyms/<group>.tsv.gz`) dumps, up to ~200 MB each, regenerable from the
   compendia. (`duplicate_clique_leaders.tsv` is also a build control: every row
   must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
