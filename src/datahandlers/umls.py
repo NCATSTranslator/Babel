@@ -554,6 +554,50 @@ def write_rxnorm_ids(
                 outf.write(f"{prefix}:{current_id}\t{DRUG}\n")
 
 
+# RxNorm term types (TTY) that are not an RXCUI's normalized name: the prescribable name (PSN), synonyms (SY), Tall Man
+# synonyms (TMSY) and entry terms (ET). Every other SAB=RXNORM atom is the normalized name itself (IN, SCD, SBD, BN,
+# ...), and in RxNorm 12072026 every RXCUI with an unsuppressed RXNORM atom had exactly one of those.
+RXNORM_NON_NORMALIZED_TTYS = frozenset({"PSN", "SY", "TMSY", "ET"})
+
+
+def pull_rxnorm_labels_and_synonyms(rxnconso, labels_file, synonyms_file):
+    """Write a label and synonyms for each RXCUI from its English, unsuppressed SAB=RXNORM atoms in RXNCONSO.
+
+    The label is the RxNorm normalized name, the one atom whose TTY is not in RXNORM_NON_NORMALIZED_TTYS; the
+    synonyms are every such atom's string, the normalized name included. Atoms other sources contribute to RXNCONSO
+    (MTHSPL, DRUGBANK, ...) are left out, as write_rxnorm_ids() leaves them out when it selects RXCUIs.
+
+    Before this file existed an RXCUI had no label, so a clique was named from its UMLS CUI or another member, and
+    one with neither was served with no name (https://github.com/NCATSTranslator/Babel/issues/1508).
+
+    :param rxnconso: RXNCONSO.RRF from the RxNorm download.
+    :param labels_file: Written as ``RXCUI:<id><tab>label``.
+    :param synonyms_file: Written as ``RXCUI:<id><tab>hasExactSynonym<tab>synonym``.
+    """
+    normalized = {}
+    synonyms = defaultdict(set)
+    with open(rxnconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.rstrip("\n").split("|")
+            if x[11] != "RXNORM":
+                continue
+            rxcui, tty, name = x[0], x[12], x[14]
+            synonyms[rxcui].add(name)
+            if tty not in RXNORM_NON_NORMALIZED_TTYS:
+                if rxcui in normalized and normalized[rxcui] != name:
+                    raise ValueError(f"RXCUI {rxcui} has two normalized names: {normalized[rxcui]!r} and {name!r}")
+                normalized[rxcui] = name
+    with open(labels_file, "w") as labels, open(synonyms_file, "w") as syns:
+        for rxcui in sorted(synonyms, key=int):
+            if rxcui in normalized:
+                labels.write(f"{RXCUI}:{rxcui}\t{normalized[rxcui]}\n")
+            for name in sorted(synonyms[rxcui]):
+                syns.write(f"{RXCUI}:{rxcui}\t{HAS_EXACT_SYNONYM}\t{name}\n")
+    logger.info("Wrote %d RXCUI labels and synonyms for %d RXCUIs from %s", len(normalized), len(synonyms), rxnconso)
+
+
 # MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
 # too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
 # - MSH: MESH_CONCORD_TTYS, the one "main" name or heading every MeSH entry has. Taking every MeSH atom led to clear

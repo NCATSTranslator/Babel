@@ -1158,6 +1158,18 @@ rule download_rxnorm:
         umls.download_rxnorm(config["rxnorm_version"], config["download_directory"] + "/RxNorm")
 
 
+rule get_rxnorm_labels_and_synonyms:
+    input:
+        rxnconso=config["download_directory"] + "/RxNorm/RXNCONSO.RRF",
+    output:
+        labels=config["download_directory"] + "/RXCUI/labels",
+        synonyms=config["download_directory"] + "/RXCUI/synonyms",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_rxnorm_labels_and_synonyms.tsv"
+    run:
+        umls.pull_rxnorm_labels_and_synonyms(input.rxnconso, output.labels, output.synonyms)
+
+
 rule pubchem_rxnorm_annotations:
     output:
         outfile=config["download_directory"] + "/PUBCHEM.COMPOUND/RXNORM.json",

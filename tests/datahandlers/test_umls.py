@@ -683,3 +683,46 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# Verbatim rows from RxNorm 12072026's RXNCONSO.RRF, for RXCUIs 2756851 "praziquantel 10 MG/ML Oral Suspension" (an
+# MTHSPL atom, the SCD normalized name and its PSN), 167 "acetazolamide" (IN and its Tall Man synonym) and 211
+# "Topicycline" (an obsolete brand name: its one RXNORM atom has SUPPRESS=O).
+RXNCONSO_ROWS = """\
+2756851|ENG||||||13094864||||MTHSPL|DP|87873-032|PRAZIQUANTEL 10 mg in 1 mL ORAL SUSPENSION [DURVMED PRAZIQUANTEL]||N||
+2756851|ENG||||||13095023|13095023|2756851||RXNORM|SCD|2756851|praziquantel 10 MG/ML Oral Suspension||N||
+2756851|ENG||||||13095024|13095024|2756851||RXNORM|PSN|2756851|praziquantel 10 MG in 1 mL Oral Suspension||N||
+167|ENG||||||12253835|12253835|167||RXNORM|IN|167|acetazolamide||N|4096|
+167|ENG||||||3723582|3723582|167||RXNORM|TMSY|167|acetaZOLAMIDE||N|4096|
+211|ENG||||||5907|5907|211||RXNORM|BN|211|Topicycline||O||
+"""
+
+
+@pytest.mark.unit
+def test_rxnorm_labels_are_normalized_names_and_synonyms_every_rxnorm_atom(tmp_path):
+    """An RXCUI is labelled with its RxNorm normalized name, not its prescribable (PSN) or Tall Man (TMSY) name, and
+    every RXNORM atom is a synonym; other sources' atoms and suppressed atoms are left out."""
+    rxnconso = tmp_path / "RXNCONSO.RRF"
+    rxnconso.write_text(RXNCONSO_ROWS)
+    labels, synonyms = tmp_path / "labels", tmp_path / "synonyms"
+    umls.pull_rxnorm_labels_and_synonyms(str(rxnconso), str(labels), str(synonyms))
+
+    assert assert_labels_file_valid(str(labels)) == [
+        ["RXCUI:167", "acetazolamide"],
+        ["RXCUI:2756851", "praziquantel 10 MG/ML Oral Suspension"],
+    ]
+    assert [(r[0], r[2]) for r in assert_synonyms_file_valid(str(synonyms))] == [
+        ("RXCUI:167", "acetaZOLAMIDE"),
+        ("RXCUI:167", "acetazolamide"),
+        ("RXCUI:2756851", "praziquantel 10 MG in 1 mL Oral Suspension"),
+        ("RXCUI:2756851", "praziquantel 10 MG/ML Oral Suspension"),
+    ]
+
+
+@pytest.mark.unit
+def test_rxnorm_labels_refuse_two_normalized_names(tmp_path):
+    """RxNorm gives an RXCUI one normalized name; a second would make the label depend on row order, so it raises."""
+    rxnconso = tmp_path / "RXNCONSO.RRF"
+    rxnconso.write_text(RXNCONSO_ROWS + "167|ENG||||||1|1|167||RXNORM|PIN|167|acetazolamide sodium||N|4096|\n")
+    with pytest.raises(ValueError, match="two normalized names"):
+        umls.pull_rxnorm_labels_and_synonyms(str(rxnconso), str(tmp_path / "labels"), str(tmp_path / "synonyms"))
