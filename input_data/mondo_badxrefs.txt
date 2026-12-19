@@ -38,3 +38,9 @@ MONDO:0018756 DOID:0081120
 # "gastrointestinal polyp". docs/sources/MONDO/bad-xref-replays/ has the replay.
 # Remove once MONDO maps the syndrome to MESH:D000098858 instead.
 MONDO:0008283 MESH:D044483
+#https://github.com/NCATSTranslator/Babel/issues/1054 (not yet reported upstream to MONDO)
+# MONDO:0007681 is "goiter, multinodular 1, with or without Sertoli-Leydig cell tumors", but UMLS:C0302859 is "Euthyroid
+# Goiter", the phenotype of HP:0009798, which UMLS files under it with MNG1's OMIM and MeSH records. Two rows in
+# umls_badxrefs.txt cut those, and replay with this one.
+# Remove once MONDO drops the mapping, or makes it broader than exact.
+MONDO:0007681 UMLS:C0302859

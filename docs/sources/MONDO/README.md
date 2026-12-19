@@ -249,8 +249,9 @@ skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_owne
 build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`. Only
 public releases are there ([Downloads](../../Downloads.md)), and 2026jul22 is not one of them, so
 replay over a public build where you can: anyone can then rerun it. The same script works for a row
-of the EFO, HP, MP or UMLS bad-xref files. Its docstring lists how the replay brings an older
-build's concords up to what the next build will read.
+of the EFO, HP, MP or UMLS bad-xref files, and `--also` replays rows that only work together as one.
+Its docstring lists how the replay brings an older build's concords up to what the next build will
+read.
 
 [`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
 [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
@@ -266,14 +267,15 @@ other. In builds from 2026jul22 on, the general ones are in the clique of
 [`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
 SNOMED CT code that 2025dec11's UMLS concord lacks.
 
-Six rows were added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054),
-because it gave MONDO terms back mappings that would have made a bad merge. Their replays, marked
-`2026dec02`, are over a local disease build of 2026-12-02, brought up to the code of that fix by
+Eight rows were added with the fix for
+[#1054](https://github.com/NCATSTranslator/Babel/issues/1054), because it gave MONDO terms back
+mappings that would have made a bad merge. Their replays, marked `2026dec02`, are over a local
+disease build of 2026-12-02, brought up to the code of that fix by
 `docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`. `replay_bad_xref.py` then drops
 the rows that build repeated in MONDO's concords, as the fix writes them, so the same two commands
-measure these rows again over any disease build made before the fix that has a `MONDO_GARD`
-concord, which the assembler copies (2026jul22 has none). Each row splits one clique or moves
-identifiers between two, and changes no other:
+measure these rows again over any disease build made before the fix that has a `MONDO_GARD` concord,
+which the assembler copies (2026jul22 has none). Each row, or set of rows, splits one clique or
+moves identifiers between two, and changes no other:
 
 - [`MONDO:0008283`](http://purl.obolibrary.org/obo/MONDO_0008283) "Cronkhite-Canada syndrome"
   ([#1467](https://github.com/NCATSTranslator/Babel/issues/1467)): `MESH:D044483` "Intestinal
@@ -283,7 +285,13 @@ identifiers between two, and changes no other:
   [`HP:0012174`](http://purl.obolibrary.org/obo/HP_0012174) "Glioblastoma multiforme" go from
   [`MONDO:0024498`](http://purl.obolibrary.org/obo/MONDO_0024498) "glioma susceptibility 1" to
   [`MONDO:0018177`](http://purl.obolibrary.org/obo/MONDO_0018177) "glioblastoma".
-- Four rows in `umls_badxrefs.txt`
+- [`MONDO:0007681`](http://purl.obolibrary.org/obo/MONDO_0007681) "goiter, multinodular 1, with or
+  without Sertoli-Leydig cell tumors" (MNG1), with two rows in `umls_badxrefs.txt` that cut
+  `UMLS:C0302859` "Euthyroid Goiter" from `OMIM:138800` and `MESH:C562732`, MNG1's OMIM and MeSH
+  records. The CUI, [`HP:0009798`](http://purl.obolibrary.org/obo/HP_0009798) "Euthyroid goiter"
+  and two MedDRA codes of that name leave MNG1's clique as a clique of their own. Each of the three
+  links joins them on its own, so the replay takes all three out at once.
+- Three rows in `umls_badxrefs.txt`
   ([#1507](https://github.com/NCATSTranslator/Babel/issues/1507)), each of which keeps an HP
   phenotype out of a disease's clique. UMLS files the HP code under a CUI that MONDO maps the
   disease to, and nothing else links the two. Each HP term leaves the clique, with any CUI of its
@@ -291,9 +299,6 @@ identifiers between two, and changes no other:
   - [`HP:0007437`](http://purl.obolibrary.org/obo/HP_0007437) "Multiple cutaneous leiomyomas",
     from [`MONDO:0007888`](http://purl.obolibrary.org/obo/MONDO_0007888) "hereditary
     leiomyomatosis and renal cell cancer";
-  - [`HP:0009798`](http://purl.obolibrary.org/obo/HP_0009798) "Euthyroid goiter", from
-    [`MONDO:0007681`](http://purl.obolibrary.org/obo/MONDO_0007681) "goiter, multinodular 1, with
-    or without Sertoli-Leydig cell tumors";
   - [`HP:0007524`](http://purl.obolibrary.org/obo/HP_0007524) "Atypical neurofibromatosis", from
     [`MONDO:0008081`](http://purl.obolibrary.org/obo/MONDO_0008081) "neurofibromatosis, type IV,
     of Riccardi";
