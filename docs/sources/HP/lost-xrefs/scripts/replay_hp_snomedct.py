@@ -15,14 +15,15 @@ reports:
   4. whether the issue's examples come back;
   5. a sample of the codes left in another concord's clique.
 
-All of those codes are written to ``left_elsewhere.csv`` in ``--csv-dir``, with the labels of everything but the SNOMED
-CT codes: whether Babel may publish SNOMED CT names is #1353's question, so this report doesn't. With ``--compare-build``,
-an earlier build's ``duckdb/`` directory, each says whether that build had the code in its HP term's clique: one
-made before HP 2026-09-01 had HP's xrefs, so those are the links attaching gives up.
+All of those codes are written to ``left_elsewhere.csv`` in ``--csv-dir``, with the labels of everything but the
+SNOMED CT codes: whether Babel may publish SNOMED CT names is #1353's question, so this report doesn't. With
+``--compare-build``, an earlier build's ``duckdb/`` directory, each says whether that build had the code in its HP
+term's clique: one made before HP 2026-09-01 had HP's xrefs, so those are the links attaching gives up.
 
 ``--glom`` instead gloms the concord as HP's own xrefs were glommed until HP 2026-09-01: right after concords/HP,
 through HP's bad xrefs and overuse filter. Section 3 then counts the cliques it joins whole and those it splits
-(HP being a unique prefix, glom() moves the rest of a clique away from its HP term to another), and with
+(glom() skips a row that would put two HP terms in one clique, so the code an early row gives one HP term can turn
+away members a later concord would have given another), and with
 ``--compare-build`` how many of each the earlier build already had. That is the measurement behind attaching.
 
 Usage: first assemble the inputs today's code would build from an earlier build's intermediate files (see the

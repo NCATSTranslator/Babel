@@ -241,6 +241,22 @@ the clique's preferred name (#1039). Two rules:
   choice, secondary identifiers, a flag in the output); that would add to the ingest filter, not
   replace it.
 
+## Codes that only need to join a clique: attach them
+
+When a source's job is to put codes into cliques other sources already make (MedDRA codes following
+their CUI, SNOMED CT codes following their HP term), attach them with `attach_followers()` in
+`diseasephenotype.py` instead of glomming them: a code joins its anchor's clique only where no other
+concord has placed it, so the source can't join or split a clique. `UMLS_followers` and
+`HP_SNOMEDCT` are the worked examples, each recognised by name in
+`compute_cliques_for_impact_report()` rather than listed in `disease_concords`.
+
+Glommed, the same rows also change cliques they never name. `glom()` skips a row that would put two
+identifiers of a unique prefix in one clique, so an early concord decides which later rows are
+skipped. HP's SNOMED CT xrefs, glommed right after `concords/HP`, left HP terms stranded by MONDO
+and UMLS rows that then went to another HP term. So a replay of a glommed concord has to count the
+cliques it splits as well as those it joins:
+`docs/sources/HP/lost-xrefs/scripts/replay_hp_snomedct.py` counts both.
+
 ## Keeping two prefixes disjoint
 
 `glom()`'s `unique_prefixes` only forbids *duplicate same-prefix* identifiers in a clique; it does

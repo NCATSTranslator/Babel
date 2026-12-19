@@ -73,9 +73,10 @@ been glommed: `attach_hp_snomedct()` adds a code to its HP term's clique only wh
 has put it, after HP's bad xrefs (`input_data/badHPx.txt`) and overuse filter, and never joins or
 splits a clique.
 
-Glomming it, as HP's own xrefs were glommed until 2026-09-01, joins and splits a lot. HP is a unique
-prefix, so a row tying one HP term to a clique that already holds another moves that clique's other
-members over and leaves the first HP term alone:
+Glomming it, as HP's own xrefs were glommed until 2026-09-01, joins and splits a lot. `glom()` skips
+any row that would put two HP terms in one clique, and these rows, read right after `concords/HP`,
+tie each code to an HP term before MONDO and UMLS are read. A later row that would have joined a
+clique's members to their usual HP term is then the one skipped, and they gather around another:
 [`HP:0000717`](http://purl.obolibrary.org/obo/HP_0000717) "Autism" left the MONDO autism clique for
 the autism spectrum disorder one, stranding
 [`HP:0000729`](http://purl.obolibrary.org/obo/HP_0000729) "Autistic behavior". 2026jul22, built
