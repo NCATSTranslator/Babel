@@ -782,3 +782,67 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# MEDDRA FOLLOWS ITS CUI (#1169)
+
+# The MDR atoms of two T033 "Finding" CUIs, copied verbatim from UMLS 2026AA MRCONSO: C0852908 "Drug ineffective"
+# (two codes, each with a PT and an LLT atom) and C0085639 "Falls" (three codes). Then C0000737's suppressed (O) OL
+# atom for 10000039 "Abd. pain", which check_mrconso_line() drops.
+FOLLOWER_MRCONSO = (
+    "C0852908|ENG|P|L1378428|PF|S1636461|N|A25701480|||10013709|MDR|LLT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|N|A35788245|||10087930|MDR|LLT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|Y|A35789411|||10087930|MDR|PT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A0004512|||10016173|MDR|PT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A25710085|||10016173|MDR|LLT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0372190|Y|A25734980|||10016173|MDR|LLT|10016177|Falling|3|N||\n"
+    "C0085639|ENG|S|L1016910|PF|S1636361|Y|A25701755|||10016173|MDR|LLT|10016178|Falling down|3|N||\n"
+    "C0000737|ENG|S|L1366088|PF|S1616696|Y|A10926383|||10000081|MDR|OL|10000039|Abd. pain|3|O||\n"
+)
+
+
+@pytest.mark.unit
+def test_read_follower_codes_maps_each_meddra_code_to_its_cui(tmp_path):
+    """read_follower_codes() should map every English, unsuppressed MDR code to the one CUI it is on, whatever the
+    atom's term type, and leave out a suppressed atom's code."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    assert umls.read_follower_codes(str(mrconso)) == {
+        "MEDDRA:10013709": "UMLS:C0852908",
+        "MEDDRA:10087930": "UMLS:C0852908",
+        "MEDDRA:10016173": "UMLS:C0085639",
+        "MEDDRA:10016177": "UMLS:C0085639",
+        "MEDDRA:10016178": "UMLS:C0085639",
+    }
+
+
+@pytest.mark.unit
+def test_read_follower_codes_skips_a_code_on_two_cuis(tmp_path):
+    """A code MRCONSO puts on two CUIs should follow neither, since following both would merge their cliques. No
+    MedDRA code is on two CUIs in UMLS 2026AA, so this row is constructed: C0852908's PT atom for 10013709, moved
+    to C0085639."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        FOLLOWER_MRCONSO
+        + "C0085639|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    )
+    codes = umls.read_follower_codes(str(mrconso))
+    assert "MEDDRA:10013709" not in codes
+    assert codes["MEDDRA:10087930"] == "UMLS:C0852908"
+
+
+@pytest.mark.unit
+def test_write_follower_concord_covers_only_unclaimed_cuis(tmp_path):
+    """write_follower_concord() should write sorted UMLS->MEDDRA rows for the CUIs the ids file doesn't list, and
+    none for a claimed CUI, whose codes build_sets() concords already."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    ids = tmp_path / "UMLS"
+    ids.write_text("UMLS:C0852908\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "UMLS_followers"
+    umls.write_follower_concord(str(mrconso), str(ids), str(outfile))
+    assert_concordance_file_valid(outfile)
+    assert outfile.read_text() == (
+        "UMLS:C0085639\teq\tMEDDRA:10016173\nUMLS:C0085639\teq\tMEDDRA:10016177\nUMLS:C0085639\teq\tMEDDRA:10016178\n"
+    )

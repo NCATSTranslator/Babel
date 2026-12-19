@@ -214,8 +214,9 @@ dropped every Orphanet CURIE
   `logger.isEnabledFor(logging.DEBUG)` or delete it. Worth grepping for when a per-record loop is
   slower than it looks.
 - **Leftover UMLS** — `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and
-  writes every unclaimed valid MRCONSO concept as a single-identifier clique into
-  `compendia/umls.txt` so its label survives downstream. Manual Biolink-type override tables and
+  writes every unclaimed valid MRCONSO concept as a clique of its own into `compendia/umls.txt` so
+  its label survives downstream. A MedDRA code follows its CUI there, or into the disease clique an
+  unclaimed CUI reaches (`umls.FOLLOWER_SOURCES`, #1169). Manual Biolink-type override tables and
   their drift test: [`docs/sources/AGENTS.md`](docs/sources/AGENTS.md) and
   `docs/sources/UMLS/Leftover.md`.
 - **DuckDB export** — `src/snakefiles/duckdb.snakefile` builds a queryable DuckDB database

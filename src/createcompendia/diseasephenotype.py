@@ -244,6 +244,11 @@ DEFAULT_BAD_XREFS = {
 # name and pull it out of the iterated list.
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
+# UMLS_followers (umls.write_follower_concord()) pairs a CUI the disease pipeline does not claim with its MedDRA codes.
+# It too is recognised by name and kept out of the iterated list: attach_followers() adds its codes to the cliques
+# their CUIs reach through other concords, after every concord has been glommed, rather than glomming its rows.
+UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
+
 
 def write_obo_ids(irisandtypes, outfile, exclude=()):
     order = [DISEASE, PHENOTYPIC_FEATURE]
@@ -691,6 +696,17 @@ def build_disease_umls_relationships(mrconso, idfile, outfile, omimfile, ncitfil
     )
 
 
+def build_disease_umls_followers(mrconso, idfile, outfile, metadata_yaml):
+    """Write the UMLS_followers concord: the MedDRA codes of every CUI that write_umls_ids() doesn't claim (#1169).
+
+    write_umls_ids() leaves out T033 "Finding" and T034 "Laboratory or Test Result", so the UMLS concord no longer
+    carries those CUIs' MedDRA codes. A T033 CUI can still reach an HP or MONDO clique through that ontology's xref
+    (UMLS:C0085639 "Falls" is in HP:0002527's), and its MedDRA codes should go with it. attach_followers() adds them,
+    but only to a clique the CUI is already in, so a CUI the pipeline leaves out stays out.
+    """
+    umls.write_follower_concord(mrconso, idfile, outfile, provenance_metadata_yaml=metadata_yaml)
+
+
 def build_disease_doid_relationships(idfile, outfile, metadata_yaml):
     other_prefixes = get_xref_prefix_map(DOID)
     # No excluded_target_prefixes: DOID's ICD rows stay in the concord and are filtered at glom
@@ -980,6 +996,7 @@ def compute_cliques_for_impact_report(
     mondoclose=None,
     badxrefs=None,
     mesh_ownership=None,
+    followers=None,
 ):
     """Load disease/phenotype identifier and concord files and return the union-find
     clique state without writing compendia.
@@ -998,6 +1015,9 @@ def compute_cliques_for_impact_report(
     * A concord named ``A_B`` (``MONDO_close``, ``MONDO_GARD``) is excluded when either
       ``A`` or ``B`` is in `excluded_sources`, so ``--source GARD`` and ``--source MONDO``
       both see a "before" state without MONDO's GARD mappings.
+    * `UMLS_followers` is likewise handled by name, as `MONDO_close` is: its rows only add a MedDRA
+      code to a clique its CUI is already in (attach_followers()), after every other concord. It is
+      a UMLS concord, so ``--source UMLS`` leaves it out and the UMLS bad xrefs apply to it.
     * Per-source bad-xrefs filtering (``DEFAULT_BAD_XREFS`` when `badxrefs` is None) and
       `remove_overused_xrefs` scoped per ``OVERUSE_FILTERED_CONCORDS``.
 
@@ -1008,6 +1028,7 @@ def compute_cliques_for_impact_report(
     :param badxrefs: explicit basename->path dict; otherwise DEFAULT_BAD_XREFS
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param followers: explicit UMLS_followers path; otherwise discovered by basename
     :returns: ``(dicts, types)`` — glom dict-of-sets and the CURIE->biolink-type map
     """
     excluded = set(excluded_sources)
@@ -1041,16 +1062,24 @@ def compute_cliques_for_impact_report(
     # the impact-report CLI auto-discovered concord files from disk.
     iterated_concords = []
     discovered_mondoclose = None
+    discovered_followers = None
     for c in concordances:
         if path.basename(c) == MONDO_CLOSE_BASENAME:
             if not is_excluded(c):
                 discovered_mondoclose = c
+        elif path.basename(c) == UMLS_FOLLOWERS_BASENAME:
+            if not is_excluded(c):
+                discovered_followers = c
         else:
             iterated_concords.append(c)
     if mondoclose is None:
         mondoclose = discovered_mondoclose
     elif MONDO in excluded:
         mondoclose = None
+    if followers is None:
+        followers = discovered_followers
+    elif is_excluded(followers):
+        followers = None
 
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "disease")
     # MONDO, HP and MP: see disease_unique_prefixes in config.yaml.
@@ -1119,11 +1148,43 @@ def compute_cliques_for_impact_report(
             newpairs = pairs
         glom(dicts, newpairs, unique_prefixes=unique_prefixes, close={MONDO: close_mondos})
 
-    # Enforce HP/MP (and any other configured) disjointness as the final step, so BOTH the
-    # real build (build_compendium) and the source-impact report (which diffs these dicts)
-    # see identical, already-split cliques. Must stay the last statement before the return.
+    # Enforce HP/MP (and any other configured) disjointness, so BOTH the real build
+    # (build_compendium) and the source-impact report (which diffs these dicts) see identical,
+    # already-split cliques. Only attach_followers() may follow it, since it adds members to
+    # existing cliques and never merges two; it runs after the split so that a MedDRA code
+    # lands in whichever half its CUI was left in.
     split_mutually_exclusive_cliques(dicts)
+    if followers is not None:
+        bad_pairs = read_badxrefs(badxrefs[UMLS]) if UMLS in badxrefs else set()
+        follower_pairs = [
+            (subject, obj)
+            for subject, _predicate, obj in read_concords(followers)
+            if (subject, obj) not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
+        ]
+        attached = attach_followers(dicts, follower_pairs)
+        logger.info(
+            "Attached %d of %d UMLS_followers codes to the cliques of their CUIs", attached, len(follower_pairs)
+        )
     return dicts, types
+
+
+def attach_followers(dicts, pairs):
+    """Add each ``(anchor, follower)`` pair's follower to the clique holding its anchor, in place.
+
+    Unlike glom(), this never merges two cliques and never makes a new one: a pair is skipped when its anchor is in
+    no clique, and when its follower is already in one (another concord placed it, perhaps somewhere else). That is
+    what lets a MedDRA code follow a CUI the pipeline didn't claim (#1169) without pulling the CUI into a clique, or
+    two cliques together. Returns how many followers were added.
+    """
+    attached = 0
+    for anchor, follower in pairs:
+        if anchor not in dicts or follower in dicts:
+            continue
+        clique = dicts[anchor]
+        clique.add(follower)
+        dicts[follower] = clique
+        attached += 1
+    return attached
 
 
 def split_mutually_exclusive_cliques(dicts, exclusive_prefix_groups=None):
@@ -1195,17 +1256,26 @@ def split_mutually_exclusive_cliques(dicts, exclusive_prefix_groups=None):
 
 
 def build_compendium(
-    concordances, metadata_yamls, identifiers, mondoclose, badxrefs, icrdf_filename, mesh_ownership=None
+    concordances,
+    metadata_yamls,
+    identifiers,
+    mondoclose,
+    badxrefs,
+    icrdf_filename,
+    mesh_ownership=None,
+    followers=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
-    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)"""
+    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :followers: the UMLS_followers concord (see compute_cliques_for_impact_report)"""
     dicts, types = compute_cliques_for_impact_report(
         concordances,
         identifiers,
         mondoclose=mondoclose,
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
+        followers=followers,
     )
     typed_sets = fold_clinical_findings_into_phenotypic_features(
         create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
