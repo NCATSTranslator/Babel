@@ -30,7 +30,9 @@ the other way round, without a problem to fix.
   from `src/utils/download.py`. It limits each wait for the server, not the whole download, so a
   large file needs no longer one. Ruff's `S113` rule fails a `requests.get()` or `requests.post()`
   without it, but doesn't check a `requests.Session` call or `urllib`. `pull_via_urllib()`,
-  `pull_via_wget()` and `src/utils/http_download.py` already set one.
+  `pull_via_wget()` and `src/utils/http_download.py` already set one; for a source that needs
+  longer, pass `timeout=` to `pull_via_urllib()` (or `pull_via_ftp()`, whose default is
+  `FTP_TIMEOUT_SECS`) rather than changing the shared constant.
 
 If one host's FTP stops answering, check that host before concluding that FTP is blocked where you
 are: `curl --list-only ftp://ftp.ebi.ac.uk/pub/databases/` tells the two apart. PANTHER is the

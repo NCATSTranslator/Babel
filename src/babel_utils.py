@@ -173,15 +173,16 @@ class StateDB:
 
 
 # The signature here should be modified to be like pull via urlllib
-def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None):
+def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None, timeout: float | None = None):
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
     Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
     a later run to mistake for a finished download.
-    Raises TimeoutError if the server stops responding, at any point, for FTP_TIMEOUT_SECS."""
-    ftp = connect_ftp(ftpsite)
+    Raises TimeoutError if the server stops responding, at any point, for timeout seconds; None, the default, means
+    src.utils.download.FTP_TIMEOUT_SECS (see connect_ftp())."""
+    ftp = connect_ftp(ftpsite, timeout)
     ftp.login()
     ftp.cwd(ftpdir)
     print("   getting data")
@@ -227,11 +228,15 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
 class ThrottledRequester:
     """Make sure that the time from the last call to the current call is greater than or equal to
     a configurable delta.   Wait before making request to ensure this. Used to make sure eutils
-    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not."""
+    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not.
 
-    def __init__(self, delta_ms):
+    timeout is how many seconds each request may wait for the server; None, the default, means HTTP_TIMEOUT_SECS,
+    read on each request rather than here so that a test can shorten it with monkeypatch."""
+
+    def __init__(self, delta_ms, timeout: float | None = None):
         self.last_time = None
         self.delta = timedelta(milliseconds=delta_ms)
+        self.timeout = timeout
 
     def get(self, url):
         now = datetime.now()
@@ -243,7 +248,7 @@ class ThrottledRequester:
                 time.sleep(waittime.total_seconds())
                 throttled = True
         self.last_time = datetime.now()
-        response = requests.get(url, timeout=HTTP_TIMEOUT_SECS)
+        response = requests.get(url, timeout=HTTP_TIMEOUT_SECS if self.timeout is None else self.timeout)
         return response, throttled
 
     def get_json(self, url):
@@ -297,7 +302,9 @@ def raise_if_cloudflare_challenge(download_url: str, local_file_name: str, error
     )
 
 
-def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False):
+def pull_via_urllib(
+    url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False, timeout: float | None = None
+):
     """
     Download a file via the given URL, optionally decompress it, and save it
     to the specified local path. Handles HTTP redirects gracefully.
@@ -317,9 +324,13 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     :param verify_gzip: If downloading a Gzip file that isn't being decompressed, verify that the
         file is valid (by reading it). Has no effect if decompress=True.
     :type verify_gzip: bool, optional
+    :param timeout: How many seconds each wait for the server (to connect, and for each read) may last. None, the
+        default, means HTTP_TIMEOUT_SECS, read when the function is called rather than as the parameter's default,
+        which Python fixes when the function is defined, so that monkeypatching the constant still works.
+    :type timeout: float, optional
     :return: The path to the downloaded (and optionally decompressed) file.
     :rtype: str
-    :raises RuntimeError: if the download fails, including when the server stops responding for HTTP_TIMEOUT_SECS.
+    :raises RuntimeError: if the download fails, including when the server stops responding for timeout seconds.
         MAX_DOWNLOAD_ERROR is 1, so a network failure is not retried here: the partial file is deleted and the
         error is left to the rule's `retries:`.
     """
@@ -340,6 +351,8 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     download_url = url + in_file_name
     logger.info(f"Downloading {download_url}")
     user_agent = get_user_agent()
+    if timeout is None:
+        timeout = HTTP_TIMEOUT_SECS
 
     # create the compressed file
     download_verified = False
@@ -357,7 +370,7 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
         # leave us reading from an exhausted handle on the next retry.
         try:
             req = urllib.request.Request(download_url, headers={"User-Agent": user_agent})
-            with opener.open(req, timeout=HTTP_TIMEOUT_SECS) as handle, open(dl_file_name, "wb") as compressed_file:
+            with opener.open(req, timeout=timeout) as handle, open(dl_file_name, "wb") as compressed_file:
                 # while there is data
                 while True:
                     # read a block of data

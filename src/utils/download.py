@@ -62,8 +62,9 @@ def connect_ftp(host: str, timeout: float | None = None) -> ftplib.FTP:
 # Both libraries apply it to each wait (for the connection, and for each read), not to the whole download, so a large
 # file needs no longer one. It is longer than FTP_TIMEOUT_SECS because several callers send queries that the server
 # works on before it answers anything (a SPARQL query, KEGG's and PubChem's REST APIs, the UMLS download API). Five
-# minutes matches pull_via_wget()'s read timeout. A caller that reads it at call time, rather than as a default
-# argument, lets a test shorten it with monkeypatch.
+# minutes matches pull_via_wget()'s read timeout. A download that needs another value passes it as `timeout=` to
+# pull_via_urllib(), pull_via_ftp() or ThrottledRequester (src.babel_utils), as to connect_ftp(): each treats None,
+# its default, as this constant, read at call time, so a test can also shorten it with monkeypatch.
 HTTP_TIMEOUT_SECS = 300
 
 

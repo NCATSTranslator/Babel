@@ -54,7 +54,8 @@ class _StubHTTPServer:
 def stub_http(monkeypatch, tmp_path):
     """Return a function that starts a _StubHTTPServer and returns its base URL.
 
-    Downloads go to tmp_path, HTTP_TIMEOUT_SECS is shortened, and pull_via_urllib()'s wait between attempts is skipped.
+    Downloads go to tmp_path and pull_via_urllib()'s wait between attempts is skipped. Each test passes
+    TEST_TIMEOUT_SECS as pull_via_urllib()'s timeout.
     """
     servers = []
 
@@ -63,7 +64,6 @@ def stub_http(monkeypatch, tmp_path):
         servers.append(server)
         return server.url
 
-    monkeypatch.setattr(babel_utils, "HTTP_TIMEOUT_SECS", TEST_TIMEOUT_SECS)
     # Overlay the real config rather than stubbing one: get_user_agent() reads build.branch and babel.github_url.
     config = {**get_config(), "download_directory": str(tmp_path)}
     monkeypatch.setattr(babel_utils, "get_config", lambda: config)
@@ -86,7 +86,7 @@ def test_pull_via_urllib_fails_when_the_server_goes_quiet(stub_http, tmp_path):
     url = stub_http(100_000, go_quiet)
 
     with pytest.raises(RuntimeError, match="Could not download"):
-        pull_via_urllib(url, "file.gz", decompress=False, subpath="out")
+        pull_via_urllib(url, "file.gz", decompress=False, subpath="out", timeout=TEST_TIMEOUT_SECS)
 
     assert list((tmp_path / "out").iterdir()) == []
 
@@ -105,7 +105,7 @@ def test_pull_via_urllib_allows_a_download_longer_than_the_timeout(stub_http, tm
 
     url = stub_http(500, send_slowly)
 
-    out_path = pull_via_urllib(url, "file.gz", decompress=False, subpath="out")
+    out_path = pull_via_urllib(url, "file.gz", decompress=False, subpath="out", timeout=TEST_TIMEOUT_SECS)
 
     assert out_path == str(tmp_path / "out" / "file.gz")
     assert (tmp_path / "out" / "file.gz").read_bytes() == b"x" * 500
