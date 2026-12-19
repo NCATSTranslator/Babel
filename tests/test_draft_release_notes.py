@@ -1006,14 +1006,24 @@ def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(ta
 
 
 @pytest.mark.unit
-def test_an_untagged_build_starts_from_every_unreleased_file_and_says_so(tagged_build_repo, capsys):
-    """Should read every file when the build has no tag to tell them apart by, and warn on stderr."""
+def test_an_untagged_build_starts_from_every_file_and_deletes_none(tagged_build_repo, capsys):
+    """Should read every file when the build has no tag to tell them apart by, and put none in the `git rm`.
+
+    1500.md and the post-build 1501.yaml may be from pull requests merged after the build; deleted
+    with this note, they would be lost from the next one, and 1501.yaml never run against a build.
+    """
+    _babel_test_file(tagged_build_repo, 1501, "post-build")
     _git(tagged_build_repo, "tag", "-d", "2027jan")
 
     assert drn.main(["2027jan", "--offline"]) == 0
     captured = capsys.readouterr()
-    assert "git rm releases/unreleased/1110.md releases/unreleased/1500.md -->" in captured.out
-    assert "is not a git tag here" in captured.err
+    assert "- [ ] #1500: Later." in captured.out
+    assert "- [ ] `tests/babel_tests/1501.yaml` passes on this build" in captured.out
+    assert "     git rm " not in captured.out
+    for path in ("releases/unreleased/1110.md", "releases/unreleased/1500.md", "tests/babel_tests/1501.yaml"):
+        assert f"- {path}: {drn.KEPT_UNTAGGED}" in captured.out
+    assert "is not a git tag here, so the draft starts from every file" in captured.err
+    assert "is not a git tag here, so the draft checks every post-build file" in captured.err
 
 
 @pytest.mark.unit

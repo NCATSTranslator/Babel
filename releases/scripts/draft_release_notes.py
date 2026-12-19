@@ -332,6 +332,8 @@ KEPT_SHARED = (
 KEPT_CHANGED_TESTS = "changed since the tag: delete the assertions this build was checked against and keep the rest"
 KEPT_FIXED = "unreadable as committed at the tag, so drafted as it is now: check it against the build"
 KEPT_ELSEWHERE = "not in this checkout, so read from the tag: delete it where it is committed"
+# Every file read when the build isn't a tag here, since any of them may be a later pull request's.
+KEPT_UNTAGGED = "the build is not a tag here: delete it only if its pull request is in the build"
 
 
 def unreleased_for_release(
@@ -358,7 +360,9 @@ def unreleased_for_release(
     reading a deleted file from the tag, mark it as kept on another branch.
 
     Without a tag, or with a manifest outside this repository, there is nothing to tell them apart
-    by, so every file is read and stderr says to check each against the build.
+    by, so every file is read, and every one is kept out of the ``git rm`` (``KEPT_UNTAGGED``): a
+    file from a pull request merged after the build, deleted with this note, would be lost from the
+    next one too.
     """
     build = entry.get("build")
     in_repository = releases_dir.resolve() == (repo_root / "releases").resolve()
@@ -367,11 +371,11 @@ def unreleased_for_release(
         if unreleased:
             print(
                 f"{build or entry['id']} is not a git tag here, so the draft starts from every file in "
-                f"releases/{UNRELEASED_DIR}/, including any whose pull request merged after the build. "
-                "Leave those for the next release.",
+                f"releases/{UNRELEASED_DIR}/, including any whose pull request merged after the build, and "
+                "deletes none of them. Leave those for the next release.",
                 file=sys.stderr,
             )
-        return unreleased, {}
+        return unreleased, {f"releases/{UNRELEASED_DIR}/{item.number}.md": KEPT_UNTAGGED for item in unreleased}
     in_build = unreleased_numbers_at(repo_root, build)
     later = sorted(
         int(path.stem)
@@ -426,9 +430,10 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
 
     Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
     the reason. Chosen like the unreleased-changes files (``unreleased_for_release()``): those
-    committed at the build's tag when it is tagged here; every file otherwise. A ``post-build`` file
-    has done its job once this build has been checked, so the draft deletes it; a ``no-issue`` file
-    is a reminder to move its BabelTests onto an issue.
+    committed at the build's tag when it is tagged here; every file otherwise, each ``post-build``
+    one kept out of the ``git rm`` (``KEPT_UNTAGGED``), since it may be a later pull request's that
+    no build has run yet. A ``post-build`` file has done its job once this build has been checked, so
+    the draft deletes it; a ``no-issue`` file is a reminder to move its BabelTests onto an issue.
 
     A file that changed since the tag is read as it was at the tag, and a ``post-build`` one is kept
     for a person to trim: a later pull request may have added an assertion this build doesn't
@@ -437,7 +442,16 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
     """
     build = entry.get("build")
     if not (build and is_tag(repo_root, build)):
-        return [load_babel_test_file(path) for path in find_babel_test_files(repo_root)], {}
+        files = [load_babel_test_file(path) for path in find_babel_test_files(repo_root)]
+        kept = {f"{BABEL_TESTS_DIR}/{f.path.name}": KEPT_UNTAGGED for f in files if f.purpose == "post-build"}
+        if kept:
+            print(
+                f"{build or entry['id']} is not a git tag here, so the draft checks every post-build file in "
+                f"{BABEL_TESTS_DIR}/, including any whose pull request merged after the build, and deletes "
+                "none of them. Leave those for the next release.",
+                file=sys.stderr,
+            )
+        return files, kept
     files, kept, gone = [], {}, []
     for name in sorted(committed_names_at(repo_root, build, BABEL_TESTS_DIR)):
         relative = f"{BABEL_TESTS_DIR}/{name}"

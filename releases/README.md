@@ -52,7 +52,8 @@ it was at the tag and listed in the same comment to trim by hand, so that what a
 added isn't deleted untested; a file the checkout lacks is read from the tag. An entry also
 committed at the previous release's tag is left out, since that note covered it: a build tagged
 before the previous note was committed still has its files. Without a tag the draft reads every
-file, and says so on stderr.
+file, including the `post-build` BabelTest files below, and deletes none: the comment lists each to
+delete by hand once you have checked that its pull request is in the build.
 
 The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
 repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
