@@ -1,11 +1,14 @@
 #!/usr/bin/env python
-"""Measure what one row of a disease bad-xrefs file does to a finished build's disease cliques.
+"""Measure what one row of a disease bad-xrefs file, or a few rows together, do to a finished build's disease cliques.
 
 Replays the production disease clique building (``diseasephenotype.compute_cliques_for_impact_report``,
 the function ``build_compendium`` calls) over a build's ``intermediate/disease/`` twice: once with
 the shipped bad-xrefs files, and once with the given row taken out of one of them. It writes every
 clique that differs between the two runs, so a row that only splits the clique it was added for
 shows exactly two cliques on one side and one on the other.
+
+``--also`` names another row to take out in the same run, from the same file or another, for rows that only work
+together: when each of several links would join two cliques on its own, taking out any one of them changes nothing.
 
 Each member of a differing clique is written on its own row with its label, looked up in Node
 Normalization (``--nodenorm``, dev by default) with conflation off, so the label is the identifier's
@@ -38,8 +41,15 @@ Usage::
         MONDO MONDO:0003280 SNOMEDCT:61960001 \\
         --output docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv
 
-where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is in. A build's
-``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
+where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is in. Rows that only work together
+are replayed as one, each further row after ``--also``::
+
+    uv run python docs/sources/MONDO/scripts/replay_bad_xref.py path/to/intermediate \\
+        MONDO MONDO:0007681 UMLS:C0302859 \\
+        --also UMLS UMLS:C0302859 OMIM:138800 --also UMLS UMLS:C0302859 MESH:C562732 \\
+        --output docs/sources/MONDO/bad-xref-replays/MONDO_0007681-UMLS_C0302859.2026dec02.tsv
+
+A build's ``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
 ``https://stars.renci.org/var/babel/<build>/intermediate/``.
 """
 
@@ -144,6 +154,18 @@ def fetch_labels(curies, nodenorm, batch_size=NODENORM_BATCH_SIZE):
     return labels
 
 
+def drop_rows(text, rows, path):
+    """Return `text`, the contents of bad-xrefs file `path`, without each of `rows` (``[subject, object]`` lists).
+
+    Raises if a row is not listed exactly once, since the replay would then measure some other set of rows.
+    """
+    lines = text.splitlines(keepends=True)
+    for row in rows:
+        if sum(line.split() == row for line in lines) != 1:
+            raise ValueError(f"{path} does not list {' '.join(row)!r} exactly once")
+    return "".join(line for line in lines if line.split() not in rows)
+
+
 def cliques(concords, ids, mondoclose, badxrefs, mesh_ownership):
     dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
         [str(p) for p in concords],
@@ -186,6 +208,14 @@ def main():
     parser.add_argument("badxrefs_file", choices=sorted(diseasephenotype.DEFAULT_BAD_XREFS))
     parser.add_argument("subject")
     parser.add_argument("object")
+    parser.add_argument(
+        "--also",
+        nargs=3,
+        action="append",
+        default=[],
+        metavar=("BADXREFS_FILE", "SUBJECT", "OBJECT"),
+        help="another row to take out in the same run (repeatable)",
+    )
     parser.add_argument("--output", type=Path, required=True, help="TSV of the cliques that differ")
     parser.add_argument("--as-built", action="store_true", help="don't rename release-stamped prefixes")
     parser.add_argument(
@@ -195,11 +225,15 @@ def main():
     args = parser.parse_args()
 
     disease_dir = args.intermediate / "disease"
-    shipped = Path(diseasephenotype.DEFAULT_BAD_XREFS[args.badxrefs_file])
-    row = [args.subject, args.object]
-    lines = shipped.read_text().splitlines(keepends=True)
-    if sum(line.split() == row for line in lines) != 1:
-        raise ValueError(f"{shipped} does not list {' '.join(row)!r} exactly once")
+    rows_by_file = {}
+    for badxrefs_file, subject, obj in [(args.badxrefs_file, args.subject, args.object), *args.also]:
+        if badxrefs_file not in diseasephenotype.DEFAULT_BAD_XREFS:
+            parser.error(f"--also: {badxrefs_file!r} is not one of {sorted(diseasephenotype.DEFAULT_BAD_XREFS)}")
+        rows_by_file.setdefault(badxrefs_file, []).append([subject, obj])
+    shipped = {name: Path(diseasephenotype.DEFAULT_BAD_XREFS[name]) for name in rows_by_file}
+    without_text = {
+        name: drop_rows(shipped[name].read_text(), rows, shipped[name]) for name, rows in rows_by_file.items()
+    }
     ids = [p for name in get_config()["disease_ids"] if (p := disease_dir / "ids" / name).exists()]
     mesh_ownership = args.intermediate / "umls" / "mesh_ownership.tsv"
     if not mesh_ownership.exists():
@@ -209,13 +243,16 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)
         concords, mondoclose, renamed, dropped = copy_concords(disease_dir, workdir, args.as_built)
-        without_row = workdir / "badxrefs_without_row.txt"
-        without_row.write_text("".join(line for line in lines if line.split() != row))
+        without_rows = {}
+        for name, text in without_text.items():
+            without_rows[name] = workdir / f"badxrefs_{name}_without_rows.txt"
+            without_rows[name].write_text(text)
         # A concord the build lacks takes its bad-xrefs file with it: the production function raises on a file that
         # matches no concord, since in a build that means a misspelled key.
         in_build = {concord.name for concord in concords}
         badxrefs = {name: path for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items() if name in in_build}
-        before = cliques(concords, ids, mondoclose, {**badxrefs, args.badxrefs_file: str(without_row)}, mesh_ownership)
+        before_badxrefs = {**badxrefs, **{name: str(path) for name, path in without_rows.items()}}
+        before = cliques(concords, ids, mondoclose, before_badxrefs, mesh_ownership)
         after = cliques(concords, ids, mondoclose, badxrefs, mesh_ownership)
 
     runs = [("without_row", sorted(before - after, key=sorted)), ("with_row", sorted(after - before, key=sorted))]
