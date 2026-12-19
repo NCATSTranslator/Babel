@@ -15,7 +15,7 @@ often a coding agent, and for its reviewer.
 ## What a pull request records
 
 A pull request that changes what a consumer sees (which CURIEs normalize, what they normalize
-with, their type or their label) records two things:
+with, their type or their label) records one or two things:
 
 1. **BabelTests on the issue it closes.** The description says `Closes #N`, and issue `N` has a
    `babel_tests` block asserting the state the change should produce, with `Resolves` guards for
@@ -23,9 +23,10 @@ with, their type or their label) records two things:
    babel-validation runs the block against every deployed NodeNorm and NameRes, so it says when
    the fix reaches the servers (and so when to tell whoever reported the problem), and once the
    issue is closed it keeps running as a regression test.
-2. **A file of its own, `releases/unreleased/<pull request number>.md`**, naming `#N`: a line
-   under "Changes consumers will notice" for the release note, and an item under "To check on the
-   next build" saying that the BabelTests on `#N` pass.
+2. **If the change is big enough for a line of its own in the release note** (see "The
+   unreleased-changes file" below), **a file of its own, `releases/unreleased/<pull request
+   number>.md`**, naming `#N`: a line under "Changes consumers will notice" for the release note,
+   and an item under "To check on the next build" saying that the BabelTests on `#N` pass.
 
 Where the BabelTests go depends on the issue:
 
@@ -57,6 +58,9 @@ three reasons it is there for:
   write one. A sub-issue is the route for an issue nobody here can edit, so this is rare. The next
   release's draft asks for it to be moved onto an issue.
 - **`long-term`**: any other reason to keep it here for good.
+
+A copy of an issue's block is none of these, however long or intricate the block is: the issue
+holds it just as well, and the copy on the issue is the one babel-validation runs.
 
 ```yaml
 # tests/babel_tests/1489.yaml
@@ -137,9 +141,13 @@ against a build's own output, to report what the build will fix before it is dep
   would be lost. A check is a checkbox.
 - **Write each entry for someone who was not there**: what changed, for how many identifiers, and
   what a consumer would see. For a check, say what to look at and what value means it passed.
-- **A change a consumer will notice** is identifiers that start or stop normalizing, cliques that
-  merge, split or change type, a label or a file format that changes. A refactor, a test, a doc
-  change or a new developer tool needs no file; the release note's pull request list covers those.
+- **A change big enough for a line of its own** changes many identifiers or a whole class of them
+  (a source added or dropped, a prefix renamed, a typing rule changed), or is something a consumer
+  has to act on (a file format, a field, how a clique's preferred identifier is chosen). A fix to
+  one clique or a few, such as a bad-xref row, needs no file, and nor does a refactor, a test, a
+  doc change or a new developer tool: the release note's pull request list names them by title,
+  and the BabelTests on a fix's issue say when it reaches the servers. A reminder to undo a
+  workaround once upstream fixes it goes in a comment beside the workaround, not here.
 - **A check that no pull request owns**, such as one an issue asks for, is named for the issue and
   titled `# Issue N`, so a later pull request for the issue can add to it. Leave another pull
   request's file alone unless it is wrong.
@@ -153,10 +161,12 @@ one place, and `tests/test_draft_release_notes.py` checks that every file parses
    NodeNorm its assertions still fail, and the
    [babel-validation dashboard](https://translatorsri.github.io/babel-validation/) shows a closed
    issue failing, which is how it reports a regression. The issue's "To check on the next build"
-   item in the pull request's `releases/unreleased/` file is what says this one is expected.
+   item in the pull request's `releases/unreleased/` file is what says this one is expected; for
+   a fix too small for a file, that the issue closed after the last build's tag says the same.
 2. **Build.** Check the build against the `post-build` files in `tests/babel_tests/`. Once it is
    on Exp, run the assertions for every issue named under "To check on the next build" (the command
-   above, with `--target exp`) and tick off the ones that pass.
+   above, with `--target exp`) and tick off the ones that pass. Then look on the dashboard for any
+   other issue closed since the last build that still fails on Exp.
 3. **A failure means the change didn't do what it said.** Reopen the issue with a comment naming
    the build and the assertion that failed. If it has a file in `tests/babel_tests/`, delete it in
    the same commit that records the failure: every file there is a claim that the code in that

@@ -593,7 +593,10 @@ alone, and the pipeline only runs whole at a full build, so a claim about the ou
 unverified for months. Nothing checks for these, so it is on you to add them:
 
 - **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
-  to check on the next build. The release note is drafted from these files, not from
+  to check on the next build, when the change is big enough for a line of its own in the release
+  note: many identifiers or a whole class of them, or something a consumer has to act on. A fix to
+  one clique or a few needs none, since the note's list of merged pull requests names it by its
+  title. The release note is drafted from these files, not from
   descriptions: a release takes the files committed at its build's tag, so a pull request that
   never merges adds nothing, a release tagged from a branch other than `main` gets exactly its own
   entries, and since each release deletes the files it used, what is left is what no note covers.
@@ -604,7 +607,8 @@ unverified for months. Nothing checks for these, so it is on you to add them:
 - **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
   build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
   on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
-  with a `justification` a reviewer can judge.
+  with a `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
+  intricate the block.
 
 A change BabelTests can't express (a benchmark, a report count, a file format) needs the
 `releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file
