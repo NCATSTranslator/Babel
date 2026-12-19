@@ -11,6 +11,8 @@ Sections:
 - ``# --- MONDO_close parsing in compute_cliques_for_impact_report ---`` guards
   that ``MONDO_close`` is read by the shared strict concord parser, and
   checks that excluding MONDO also skips its own MONDO_close close-match data.
+- ``# --- UMLS_followers: a MedDRA code follows its CUI (#1169) ---`` checks that a MedDRA code
+  joins the disease clique its unclaimed CUI reached, and never makes or merges a clique.
 - ``# --- classify_disease_clique ---`` checks the per-clique biolink typing used
   by both the real build and the source-impact report.
 - ``# --- ClinicalFinding (EFO measurement classes) ---`` checks when a clique holding an EFO
@@ -63,6 +65,7 @@ def _capture_umlsmap(tmp_path):
             mrsty=str(tmp_path / "MRSTY.RRF"),  # never read: write_umls_ids is mocked
             outfile=str(tmp_path / "out"),
             badumlsfile=str(badumlsfile),
+            umls_labels=str(tmp_path / "labels"),  # never read: write_umls_ids is mocked
         )
     assert mock_write.call_count == 1, "expected diseasephenotype to delegate to umls.write_umls_ids exactly once"
     # umls.write_umls_ids(mrsty, category_map, outfile, ...): the map is the 2nd positional arg.
@@ -280,6 +283,93 @@ def test_excluding_mondo_skips_explicit_mondoclose_argument(tmp_path):
         badxrefs={},
     )
     assert set(dicts.keys()) == {"HP:0000001"}
+
+
+# --- UMLS_followers: a MedDRA code follows its CUI (#1169) ---
+
+# HP:0002527 "Falls" and its xref to UMLS:C0085639 "Falls", a T033 "Finding" CUI that write_umls_ids() doesn't
+# claim: the HP row is copied verbatim from babel-1.18's (2026jul22's) disease/concords/HP. The follower rows pair
+# that CUI, and C0852908 "Drug ineffective" (another unclaimed T033 CUI, in no disease concord), with MedDRA codes
+# MRCONSO puts on them in UMLS 2026AA (tests/datahandlers/test_umls.py has the atoms).
+FALLS_HP_ROW = "HP:0002527\txref\tUMLS:C0085639"
+FOLLOWER_ROWS = [
+    "UMLS:C0085639\teq\tMEDDRA:10016173",
+    "UMLS:C0852908\teq\tMEDDRA:10013709",
+]
+
+
+def _follower_inputs(tmp_path, hp_rows=(FALLS_HP_ROW,)):
+    """Write an HP ids file, an HP concord and a UMLS_followers concord; return (concords, ids, followers)."""
+    ids = _write_lines(tmp_path / "HP_ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}"])
+    hp = _write_lines(tmp_path / "HP", hp_rows)
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, FOLLOWER_ROWS)
+    return [hp], [ids], followers
+
+
+@pytest.mark.unit
+def test_follower_joins_the_clique_its_cui_is_in(tmp_path):
+    """A MedDRA code should join the clique its CUI reached through another concord, and a code whose CUI is in no
+    clique should not make one: UMLS:C0852908 and its code stay out, for leftover UMLS to write."""
+    concords, ids, followers = _follower_inputs(tmp_path)
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(concords, ids, badxrefs={}, followers=followers)
+    assert dicts["HP:0002527"] == {"HP:0002527", "UMLS:C0085639", "MEDDRA:10016173"}
+    assert dicts["MEDDRA:10016173"] is dicts["HP:0002527"]
+    assert "MEDDRA:10013709" not in dicts
+    assert "UMLS:C0852908" not in dicts
+
+
+@pytest.mark.unit
+def test_follower_never_merges_cliques(tmp_path):
+    """A MedDRA code another concord already placed should stay where it is, rather than pull its CUI's clique and
+    its own together."""
+    concords, ids, followers = _follower_inputs(tmp_path)
+    mondo_ids = _write_lines(tmp_path / "MONDO_ids", [f"MONDO:0000001\t{DISEASE}"])
+    mondo = _write_lines(tmp_path / "MONDO", ["MONDO:0000001\toio:exactMatch\tMEDDRA:10016173"])
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [*concords, mondo], [*ids, mondo_ids], badxrefs={}, followers=followers
+    )
+    assert dicts["HP:0002527"] == {"HP:0002527", "UMLS:C0085639"}
+    assert dicts["MONDO:0000001"] == {"MONDO:0000001", "MEDDRA:10016173"}
+
+
+@pytest.mark.unit
+def test_followers_found_by_name_and_left_out_with_umls(tmp_path):
+    """The impact report passes every concord file on disk: UMLS_followers should be recognised by name and attached
+    rather than glommed, and ``--source UMLS`` should leave it out as it leaves out the UMLS concord."""
+    concords, ids, followers = _follower_inputs(tmp_path)
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report([*concords, followers], ids, badxrefs={})
+    assert "MEDDRA:10016173" in dicts["HP:0002527"]
+    assert "UMLS:C0852908" not in dicts
+
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [*concords, followers], ids, excluded_sources={"UMLS"}, badxrefs={}
+    )
+    assert "MEDDRA:10016173" not in dicts
+
+
+@pytest.mark.unit
+def test_umls_bad_xrefs_apply_to_followers(tmp_path):
+    """A CUI-MedDRA pair listed in the UMLS bad-xrefs file should not be attached."""
+    concords, ids, followers = _follower_inputs(tmp_path)
+    umls_concord = _write_lines(tmp_path / "UMLS", [])
+    badxrefs = _write_lines(tmp_path / "umls_badxrefs.txt", ["UMLS:C0085639 MEDDRA:10016173"])
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [*concords, umls_concord], ids, badxrefs={"UMLS": badxrefs}, followers=followers
+    )
+    assert "MEDDRA:10016173" not in dicts
+
+
+@pytest.mark.unit
+def test_attach_followers_counts_only_what_it_adds():
+    """attach_followers() should skip a pair whose anchor is in no clique or whose follower is already placed, and
+    return how many it added."""
+    clique = {"HP:1", "UMLS:C1"}
+    dicts = {"HP:1": clique, "UMLS:C1": clique, "MEDDRA:2": {"MEDDRA:2"}}
+    pairs = [("UMLS:C1", "MEDDRA:1"), ("UMLS:C1", "MEDDRA:2"), ("UMLS:C9", "MEDDRA:9")]
+    assert diseasephenotype.attach_followers(dicts, pairs) == 1
+    assert dicts["HP:1"] == {"HP:1", "UMLS:C1", "MEDDRA:1"}
+    assert dicts["MEDDRA:1"] is clique
+    assert "MEDDRA:9" not in dicts and "UMLS:C9" not in dicts
 
 
 # --- classify_disease_clique ---

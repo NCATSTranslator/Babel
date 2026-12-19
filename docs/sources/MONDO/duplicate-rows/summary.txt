@@ -3,5 +3,5 @@ MONDO terms with repeated rows	261
   alone in their clique before	11
   alone in their clique after	0
   with members they did not have before	261
-cliques before, and after	444788	444550
+cliques before, and after	444789	444551
 identifiers whose Biolink type changes	0
