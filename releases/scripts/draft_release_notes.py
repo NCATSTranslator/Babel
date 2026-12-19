@@ -34,12 +34,19 @@ import re
 import subprocess
 import sys
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-from src.model.babel_test_files import BABEL_TESTS_DIR, BabelTestFile, find_babel_test_files, load_babel_test_file
+from src.model.babel_test_files import (
+    BABEL_TESTS_DIR,
+    BabelTestFile,
+    find_babel_test_files,
+    is_babel_test_path,
+    load_babel_test_file,
+    parse_babel_test_file,
+)
 
 # releases/scripts/draft_release_notes.py -> repo root. Deliberately not `src.util.get_repo_root`:
 # this is release engineering, not pipeline code, and importing from `src/` would need a sys.path
@@ -182,9 +189,15 @@ class UnreleasedEntry:
 
 
 def read_unreleased_file(path: Path) -> UnreleasedEntry:
-    """Parse one unreleased-changes file, raising ``ValueError`` naming the line that doesn't fit.
+    """Read one unreleased-changes file from disk; see ``parse_unreleased_text()``."""
+    return parse_unreleased_text(path.read_text(encoding="utf-8"), path)
 
-    The format is deliberately narrow, so that every file can be read by this function and by a
+
+def parse_unreleased_text(text: str, path: Path) -> UnreleasedEntry:
+    """Parse the text of one unreleased-changes file, raising ``ValueError`` naming the line that doesn't fit.
+
+    ``path`` names the file in messages and gives its number; the text may come from a commit
+    rather than from disk (``unreleased_for_release()`` reads a file at the build's tag). The format is deliberately narrow, so that every file can be read by this function and by a
     person skimming twenty of them: a title line, then either or both of the two sections, each a
     flat list whose items may wrap onto indented lines. Anything else is an error, not ignored: a
     paragraph of explanation under a heading would otherwise vanish from the drafted note.
@@ -193,7 +206,7 @@ def read_unreleased_file(path: Path) -> UnreleasedEntry:
         raise ValueError(f"{path}: must be named for its pull request or issue number, like 1110.md")
     items: dict[str, list[str]] = {"changes": [], "checks": []}
     section = None
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = text.splitlines()
     # The title says whose file it is, which the number alone can't: GitHub numbers issues and pull
     # requests together. A later pull request for an issue may add to that issue's file; another pull
     # request's file is its own record, to be fixed only by mistake.
@@ -252,21 +265,60 @@ def unreleased_numbers_at(repo_root: Path, ref: str) -> set[int]:
 
     Which files a release's note starts from is decided here, at the build's tag, not by what the
     working tree holds: pull requests keep merging between cutting a build and writing its note,
-    and the pull request list beside these entries stops at the same tag (``_range_for()``). Their
-    *content* is still read from the working tree, since a check is ticked there as the build is
-    verified.
+    and the pull request list beside these entries stops at the same tag (``_range_for()``).
     """
     names = committed_names_at(repo_root, ref, f"releases/{UNRELEASED_DIR}")
     return {int(Path(name).stem) for name in names if Path(name).suffix == ".md" and Path(name).stem.isdigit()}
 
 
-def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> list[UnreleasedEntry]:
+def committed_text_at(repo_root: Path, ref: str, path: str) -> str:
+    """The text of ``path`` (repository-relative) as committed at ``ref``."""
+    return subprocess.run(
+        ["git", "-C", str(repo_root), "show", f"{ref}:{path}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+def _unticked(entry: UnreleasedEntry) -> UnreleasedEntry:
+    """``entry`` with every check unticked, to compare two copies of a file that differ only in ticks."""
+    return replace(entry, checks=tuple("[ ] " + check[4:] for check in entry.checks))
+
+
+def _ticked_as_in(at_tag: UnreleasedEntry, working: UnreleasedEntry) -> UnreleasedEntry:
+    """``at_tag``'s entries, each check ticked as the same check is in ``working``, if it is there."""
+    boxes = {check[4:]: check[:3] for check in working.checks}
+    return replace(at_tag, checks=tuple(boxes.get(check[4:], check[:3]) + " " + check[4:] for check in at_tag.checks))
+
+
+# Why a file the draft starts from is left out of its `git rm`, by the draft's comment beside it.
+KEPT_CHANGED = "changed since the tag, so drafted as it was then: delete those entries and keep the rest"
+KEPT_CHANGED_TESTS = "changed since the tag: delete the assertions this build was checked against and keep the rest"
+KEPT_FIXED = "unreadable as committed at the tag, so drafted as it is now: check it against the build"
+KEPT_ELSEWHERE = "not in this checkout, so read from the tag: delete it where it is committed"
+
+
+def unreleased_for_release(
+    entry: dict, releases_dir: Path, repo_root: Path
+) -> tuple[list[UnreleasedEntry], dict[str, str]]:
     """The unreleased-changes files the draft of ``entry`` (the newest release) starts from.
+
+    Returns the entries, and the files among them that the draft's ``git rm`` must leave alone, each
+    with the reason (``KEPT_*``).
 
     With the build tagged in this checkout, that is the files committed at the tag; any file added
     since belongs to a pull request the build doesn't contain, so it waits for the next release and
-    is named on stderr. Without a tag, or with a manifest outside this repository, there is nothing
-    to tell them apart by, so every file is read and stderr says to check each against the build.
+    is named on stderr. Each is read from the working tree, where a check is ticked as the build is
+    verified, unless it differs from its copy at the tag by more than ticks. A later pull request
+    for the same issue may have added an entry the build doesn't contain, so the draft takes the
+    tag's entries, with the working tree's ticks, and the file is kept for a person to trim rather
+    than deleted with what was added later. A file unreadable at the tag and corrected since is
+    drafted from the working tree, and kept too. A file the checkout doesn't have, as when a release
+    tagged on a release branch is drafted from ``main``, is read from the tag.
+
+    Without a tag, or with a manifest outside this repository, there is nothing to tell them apart
+    by, so every file is read and stderr says to check each against the build.
     """
     build = entry.get("build")
     in_repository = releases_dir.resolve() == (repo_root / "releases").resolve()
@@ -279,7 +331,7 @@ def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> 
                 "Leave those for the next release.",
                 file=sys.stderr,
             )
-        return unreleased
+        return unreleased, {}
     in_build = unreleased_numbers_at(repo_root, build)
     later = sorted(
         int(path.stem)
@@ -292,24 +344,77 @@ def unreleased_for_release(entry: dict, releases_dir: Path, repo_root: Path) -> 
             f"release: {', '.join(f'#{number}' for number in later)}.",
             file=sys.stderr,
         )
-    return read_unreleased(releases_dir, only=in_build)
+    unreleased, kept = [], {}
+    for number in sorted(in_build):
+        relative = f"releases/{UNRELEASED_DIR}/{number}.md"
+        path = repo_root / relative
+        text_at_tag = committed_text_at(repo_root, build, relative)
+        if not path.exists():
+            unreleased.append(parse_unreleased_text(text_at_tag, path))
+            kept[relative] = KEPT_ELSEWHERE
+            continue
+        working = read_unreleased_file(path)
+        try:
+            at_tag = parse_unreleased_text(text_at_tag, path)
+        except ValueError:
+            # Committed with a mistake and corrected since, as 1323.md's misspelt heading was: the
+            # working copy is the only readable one, but may hold entries added after the tag too.
+            unreleased.append(working)
+            kept[relative] = KEPT_FIXED
+            continue
+        if _unticked(working) == _unticked(at_tag):
+            unreleased.append(working)
+        else:
+            unreleased.append(_ticked_as_in(at_tag, working))
+            kept[relative] = KEPT_CHANGED
+    for relative, reason in kept.items():
+        print(f"{relative} is {reason}.", file=sys.stderr)
+    return unreleased, kept
 
 
-def babel_test_files_for_release(entry: dict, repo_root: Path) -> list[BabelTestFile]:
+def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[BabelTestFile], dict[str, str]]:
     """The ``tests/babel_tests/`` files the draft of ``entry`` (the newest release) acts on.
 
-    Chosen like the unreleased-changes files (``unreleased_for_release()``): those committed at the
-    build's tag when it is tagged here, read from the working tree; every file otherwise. A
-    ``post-build`` file has done its job once this build has been checked, so the draft deletes it;
-    a ``no-issue`` file is a reminder to move its BabelTests onto an issue. A file deleted since the
-    tag, as one whose assertions failed on this build is, is left out.
+    Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
+    the reason. Chosen like the unreleased-changes files (``unreleased_for_release()``): those
+    committed at the build's tag when it is tagged here; every file otherwise. A ``post-build`` file
+    has done its job once this build has been checked, so the draft deletes it; a ``no-issue`` file
+    is a reminder to move its BabelTests onto an issue.
+
+    A file that changed since the tag is read as it was at the tag, and a ``post-build`` one is kept
+    for a person to trim: a later pull request may have added an assertion this build doesn't
+    satisfy. A file deleted since the tag, as one whose assertions failed on this build is, is left
+    out, and named on stderr in case it is instead on another branch.
     """
-    paths = find_babel_test_files(repo_root)
     build = entry.get("build")
-    if build and is_tag(repo_root, build):
-        at_tag = committed_names_at(repo_root, build, BABEL_TESTS_DIR)
-        paths = [path for path in paths if path.name in at_tag]
-    return [load_babel_test_file(path) for path in paths]
+    if not (build and is_tag(repo_root, build)):
+        return [load_babel_test_file(path) for path in find_babel_test_files(repo_root)], {}
+    files, kept, gone = [], {}, []
+    for name in sorted(committed_names_at(repo_root, build, BABEL_TESTS_DIR)):
+        relative = f"{BABEL_TESTS_DIR}/{name}"
+        path = repo_root / relative
+        if not is_babel_test_path(relative):
+            continue
+        if not path.exists():
+            gone.append(relative)
+            continue
+        text_at_tag = committed_text_at(repo_root, build, relative)
+        if path.read_text(encoding="utf-8") == text_at_tag:
+            files.append(load_babel_test_file(path))
+            continue
+        try:
+            at_tag, reason = parse_babel_test_file(text_at_tag, path), KEPT_CHANGED_TESTS
+        except ValueError:
+            # As for an unreadable unreleased-changes file: only the corrected copy can be read.
+            at_tag, reason = load_babel_test_file(path), KEPT_FIXED
+        files.append(at_tag)
+        if at_tag.purpose == "post-build":
+            kept[relative] = reason
+    if gone:
+        print(f"Left out BabelTest files committed at {build} but deleted since: {', '.join(gone)}.", file=sys.stderr)
+    for relative, reason in kept.items():
+        print(f"{relative} is {reason}.", file=sys.stderr)
+    return files, kept
 
 
 def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
@@ -847,12 +952,14 @@ def draft(
     nameres_url: str | None = None,
     unreleased: list[UnreleasedEntry] | None = None,
     babel_test_files: list[BabelTestFile] | None = None,
+    kept: dict[str, str] | None = None,
 ) -> str:
     """Assemble the draft note.
 
     ``unreleased`` is what ``releases/unreleased/`` held when the draft was made, and
     ``babel_test_files`` the in-repo BabelTest files; pass them only for the release those files
-    are waiting for, which is the newest one in the manifest.
+    are waiting for, which is the newest one in the manifest. ``kept`` names, with the reason, the
+    files among them that the draft's ``git rm`` must leave for a person to edit.
     """
     release_id = entry["id"]
     nodenorm = fetch_status(nodenorm_url) if nodenorm_url else None
@@ -861,20 +968,27 @@ def draft(
     lines += provenance_block(entry, previous, repo_root)
     # Named file by file, not as a glob: a file added after the build was tagged is not in this
     # draft (unreleased_for_release()), and deleting it would lose it from the next note too.
+    kept = kept or {}
     done = [f"releases/{UNRELEASED_DIR}/{item.number}.md" for item in unreleased or []]
     done += [
         f"{BABEL_TESTS_DIR}/{test_file.path.name}"
         for test_file in babel_test_files or []
         if test_file.purpose == "post-build"
     ]
-    if done:
-        lines += [
-            "",
+    done = [path for path in done if path not in kept]
+    if done or kept:
+        comment = [
             f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and has checked these",
             f"     post-build files in {BABEL_TESTS_DIR}/ against the build. Delete them, and only them,",
             "     in the commit that adds the note; any other file there waits for the next release:",
-            f"     git rm {' '.join(done)} -->",
         ]
+        if done:
+            comment.append(f"     git rm {' '.join(done)}")
+        if kept:
+            comment.append("     Edit these by hand instead:")
+            comment += [f"     - {path}: {reason}" for path, reason in kept.items()]
+        comment[-1] += " -->"
+        lines += ["", *comment]
 
     # Above everything else, because it is scaffolding with a deadline: each line is something a
     # merged pull request could not verify without this build. The note is not finished while any
@@ -1089,8 +1203,8 @@ def main(argv: list[str] | None = None) -> int:
     # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
     # are read only for the newest, so a malformed file can't stop an older note from drafting.
     newest = entry["id"] == manifest[0]["id"]
-    unreleased = unreleased_for_release(entry, manifest_path.parent, repo_root) if newest else []
-    babel_test_files = babel_test_files_for_release(entry, repo_root) if newest else []
+    unreleased, kept_unreleased = unreleased_for_release(entry, manifest_path.parent, repo_root) if newest else ([], {})
+    babel_test_files, kept_tests = babel_test_files_for_release(entry, repo_root) if newest else ([], {})
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):
@@ -1111,6 +1225,7 @@ def main(argv: list[str] | None = None) -> int:
             nameres_url=None if args.offline else args.nameres_status,
             unreleased=unreleased,
             babel_test_files=babel_test_files,
+            kept=kept_unreleased | kept_tests,
         ),
         end="",
     )

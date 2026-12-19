@@ -826,6 +826,55 @@ def test_the_newest_note_starts_from_the_unreleased_files_at_its_builds_tag(tagg
     assert "#1500" in captured.err
 
 
+@pytest.mark.unit
+def test_a_file_changed_since_the_tag_is_drafted_as_it_was_and_left_for_a_person_to_trim(tagged_build_repo, capsys):
+    """Should draft the tag's entries with today's ticks, and keep the file out of the `git rm`.
+
+    A later pull request for the same issue may append a check the build doesn't contain; deleting
+    the file with the note would lose that check before any build had run it.
+    """
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(
+        path.read_text().replace("- [ ] The BabelTests", "- [x] The BabelTests") + "- [ ] Added after the tag.\n"
+    )
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "- [x] #1110: The BabelTests on #1109 pass." in captured.out
+    assert "Added after the tag" not in captured.out
+    assert "     git rm " not in captured.out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_CHANGED} -->" in captured.out
+    assert "releases/unreleased/1110.md is changed since the tag" in captured.err
+
+
+@pytest.mark.unit
+def test_a_file_missing_from_the_checkout_is_read_from_the_tag(tagged_build_repo, capsys):
+    """Should draft a file committed at the tag but absent here, as on a release branch drafted from main."""
+    (tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md").unlink()
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in out
+    assert "- #1110: Three malformed identifiers stop normalizing (#1109)" in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_ELSEWHERE} -->" in out
+
+
+@pytest.mark.unit
+def test_a_file_unreadable_at_the_tag_but_fixed_since_is_drafted_from_the_fix(tagged_build_repo, capsys):
+    """Should draft the corrected copy rather than fail, and keep it for a person to check."""
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    fixed = path.read_text()
+    path.write_text(fixed.replace("## To check on the next build", "## To check on next build"))
+    _git(tagged_build_repo, "commit", "-q", "-am", "misspelt heading")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path.write_text(fixed)
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_FIXED} -->" in out
+
+
 def _babel_test_file(repo, number, purpose):
     directory = repo / "tests" / "babel_tests"
     directory.mkdir(parents=True, exist_ok=True)
@@ -855,6 +904,30 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
     assert "1300.yaml" not in out
     assert "1500.yaml" not in out
+
+
+@pytest.mark.unit
+def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(tagged_build_repo, capsys):
+    """Should keep a post-build file that gained an assertion after the tag out of the `git rm`.
+
+    The assertion may be one this build doesn't satisfy, so deleting the file would lose it untested.
+    A post-build file deleted since the tag, as a failed one is, is named on stderr and left out.
+    """
+    _babel_test_file(tagged_build_repo, 1109, "post-build")
+    _babel_test_file(tagged_build_repo, 1110, "post-build")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path = tagged_build_repo / "tests" / "babel_tests" / "1109.yaml"
+    path.write_text(path.read_text() + "    - MONDO:0005015\n")
+    (tagged_build_repo / "tests" / "babel_tests" / "1110.yaml").unlink()
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "git rm releases/unreleased/1110.md\n" in captured.out
+    assert f"- tests/babel_tests/1109.yaml: {drn.KEPT_CHANGED_TESTS} -->" in captured.out
+    assert "1110.yaml" not in captured.out
+    assert "deleted since: tests/babel_tests/1110.yaml" in captured.err
 
 
 @pytest.mark.unit

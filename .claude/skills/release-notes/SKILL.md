@@ -67,8 +67,11 @@ In the commit that adds the note, run the `git rm` from the comment near the top
 that no entry is in both places; it also deletes the build's `post-build` BabelTest files, which
 have done their job. It names only the files committed at the build's tag, never the
 whole directory: a file added since is a pull request the build doesn't contain, so it stays for the
-next release (the drafter lists those on stderr). Nothing fails if you forget; the next draft would
-repeat this release's entries.
+next release (the drafter lists those on stderr). Nor does it name a file that changed after the
+tag by more than ticks, since a later pull request may have added an entry or assertion this build
+doesn't contain, or one this checkout lacks: the draft takes such a file as it was at the tag, and
+the comment lists it under "Edit these by hand instead". Delete only what this note covers from
+it. Nothing fails if you forget the `git rm`; the next draft would repeat this release's entries.
 
 ## 3. Triage the pull request checklist
 
