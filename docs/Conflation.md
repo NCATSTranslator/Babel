@@ -123,6 +123,28 @@ on, NodeNorm will:
 For how to turn each conflation on when querying, see the
 [NodeNorm API documentation](https://github.com/NCATSTranslator/NodeNormalization/blob/main/documentation/API.md).
 
+### Adding a conflation
+
+A new file in `conflation/` reaches three places outside Babel, and each needs telling before the
+first build that writes it:
+
+- **NodeNorm Redis** loads each conflation it knows into a Redis database of its own
+  (`gene_protein_db`, `chemical_drug_db`), so a new one is left out until its loader and API are
+  extended
+  ([NCATSTranslator/NodeNormalization#415](https://github.com/NCATSTranslator/NodeNormalization/issues/415)
+  for ChemicalParent).
+- **NodeNorm ES** refuses the whole build: biothings/annotation-hub's `plugins/nodenorm` loader
+  raises on any conflation file not in its `NODENORM_CONFLATION_COLLECTION`. Its API lists the
+  conflations it can apply in `ALLOWED_CONFLATIONS`
+  ([biothings/NodeNormalizationAPI#68](https://github.com/biothings/NodeNormalizationAPI/issues/68)).
+- **babel-validation** refuses a `conflations=` name it doesn't know, which stops an issue's whole
+  `babel_tests` block from parsing. Until it knows the new one, keep the new conflation's BabelTests
+  in `tests/babel_tests/` with `purpose: no-issue`
+  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)).
+
+Say so in the pull request's `releases/unreleased/` file too, since a consumer that loads the
+directory has to act on it.
+
 ## How are types handled for conflated cliques?
 
 Babel does not assign a type to any conflations. When NodeNorm is called with a particular
