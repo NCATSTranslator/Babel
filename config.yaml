@@ -312,8 +312,9 @@ disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, 
 #               used for every HP term it covers. tests/datahandlers/test_hp.py has a network test that fails once
 #               latest/ serves a different file, which is the time to move this pin.
 #   legacy_hp - HP v2026-06-23, the last release with SNOMED CT xrefs, for the HP terms the curated set doesn't cover.
-# Both are stopgaps until HPO, or UMLS now that it includes HP, publishes these mappings; the numbers behind the
-# choice are in docs/sources/HP/lost-xrefs/README.md.
+# Both are stopgaps until HPO, or UMLS now that it includes HP, publishes these mappings (asked in
+# https://github.com/NCATSTranslator/Babel/issues/1518); the numbers behind the choice are in
+# docs/sources/HP/lost-xrefs/README.md.
 disease_hp_snomedct:
   curated:
     url: "https://data.monarchinitiative.org/mappings/2026-10-04/hpo-snomed.sssom.tsv"

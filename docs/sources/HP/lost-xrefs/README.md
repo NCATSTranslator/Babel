@@ -9,7 +9,8 @@ none of either ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)). 
 release still has neither, and 2026-06-23 is the last release that had them.
 
 This directory records what Babel does about each, and the measurements behind it. What HPO, or
-UMLS now that it includes HP, may publish instead is [#UPSTREAM].
+UMLS now that it includes HP, may publish instead is
+[#1518](https://github.com/NCATSTranslator/Babel/issues/1518).
 
 ## UMLS: no new source
 
