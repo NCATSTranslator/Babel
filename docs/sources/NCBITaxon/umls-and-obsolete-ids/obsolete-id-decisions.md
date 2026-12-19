@@ -1,22 +1,23 @@
 # What happens to obsolete and conflicting NCBITaxon links in the taxon concords
 
-Inputs: the taxon build of 1449bfb9 (this branch merged with main 6a2286c0): UMLS 2026AA, the MeSH
-2026 XML and RDF (registry.tsv), and the NCBI Taxonomy taxdump downloaded 2026-11-30.
+Inputs: raw taxon concords built locally on 2026-12-19 from UMLS 2026AA (CUIs selected without MeSH
+ownership) and the MeSH 2026 registry, resolved with the NCBI taxdump of 2026-12-19.
 
 Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 `resolve_obsolete_ncbitaxon_ids()` in `src/createcompendia/taxon.py` for what each one means.
 
 | decision | NCBI_MESH | UMLS |
 |---|---|---|
-| remapped_merged | 54 | 1,008 |
-| dropped_merged_already_linked | 599 | 0 |
+| remapped_merged | 54 | 1,034 |
+| dropped_merged_already_linked | 562 | 0 |
 | dropped_merged_conflicts_with_direct | 6 | 3 |
 | dropped_merged_into_broader_taxon | 16 | 48 |
-| dropped_merged_superseded_by_direct | 643 | 979 |
+| dropped_merged_superseded_by_direct | 683 | 997 |
 | dropped_merged_ambiguous | 0 | 25 |
-| dropped_deleted | 3 | 115 |
+| dropped_deleted | 3 | 62 |
 | dropped_unknown | 0 | 0 |
-| dropped_current_ambiguous | 4 | 267 |
+| dropped_current_ambiguous | 33 | 277 |
+| dropped_partner_conflict | 0 | 285 |
 
 ## dropped_merged_conflicts_with_direct
 
@@ -68,16 +69,32 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 
 ## dropped_current_ambiguous
 
-8 of 271, spread evenly over them in order of current taxon (all of them are in
+8 of 310, spread evenly over them in order of current taxon (all of them are in
 `obsolete-id-decisions.csv`):
 
 | identifier | obsolete | current |
 |---|---|---|
 | UMLS:C0999736 Ctenophora <Eumetazoa> |  | NCBITaxon:1003038 Ctenophora |
-| UMLS:C1010292 Tetragonopterus |  | NCBITaxon:1310384 Tetra |
-| UMLS:C4105986 Psilolemma |  | NCBITaxon:1629733 Psilolemma jaegeri |
-| UMLS:C1828253 Leucosticte arctoa (organism) |  | NCBITaxon:217134 Leucosticte tephrocotis |
-| UMLS:C1060081 Molossus rufus (organism) |  | NCBITaxon:270771 Molossus ater |
-| UMLS:C0003062 Animals |  | NCBITaxon:33208 Metazoa |
-| MESH:C000639876 Rhodococcus hoagii |  | NCBITaxon:43767 Rhodococcus (subgen. Prescottella) equi |
-| UMLS:C0997979 Family Filariidae |  | NCBITaxon:6296 Onchocercidae |
+| UMLS:C0327697 Narcine brasiliensis |  | NCBITaxon:1343680 Narcine bancroftii |
+| UMLS:C0314977 Bifidobacterium longum |  | NCBITaxon:1695 Bifidobacterium longum subsp. suis |
+| UMLS:C1011102 Hazenia basiliensis |  | NCBITaxon:2202519 Hazenia broadyi |
+| MESH:C000729618 Peziza violacea |  | NCBITaxon:2723809 [Peziza] violacea f. terricola |
+| UMLS:C1018810 Bataguridae |  | NCBITaxon:328320 Geoemydidae |
+| MESH:D016929 Rhodococcus equi |  | NCBITaxon:43767 Rhodococcus (subgen. Prescottella) equi |
+| UMLS:C1011949 Family Chirodropidae |  | NCBITaxon:655440 Chirodropida |
+
+## dropped_partner_conflict
+
+8 of 285, spread evenly over them in order of current taxon (all of them are in
+`obsolete-id-decisions.csv`):
+
+| identifier | obsolete | current |
+|---|---|---|
+| MESH:C000690178 Cystodermella cinnabarina (row to UMLS:C2309983 Cystoderma cinnabarinum) |  | NCBITaxon:1032606 Cystodermella cinnabarina |
+| UMLS:C3769452 Phallus serrata (row to MESH:C000699004 Phallus serrata) |  | NCBITaxon:1395494 Phallus serratus |
+| MESH:C000649005 Bifidobacterium faecale (row to UMLS:C0314972 Bifidobacterium adolescentis) |  | NCBITaxon:1680 Bifidobacterium adolescentis |
+| UMLS:C5434535 Diaporthe podocarpi-macrophyll (row to MESH:C000690687 Diaporthe podocarpi-macrophyll) |  | NCBITaxon:1968850 Diaporthe podocarpi-macrophylli |
+| UMLS:C4806065 Microcystis sanguinea (row to MESH:C000643878 Microcystis sanguinea) |  | NCBITaxon:2170624 Lightfootiella montana |
+| UMLS:C0325553 Hawks (bird) (row to MESH:D046428 Hawks) |  | NCBITaxon:30396 Buteo |
+| UMLS:C2618974 Fusarium sinensis (row to MESH:C000692171 Fusarium sinensis) |  | NCBITaxon:460948 Fusarium sinense |
+| UMLS:C1008110 Dracocephalum ruyschiana (row to MESH:C000718258 Dracocephalum argunense) |  | NCBITaxon:672817 Dracocephalum argunense |

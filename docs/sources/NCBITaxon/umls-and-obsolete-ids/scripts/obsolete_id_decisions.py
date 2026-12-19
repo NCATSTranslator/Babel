@@ -1,11 +1,12 @@
 """Tabulate what update_obsolete_ncbitaxon_ids() decides for every taxon concord row it changes or drops.
 
 Runs the pipeline's own function over the raw taxon concords, so the counts are exactly what a build
-records under `obsolete_ncbitaxon` in the concord metadata. Writes:
+records under `ncbitaxon_links` in the concord metadata. Writes:
 
 - obsolete-id-decisions.md: the counts per concord and decision, plus a sample of the rows dropped because
-  the merge target is broader, because the record already reaches another taxon directly, or because
-  several records or taxa competed for one link.
+  the merge target is broader, because the record already reaches another taxon directly, because
+  several records or taxa competed for one link, or because a partner row (UMLS -> MeSH) would have
+  joined two of them.
 - obsolete-id-decisions.csv: every one of those dropped rows, with labels.
 
 Usage (from the repository root; the inputs are the taxon_update_obsolete_ncbitaxon_ids rule's inputs):
@@ -28,6 +29,7 @@ from src.createcompendia.taxon import (
     DROPPED_MERGED_AMBIGUOUS,
     DROPPED_MERGED_CONFLICTS_WITH_DIRECT,
     DROPPED_MERGED_INTO_BROADER_TAXON,
+    DROPPED_PARTNER_CONFLICT,
     NCBITAXON_LINK_DECISIONS,
     update_obsolete_ncbitaxon_ids,
 )
@@ -38,6 +40,7 @@ LISTED = [
     DROPPED_MERGED_INTO_BROADER_TAXON,
     DROPPED_MERGED_AMBIGUOUS,
     DROPPED_CURRENT_AMBIGUOUS,
+    DROPPED_PARTNER_CONFLICT,
 ]
 SAMPLE_SIZE = 8
 
@@ -68,7 +71,7 @@ def main(umls_raw, ncbi_mesh_raw, taxdump, mesh_labels, umls_labels, umls_synony
         (d for d in decisions if d["decision"] in LISTED),
         key=lambda d: (d["decision"], d["current"], d["identifier"]),
     )
-    labels = read_labels([mesh_labels, umls_labels], {d["identifier"] for d in listed})
+    labels = read_labels([mesh_labels, umls_labels], {c for d in listed for c in (d["identifier"], d["partner"])})
     taxon_names = read_taxon_names(taxdump, {d["current"] for d in listed})
 
     def scientific_name(taxon):
@@ -83,6 +86,9 @@ def main(umls_raw, ncbi_mesh_raw, taxdump, mesh_labels, umls_labels, umls_synony
             "obsolete": d["obsolete"],
             "current": d["current"],
             "current_scientific_name": scientific_name(d["current"]),
+            # Only for dropped_partner_conflict: the record the dropped row linked `identifier` to.
+            "partner": d["partner"],
+            "partner_label": labels.get(d["partner"], ""),
         }
         for d in listed
     ]
@@ -129,7 +135,9 @@ def main(umls_raw, ncbi_mesh_raw, taxdump, mesh_labels, umls_labels, umls_synony
             "|---|---|---|",
         ]
         lines += [
-            f"| {row['identifier']} {row['label']} | {row['obsolete']} "
+            f"| {row['identifier']} {row['label']}"
+            + (f" (row to {row['partner']} {row['partner_label']})" if row["partner"] else "")
+            + f" | {row['obsolete']} "
             f"| {row['current']} {row['current_scientific_name']} |"
             for row in sample
         ]
