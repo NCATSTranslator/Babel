@@ -118,6 +118,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **PANTHER** ([PANTHER/README.md](./PANTHER/README.md)) — which PANTHER families,
   subfamilies and pathways Babel takes, why their releases are pinned, and how to compare a new
   family release before moving to it.
+- **RxNorm** (prefix `RXCUI`) ([RxNorm/rxcui-labels/README.md](./RxNorm/rxcui-labels/README.md))
+  — where RXCUI labels and synonyms come from in RXNCONSO, and a replay over 2026jul22 of what they
+  change: 8,144 unnamed chemical cliques named and 3,568 renamed, most only in letter case.
 - **SO** ([SO/README.md](./SO/README.md)) — why the Sequence Ontology is *not* ingested: the
   Biolink Model uses SO terms to define its own classes and predicates, and the other ~2,400 terms
   are finer types, properties and lab artefacts that would join nothing. Includes the script that
