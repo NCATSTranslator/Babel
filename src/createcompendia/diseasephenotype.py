@@ -1039,8 +1039,9 @@ def compute_cliques_for_impact_report(
     * `UMLS_followers` is likewise handled by name, as `MONDO_close` is: its rows only add an
       unclaimed CUI to its HP term's clique, or a MedDRA code to a clique its CUI is already in
       (attach_followers()), after every other concord. It is a UMLS concord, so ``--source UMLS``
-      leaves it out, and both the UMLS and the HP bad xrefs apply to it. ``--source HP`` needs
-      nothing more: with no HP term in the cliques, its HP rows attach nothing.
+      leaves it out, and both the UMLS and the HP bad xrefs apply to it, matched in either direction.
+      ``--source HP`` needs nothing more: with no HP term in the cliques, its HP rows attach
+      nothing.
     * Per-source bad-xrefs filtering (``DEFAULT_BAD_XREFS`` when `badxrefs` is None) and
       `remove_overused_xrefs` scoped per ``OVERUSE_FILTERED_CONCORDS``.
 
@@ -1179,6 +1180,9 @@ def compute_cliques_for_impact_report(
     split_mutually_exclusive_cliques(dicts)
     if followers is not None:
         # Its HP -> CUI rows are the links HP's own xrefs used to make, so badHPx.txt's HP -> UMLS rows apply too.
+        # A pair is checked in both directions, because the two files name it in opposite orders: an HP -> CUI row
+        # is written HP-first, while umls_badxrefs.txt lists its UMLS-HP pairs CUI-first (UMLS:C0015306 HP:0002762),
+        # so a one-way check would let every such entry pass silently.
         bad_pairs = set()
         for prefix in (UMLS, HP):
             if prefix in badxrefs:
@@ -1186,7 +1190,9 @@ def compute_cliques_for_impact_report(
         follower_pairs = [
             (subject, obj)
             for subject, _predicate, obj in read_concords(followers)
-            if (subject, obj) not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
+            if (subject, obj) not in bad_pairs
+            and (obj, subject) not in bad_pairs
+            and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
         ]
         attached = attach_followers(dicts, follower_pairs)
         logger.info(

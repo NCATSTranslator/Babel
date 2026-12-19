@@ -418,6 +418,21 @@ def test_hp_bad_xrefs_apply_to_followers(tmp_path):
 
 
 @pytest.mark.unit
+def test_umls_bad_xrefs_apply_to_hp_followers_written_cui_first(tmp_path):
+    """A UMLS -> HP pair in the UMLS bad-xrefs file should stop the HP -> CUI follower row it names, though the two
+    name the pair in opposite orders: umls_badxrefs.txt lists CUI-first pairs (UMLS:C0015306 HP:0002762), while
+    UMLS_followers writes the HP term first."""
+    ids = _write_lines(tmp_path / "HP_ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}"])
+    umls_concord = _write_lines(tmp_path / "UMLS", [])
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, HP_FOLLOWER_ROWS)
+    badxrefs = _write_lines(tmp_path / "umls_badxrefs.txt", ["UMLS:C0085639 HP:0002527"])
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [umls_concord], [ids], badxrefs={"UMLS": badxrefs}, followers=followers
+    )
+    assert dicts["HP:0002527"] == {"HP:0002527"}
+
+
+@pytest.mark.unit
 def test_build_disease_umls_followers_attaches_only_unclaimed_finding_cuis(tmp_path):
     """build_disease_umls_followers() should pair an HP term with the CUI holding its PT atom only when the CUI is a
     Finding the pipeline doesn't claim: UMLS:C0085639 (T033) gets an HP row; the same CUI, once claimed, gets none.
