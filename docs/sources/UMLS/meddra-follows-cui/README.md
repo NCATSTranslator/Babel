@@ -54,6 +54,17 @@ uv run python docs/sources/UMLS/meddra-follows-cui/scripts/estimate_restored.py 
     babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF <build>/duckdb/parquet
 ```
 
+The script's second table splits the 28,147 codes that go to `umls.txt` by the Biolink type of
+their leftover clique. Biolink registers `MEDDRA` for none of them, which is why leftover UMLS
+passes it in `extra_prefixes`:
+
+| MedDRA codes | leftover clique's type | asking Biolink to register `MEDDRA` |
+|---|---|---|
+| 14,303 | `biolink:Phenomenon` | [#1510](https://github.com/NCATSTranslator/Babel/issues/1510) |
+| 10,937 | `biolink:Procedure` | [#1510](https://github.com/NCATSTranslator/Babel/issues/1510) |
+| 1,819 | `biolink:ClinicalFinding` | [#1419](https://github.com/NCATSTranslator/Babel/issues/1419) |
+| 1,088 | twelve other types, none with more than 358 | |
+
 The 12,302 codes on leftover CUIs of other semantic types never normalized, before or after
 [#818](https://github.com/NCATSTranslator/Babel/pull/818): those CUIs were never in a compendium
 that wrote MRCONSO partners. A code whose CUI another pipeline holds (a `BiologicalProcess`, an
