@@ -43,3 +43,15 @@ MONDO:0018756 DOID:0081120
 # MESH:D002921 as well, but EFO has since made that class obsolete.
 # Remove once UberGraph serves a MONDO release from 2026-11-03 on.
 MONDO:0005594 MESH:D002921
+#https://github.com/NCATSTranslator/Babel/issues/1384 (draft report to MONDO: #1386, not yet sent)
+# MONDO:0004979 "asthma" has a skos:exactMatch to SNOMEDCT:31387002, which is "Exercise-induced
+# asthma" (and retired); SNOMED's asthma is SNOMEDCT:195967001. The xref glommed HP:0012652
+# "Exercise-induced asthma" into the asthma clique, and since disease_unique_prefixes (config.yaml)
+# forbids two HPs in one clique, glom() then refused HP:0002099 "Asthma" and, with it,
+# UMLS:C0004096 "Asthma". Goes with the two HP:0002099 rows in badHPx.txt. With an HP release that
+# has no SNOMED xrefs (2026-09-01 on, #1203), all this row does is keep that code out of asthma,
+# which leaves it in no clique, since nothing else Babel reads for diseases maps it: over a local
+# 2026-12-02 build (HP 2026-09-01) the asthma clique goes from 29 members to 28.
+# Replayed over 2026jul22 and that build in docs/sources/MONDO/bad-xref-replays/.
+# Remove once MONDO drops the mapping.
+MONDO:0004979 SNOMEDCT:31387002
