@@ -580,6 +580,17 @@ babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put 
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
 
+**Suggest a reply when a fix closes an issue from someone outside the project.** A reporter who has
+never contributed code to Babel won't read the pull request, and the closing event tells them
+nothing. So once a PR that closes such an issue merges, suggest a reply on the issue, saying in
+plain words what was wrong, how the PR fixed it (and what the reporter will now see, especially if
+that isn't what they asked for), and which release will carry it. That is the lowest open
+`Babel vX.Y` release PR, unless its build already started without the fix. Check for code
+contributions with `gh pr list --repo NCATSTranslator/Babel --author <login> --state merged
+--limit 1`, which prints nothing for someone who has none. Draft the reply as a file and have the
+maintainer review it before posting, as for a normalization report (`docs/issues/AGENTS.md`, "Reply
+to the reporter"); #70 is an example.
+
 **Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
 here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the
 Biolink Model doesn't register) or in another project's tool, don't open an issue, pull request or
