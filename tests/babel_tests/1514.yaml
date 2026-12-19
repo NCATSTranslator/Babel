@@ -1,0 +1,12 @@
+# DrugCentral lists ChEMBL's menotropins record (FSH and LH together) under its structure 4928 "follitropin" (FSH
+# alone), which put menotropins in the follitropin clique; input_data/chemical_badxrefs.txt drops that pair. The
+# DoesNotResolveWith check leaves conflation on, so that no conflation joins the two either; the ResolvesWith guard
+# checks that the rest of the follitropin clique stays together.
+issue: 1514
+babel_tests:
+  DoesNotResolveWith:
+    - ["CHEMBL.COMPOUND:CHEMBL2108427", "CHEBI:81569"]
+  ResolvesWith:
+    - ["CHEMBL.COMPOUND:CHEMBL4297955", "CHEBI:81569", "DRUGBANK:DB00066", "conflations=none"]
+  Resolves:
+    - "CHEMBL.COMPOUND:CHEMBL2108427"
