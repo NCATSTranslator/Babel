@@ -50,7 +50,8 @@ MONDO:0005594 MESH:D002921
 # forbids two HPs in one clique, glom() then refused HP:0002099 "Asthma" and, with it,
 # UMLS:C0004096 "Asthma". Goes with the two HP:0002099 rows in badHPx.txt. With an HP release that
 # has no SNOMED xrefs (2026-09-01 on, #1203), all this row does is keep that code out of asthma,
-# which leaves it in no clique, since nothing else Babel reads for diseases maps it.
-# Replayed over 2026jul22 in docs/sources/MONDO/bad-xref-replays/.
+# which leaves it in no clique, since nothing else Babel reads for diseases maps it: over a local
+# 2026-12-02 build (HP 2026-09-01) the asthma clique goes from 29 members to 28.
+# Replayed over 2026jul22 and that build in docs/sources/MONDO/bad-xref-replays/.
 # Remove once MONDO drops the mapping.
 MONDO:0004979 SNOMEDCT:31387002
