@@ -43,9 +43,10 @@ Where the BabelTests go depends on the issue:
 A pull request that doesn't change the output (a refactor, a logging change, a new report, docs,
 tests, developer tools, CI) records nothing.
 
-[#1110](https://github.com/NCATSTranslator/Babel/pull/1110) is the worked example. It closes
-[#1109](https://github.com/NCATSTranslator/Babel/issues/1109), whose description carries the
-assertions, and [`releases/unreleased/1110.md`](../releases/unreleased/1110.md) names the issue.
+[#1213](https://github.com/NCATSTranslator/Babel/pull/1213) is the worked example. It closes
+[#1165](https://github.com/NCATSTranslator/Babel/issues/1165) and
+[#1207](https://github.com/NCATSTranslator/Babel/issues/1207), whose descriptions carry the
+assertions, and [`releases/unreleased/1213.md`](../releases/unreleased/1213.md) names both issues.
 
 ## BabelTests in the repository
 
@@ -81,7 +82,7 @@ babel_tests:
 - **`justification` says why the test is here** rather than only on an issue, for a reviewer to
   judge. A file without `purpose` and `justification` fails the unit tests.
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
-  later pull request adds to it, `pull_request` becomes a list (`[1110, 1300]`). A file for a
+  later pull request adds to it, `pull_request` becomes a list (`[1213, 1300]`). A file for a
   sub-issue is named for the sub-issue, which is the one carrying the block. A file with no issue
   at all takes its pull request's number as both `issue` and `pull_request`.
 - **babel-validation never reads these files.** A `post-build` copy of an issue's block is checked
@@ -114,15 +115,16 @@ against a build's own output, to report what the build will fix before it is dep
 ## The unreleased-changes file
 
 ```markdown
-# Pull request 1110
+# Pull request 1213
 
 ## Changes consumers will notice
 
-- Three malformed identifiers stop normalizing (#1109): `UniProtKB:P0DP24|P0DP23|P0DP25`, …
+- PubChem compounds get the InChIKey PubChem publishes for them, instead of UniChem's copy, which in
+  2026jul22 differed for 2.47 million CIDs, almost all in the stereo layer. …
 
 ## To check on the next build
 
-- [ ] The BabelTests on #1109 pass.
+- [ ] The BabelTests on #1165 and #1207 pass.
 ```
 
 - **The file, not the description, is what the release note is drafted from.** The note's other
