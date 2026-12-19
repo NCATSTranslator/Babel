@@ -63,6 +63,11 @@ def generate_content_report_for_compendium(compendium_path, report_path):
 
             # Track CURIE breakdowns for this compendium.
             count_by_prefix = defaultdict(int)
+            # Cliques by the prefix of their preferred CURIE (identifiers[0], the highest-priority
+            # prefix per NodeFactory.create_node()): e.g. how many Protein cliques have no
+            # UniProtKB CURIE to lead them. Unlike prefix_report.json's approximate, whole-build
+            # clique counts, this is exact and per file.
+            count_by_preferred_prefix = defaultdict(int)
             count_by_biolink_type = defaultdict(int)
             counters = {
                 "clique_count": 0,
@@ -93,6 +98,11 @@ def generate_content_report_for_compendium(compendium_path, report_path):
 
                 # Update counts by Biolink type.
                 count_by_biolink_type[clique.get("type", "")] += 1
+
+                # Update counts by preferred prefix. A clique with no identifiers is counted
+                # under "" (like an untyped clique under count_by_biolink_type) rather than skipped,
+                # so the counts still sum to clique_count.
+                count_by_preferred_prefix[ids[0].split(":")[0] if ids else ""] += 1
 
                 # Update counts by prefix.
                 for curie in ids:
@@ -127,6 +137,7 @@ def generate_content_report_for_compendium(compendium_path, report_path):
                 "count_lines": count_lines,
                 "count_by_biolink_type": count_by_biolink_type,
                 "count_by_prefix": count_by_prefix,
+                "count_by_preferred_prefix": count_by_preferred_prefix,
                 "counters": counters,
             },
             report_file,
@@ -148,6 +159,7 @@ def summarize_content_report_for_compendia(compendia_report_paths, summary_path)
         # Summarized information from the reports.
         biolink_types = defaultdict(dict)
         prefixes = defaultdict(dict)
+        preferred_prefixes = {}
         counters = {}
         count_lines = 0
 
@@ -166,6 +178,17 @@ def summarize_content_report_for_compendia(compendia_report_paths, summary_path)
             # Add up prefix information.
             for prefix, count in report["count_by_prefix"].items():
                 prefixes[prefix] = prefixes.get(prefix, 0) + count
+
+            # Add up preferred-prefix information. This raises, rather than skipping, a per-file report
+            # written before the count existed, since a skipped one would make the totals silently low;
+            # delete the stale report and rerun its generate_content_report_for_compendium_* rule.
+            if "count_by_preferred_prefix" not in report:
+                raise ValueError(
+                    f"{report_path} has no count_by_preferred_prefix: it predates that count, "
+                    "so regenerate it before summarizing."
+                )
+            for prefix, count in report["count_by_preferred_prefix"].items():
+                preferred_prefixes[prefix] = preferred_prefixes.get(prefix, 0) + count
 
             # Every counter is either an int or a dict. If a dict, we need to add up
             # all the counters.
@@ -186,6 +209,7 @@ def summarize_content_report_for_compendia(compendia_report_paths, summary_path)
                 "report_path": summary_path,
                 "biolink_types": biolink_types,
                 "prefixes": prefixes,
+                "preferred_prefixes": preferred_prefixes,
                 "counters": counters,
                 "count_lines": count_lines,
             },
