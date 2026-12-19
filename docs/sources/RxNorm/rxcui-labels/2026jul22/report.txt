@@ -1,0 +1,23 @@
+Chemical cliques holding an RXCUI: 125833
+Replay with the build's own labels matches the build's name for 125832 (100.00%)
+Unnamed in the build: 8209, of which the RXCUI labels name 8144
+  by compendium: [('MolecularMixture', 3838), ('Drug', 3250), ('ChemicalEntity', 1121)]
+  (1 not counted below, listed in replay_mismatches.tsv)
+Named cliques whose name changes: 3568
+  of which only the letter case changes (RxNorm's Tall Man synonyms, like guaiFENesin): 3063
+  by compendium: [('Drug', 3556), ('ChemicalEntity', 11), ('ComplexMolecularMixture', 1)]
+Where each unnamed clique's RXCUI's UMLS CUI is:
+  umls: 5365
+  Protein: 1486
+  no usable UMLS atom: 1141
+  OrganismTaxon: 173
+  Cell: 25
+  MolecularMixture: 7
+  ChemicalEntity: 7
+  AnatomicalEntity: 5
+Semantic types of the CUIs in leftover UMLS (umls.txt), most common first:
+  T121 Pharmacologic Substance: 3856
+  T203 Drug Delivery Device: 1364
+  T168 Food: 64
+  T122 Biomedical or Dental Material: 53
+  T121 Pharmacologic Substance + T123 Biologically Active Substance: 9
