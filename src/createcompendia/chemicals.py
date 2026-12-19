@@ -57,6 +57,7 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
+from src.utils.download import HTTP_TIMEOUT_SECS
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
@@ -1145,7 +1146,7 @@ def get_mesh_relationships(
 
 def get_wikipedia_relationships(outfile, config, metadata_yaml):
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
-    results = requests.get(url, headers={"User-Agent": get_user_agent()}).json()
+    results = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS).json()
     pairs = [
         (f"{MESH}:{r['mesh']['value']}", f"{CHEBI}:{r['chebi']['value']}")
         for r in results["results"]["bindings"]
