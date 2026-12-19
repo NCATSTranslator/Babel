@@ -696,8 +696,9 @@ def build_sets(
 # are on two or more CUIs, so adding SNOMED CT would need a rule for those first. read_follower_codes() skips any
 # code that ends up on two CUIs, should a later UMLS release add one.
 #
-# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for neither
-# biolink:Phenomenon nor biolink:ClinicalFinding, which most of its MedDRA-bearing CUIs are typed (#1419).
+# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for none of the types its
+# MedDRA-bearing CUIs are given, mostly biolink:Phenomenon and biolink:Procedure (#1510) and biolink:ClinicalFinding
+# (#1419).
 FOLLOWER_SOURCES = MappingProxyType({"MDR": MEDDRA})
 
 
