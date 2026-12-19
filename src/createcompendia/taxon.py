@@ -118,6 +118,7 @@ DROPPED_MERGED_AMBIGUOUS = "dropped_merged_ambiguous"
 DROPPED_DELETED = "dropped_deleted"
 DROPPED_UNKNOWN = "dropped_unknown"
 DROPPED_CURRENT_AMBIGUOUS = "dropped_current_ambiguous"
+DROPPED_PARTNER_CONFLICT = "dropped_partner_conflict"
 NCBITAXON_LINK_DECISIONS = [
     REMAPPED_MERGED,
     DROPPED_MERGED_ALREADY_LINKED,
@@ -128,6 +129,7 @@ NCBITAXON_LINK_DECISIONS = [
     DROPPED_DELETED,
     DROPPED_UNKNOWN,
     DROPPED_CURRENT_AMBIGUOUS,
+    DROPPED_PARTNER_CONFLICT,
 ]
 
 # How each taxon concord is described in its metadata YAML.
@@ -221,30 +223,45 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     record can reach a taxon through its UMLS partner, and the other way around.
 
     A record's names are its own labels and synonyms and those of its partners (the non-NCBITaxon CURIEs it
-    shares a concord row with): a MeSH record's entry terms are synonyms of its UMLS CUI. A record is "named
-    after" a taxon if its own label is one of the taxon's own names (NCBITAXON_OWN_NAME_CLASSES) or, failing
-    that for every competitor, one of its names is (pick_named()).
+    shares a concord row with, even one step 3 cuts): a MeSH record's entry terms are synonyms of its UMLS
+    CUI. A record is "named after" a taxon if its own label is one of the taxon's own names
+    (NCBITAXON_OWN_NAME_CLASSES) or, failing that for every competitor, one of its names is (pick_named()).
 
     Rows are checked in this order:
 
     1. DROPPED_DELETED: the row's NCBITaxon ID was deleted.
     2. DROPPED_UNKNOWN: the row's NCBITaxon ID, or the ID it was merged into, isn't a current taxon (it is not
        in `taxon_names`).
-    3. DROPPED_CURRENT_AMBIGUOUS: rows linking current IDs directly, where a record links to several taxa or
-       several records of one prefix link to a taxon. Only the one row named after the other side is kept
-       (records first, then taxa); if there isn't exactly one, all of them are dropped.
+    3. Conflicts between rows linking current IDs, which would leave glom() to choose by row order:
+       a. DROPPED_CURRENT_AMBIGUOUS: a record links directly to several taxa, or several records of one
+          prefix link directly to a taxon. Only the one row named after the other side is kept (taxa for
+          a record first, then records for a taxon); if there isn't exactly one, all of them are dropped.
+       What is left can still conflict across a partner row, since glom() follows those too. Such a
+       conflict is settled by cutting the links of the record where it is, never its partner's links:
+       b. DROPPED_CURRENT_AMBIGUOUS: a record linking directly to one taxon while a partner links directly
+          to another loses its own link if it is named after the partner's taxon (named_taxon()).
+       c. DROPPED_PARTNER_CONFLICT: a record still reaching several taxa that way keeps its own direct
+          link, or else the one taxon it is named after, and loses its partner rows to the others.
+       d. DROPPED_PARTNER_CONFLICT: a taxon reached by several records of one prefix, some only through
+          partners. The record linking to it directly wins (after step 3a there is at most one), or else
+          the one named after it; the others lose their partner rows to it. If neither settles it, all
+          of them do.
 
     A record "reaches" a taxon directly if a row left by these steps links it or one of its partners to
     that taxon. A row with a merged NCBITaxon ID is then checked in this order:
 
     4. DROPPED_MERGED_ALREADY_LINKED: the record already reaches the current taxon directly, so the
        remapped row adds nothing.
-    5. DROPPED_MERGED_CONFLICTS_WITH_DIRECT: the record already reaches a different taxon directly.
+    5. DROPPED_MERGED_CONFLICTS_WITH_DIRECT: the record reached a different taxon directly before step 3,
+       whether or not step 3 kept that link. A record whose direct links step 3 dropped as ambiguous is no
+       better known through a merged ID.
     6. DROPPED_MERGED_INTO_BROADER_TAXON: NCBI lists one of the record's names under the current taxon with a
        class in NCBITAXON_PARTIAL_NAME_CLASSES, i.e. the merge made the record part of a broader taxon --
        unless the record's own label is one of the current taxon's own names.
     7. DROPPED_MERGED_SUPERSEDED_BY_DIRECT: a different record with the same prefix as the record or one of
-       its partners reaches the current taxon directly, and only one of each prefix can join its clique.
+       its partners reaches the current taxon directly, and only one of each prefix can join its clique; or
+       step 3 dropped every direct link from records of that prefix to the taxon because it couldn't tell
+       which was right, and a merged ID can't settle that either.
     8. DROPPED_MERGED_AMBIGUOUS: after the rules above, the record would reach several taxa through
        remapped rows, or several records of one prefix would reach the current taxon only through remapped
        rows and it isn't the one named after the taxon.
@@ -261,13 +278,15 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
         a taxon missing from it is taken not to exist.
     :return: A tuple (rows, decisions). `rows` maps each concord name to the rows to write, in their
         original order with merged IDs replaced and duplicates removed. `decisions` is a list of dicts, one
-        per row changed or dropped, with keys concord, identifier, obsolete, current and decision
-        (`obsolete` is empty for a current ID and `current` for an ID with no current replacement).
+        per row changed or dropped, with keys concord, identifier, obsolete, current, decision and partner
+        (`obsolete` is empty for a current ID and `current` for an ID with no current replacement). A
+        DROPPED_PARTNER_CONFLICT row links `identifier` to `partner`, and `current` is the taxon it led to;
+        `partner` is empty for every other decision.
     """
     decisions = []
     dropped = set()  # (concord name, row index) of the rows not to write
 
-    def decide(key, identifier, obsolete, current, decision):
+    def decide(key, identifier, obsolete, current, decision, partner=""):
         decisions.append(
             {
                 "concord": key[0],
@@ -275,12 +294,16 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
                 "obsolete": obsolete,
                 "current": current,
                 "decision": decision,
+                "partner": partner,
             }
         )
         if decision != REMAPPED_MERGED:
             dropped.add(key)
 
+    # Step 3 cuts some partner rows, and a cut partner no longer reaches anything through the record. But a
+    # record's names stay its partners' too: a MeSH heading's entry terms are still its CUI's synonyms.
     partners = partner_map(concords)
+    name_partners = partner_map(concords)
 
     def with_partners(identifier):
         return {identifier} | partners[identifier]
@@ -292,7 +315,7 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
         return record_labels.get(curie, set())
 
     def names_of(curie):
-        return set().union(*(record_names.get(c, set()) for c in with_partners(curie)))
+        return set().union(*(record_names.get(c, set()) for c in {curie} | name_partners[curie]))
 
     def name_classes(taxon):
         result = defaultdict(set)
@@ -314,6 +337,7 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
 
     # 1-2. Deleted and unknown IDs.
     links = {}
+    partner_rows = defaultdict(list)  # frozenset of the two records -> (concord name, row index) of their rows
     for name, rows in concords.items():
         for index, row in enumerate(rows):
             link = ncbitaxon_link(row)
@@ -324,35 +348,118 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
                 decide((name, index), link[0], link[1], "", DROPPED_UNKNOWN)
             elif link:
                 links[(name, index)] = link
+            elif not any(curie.startswith(f"{NCBITAXON}:") for curie in row[0::2]):
+                partner_rows[frozenset(row[0::2])].append((name, index))
 
-    # 3. Conflicts between rows linking current IDs: first a record linking to several taxa...
+    def reach_maps(direct_links):
+        """Who reaches each current taxon directly, and which current taxa each record reaches directly."""
+        direct = defaultdict(set)
+        reaches = defaultdict(set)
+        for identifier, taxon in direct_links.values():
+            for curie in with_partners(identifier):
+                direct[taxon].add(curie)
+                reaches[curie].add(taxon)
+        return direct, reaches
+
+    # 3a. Conflicts between rows linking current IDs, first among each record's own rows: a record linking to
+    # several taxa, then a taxon linked to several records of one prefix.
     direct_links = {key: link for key, link in links.items() if link[1] not in merged}
+    # A merged ID is weaker evidence than any direct link, even one dropped here (rule 5).
+    _, reached_before_step_3 = reach_maps(direct_links)
+
+    def drop_direct(rejected):
+        """Drop every direct link for which rejected(identifier, taxon) is true."""
+        for key, (identifier, taxon) in list(direct_links.items()):
+            if rejected(identifier, taxon):
+                decide(key, identifier, "", taxon, DROPPED_CURRENT_AMBIGUOUS)
+                del direct_links[key]
+
     taxa_of = defaultdict(set)
     for identifier, taxon in direct_links.values():
         taxa_of[identifier].add(taxon)
     kept_taxon = {identifier: named_taxon(identifier, taxa) for identifier, taxa in taxa_of.items() if len(taxa) > 1}
-    for key, (identifier, taxon) in list(direct_links.items()):
-        if identifier in kept_taxon and kept_taxon[identifier] != taxon:
-            decide(key, identifier, "", taxon, DROPPED_CURRENT_AMBIGUOUS)
-            del direct_links[key]
-    # ...then a taxon linked to several records of one prefix.
+    drop_direct(lambda identifier, taxon: identifier in kept_taxon and kept_taxon[identifier] != taxon)
+
     records_of = defaultdict(set)
     for identifier, taxon in direct_links.values():
         records_of[(prefix(identifier), taxon)].add(identifier)
     kept_record = {group: named_record(records, group[1]) for group, records in records_of.items() if len(records) > 1}
-    for key, (identifier, taxon) in list(direct_links.items()):
-        group = (prefix(identifier), taxon)
-        if group in kept_record and kept_record[group] != identifier:
-            decide(key, identifier, "", taxon, DROPPED_CURRENT_AMBIGUOUS)
-            del direct_links[key]
+    drop_direct(
+        lambda identifier, taxon: (
+            (prefix(identifier), taxon) in kept_record and kept_record[(prefix(identifier), taxon)] != identifier
+        )
+    )
+    # The (prefix, taxon) pairs step 3 couldn't settle (here or in 3d): no record of that prefix may join the
+    # taxon through a merged ID either (rule 7).
+    unsettled = {group for group, record in kept_record.items() if record is None}
 
-    # Who reaches each current taxon directly, and which current taxa each record reaches directly.
-    direct = defaultdict(set)
-    reaches = defaultdict(set)
-    for identifier, taxon in direct_links.values():
+    # Every record now links directly to at most one taxon, and every taxon to at most one record of each
+    # prefix. What remains are conflicts across a partner row, which glom() follows like any other: a record
+    # can reach one taxon directly and another through its partner, or compete for a taxon with a record
+    # that reaches it through a partner. These are settled by cutting the links of the record where the
+    # conflict is, never its partner's: when two UMLS CUIs compete for a taxon that one of them reaches
+    # through a MeSH heading, the MeSH txid still links that heading to the taxon.
+    def own_taxon():
+        return {identifier: taxon for identifier, taxon in direct_links.values()}
+
+    def cut_partner_rows(cuts):
+        """Drop the partner rows between each (record, partner) in `cuts`, recording the taxon they led to."""
+        for record, partner, taxon in cuts:
+            for key in partner_rows[frozenset((record, partner))]:
+                if key not in dropped:
+                    decide(key, record, "", taxon, DROPPED_PARTNER_CONFLICT, partner=partner)
+            partners[record].discard(partner)
+            partners[partner].discard(record)
+
+    # 3b. A record whose direct link reaches a different taxon from its partner's loses that link if it is
+    # named after the partner's taxon instead: UMLS and MeSH "Daboia" are both named after the genus, which
+    # the CUI's NCBI atom names, so the MeSH heading's txid for the species Daboia russelii is dropped.
+    taxon_of = own_taxon()
+    reached = {record: {taxon_of[c] for c in with_partners(record) if c in taxon_of} for record in taxon_of}
+    named_elsewhere = {
+        record: taxon
+        for record, taxon in taxon_of.items()
+        if len(reached[record]) > 1 and named_taxon(record, reached[record]) not in (None, taxon)
+    }
+    drop_direct(lambda identifier, taxon: named_elsewhere.get(identifier) == taxon)
+
+    # 3c. A record still reaching several taxa keeps its own direct link, or else the one taxon it is named
+    # after, and loses its partner rows to the others; if neither settles it, it loses all of them.
+    taxon_of = own_taxon()
+    cuts = []
+    for record in list(partners):
+        taxa = {taxon_of[c] for c in with_partners(record) if c in taxon_of}
+        if len(taxa) < 2:
+            continue
+        keep = taxon_of.get(record) or named_taxon(record, taxa)
+        cuts += [(record, p, taxon_of[p]) for p in sorted(partners[record]) if p in taxon_of and taxon_of[p] != keep]
+    cut_partner_rows(cuts)
+
+    # 3d. Records of one prefix reaching the same taxon, some through partners. At most one of them links to
+    # it directly by now, and that one wins: the direct link is the better evidence. Names only decide among
+    # records that all reach it through partners, as a name can't outweigh a source's own link: UMLS "Pupa"
+    # (the insect stage) carries NCBI's atom for the gastropod genus Pupa, and its MeSH heading "Pupa" would
+    # otherwise beat MeSH "Pupa, gastropods", whose txid names that genus. The others, which reach it only
+    # through partners, lose their partner rows to it; if nothing settles it, all of them do.
+    taxon_of = own_taxon()
+    groups = defaultdict(set)
+    for identifier, taxon in taxon_of.items():
         for curie in with_partners(identifier):
-            direct[taxon].add(curie)
-            reaches[curie].add(taxon)
+            groups[(prefix(curie), taxon)].add(curie)
+    cuts = []
+    # Sorted, so that the decisions come out in the same order whatever the hash seed.
+    for (group_prefix, taxon), curies in sorted(groups.items()):
+        if len(curies) < 2:
+            continue
+        linked = [c for c in curies if taxon_of.get(c) == taxon]
+        winner = linked[0] if linked else named_record(curies, taxon)
+        if winner is None:
+            unsettled.add((group_prefix, taxon))
+        for curie in sorted(curies - {winner}):
+            cuts += [(curie, p, taxon) for p in sorted(partners[curie]) if taxon_of.get(p) == taxon]
+    cut_partner_rows(cuts)
+
+    direct, reaches = reach_maps(direct_links)
 
     # 4-7. Merged IDs that can be decided one row at a time.
     candidates = []
@@ -364,11 +471,13 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
         matched_classes = set().union(*(target_names.get(n, set()) for n in names_of(identifier)))
         if current in reaches[identifier]:
             decision = DROPPED_MERGED_ALREADY_LINKED
-        elif reaches[identifier]:
+        elif reached_before_step_3[identifier] - {current}:
             decision = DROPPED_MERGED_CONFLICTS_WITH_DIRECT
         elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES and not labels_of(identifier) & own_names(current):
             decision = DROPPED_MERGED_INTO_BROADER_TAXON
-        elif any(prefix(r) == prefix(d) and r != d for r in with_partners(identifier) for d in direct[current]):
+        elif any(prefix(r) == prefix(d) and r != d for r in with_partners(identifier) for d in direct[current]) or any(
+            (prefix(r), current) in unsettled for r in with_partners(identifier)
+        ):
             decision = DROPPED_MERGED_SUPERSEDED_BY_DIRECT
         else:
             candidates.append((key, identifier, obsolete, current))
@@ -425,11 +534,30 @@ def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files)
     the link whose record is named after the taxon is kept; if none or several are, all are dropped. Before
     UMLS's NCBI atoms were read at all, none of these CUIs had an NCBITaxon link.
 
+    It also happens across a partner row (a CUI's MeSH heading), which glom() follows like any other:
+
+    - A CUI's NCBI atom names one taxon and its MeSH heading's txid another. A record named after its
+      partner's taxon gives up its own link: MeSH and UMLS "Daboia" are both named after the genus, which
+      the CUI's atom names, so the MeSH txid for the species Daboia russelii is dropped. If each is named
+      after its own taxon, the two records are different taxa, and the row linking them is dropped instead
+      (UMLS "Lentinus" and MeSH "Lentinula").
+    - Two CUIs compete for a taxon, one through its NCBI atom and one through its MeSH heading. The atom is
+      the better evidence, so the other CUI loses the row to its MeSH heading, which keeps its txid: UMLS
+      "Mesomycoplasma molare" keeps NCBITaxon:171288, which UMLS "Mycoplasma molare" reached only through
+      MeSH "Mycoplasma molare". Dropping the MeSH txid instead would lose a correct link.
+
+    Conflicts are only looked for one partner row away. That is enough for these concords: following every
+    row as glom() does finds no component with two CURIEs of one prefix, which
+    test_taxon_concords_leave_glom_no_choice() in tests/pipeline/test_taxon.py checks on a build and
+    docs/sources/NCBITaxon/umls-and-obsolete-ids/scripts/glom_replay.py counts.
+
     Following a merge is not always right either, and resolve_obsolete_ncbitaxon_ids() drops a remapped row
     when:
 
     - The record already links directly to a different taxon. The direct link is the better evidence, and
-      keeping both would make the two taxa compete for the record.
+      keeping both would make the two taxa compete for the record. This holds even if the direct links
+      were dropped as ambiguous: a merged ID would otherwise link a record we couldn't place to a taxon no
+      name check has approved.
     - NCBI says the current taxon only includes the record: "Crustacea" (NCBITaxon:6657) was merged into
       NCBITaxon:197562 "Pancrustacea", which also contains insects, and Pancrustacea lists "Crustacea" as a
       name it "includes". Following the merge would make UMLS and MeSH "Crustacea" mean Pancrustacea. A
@@ -439,12 +567,16 @@ def update_obsolete_ncbitaxon_ids(concords, taxdump, label_files, synonym_files)
       taxon another record already links to (MESH:C000668355 "Collybia dryophila" -> merged NCBITaxon:71877
       -> NCBITaxon:206318, which MESH:C000672803 "Gymnopus dryophilus" links to directly). Only one of them
       can join that clique, and the direct link is the better evidence. This is checked across both
-      concords, since a MeSH record can link to a taxon through its UMLS CUI and vice versa.
+      concords, since a MeSH record can link to a taxon through its UMLS CUI and vice versa. If several
+      records of the prefix linked to the taxon directly and all were dropped as ambiguous, a merged ID
+      doesn't get to pick a winner among them either.
     - Several records would reach the current taxon only through merged IDs, or one record would reach
       several taxa. Unless exactly one of them is named after the taxon, we can't tell which is right, so
       none of them are linked to it.
 
-    In each case, leaving both rows in would let concord row order decide which record joins the taxon.
+    In each case, leaving both rows in would let concord row order decide which record joins the taxon. The
+    same reasoning applies when step 3 dropped the direct links as ambiguous: a merged ID would otherwise
+    settle what the direct links couldn't, with no name check.
 
     :param concords: A dict mapping each concord name (a key of TAXON_CONCORD_METADATA) to a tuple of
         (input concord file, output concord file).

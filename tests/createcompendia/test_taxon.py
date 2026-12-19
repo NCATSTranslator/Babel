@@ -42,8 +42,8 @@ MRCONSO_ROWS = [
 TAXON_CUIS = ["C1110641", "C0003062", "C1704307", "C0010395", "C0331518"]
 
 # merged.dmp, delnodes.dmp and names.dmp rows copied verbatim from the NCBI Taxonomy taxdump: the first three
-# merged.dmp rows and the delnodes.dmp row from that of 2026-10-09, the rows marked 2026-11-30 from that of
-# 2026-11-30, and everything else from that of 2026-11-17.
+# merged.dmp rows and the delnodes.dmp row from that of 2026-10-09, the rows marked 2026-11-30 or 2026-12-19
+# from that of that date, and everything else from that of 2026-11-17.
 MERGED_DMP_ROWS = [
     "6657\t|\t197562\t|",  # Crustacea -> Pancrustacea
     "650420\t|\t2761485\t|",  # Marasmius distantifolius
@@ -57,6 +57,8 @@ MERGED_DMP_ROWS = [
     # 2026-11-30:
     "186536\t|\t3044781\t|",  # Ebolavirus -> Orthoebolavirus
     "604195\t|\t3713381\t|",  # Williopsis saturnus -> Petasospora
+    # 2026-12-19:
+    "1834\t|\t43767\t|",  # -> Rhodococcus (subgen. Prescottella) equi
 ]
 DELNODES_DMP_ROWS = [
     "147272\t|",  # Paspalum notatum
@@ -97,6 +99,18 @@ NAMES_DMP_ROWS = [
     "3044781\t|\tEbola-like viruses\t|\t\t|\tincludes\t|",
     "3044781\t|\tEbolavirus\t|\t\t|\tequivalent name\t|",
     "3044781\t|\tOrthoebolavirus\t|\t\t|\tscientific name\t|",
+    # 2026-12-19:
+    "42188\t|\tDaboia\t|\t\t|\tscientific name\t|",
+    "8707\t|\tDaboia russelii\t|\t\t|\tscientific name\t|",
+    "8707\t|\tRussell's viper\t|\t\t|\tgenbank common name\t|",
+    "5357\t|\tLentinus\t|\t\t|\tscientific name\t|",
+    "5352\t|\tLentinula\t|\t\t|\tscientific name\t|",
+    "171288\t|\tMesomycoplasma molare\t|\t\t|\tscientific name\t|",
+    "171288\t|\tMesomycoplasma molare corrig. (Rosendal 1974) Gupta et al. 2018\t|\t\t|\tsynonym\t|",
+    "96459\t|\tPupa\t|\t\t|\tscientific name\t|",
+    "43767\t|\tRhodococcus (subgen. Prescottella) equi\t|\t\t|\tscientific name\t|",
+    "43767\t|\tRhodococcus hoagii\t|\t\t|\tsynonym\t|",
+    "43767\t|\tPrescottella equi\t|\t\t|\tsynonym\t|",
     "4962\t|\tWilliopsis\t|\t\t|\tscientific name\t|",
     "3713381\t|\tPetasospora\t|\t\t|\tscientific name\t|",
 ]
@@ -117,6 +131,13 @@ MESH_LABELS = {
     "MESH:D000086402": "SARS-CoV-2",
     "MESH:D029043": "Ebolavirus",
     "MESH:D055320": "Williopsis",
+    "MESH:D017840": "Daboia",
+    "MESH:D020074": "Lentinula",
+    "MESH:C000641243": "Mycoplasma molare",
+    "MESH:D011679": "Pupa",
+    "MESH:C000709673": "Pupa, gastropods",
+    "MESH:D016929": "Rhodococcus equi",
+    "MESH:C000639876": "Rhodococcus hoagii",
 }
 # UMLS labels (UMLS/labels) for the UMLS records used below, from UMLS 2026AA.
 UMLS_LABELS = {
@@ -126,6 +147,12 @@ UMLS_LABELS = {
     "UMLS:C0997376": "Williopsis",
     "UMLS:C1066610": "Rumex subgen. Emex",
     "UMLS:C5203676": "SARS-CoV-2",
+    "UMLS:C0993566": "Daboia",
+    "UMLS:C0023325": "Lentinus",
+    "UMLS:C0317859": "Mycoplasma molare",
+    "UMLS:C5580414": "Mesomycoplasma molare",
+    "UMLS:C0034120": "Pupa",
+    "UMLS:C5433605": "Pupa, gastropods",
 }
 # UMLS synonyms (UMLS/synonyms) for the UMLS records used below: the distinct MRCONSO strings in UMLS 2026AA.
 UMLS_SYNONYMS = {
@@ -300,6 +327,7 @@ def test_update_obsolete_ncbitaxon_ids(tmp_path, taxdump, name_files):
         "dropped_deleted": 1,
         "dropped_unknown": 0,
         "dropped_current_ambiguous": 0,
+        "dropped_partner_conflict": 0,
     }
 
 
@@ -606,6 +634,170 @@ def test_update_obsolete_ncbitaxon_ids_keeps_the_record_a_taxon_is_named_after(
 
     assert rows["NCBI_MESH"] == [["MESH:D000086402", "xref", "NCBITaxon:2697049"]]
     assert counts["NCBI_MESH"]["dropped_current_ambiguous"] == 1
+
+
+# CONFLICTS ACROSS A PARTNER ROW
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("mesh_first", [True, False])
+def test_update_obsolete_ncbitaxon_ids_drops_a_direct_link_named_after_the_partners_taxon(
+    tmp_path, taxdump, name_files, mesh_first
+):
+    """A record named after its partner's taxon should lose its own direct link to another taxon.
+
+    UMLS "Daboia" has an NCBI atom for NCBITaxon:42188 "Daboia", while its MeSH heading "Daboia" cites
+    NCBITaxon:8707 "Daboia russelii". glom() would follow both rows into one clique and keep whichever
+    NCBITaxon it saw first. Both records are named after the genus, so the MeSH txid for the species goes.
+    """
+    mesh_rows = "MESH:D017840\txref\tNCBITaxon:8707\n"
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH=mesh_rows,
+        UMLS=("UMLS:C0993566\teq\tMESH:D017840\n" if mesh_first else "")
+        + "UMLS:C0993566\teq\tNCBITaxon:42188\n"
+        + ("" if mesh_first else "UMLS:C0993566\teq\tMESH:D017840\n"),
+    )
+
+    assert rows["NCBI_MESH"] == []
+    assert sorted(rows["UMLS"]) == [
+        ["UMLS:C0993566", "eq", "MESH:D017840"],
+        ["UMLS:C0993566", "eq", "NCBITaxon:42188"],
+    ]
+    assert decision_for(decisions, "MESH:D017840") == "dropped_current_ambiguous"
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_cuts_partners_named_after_different_taxa(tmp_path, taxdump, name_files):
+    """Partners each named after the taxon they link to directly should keep those links and lose their row.
+
+    UMLS "Lentinus" has an NCBI atom for NCBITaxon:5357 "Lentinus" and MESH:D020074 "Lentinula" as its
+    MeSH heading, which cites NCBITaxon:5352 "Lentinula": two genera. Each link is right, and only the row
+    joining the two records would put both taxa in one clique.
+    """
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:D020074\txref\tNCBITaxon:5352\n",
+        UMLS="UMLS:C0023325\teq\tMESH:D020074\nUMLS:C0023325\teq\tNCBITaxon:5357\n",
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:D020074", "xref", "NCBITaxon:5352"]],
+        "UMLS": [["UMLS:C0023325", "eq", "NCBITaxon:5357"]],
+    }
+    assert counts["UMLS"]["dropped_partner_conflict"] == 1
+    (cut,) = [d for d in decisions if d["decision"] == "dropped_partner_conflict"]
+    assert {cut["identifier"], cut["partner"]} == {"UMLS:C0023325", "MESH:D020074"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("atom_first", [True, False])
+def test_update_obsolete_ncbitaxon_ids_keeps_the_mesh_txid_when_two_cuis_compete(
+    tmp_path, taxdump, name_files, atom_first
+):
+    """A CUI reaching a taxon only through its MeSH heading should give way to a CUI with NCBI's atom for it.
+
+    UMLS "Mesomycoplasma molare" has an NCBI atom for NCBITaxon:171288; UMLS "Mycoplasma molare" reaches
+    it through MeSH "Mycoplasma molare", which cites it. Only one CUI can join the clique. The CUI that
+    gives way loses the row to its MeSH heading, not the MeSH heading its txid: that link is right.
+    """
+    atom = "UMLS:C5580414\teq\tNCBITaxon:171288\n"
+    heading = "UMLS:C0317859\teq\tMESH:C000641243\n"
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:C000641243\txref\tNCBITaxon:171288\n",
+        UMLS=atom + heading if atom_first else heading + atom,
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:C000641243", "xref", "NCBITaxon:171288"]],
+        "UMLS": [["UMLS:C5580414", "eq", "NCBITaxon:171288"]],
+    }
+    assert decision_for(decisions, "UMLS:C0317859") == "dropped_partner_conflict"
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_prefers_a_direct_link_to_a_name_through_a_partner(tmp_path, taxdump, name_files):
+    """A record linking to a taxon directly should win over one named after it that reaches it through a partner.
+
+    UMLS "Pupa" (the insect stage) has an NCBI atom for NCBITaxon:96459 "Pupa", a genus of snails, and
+    MeSH "Pupa" as its heading. MeSH "Pupa, gastropods" cites 96459 itself. MeSH "Pupa" is named after
+    the genus, but reaches it only through the CUI, so MeSH "Pupa, gastropods" keeps it; likewise UMLS
+    "Pupa", with the atom, beats UMLS "Pupa, gastropods".
+    """
+    rows, counts, _ = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:C000709673\txref\tNCBITaxon:96459\n",
+        UMLS="UMLS:C0034120\teq\tMESH:D011679\n"
+        "UMLS:C0034120\teq\tNCBITaxon:96459\n"
+        "UMLS:C5433605\teq\tMESH:C000709673\n",
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:C000709673", "xref", "NCBITaxon:96459"]],
+        "UMLS": [["UMLS:C0034120", "eq", "NCBITaxon:96459"]],
+    }
+    assert counts["UMLS"]["dropped_partner_conflict"] == 2
+
+
+# MERGED IDS AFTER AMBIGUOUS DIRECT LINKS
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_does_not_remap_for_a_record_whose_direct_links_were_ambiguous(
+    tmp_path, taxdump, name_files
+):
+    """A merged ID should not place a record whose direct links were all dropped as ambiguous.
+
+    Constructed: UMLS "Acanthocephala" really has NCBI atoms for both homonyms NCBITaxon:10232 and
+    NCBITaxon:2316800, but not the merged NCBITaxon:71877 (-> 206318) added here. With the direct links
+    gone, nothing would stop the merged ID from placing the CUI under 206318 with no name check.
+    """
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        UMLS="UMLS:C0000881\teq\tNCBITaxon:10232\n"
+        "UMLS:C0000881\teq\tNCBITaxon:2316800\n"
+        "UMLS:C0000881\teq\tNCBITaxon:71877\n",
+    )
+
+    assert rows["UMLS"] == []
+    assert counts["UMLS"]["dropped_current_ambiguous"] == 2
+    assert counts["UMLS"]["dropped_merged_conflicts_with_direct"] == 1
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_does_not_remap_to_a_taxon_whose_direct_links_were_ambiguous(
+    tmp_path, taxdump, name_files
+):
+    """A merged ID should not join a taxon whose direct links from records of that prefix were all ambiguous.
+
+    MeSH "Rhodococcus equi" and "Rhodococcus hoagii" both cite NCBITaxon:43767 "Rhodococcus (subgen.
+    Prescottella) equi", and neither is named after it, so both rows are dropped. Constructed: MeSH
+    "Crustacea" doesn't cite NCBITaxon:1834, merged into 43767; but if a third record did, its merged ID
+    shouldn't settle what the direct links couldn't.
+    """
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:D016929\txref\tNCBITaxon:43767\n"
+        "MESH:C000639876\txref\tNCBITaxon:43767\n"
+        "MESH:D003445\txref\tNCBITaxon:1834\n",
+    )
+
+    assert rows["NCBI_MESH"] == []
+    assert counts["NCBI_MESH"]["dropped_current_ambiguous"] == 2
+    assert decision_for(decisions, "MESH:D003445") == "dropped_merged_superseded_by_direct"
 
 
 # RECORD NAMES

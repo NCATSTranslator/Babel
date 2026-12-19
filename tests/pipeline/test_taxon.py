@@ -7,7 +7,7 @@ See docs/sources/NCBITaxon/README.md for why these hold.
 """
 
 import os
-from collections import Counter
+from collections import Counter, defaultdict
 
 import pytest
 
@@ -83,8 +83,7 @@ def test_taxon_concords_link_each_record_and_taxon_once():
 
     NCBITaxon, MESH and UMLS are unique prefixes, so either would leave glom() to pick one link by concord
     row order. update_obsolete_ncbitaxon_ids() keeps only the link named after the other side, or none.
-    (A record can still reach a different taxon through its partner; see "Known remaining disagreements"
-    in docs/sources/NCBITaxon/README.md.)
+    test_taxon_concords_leave_glom_no_choice() checks the same across partner rows.
     """
     links = set()
     for concord_name in TAXON_CONCORDS_WITH_NCBITAXON:
@@ -100,3 +99,37 @@ def test_taxon_concords_link_each_record_and_taxon_once():
     several_records = sorted(key for key, n in records_per_taxon.items() if n > 1)
     assert not several_taxa, f"{len(several_taxa):,} records link to several taxa, e.g. {several_taxa[:10]}"
     assert not several_records, f"{len(several_records):,} taxa link to several records, e.g. {several_records[:10]}"
+
+
+@pytest.mark.pipeline
+def test_taxon_concords_leave_glom_no_choice():
+    """Following every row of the taxon concords, as glom() does, should never join two CURIEs of one prefix.
+
+    taxon_unique_prefixes makes glom() refuse such a merge, so the clique it builds would depend on concord
+    row order. This is the end-to-end form of test_taxon_concords_link_each_record_and_taxon_once(): it also
+    catches a record that reaches one taxon directly and another through its partner (UMLS "Daboia" and its
+    MeSH heading), and two records competing for a taxon that one reaches only through a partner.
+    """
+    parent = {}
+
+    def find(curie):
+        parent.setdefault(curie, curie)
+        while parent[curie] != curie:
+            parent[curie] = parent[parent[curie]]
+            curie = parent[curie]
+        return curie
+
+    for concord_name in TAXON_CONCORDS_WITH_NCBITAXON:
+        concord = _built(_intermediate_concord_path("taxon", concord_name), "taxon_update_obsolete_ncbitaxon_ids")
+        with open(concord) as inf:
+            for line in inf:
+                subject, _, obj = line.rstrip("\n").split("\t")
+                parent[find(subject)] = find(obj)
+    per_prefix = Counter((find(curie), curie.split(":")[0]) for curie in list(parent))
+    clashes = sorted({root for (root, _), n in per_prefix.items() if n > 1})
+    components = defaultdict(list)
+    for curie in parent:
+        if find(curie) in clashes[:10]:
+            components[find(curie)].append(curie)
+    examples = [sorted(members) for members in components.values()]
+    assert not clashes, f"{len(clashes):,} concord components hold two CURIEs of one prefix, e.g. {examples}"
