@@ -510,6 +510,11 @@ def write_rxnorm_ids(
 
     After gorking around with STY for a while, I've realized that the best way to get the types is from RXNCONSO.
     If there is an IN or PIN TTY, then it's a ChemicalEntity, otherwise a Drug.
+
+    ``category_map``, ``bad_categories`` and ``styfile`` are not read: every RXCUI with an RXNORM atom is selected,
+    except dose forms, whatever its semantic type. So an RXCUI is selected even when chemicals' write_umls_ids()
+    leaves out the UMLS CUI that carries it (a CUI whose only type is T121 Pharmacologic Substance, say), and the two
+    end up in separate cliques (https://github.com/NCATSTranslator/Babel/issues/1508).
     """
     rxnconso = infile  # os.path.join('input_data', 'private', "RXNCONSO.RRF")
     with open(rxnconso) as inf, open(outfile, "w") as outf:

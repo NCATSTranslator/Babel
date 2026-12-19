@@ -169,6 +169,8 @@ Results for every configured repository, across all six environments, are publis
   version of a form may still carry such a default; delete it or fill it in.
 - **Quote strings in the YAML form.** YAML 1.1 turns an unquoted `no`, `on` or `1.5` into a boolean
   or a float, which the harness rejects. This bites `HasLabel` labels and `SearchByName` queries.
+  A label with `[`, `]` or `,` in it, such as a branded RxNorm name (`... Oral Tablet [Idvynso]`),
+  breaks a `[CURIE, label]` list instead, and the harness fails the whole issue on the parse error.
 - **`HasLabel` is exact and case-sensitive.** `aspirin` does not match `Aspirin`.
 - **One issue's assertions are capped** at 100 assertions, 1,000 parameter lists, 1,000 parameters
   and 1,000 characters per parameter. Going over fails the whole issue rather than running part of
