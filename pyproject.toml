@@ -86,6 +86,10 @@ select = [
     "F",   # pyflakes
     "I",   # isort (import sorting)
     "UP",  # pyupgrade
+    # request-without-timeout: a requests.get()/post() with no timeout waits for ever on a server that stops
+    # responding, so the rule hangs instead of failing and retrying (#1478). Pass HTTP_TIMEOUT_SECS from
+    # src/utils/download.py. It does not check requests.Session calls or urllib, so those need it by hand.
+    "S113",
 ]
 
 # Optional but common

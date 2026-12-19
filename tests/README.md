@@ -305,6 +305,11 @@ and how to add new checks or vocabularies.
   [#714](https://github.com/NCATSTranslator/Babel/issues/714), and
   [#723](https://github.com/NCATSTranslator/Babel/issues/723).
 
+- **`babel_utils/test_pull_via_urllib_timeout.py`** (`unit`) — The HTTP counterpart of
+  `test_ftp.py`'s unit tests: against a stub server on this machine, `pull_via_urllib()` fails
+  when the server stops responding partway through a file, leaving no partial file, and still
+  finishes a download that takes longer than its timeout.
+
 ## Test Data
 
 The `tests/data` directory contains fixture files used by several tests:

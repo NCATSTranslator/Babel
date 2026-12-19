@@ -40,7 +40,7 @@ def write_ec_ids(infile, outfile):
     ec.make_ids(infile, outfile)
 
 
-def write_umls_ids(mrsty, outfile):
+def write_umls_ids(mrsty, outfile, *, umls_labels):
     """Select the UMLS CUIs the process pipeline claims by semantic type.
 
     The umls_mesh_ownership rule reads this file: no MeSH-owning pipeline may take a CUI selected here
@@ -54,7 +54,7 @@ def write_umls_ids(mrsty, outfile):
         "B2.2.1.1.3": BIOLOGICAL_PROCESS,  #  Cell Function
         "B2.2.1.1.4.1": BIOLOGICAL_PROCESS,  # Genetic Function
     }
-    umls.write_umls_ids(mrsty, umlsmap, outfile)
+    umls.write_umls_ids(mrsty, umlsmap, outfile, umls_labels=umls_labels)
 
 
 def build_process_umls_relationships(mrconso, idfile, outfile, metadata_yaml):

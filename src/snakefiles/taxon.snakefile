@@ -31,13 +31,16 @@ rule taxon_mesh_ids:
 rule taxon_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/taxon/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/taxon_umls_ids.tsv"
     run:
-        taxon.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        taxon.write_umls_ids(
+            input.mrsty, output.outfile, umls_labels=input.umls_labels, mesh_ownership=input.mesh_ownership
+        )
 
 
 rule get_taxon_umls_relationships:
