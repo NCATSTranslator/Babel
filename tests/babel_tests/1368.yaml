@@ -4,6 +4,10 @@
 # checks leave conflation on, so that no conflation joins the two either.
 issue: 1368
 pull_request: 1369
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ginsenoside compound K and chlordane are
+  apart (#1369); the assertions stay on #1368.
 babel_tests:
   DoesNotResolveWith:
     - ["UNII:A9RLM212CY", "MESH:C112772"]

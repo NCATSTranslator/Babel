@@ -52,9 +52,37 @@ service still reports the *previous* Babel version, the script emits an HTML war
 the `## Deployed database sizes` table; treat that as "not ready to draft this section yet" rather
 than editing the comment out.
 
+When the release being drafted is the newest in `releases.yaml`, the draft also starts from
+`releases/unreleased/`, the files pull requests left as they merged (`docs/PullRequests.md`):
+
+- **`## To check before this note is finished`**, at the top, lists what each asked to have checked
+  on this build, asks for the build to be checked against each `post-build` file in
+  `tests/babel_tests/` that the `git rm` will delete, and asks for each `no-issue` file there to be
+  moved onto an issue. Work through it: tick each as you confirm it against the build, and treat one
+  that fails as a bug in the build, not a line to delete. The note is not finished while any is
+  unticked. Delete the section before publishing.
+- **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
+  pull request checklist below; most belong under "Improvements to Babel's output".
+
+In the commit that adds the note, run the `git rm` from the comment near the top of the draft, so
+that no entry is in both places; it also deletes the build's `post-build` BabelTest files, which
+have done their job once their checks are ticked. It names only the files committed at the build's
+tag, never the whole directory: a file added since is a pull request the build doesn't contain, so
+it stays for the next release (the drafter lists those on stderr). Nor does it name a file that
+changed after the tag by more than ticks, since a later pull request may have added an entry or
+assertion this build doesn't contain, or one this checkout lacks: the draft takes such a file as it
+was at the tag, and the comment lists it under "Edit these by hand instead". Delete only what this
+note covers from it. When the build isn't a tag in your checkout (`git fetch --tags` first), every
+file is listed there instead, since any may be from a pull request merged after the build. Nothing
+fails if you forget the `git rm`: the next draft leaves out every entry committed at this build's
+tag, but the files stay until someone deletes them.
+
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.
+Triage from the titles and the `releases/unreleased/` entries; open a description only when
+neither says where a PR belongs. Pull requests are asked to make both enough
+(`AGENTS.md`, "GitHub pull requests and issues").
 Move what matters up into the section it belongs in, then **delete the checklist section** before
 publishing — it is scaffolding, not output. The NodeNorm and NameRes PRs move into the
 `## NodeNorm Redis` and `## NameRes Solr` sections directly above them.
