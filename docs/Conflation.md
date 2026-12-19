@@ -44,6 +44,13 @@ never forms a group. `rule chemicalparent_inchi_components` lists those parent k
 groups this leaves out. The salt rule below uses the same test. Carbonic acid, bicarbonate and
 carbonate have carbon, and still group.
 
+The test fails closed. The same rule writes the parent key of every InChI it reads to
+`inchi_parent_keys.tsv.gz`, and a parent key that isn't there (nor one a salt resolved to) has no
+known formula, so it isn't grouped either. The metadata counts these as
+`unknown_structure_groups_skipped`, and `rule chemicalparent_conflation` logs examples. A count
+above zero means a source now gives cliques InChIKeys that the rule doesn't read, and should be
+added to it.
+
 ### Salts and hydrates
 
 A salt or hydrate is one record with several disconnected components (fluoxetine hydrochloride's
@@ -52,15 +59,18 @@ key is instead the parent key of the single component left after dropping counte
 This is rule 3 of #1173.
 
 - `rule chemicalparent_inchi_components` splits every multi-component InChI into components with
-  RDKit. The InChIs come from UniChem's `structure.tsv.gz` and GtoPdb's `ligands.tsv`, the two files
-  clique InChIKeys come from, so every clique key's InChI is present and from the same release.
-  (PubChem's `CID-InChI-Key.gz` lacked 1.6% of 2025dec11's clique keys.) SMILES aren't used: the
-  InChI is the exact string a clique's key hashes, while a source's SMILES may describe a different
-  tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of work
-  runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a crash
-  in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time out,
-  kill their worker or that RDKit can't split are counted in the rule's metadata and keep their own
-  keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
+  RDKit. The InChIs come from UniChem's `structure.tsv.gz`, GtoPdb's `ligands.tsv` and PubChem's
+  `CID-InChI-Key.gz`, the three files clique InChIKeys come from, so every clique key's InChI is
+  present and from the same release. None is enough alone: PubChem's lacked 1.6% of 2025dec11's
+  clique keys, and UniChem's key differs from PubChem's own for 2.47 million CIDs
+  ([#1207](https://github.com/NCATSTranslator/Babel/issues/1207)). A key two files share is split
+  once. A standard InChI whose key isn't a v1 InChIKey is skipped and counted. SMILES aren't used:
+  the InChI is the exact string a clique's key hashes, while a source's SMILES may describe a
+  different tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of
+  work runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a
+  crash in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time
+  out, kill their worker or that RDKit can't split are counted in the rule's metadata and keep their
+  own keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
   than a few InChIs.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
   reviewed list of components, each marked `drop` (a counterion or solvent) or `keep`. Anything not

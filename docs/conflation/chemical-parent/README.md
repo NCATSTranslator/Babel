@@ -11,8 +11,9 @@ parent compound in different charge states, salts or hydrates.
   reports group counts and sizes, the compendia each group spans, the carbon-free parent keys left
   ungrouped, and overlap with DrugChemical.
 - [`scripts/write_carbon_free_parent_keys.py`](scripts/write_carbon_free_parent_keys.py) writes the
-  carbon-free parent keys that script needs, from the UniChem and GtoPdb downloads, for a build
-  that doesn't have them.
+  carbon-free parent keys that script needs, from the UniChem and GtoPdb downloads (and, with
+  `--pubchem-inchikeys`, PubChem's `CID-InChI-Key.gz`, as the build rule reads), for a build that
+  doesn't have them.
 - [`2026jul22.md`](2026jul22.md) is its output for the 2026jul22 build, with the carbon rule. Its
   DrugChemical input is that build's DuckDB `filename=DrugChemical/Conflation.parquet`, and its
   carbon-free parent keys were written by `write_carbon_free_parent_keys.py` from a UniChem
@@ -29,8 +30,8 @@ Re-run it against a new build before changing the grouping rule, and commit the 
   [`input_data/chemical_parent_components.tsv`](../../../input_data/chemical_parent_components.tsv)
   resolves the multi-component records in curated cliques. It ranks the unreviewed components that
   still block records, and writes a review sheet in the list's own columns. Its docstring has the
-  commands. The first run splits UniChem's and GtoPdb's InChIs with RDKit and caches the result;
-  later runs take a minute or two.
+  commands. The first run splits UniChem's, GtoPdb's and PubChem's InChIs with RDKit and caches the
+  result; later runs take a minute or two.
 - [`salt-review-2025dec11.md`](salt-review-2025dec11.md) is the report after the last review round:
   92.8% of curated multi-component records resolve, and no unreviewed component blocks more than 5.
   It predates the change of lithium and strontium from `drop` to `keep`, so it counts their salts

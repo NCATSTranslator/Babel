@@ -18,12 +18,13 @@ That list is curated by hand, round by round. Each run of this script:
 A round is done when the remaining unreviewed blockers are a long tail of rare components; the report's coverage
 table is how to judge that.
 
-Inputs: UniChem's ``structure.tsv.gz`` and GtoPdb's ``ligands.tsv``, whose InChIs are split exactly as the
-``chemicalparent_inchi_components`` rule splits them; PubChem's ``CID-InChI-Key.gz`` and ``CID-Title.gz``
-(``babel_downloads/PUBCHEM.COMPOUND/``), used only to put names on components; the build's chemical
+Inputs: UniChem's ``structure.tsv.gz``, GtoPdb's ``ligands.tsv`` and PubChem's ``CID-InChI-Key.gz``, whose InChIs
+are split exactly as the ``chemicalparent_inchi_components`` rule splits them; PubChem's ``CID-Title.gz``, used only
+to put names on components (both PubChem files are in ``babel_downloads/PUBCHEM.COMPOUND/``); the build's chemical
 ``Edge.parquet`` files (see ``measure_protonation_groups.py``); and the component list. The first run splits the
 InChIs with RDKit (an hour or more with the default four processes) and caches that and the PubChem tables in
-``--cache-dir``; later runs take a minute or two. Example::
+``--cache-dir``; later runs take a minute or two. A cache written before PubChem's InChIs were split lacks the
+records only PubChem has: delete its ``inchi_components.tsv`` to rebuild it. Example::
 
     uv run python docs/conflation/chemical-parent/scripts/review_salt_components.py \\
         --unichem-structure babel_downloads/UNICHEM/structure.tsv.gz \\
@@ -96,8 +97,10 @@ def build_cache(unichem_structure, gtopdb_ligands, pubchem_dir, cache_dir, proce
         write_inchi_components(
             unichem_structure,
             gtopdb_ligands,
+            os.path.join(pubchem_dir, "CID-InChI-Key.gz"),
             components + ".partial",
             os.path.join(cache_dir, "carbon_free_parent_keys.tsv"),
+            os.path.join(cache_dir, "inchi_parent_keys.tsv.gz"),
             processes,
         )
         os.rename(components + ".partial", components)
@@ -126,7 +129,7 @@ def main():
     parser.add_argument("--unichem-structure", required=True, help="UniChem's structure.tsv.gz")
     parser.add_argument("--gtopdb-ligands", required=True, help="GtoPdb's ligands.tsv")
     parser.add_argument(
-        "--pubchem-dir", required=True, help="Directory holding CID-InChI-Key.gz and CID-Title.gz, for names only"
+        "--pubchem-dir", required=True, help="Directory holding CID-InChI-Key.gz (split and named) and CID-Title.gz"
     )
     parser.add_argument("--edge-dir", required=True, help="Directory of chemical compendia Edge parquet files")
     parser.add_argument("--decisions", required=True, help="The reviewed component list")

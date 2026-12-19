@@ -18,8 +18,9 @@ InChIKey cliques come from SQL.
 Inputs: the build's per-compendium ``Edge.parquet`` for every chemical compendium, its ``conflation/
 DrugChemical.txt``, and its ``intermediate/chemicalparent/carbon_free_parent_keys.tsv`` (written by ``rule
 chemicalparent_inchi_components``), whose parent keys the production grouping never groups. A build older than that
-file has none; write one from the UniChem and GtoPdb downloads with ``write_carbon_free_parent_keys.py`` beside this
-script. Example (``<build-url>`` is e.g. ``https://stars.renci.org/var/babel/2025dec11``)::
+file has none; write one from the downloads with ``write_carbon_free_parent_keys.py`` beside this script. The build
+also leaves out a group whose parent key no source InChI has (``inchi_parent_keys.tsv.gz``); this script doesn't, so
+it can count a few groups more than the build would. Example (``<build-url>`` is e.g. ``https://stars.renci.org/var/babel/2025dec11``)::
 
     mkdir -p data/chemicalparent/edge-<build>
     for f in SmallMolecule MolecularMixture ChemicalEntity Drug ChemicalMixture ComplexMolecularMixture \\

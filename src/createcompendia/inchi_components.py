@@ -23,8 +23,9 @@ Splitting needs RDKit: it parses the InChI, separates the fragments and computes
 and InChIKey. That is the slow part (~0.5 ms per InChI), so ``write_inchi_components()`` does it once per build for
 every multi-component InChI and the result is reused.
 
-The same pass records the parent key of every InChI with no carbon, so that ``chemicalparent`` can keep the charge
-states of inorganic structures apart (water and hydroxide, ammonia and ammonium); see ``has_carbon()``.
+The same pass records the parent key of every InChI it reads, and separately of every InChI with no carbon, so that
+``chemicalparent`` can keep the charge states of inorganic structures apart (water and hydroxide, ammonia and
+ammonium; see ``has_carbon()``) and can leave alone a parent key whose structure it has never seen.
 """
 
 import csv
@@ -35,7 +36,11 @@ from itertools import chain, groupby
 from more_itertools import chunked
 from pebble import ProcessExpired, ProcessPool
 
-from src.createcompendia.chemicalparent import CARBON_FREE_PARENT_KEYS_TSV_HEADER, INCHIKEY_PATTERN
+from src.createcompendia.chemicalparent import (
+    CARBON_FREE_PARENT_KEYS_TSV_HEADER,
+    INCHI_PARENT_KEYS_TSV_HEADER,
+    INCHIKEY_PATTERN,
+)
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.util import ensure_parent_dir, get_logger
 
@@ -177,29 +182,60 @@ def read_gtopdb_inchis(ligands_tsv):
                 yield inchikey, inchi
 
 
+def read_pubchem_inchis(cid_inchi_key_gz):
+    """Yield (InChIKey, InChI) for every CID in PubChem's ``CID-InChI-Key.gz`` (no header: CID, InChI, InChIKey).
+
+    chemicals.make_pubchem_inchikey_concord() gives every PubChem CID its ``INCHIKEY:`` from this file (#1207), and
+    for 2.47 million CIDs that key isn't UniChem's, so those keys' InChIs are only here. A line that isn't three
+    columns raises, as it does there.
+    """
+    with gzip.open(cid_inchi_key_gz, "rt") as inf:
+        for line in inf:
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 3:
+                raise ValueError(f"{cid_inchi_key_gz}: expected CID, InChI, InChIKey; got {line!r}")
+            _, inchi, inchikey = fields
+            yield inchikey, inchi
+
+
 def _standard_only(inchi_pairs, counts):
-    """Pass on only standard InChIs (``InChI=1S/``), counting the rest in ``counts["non_standard_inchis_skipped"]``.
+    """Pass on only standard InChIs (``InChI=1S/``) with a v1 InChIKey, counting the rest.
 
     Parent keys are only comparable between standard keys. UniChem's STANDARDINCHI column holds one InChI beta record
-    (UCI 201259320, ``InChI=1B/612Li.Na.613H``); its key isn't one chemicalparent.split_inchikey() groups.
+    (UCI 201259320, ``InChI=1B/612Li.Na.613H``); its key isn't one chemicalparent.split_inchikey() groups. That is
+    counted in ``counts["non_standard_inchis_skipped"]``.
+
+    A standard InChI whose key INCHIKEY_PATTERN rejects is counted in ``counts["non_v1_inchikeys_skipped"]``. No
+    compendium key can share its parent key (chemicalparent.split_inchikey() skips such a key or fails the build on
+    it), and passing it on would make write_salt_parents() raise on it after hours of splitting.
     """
     for inchikey, inchi in inchi_pairs:
         if not inchi.startswith(STANDARD_INCHI_PREFIX):
             counts["non_standard_inchis_skipped"] += 1
             continue
+        if INCHIKEY_PATTERN.match(inchikey) is None:
+            counts["non_v1_inchikeys_skipped"] += 1
+            continue
         yield inchikey, inchi
 
 
-def _multi_component_chunks(inchi_pairs):
-    """Batch the multi-component (InChIKey, InChI) pairs into lists of CHUNK_LINES.
+def _multi_component_chunks(inchi_pairs, counts):
+    """Batch the multi-component (InChIKey, InChI) pairs into lists of CHUNK_LINES, each distinct key once.
 
-    A key both sources give appears twice; readers of the components file deduplicate, which is cheaper than holding
-    a set of every key here.
+    UniChem and PubChem share most of their multi-component structures, so a key already batched is skipped and
+    counted in ``counts["repeated_multi_component_inchis_skipped"]`` rather than split twice. Only multi-component
+    keys are remembered: UniChem alone had 14.4 million (2026-11-14), a couple of GB as a set, where a set of every
+    key read would be ten times that.
     """
+    seen = set()
     chunk = []
     for inchikey, inchi in inchi_pairs:
         if not is_multi_component(inchi):
             continue
+        if inchikey in seen:
+            counts["repeated_multi_component_inchis_skipped"] += 1
+            continue
+        seen.add(inchikey)
         chunk.append((inchikey, inchi))
         if len(chunk) >= CHUNK_LINES:
             yield chunk
@@ -208,17 +244,18 @@ def _multi_component_chunks(inchi_pairs):
         yield chunk
 
 
-def _note_carbon_free(inchi_pairs, carbon_free):
+def _note_carbon_free(inchi_pairs, carbon_free, parent_keys_out=None):
     """Pass every (InChIKey, InChI) pair on, adding the parent key of each one with no carbon to ``carbon_free``.
 
-    A key INCHIKEY_PATTERN rejects is passed on but not added: no compendium key can share its parent key, since
-    chemicalparent.split_inchikey() fails the build on such a key.
+    The pairs must have come through _standard_only(), so every key has a parent key. With ``parent_keys_out``, an
+    open text file, the parent key of every pair is also written to it, one per line (see write_inchi_components()).
     """
     for inchikey, inchi in inchi_pairs:
+        key = parent_key(inchikey)
+        if parent_keys_out is not None:
+            parent_keys_out.write(key + "\n")
         if not has_carbon(inchi):
-            match = INCHIKEY_PATTERN.match(inchikey)
-            if match is not None:
-                carbon_free.add(match.group(1))
+            carbon_free.add(key)
         yield inchikey, inchi
 
 
@@ -259,8 +296,10 @@ def _split_one_at_a_time(pool, lines, item_timeout, split_lines):
 def write_inchi_components(
     unichem_structure_gz,
     gtopdb_ligands_tsv,
+    pubchem_inchikeys_gz,
     outfile,
     carbon_free_outfile,
+    parent_keys_outfile,
     processes,
     chunk_timeout=CHUNK_TIMEOUT_SECONDS,
     item_timeout=ITEM_TIMEOUT_SECONDS,
@@ -268,20 +307,24 @@ def write_inchi_components(
     max_crashed=MAX_CRASHED_INCHIS,
     split_lines=_split_lines,
 ):
-    """Write the components of every multi-component InChI in UniChem's ``structure.tsv.gz`` and GtoPdb's
-    ``ligands.tsv`` to a TSV.
+    """Write the components of every multi-component InChI in UniChem's ``structure.tsv.gz``, GtoPdb's
+    ``ligands.tsv`` and PubChem's ``CID-InChI-Key.gz`` to a TSV.
 
-    Those are the two files clique InChIKeys come from (write_unichem_concords(), make_gtopdb_relations()), so
-    every clique key has its InChI here, from the same release. PubChem's ``CID-InChI-Key.gz`` was tried first and
-    lacked 1.6% of 2025dec11's clique keys, including 71,288 ChEMBL cliques. SMILES aren't used: the InChI is the
-    exact string a clique's key hashes, while a source's SMILES may describe a different tautomer or charge.
+    Those are the three files clique InChIKeys come from (write_unichem_concords(), make_gtopdb_relations(),
+    make_pubchem_inchikey_concord()), so every clique key has its InChI here, from the same release. None of them
+    is enough alone: PubChem's lacked 1.6% of 2025dec11's clique keys, including 71,288 ChEMBL cliques, and UniChem's
+    key differs from PubChem's own for 2.47 million CIDs (#1207). SMILES aren't used: the InChI is the exact string a
+    clique's key hashes, while a source's SMILES may describe a different tautomer or charge.
 
-    Columns are COMPONENTS_TSV_HEADER. An InChI RDKit can't split, that takes longer than ``item_timeout`` seconds, or
+    Columns are COMPONENTS_TSV_HEADER, one record per distinct InChIKey (see _multi_component_chunks()). An InChI RDKit can't split, that takes longer than ``item_timeout`` seconds, or
     whose worker dies is counted and left out, and a sample is logged; its record keeps its own key. More than
     ``max_crashed`` dead workers fail the rule (see MAX_CRASHED_INCHIS). Returns counts for the rule's metadata.
 
     The parent key of every standard InChI without carbon, single- or multi-component, is written to
-    ``carbon_free_outfile`` (see _note_carbon_free()); chemicalparent.build_conflation() reads it.
+    ``carbon_free_outfile`` (see _note_carbon_free()), sorted. The parent key of every standard InChI read is
+    written to ``parent_keys_outfile``, gzipped, unsorted and with repeats: hundreds of millions of rows, too
+    many to deduplicate in memory here. chemicalparent.build_conflation() reads both: it groups only parent keys in the
+    second file and not in the first.
 
     Two guards keep this from taking the machine down, and both have done so without them:
 
@@ -307,17 +350,30 @@ def write_inchi_components(
         "timed_out_inchis": 0,
         "crashed_inchis": 0,
         "non_standard_inchis_skipped": 0,
+        "non_v1_inchikeys_skipped": 0,
+        "repeated_multi_component_inchis_skipped": 0,
     }
     carbon_free = set()
     failure_examples = []
     timeout_examples = []
     crash_examples = []
-    with open(outfile, "w", newline="") as outf, ProcessPool(max_workers=processes) as pool:
+    ensure_parent_dir(parent_keys_outfile)
+    with (
+        open(outfile, "w", newline="") as outf,
+        # Level 1: the keys are hashes, which barely compress, so a higher level costs minutes for little.
+        gzip.open(parent_keys_outfile, "wt", compresslevel=1) as parent_keys_out,
+        ProcessPool(max_workers=processes) as pool,
+    ):
         writer = csv.writer(outf, delimiter="\t", lineterminator="\n")
         writer.writerow(COMPONENTS_TSV_HEADER)
-        inchis = chain(read_unichem_inchis(unichem_structure_gz), read_gtopdb_inchis(gtopdb_ligands_tsv))
-        inchis = _note_carbon_free(_standard_only(inchis, counts), carbon_free)
-        for batch in chunked(_multi_component_chunks(inchis), processes * CHUNKS_IN_FLIGHT_PER_PROCESS):
+        parent_keys_out.write("\t".join(INCHI_PARENT_KEYS_TSV_HEADER) + "\n")
+        inchis = chain(
+            read_unichem_inchis(unichem_structure_gz),
+            read_gtopdb_inchis(gtopdb_ligands_tsv),
+            read_pubchem_inchis(pubchem_inchikeys_gz),
+        )
+        inchis = _note_carbon_free(_standard_only(inchis, counts), carbon_free, parent_keys_out)
+        for batch in chunked(_multi_component_chunks(inchis, counts), processes * CHUNKS_IN_FLIGHT_PER_PROCESS):
             futures = [(lines, pool.schedule(split_lines, args=[lines], timeout=chunk_timeout)) for lines in batch]
             for lines, future in futures:
                 try:
@@ -445,8 +501,9 @@ def write_salt_parents(components_tsv, decisions_tsv, outfile):
     parent key doesn't depend on which component carries the protons, so all of them resolve alike.
 
     Streams the components file one record at a time (write_inchi_components() writes a record's components on
-    consecutive rows), so memory stays flat. Records are counted, and written, once per source record (charge
-    state and CID); chemicalparent.load_salt_parents() checks repeats agree. Returns counts for the rule's metadata.
+    consecutive rows), so memory stays flat. Records are counted, and written, once per InChIKey, so the charge
+    states of one salt give a row each; chemicalparent.load_salt_parents() checks repeats agree. Returns counts for
+    the rule's metadata.
     """
     from src.createcompendia.chemicalparent import SALT_PARENTS_TSV_HEADER
 
