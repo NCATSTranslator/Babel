@@ -88,6 +88,13 @@ where to add a new test, and how to run specific subsets — see
 automate, recommended cadence, GitHub Actions vs HPC self-hosted runner
 trade-offs), see [docs/Testing.md](./docs/Testing.md).
 
+### Pull requests that change Babel's output
+
+A pull request is tested alone, and the whole pipeline only runs at a full build. So a pull request
+that changes what Babel produces says what it expects in a form that can be checked later:
+BabelTests on the issue it closes, and a short file of its own in `releases/unreleased/` for the
+release note. [docs/PullRequests.md](./docs/PullRequests.md) explains what to add.
+
 ### Writing a new concord, compendium, or data source
 
 See [docs/Architecture.md](./docs/Architecture.md) for an overview of where new code goes,

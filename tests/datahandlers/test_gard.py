@@ -31,6 +31,7 @@ from src.datahandlers.gard import (
 from src.node import NodeFactory
 from src.prefixes import GARD, OIO
 from src.util import get_config
+from src.utils.download import HTTP_TIMEOUT_SECS
 from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
 
 FIXTURE = REPO_ROOT / "tests" / "data" / "gard_sample.csv"
@@ -175,7 +176,11 @@ class _FakeResponse:
 
 
 def _patch_opener(monkeypatch, response):
-    opener = type("Opener", (), {"open": lambda self, request: response})()
+    def open_request(self, request, timeout):
+        assert timeout == HTTP_TIMEOUT_SECS, "pull_gard() must pass a timeout (#1478)"
+        return response
+
+    opener = type("Opener", (), {"open": open_request})()
     monkeypatch.setattr("src.datahandlers.gard.urllib.request.build_opener", lambda *handlers: opener)
 
 

@@ -4,6 +4,7 @@ import requests
 
 from src.categories import BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY, PATHWAY
 from src.prefixes import REACT
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 
 # Reactome doesn't have a great download, but it does have a decent service that lets you get the files you could have
@@ -11,11 +12,13 @@ from src.prefixes import REACT
 # You can pull down all the events, but it's per-species.  So first you need to get the species.
 def pull_reactome(outfile):
     # Get the "main" reactome species
-    doc = requests.get("https://reactome.org/ContentService/data/species/main").json()
+    doc = requests.get("https://reactome.org/ContentService/data/species/main", timeout=HTTP_TIMEOUT_SECS).json()
     species = [(d["taxId"], d["displayName"]) for d in doc]
     elements = []
     for taxid, speciesname in species:
-        elements += requests.get(f"https://reactome.org/ContentService/data/eventsHierarchy/{taxid}").json()
+        elements += requests.get(
+            f"https://reactome.org/ContentService/data/eventsHierarchy/{taxid}", timeout=HTTP_TIMEOUT_SECS
+        ).json()
     with open(outfile, "w") as outf:
         json.dump(elements, outf)
 
