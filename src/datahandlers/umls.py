@@ -728,26 +728,89 @@ def read_follower_codes(mrconso, sources=FOLLOWER_SOURCES, prefix=UMLS):
     return {code: next(iter(cuis)) for code, cuis in cuis_by_code.items() if len(cuis) == 1}
 
 
-def write_follower_concord(mrconso, claimed_umls_ids_file, outfile, provenance_metadata_yaml=None):
-    """Write a ``UMLS:<cui> eq <code>`` row for each FOLLOWER_SOURCES code whose CUI is *not* in ``claimed_umls_ids_file``.
+def read_hpo_preferred_cuis(mrconso, prefix=UMLS):
+    """Map each HP term to the one CUI MRCONSO files its preferred term (HPO ``PT`` atom) under.
 
-    build_sets() already concords the codes of the CUIs a pipeline claims. This file covers the rest, so the pipeline
-    can attach each code to whichever clique its CUI reaches through some other concord (see attach_followers() in
-    src/createcompendia/diseasephenotype.py). Rows are sorted, so the file is the same from run to run.
+    Only the PT atom: UMLS files an HP term's synonyms and entry terms under whatever concept they mean, often another
+    one, so they would tie one HP term to several CUIs (#1446 applies the same rule to the CUIs a pipeline claims).
+    Every HP term has one PT atom, but a CUI can hold the PT atoms of two HP terms (15 in UMLS 2026AA, such as C0029883
+    "Otitis media with effusion" and "Glue ear"); such a CUI is left out, and logged, since following one of its HP
+    terms would be a guess and following both would merge their cliques. So is an HP term whose PT atom is on two
+    CUIs, should a later release file one so.
+
+    :returns: ``{HP CURIE: CUI CURIE}``, e.g. ``{"HP:0002527": "UMLS:C0085639"}``
+    """
+    cuis_by_term = defaultdict(set)
+    terms_by_cui = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.strip().split("|")
+            if x[11] == "HPO" and x[12] == "PT":
+                cuis_by_term[x[13]].add(f"{prefix}:{x[0]}")
+                terms_by_cui[f"{prefix}:{x[0]}"].add(x[13])
+    ambiguous_cuis = sorted(cui for cui, terms in terms_by_cui.items() if len(terms) > 1)
+    ambiguous_terms = sorted(term for term, cuis in cuis_by_term.items() if len(cuis) > 1)
+    if ambiguous_cuis or ambiguous_terms:
+        logger.warning(
+            "read_hpo_preferred_cuis(): left out %d CUIs holding more than one HP term's PT atom (e.g. %s) and %d HP "
+            "terms whose PT atom is on more than one CUI (e.g. %s)",
+            len(ambiguous_cuis),
+            ambiguous_cuis[:10],
+            len(ambiguous_terms),
+            ambiguous_terms[:10],
+        )
+    return {
+        term: next(iter(cuis))
+        for term, cuis in cuis_by_term.items()
+        if len(cuis) == 1 and len(terms_by_cui[next(iter(cuis))]) == 1
+    }
+
+
+def read_cuis_with_only_semantic_types(mrsty, tuis, prefix=UMLS):
+    """Return the CUIs (as ``UMLS:`` CURIEs) whose every semantic type in MRSTY is one of ``tuis`` (e.g. ``{"T033"}``)."""
+    types_by_cui = defaultdict(set)
+    with open(mrsty) as inf:
+        for line in inf:
+            x = line.split("|")
+            types_by_cui[x[0]].add(x[1])
+    return {f"{prefix}:{cui}" for cui, types in types_by_cui.items() if types <= set(tuis)}
+
+
+def write_follower_concord(mrconso, claimed_umls_ids_file, outfile, provenance_metadata_yaml=None, cuis_to_attach=None):
+    """Write the rows that attach_followers() (src/createcompendia/diseasephenotype.py) uses to place identifiers in
+    the cliques a pipeline built from its other concords, without merging any.
+
+    Two blocks, in this order:
+
+    1. ``<anchor> eq UMLS:<cui>`` for each ``{anchor: CUI}`` of ``cuis_to_attach``: a CUI the pipeline doesn't claim,
+       to be added to its anchor's clique (an HP term's, for the disease pipeline; #1493).
+    2. ``UMLS:<cui> eq <code>`` for each FOLLOWER_SOURCES code whose CUI is *not* in ``claimed_umls_ids_file``.
+       build_sets() already concords the codes of the CUIs a pipeline claims; these follow the rest into whichever
+       clique their CUI reaches (#1169).
+
+    The order is load-bearing: attach_followers() applies rows in file order and skips one whose anchor is in no
+    clique yet, so a CUI must be placed by block 1 before its codes can follow it in block 2. Each block is sorted, so
+    the file is the same from run to run.
     """
     claimed = read_umls_ids(claimed_umls_ids_file)
-    rows = sorted((cui, code) for code, cui in read_follower_codes(mrconso).items() if cui not in claimed)
+    cui_rows = sorted((cuis_to_attach or {}).items())
+    code_rows = sorted((cui, code) for code, cui in read_follower_codes(mrconso).items() if cui not in claimed)
     with open(outfile, "w") as outf:
-        for cui, code in rows:
-            outf.write(f"{cui}\teq\t{code}\n")
-    logger.info("write_follower_concord(): wrote %d rows to %s", len(rows), outfile)
+        for anchor, follower in [*cui_rows, *code_rows]:
+            outf.write(f"{anchor}\teq\t{follower}\n")
+    logger.info(
+        "write_follower_concord(): wrote %d CUI rows and %d code rows to %s", len(cui_rows), len(code_rows), outfile
+    )
     if provenance_metadata_yaml is not None:
         write_concord_metadata(
             provenance_metadata_yaml,
             name="umls.write_follower_concord()",
             sources=[{"type": "UMLS", "name": "MRCONSO"}],
-            description=f"MRCONSO codes from {dict(FOLLOWER_SOURCES)} on CUIs not in {claimed_umls_ids_file}, each "
-            "code on exactly one CUI; attached to that CUI's clique, never used to merge cliques",
+            description=f"{len(cui_rows)} CUIs not in {claimed_umls_ids_file} paired with the identifier whose clique "
+            f"they join, then MRCONSO codes from {dict(FOLLOWER_SOURCES)} on CUIs not in that file, each code on "
+            "exactly one CUI; attached to their anchor's clique in that order, never used to merge cliques",
             concord_filename=outfile,
         )
 

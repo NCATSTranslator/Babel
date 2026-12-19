@@ -1465,8 +1465,9 @@ def read_badxrefs(fn):
     prefix-level filtering, for cases where the target prefix is legitimate in general but
     this particular pair is not.
 
-    Callers decide whether to match directionally (diseasephenotype) or in either direction
-    (anatomy, which builds frozensets from these); the returned set is unordered either way.
+    Callers decide whether to match directionally (diseasephenotype's ordinary concords) or in
+    either direction (anatomy, which builds frozensets from these, and diseasephenotype's
+    UMLS_followers rows); the returned set is unordered either way.
 
     A line that is neither blank, a comment, nor exactly two space-separated tokens raises
     ``ValueError``. Skipping it instead would mean an entry a maintainer believed was
