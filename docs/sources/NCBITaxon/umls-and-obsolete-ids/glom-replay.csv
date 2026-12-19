@@ -1,0 +1,418 @@
+curie,kind,before,after,curie_label,before_label,after_label
+MESH:C000640204,changed,NCBITaxon:48503,NCBITaxon:3080540,Sphingomonas agrestis,Sphingomonas sp. HV3,Sphingomonas agrestis
+MESH:C000643551,changed,NCBITaxon:1530043,NCBITaxon:515350,Micromonospora endophytica,Micromonospora thawaii,Micromonospora endophytica
+MESH:C000648366,changed,NCBITaxon:2055955,NCBITaxon:2781856,Altererythrobacter flavus,Tsuneonella flava,Altererythrobacter flavalbus
+MESH:C000655467,changed,NCBITaxon:925377,NCBITaxon:105887,Aloysia,Aloysia citrodora (lemon verbena),Aloysia
+MESH:C000671173,changed,NCBITaxon:2654643,NCBITaxon:68764,Geastrum hansagiensis,Geastrum hansagiense,Geastrum
+MESH:C000677014,changed,NCBITaxon:80651,NCBITaxon:3362127,Hymenogaster sublilacinus,Phlegmacium lilacinoides,Phlegmacium sublilacinum
+MESH:C000681234,gained,,NCBITaxon:1897643,Mortierella camargensis,,Linnemannia camargensis
+MESH:C000690573,changed,NCBITaxon:2698353,NCBITaxon:2753540,Desmidiospora myrmecophila,Sclerophomella vincetoxici,Ophiocordyceps desmidiospora
+MESH:C000690889,gained,,NCBITaxon:2698353,Didymella vincetoxici,,Sclerophomella vincetoxici
+MESH:C000692967,changed,NCBITaxon:1897643,NCBITaxon:2779863,Haplosporangium gracile,Linnemannia camargensis,Haplosporangium gracile
+MESH:C000694226,changed,NCBITaxon:1589203,NCBITaxon:3412563,Inocybe mallocyboides,Inocybe fulvotomentosa,Inocybe mallocyboides
+MESH:C000696307,changed,NCBITaxon:2528845,NCBITaxon:3394524,Micarea aeruginoprasina,Micarea minuta,Micarea aeruginoprasina
+MESH:C000696308,changed,NCBITaxon:2528846,NCBITaxon:3394523,Micarea azorica,Micarea pseudotsugae,Micarea azorica
+MESH:C000697940,changed,NCBITaxon:644133,NCBITaxon:3232301,Paecilomyces formosus,Paecilomyces maximus,Paecilomyces formosus
+MESH:C000701407,changed,NCBITaxon:2358161,NCBITaxon:1932320,Rhodofomitopsis monomitica,Pseudoantrodia monomitica,Fomitopsis monomitica
+MESH:C000701688,changed,NCBITaxon:125791,NCBITaxon:2860945,Russula cremoricolor,Russula cremicolor,Russula cremoricolor
+MESH:C000702061,lost,NCBITaxon:2654161,,Scolecobasidium podocarpi,Scolecobasidium podocarpicola,
+MESH:C000729618,changed,NCBITaxon:2723809,NCBITaxon:2831873,Peziza violacea,[Peziza] violacea f. terricola,Geoscypha violacea
+MESH:D000091123,changed,NCBITaxon:9815,NCBITaxon:9816,Orycteropodidae,Tubulidentata (aardvarks),Orycteropodidae (aardvark)
+MESH:D003041,changed,NCBITaxon:13511,NCBITaxon:289672,Coca,Erythroxylum,Erythroxylum coca (coca)
+MESH:D004372,changed,NCBITaxon:2068716,NCBITaxon:8835,Ducks,Anatinae,Anas (ducks)
+MESH:D014422,changed,NCBITaxon:9005,NCBITaxon:466552,Turkeys,Phasianidae (turkeys),Meleagridinae
+MESH:D014863,changed,NCBITaxon:7438,NCBITaxon:7443,Wasps,Vespidae (wasps),Vespa
+MESH:D015269,changed,NCBITaxon:37162,NCBITaxon:120793,Mycobacterium avium Complex,Mycobacterium avium complex sp.,Mycobacterium avium complex (MAC)
+MESH:D017840,changed,NCBITaxon:8707,NCBITaxon:42188,Daboia,Daboia russelii (Russell's viper),Daboia
+MESH:D020048,changed,NCBITaxon:1049651,NCBITaxon:3046527,Blattellidae,Ectobiidae (German cockroach family),Blattellidae
+MESH:D020565,changed,NCBITaxon:29547,NCBITaxon:3031852,Epsilonproteobacteria,Campylobacterota (e-proteobacteria),Epsilonproteobacteria
+MESH:D031228,changed,NCBITaxon:98005,NCBITaxon:75806,Wasabia,Eutrema,Eutrema japonicum (wasabe)
+MESH:D031646,changed,NCBITaxon:260129,NCBITaxon:377361,Feijoa,Acca,Feijoa
+MESH:D031883,changed,NCBITaxon:22868,NCBITaxon:3137121,Anemone,Anemonastrum,Anemone
+MESH:D045468,changed,NCBITaxon:488216,NCBITaxon:83819,Fallopia japonica,Reynoutria japonica (Japanese knotweed),Polygonum cuspidatum
+UMLS:C0003181,lost,NCBITaxon:376913,,Haplorhini,Haplorrhini,
+UMLS:C0006395,lost,NCBITaxon:1980416,,Bunyaviridae,Peribunyaviridae,
+UMLS:C0008190,lost,NCBITaxon:3071,,Chlorella,Chlorella,
+UMLS:C0009169,changed,NCBITaxon:13511,NCBITaxon:289672,Coca,Erythroxylum,Erythroxylum coca (coca)
+UMLS:C0013268,changed,NCBITaxon:2068716,NCBITaxon:8835,Ducks,Anatinae,Anas (ducks)
+UMLS:C0026440,lost,NCBITaxon:9542,,Japanese monkeys,Macaca fuscata (Japanese macaque),
+UMLS:C0026914,changed,NCBITaxon:37162,NCBITaxon:120793,Mycobacterium avium Complex,Mycobacterium avium complex sp.,Mycobacterium avium complex (MAC)
+UMLS:C0030182,lost,NCBITaxon:33202,,Paecilomyces,Paecilomyces,
+UMLS:C0032098,gained,,NCBITaxon:33090,Plants,,Viridiplantae (green plants)
+UMLS:C0034120,gained,,NCBITaxon:96459,Pupa,,Pupa
+UMLS:C0036941,lost,NCBITaxon:119203,,Shark - fish,Selachii (sharks),
+UMLS:C0037144,changed,NCBITaxon:11970,NCBITaxon:3428962,"Sarcoma Virus, Woolly Monkey",Woolly monkey sarcoma virus,Gammaretrovirus woomonsar
+UMLS:C0037331,lost,NCBITaxon:948953,,Sloths,Folivora,
+UMLS:C0040943,lost,NCBITaxon:5552,,Trichosporon,Trichosporon,
+UMLS:C0041412,lost,NCBITaxon:8459,,Turtle,Testudines (turtles),
+UMLS:C0042338,changed,NCBITaxon:10335,NCBITaxon:3050294,"herpesvirus 3, human",Human alphaherpesvirus 3 (Varicella-zoster virus),Varicellovirus humanalpha3
+UMLS:C0043041,changed,NCBITaxon:7438,NCBITaxon:7443,Wasps,Vespidae (wasps),Vespa
+UMLS:C0085214,lost,NCBITaxon:378850,,Saimirinae,Saimiriinae,
+UMLS:C0085274,changed,NCBITaxon:10798,NCBITaxon:3052189,human parvovirus B19 virus,Human parvovirus B19,Erythroparvovirus primate1
+UMLS:C0085496,lost,NCBITaxon:1335,,Streptococcus bovis,Streptococcus equinus,
+UMLS:C0162541,lost,NCBITaxon:10678,,Bacteriophage P1,Punavirus P1,
+UMLS:C0162611,gained,,NCBITaxon:6274,Spirurida,,Spirurina
+UMLS:C0162614,lost,NCBITaxon:6274,,Spirurina,Spirurina,
+UMLS:C0162785,lost,NCBITaxon:29521,,Serpulina,Brachyspira,
+UMLS:C0314775,lost,NCBITaxon:29552,,Acholeplasma axanthum,Haploplasma axanthum,
+UMLS:C0314776,lost,NCBITaxon:2150,,Acholeplasma modicum,Haploplasma modicum,
+UMLS:C0314878,lost,NCBITaxon:1397,,Bacillus circulans,Niallia circulans,
+UMLS:C0315020,gained,,NCBITaxon:29521,Genus Brachyspira (organism),,Brachyspira
+UMLS:C0317806,lost,NCBITaxon:86660,,Mycoplasma dispar,Mesomycoplasma dispar,
+UMLS:C0317825,lost,NCBITaxon:35769,,Mycoplasma gateae,Metamycoplasma gateae,
+UMLS:C0317835,lost,NCBITaxon:2128,,Mycoplasma flocculare,Mesomycoplasma flocculare,
+UMLS:C0317853,lost,NCBITaxon:45362,,Mycoplasma bovoculi,Mesomycoplasma bovoculi,
+UMLS:C0317859,lost,NCBITaxon:171288,,Mycoplasma molare,Mesomycoplasma molare,
+UMLS:C0325230,lost,NCBITaxon:9893,,Giraffes,Giraffa,
+UMLS:C0325553,lost,NCBITaxon:30396,,Hawks (bird),Buteo (hawks),
+UMLS:C0330209,lost,NCBITaxon:2986937,,Magnoliopsida,Oncothecales,
+UMLS:C0330893,gained,,NCBITaxon:13511,Erythroxylum,,Erythroxylum
+UMLS:C0331729,lost,NCBITaxon:241806,,Ferns,Polypodiopsida (ferns),
+UMLS:C0445940,lost,NCBITaxon:143387,,Fusobacterium necrophorum Biovar A,Fusobacterium necrophorum subsp. funduliforme,
+UMLS:C0446062,lost,NCBITaxon:147832,,Chrysosporium evolceanui,Keratinophyton evolceanui,
+UMLS:C0600450,changed,NCBITaxon:1049651,NCBITaxon:3046527,Blattellidae,Ectobiidae (German cockroach family),Blattellidae
+UMLS:C0751985,lost,NCBITaxon:1224,,Proteobacteria,Pseudomonadota (proteobacteria),
+UMLS:C0751990,changed,NCBITaxon:29547,NCBITaxon:3031852,Epsilonproteobacteria,Campylobacterota (e-proteobacteria),Epsilonproteobacteria
+UMLS:C0950097,lost,NCBITaxon:185514,,Ilex guayusa,Ilex guianensis,
+UMLS:C0993598,lost,NCBITaxon:1220707,,Garcinia cambogia,Garcinia gummi-gutta,
+UMLS:C0995408,lost,NCBITaxon:879,,Desulfovibrio gigas,Megalodesulfovibrio gigas,
+UMLS:C0995577,lost,NCBITaxon:1213,,Prochlorophytes,Prochloraceae,
+UMLS:C0995578,gained,,NCBITaxon:1213,Family Prochloraceae (organism),,Prochloraceae
+UMLS:C0997678,gained,,NCBITaxon:5552,Trichosporon <Trichosporonales>,,Trichosporon
+UMLS:C0997845,lost,NCBITaxon:6036,,Pansporablastina,Pansporoblastina,
+UMLS:C1001390,lost,NCBITaxon:51383,,Xanthorrhoeaceae,Asphodelaceae (aloe family),
+UMLS:C1003859,lost,NCBITaxon:31989,,Rhodobacteraceae,Paracoccaceae,
+UMLS:C1004661,lost,NCBITaxon:33698,,Vairimorpha ephistiae,Vairimorpha ephestiae,
+UMLS:C1011190,lost,NCBITaxon:44068,,Blastobotrys capitulata,Blastobotrys capitulatus,
+UMLS:C1013161,lost,NCBITaxon:47235,,Arthrobotrys javanica,Orbilia javanica,
+UMLS:C1013165,lost,NCBITaxon:47242,,Arthrobotrys botryospora,Arthrobotrys botryosporus,
+UMLS:C1013606,lost,NCBITaxon:47869,,Micromonospora melanospora,Micromonospora melanosporea,
+UMLS:C1015959,gained,,NCBITaxon:51383,Asphodelaceae,,Asphodelaceae (aloe family)
+UMLS:C1017508,lost,NCBITaxon:53610,,Suillus amaranthii,Suillus amaranthi,
+UMLS:C1021758,lost,NCBITaxon:29709,,Rhynchelytrum repens,Melinis repens,
+UMLS:C1026351,lost,NCBITaxon:67307,,Streptomyces indigoferus,Kitasatospora indigofera,
+UMLS:C1029004,lost,NCBITaxon:71906,,Mycena rutilanthiformis,Mycena rutilantiformis,
+UMLS:C1031468,changed,NCBITaxon:98005,NCBITaxon:75806,Wasabia,Eutrema,Eutrema japonicum (wasabe)
+UMLS:C1031593,lost,NCBITaxon:76015,,Eryniopsis ptycopterae,Eryniopsis ptychopterae,
+UMLS:C1038826,lost,NCBITaxon:87897,,Brasiliomyces trina,Erysiphe trinae,
+UMLS:C1044773,gained,,NCBITaxon:98005,Eutrema,,Eutrema
+UMLS:C1049070,lost,NCBITaxon:105645,,Valsella melostoma,Valsella melastoma,
+UMLS:C1051440,lost,NCBITaxon:2719989,,Spironema culicis,Entomospira culicis,
+UMLS:C1074447,lost,NCBITaxon:155654,,Leptographium abicolens,Leptographium abieticolens,
+UMLS:C1075484,gained,,NCBITaxon:29709,Melinis repens,,Melinis repens
+UMLS:C1084975,changed,NCBITaxon:2654643,NCBITaxon:68764,Geastrum hansagiensis,Geastrum hansagiense,Geastrum
+UMLS:C1093381,lost,NCBITaxon:44117,,Peziza griseo-rosea,Peziza griseorosea,
+UMLS:C1094026,lost,NCBITaxon:74496,,Dactylella oxyspora,Orbilia oxyspora,
+UMLS:C1135858,changed,NCBITaxon:260129,NCBITaxon:377361,Feijoa,Acca,Feijoa
+UMLS:C1195887,lost,NCBITaxon:165392,,Cortinarius calochrous,Calonarius callochrous,
+UMLS:C1209650,gained,,NCBITaxon:185514,Ilex guianensis,,Ilex guianensis
+UMLS:C1210573,lost,NCBITaxon:186818,,Family Planococcaceae,Caryophanaceae,
+UMLS:C1210574,gained,,NCBITaxon:186818,Caryophanaceae,,Caryophanaceae
+UMLS:C1224071,lost,NCBITaxon:206331,,Gymnopus pseudo-omphalodes,Collybiopsis pseudomphalodes,
+UMLS:C1257735,lost,NCBITaxon:255893,,Eremophila Plant,Eremophila,
+UMLS:C1270393,gained,,NCBITaxon:9893,Genus Giraffa,,Giraffa
+UMLS:C1301019,gained,,NCBITaxon:30396,Genus Buteo (organism),,Buteo (hawks)
+UMLS:C1459906,lost,NCBITaxon:1260787,,Neofavolus mikawai,Neofavolus mikawae,
+UMLS:C1472363,gained,,NCBITaxon:155654,Leptographium abieticolens,,Leptographium abieticolens
+UMLS:C1479306,lost,NCBITaxon:279323,,Trichosporon otae,Apiotrichum otae,
+UMLS:C1479307,lost,NCBITaxon:279324,,Trichosporon chiropterorum,Apiotrichum chiropterorum,
+UMLS:C1479309,lost,NCBITaxon:279326,,Trichosporon coprophilum,Apiotrichum coprophilum,
+UMLS:C1479310,lost,NCBITaxon:279327,,Trichosporon akiyoshidainum,Apiotrichum akiyoshidainum,
+UMLS:C1486007,lost,NCBITaxon:222047,,Cortinarius purpurascens,Thaxterogaster purpurascens,
+UMLS:C1491993,gained,,NCBITaxon:241806,Moniliformopses,,Polypodiopsida (ferns)
+UMLS:C1495195,gained,,NCBITaxon:255893,Eremophila <eudicots>,,Eremophila
+UMLS:C1533160,gained,,NCBITaxon:7438,"Hornets, paper wasps, potter wasps, and yellow jackets",,Vespidae (wasps)
+UMLS:C1621298,gained,,NCBITaxon:9542,Macaca fuscata,,Macaca fuscata (Japanese macaque)
+UMLS:C1634296,gained,,NCBITaxon:33202,Paecilomyces <Thermoascaceae>,,Paecilomyces
+UMLS:C1654408,lost,NCBITaxon:343504,,Podospora myriaspora,Rhypophila myriospora,
+UMLS:C1672732,lost,NCBITaxon:306884,,Readeriella novaezelandiae,Readeriella novae-zelandiae,
+UMLS:C1677120,lost,NCBITaxon:318601,,Cortinarius casimiri,Cortinarius casimirii,
+UMLS:C1884857,lost,NCBITaxon:333102,,Septoria alnii,Septoria alni,
+UMLS:C1911534,lost,NCBITaxon:438754,,Ampulloclitocybe avellaneoalba,Ampulloclitocybe avellaneialba,
+UMLS:C1928839,lost,NCBITaxon:309015,,Cortinarius caeruleoburneus,Cortinarius caeruleoeburneus,
+UMLS:C1929958,gained,,NCBITaxon:376913,Suborder Haplorrhini,,Haplorrhini
+UMLS:C1931159,gained,,NCBITaxon:378850,Saimiriinae,,Saimiriinae
+UMLS:C1934579,lost,NCBITaxon:384585,,Dactylella panlongna,Dactylella panlongana,
+UMLS:C1947928,gained,,NCBITaxon:3071,Chlorella <Chlorella clade>,,Chlorella
+UMLS:C2268199,lost,NCBITaxon:287988,,Nephridiophaga blattellae,Nephridiophaga blatellae,
+UMLS:C2279589,lost,NCBITaxon:442451,,Cortinarius comparioides,Thaxterogaster comparoides,
+UMLS:C2287750,lost,NCBITaxon:458655,,Urocystis alstroemeria,Urocystis alstroemeriae,
+UMLS:C2618974,lost,NCBITaxon:460948,,Fusarium sinensis,Fusarium sinense,
+UMLS:C2632308,lost,NCBITaxon:515351,,Lacticigenium naphtae,Lacticigenium naphthae,
+UMLS:C2652062,lost,NCBITaxon:556744,,Calostoma insignis,Calostoma insigne,
+UMLS:C2659888,lost,NCBITaxon:574794,,Ostreichnion curtisii,Ericboehmia curtisii,
+UMLS:C2733001,gained,,NCBITaxon:948953,Folivora,,Folivora
+UMLS:C2758125,lost,NCBITaxon:1250372,,Aspergillus olivicola,Aspergillus oleicola,
+UMLS:C2758296,lost,NCBITaxon:64494,,Penicillium citrioviride,Penicillium citreoviride,
+UMLS:C2762990,lost,NCBITaxon:534620,,Sticta gaudichaudia,Sticta gaudichaudii,
+UMLS:C2780127,lost,NCBITaxon:644121,,Verrucaria csernaensis,Verrucaria cernaensis,
+UMLS:C2791079,lost,NCBITaxon:665065,,Teratosphaeria callophylla,Teratosphaeria calophyllae,
+UMLS:C2791386,lost,NCBITaxon:665640,,Amplistroma guianensis,Amplistroma guianense,
+UMLS:C2800339,lost,NCBITaxon:681284,,Hypochnicium aotearoae,Neohypochnicium aotearoae,
+UMLS:C2936299,lost,NCBITaxon:33090,,Green Plants,Viridiplantae (green plants),
+UMLS:C2959832,gained,,NCBITaxon:2068716,Anatinae,,Anatinae
+UMLS:C2997497,gained,,NCBITaxon:6036,Pansporoblastina,,Pansporoblastina
+UMLS:C2998780,lost,NCBITaxon:703554,,Celosporium larixicola,Celosporium laricicola,
+UMLS:C3054139,lost,NCBITaxon:860208,,Coprinopsis nevellei,Coprinopsis nevillei,
+UMLS:C3083396,lost,NCBITaxon:908469,,Trichotosporea pygopellita,Trichoctosporea pygopellita,
+UMLS:C3127195,lost,NCBITaxon:980728,,Clitocybe ulmicola,Pulverulina ulmicola,
+UMLS:C3163630,gained,,NCBITaxon:1335,Streptococcus equinus,,Streptococcus equinus
+UMLS:C3164084,gained,,NCBITaxon:8459,Order Testudines,,Testudines (turtles)
+UMLS:C3315081,gained,,NCBITaxon:119203,Selachii,,Selachii (sharks)
+UMLS:C3324976,lost,NCBITaxon:886979,,Scytalidium verrucosum,Scytalidium verruculosum,
+UMLS:C3334090,lost,NCBITaxon:979702,,Mortierella globulifera,Dissophora globulifera,
+UMLS:C3381058,lost,NCBITaxon:1070997,,Russula khanchanjungae,Russula kangchenjungae,
+UMLS:C3384846,lost,NCBITaxon:1076433,,Metarhizium kusanagiense,Yosiokobayasia kusanaginensis,
+UMLS:C3424521,lost,NCBITaxon:1131476,,Polypaecilum pisci,Aspergillus pisce,
+UMLS:C3557337,lost,NCBITaxon:574938,,Lagarobasidium calongei,Xylodon calongei,
+UMLS:C3557791,lost,NCBITaxon:980000,,Microbotryum heliospermae,Microbotryum heliospermatis,
+UMLS:C3584700,lost,NCBITaxon:1216849,,Tinctoporellus hinnuleus,Porogramme hinnulea,
+UMLS:C3584701,lost,NCBITaxon:1216850,,Tinctoporellus bubalinus,Porogramme bubalina,
+UMLS:C3587021,gained,,NCBITaxon:1220707,Garcinia gummi-gutta,,Garcinia gummi-gutta
+UMLS:C3588064,lost,NCBITaxon:2530002,,Arctomia borbonica,Gabura borbonica,
+UMLS:C3616801,lost,NCBITaxon:1276193,,Megasporoporiella pseudocavernulosa,Mariorajchenbergia pseudocavernulosa,
+UMLS:C3619134,lost,NCBITaxon:1280925,,Megasporia hengduanensis,Jorgewrightia hengduanensis,
+UMLS:C3621051,lost,NCBITaxon:1284353,,Candida baotianensis,Candida baotianmanensis,
+UMLS:C3725525,lost,NCBITaxon:1261498,,Inocephalus hypipameeus,Inocephalus hypipamee,
+UMLS:C3745296,lost,NCBITaxon:1344059,,Ceriporia variegata,Meruliopsis variegata,
+UMLS:C3769452,lost,NCBITaxon:1395494,,Phallus serrata,Phallus serratus,
+UMLS:C3783254,lost,NCBITaxon:1426794,,Chapsa hypostictica,Chapsa hypoconstictica,
+UMLS:C3784700,lost,NCBITaxon:1429843,,Phyllosticta mangifera-indicae,Phyllosticta mangiferae-indicae,
+UMLS:C3794050,lost,NCBITaxon:1451148,,Lasiodiplodia euphorbicola,Lasiodiplodia euphorbiaceicola,
+UMLS:C3900950,lost,NCBITaxon:561224,,Talaromyces chloroloma,Talaromyces chlorolomus,
+UMLS:C3900951,lost,NCBITaxon:561226,,Talaromyces ptychoconidium,Talaromyces ptychoconidius,
+UMLS:C3901801,lost,NCBITaxon:683391,,Fibroidium maculatae,Oidium maculatae,
+UMLS:C3938862,lost,NCBITaxon:1495102,,Pestalotiopsis shorea,Pestalotiopsis shoreae,
+UMLS:C3961463,changed,NCBITaxon:1530043,NCBITaxon:515350,Micromonospora endophytica,Micromonospora thawaii,Micromonospora endophytica
+UMLS:C3967621,lost,NCBITaxon:1541118,,Flammeopellis bambusicola,Perenniporiella bambusicola,
+UMLS:C3969148,lost,NCBITaxon:1543375,,Aeromonas finlandiensis,Aeromonas finlandensis,
+UMLS:C3972766,lost,NCBITaxon:1548698,,Talaromyces angelicus,Talaromyces angelicae,
+UMLS:C3974582,lost,NCBITaxon:1552223,,Symplocastrum flechtnerii,Symplocastrum flechtnerae,
+UMLS:C3984436,lost,NCBITaxon:1570016,,Thioflexothrix psekupsii,Thioflexithrix psekupsensis,
+UMLS:C3994902,changed,NCBITaxon:1589203,NCBITaxon:3412563,Inocybe mallocyboides,Inocybe fulvotomentosa,Inocybe mallocyboides
+UMLS:C3996945,lost,NCBITaxon:1593476,,Anthocanalis sparti,Anthocanalis spartii,
+UMLS:C4005630,lost,NCBITaxon:1618059,,Candida parachauliodis,Insectozyma parachauliodis,
+UMLS:C4010530,lost,NCBITaxon:1356453,,Gymnopus asetosus,Pusillomyces asetosus,
+UMLS:C4096633,lost,NCBITaxon:1702320,,Talaromyces stellenboschiensis,Talaromyces stellenboschensis,
+UMLS:C4099110,lost,NCBITaxon:1678950,,Inonotus setuloso-croceus,Inonotus setulosocroceus,
+UMLS:C4105104,lost,NCBITaxon:1638016,,Calonectria nemuricola,Calonectria nemoricola,
+UMLS:C4111001,lost,NCBITaxon:1335644,,Hypochnicium huinayensis,Neohypochnicium huinayense,
+UMLS:C4119188,lost,NCBITaxon:1807134,,Natronotalea proteilytica,Natronotalea proteinilytica,
+UMLS:C4123266,lost,NCBITaxon:1798054,,Arthrobotrys pauca,Arthrobotrys paucus,
+UMLS:C4147955,lost,NCBITaxon:1737310,,Chaetomium cirrhinum,Chaetomium cirrhata,
+UMLS:C4151838,lost,NCBITaxon:1729711,,Paradonghicola geojensis,Marivivens geojensis,
+UMLS:C4184692,lost,NCBITaxon:1672749,,Rhizobium rhizosphaerae,Xaviernesmea rhizosphaerae,
+UMLS:C4192829,lost,NCBITaxon:1655242,,Fontibacillus pullulanolyticus,Fontibacillus pullulanilyticus,
+UMLS:C4195789,lost,NCBITaxon:1647958,,Clavaria ypsilondia,Clavaria ypsilonidia,
+UMLS:C4200985,lost,NCBITaxon:1638437,,Amarrendia peridocrystalia,Amarrendia peridiocrystalia,
+UMLS:C4204796,lost,NCBITaxon:1630049,,Keissleriella dactylidis,Keissleriella dactylis,
+UMLS:C4207537,lost,NCBITaxon:1611397,,Cosmospora novaezelandica,Cosmospora novozelandica,
+UMLS:C4212138,lost,NCBITaxon:1586131,,Cortinarius xanthoochraceus,Phlegmacium xantho-ochraceum,
+UMLS:C4340270,lost,NCBITaxon:1667023,,Torula ficus,Torula fici,
+UMLS:C4362923,lost,NCBITaxon:1812307,,Tubulicrinis martinicus,Tubulicrinis martinicensis,
+UMLS:C4363489,lost,NCBITaxon:1813750,,Bryoria himalayana,Bryoria himalayensis,
+UMLS:C4384918,lost,NCBITaxon:1841866,,Oscilibacter massiliensis,Oscillibacter massiliensis,
+UMLS:C4400688,lost,NCBITaxon:1862358,,Corynebacterium choanis,Corynebacterium choanae,
+UMLS:C4407645,lost,NCBITaxon:1873251,,Ramularia actinidia,Ramularia actinidiae,
+UMLS:C4430069,lost,NCBITaxon:1904399,,Gymnopus ramulicola,Collybiopsis ramulicola,
+UMLS:C4433257,lost,NCBITaxon:1911180,,Neopestalotiopsis cocoes,Neopestalotiopsis cocois,
+UMLS:C4433861,lost,NCBITaxon:1912150,,Megalaria allenae,Megalaria alleniae,
+UMLS:C4435431,lost,NCBITaxon:1914772,,Raffaelea xyleborina,Raffaelea xyleborini,
+UMLS:C4435696,lost,NCBITaxon:1915173,,Coprinopsis rugosomacrospora,Coprinopsis rugosomagnispora,
+UMLS:C4435790,lost,NCBITaxon:1915361,,Leccinellum onyx,Leccinellum onychinum,
+UMLS:C4467971,lost,NCBITaxon:1978787,,Elsinoe asclepiadea,Elsinoe asclepiadearum,
+UMLS:C4468138,lost,NCBITaxon:1979393,,Elsinoe zizyphi,Elsinoe ziziphi,
+UMLS:C4468343,gained,,NCBITaxon:1980416,Peribunyaviridae,,Peribunyaviridae
+UMLS:C4566678,lost,NCBITaxon:1932928,,Aegeanispora elani,Aegeanispora elanii,
+UMLS:C4568272,lost,NCBITaxon:1949222,,Scedosporium rariorosporum,Scedosporium rarisporum,
+UMLS:C4570068,lost,NCBITaxon:1964201,,Phakopsora muscadiniae,Phakopsora muscadinae,
+UMLS:C4577268,lost,NCBITaxon:1987501,,Massilimaliae timonensis,Massiliimalia timonensis,
+UMLS:C4577294,lost,NCBITaxon:1987568,,Pecoramyces ruminatium,Pecoramyces ruminantium,
+UMLS:C4592996,lost,NCBITaxon:2005591,,Hanstrassia jaesounhurii,Hanstrassia jaeseounhurii,
+UMLS:C4605046,lost,NCBITaxon:2025534,,Russula avallaneiceps,Russula avellaneiceps,
+UMLS:C4609887,lost,NCBITaxon:2034173,,Trichoderma chlamydosporicum,Trichoderma chlamydosporum,
+UMLS:C4610057,lost,NCBITaxon:2034430,,Verrucaria tessellatula,Verrucaria tesselatula,
+UMLS:C4619746,changed,NCBITaxon:2055955,NCBITaxon:2781856,Altererythrobacter flavus,Tsuneonella flava,Altererythrobacter flavalbus
+UMLS:C4620757,lost,NCBITaxon:2057566,,Cortinarius microspermus,Thaxterogaster microspermus,
+UMLS:C4629397,lost,NCBITaxon:2077219,,Psathyrella littoralis,Psathyrella litoralis,
+UMLS:C4641622,lost,NCBITaxon:2093392,,Ochroconis podocarpi,Scolecobasidium podocarpi,
+UMLS:C4676597,lost,NCBITaxon:2135272,,Neopaucispora rosaecae,Lophiostoma rosae-ecae,
+UMLS:C4677901,lost,NCBITaxon:2152888,,Burkholderia agricolaris,Paraburkholderia agricolaris,
+UMLS:C4677902,lost,NCBITaxon:2152889,,Burkholderia hayleyella,Paraburkholderia hayleyella,
+UMLS:C4677904,lost,NCBITaxon:2152891,,Burkholderia bonniea,Paraburkholderia bonniea,
+UMLS:C4776888,lost,NCBITaxon:2055174,,Resupinatus kavinii,Resupinatus kavinae,
+UMLS:C4779359,lost,NCBITaxon:2074779,,Arthrobotrys reticulata,Arthrobotrys reticulatus,
+UMLS:C4779491,lost,NCBITaxon:2562736,,Daedalea flavida,Cubamyces flavidus,
+UMLS:C4783410,lost,NCBITaxon:2138103,,Hydnum minum,Hydnum minus,
+UMLS:C4806065,lost,NCBITaxon:2170624,,Microcystis sanguinea,Lightfootiella montana,
+UMLS:C4913427,lost,NCBITaxon:2315900,,Cortinarius parksianus,Thaxterogaster parksianus,
+UMLS:C4913428,lost,NCBITaxon:2315901,,Cortinarius pseudoarquatus,Thaxterogaster pseudoarquatus,
+UMLS:C5026116,lost,NCBITaxon:2448150,,Phragmidium andersoni,Phragmidium andersonii,
+UMLS:C5118646,lost,NCBITaxon:2759953,,Natronospirillum operossus,Natronospirillum operosum,
+UMLS:C5118708,lost,NCBITaxon:2562972,,Leptographium duchong,Leptographium duchongi,
+UMLS:C5126543,lost,NCBITaxon:1810892,,Aspergillus stercoraria,Aspergillus stercorarius,
+UMLS:C5226984,lost,NCBITaxon:2501515,,Sinirhodobacter hungdaonensis,Paenirhodobacter huangdaonensis,
+UMLS:C5239729,gained,,NCBITaxon:2562736,Trametes flavida,,Cubamyces flavidus
+UMLS:C5253748,lost,NCBITaxon:2585589,,Ganoderma sandunense,Ganoderma sanduense,
+UMLS:C5254879,lost,NCBITaxon:2590846,,Currahmyces indicus,Currahomyces indicus,
+UMLS:C5254885,lost,NCBITaxon:2590889,,Aplosporella murraya,Aplosporella murrayae,
+UMLS:C5260098,lost,NCBITaxon:2654139,,Neohelicomyces melaleuca,Neohelicomyces melaleucae,
+UMLS:C5260114,changed,NCBITaxon:2654161,NCBITaxon:2093392,Scolecobasidium podocarpi,Scolecobasidium podocarpicola,Scolecobasidium podocarpi
+UMLS:C5433605,lost,NCBITaxon:96459,,"Pupa, gastropods",Pupa,
+UMLS:C5441531,gained,,NCBITaxon:64494,Penicillium citreoviride,,Penicillium citreoviride
+UMLS:C5455788,gained,,NCBITaxon:105645,Valsella melastoma,,Valsella melastoma
+UMLS:C5455795,gained,,NCBITaxon:1076433,Yosiokobayasia kusanaginensis,,Yosiokobayasia kusanaginensis
+UMLS:C5455817,gained,,NCBITaxon:1131476,Aspergillus pisce,,Aspergillus pisce
+UMLS:C5455886,gained,,NCBITaxon:1260787,Neofavolus mikawae,,Neofavolus mikawae
+UMLS:C5455887,gained,,NCBITaxon:1261498,Inocephalus hypipamee,,Inocephalus hypipamee
+UMLS:C5456066,gained,,NCBITaxon:1426794,Chapsa hypoconstictica,,Chapsa hypoconstictica
+UMLS:C5456069,gained,,NCBITaxon:1429843,Phyllosticta mangiferae-indicae,,Phyllosticta mangiferae-indicae
+UMLS:C5456141,gained,,NCBITaxon:1495102,Pestalotiopsis shoreae,,Pestalotiopsis shoreae
+UMLS:C5456181,gained,,NCBITaxon:1543375,Aeromonas finlandensis,,Aeromonas finlandensis
+UMLS:C5456193,gained,,NCBITaxon:1548698,Talaromyces angelicae,,Talaromyces angelicae
+UMLS:C5456210,gained,,NCBITaxon:1593476,Anthocanalis spartii,,Anthocanalis spartii
+UMLS:C5456223,gained,,NCBITaxon:1611397,Cosmospora novozelandica,,Cosmospora novozelandica
+UMLS:C5456228,gained,,NCBITaxon:1618059,Candida parachauliodes,,Insectozyma parachauliodis
+UMLS:C5456239,gained,,NCBITaxon:1630049,Keissleriella dactylis,,Keissleriella dactylis
+UMLS:C5456241,gained,,NCBITaxon:1638016,Calonectria nemoricola,,Calonectria nemoricola
+UMLS:C5456242,gained,,NCBITaxon:1638437,Amarrendia peridiocrystalia,,Amarrendia peridiocrystalia
+UMLS:C5456254,gained,,NCBITaxon:1647958,Clavaria ypsilonidia,,Clavaria ypsilonidia
+UMLS:C5456266,gained,,NCBITaxon:1667023,Torula fici,,Torula fici
+UMLS:C5456271,gained,,NCBITaxon:1678950,Inonotus setulosocroceus,,Inonotus setulosocroceus
+UMLS:C5456281,gained,,NCBITaxon:1702320,Talaromyces stellenboschensis,,Talaromyces stellenboschensis
+UMLS:C5456301,gained,,NCBITaxon:1737310,Chaetomium cirrhata,,Chaetomium cirrhata
+UMLS:C5456416,gained,,NCBITaxon:1810892,Aspergillus stercorarius,,Aspergillus stercorarius
+UMLS:C5456420,gained,,NCBITaxon:1812307,Tubulicrinis martinicensis,,Tubulicrinis martinicensis
+UMLS:C5456423,gained,,NCBITaxon:1813750,Bryoria himalayensis,,Bryoria himalayensis
+UMLS:C5456472,gained,,NCBITaxon:1873251,Ramularia actinidiae,,Ramularia actinidiae
+UMLS:C5456520,gained,,NCBITaxon:1911180,Neopestalotiopsis cocois,,Neopestalotiopsis cocois
+UMLS:C5456530,gained,,NCBITaxon:1915173,Coprinopsis rugosomagnispora,,Coprinopsis rugosomagnispora
+UMLS:C5456558,gained,,NCBITaxon:1932928,Aegeanispora elanii,,Aegeanispora elanii
+UMLS:C5456575,gained,,NCBITaxon:1949222,Scedosporium rarisporum,,Scedosporium rarisporum
+UMLS:C5456587,gained,,NCBITaxon:1964201,Phakopsora muscadinae,,Phakopsora muscadinae
+UMLS:C5456606,gained,,NCBITaxon:1978787,Elsinoe asclepiadearum,,Elsinoe asclepiadearum
+UMLS:C5456608,gained,,NCBITaxon:1979393,Elsinoe ziziphi,,Elsinoe ziziphi
+UMLS:C5456618,gained,,NCBITaxon:1987568,Pecoramyces ruminantium,,Pecoramyces ruminantium
+UMLS:C5456623,gained,,NCBITaxon:2005591,Hanstrassia jaeseounhurii,,Hanstrassia jaeseounhurii
+UMLS:C5456689,gained,,NCBITaxon:2025534,Russula avellaneiceps,,Russula avellaneiceps
+UMLS:C5456702,gained,,NCBITaxon:2034430,Verrucaria tesselatula,,Verrucaria tesselatula
+UMLS:C5456773,gained,,NCBITaxon:2055174,Resupinatus kavinae,,Resupinatus kavinae
+UMLS:C5456923,gained,,NCBITaxon:2074779,Arthrobotrys reticulatus,,Arthrobotrys reticulatus
+UMLS:C5456926,gained,,NCBITaxon:2077219,Psathyrella litoralis,,Psathyrella litoralis
+UMLS:C5457032,gained,,NCBITaxon:2138103,Hydnum minus,,Hydnum minus
+UMLS:C5458016,gained,,NCBITaxon:2448150,Phragmidium andersonii,,Phragmidium andersonii
+UMLS:C5458736,gained,,NCBITaxon:2530002,Gabura borbonica,,Gabura borbonica
+UMLS:C5458887,gained,,NCBITaxon:2562972,Leptographium duchongi,,Leptographium duchongi
+UMLS:C5459495,gained,,NCBITaxon:2590846,Currahomyces indicus,,Currahomyces indicus
+UMLS:C5459509,gained,,NCBITaxon:2590889,Aplosporella murrayae,,Aplosporella murrayae
+UMLS:C5460858,gained,,NCBITaxon:2654139,Neohelicomyces melaleucae,,Neohelicomyces melaleucae
+UMLS:C5469892,gained,,NCBITaxon:2759953,Natronospirillum operosum,,Natronospirillum operosum
+UMLS:C5474835,gained,,NCBITaxon:279323,Apiotrichum otae,,Apiotrichum otae
+UMLS:C5474836,gained,,NCBITaxon:279324,Apiotrichum chiropterorum,,Apiotrichum chiropterorum
+UMLS:C5474841,gained,,NCBITaxon:279326,Apiotrichum coprophilum,,Apiotrichum coprophilum
+UMLS:C5474843,gained,,NCBITaxon:279327,Apiotrichum akiyoshidainum,,Apiotrichum akiyoshidainum
+UMLS:C5479630,gained,,NCBITaxon:287988,Nephridiophaga blatellae,,Nephridiophaga blatellae
+UMLS:C5479642,gained,,NCBITaxon:309015,Cortinarius caeruleoeburneus,,Cortinarius caeruleoeburneus
+UMLS:C5479649,gained,,NCBITaxon:318601,Cortinarius casimirii,,Cortinarius casimirii
+UMLS:C5479654,gained,,NCBITaxon:333102,Septoria alni,,Septoria alni
+UMLS:C5479656,gained,,NCBITaxon:33698,Vairimorpha ephestiae,,Vairimorpha ephestiae
+UMLS:C5479659,gained,,NCBITaxon:343504,Rhypophila myriospora,,Rhypophila myriospora
+UMLS:C5479671,gained,,NCBITaxon:384585,Dactylella panlongana,,Dactylella panlongana
+UMLS:C5479691,gained,,NCBITaxon:44117,Peziza griseorosea,,Peziza griseorosea
+UMLS:C5479715,gained,,NCBITaxon:458655,Urocystis alstroemeriae,,Urocystis alstroemeriae
+UMLS:C5479722,gained,,NCBITaxon:47235,Orbilia javanica,,Orbilia javanica
+UMLS:C5479723,gained,,NCBITaxon:47242,Arthrobotrys botryosporus,,Arthrobotrys botryosporus
+UMLS:C5479762,gained,,NCBITaxon:515351,Lacticigenium naphthae,,Lacticigenium naphthae
+UMLS:C5479777,gained,,NCBITaxon:534620,Sticta gaudichaudii,,Sticta gaudichaudii
+UMLS:C5479778,gained,,NCBITaxon:53610,Suillus amaranthi,,Suillus amaranthi
+UMLS:C5479792,gained,,NCBITaxon:556744,Calostoma insigne,,Calostoma insigne
+UMLS:C5479802,gained,,NCBITaxon:561224,Talaromyces chlorolomus,,Talaromyces chlorolomus
+UMLS:C5479803,gained,,NCBITaxon:561226,Talaromyces ptychoconidius,,Talaromyces ptychoconidius
+UMLS:C5479815,gained,,NCBITaxon:574794,Ericboehmia curtisii,,Ericboehmia curtisii
+UMLS:C5480180,gained,,NCBITaxon:644121,Verrucaria cernaensis,,Verrucaria cernaensis
+UMLS:C5480191,gained,,NCBITaxon:665065,Teratosphaeria calophyllae,,Teratosphaeria calophyllae
+UMLS:C5480192,gained,,NCBITaxon:665640,Amplistroma guianense,,Amplistroma guianense
+UMLS:C5480197,gained,,NCBITaxon:67307,Kitasatospora indigofera,,Kitasatospora indigofera
+UMLS:C5480200,gained,,NCBITaxon:683391,Oidium maculatae,,Oidium maculatae
+UMLS:C5480223,gained,,NCBITaxon:703554,Celosporium laricicola,,Celosporium laricicola
+UMLS:C5480231,gained,,NCBITaxon:71906,Mycena rutilantiformis,,Mycena rutilantiformis
+UMLS:C5480237,gained,,NCBITaxon:74496,Orbilia oxyspora,,Orbilia oxyspora
+UMLS:C5480240,gained,,NCBITaxon:76015,Eryniopsis ptychopterae,,Eryniopsis ptychopterae
+UMLS:C5480251,gained,,NCBITaxon:860208,Coprinopsis nevillei,,Coprinopsis nevillei
+UMLS:C5480263,gained,,NCBITaxon:886979,Scytalidium verruculosum,,Scytalidium verruculosum
+UMLS:C5480269,gained,,NCBITaxon:908469,Trichoctosporea pygopellita,,Trichoctosporea pygopellita
+UMLS:C5480283,gained,,NCBITaxon:979702,Dissophora globulifera,,Dissophora globulifera
+UMLS:C5483143,gained,,NCBITaxon:2152888,Paraburkholderia agricolaris,,Paraburkholderia agricolaris
+UMLS:C5483144,gained,,NCBITaxon:2152889,Paraburkholderia hayleyella,,Paraburkholderia hayleyella
+UMLS:C5483145,gained,,NCBITaxon:2152891,Paraburkholderia bonniea,,Paraburkholderia bonniea
+UMLS:C5494366,gained,,NCBITaxon:2719989,Entomospira culicis,,Entomospira culicis
+UMLS:C5575114,gained,,NCBITaxon:2055955,Tsuneonella flava,,Tsuneonella flava
+UMLS:C5579066,gained,,NCBITaxon:1070997,Russula kangchenjungae,,Russula kangchenjungae
+UMLS:C5579144,gained,,NCBITaxon:1250372,Aspergillus oleicola,,Aspergillus oleicola
+UMLS:C5579951,gained,,NCBITaxon:1276193,Mariorajchenbergia pseudocavernulosa,,Mariorajchenbergia pseudocavernulosa
+UMLS:C5579954,gained,,NCBITaxon:1280925,Jorgewrightia hengduanensis,,Jorgewrightia hengduanensis
+UMLS:C5580083,gained,,NCBITaxon:1395494,Phallus serratus,,Phallus serratus
+UMLS:C5580084,gained,,NCBITaxon:1397,Niallia circulans,,Niallia circulans
+UMLS:C5580122,gained,,NCBITaxon:1451148,Lasiodiplodia euphorbiaceicola,,Lasiodiplodia euphorbiaceicola
+UMLS:C5580223,gained,,NCBITaxon:1541118,Perenniporiella bambusicola,,Perenniporiella bambusicola
+UMLS:C5580245,gained,,NCBITaxon:1570016,Thioflexithrix psekupsensis,,Thioflexithrix psekupsensis
+UMLS:C5580254,gained,,NCBITaxon:1586131,Phlegmacium xantho-ochraceum,,Phlegmacium xantho-ochraceum
+UMLS:C5580307,gained,,NCBITaxon:165392,Calonarius callochrous,,Calonarius callochrous
+UMLS:C5580308,gained,,NCBITaxon:1655242,Fontibacillus pullulanilyticus,,Fontibacillus pullulanilyticus
+UMLS:C5580414,gained,,NCBITaxon:171288,Mesomycoplasma molare,,Mesomycoplasma molare
+UMLS:C5580462,gained,,NCBITaxon:1798054,Arthrobotrys paucus,,Arthrobotrys paucus
+UMLS:C5580475,gained,,NCBITaxon:1807134,Natronotalea proteinilytica,,Natronotalea proteinilytica
+UMLS:C5580501,gained,,NCBITaxon:1841866,Oscillibacter massiliensis,,Oscillibacter massiliensis
+UMLS:C5580527,gained,,NCBITaxon:1862358,Corynebacterium choanae,,Corynebacterium choanae
+UMLS:C5580612,gained,,NCBITaxon:1904399,Collybiopsis ramulicola,,Collybiopsis ramulicola
+UMLS:C5580638,gained,,NCBITaxon:1914772,Raffaelea xyleborini,,Raffaelea xyleborini
+UMLS:C5580642,gained,,NCBITaxon:1915361,Leccinellum onychinum,,Leccinellum onychinum
+UMLS:C5580749,gained,,NCBITaxon:1987501,Massiliimalia timonensis,,Massiliimalia timonensis
+UMLS:C5581133,gained,,NCBITaxon:2057566,Thaxterogaster microspermus,,Thaxterogaster microspermus
+UMLS:C5581141,gained,,NCBITaxon:206331,Collybiopsis pseudomphalodes,,Collybiopsis pseudomphalodes
+UMLS:C5581452,gained,,NCBITaxon:2128,Mesomycoplasma flocculare,,Mesomycoplasma flocculare
+UMLS:C5581454,gained,,NCBITaxon:2135272,Lophiostoma rosae-ecae,,Lophiostoma rosae-ecae
+UMLS:C5581557,gained,,NCBITaxon:2150,Haploplasma modicum,,Haploplasma modicum
+UMLS:C5581694,gained,,NCBITaxon:222047,Thaxterogaster purpurascens,,Thaxterogaster purpurascens
+UMLS:C5581911,gained,,NCBITaxon:2315900,Thaxterogaster parksianus,,Thaxterogaster parksianus
+UMLS:C5581912,gained,,NCBITaxon:2315901,Thaxterogaster pseudoarquatus,,Thaxterogaster pseudoarquatus
+UMLS:C5582176,gained,,NCBITaxon:2501515,Paenirhodobacter huangdaonensis,,Paenirhodobacter huangdaonensis
+UMLS:C5582578,gained,,NCBITaxon:2585589,Ganoderma sanduense,,Ganoderma sanduense
+UMLS:C5583245,gained,,NCBITaxon:2654643,Geastrum hansagiense,,Geastrum hansagiense
+UMLS:C5663741,gained,,NCBITaxon:29552,Haploplasma axanthum,,Haploplasma axanthum
+UMLS:C5663742,gained,,NCBITaxon:306884,Readeriella novae-zelandiae,,Readeriella novae-zelandiae
+UMLS:C5663762,gained,,NCBITaxon:35769,Metamycoplasma gateae,,Metamycoplasma gateae
+UMLS:C5663828,gained,,NCBITaxon:438754,Ampulloclitocybe avellaneialba,,Ampulloclitocybe avellaneialba
+UMLS:C5663831,gained,,NCBITaxon:44068,Blastobotrys capitulatus,,Blastobotrys capitulatus
+UMLS:C5663836,gained,,NCBITaxon:442451,Thaxterogaster comparoides,,Thaxterogaster comparoides
+UMLS:C5663858,gained,,NCBITaxon:45362,Mesomycoplasma bovoculi,,Mesomycoplasma bovoculi
+UMLS:C5663866,gained,,NCBITaxon:460948,Fusarium sinense,,Fusarium sinense
+UMLS:C5663879,gained,,NCBITaxon:47869,Micromonospora melanosporea,,Micromonospora melanosporea
+UMLS:C5664749,gained,,NCBITaxon:86660,Mesomycoplasma dispar,,Mesomycoplasma dispar
+UMLS:C5664754,gained,,NCBITaxon:879,Megalodesulfovibrio gigas,,Megalodesulfovibrio gigas
+UMLS:C5664779,gained,,NCBITaxon:980000,Microbotryum heliospermatis,,Microbotryum heliospermatis
+UMLS:C5664780,gained,,NCBITaxon:980728,Pulverulina ulmicola,,Pulverulina ulmicola
+UMLS:C5702932,gained,,NCBITaxon:143387,Fusobacterium necrophorum biovar B,,Fusobacterium necrophorum subsp. funduliforme
+UMLS:C5703383,gained,,NCBITaxon:2170624,Lightfootiella montana,,Lightfootiella montana
+UMLS:C5711011,gained,,NCBITaxon:10678,Punavirus P1,,Punavirus P1
+UMLS:C5717620,gained,,NCBITaxon:147832,Keratinophyton evolceanui,,Keratinophyton evolceanui
+UMLS:C5779705,gained,,NCBITaxon:29547,Campylobacterota,,Campylobacterota (e-proteobacteria)
+UMLS:C5779740,gained,,NCBITaxon:87897,Erysiphe trina,,Erysiphe trinae
+UMLS:C5790107,gained,,NCBITaxon:1224,Pseudomonadota,,Pseudomonadota (proteobacteria)
+UMLS:C5790301,gained,,NCBITaxon:31989,Paracoccaceae,,Paracoccaceae
+UMLS:C5792896,gained,,NCBITaxon:574938,Xylodon calongei,,Xylodon calongei
+UMLS:C5793183,gained,,NCBITaxon:681284,Neohypochnicium aotearoae,,Neohypochnicium aotearoae
+UMLS:C5794810,gained,,NCBITaxon:1216849,Porogramme hinnulea,,Porogramme hinnulea
+UMLS:C5794811,gained,,NCBITaxon:1216850,Porogramme bubalina,,Porogramme bubalina
+UMLS:C5795046,gained,,NCBITaxon:1335644,Neohypochnicium huinayense,,Neohypochnicium huinayense
+UMLS:C5795080,gained,,NCBITaxon:1344059,Meruliopsis variegata,,Meruliopsis variegata
+UMLS:C5795108,gained,,NCBITaxon:1356453,Pusillomyces asetosus,,Pusillomyces asetosus
+UMLS:C5796603,gained,,NCBITaxon:1530043,Micromonospora thawaii,,Micromonospora thawaii
+UMLS:C5796666,gained,,NCBITaxon:1552223,Symplocastrum flechtnerae,,Symplocastrum flechtnerae
+UMLS:C5797249,gained,,NCBITaxon:1672749,Xaviernesmea rhizosphaerae,,Xaviernesmea rhizosphaerae
+UMLS:C5797347,gained,,NCBITaxon:1729711,Marivivens geojensis,,Marivivens geojensis
+UMLS:C5797933,gained,,NCBITaxon:1912150,Megalaria alleniae,,Megalaria alleniae
+UMLS:C5798232,gained,,NCBITaxon:2034173,Trichoderma chlamydosporum,,Trichoderma chlamydosporum
+UMLS:C5848174,gained,,NCBITaxon:1049651,Ectobiidae,,Ectobiidae (German cockroach family)
+UMLS:C5945585,gained,,NCBITaxon:1284353,Helenozyma baotianmanensis,,Candida baotianmanensis
+UMLS:C6022623,gained,,NCBITaxon:1589203,Inocybe fulvotomentosa,,Inocybe fulvotomentosa

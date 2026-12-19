@@ -457,6 +457,7 @@ rule disease_compendia:
             dd=config["download_directory"],
             ap=[*config["disease_phenotype_taxa"], *config["disease_asserted_taxa"]],
         ),
+        common_files=util.common_download_files(config),
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
