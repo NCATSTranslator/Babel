@@ -3,6 +3,10 @@
 # with the GO preferred-term mapping.
 issue: 1285
 pull_request: 1131
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that these UMLS CUIs join their GO terms
+  (#1131); the assertions stay on #1285.
 babel_tests:
   ResolvesWith:
     - [UMLS:C0600431, GO:0019722]

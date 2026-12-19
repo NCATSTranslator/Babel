@@ -61,6 +61,12 @@ joins. To test the cliques themselves, add `conflations=none` to the test's para
 For the full workflow of answering a normalization report, including writing and checking these
 tests, see [docs/issues/AGENTS.md](./issues/AGENTS.md).
 
+The issue's description is where a BabelTest lives. A pull request may also copy one into
+`tests/babel_tests/<issue>.yaml`, for a reason it states there, such as checking the build before
+it is deployed ([PullRequests.md](PullRequests.md)). babel-validation never reads that copy, so
+correct a test in the issue's description, which is the copy that runs, and in the file as well if
+one exists.
+
 #### Wiki syntax (single assertion)
 
 ```text
