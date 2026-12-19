@@ -264,7 +264,8 @@ MESH:C112772 UNII:A9RLM212CY
 # FSH and LH together, but DrugCentral (version 56, 2026-09-02) lists ChEMBL's menotropins record among the
 # identifiers of its structure 4928 "follitropin", which is FSH alone; DrugCentral has no structure for menotropins.
 # This is the only concord edge that put menotropins in the follitropin clique, so dropping it leaves CHEMBL2108427
-# in a clique of its own. DrugCentral 4928's other ChEMBL IDs are all FSH products and stay. Remove this row once
-# DrugCentral moves CHEMBL2108427 off structure 4928.
+# in a clique of its own; joining it to the other menotropins records is #1522. DrugCentral 4928's other ChEMBL IDs
+# are all FSH products and stay. Remove this row once DrugCentral moves CHEMBL2108427 off structure 4928 (#1520 is
+# the report to DrugCentral).
 #   DrugCentral: DrugCentral:4928 "follitropin" -> CHEMBL.COMPOUND:CHEMBL2108427 "MENOTROPINS"
 DrugCentral:4928 CHEMBL.COMPOUND:CHEMBL2108427
