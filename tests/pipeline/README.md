@@ -69,8 +69,8 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
   `Mesh` before returning so it isn't held while `mesh_pipeline_outputs` loads others.
 
 - **`test_umls.py`** (`pipeline`) — UMLS-specific targeted tests. Requires `UMLS_API_KEY` for the
-  initial download (or cached files), and `mesh.nt`, because the five MeSH-owning pipelines'
-  `write_umls_ids()` read the MeSH ownership file, built from the five `ids/MESH` files and gene's
+  initial download (or cached files), and `mesh.nt`, because the six MeSH-owning pipelines'
+  `write_umls_ids()` read the MeSH ownership file, built from the six `ids/MESH` files and gene's
   and process's `ids/UMLS` (`umls_pipeline_outputs` depends on `mesh_pipeline_outputs`). Two tests:
   a CUI follows its MeSH descriptor's pipeline (`UMLS:C0242726` → anatomy, `UMLS:C0000608` →
   chemicals) unless the gene pipeline selects it (`UMLS:C1413234` stays in gene), and chemicals must

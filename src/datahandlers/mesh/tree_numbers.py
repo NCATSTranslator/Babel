@@ -1,6 +1,6 @@
-"""Which MeSH trees each Babel pipeline takes, declared once for all five (#735).
+"""Which MeSH trees each Babel pipeline takes, declared once for all six (#735).
 
-Babel puts MeSH descriptors into five pipelines' ``ids/MESH``, chosen by tree number. This module
+Babel puts MeSH descriptors into six pipelines' ``ids/MESH``, chosen by tree number. This module
 is the single declaration of that split: each pipeline's section lists the trees it owns, the
 Biolink type each one gets, and why. :func:`pipeline_spec` turns a section into the arguments of
 :func:`src.datahandlers.mesh.write_ids`, which every ``write_mesh_ids()`` passes on unchanged.
@@ -31,6 +31,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    LIFE_STAGE,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -41,13 +42,14 @@ from src.categories import (
 # it beats every real type a term also has.
 EXCLUDE = "EXCLUDE"
 
-# The five pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
+# The six pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
 # entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name) and the
 # pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys against config.yaml. Disease
 # and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the same name.
 ANATOMY = "anatomy"
 CHEMICALS = "chemicals"
 DISEASE_PIPELINE = "disease"
+LIFESTAGE = "lifestage"
 PROTEIN_PIPELINE = "protein"
 TAXON = "taxon"
 
@@ -112,11 +114,20 @@ def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
 # ANATOMY
 #
 # A01–A20, with A11 Cells as CELL and A11.284 Cellular Structures as CELLULAR_COMPONENT.
+#
+# Also three subtrees of B05.500 Life Cycle Stages that are protozoan cell forms, not stages: B05.500.675
+# Oocysts (with Sporozoites), B05.500.800 Schizonts (with Merozoites) and B05.500.950 Trophozoites. Every
+# descriptor in them is also filed under A11.870 Protozoan cells, so anatomy already takes each one as CELL;
+# owning them here is what keeps them out of lifestage (which owns B05.500) and taxon (which owns B05), so
+# each is in one pipeline. Before lifestage existed they were in both anatomy's and taxon's ids/MESH.
 _ANATOMY = PipelinePartition(
     trees=(
         *_tree_range("A", 1, 20, ANATOMICAL_ENTITY, rationale="Anatomy"),
         TreeAssignment("A11", CELL, "Cells"),
         TreeAssignment("A11.284", CELLULAR_COMPONENT, "Cellular Structures"),
+        TreeAssignment("B05.500.675", CELL, "Oocysts (protozoan cell form; also A11.870)"),
+        TreeAssignment("B05.500.800", CELL, "Schizonts (protozoan cell form; also A11.870)"),
+        TreeAssignment("B05.500.950", CELL, "Trophozoites (protozoan cell form; also A11.870)"),
     ),
     order=(CELLULAR_COMPONENT, CELL, ANATOMICAL_ENTITY),
 )
@@ -124,11 +135,24 @@ _ANATOMY = PipelinePartition(
 # TAXON
 #
 # B01 Eukaryota, B02 Archaea, B03 Bacteria, B04 Viruses, B05 Organism Forms, and the SCR_Organism
-# records. Records with an NCBI Taxon registry number are added by mesh.write_ids() (#1240).
+# records. B05.500 Life Cycle Stages is ceded to lifestage (and three of its subtrees to anatomy). Records with an NCBI Taxon registry number are added by mesh.write_ids() (#1240).
 _TAXON = PipelinePartition(
     trees=_tree_range("B", 1, 5, ORGANISM_TAXON, rationale="Organisms"),
     order=(ORGANISM_TAXON,),
     extra_vocab=(("SCR_Organism", ORGANISM_TAXON),),
+)
+
+# LIFESTAGE
+#
+# B05.500 Life Cycle Stages: the descriptor itself, Larva (with the trematode forms Cercaria and
+# Metacercariae), Nymph and Pupa. They are stages of an organism's life cycle, not organisms, so they
+# were mistyped as OrganismTaxon while taxon took all of B05. The protozoan cell forms MeSH also files
+# here go to anatomy (above). B05.500's descriptors are also under G07.345.500.550.500, which no pipeline
+# owns; that G07 subtree adds only D000074767 "Diapause" and its insect child, which are processes.
+# docs/pipelines/lifestage/README.md.
+_LIFESTAGE = PipelinePartition(
+    trees=(TreeAssignment("B05.500", LIFE_STAGE, "Life Cycle Stages"),),
+    order=(LIFE_STAGE,),
 )
 
 # DISEASE
@@ -239,6 +263,7 @@ MESH_PARTITION = {
     ANATOMY: _ANATOMY,
     CHEMICALS: _CHEMICALS,
     DISEASE_PIPELINE: _DISEASE,
+    LIFESTAGE: _LIFESTAGE,
     PROTEIN_PIPELINE: _PROTEIN,
     TAXON: _TAXON,
 }

@@ -105,7 +105,7 @@ def check_umls_mesh_skew(report_path, max_missing_codes, checked_file):
     hours it would take to notice: every MeSH-owning pipeline would build its compendia from a MeSH dump that
     lacks the records UMLS points to, so their CUIs reach the compendia with no MeSH label, type or tree
     position, and "a CUI follows its MeSH descriptor" cannot route them. So rule umls_mesh_ownership, which
-    all five of those pipelines wait for, waits for this check too.
+    all six of those pipelines wait for, waits for this check too.
 
     This runs as its own rule after generate_umls_mesh_skew_report() so that the JSON report survives a
     failure (Snakemake deletes the outputs of a job that raises) and can be read to see what went wrong.

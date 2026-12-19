@@ -9,6 +9,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    LIFE_STAGE,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -26,6 +27,9 @@ from src.datahandlers.mesh.tree_numbers import (
 from src.util import get_config
 
 PROTEIN_TREES = ["D12.776", "D05.500", "D05.875", "D08.811", "D08.622", "D08.244"]
+# The subtrees of B05.500 "Life Cycle Stages" that are protozoan cell forms (Oocysts, Schizonts, Trophozoites),
+# which anatomy owns so that they stay out of lifestage and taxon.
+PROTOZOAN_FORM_TREES = ["B05.500.675", "B05.500.800", "B05.500.950"]
 
 
 def _range(letter, first, last):
@@ -76,18 +80,24 @@ def test_protein_spec_matches_the_old_hand_written_arguments():
 @pytest.mark.unit
 def test_anatomy_taxon_and_disease_specs_match_the_old_hand_written_arguments():
     """anatomy's, taxon's and disease's specs should reproduce the old meshmap (keys in order), type ranking and
-    SCR arguments; none of the three cedes a tree, so none has an EXCLUDE rank."""
+    SCR arguments, apart from the life-stage split: anatomy also takes the three protozoan cell-form subtrees of
+    B05.500, and taxon cedes them and B05.500 itself, so taxon alone has an EXCLUDE rank."""
     anatomy = pipeline_spec("anatomy")
     expected = {tree: ANATOMICAL_ENTITY for tree in _range("A", 1, 20)}
     expected["A11"] = CELL
     expected["A11.284"] = CELLULAR_COMPONENT
+    # Added with the lifestage pipeline: protozoan cell forms MeSH files under both A11.870 and B05.500.
+    expected.update({tree: CELL for tree in PROTOZOAN_FORM_TREES})
     assert list(anatomy.meshmap.items()) == list(expected.items())
     assert anatomy.order == [CELLULAR_COMPONENT, CELL, ANATOMICAL_ENTITY]
     assert (anatomy.extra_vocab, anatomy.scr_include_trees, anatomy.scr_exclude_trees) == ({}, None, None)
 
     taxon = pipeline_spec("taxon")
-    assert list(taxon.meshmap.items()) == [(tree, ORGANISM_TAXON) for tree in _range("B", 1, 5)]
-    assert taxon.order == [ORGANISM_TAXON]
+    # Ceded trees follow the owned ones, in MESH_PARTITION order: anatomy's, then lifestage's.
+    assert list(taxon.meshmap.items()) == [(tree, ORGANISM_TAXON) for tree in _range("B", 1, 5)] + [
+        (tree, EXCLUDE) for tree in [*PROTOZOAN_FORM_TREES, "B05.500"]
+    ]
+    assert taxon.order == [EXCLUDE, ORGANISM_TAXON]
     assert taxon.extra_vocab == {"SCR_Organism": ORGANISM_TAXON}
     assert (taxon.scr_include_trees, taxon.scr_exclude_trees) == (None, None)
 
@@ -107,8 +117,29 @@ def test_chemicals_excludes_exactly_what_protein_owns():
     spec = pipeline_spec("chemicals")
     assert {tree for tree, t in spec.meshmap.items() if t == EXCLUDE} == protein_owned
     assert set(spec.scr_exclude_trees) == protein_owned
-    for pipeline in ("anatomy", "disease", "protein", "taxon"):
+    for pipeline in ("anatomy", "disease", "protein"):
         assert ceded_trees(pipeline) == []
+
+
+# LIFE STAGES
+
+
+@pytest.mark.unit
+def test_lifestage_owns_life_cycle_stages_minus_the_protozoan_cell_forms():
+    """lifestage should take B05.500 "Life Cycle Stages" as LifeStage and exclude the three protozoan cell-form
+    subtrees anatomy owns, so Larva, Nymph and Pupa are stages and Oocysts and the like are cells."""
+    spec = pipeline_spec("lifestage")
+    assert list(spec.meshmap.items()) == [("B05.500", LIFE_STAGE)] + [(t, EXCLUDE) for t in PROTOZOAN_FORM_TREES]
+    assert spec.order == [EXCLUDE, LIFE_STAGE]
+    assert (spec.extra_vocab, spec.scr_include_trees, spec.scr_exclude_trees) == ({}, None, None)
+
+
+@pytest.mark.unit
+def test_taxon_cedes_life_cycle_stages_and_the_protozoan_cell_forms():
+    """taxon owns all of B05 Organism Forms, so it should cede B05.500 to lifestage and the protozoan cell forms
+    to anatomy; before lifestage existed those cell forms were in both taxon's and anatomy's ids/MESH."""
+    assert ceded_trees("taxon") == [*PROTOZOAN_FORM_TREES, "B05.500"]
+    assert ceded_trees("lifestage") == PROTOZOAN_FORM_TREES
 
 
 @pytest.mark.unit
@@ -187,7 +218,7 @@ def test_empty_range_codes_do_not_expect_terms():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon"])
+@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "lifestage", "protein", "taxon"])
 def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
     """Every write_mesh_ids() goes through mesh.write_pipeline_ids(), so it must pass each part of the spec
     to write_ids() under the right keyword, with the pipeline's own name and the caller's registry."""

@@ -75,19 +75,15 @@ KNOWN_DUPLICATES: dict[str, set[str]] = {
         "MESH:D048629",
         "MESH:D002921",
         "MESH:D007627",
-        # anatomy / taxon overlaps
+        # anatomy / taxon overlaps (the B05.500 protozoan cell forms -- Oocysts, Sporozoites, Schizonts,
+        # Merozoites, Trophozoites -- were fixed when anatomy took their subtrees; see tree_numbers.py)
         "MESH:D036226",
         "MESH:D013172",
-        "MESH:D052940",
         "MESH:D033761",
-        "MESH:D053058",
         "MESH:D002523",
         "MESH:D038821",
-        "MESH:D033661",
         "MESH:D013171",
-        "MESH:D034101",
         "MESH:D013104",
-        "MESH:D052939",
         "MESH:D013170",
     },
 }

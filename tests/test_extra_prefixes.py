@@ -12,8 +12,8 @@ import re
 
 import pytest
 
-from src.categories import DRUG, PROTEIN
-from src.prefixes import DRUGBANK, RXCUI
+from src.categories import DRUG, LIFE_STAGE, PROTEIN
+from src.prefixes import DRUGBANK, MESH, RXCUI, UMLS
 from src.util import get_biolink_model_toolkit, get_config, get_repo_root
 from src.utils import extra_prefixes
 from src.utils.extra_prefixes import EXTRA_PREFIXES_CONFIG_SUFFIX, extra_prefixes_from_config
@@ -33,6 +33,7 @@ def test_every_map_in_config_reads_cleanly():
     assert _extra_prefix_keys() == [
         "chemical_extra_prefixes_by_biolink_class",
         "disease_extra_prefixes_by_biolink_class",
+        "lifestage_extra_prefixes_by_biolink_class",
         "process_extra_prefixes_by_biolink_class",
         "protein_extra_prefixes_by_biolink_class",
     ]
@@ -89,6 +90,14 @@ def test_chemical_map_keeps_rxcui_for_every_output_but_drug():
 def test_protein_map_keeps_drugbank_only():
     """The protein pipeline should exempt DRUGBANK for Protein and nothing else."""
     assert get_config()["protein_extra_prefixes_by_biolink_class"] == {PROTEIN: [DRUGBANK]}, (
+        "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
+    )
+
+
+@pytest.mark.unit
+def test_lifestage_map_keeps_mesh_and_umls_only():
+    """The lifestage pipeline should exempt MESH and UMLS for LifeStage and nothing else."""
+    assert get_config()["lifestage_extra_prefixes_by_biolink_class"] == {LIFE_STAGE: [MESH, UMLS]}, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
 

@@ -1,0 +1,16 @@
+# Manual life-stage concords: MeSH B05.500 "Life Cycle Stages" descriptors to the UBERON stage each
+# names. Read by rule lifestage_manual_concord; how rows behave is in README.md beside this file.
+#
+# No ingested source supplies these links. UBERON's dbxrefs reach only the first descriptor below (and
+# "Cleavage Stage, Ovum", which MeSH files as an embryonic structure, A16.166, so it stays in anatomy);
+# UBERON's mapping file, uberon.sssom.tsv, has no MeSH rows for any stage. MeSH's scope notes define each
+# of these as a stage: Larva "Wormlike or grublike stage, following the egg...", Nymph "The immature
+# stage in the life cycle of those orders of insects characterized by gradual metamorphosis...", Pupa
+# "An inactive stage between the larval and adult stages...". A row becomes redundant if UBERON adds a
+# skos:exactMatch to the MeSH descriptor in uberon.sssom.tsv. docs/pipelines/lifestage/README.md.
+
+# UBERON:0000105 "life cycle stage" xrefs MESH:D008018 itself.
+MESH:D008018	skos:exactMatch	UBERON:0000105
+MESH:D007814	skos:exactMatch	UBERON:0000069
+MESH:D009758	skos:exactMatch	UBERON:0014405
+MESH:D011679	skos:exactMatch	UBERON:0000070

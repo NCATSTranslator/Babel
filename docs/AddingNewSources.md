@@ -70,6 +70,7 @@ the same change. The maps today:
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
 | `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
 | `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
+| `lifestage_…` | `biolink:LifeStage` | `MESH`, `UMLS` | MeSH "Life Cycle Stages" descriptors and their CUIs ([`pipelines/lifestage/README.md`](pipelines/lifestage/README.md)) | [#1485](https://github.com/NCATSTranslator/Babel/issues/1485) |
 
 The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
 stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no

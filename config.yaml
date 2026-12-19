@@ -183,7 +183,7 @@ umls:
 # to MeSH, so they are not listed: the CUIs they select get no owner and stay with them. Names are the
 # pipelines' directories under intermediate_directory, and each pipeline's write_umls_ids() passes its own name
 # (tests/datahandlers/test_umls.py checks they match).
-umls_mesh_owning_pipelines: [anatomy, chemicals, disease, protein, taxon]
+umls_mesh_owning_pipelines: [anatomy, chemicals, disease, lifestage, protein, taxon]
 
 #
 # PROTEINS
@@ -354,7 +354,7 @@ disease_efo_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS]
 #
 # THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
 # Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
-# process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
+# process, chemical, protein and lifestage. tests/test_extra_prefixes.py reads every key ending in
 # _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
 # pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
 # src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
@@ -650,6 +650,30 @@ taxon_outputs:  [OrganismTaxon.txt]
 # that when two descriptors or CUIs map to one taxon, the clique keeps whichever the concords name
 # first and refuses the other. Moved here from build_compendia() in taxon.py (#882).
 taxon_unique_prefixes: [NCBITaxon, MESH, UMLS]
+
+# Life stages (src/createcompendia/lifestage.py, docs/pipelines/lifestage/README.md). UBERON and MESH/UMLS are
+# pan-species stages; HsapDv, MmusDv, ZFS, FBdv and WBls each name one species' stages and stay their own
+# cliques (no concord joins them to UBERON), with a taxa file each. lifestage_labels lists the prefixes whose
+# labels come from a per-prefix file; the common UberGraph labels cover UBERON, HsapDv, MmusDv, FBdv and WBls.
+# ZFS is not in Babel's UberGraph, so its ids and labels come from zfs.owl (src/datahandlers/zfs.py).
+lifestage_labels:   [ZFS, MESH, UMLS]
+lifestage_ids:      [UBERON, HsapDv, MmusDv, ZFS, FBdv, WBls, MESH, UMLS]
+lifestage_concords: [Manual, UMLS]
+lifestage_outputs:  [LifeStage.txt]
+# Two UBERON stages, or two MeSH stage descriptors, are never the same stage. The only concords are the
+# four-row manual MESH-UBERON file and UMLS-MESH, so nothing competes today; the restriction makes a future
+# bad row fail closed instead of merging two stages. The species prefixes need none: nothing concords them.
+lifestage_unique_prefixes: [UBERON, MESH]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+lifestage_extra_prefixes_by_biolink_class:
+  biolink:LifeStage:
+    # biolink:LifeStage registers UBERON and the five species ontologies but not MESH or UMLS, so
+    # without these write_compendium() would drop the MeSH stage descriptors in lifestage_ids and
+    # the CUIs that follow them.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1485.
+    - MESH
+    - UMLS
 
 cell_line_outputs: [CellLine.txt]
 

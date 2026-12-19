@@ -16,6 +16,7 @@ include: "src/snakefiles/taxon.snakefile"
 include: "src/snakefiles/genefamily.snakefile"
 include: "src/snakefiles/leftover_umls.snakefile"
 include: "src/snakefiles/macromolecular_complex.snakefile"
+include: "src/snakefiles/lifestage.snakefile"
 include: "src/snakefiles/publications.snakefile"
 include: "src/snakefiles/duckdb.snakefile"
 include: "src/snakefiles/reports.snakefile"
@@ -78,6 +79,7 @@ rule all_outputs:
         config["output_directory"] + "/reports/cell_line_done",
         config["output_directory"] + "/reports/umls_done",
         config["output_directory"] + "/reports/macromolecular_complex_done",
+        config["output_directory"] + "/reports/lifestage_done",
         config["output_directory"] + "/reports/drugchemical_done",
         config["output_directory"] + "/reports/publications_done",
     output:
