@@ -28,7 +28,8 @@ MONDO:0003280 SNOMEDCT:61960001
 # DOID:0081120 in the clique of UMLS:C0339143 "Graves Ophthalmopathy", which since 2026jul22 is
 # MONDO:0001509's (UMLS and MONDO both map it to SNOMEDCT:276177000). EFO:1001466 "Graves
 # ophthalmopathy" follows, since the EFO_label concord matches it to DOID:0081120.
-# docs/sources/MONDO/bad-xref-replays/ has the replay.
+# docs/sources/MONDO/bad-xref-replays/ has the replay over 2025dec11, whose UMLS concord lacks that
+# SNOMED CT code, so there the general identifiers form a clique without MONDO:0001509.
 # Remove once MONDO drops the mapping.
 MONDO:0018756 DOID:0081120
 #https://github.com/monarch-initiative/mondo/issues/10612 (fixed in MONDO 2026-11-03; https://github.com/NCATSTranslator/Babel/issues/1152)

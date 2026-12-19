@@ -260,10 +260,3 @@ build's concords up to what the next build will read.
 2026jul22, the row splits one 15-member clique into swayback's five identifiers and the ten of
 [`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
 clique.
-
-For [`MONDO:0018756`](http://purl.obolibrary.org/obo/MONDO_0018756) "euthyroid Graves orbitopathy"
-([#1427](https://github.com/NCATSTranslator/Babel/issues/1427)) over 2025dec11, the row splits one
-clique into the euthyroid identifiers and those of Graves ophthalmopathy in general, and changes no
-other. In builds from 2026jul22 on, the general ones are in the clique of
-[`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
-SNOMED CT code that 2025dec11's UMLS concord lacks.

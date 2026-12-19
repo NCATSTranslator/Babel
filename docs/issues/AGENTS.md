@@ -204,8 +204,10 @@ AGENTS.md ("GitHub pull requests and issues") gives the basics and the assertion
 up:
 
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
+
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
+
 - **Decide whether the test is about the cliques or about what users see.** A NodeNorm assertion
   runs with GeneProtein and DrugChemical conflation both on, whatever the deployment's default, so
   it sees the "With conflation" column of `babel-compare-resolution`. Add `conflations=none` as the
@@ -228,11 +230,14 @@ up:
   - #1214's ChemicalParent conflation isn't one the option can name, so it can't be tested yet.
   - NameRes assertions and `Needed` don't take the option, and a misspelled one is an error for the
     whole issue.
+
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
+
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a
   failure can't hide a CURIE that stopped resolving altogether, and `DoesNotResolveWith` for each
   not-duplicate.
+
 - **Run a block before relying on it.** This repository has no command for checking an issue's tests
   or a draft yet (#1234), so run it from a sibling checkout. It needs `GITHUB_TOKEN`:
 
@@ -242,6 +247,7 @@ up:
   ```
 
   An open issue should show as `XFAIL`, listing only the assertions its fix should change.
+
 - **Someone else's issue:** never edit its text. With the maintainer's agreement, tests can be
   appended at the end of the body, below a `---` line, with a sentence naming who added them and
   linking the comment whose statements they check. #559 and #1165 are examples. Otherwise, offer

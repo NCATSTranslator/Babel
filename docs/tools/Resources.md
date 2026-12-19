@@ -172,10 +172,12 @@ For each rule with a benchmark, it joins actual usage against the requested reso
 
 - a per-rule listing sorted by peak RSS — actual RSS, requested mem, percent of the request used,
   cores used, wall time, and the recommended `mem`/`cpus`;
+
 - a **recommended `mem`** — the observed peak times a safety factor (`--safety`, default 1.5),
   rounded up to a bucket (8/16/24/32/48/64 GB…), floored at `--floor-gb` (default 8). A safety
   factor is used because an OOM is a hard kill that wastes the whole job and one benchmark captures
   only a single run's peak (source data grows between runs);
+
 - a **"rules needing an explicit override before lowering the default"** list — rules whose
   recommendation exceeds the proposed new cluster default (`--new-default-mem-gb`, default 16, and
   `--new-default-cpus`, default 1). This is the safety gate: lowering the cluster-wide default
@@ -263,8 +265,10 @@ it, and those two can describe different worlds.
 ## Workflow
 
 1. Run the pipeline; let it write `benchmarks/`, `logs/`, and `reports/slurm/`.
+
 2. If the run stalls, use [`babel-slurm-errors`](Errors.md) to find which rules failed (often
    transient HTTP errors from data sources) and re-run them.
+
 3. After a complete run, run `babel-slurm-resources <run-dir>` and, for each rule in the override
    list marked `ran on default = yes`, add a `resources:` block. Bias the numbers
    **down**: pick the smallest bucket comfortably above the observed peak (~10-15% headroom is fine)
@@ -283,9 +287,11 @@ it, and those two can describe different worlds.
    instead: `grep -rn "mem estimate" src/snakefiles/`. For each one the run benchmarked, replace
    the estimate with a measured limit as above and delete the marker. A rule with no benchmark
    (it failed, or didn't run) keeps its estimate until a run measures it.
+
 4. Work the **Runtime fit** section the same way: give every `at-risk` rule an explicit `runtime`
    (or raise the one it has), and trim the `over` rules that declare their own. Check each against a
    second run's benchmarks first — see the two traps above.
+
 5. Re-run the analyzer to confirm the override list is empty (modulo rules that already carry a
    block) and that every rule left `at-risk` on either axis is one you *decided* to leave. A
    deliberate exception is fine — `generate_pubmed_concords` sat at 83% of its 24h limit in
@@ -293,6 +299,7 @@ it, and those two can describe different worlds.
    but it belongs in
    [`slurm/README.md`](../../slurm/README.md) with the reasoning, or the next sizing pass will
    "fix" it by reserving wall time nobody needed.
+
 6. On later runs, re-check the *existing* override rules against the "req mem" vs "actual RSS"
    columns and trim any that have grown over-provisioned. There is no CI guard for this (it would
    require committing benchmark data); it's a periodic manual pass on the files a run leaves behind.

@@ -88,6 +88,7 @@ shared loader.
 In `src/createcompendia/<pipeline>.py`:
 
 - Add an entry to the per-pipeline registry (e.g. `ANATOMY_OBO_SOURCES` in `anatomy.py`).
+
 - Add a `write_<source>_ids(outfile)` function. **Give every CURIE a presumptive Biolink
   type in column 2** (`CURIE\tbiolink:Type`, no header). Be as specific as the source's
   structure allows — e.g. EMAPA types descendants of
@@ -96,15 +97,18 @@ In `src/createcompendia/<pipeline>.py`:
   `biolink:GrossAnatomicalStructure` and everything else as `biolink:AnatomicalEntity`.
   If the chosen Biolink type's `id_prefixes` does not yet include your prefix, the build
   will drop those identifiers — the impact report flags this via the survival columns.
+
 - Add concord-extraction logic. For OBO sources sharing `build_anatomy_obo_relationships()`,
   this means adding the source to the open-file map and the prefix list. Other sources have
   bespoke extraction functions (`build_anatomy_umls_relationships`, etc.).
+
 - Write only well-formed CURIEs, into both the ids file and the concords. `write_compendium()` fails
   the compendium rule if any CURIE it writes has whitespace, `|` or a control character, or lacks a
   prefix or local ID (`curie_format_problem()` in `src/util.py`). A CURIE can reach a compendium
   through a concord alone: [#1109](https://github.com/NCATSTranslator/Babel/issues/1109) shipped
   `UniProtKB:P0DP24|P0DP23|P0DP25` because NCIt lists several accessions in one field. Parse a
   multi-valued field, and skip what you can't parse, where the source is read.
+
 - Add the source's prefix to `config.yaml: <pipeline>_unique_prefixes` if its identifiers must
   remain pairwise-unique within a clique. Every pipeline whose `glom()` can merge anything keeps its
   restriction there ([#882](https://github.com/NCATSTranslator/Babel/issues/882)) and reads it with
@@ -205,12 +209,15 @@ In `src/snakefiles/<pipeline>.snakefile`:
   each individual SPARQL call up to 3 times with exponential back-off (configurable via
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
+
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
+
 - Put the source's downloads, `labels` and `synonyms` in `babel_downloads/<PREFIX>/`, spelled
   exactly as its constant in `src/prefixes.py`, not as the source's name. Labels are looked up by
   the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
   and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
   checks the `config.yaml` labels lists.
+
 - Declare every `config.yaml` value that a rule reads among its `params:`, and any Python constant
   its output depends on. Snakemake reruns a rule when its params change, but not when a value that
   its `run:` block, or the Python it calls, looks up does, so a local run that reuses
@@ -347,8 +354,11 @@ Caveats:
   still alive (`pgrep -fl snakemake`) and only then clear it with `uv run snakemake --unlock`.
   Never run two Snakemake invocations against the same working directory — they interleave writes
   and corrupt the compendia. See RunningBabel.md → "Common build issues".
+
 - UberGraph-backed rules carry `retries: 3`, but a full UberGraph outage will propagate.
+
 - The full target rebuilds upstream sources, so numbers reflect data fetched at build time.
+
 - **The pipeline target does not build the per-prefix label files.** Section 3's sample tables and
   the xref detail files enrich CURIEs with preferred labels read from
   `babel_downloads/<PREFIX>/labels` (`--downloads-root`). Those files come from the
@@ -448,15 +458,18 @@ The generated Markdown has four sections:
 
 1. **Identifiers added** — totals by prefix and by pipeline. The total should match the
    row count of `ids/<SOURCE>`; unexpected prefixes indicate an extraction bug.
+
 2. **Biolink types** — source-declared types vs. final compendium-assigned types. A large
    mismatch usually means glom is pulling source CURIEs into cliques typed differently than
    declared — may be intentional or a bug. Final compendium-assigned counts are read from
    on-disk compendia and lag until compendia are rebuilt.
+
 3. **Cross-references added** — total concord rows plus partner-prefix breakdown. Unexpected
    prefixes indicate the extraction did not filter the right xref namespaces (compare to
    the `ignore_list` in `build_anatomy_obo_relationships()` or the `allowed_prefixes` in
    `build_disease_obo_relationships()`). See "Auditing a source's xrefs" below — a clean
    section 4 does **not** mean section 3 is clean.
+
 4. **Clique impact** — for each pipeline with a registered compute hook:
    - **new cliques** composed only of source identifiers (with percentage increase over
      the pre-existing count),
