@@ -301,7 +301,28 @@ disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, O
 # It is named for ids/ORDO, not Orphanet, so that `source-impact-report --source ORDO` drops it
 # from its before-run: diseasephenotype.compute_cliques_for_impact_report() skips a concord when a
 # `_`-separated part of its name is the excluded source.
-disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
+#
+# HP_SNOMEDCT holds the SNOMED CT xrefs HP 2026-09-01 removed, from the files pinned in disease_hp_snomedct
+# below; its position doesn't matter, since SNOMEDCT is not a unique prefix. Like ORDO_legacy, it is named for
+# the source whose data it is, so `source-impact-report --source HP` leaves it out of its before-run too.
+disease_concords:          [HP, HP_SNOMEDCT, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
+# The two frozen files the HP_SNOMEDCT concord is read from (#1203), each pinned by URL and the SHA-256 of the file
+# as downloaded on 2026-12-19. HP 2026-09-01 removed its SNOMED CT xrefs (obophenotype/human-phenotype-ontology#11730)
+# and HPO points to no replacement, so build_hp_snomedct_concord() (src/createcompendia/diseasephenotype.py) takes:
+#   curated   - Monarch's hand-curated HPO-SNOMED CT mapping set, made with SNOMED International, in a dated snapshot
+#               (https://data.monarchinitiative.org/mappings/latest/ always serves the newest). Its exactMatches are
+#               used for every HP term it covers. tests/datahandlers/test_hp.py has a network test that fails once
+#               latest/ serves a different file, which is the time to move this pin.
+#   legacy_hp - HP v2026-06-23, the last release with SNOMED CT xrefs, for the HP terms the curated set doesn't cover.
+# Both are stopgaps until HPO, or UMLS now that it includes HP, publishes these mappings; the numbers behind the
+# choice are in docs/sources/HP/lost-xrefs/README.md.
+disease_hp_snomedct:
+  curated:
+    url: "https://data.monarchinitiative.org/mappings/2026-10-04/hpo-snomed.sssom.tsv"
+    sha256: 7b0e7e4181e72604b1ce31383d498531b5542f7247c89fab954ea29fc28dba0c
+  legacy_hp:
+    url: "https://purl.obolibrary.org/obo/hp/releases/2026-06-23/hp.obo"
+    sha256: a5092cbdf605f568403cf7380d9173014015692433b2cc631bc5c1b053876b1b
 disease_outputs:           [Disease.txt, PhenotypicFeature.txt]
 # Prefixes glom() rejects a *same-prefix* merge for: if a clique would end up holding two distinct
 # identifiers of one of these prefixes (e.g. two different MONDO ids, or two different HP/MP ids),

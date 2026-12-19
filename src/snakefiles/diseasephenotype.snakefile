@@ -1,6 +1,7 @@
 import src.createcompendia.diseasephenotype as diseasephenotype
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
+import src.datahandlers.hp as hp
 import src.datahandlers.orphanet as orphanet
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import parse_concord_line
@@ -320,6 +321,50 @@ rule disease_manual_concord:
         )
 
 
+rule get_hp_snomedct_sources:
+    # The two frozen files HP's SNOMED CT xrefs are read from since HP 2026-09-01 dropped them (#1203); see
+    # disease_hp_snomedct in config.yaml. A file already downloaded is kept if it has the pinned SHA-256.
+    output:
+        curated=config["download_directory"] + "/HP/snomedct/hpo-snomed.sssom.tsv",
+        legacy_hp=config["download_directory"] + "/HP/snomedct/hp-legacy.obo",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_hp_snomedct_sources.tsv"
+    retries: 3  # In case a server is unreachable for longer than download_url() retries for.
+    params:
+        # Params, so that moving either pin retriggers the download.
+        curated=config["disease_hp_snomedct"]["curated"],
+        legacy_hp=config["disease_hp_snomedct"]["legacy_hp"],
+    run:
+        hp.pull_hp_snomedct_sources(params.curated, params.legacy_hp, output.curated, output.legacy_hp)
+
+
+rule disease_hp_snomedct_concord:
+    # HP's SNOMED CT concepts, which concords/HP no longer has: diseasephenotype.build_hp_snomedct_concord().
+    input:
+        curated=config["download_directory"] + "/HP/snomedct/hpo-snomed.sssom.tsv",
+        legacy_hp=config["download_directory"] + "/HP/snomedct/hp-legacy.obo",
+        hp_ids=config["intermediate_directory"] + "/disease/ids/HP",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/HP_SNOMEDCT",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-HP_SNOMEDCT.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/disease_hp_snomedct_concord.tsv"
+    params:
+        # The URLs are recorded in the concord's metadata.
+        curated_url=config["disease_hp_snomedct"]["curated"]["url"],
+        legacy_url=config["disease_hp_snomedct"]["legacy_hp"]["url"],
+    run:
+        diseasephenotype.build_hp_snomedct_concord(
+            input.curated,
+            input.legacy_hp,
+            input.hp_ids,
+            output.outfile,
+            output.metadata_yaml,
+            curated_url=params.curated_url,
+            legacy_url=params.legacy_url,
+        )
+
+
 rule disease_orphanet_legacy_concord:
     # Pairs each ORDO:Orphanet_<n> with the orphanet:<n> Babel shipped before Biolink v4.4.5, so clients still
     # sending the old form normalize (#1185); orphanet.write_legacy_concord() says why it can only add an alias.
@@ -482,6 +527,7 @@ rule disease_compendia:
             {
                 "EFO": input.bad_efo_xrefs,
                 "HP": input.bad_hpo_xrefs,
+                "HP_SNOMEDCT": input.bad_hpo_xrefs,
                 "MONDO": input.bad_mondo_xrefs,
                 "MP": input.bad_mp_xrefs,
                 "UMLS": input.bad_umls_xrefs,

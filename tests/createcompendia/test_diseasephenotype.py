@@ -2044,3 +2044,66 @@ def test_gard_label_concord_rejects_mismatched_pool_lists(tmp_path):
             str(tmp_path / "out"),
             str(tmp_path / "metadata.yaml"),
         )
+
+
+# --- HP_SNOMEDCT concord (build_hp_snomedct_concord) ---
+
+HP_FIXTURES = REPO_ROOT / "tests" / "data" / "hp"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_takes_curated_terms_from_the_curated_set_and_the_rest_from_hp(tmp_path):
+    """The fixtures are verbatim; see tests/datahandlers/test_hp.py.
+
+    HP:0000016 "Urinary retention" has three SNOMED CT xrefs in HP 2026-06-23, but the curated set's one exactMatch
+    replaces them. HP:0000122 "Unilateral renal agenesis" is only a broadMatch there, and HP:0000294 "Low anterior
+    hairline" has no SNOMED CT concept at all, so neither gets a row: the curators reviewed both, so HP's older xref
+    doesn't fill the gap. HP:0008780 "Congenital bilateral hip dislocation" isn't in the curated set, so it keeps
+    its 2026-06-23 xref. HP:0000016 and the rest are in ids/HP; HP:0000122 is too, to show it is dropped for the
+    curated set's sake and not for being missing."""
+    ids = tmp_path / "HP"
+    ids.write_text(
+        "".join(f"HP:{n}\tbiolink:PhenotypicFeature\n" for n in ("0000016", "0000122", "0000294", "0008780"))
+    )
+    outfile = tmp_path / "HP_SNOMEDCT"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == (
+        "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\nHP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:10155006\n"
+    )
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_hp_terms_not_in_ids_hp(tmp_path):
+    """A term HP has obsoleted or moved out of HP:0000118 since 2026-06-23 should not come back through its xrefs."""
+    ids = tmp_path / "HP"
+    ids.write_text("HP:0000016\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "HP_SNOMEDCT"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_is_filtered_like_hp():
+    """HP_SNOMEDCT holds what concords/HP used to, so it must be registered in disease_concords and get HP's bad
+    xrefs and overuse filter. The disease_compendia rule's own bad-xrefs dict must match (#959)."""
+    assert "HP_SNOMEDCT" in get_config()["disease_concords"]
+    assert diseasephenotype.DEFAULT_BAD_XREFS["HP_SNOMEDCT"] == diseasephenotype.DEFAULT_BAD_XREFS["HP"]
+    assert diseasephenotype.OVERUSE_FILTERED_CONCORDS["HP_SNOMEDCT"] is None
+    snakefile = (REPO_ROOT / "src" / "snakefiles" / "diseasephenotype.snakefile").read_text()
+    assert '"HP_SNOMEDCT": input.bad_hpo_xrefs,' in snakefile

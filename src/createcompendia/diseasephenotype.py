@@ -5,6 +5,7 @@ from os import path
 
 import src.datahandlers.doid as doid
 import src.datahandlers.efo as efo
+import src.datahandlers.hp as hp
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
@@ -215,6 +216,9 @@ DOID_ICD_XREF_PREFIXES = [ICD10, ICD9, ICD0, ICD11]
 OVERUSE_FILTERED_CONCORDS = {
     "MONDO": None,
     "HP": None,
+    # HP's SNOMED CT xrefs, read from pinned files since HP 2026-09-01 dropped them (build_hp_snomedct_concord()).
+    # Filtered like HP's own, which is where they came from until then.
+    "HP_SNOMEDCT": None,
     "EFO": None,
     "MP": None,
     "DOID": DOID_ICD_XREF_PREFIXES + [GARD],
@@ -233,6 +237,8 @@ OVERUSE_FILTERED_CONCORDS = {
 DEFAULT_BAD_XREFS = {
     "EFO": str(get_repo_root() / "input_data/efo_badxrefs.txt"),
     "HP": str(get_repo_root() / "input_data/badHPx.txt"),
+    # HP's own bad xrefs, since these are the SNOMED CT xrefs HP used to carry (build_hp_snomedct_concord()).
+    "HP_SNOMEDCT": str(get_repo_root() / "input_data/badHPx.txt"),
     "MONDO": str(get_repo_root() / "input_data/mondo_badxrefs.txt"),
     "MP": str(get_repo_root() / "input_data/mp_badxrefs.txt"),
     "UMLS": str(get_repo_root() / "input_data/umls_badxrefs.txt"),
@@ -652,6 +658,55 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         description=f"ubergraph.build_sets() (xref) of {mp_root}, "
         f"restricted to target prefixes {MP_XREF_ALLOWED_PREFIXES}",
         concord_filename=f"{outdir}/{MP}",
+    )
+
+
+def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, metadata_yaml, *, curated_url, legacy_url):
+    """Write the HP_SNOMEDCT concord: each HP term's SNOMED CT concepts, which HP's own releases no longer carry.
+
+    HP 2026-09-01 removed its SNOMED CT xrefs, so concords/HP, read from UberGraph, has none (#1203). This takes
+    them from the two pinned files src/datahandlers/hp.py reads:
+
+    * An HP term the curated HPO-SNOMED CT set covers gets only that set's exactMatch rows, written with the
+      predicate skos:exactMatch. That includes getting none at all, when its curators mapped the term only as
+      broad, narrow or close, or found no SNOMED CT concept for it: they reviewed the term, so HP's older xref
+      isn't used to fill the gap.
+    * Every other HP term gets its HP 2026-06-23 xrefs, written with the predicate oboInOwl:hasDbXref.
+
+    Only HP terms in today's ids/HP get rows, so a term HP has obsoleted or moved out of HP:0000118 since then
+    doesn't come back. A SNOMED CT concept that two HP terms claim is dropped at glom time, as it is from
+    concords/HP (OVERUSE_FILTERED_CONCORDS), and badHPx.txt applies to these rows as to HP's.
+    """
+    curated, covered = hp.read_curated_snomed(curated_sssom)
+    legacy = hp.read_legacy_snomed(legacy_obo)
+    with open(hp_idfile) as inf:
+        hp_ids = {line.split("\t", maxsplit=1)[0].strip() for line in inf if line.strip()}
+
+    rows = set()
+    for term, codes in curated.items():
+        rows.update((term, "skos:exactMatch", code) for code in codes)
+    for term, codes in legacy.items():
+        if term not in covered:
+            rows.update((term, "oboInOwl:hasDbXref", code) for code in codes)
+    kept = sorted(row for row in rows if row[0] in hp_ids)
+    with open(outfile, "w") as outf:
+        for row in kept:
+            outf.write("\t".join(row) + "\n")
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_hp_snomedct_concord()",
+        sources=[
+            {"type": "SSSOM", "name": "Monarch HPO-SNOMED CT mappings", "url": curated_url},
+            {"type": "OBO", "name": "HP 2026-06-23", "url": legacy_url},
+        ],
+        description="HP terms' SNOMED CT concepts: the curated set's exactMatches for the HP terms it covers, and HP "
+        "2026-06-23's SNOMEDCT_US xrefs for the rest, limited to the HP terms in ids/HP",
+        concord_filename=outfile,
+        counts={
+            "hp_terms_covered_by_curated_set": len(covered),
+            "rows_not_in_ids_hp": len(rows) - len(kept),
+        },
     )
 
 
