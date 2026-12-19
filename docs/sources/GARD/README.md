@@ -167,20 +167,21 @@ at the `write_compendium` call site in `src/createcompendia/diseasephenotype.py`
 
 **GARD is named under both classes this pipeline writes**, and that is the point of keying the
 allowlist by class rather than passing one list to all of them. `extra_prefixes` is a per-class
-allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` is argued on
-disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appears under
-`biolink:Disease` only. GARD is argued on "unregistered for *every* Biolink class" grounds, which is
-class-independent, so it appears under both. `disease_gard_ids` types every registry term
-`biolink:Disease`, but six GARD identifiers name concepts HP also names, and the clique type vote
-follows HP; listing GARD under Disease alone deleted those identifiers instead of letting them
-follow their clique.
+allowlist: a flat list grants every class an exemption argued for one. `ICD10CM` was argued on
+disease grounds -- an ICD-10 code names a disease family, not a phenotype -- so it appeared under
+`biolink:Disease` only, until Biolink 4.6.0 registered it there. GARD is argued on "unregistered for
+*every* Biolink class" grounds, which is class-independent, so it appears under both.
+`disease_gard_ids` types every registry term `biolink:Disease`, but six GARD identifiers name
+concepts HP also names, and the clique type vote follows HP; listing GARD under Disease alone
+deleted those identifiers instead of letting them follow their clique.
 
 Registering GARD with the Biolink team is the long-term fix; once registered, both entries come out
 of `config.yaml`. This is the same situation GTDB is in for `biolink:OrganismTaxon` (PR
 [#978](https://github.com/NCATSTranslator/Babel/pull/978) ships GTDB under the same escape hatch).
 It is tracked as [#1051](https://github.com/NCATSTranslator/Babel/issues/1051), and
-[#1061](https://github.com/NCATSTranslator/Babel/issues/1061) tracks the test that will fail once
-Biolink registers it, so the entries are deleted rather than left to rot.
+`test_no_entry_is_already_registered_in_biolink` in `tests/test_extra_prefixes.py` fails once
+Biolink registers it ([#1061](https://github.com/NCATSTranslator/Babel/issues/1061)), so the
+entries are deleted rather than left to rot.
 
 ## Download
 

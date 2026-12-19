@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JDBOR ExtractionDate="2026-06-23 07:28:38" version="1.3.42 / 4.1.8 [2025-03-03]" copyright="Orphanet (c) 2026" dbserver="jdbc:sybase:Tds:canard.orpha.net:2020">
+<!--
+  Excerpt of Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml from
+  https://www.orphacode.org/data/packs/Orphanet_Nomenclature_Pack_EN.zip (downloaded 2026-12-03),
+  for tests/datahandlers/test_orphanet.py. Everything outside this comment is copied verbatim except:
+  the DisorderList count, changed from 11645 to the 5 Disorder records kept here; and line endings,
+  CRLF in the original. The records, one per Totalstatus value Orphanet uses, are OrphaCodes
+  166024 (Active), 166038 (Active: Historical Entity), 166305 (Inactive: Obsolete),
+  166068 (Inactive: Deprecated) and 206 (Inactive: Non rare disease in Europe).
+-->
+  <Availability> 
+    <Licence>
+      <FullName lang="en">Creative Commons Attribution 4.0 International</FullName>
+      <ShortIdentifier>CC-BY-4.0</ShortIdentifier>
+      <LegalCode>https://creativecommons.org/licenses/by/4.0/legalcode</LegalCode>
+    </Licence>
+  </Availability>
+  <DisorderList count="5">
+    <Disorder id="17601">
+      <OrphaCode>166024</OrphaCode>
+      <ExpertLink lang="en">http://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&amp;Expert=166024</ExpertLink>
+      <Name lang="en">Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome</Name>
+      <FlagValue>1</FlagValue>
+      <Totalstatus lang="en">Active</Totalstatus>
+      <SynonymList count="1">
+        <Synonym lang="en">Multiple epiphyseal dysplasia, Al-Gazali type</Synonym>
+      </SynonymList>
+      <DisorderType id="21394">
+        <Name lang="en">Disease</Name>
+      </DisorderType>
+      <ClassificationLevel id="36547">
+        <Name lang="en">Disorder</Name>
+      </ClassificationLevel>
+      <DisorderDisorderAssociationList count="0">
+      </DisorderDisorderAssociationList>
+      <SummaryInformationList count="1">
+        <SummaryInformation id="63385" lang="en">
+          <TextSectionList count="1">
+            <TextSection id="83697" lang="en">
+              <TextSectionType id="16907">
+                <Name lang="en">Definition</Name>
+              </TextSectionType>
+              <Contents>A rare primary bone dysplasia characterized by the association of multiple epiphyseal dysplasia with macrocephaly and dysmorphic facial features (such as frontal bossing, hypertelorism, flat malar region, low-set ears, and short neck). Patients are of normal stature and present with joint swelling and &lt;i&gt;genu valgum&lt;/i&gt;. Additional reported manifestations include clinodactyly, spindle-shaped fingers, and &lt;i&gt;pectus excavatum&lt;/i&gt;.</Contents>
+            </TextSection>
+          </TextSectionList>
+        </SummaryInformation>
+      </SummaryInformationList>
+      <AggregationLevelSection>
+        <AggregationLevelList count="1">
+          <AggregationLevel>
+            <OrphaCode>166024</OrphaCode>
+            <PreferredTerm lang="en">Multiple epiphyseal dysplasia-macrocephaly-facial dysmorphism syndrome</PreferredTerm>
+            <AggregationLevelStatus>Applicable</AggregationLevelStatus>
+          </AggregationLevel>
+        </AggregationLevelList>
+      </AggregationLevelSection>
+    </Disorder>
+    <Disorder id="17605">
+      <OrphaCode>166038</OrphaCode>
+      <ExpertLink lang="en">http://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&amp;Expert=166038</ExpertLink>
+      <Name lang="en">Metaphyseal chondrodysplasia, Kaitila type</Name>
+      <FlagValue>513</FlagValue>
+      <Totalstatus lang="en">Active: Historical Entity</Totalstatus>
+      <SynonymList count="0">
+      </SynonymList>
+      <DisorderType id="21394">
+        <Name lang="en">Disease</Name>
+      </DisorderType>
+      <ClassificationLevel id="36547">
+        <Name lang="en">Disorder</Name>
+      </ClassificationLevel>
+      <DisorderDisorderAssociationList count="0">
+      </DisorderDisorderAssociationList>
+      <SummaryInformationList count="1">
+        <SummaryInformation id="102551" lang="en">
+          <TextSectionList count="1">
+            <TextSection id="125299" lang="en">
+              <TextSectionType id="16907">
+                <Name lang="en">Definition</Name>
+              </TextSectionType>
+              <Contents>Metaphyseal chondrodysplasia, Kaitila type is a rare multiple metaphyseal dysplasia disease characterized by disproportionate short stature, short limbs and digits, tracheobronchial malacia and progressive thoracolumbar scoliosis. Radiographic imaging shows progression from marked metaphyseal dysplasia of tubular bones in childhood to short and broad bones with mild dysplasia of the joints in adulthood. There have been no further descriptions in the literature since 1982.</Contents>
+            </TextSection>
+          </TextSectionList>
+        </SummaryInformation>
+      </SummaryInformationList>
+      <AggregationLevelSection>
+        <AggregationLevelList count="1">
+          <AggregationLevel>
+            <OrphaCode>166038</OrphaCode>
+            <PreferredTerm lang="en">Metaphyseal chondrodysplasia, Kaitila type</PreferredTerm>
+            <AggregationLevelStatus>Applicable</AggregationLevelStatus>
+          </AggregationLevel>
+        </AggregationLevelList>
+      </AggregationLevelSection>
+    </Disorder>
+    <Disorder id="17634">
+      <OrphaCode>166305</OrphaCode>
+      <ExpertLink lang="en">http://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&amp;Expert=166305</ExpertLink>
+      <Name lang="en">OBSOLETE: Benign infantile seizures associated with mild gastroenteritis</Name>
+      <FlagValue>8208</FlagValue>
+      <Totalstatus lang="en">Inactive: Obsolete</Totalstatus>
+      <SynonymList count="0">
+      </SynonymList>
+      <DisorderType id="21394">
+        <Name lang="en">Disease</Name>
+      </DisorderType>
+      <ClassificationLevel id="36547">
+        <Name lang="en">Disorder</Name>
+      </ClassificationLevel>
+      <DisorderDisorderAssociationList count="1">
+        <DisorderDisorderAssociation>
+          <TargetDisorder id="32248">
+            <OrphaCode>693802</OrphaCode>
+            <Name lang="en">Neonatal/infantile-onset epilepsy syndrome</Name>
+          </TargetDisorder>
+          <RootDisorder id="17634" cycle="true"/>
+          <DisorderDisorderAssociationType id="27341">
+            <Name lang="en">Referred to</Name>
+          </DisorderDisorderAssociationType>
+        </DisorderDisorderAssociation>
+      </DisorderDisorderAssociationList>
+      <AggregationLevelSection>
+        <AggregationLevelList count="0"/>
+        <OrphaCodeAggregation/>
+        <PreferredTerm/>
+        <AggregationLevelStatus>Not applicable</AggregationLevelStatus>
+      </AggregationLevelSection>
+    </Disorder>
+    <Disorder id="17609">
+      <OrphaCode>166068</OrphaCode>
+      <ExpertLink lang="en">http://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&amp;Expert=166068</ExpertLink>
+      <Name lang="en">Pontocerebellar hypoplasia type 5</Name>
+      <FlagValue>8449</FlagValue>
+      <Totalstatus lang="en">Inactive: Deprecated</Totalstatus>
+      <SynonymList count="2">
+        <Synonym lang="en">PCH5</Synonym>
+        <Synonym lang="en">Fetal-onset olivopontocerebellar hypoplasia</Synonym>
+      </SynonymList>
+      <DisorderType id="21401">
+        <Name lang="en">Malformation syndrome</Name>
+      </DisorderType>
+      <ClassificationLevel id="36547">
+        <Name lang="en">Disorder</Name>
+      </ClassificationLevel>
+      <DisorderDisorderAssociationList count="1">
+        <DisorderDisorderAssociation>
+          <TargetDisorder id="17608">
+            <OrphaCode>166063</OrphaCode>
+            <Name lang="en">Pontocerebellar hypoplasia type 4</Name>
+          </TargetDisorder>
+          <RootDisorder id="17609" cycle="true"/>
+          <DisorderDisorderAssociationType id="21471">
+            <Name lang="en">Moved to</Name>
+          </DisorderDisorderAssociationType>
+        </DisorderDisorderAssociation>
+      </DisorderDisorderAssociationList>
+      <AggregationLevelSection>
+        <AggregationLevelList count="1">
+          <AggregationLevel>
+            <OrphaCode>98523</OrphaCode>
+            <PreferredTerm lang="en">Pontocerebellar hypoplasia</PreferredTerm>
+            <AggregationLevelStatus>Applicable</AggregationLevelStatus>
+          </AggregationLevel>
+        </AggregationLevelList>
+      </AggregationLevelSection>
+    </Disorder>
+    <Disorder id="10">
+      <OrphaCode>206</OrphaCode>
+      <ExpertLink lang="en">http://www.orpha.net/consor/cgi-bin/OC_Exp.php?lng=en&amp;Expert=206</ExpertLink>
+      <Name lang="en">NON RARE IN EUROPE: Crohn disease</Name>
+      <FlagValue>8225</FlagValue>
+      <Totalstatus lang="en">Inactive: Non rare disease in Europe</Totalstatus>
+      <SynonymList count="0">
+      </SynonymList>
+      <DisorderType id="21394">
+        <Name lang="en">Disease</Name>
+      </DisorderType>
+      <ClassificationLevel id="36547">
+        <Name lang="en">Disorder</Name>
+      </ClassificationLevel>
+      <DisorderDisorderAssociationList count="0">
+      </DisorderDisorderAssociationList>
+      <SummaryInformationList count="0">
+      </SummaryInformationList>
+      <AggregationLevelSection>
+        <AggregationLevelList count="0"/>
+        <OrphaCodeAggregation/>
+        <PreferredTerm/>
+        <AggregationLevelStatus>Not applicable</AggregationLevelStatus>
+      </AggregationLevelSection>
+    </Disorder>
+  </DisorderList>
+</JDBOR>

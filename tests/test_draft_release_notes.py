@@ -103,6 +103,26 @@ def test_version_bumps_flag_a_key_the_baseline_config_lacks():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "current, expected",
+    [
+        ("v4.4.3", []),
+        ("v4.6.0", ["- Updated the Biolink Model from v4.4.3 to v4.6.0."]),
+    ],
+)
+def test_version_bumps_read_a_bare_baseline_biolink_version_as_its_tag(current, expected):
+    """config.yaml at the 2026jul22 tag and earlier has biolink_version without its v."""
+    previous = drn.read_config_versions('biolink_version: "4.4.3"\n')
+    assert drn.version_bump_bullets(previous, {"biolink_version": current}, "2026jul22") == expected
+
+
+@pytest.mark.unit
+def test_read_config_versions_leaves_a_biolink_commit_alone():
+    sha = "1" * 40
+    assert drn.read_config_versions(f'biolink_version: "{sha}"\n') == {"biolink_version": sha}
+
+
+@pytest.mark.unit
 def test_pull_request_markdown_is_an_unchecked_checklist_item():
     line = _pr("Add MP, kept disjoint from HP", number=886).as_markdown()
     assert line == (
@@ -366,7 +386,8 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked -- that URL is real.
+    # The build's own output directory is still linked: the drafter links every build, and a
+    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
     assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
 
 

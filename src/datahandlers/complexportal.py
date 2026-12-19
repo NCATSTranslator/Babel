@@ -1,14 +1,12 @@
 import contextlib
 import os
-import posixpath
-import urllib.request
-from html.parser import HTMLParser
 
-from src.babel_utils import get_config, get_user_agent, pull_via_urllib
+from src.babel_utils import get_config
 from src.categories import MACROMOLECULAR_COMPLEX
 from src.metadata.provenance import write_metadata
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import COMPLEXPORTAL
+from src.utils.http_download import download_url, list_http_directory
 
 COMPLEXPORTAL_COMPLEXTAB_URL = "https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/"
 COMPLEXPORTAL_MANIFEST = "downloaded_tsv_files.txt"
@@ -40,43 +38,17 @@ COMPLEXTAB_COLUMNS = [
 COMPLEXTAB_HEADER = "\t".join(COMPLEXTAB_COLUMNS) + "\n"
 
 
-class _DirectoryListingParser(HTMLParser):
-    """Collect all href values from anchor tags in an HTML page."""
-
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag != "a":
-            return
-        for name, value in attrs:
-            if name == "href":
-                self.hrefs.append(value)
-
-
 def fetch_complexportal_tsv_filenames(url=COMPLEXPORTAL_COMPLEXTAB_URL):
-    """Fetch the list of available ComplexPortal TSV filenames by parsing the remote HTTP directory listing.
+    """Return the ComplexPortal TSV filenames listed in the ComplexTAB directory at `url`, sorted.
 
-    Parses Apache autoindex HTML from `url` rather than using FTP NLST because HTTPS is more
-    reliable for large file downloads. If EBI changes their listing format (e.g. switches to Nginx
-    or a JS SPA) and this starts returning an empty list, switch to ftplib.FTP.nlst() for discovery
-    while keeping pull_via_urllib for the actual download. See docs/sources/DownloadPatterns.md.
+    Reads the HTTPS directory listing through list_http_directory(), which retries the refused
+    connections ftp.ebi.ac.uk is prone to. Raises if the listing names no TSV file, which most likely
+    means EBI has changed its listing format (see docs/sources/DownloadPatterns.md).
     """
-    req = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
-    with urllib.request.urlopen(req) as response:
-        listing = response.read().decode("utf-8")
-
-    parser = _DirectoryListingParser()
-    parser.feed(listing)
-
-    basenames = (posixpath.basename(h.rstrip("/")) for h in parser.hrefs)
-    tsv_filenames = {f for f in basenames if f.endswith(".tsv")}
-
+    tsv_filenames = [entry for entry in list_http_directory(url) if entry.endswith(".tsv")]
     if not tsv_filenames:
         raise RuntimeError(f"No ComplexPortal TSV files found at {url}")
-
-    return sorted(tsv_filenames)
+    return tsv_filenames
 
 
 def _default_manifest_file():
@@ -97,12 +69,7 @@ def pull_complexportal(manifest_file=None):
 
     filenames = fetch_complexportal_tsv_filenames()
     for filename in filenames:
-        pull_via_urllib(
-            COMPLEXPORTAL_COMPLEXTAB_URL,
-            filename,
-            decompress=False,
-            subpath=COMPLEXPORTAL,
-        )
+        download_url(COMPLEXPORTAL_COMPLEXTAB_URL + filename, os.path.join(download_dir, filename))
 
     with open(manifest_file, "w") as manifest:
         manifest.writelines(f"{fn}\n" for fn in filenames)

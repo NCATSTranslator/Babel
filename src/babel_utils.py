@@ -1,4 +1,5 @@
 import gzip
+import http.client
 import os
 import re
 import sqlite3
@@ -10,7 +11,6 @@ from collections import ChainMap, Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import Enum
-from ftplib import FTP
 from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
@@ -24,8 +24,16 @@ from src.metadata.provenance import write_combined_metadata
 from src.node import DescriptionFactory, InformationContentFactory, NodeFactory, SynonymFactory, TaxonFactory
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
+from src.synonyms.record_types import synonym_record_types
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
+from src.utils.download import (
+    HTTP_TIMEOUT_SECS,
+    atomic_hashed_write,
+    connect_ftp,
+    describe_wget_redirect_failure,
+    retrieve_ftp_file,
+    run_wget,
+)
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -165,14 +173,16 @@ class StateDB:
 
 
 # The signature here should be modified to be like pull via urlllib
-def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None):
+def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None, timeout: float | None = None):
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
     Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
-    a later run to mistake for a finished download."""
-    ftp = FTP(ftpsite)
+    a later run to mistake for a finished download.
+    Raises TimeoutError if the server stops responding, at any point, for timeout seconds; None, the default, means
+    src.utils.download.FTP_TIMEOUT_SECS (see connect_ftp())."""
+    ftp = connect_ftp(ftpsite, timeout)
     ftp.login()
     ftp.cwd(ftpdir)
     print("   getting data")
@@ -218,11 +228,15 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
 class ThrottledRequester:
     """Make sure that the time from the last call to the current call is greater than or equal to
     a configurable delta.   Wait before making request to ensure this. Used to make sure eutils
-    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not."""
+    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not.
 
-    def __init__(self, delta_ms):
+    timeout is how many seconds each request may wait for the server; None, the default, means HTTP_TIMEOUT_SECS,
+    read on each request rather than here so that a test can shorten it with monkeypatch."""
+
+    def __init__(self, delta_ms, timeout: float | None = None):
         self.last_time = None
         self.delta = timedelta(milliseconds=delta_ms)
+        self.timeout = timeout
 
     def get(self, url):
         now = datetime.now()
@@ -234,7 +248,7 @@ class ThrottledRequester:
                 time.sleep(waittime.total_seconds())
                 throttled = True
         self.last_time = datetime.now()
-        response = requests.get(url)
+        response = requests.get(url, timeout=HTTP_TIMEOUT_SECS if self.timeout is None else self.timeout)
         return response, throttled
 
     def get_json(self, url):
@@ -288,7 +302,9 @@ def raise_if_cloudflare_challenge(download_url: str, local_file_name: str, error
     )
 
 
-def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False):
+def pull_via_urllib(
+    url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False, timeout: float | None = None
+):
     """
     Download a file via the given URL, optionally decompress it, and save it
     to the specified local path. Handles HTTP redirects gracefully.
@@ -308,8 +324,15 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     :param verify_gzip: If downloading a Gzip file that isn't being decompressed, verify that the
         file is valid (by reading it). Has no effect if decompress=True.
     :type verify_gzip: bool, optional
+    :param timeout: How many seconds each wait for the server (to connect, and for each read) may last. None, the
+        default, means HTTP_TIMEOUT_SECS, read when the function is called rather than as the parameter's default,
+        which Python fixes when the function is defined, so that monkeypatching the constant still works.
+    :type timeout: float, optional
     :return: The path to the downloaded (and optionally decompressed) file.
     :rtype: str
+    :raises RuntimeError: if the download fails, including when the server stops responding for timeout seconds.
+        MAX_DOWNLOAD_ERROR is 1, so a network failure is not retried here: the partial file is deleted and the
+        error is left to the rule's `retries:`.
     """
     # Everything goes in downloads
     download_dir = get_config()["download_directory"]
@@ -328,6 +351,8 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     download_url = url + in_file_name
     logger.info(f"Downloading {download_url}")
     user_agent = get_user_agent()
+    if timeout is None:
+        timeout = HTTP_TIMEOUT_SECS
 
     # create the compressed file
     download_verified = False
@@ -345,7 +370,7 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
         # leave us reading from an exhausted handle on the next retry.
         try:
             req = urllib.request.Request(download_url, headers={"User-Agent": user_agent})
-            with opener.open(req) as handle, open(dl_file_name, "wb") as compressed_file:
+            with opener.open(req, timeout=timeout) as handle, open(dl_file_name, "wb") as compressed_file:
                 # while there is data
                 while True:
                     # read a block of data
@@ -357,7 +382,12 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
 
                     # write out the data to the output file
                     compressed_file.write(data)
-        except urllib.error.URLError as e:
+        # URLError covers a failure to connect, including a connect timeout. Once the body is being read, a server
+        # that goes quiet raises a bare TimeoutError, a dropped connection a ConnectionError, and a cut-off response
+        # http.client.IncompleteRead; all three must come here too, so the partial file is deleted on the next pass.
+        # This is the network subset of src.utils.http_download.is_transient_error(), which can't be imported here:
+        # that module imports this one.
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:
             raise_if_cloudflare_challenge(download_url, dl_file_name, e)
             logger.warning(f"Download attempt {download_attempt} of {download_url} failed with network/HTTP error: {e}")
             time.sleep(5 * download_attempt)
@@ -674,7 +704,8 @@ def _clique_sort_key(clique):
     Most callers hand write_compendium() a set of cliques (`set([frozenset(x) for x in dicts.values()])`,
     or create_typed_sets()), and a set of strings iterates in an order that depends on Python's
     per-process salted hash(), so without a sort two runs over identical inputs write the same cliques in
-    a different order (#1303).
+    a different order (#1303). A list is often built by iterating such a set, so write_compendium() sorts
+    every input, whatever its type, unless the caller passes sort_cliques=False.
     Cliques in one compendium are disjoint, because glom() merges any two sets that share a CURIE, so the
     smallest CURIE identifies a clique, and computing it costs one pass over the identifiers rather than
     sorting each clique's members. Nothing here enforces that: if two cliques did share their smallest CURIE,
@@ -717,6 +748,7 @@ def write_compendium(
     icrdf_filename=None,
     properties_jsonl_gz_files=None,
     ic_factory=None,
+    sort_cliques=True,
 ):
     """
     :param metadata_yaml: The YAML files containing the metadata for this compendium.
@@ -751,6 +783,12 @@ def write_compendium(
         loaded from, so the file is still declared as the rule's input. The factory is passed explicitly
         rather than cached in ``src/node.py`` because a module-level cache keeps the several-hundred-MB
         dict for the life of the process, which in a local Snakemake run is every rule that follows.
+    :param sort_cliques: (OPTIONAL) Write the cliques ordered by _clique_sort_key() (the default), rather than
+        in the order `synonym_list` yields them. Sorting copies the cliques into a list, which costs 8 bytes a
+        clique for a set or list, but loads the whole of a stream into memory, so pass False only for a stream
+        that is already in a reproducible order, such as publications' _PublicationCliques, which reads its
+        shards in sorted order. Every input is sorted by default, lists included, because a list is usually
+        built by iterating a set, and then it has the set's hash order, which changes from run to run (#1303).
     :return:
     """
     # Check the arguments before loading anything: the factories below fetch the Biolink Model over the network.
@@ -841,12 +879,11 @@ def write_compendium(
         # Calculate an estimated time to completion.
         start_time = time.time_ns()
         count_slist = 0
-        # A set of cliques iterates in hash order, which changes from run to run (#1303), so write it sorted.
-        # This sorts the cliques, not the CURIEs inside each one: create_node() below still puts each clique's
-        # members in Biolink prefix order, so every clique keeps its leader. That copies the clique references into a list: 8 bytes a clique, on top of the cliques themselves.
-        # A list or a sized stream (publications' _PublicationCliques) keeps the caller's order: the caller
-        # chose it, and sorting a stream would load all of it into memory.
-        if isinstance(synonym_list, (set, frozenset)):
+        # Cliques usually come from a set, which iterates in hash order, which changes from run to run (#1303),
+        # so write them sorted (see sort_cliques above). This sorts the cliques, not the CURIEs inside each one:
+        # create_node() below still puts each clique's members in Biolink prefix order, so every clique keeps its
+        # leader.
+        if sort_cliques:
             synonym_list = sorted(synonym_list, key=_clique_sort_key)
         total_slist = len(synonym_list)
 
@@ -1019,8 +1056,8 @@ def write_compendium(
                     document = {
                         "curie": curie,
                         "names": synonyms_list,
-                        "types": [t[8:] for t in types],
-                    }  # remove biolink:
+                        "types": synonym_record_types(node["type"], types),
+                    }
 
                     count_synonyms += len(synonyms_list)
 

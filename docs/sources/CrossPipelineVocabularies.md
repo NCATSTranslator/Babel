@@ -38,7 +38,7 @@ for prefix, pipelines in by.items():
 
 `tests/pipeline/conftest.py`'s `VOCABULARY_REGISTRY` lists the vocabularies the partitioning test
 checks (see "Checks" below). ENSEMBL isn't in it, so its split is tested only on fixture rows
-(`tests/createcompendia/test_protein.py`), not on real BioMart data
+(`tests/createcompendia/test_protein.py`), not on real Ensembl data
 ([#1248](https://github.com/NCATSTranslator/Babel/issues/1248)).
 
 ### GO
@@ -95,10 +95,10 @@ argument to `umls.build_sets()` in `diseasephenotype.build_disease_umls_relation
 
 ### ENSEMBL
 
-Gene takes each BioMart row's gene stable ID (`ENSG…` in human) and protein takes its protein
-stable ID (`ENSP…`). Ensembl's yeast annotation reuses one systematic name as gene and protein ID,
-so `protein.write_ensembl_protein_ids()` skips a protein ID equal to its gene ID and leaves it to
-gene. Its docstring explains why gene wins.
+Gene takes every gene stable ID in a genebuild's GFF3 (`ENSG…` in human) and protein takes every
+translation stable ID (`ENSP…`). Ensembl's yeast annotation reuses one systematic name as gene and
+protein ID, so `protein.write_ensembl_protein_ids()` skips a protein ID that is also a gene ID and
+leaves it to gene. Its docstring explains why gene wins.
 
 ## How to keep a shared vocabulary disjoint
 
@@ -113,6 +113,7 @@ In rough order of preference:
    automatically
    ([`MeSH/Ingestion.md`](MeSH/Ingestion.md#a-tree-inside-another-pipelines-tree-is-ceded-automatically)).
    Other vocabularies' writers still declare their halves separately, so change them together.
+
 2. **When two signals disagree, decide once, for every pipeline.** UMLS semantic types and MeSH
    trees can put one concept in two pipelines. `rule umls_mesh_ownership` resolves that once, in
    `intermediate/umls/mesh_ownership.tsv`, which every MeSH-owning pipeline reads. A rule each
@@ -121,6 +122,7 @@ In rough order of preference:
    [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md#the-rule). The same file gives taxon every
    MeSH record with an NCBI Taxon registry number, so a rule about one vocabulary can settle
    another's ownership too.
+
 3. **Filter the concords as well as the ids files.** Leaving an identifier out of an `ids` file
    doesn't keep it out of that pipeline's compendium: a concord alone can put a CURIE there
    ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are two filters:
@@ -134,11 +136,13 @@ In rough order of preference:
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.
+
 4. **Relate across compendia with conflation, never with a shared identifier.** A gene and its
    protein, or a drug and its active ingredient, are different cliques in different compendia.
    [`docs/Conflation.md`](../Conflation.md) is how Babel links them.
+
 5. **Let leftovers fall to `umls.txt`.** A CUI that no pipeline claims is written by
-   `rule leftover_umls` as a single-identifier clique, so its label survives. That is a fallback
+   `rule leftover_umls` as a clique of its own, so its label survives. That is a fallback
    for CUIs no pipeline claims, not a fix for one that two pipelines claim.
 
 ## Checks
@@ -149,12 +153,16 @@ In rough order of preference:
   [#729](https://github.com/NCATSTranslator/Babel/issues/729) and
   [#730](https://github.com/NCATSTranslator/Babel/issues/730). Remove an entry once it's fixed. To
   check a new vocabulary, add its fixture to `conftest.py` and its prefix to `VOCABULARY_REGISTRY`.
+
 - **`tests/pipeline/test_mesh.py`** checks MeSH's taxon rule over a real download, and that every
   tree the MeSH registry depends on is still populated.
+
 - **`tests/datahandlers/test_mesh_tree_numbers.py`** checks the MeSH registry offline: no tree is
   owned twice, and chemicals excludes exactly what protein owns.
+
 - **Duplicate clique leaders fail the build**, unless
   `input_data/known_duplicate_clique_leaders.tsv` lists the leader with the issue that accepts it.
+
 - **Duplicate members are reported only.** `reports/duckdb/duplicate_curies.tsv` lists every CURIE
   in more than one clique. A shared vocabulary that leaks through concords shows up here first.
   To count its rows by prefix:
