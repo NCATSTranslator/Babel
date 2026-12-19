@@ -69,9 +69,12 @@ prefixes, not that any specific CURIE is joinable.
 
 ### `reports/content/compendia/<Type>.json`
 
-Per-compendium content report: `count_lines`, `count_by_biolink_type`, `count_by_prefix`, and
-clique-shape counters (identifiers, labels, descriptions, and their distinct counts). Written by
-`generate_content_report_for_compendium_*` →
+Per-compendium content report: `count_lines`, `count_by_biolink_type`, `count_by_prefix`,
+`count_by_preferred_prefix`, and clique-shape counters (identifiers, labels, descriptions, and their
+distinct counts). `count_by_preferred_prefix` counts cliques by the prefix of their preferred CURIE,
+so for Protein everything except `UniProtKB` is a clique with no UniProtKB CURIE. Unlike
+`prefix_report.json`'s clique counts, it is exact and per file. The reports from 2026jul22 and
+earlier lack it. Written by `generate_content_report_for_compendium_*` →
 `src/reports/compendia_per_file_reports.py:generate_content_report_for_compendium()`. Comparing
 `count_by_prefix` between two releases is what turns "Protein is down 38%" into "UniProtKB is down
 103.8M and nothing else moved".
@@ -79,6 +82,7 @@ clique-shape counters (identifiers, labels, descriptions, and their distinct cou
 ### `reports/content/compendia_report.json`
 
 The same numbers summed over the whole build — the file the release notes call the CURIE summary.
+`count_by_preferred_prefix` is summed into `preferred_prefixes`.
 Written by `generate_compendia_summary_report` →
 `src/reports/compendia_per_file_reports.py:summarize_content_report_for_compendia()`.
 
