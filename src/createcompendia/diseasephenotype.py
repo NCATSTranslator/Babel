@@ -216,9 +216,6 @@ DOID_ICD_XREF_PREFIXES = [ICD10, ICD9, ICD0, ICD11]
 OVERUSE_FILTERED_CONCORDS = {
     "MONDO": None,
     "HP": None,
-    # HP's SNOMED CT xrefs, read from pinned files since HP 2026-09-01 dropped them (build_hp_snomedct_concord()).
-    # Filtered like HP's own, which is where they came from until then.
-    "HP_SNOMEDCT": None,
     "EFO": None,
     "MP": None,
     "DOID": DOID_ICD_XREF_PREFIXES + [GARD],
@@ -237,8 +234,6 @@ OVERUSE_FILTERED_CONCORDS = {
 DEFAULT_BAD_XREFS = {
     "EFO": str(get_repo_root() / "input_data/efo_badxrefs.txt"),
     "HP": str(get_repo_root() / "input_data/badHPx.txt"),
-    # HP's own bad xrefs, since these are the SNOMED CT xrefs HP used to carry (build_hp_snomedct_concord()).
-    "HP_SNOMEDCT": str(get_repo_root() / "input_data/badHPx.txt"),
     "MONDO": str(get_repo_root() / "input_data/mondo_badxrefs.txt"),
     "MP": str(get_repo_root() / "input_data/mp_badxrefs.txt"),
     "UMLS": str(get_repo_root() / "input_data/umls_badxrefs.txt"),
@@ -254,6 +249,16 @@ MONDO_CLOSE_BASENAME = "MONDO_close"
 # It too is recognised by name and kept out of the iterated list: attach_followers() adds its codes to the cliques
 # their CUIs reach through other concords, after every concord has been glommed, rather than glomming its rows.
 UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
+
+# HP_SNOMEDCT (build_hp_snomedct_concord()) pairs HP terms with the SNOMED CT codes HP's releases no longer carry. It is
+# recognised by name and attached like UMLS_followers (attach_hp_snomedct()), never glommed. Glommed, as HP's own xrefs
+# were until HP 2026-09-01, its rows joined 160 cliques and split 165 more over the 2026-12-02 disease inputs; HP is a
+# unique prefix, so a row tying one HP term to a clique already holding another moved that clique's members away from
+# the HP term it had. 124 of those 325 changes were not in 2026jul22, among them HP:0100503 "Decreased circulating
+# vitamin B1 concentration" joining MONDO:0006676 "beriberi". Attached, a code joins its HP term's clique only where no
+# other concord has placed it, which keeps every code that would otherwise be in no clique and changes no clique
+# beyond that. docs/sources/HP/lost-xrefs/README.md has the measurements.
+HP_SNOMEDCT_BASENAME = "HP_SNOMEDCT"
 
 
 def write_obo_ids(irisandtypes, outfile, exclude=()):
@@ -674,8 +679,8 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
     * Every other HP term gets its HP 2026-06-23 xrefs, written with the predicate oboInOwl:hasDbXref.
 
     Only HP terms in today's ids/HP get rows, so a term HP has obsoleted or moved out of HP:0000118 since then
-    doesn't come back. A SNOMED CT concept that two HP terms claim is dropped at glom time, as it is from
-    concords/HP (OVERUSE_FILTERED_CONCORDS), and badHPx.txt applies to these rows as to HP's.
+    doesn't come back. The rows are attached rather than glommed, with HP's bad xrefs and overuse filter
+    (attach_hp_snomedct(); HP_SNOMEDCT_BASENAME says why).
     """
     curated, covered = hp.read_curated_snomed(curated_sssom)
     legacy = hp.read_legacy_snomed(legacy_obo)
@@ -1052,6 +1057,7 @@ def compute_cliques_for_impact_report(
     badxrefs=None,
     mesh_ownership=None,
     followers=None,
+    hp_snomedct=None,
 ):
     """Load disease/phenotype identifier and concord files and return the union-find
     clique state without writing compendia.
@@ -1073,6 +1079,8 @@ def compute_cliques_for_impact_report(
     * `UMLS_followers` is likewise handled by name, as `MONDO_close` is: its rows only add a MedDRA
       code to a clique its CUI is already in (attach_followers()), after every other concord. It is
       a UMLS concord, so ``--source UMLS`` leaves it out and the UMLS bad xrefs apply to it.
+    * `HP_SNOMEDCT` is handled the same way (attach_hp_snomedct()): its codes are only added to their HP terms'
+      cliques. It is HP's data, so ``--source HP`` leaves it out and HP's bad xrefs apply to it.
     * Per-source bad-xrefs filtering (``DEFAULT_BAD_XREFS`` when `badxrefs` is None) and
       `remove_overused_xrefs` scoped per ``OVERUSE_FILTERED_CONCORDS``.
 
@@ -1084,6 +1092,7 @@ def compute_cliques_for_impact_report(
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
     :param followers: explicit UMLS_followers path; otherwise discovered by basename
+    :param hp_snomedct: explicit HP_SNOMEDCT path; otherwise discovered by basename
     :returns: ``(dicts, types)`` — glom dict-of-sets and the CURIE->biolink-type map
     """
     excluded = set(excluded_sources)
@@ -1118,6 +1127,7 @@ def compute_cliques_for_impact_report(
     iterated_concords = []
     discovered_mondoclose = None
     discovered_followers = None
+    discovered_hp_snomedct = None
     for c in concordances:
         if path.basename(c) == MONDO_CLOSE_BASENAME:
             if not is_excluded(c):
@@ -1125,6 +1135,9 @@ def compute_cliques_for_impact_report(
         elif path.basename(c) == UMLS_FOLLOWERS_BASENAME:
             if not is_excluded(c):
                 discovered_followers = c
+        elif path.basename(c) == HP_SNOMEDCT_BASENAME:
+            if not is_excluded(c):
+                discovered_hp_snomedct = c
         else:
             iterated_concords.append(c)
     if mondoclose is None:
@@ -1135,6 +1148,10 @@ def compute_cliques_for_impact_report(
         followers = discovered_followers
     elif is_excluded(followers):
         followers = None
+    if hp_snomedct is None:
+        hp_snomedct = discovered_hp_snomedct
+    elif is_excluded(hp_snomedct):
+        hp_snomedct = None
 
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "disease")
     # MONDO, HP and MP: see disease_unique_prefixes in config.yaml.
@@ -1209,6 +1226,11 @@ def compute_cliques_for_impact_report(
     # existing cliques and never merges two; it runs after the split so that a MedDRA code
     # lands in whichever half its CUI was left in.
     split_mutually_exclusive_cliques(dicts)
+    if hp_snomedct is not None:
+        attached, offered = attach_hp_snomedct(
+            dicts, hp_snomedct, read_badxrefs(badxrefs[HP]) if HP in badxrefs else set()
+        )
+        logger.info("Attached %d of %d HP_SNOMEDCT codes to the cliques of their HP terms", attached, offered)
     if followers is not None:
         bad_pairs = read_badxrefs(badxrefs[UMLS]) if UMLS in badxrefs else set()
         follower_pairs = [
@@ -1221,6 +1243,19 @@ def compute_cliques_for_impact_report(
             "Attached %d of %d UMLS_followers codes to the cliques of their CUIs", attached, len(follower_pairs)
         )
     return dicts, types
+
+
+def attach_hp_snomedct(dicts, concord, bad_pairs=frozenset()):
+    """Add each HP_SNOMEDCT row's SNOMED CT code to its HP term's clique, in place, by attach_followers().
+
+    A row in ``bad_pairs`` (HP's bad xrefs, which name many HP-SNOMEDCT pairs) is dropped first, and then every code
+    two or more HP terms are mapped to, as the overuse filter does for HP's own xrefs: attach_followers() would
+    otherwise give such a code to whichever term sorts first. Returns how many codes were attached, and how many
+    rows were offered to attach_followers().
+    """
+    pairs = [(subject, obj) for subject, _predicate, obj in read_concords(concord) if (subject, obj) not in bad_pairs]
+    pairs = remove_overused_xrefs(pairs)
+    return attach_followers(dicts, pairs), len(pairs)
 
 
 def attach_followers(dicts, pairs):
@@ -1319,11 +1354,13 @@ def build_compendium(
     icrdf_filename,
     mesh_ownership=None,
     followers=None,
+    hp_snomedct=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
-    :followers: the UMLS_followers concord (see compute_cliques_for_impact_report)"""
+    :followers: the UMLS_followers concord (see compute_cliques_for_impact_report)
+    :hp_snomedct: the HP_SNOMEDCT concord (see compute_cliques_for_impact_report)"""
     dicts, types = compute_cliques_for_impact_report(
         concordances,
         identifiers,
@@ -1331,6 +1368,7 @@ def build_compendium(
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
         followers=followers,
+        hp_snomedct=hp_snomedct,
     )
     typed_sets = fold_clinical_findings_into_phenotypic_features(
         create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)

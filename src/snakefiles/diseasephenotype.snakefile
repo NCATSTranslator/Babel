@@ -482,6 +482,9 @@ rule disease_compendia:
         close_matches=config["intermediate_directory"] + "/disease/concords/MONDO_close",
         umls_followers=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
         umls_followers_metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
+        # Attached like UMLS_followers, not glommed, so it isn't in disease_concords either.
+        hp_snomedct=config["intermediate_directory"] + "/disease/concords/HP_SNOMEDCT",
+        hp_snomedct_metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-HP_SNOMEDCT.yaml",
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         synonyms=expand("{dd}/{ap}/synonyms", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         concords=expand(
@@ -521,13 +524,17 @@ rule disease_compendia:
         # basename (a typo, or the two dicts drifting) is caught by compute_cliques_for_impact_report().
         diseasephenotype.build_compendium(
             input.concords,
-            [*input.metadata_yamls, input.orphanet_metadata_yaml, input.umls_followers_metadata_yaml],
+            [
+                *input.metadata_yamls,
+                input.orphanet_metadata_yaml,
+                input.umls_followers_metadata_yaml,
+                input.hp_snomedct_metadata_yaml,
+            ],
             input.idlists,
             input.close_matches,
             {
                 "EFO": input.bad_efo_xrefs,
                 "HP": input.bad_hpo_xrefs,
-                "HP_SNOMEDCT": input.bad_hpo_xrefs,
                 "MONDO": input.bad_mondo_xrefs,
                 "MP": input.bad_mp_xrefs,
                 "UMLS": input.bad_umls_xrefs,
@@ -535,6 +542,7 @@ rule disease_compendia:
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
             followers=input.umls_followers,
+            hp_snomedct=input.hp_snomedct,
         )
 
 

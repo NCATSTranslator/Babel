@@ -301,14 +301,12 @@ disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, O
 # It is named for ids/ORDO, not Orphanet, so that `source-impact-report --source ORDO` drops it
 # from its before-run: diseasephenotype.compute_cliques_for_impact_report() skips a concord when a
 # `_`-separated part of its name is the excluded source.
-#
-# HP_SNOMEDCT holds the SNOMED CT xrefs HP 2026-09-01 removed, from the files pinned in disease_hp_snomedct
-# below; its position doesn't matter, since SNOMEDCT is not a unique prefix. Like ORDO_legacy, it is named for
-# the source whose data it is, so `source-impact-report --source HP` leaves it out of its before-run too.
-disease_concords:          [HP, HP_SNOMEDCT, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
+disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
 # The two frozen files the HP_SNOMEDCT concord is read from (#1203), each pinned by URL and the SHA-256 of the file
 # as downloaded on 2026-12-19. HP 2026-09-01 removed its SNOMED CT xrefs (obophenotype/human-phenotype-ontology#11730)
-# and HPO points to no replacement, so build_hp_snomedct_concord() (src/createcompendia/diseasephenotype.py) takes:
+# and HPO points to no replacement, so build_hp_snomedct_concord() (src/createcompendia/diseasephenotype.py) takes
+# these. HP_SNOMEDCT is not in disease_concords: like UMLS_followers, its codes are only attached to their HP terms'
+# cliques, never glommed (diseasephenotype.HP_SNOMEDCT_BASENAME says why). The two files:
 #   curated   - Monarch's hand-curated HPO-SNOMED CT mapping set, made with SNOMED International, in a dated snapshot
 #               (https://data.monarchinitiative.org/mappings/latest/ always serves the newest). Its exactMatches are
 #               used for every HP term it covers. tests/datahandlers/test_hp.py has a network test that fails once
