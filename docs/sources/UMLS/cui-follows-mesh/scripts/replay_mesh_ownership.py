@@ -88,6 +88,9 @@ def run_writer(pipeline, umls_dir, tmpdir, mesh_ownership):
     if pipeline == "gene":
         args.insert(0, mrconso)
     kwargs = {"mesh_ownership": mesh_ownership} if pipeline in get_config()["umls_mesh_owning_pipelines"] else {}
+    if pipeline != "gene":
+        # pull_umls()'s labels file (rule get_umls_labels_and_synonyms); gene reads MRCONSO for the same check.
+        kwargs["umls_labels"] = os.path.join(umls_dir, "labels")
     WRITERS[pipeline](*args, **kwargs)
     return out
 
@@ -145,7 +148,11 @@ def load_concords_naming_owned_cuis(concord_parquet, owners):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--umls-dir", default=os.path.join(get_config()["download_directory"], "UMLS"))
+    ap.add_argument(
+        "--umls-dir",
+        default=os.path.join(get_config()["download_directory"], "UMLS"),
+        help="A UMLS download: MRCONSO.RRF, MRSTY.RRF and the labels file rule get_umls_labels_and_synonyms writes",
+    )
     ap.add_argument("--ids-dir", required=True, help="Directory with <pipeline>/MESH and <pipeline>/UMLS ids files")
     ap.add_argument(
         "--reports-dir", required=True, help="Directory with duplicate_clique_leaders.tsv and duplicate_curies.tsv"
@@ -298,7 +305,9 @@ def main():
         "",
         "Leaders whose descriptor two pipelines' `ids/MESH` both list (a MeSH descriptor cross-listed in two "
         "trees): the duplicate is between ids files, not through UMLS, and needs a stated priority between the "
-        "pipelines (#730, #1123). These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
+        "pipelines ([#730](https://github.com/NCATSTranslator/Babel/issues/730), "
+        "[#1123](https://github.com/NCATSTranslator/Babel/issues/1123)). "
+        "These are the rows of `input_data/known_duplicate_clique_leaders.tsv`:",
         "",
     ]
     for pair, rows in sorted(cross_listed.items()):

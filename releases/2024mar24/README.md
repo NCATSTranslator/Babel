@@ -1,6 +1,6 @@
 # Babel Translator May 2024 Release
 
-* Babel: [2024mar24](https://stars.renci.org/var/babel_outputs/2024mar24/) (approx
+* Babel: 2024mar24 (deleted from Stars to save space) (approx
   [Babel v1.5.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.5.0))
   * [CURIE summary](./reports/content/compendia_report.json)
 
@@ -21,10 +21,13 @@ Next release: [Translator "Fugu" July 2024](../2024jul13/README.md)
 ## Releases since [December 2023](../2023nov5/README.md)
 
 * [Babel v1.5.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.5.0):
-  * Normalize DrugChemical conflation IDs by @gaurav in #250
-  * Fix DrugChemical conflation typing by @gaurav in #266
-  * Add PubMed IDs by @gaurav in #227
-  * Added clique identifier count to synonyms by @gaurav in #228
+  * Normalize DrugChemical conflation IDs by @gaurav in
+    [#250](https://github.com/NCATSTranslator/Babel/pull/250)
+  * Fix DrugChemical conflation typing by @gaurav in
+    [#266](https://github.com/NCATSTranslator/Babel/pull/266)
+  * Add PubMed IDs by @gaurav in [#227](https://github.com/NCATSTranslator/Babel/pull/227)
+  * Added clique identifier count to synonyms by @gaurav in
+    [#228](https://github.com/NCATSTranslator/Babel/pull/228)
   * Minor fixes
 * [Babel v1.4.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.4.0):
   * Upgraded Biolink Model to v4.1.6.

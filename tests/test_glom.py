@@ -20,6 +20,7 @@ change to any of those must be made there too.
 import copy
 import random
 from collections import defaultdict
+from types import MappingProxyType
 
 import pytest
 
@@ -374,31 +375,58 @@ def test_close_applies_to_identifiers_without_the_prefix():
 
 
 @pytest.mark.unit
-def test_quirk_close_matches_prefixes_with_startswith():
-    """Quirk: should apply a close map keyed "MONDO" to any identifier starting with "MONDO", such as "MONDOX:1"."""
-    close = {"MONDO": defaultdict(set, {"MONDOX:1": {"X:1"}})}
+def test_close_matches_the_whole_prefix():
+    """Should apply a close map keyed "MONDO" only to MONDO identifiers: not to "MONDOX:1", which it never looks up.
+
+    This inverts a pinned quirk: the guard matched prefixes with startswith(), so a close map keyed
+    "MONDO" refused the MONDOX:1 merge below. The unique_prefixes check already compared the whole
+    prefix.
+    """
+    close = {"MONDO": {"MONDOX:1": {"X:1"}}}
     d = {}
     glom(d, [("MONDOX:1", "X:1")], unique_prefixes=(), close=close)
-    assert d == {}
+    assert d["X:1"] == {"MONDOX:1", "X:1"}
 
 
 @pytest.mark.unit
-def test_quirk_a_defaultdict_close_map_gains_an_entry_for_every_member_looked_up():
-    """Quirk: should insert an empty entry into the caller's defaultdict for each prefixed member it checks.
+def test_a_defaultdict_close_map_is_left_unchanged():
+    """Should not add an entry to the caller's defaultdict for a member it looks up and finds no partners for.
 
-    glom() looks partners up by index, so the close map passed in grows as a side effect -- even for a
-    group the unique_prefixes check had not refused but the close guard then does.
+    This inverts a pinned quirk: glom() looked partners up by index, so a defaultdict close map
+    gained an empty entry for every prefixed member it checked.
     """
     close = {"MONDO": defaultdict(set, {"MONDO:1": {"X:1"}})}
     glom({}, [("MONDO:1", "X:1"), ("MONDO:2", "Y:1")], unique_prefixes=(), close=close)
-    assert dict(close["MONDO"]) == {"MONDO:1": {"X:1"}, "MONDO:2": set()}
+    assert dict(close["MONDO"]) == {"MONDO:1": {"X:1"}}
 
 
 @pytest.mark.unit
-def test_quirk_a_plain_dict_close_map_raises_on_an_unlisted_identifier():
-    """Quirk: should raise KeyError when a member has the prefix but no entry, so callers pass a defaultdict."""
-    with pytest.raises(KeyError):
-        glom({}, [("MONDO:1", "X:1")], unique_prefixes=(), close={"MONDO": {}})
+def test_a_plain_dict_close_map_treats_an_unlisted_identifier_as_having_no_partners():
+    """Should merge a member a plain-dict close map doesn't list, rather than raise KeyError.
+
+    This inverts a pinned quirk: indexing a plain dict raised KeyError on the first unlisted member,
+    which is why callers had to pass a defaultdict.
+    """
+    d = {}
+    glom(d, [("MONDO:1", "X:1")], unique_prefixes=(), close={"MONDO": {}})
+    assert d["X:1"] == {"MONDO:1", "X:1"}
+
+
+@pytest.mark.unit
+def test_a_read_only_close_map_is_accepted():
+    """Should accept a read-only mapping, which any attempt to modify would make raise TypeError."""
+    close = {"MONDO": MappingProxyType({"MONDO:1": frozenset({"MONDO:2"})})}
+    d = {}
+    glom(d, [("MONDO:1", "X:1"), ("X:1", "MONDO:2"), ("MONDO:3", "Y:1")], unique_prefixes=(), close=close)
+    assert d["X:1"] == {"MONDO:1", "X:1"}
+    assert d["Y:1"] == {"MONDO:3", "Y:1"}
+
+
+@pytest.mark.unit
+def test_a_bare_string_close_partner_raises():
+    """Should raise ValueError for a partner given as a string, which would otherwise be matched character by character."""
+    with pytest.raises(ValueError):
+        glom({}, [("MONDO:1", "X:1")], unique_prefixes=(), close={"MONDO": {"MONDO:1": "MONDO:2"}})
 
 
 # FORBIDDEN PREFIXES
@@ -458,9 +486,9 @@ def reference_glom(cliques, groups, unique_prefixes, close):
     is a non-string, non-bytes, non-mapping iterable of non-empty prefix strings without a colon; it
     is read once, so a one-shot iterator restricts every group.
 
-    Close partners are looked up by index for every member of the union with a close prefix, even
-    once one has refused the group, because glom() does: so a plain-dict close map raises KeyError
-    on a member it doesn't list, and a defaultdict one gains an empty entry for each member looked up.
+    Close partners are looked up with .get() for every member of the union whose prefix is exactly a
+    close prefix. A member the close map doesn't list has no close partners, and the close map is
+    never modified.
     """
     if isinstance(unique_prefixes, (str, bytes, bytearray, dict)) or not hasattr(unique_prefixes, "__iter__"):
         raise ValueError(unique_prefixes)
@@ -482,7 +510,7 @@ def reference_glom(cliques, groups, unique_prefixes, close):
         refused = False
         for close_prefix, partners in close.items():
             for member in merged:
-                if member.startswith(close_prefix) and partners[member] & merged:
+                if member.split(":")[0] == close_prefix and set(partners.get(member, ())) & merged:
                     refused = True
         if refused:
             continue
@@ -502,7 +530,9 @@ def random_groups(rng, forbidden=False):
     from GROUP_CONTAINERS. With ``forbidden``, about one group in forty names a bare KEGG or PUBCHEM
     identifier, so the sequence usually raises partway through.
     """
-    identifiers = [f"{prefix}:{n}" for prefix in ("A", "B", "C", "MONDO") for n in range(6)]
+    # MONDOX shares MONDO's first five characters, so a close guard that matched prefixes with
+    # startswith() rather than whole would look its members up in the MONDO close map.
+    identifiers = [f"{prefix}:{n}" for prefix in ("A", "B", "C", "MONDO", "MONDOX") for n in range(6)]
     groups = []
     for _ in range(rng.randrange(1, 40)):
         roll = rng.random()
@@ -551,8 +581,8 @@ def test_glom_matches_the_reference_model(seed):
     """Should build exactly the cliques the reference model does, over random groups, unique prefixes and close maps.
 
     The groups come in every container builders use, and some sequences hit a forbidden prefix
-    partway through, or an unlisted MONDO member of a plain-dict close map: then both must raise,
-    with the same cliques left behind. Both must also leave the close map in the same state.
+    partway through: then both must raise, with the same cliques left behind. Neither may modify
+    the close map, whether it is a defaultdict or a plain dict.
     unique_prefixes comes in every accepted form, a one-shot iterator included, and is occasionally
     malformed, when both must raise before merging anything.
     """
@@ -563,13 +593,16 @@ def test_glom_matches_the_reference_model(seed):
     # can produce (test_a_clique_already_over_the_limit_refuses_every_later_merge).
     first_uniques = rng.sample(["A", "B", "MONDO"], rng.randrange(0, 4))
     second_uniques = first_uniques if rng.random() < 0.5 else rng.sample(["A", "B", "MONDO"], rng.randrange(0, 4))
-    # Builders pass a defaultdict (diseasephenotype.build_compendium); one case in ten passes a plain
-    # dict instead, which raises KeyError on the first MONDO member it doesn't list
-    # (test_quirk_a_plain_dict_close_map_raises_on_an_unlisted_identifier).
+    # Disease passes a defaultdict (diseasephenotype.build_compendium); one case in ten passes a plain
+    # dict instead, which must behave the same.
     close_map = defaultdict(set) if rng.random() < 0.9 else {}
     for n in rng.sample(range(6), rng.randrange(0, 4)):
         close_map[f"MONDO:{n}"] = {f"{rng.choice('ABC')}:{rng.randrange(6)}", f"MONDO:{rng.randrange(6)}"}
-    # Each side gets its own copy up front, so neither sees the entries the other inserts.
+    # MONDOX entries the "MONDO" close map must never consult. A guard that consulted MONDOX members
+    # would refuse these partners' merges, so the cliques would differ.
+    for n in rng.sample(range(6), rng.randrange(0, 3)):
+        close_map[f"MONDOX:{n}"] = {f"{rng.choice('ABC')}:{rng.randrange(6)}"}
+    # Each side gets its own copy, and both are compared with an untouched one afterwards.
     close = {"MONDO": copy.deepcopy(close_map)}
     expected_close = {"MONDO": copy.deepcopy(close_map)}
 
@@ -587,7 +620,7 @@ def test_glom_matches_the_reference_model(seed):
             break
 
     assert actual == expected
-    assert close == expected_close  # Including the empty entries a defaultdict gains.
+    assert close == expected_close == {"MONDO": close_map}
     for key, members in actual.items():
         assert all(actual[member] is members for member in members), key
 

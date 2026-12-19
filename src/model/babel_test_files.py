@@ -1,27 +1,31 @@
 """Read and check the BabelTest files in ``tests/babel_tests/``.
 
 A pull request that changes Babel's output states the effect as BabelTests: assertions about which
-CURIEs normalize, with what, as what type and under what label. They are written twice, on the
-issue the pull request closes (where babel-validation runs them against every deployed NodeNorm)
-and in ``tests/babel_tests/<issue>.yaml`` (where a build can be held to exactly the assertions in
-its own commit). ``docs/PullRequests.md`` has the rule and the reasons; this module is the one
-reader of the second copy::
+CURIEs normalize, with what, as what type and under what label. They belong on the issue the pull
+request closes, where babel-validation runs them against every deployed NodeNorm and, once the
+issue closes, keeps running them as regression tests. A file in ``tests/babel_tests/`` is the
+exception, kept for one of the reasons in ``PURPOSES`` and saying why in ``justification``, so a
+reviewer can judge whether it should be on an issue instead. ``docs/PullRequests.md`` has the
+rule; this module is the one reader of the files::
 
     # tests/babel_tests/1109.yaml
     issue: 1109
     pull_request: 1110
+    purpose: post-build
+    justification: Check on the next build, before it is deployed, that the three malformed CURIEs are gone.
     babel_tests:
       DoesNotResolve:
         - "UniProtKB:P0DP24|P0DP23|P0DP25"
       DoesNotResolveWith:
         - ["NCIT:C16375", "UniProtKB:P0DP24"]
 
+A pull request with no issue to close gives the file its own number, as ``issue`` too: GitHub numbers
+issues and pull requests together, so no other file can want that name.
+
 The ``babel_tests`` mapping has the syntax of the block on an issue (``docs/Triage.md``). The
 checks here are structural only: whether an assertion name exists, and whether it has been given
 the right number of parameters, is babel-validation's to say.
 
-This module imports nothing but the standard library and PyYAML, so the pull request check
-(``src/tools/output_tracking``) can run it without installing the pipeline's dependencies.
 """
 
 import re
@@ -31,12 +35,24 @@ from pathlib import Path
 import yaml
 
 # Where the files live, relative to the repository root. One flat directory: the file name is the
-# issue number, so two pull requests for one issue meet in one file instead of drifting apart.
+# issue number (or, for a pull request without an issue, its own number), so two pull requests for
+# one issue meet in one file instead of drifting apart.
 BABEL_TESTS_DIR = "tests/babel_tests"
 
 # The only keys a file may have. An unknown key is an error and not ignored, because a misspelt
 # `babel_test:` would otherwise be a file that asserts nothing and passes.
-_ALLOWED_KEYS = {"issue", "pull_request", "babel_tests"}
+_ALLOWED_KEYS = {"issue", "pull_request", "purpose", "justification", "babel_tests"}
+
+# Why a BabelTest is in the repository rather than only on an issue, which is where it belongs by
+# default. Each value decides what happens to the file at a release (draft_release_notes.py):
+# - `post-build`: an assumption worth checking against a build's own output as soon as it finishes,
+#   before it is deployed. The release's draft lists it as a check, and deletes it in the commit that
+#   adds the note.
+# - `no-issue`: it couldn't be put on an issue (GitHub was down, or there was no way to write one;
+#   a sub-issue is the route for an issue nobody here can edit). The next release's draft asks for
+#   it to be moved onto one.
+# - `long-term`: some other reason to keep it here for good, which `justification` has to give.
+PURPOSES = ("post-build", "no-issue", "long-term")
 
 # What an assertion name looks like; the same pattern babel-validation applies to issue bodies.
 _ASSERTION_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
@@ -53,13 +69,28 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     YAML keeps only the last of two equal keys, so a file with two ``ResolvesWith:`` blocks would
     run the second and silently drop the first: the assertions a reviewer read would not be the
     ones the build checks.
+
+    Only the keys written in the mapping itself are compared. A merge key (``<<: *anchor``) is
+    skipped, both because it has no constructor of its own (``SafeConstructor`` resolves it when it
+    flattens the mapping, after this check) and because a key written beside one is YAML's way to
+    override what was merged in, not a repeat.
     """
 
     def construct_mapping(self, node, deep=False):
         seen = set()
         for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
             key = self.construct_object(key_node, deep=deep)
-            if key in seen:
+            try:
+                repeated = key in seen
+            except TypeError as err:
+                # A key such as `? [a, b]` is a list, which can't be compared this way; raising a
+                # YAMLError makes it a reported problem in the file, not a traceback.
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"the key {key!r} is not a string or a number", key_node.start_mark
+                ) from err
+            if repeated:
                 raise yaml.constructor.ConstructorError(
                     None, None, f"the key {key!r} appears twice", key_node.start_mark
                 )
@@ -78,6 +109,8 @@ class BabelTestFile:
     path: Path
     issue: int
     pull_requests: tuple[int, ...]
+    purpose: str
+    justification: str
     assertions: dict[str, list[list[str]]]
 
     def curies_and_params(self) -> list[str]:
@@ -94,8 +127,7 @@ def _pull_requests(value, problems: list[str]) -> tuple[int, ...]:
     """Normalize ``pull_request`` (one number, or a list once a later pull request amends the file).
 
     Absent means the issue was closed by hand, with no pull request to name: found fixed in a
-    release, say. That is the only reason to leave it out, and `babel-check-pr` never accepts such a
-    file as a pull request's own, so a pull request can't satisfy the rule by omitting its number.
+    release, say. That is the only reason to leave it out.
     """
     if value is None:
         return ()
@@ -131,20 +163,27 @@ def _params_lists(name: str, value, problems: list[str]) -> list[list[str]]:
 
 
 def load_babel_test_file(path: Path) -> BabelTestFile:
-    """Read one BabelTest file, raising ``ValueError`` that lists everything wrong with it.
+    """Read one BabelTest file from disk; see ``parse_babel_test_file()``."""
+    path = Path(path)
+    return parse_babel_test_file(path.read_text(encoding="utf-8"), path)
 
-    All the problems are reported at once, so a file with three mistakes needs one round trip
-    through CI and not three.
+
+def parse_babel_test_file(text: str, path: Path) -> BabelTestFile:
+    """Check the text of the BabelTest file at ``path``, raising ``ValueError`` that lists everything wrong.
+
+    ``path`` names the file in messages and decides the issue number it must hold; the text need
+    not come from disk (the release drafter may read it from a commit). All the problems are
+    reported at once, so a file with three mistakes needs one round trip through CI and not three.
     """
     path = Path(path)
     try:
         # Not yaml.safe_load(), which can't reject a repeated key; _UniqueKeyLoader is a SafeLoader
         # subclass, so it constructs the same plain types and no Python objects.
-        content = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
+        content = yaml.load(text, Loader=_UniqueKeyLoader)
     except yaml.YAMLError as err:
         raise ValueError(f"{path}: not valid YAML: {err}") from err
     if not isinstance(content, dict):
-        raise ValueError(f"{path}: must be a mapping with the keys `issue`, `pull_request` and `babel_tests`")
+        raise ValueError(f"{path}: must be a mapping with the keys {sorted(_ALLOWED_KEYS)}")
 
     problems: list[str] = []
     unknown = sorted(str(key) for key in set(content) - _ALLOWED_KEYS)
@@ -158,6 +197,13 @@ def load_babel_test_file(path: Path) -> BabelTestFile:
         problems.append(f"the file for issue {issue} must be named {issue}.yaml")
 
     pull_requests = _pull_requests(content.get("pull_request"), problems)
+
+    purpose = content.get("purpose")
+    if purpose not in PURPOSES:
+        problems.append(f"`purpose` must be one of {list(PURPOSES)}, not {purpose!r}")
+    justification = content.get("justification")
+    if not isinstance(justification, str) or not justification.strip():
+        problems.append("`justification` must say why this BabelTest is kept here rather than only on an issue")
 
     assertions: dict[str, list[list[str]]] = {}
     babel_tests = content.get("babel_tests")
@@ -174,7 +220,33 @@ def load_babel_test_file(path: Path) -> BabelTestFile:
 
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
-    return BabelTestFile(path=path, issue=issue, pull_requests=pull_requests, assertions=assertions)
+    return BabelTestFile(
+        path=path,
+        issue=issue,
+        pull_requests=pull_requests,
+        purpose=purpose,
+        justification=justification.strip(),
+        assertions=assertions,
+    )
+
+
+def is_babel_test_path(path: str) -> bool:
+    """True for a repository-relative path that is a ``*.yaml`` directly in ``BABEL_TESTS_DIR``.
+
+    These are the files ``find_babel_test_files()`` reads. A ``*.yaml`` whose name isn't a number
+    is still one: reading it is what reports that it is misnamed.
+    """
+    directory, _, name = path.rpartition("/")
+    return directory == BABEL_TESTS_DIR and name.endswith(".yaml")
+
+
+def is_stray_babel_test_path(path: str) -> bool:
+    """True for a file under ``BABEL_TESTS_DIR`` that nothing reads: a ``.yml``, a note, a subdirectory.
+
+    Every file there is meant to be a BabelTest file, and one that isn't read asserts nothing while
+    looking as if it does, so the checks reject it rather than skip it.
+    """
+    return path.startswith(BABEL_TESTS_DIR + "/") and not is_babel_test_path(path)
 
 
 def find_babel_test_files(repo_root: Path) -> list[Path]:

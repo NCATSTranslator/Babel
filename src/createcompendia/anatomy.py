@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import requests
 
@@ -18,6 +18,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -208,16 +209,14 @@ def write_go_ids(outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the anatomy ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
     get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
     """
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile, pipeline="anatomy", mesh_registry=mesh_registry)
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the anatomy pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -243,6 +242,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="anatomy",
     )
@@ -349,7 +349,7 @@ def build_wikidata_cell_relationships(outdir, metadata_yaml):
           ?wd wdt:P2892 ?umls .
         }"""
     frink_wikidata_url = "https://apps.okn.us/federation/sparql"
-    response = requests.post(frink_wikidata_url, data={"query": sparql})
+    response = requests.post(frink_wikidata_url, data={"query": sparql}, timeout=HTTP_TIMEOUT_SECS)
     if not response.ok:
         raise RuntimeError(f"Could not query {frink_wikidata_url}: {response.status_code} {response.reason}")
     try:
@@ -399,22 +399,35 @@ def build_anatomy_umls_relationships(mrconso, idfile, outfile, umls_metadata):
     )
 
 
-def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset()):
+def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), dropped=None):
     """Build the ``(parts, infile, dicts) -> bool`` hook glom_from_files applies to every pair.
 
     ``bad_pairs`` is a set of frozensets, so a listed pair is dropped whichever way round the
     concord happens to write it. It is captured in a closure because the hook runs once per
     concord row and the file must not be re-read that many times. ``owned_elsewhere`` is
     umls.read_cuis_owned_elsewhere(): a pair naming one of those CUIs is dropped too.
+
+    ``dropped``, if given, is a Counter the hook adds each dropped pair to, keyed by
+    ``(infile, reason)``. compute_cliques_for_impact_report() logs it once the cliques are built,
+    as the process pipeline does, so how many pairs each gate drops from each concord is in the
+    rule's log without a line per pair.
     """
 
-    def _filter(parts, infile, dicts):
+    def _drop_reason(parts, infile, dicts):
         if umls.names_cui_owned_elsewhere(parts[0], parts[2], owned_elsewhere):
-            return False
+            return "names an identifier another pipeline owns"
         if frozenset((parts[0], parts[2])) in bad_pairs:
             logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, ANATOMY_BAD_XREFS)
-            return False
-        return _anatomy_concord_pair_filter(parts, infile, dicts)
+            return "listed in the bad-xrefs file"
+        if not _anatomy_concord_pair_filter(parts, infile, dicts):
+            return "UMLS-GO pair naming a CURIE not already in a clique"
+        return None
+
+    def _filter(parts, infile, dicts):
+        reason = _drop_reason(parts, infile, dicts)
+        if reason is not None and dropped is not None:
+            dropped[(infile, reason)] += 1
+        return reason is None
 
     return _filter
 
@@ -471,16 +484,20 @@ def compute_cliques_for_impact_report(
         badxrefs = ANATOMY_BAD_XREFS
     bad_pairs = {frozenset(pair) for pair in read_badxrefs(badxrefs)} if badxrefs else set()
     logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs or "(disabled)")
-    return glom_from_files(
+    dropped = Counter()
+    result = glom_from_files(
         concordances,
         identifiers,
         unique_prefixes=unique_prefixes_from_config("anatomy_unique_prefixes"),
         concord_pair_filter=_make_anatomy_concord_pair_filter(
-            bad_pairs, umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy")
+            bad_pairs, umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy"), dropped
         ),
         overused_xref_remover=lambda pairs, infile: remove_overused_xrefs(pairs),
         excluded_sources=excluded_sources,
     )
+    for (infile, reason), count in sorted(dropped.items()):
+        logger.info("dropped %d concord pairs from %s: %s", count, infile, reason)
+    return result
 
 
 def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, badxrefs=None, mesh_ownership=None):

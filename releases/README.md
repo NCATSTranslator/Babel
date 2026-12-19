@@ -7,6 +7,11 @@ most releases — an archive of that build's summary tables and provenance metad
 For the Translator-named releases the build name is not the release name (`TranslatorFuguJuly2024`
 was built as `2024jul13`); the note's own title still names the release.
 
+A build's outputs on Stars are deleted to save space after a time (see the retention policy in
+[`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
+its note but replace the link with "(deleted from Stars to save space)", so the note doesn't link to
+a 404.
+
 ## General releases
 
 - TODO
@@ -36,10 +41,25 @@ goes in it. To read them all in one place:
 uv run python releases/scripts/draft_release_notes.py --unreleased
 ```
 
-The draft of the next release starts from them: the checks become a checklist at the top of the
-draft, and the changes are listed under `## Bugfixes` to triage. **Delete the files in the commit
-that adds the note** (`git rm releases/unreleased/*.md`), so that no entry is in both places and the
-directory starts the next cycle empty.
+The draft of the next release starts from the files committed at its build's tag, since pull
+requests keep merging while the build runs and a later one's change isn't in the build. Reading the
+tag also means a release tagged from a branch other than `main` gets that branch's files and no
+others. The checks become a checklist at the top of the draft, and the changes are listed under
+`## Bugfixes` to triage. **Delete those files, and only those, in the commit that adds the note**: a
+comment near the top of the draft has the `git rm` command naming them. A file added after the tag
+stays for the next release. A file that changed after the tag by more than its ticks is drafted as
+it was at the tag and listed in the same comment to trim by hand, so that what a later pull request
+added isn't deleted untested; a file the checkout lacks is read from the tag. An entry also
+committed at the previous release's tag is left out, since that note covered it: a build tagged
+before the previous note was committed still has its files. Without a tag the draft reads every
+file, including the `post-build` BabelTest files below, and deletes none: the comment lists each to
+delete by hand once you have checked that its pull request is in the build.
+
+The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
+repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
+`git rm` also names the build's `post-build` files, and each becomes a checklist item to check
+the build against it first, so none is deleted without having been run. Each `no-issue` file
+becomes a checklist item to move its BabelTests onto an issue.
 
 The build itself checks the BabelTests among those checks: `reports/duckdb/babel_tests.tsv` has the
 results.

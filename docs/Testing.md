@@ -57,7 +57,8 @@ number of tests in each.
 Check with `gh run view <id> --json event,headSha`. The fix is to merge `main` into the branch, at
 which point local runs collect what CI does — worth doing as soon as the two disagree rather than
 diagnosing each failure in turn. A branch that is behind sees none of `main`'s new guards, which is
-how `tests/test_docs_links.py` first ran against PR #983's new files only on the merge.
+how `tests/test_docs_links.py` first ran against PR
+[#983](https://github.com/NCATSTranslator/Babel/pull/983)'s new files only on the merge.
 
 ## Recommended cadence by environment
 
@@ -68,9 +69,6 @@ how `tests/test_docs_links.py` first ran against PR #983's new files only on the
 - Formatting (`ruff`, `snakefmt`, `rumdl`).
 - `pytest --collect-only -q`.
 - `pytest -m unit --no-cov -q`.
-- `babel-check-pr`: a pull request that can change the output has recorded what it expects of the
-  next build ([PullRequests.md](PullRequests.md)). This is the one per-PR check about the *output*;
-  it checks that a prediction was written down, not that it is true.
 
 These are the only checks that are cheap enough to run on every push and that give meaningful
 signal in under a minute. Anything that needs network or pipeline state should not run on every

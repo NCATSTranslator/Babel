@@ -21,7 +21,9 @@ When a new issue arrives, work through the following steps:
 
 2. **Check for duplicates.** Search for existing issues that describe the same problem. If a
    duplicate exists, close the new issue with a reference to the original (or add the new issue
-   as a sub-issue of the original).
+   as a sub-issue of the original). Before closing it, move any automated tests in its description
+   into the original's description: a closed issue's tests are run as regression tests, so a
+   duplicate closed while the bug is still open fails on every run.
 
 3. **Set Priority, Impact and Size.** If the reporter has filled these in, review them and adjust
    if necessary. If they are blank, set them now based on your assessment. Don't be shy about
@@ -42,12 +44,28 @@ When a new issue arrives, work through the following steps:
 
 ### Adding automated tests to issues
 
-The [babel-validation] project can run automated checks against live NodeNorm and NameRes
-instances that are triggered by issues. You can embed tests directly in issue descriptions or
-comments using two syntaxes.
+The [babel-validation] project can run automated checks against live NodeNorm and NameRes instances
+that are triggered by issues. You can embed tests directly in an issue's description using two
+syntaxes. A test in a comment never runs: the harness searches and parses the description only, so
+add or correct a test by editing the description. To add a test to an issue you cannot edit, file a
+sub-issue that carries it, and close the sub-issue when you close its parent: the harness goes by
+the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
+is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
 
-The pull request that fixes an issue copies its assertions into `tests/babel_tests/`, so that the
-next build can be checked against them too: see [PullRequests.md](PullRequests.md).
+The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
+babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the
+Babel issue it points to. NodeNorm tests run with GeneProtein and DrugChemical conflation both on,
+whatever the deployment's default, so a `ResolvesWith` passes for two cliques that a conflation
+joins. To test the cliques themselves, add `conflations=none` to the test's parameters
+([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
+For the full workflow of answering a normalization report, including writing and checking these
+tests, see [docs/issues/AGENTS.md](./issues/AGENTS.md).
+
+The issue's description is where a BabelTest lives. A pull request may also copy one into
+`tests/babel_tests/<issue>.yaml`, for a reason it states there, such as checking the build before
+it is deployed ([PullRequests.md](PullRequests.md)). babel-validation never reads that copy, so
+correct a test in the issue's description, which is the copy that runs, and in the file as well if
+one exists.
 
 #### Wiki syntax (single assertion)
 
@@ -66,7 +84,7 @@ For example, to assert that two CURIEs resolve to the same clique:
 Use a fenced code block with the language tag `yaml` and a top-level property `babel_tests`:
 
 ````text
-This can be inserted anywhere in the issue.
+This can be inserted anywhere in the issue description.
 
 ```yaml
 babel_tests:
@@ -133,7 +151,9 @@ The issue's own state decides the expected outcome, so the two are not read the 
 - **Open issue whose assertions pass** — reported as a failure, because the `xfail` is strict.
   This is the signal that the bug is fixed and the issue can be closed. It is the main reason to
   add assertions to issues at all.
-- **Closed issue** — its assertions must pass. A failure here is a regression.
+- **Closed issue** — its assertions must pass. A failure here is a regression. The harness reads
+  only whether an issue is open or closed, not why it was closed, so this holds for an issue closed
+  as a duplicate or as not planned too: move or delete its assertions when you close it that way.
 - **`skipped`** — for one issue, the harness found no assertion in its body, usually a malformed
   `{{BabelTest|...}}` marker. If *every* issue is skipped, suspect a missing `GITHUB_TOKEN` first
   (see above); the skip reason that `-rs` prints tells the two apart.

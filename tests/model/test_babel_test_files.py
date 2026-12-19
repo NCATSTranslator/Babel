@@ -9,6 +9,8 @@ import pytest
 from src.model.babel_test_files import (
     BABEL_TESTS_DIR,
     find_babel_test_files,
+    is_babel_test_path,
+    is_stray_babel_test_path,
     load_babel_test_file,
     load_babel_test_files,
 )
@@ -19,6 +21,8 @@ pytestmark = pytest.mark.unit
 VALID = """\
 issue: 1109
 pull_request: 1110
+purpose: post-build
+justification: Check the next build before it is deployed.
 babel_tests:
   DoesNotResolve:
     - "UniProtKB:P0DP24|P0DP23|P0DP25"
@@ -44,6 +48,7 @@ def test_valid_file_is_normalized_into_params_lists(tmp_path):
     assert test_file.pull_requests == (1110,)
     assert test_file.assertions["DoesNotResolve"] == [["UniProtKB:P0DP24|P0DP23|P0DP25"]]
     assert test_file.assertions["DoesNotResolveWith"] == [["NCIT:C16375", "UniProtKB:P0DP24"]]
+    assert (test_file.purpose, test_file.justification) == ("post-build", "Check the next build before it is deployed.")
 
 
 def test_a_flat_list_of_strings_is_one_params_list_per_string(tmp_path):
@@ -89,6 +94,13 @@ def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
         (lambda t: t.replace("pull_request: 1110", "pull_request: '1110'"), "`pull_request` must be"),
         (lambda t: t.replace("pull_request: 1110", "pull_request: []"), "`pull_request` must be"),
         (lambda t: t.replace("babel_tests:", "babel_test:"), "unknown keys ['babel_test']"),
+        (lambda t: t.replace("purpose: post-build\n", ""), "`purpose` must be one of"),
+        (lambda t: t.replace("purpose: post-build", "purpose: temporary"), "`purpose` must be one of"),
+        (
+            lambda t: t.replace("justification: Check the next build before it is deployed.\n", ""),
+            "`justification` must",
+        ),
+        (lambda t: t.replace("Check the next build before it is deployed.", "' '"), "`justification` must"),
         (lambda t: t + "  Needed: []\n", "`Needed` is a placeholder"),
         (lambda t: t + "  Not-A-Name:\n    - CHEBI:1\n", "is not an assertion name"),
         (lambda t: t + "  Resolves:\n    - no\n", "not strings (quote them)"),
@@ -96,6 +108,7 @@ def test_curies_and_params_lists_every_parameter_in_order(tmp_path):
         (lambda t: t + "  Resolves: []\n", "`Resolves` has no entries"),
         (lambda t: t + "  Resolves:\n    - ''\n", "empty parameter"),
         (lambda t: t + "  DoesNotResolve:\n    - CHEBI:1\n", "appears twice"),
+        (lambda t: t + "  ? [CHEBI:1, CHEBI:2]\n  : x\n", "is not a string or a number"),
         (lambda t: "- just\n- a list\n", "must be a mapping"),
         (lambda t: "issue: [unclosed\n", "not valid YAML"),
     ],
@@ -105,6 +118,34 @@ def test_malformed_file_is_rejected(tmp_path, change, expected):
     with pytest.raises(ValueError, match="1109.yaml") as excinfo:
         load_babel_test_file(_write(tmp_path, change(VALID)))
     assert expected in str(excinfo.value)
+
+
+def test_merge_keys_are_read_and_may_be_overridden(tmp_path):
+    """Should resolve `<<: *anchor` as YAML does, with a key written beside it overriding the merged one."""
+    text = """\
+common: &common
+  issue: 1109
+  pull_request: 1000
+<<: *common
+pull_request: 1110
+purpose: long-term
+justification: A guard.
+babel_tests:
+  Resolves:
+    - "NCIT:C16375"
+"""
+    with pytest.raises(ValueError) as excinfo:
+        load_babel_test_file(_write(tmp_path, text))
+    # `common` is not one of the allowed keys; the merged and overridden keys are read without error.
+    assert "unknown keys ['common']" in str(excinfo.value)
+    assert "appears twice" not in str(excinfo.value)
+    assert "could not determine a constructor" not in str(excinfo.value)
+
+    text = text.replace("common: &common\n  issue: 1109\n  pull_request: 1000\n<<: *common\n", "issue: 1109\n")
+    text = text.replace("babel_tests:\n", "babel_tests:\n  <<: {Resolves: ['CHEBI:1']}\n")
+    test_file = load_babel_test_file(_write(tmp_path, text))
+    assert test_file.pull_requests == (1110,)
+    assert test_file.assertions == {"Resolves": [["NCIT:C16375"]]}
 
 
 def test_every_problem_in_a_file_is_reported_at_once(tmp_path):
@@ -145,7 +186,28 @@ def test_committed_babel_test_files_are_valid():
     assert files, f"no BabelTest files in {BABEL_TESTS_DIR}"
 
 
-def test_babel_tests_directory_holds_only_yaml_files():
-    """Should find nothing but `<issue>.yaml` files, so a `.yml` or a stray note isn't silently skipped."""
-    others = [path.name for path in tracked_files(BABEL_TESTS_DIR) if path.suffix != ".yaml"]
-    assert others == []
+@pytest.mark.parametrize(
+    "path, read, stray",
+    [
+        ("tests/babel_tests/1109.yaml", True, False),
+        ("tests/babel_tests/notes.yaml", True, False),  # read, and then rejected for its name
+        ("tests/babel_tests/1109.yml", False, True),
+        ("tests/babel_tests/old/1109.yaml", False, True),
+        ("tests/babel_tests/README.md", False, True),
+        ("tests/test_babel_tests.yaml", False, False),
+    ],
+)
+def test_which_paths_are_read_and_which_are_stray(path, read, stray):
+    """Should read only a `*.yaml` directly in the directory, and call anything else under it stray."""
+    assert is_babel_test_path(path) is read
+    assert is_stray_babel_test_path(path) is stray
+
+
+def test_babel_tests_directory_holds_only_files_that_are_read():
+    """Should find nothing but `<issue>.yaml` files directly in it, so a `.yml`, a subdirectory or a note isn't silently skipped."""
+    stray = [
+        relative
+        for relative in (path.relative_to(REPO_ROOT).as_posix() for path in tracked_files(BABEL_TESTS_DIR))
+        if is_stray_babel_test_path(relative)
+    ]
+    assert stray == []
