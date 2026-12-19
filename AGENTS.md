@@ -214,8 +214,9 @@ dropped every Orphanet CURIE
   `logger.isEnabledFor(logging.DEBUG)` or delete it. Worth grepping for when a per-record loop is
   slower than it looks.
 - **Leftover UMLS** — `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and
-  writes every unclaimed valid MRCONSO concept as a single-identifier clique into
-  `compendia/umls.txt` so its label survives downstream. Manual Biolink-type override tables and
+  writes every unclaimed valid MRCONSO concept as a clique of its own into `compendia/umls.txt` so
+  its label survives downstream. A MedDRA code follows its CUI there, or into the disease clique an
+  unclaimed CUI reaches (`umls.FOLLOWER_SOURCES`, #1169). Manual Biolink-type override tables and
   their drift test: [`docs/sources/AGENTS.md`](docs/sources/AGENTS.md) and
   `docs/sources/UMLS/Leftover.md`.
 - **DuckDB export** — `src/snakefiles/duckdb.snakefile` builds a queryable DuckDB database
@@ -579,6 +580,18 @@ not planned. Check a new block with
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**Suggest a reply when a fix closes an issue from someone outside the project.** A reporter who has
+never contributed code to Babel won't read the pull request, and the closing event tells them
+nothing. So once a PR that closes such an issue merges, suggest a reply on the issue, saying in
+plain words what was wrong, how the PR fixed it (and what the reporter will now see, especially if
+that isn't what they asked for), and that the fix will be in the next release: say "the next
+release", not its version number, which can change before it ships. Link each CURIE to its page at
+the source (a UMLS CUI to `https://uts.nlm.nih.gov/uts/umls/concept/<CUI>`). Check for code
+contributions with `gh pr list --repo NCATSTranslator/Babel --author <login> --state merged
+--limit 1`, which prints nothing for someone who has none. Draft the reply as a file and have the
+maintainer review it before posting, as for a normalization report (`docs/issues/AGENTS.md`, "Reply
+to the reporter"); #70 is an example.
 
 **Suggest a Babel issue for a report to another project; don't file it there yourself.** When work
 here turns up an error in an upstream source (a wrong xref, a mislabelled record, a prefix the

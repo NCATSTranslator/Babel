@@ -11,7 +11,7 @@ from src.categories import CHEMICAL_ENTITY, DRUG, MOLECULAR_MIXTURE, ORGANISM_TA
 from src.datahandlers import mesh
 from src.metadata.provenance import write_concord_metadata, write_download_metadata
 from src.predicates import HAS_EXACT_SYNONYM
-from src.prefixes import MESH, RXCUI, UMLS
+from src.prefixes import MEDDRA, MESH, RXCUI, UMLS
 from src.util import get_logger, get_repo_root
 
 logger = get_logger(__name__)
@@ -366,6 +366,43 @@ def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozense
     return dropped, added
 
 
+def drop_cuis_without_label(selected, umls_labels):
+    """Remove from ``selected`` (a dict keyed by ``UMLS:C...`` CURIE) every CUI with no row in ``umls_labels``.
+
+    pull_umls() writes a label for exactly the CUIs that have at least one atom check_mrconso_line() accepts, so a
+    CUI without a label is one whose English atoms are all suppressed (mostly ``SUPPRESS=O``, obsolete) or that has
+    no English atom at all. MRSTY still gives such a CUI semantic types, so selecting by semantic type alone
+    served it as a clique with no name: in UMLS 2026AA, about 189,000 CUIs had a semantic type but no usable
+    atom, and 2026jul22 had about 144,000 of them as unnamed singleton cliques
+    (https://github.com/NCATSTranslator/Babel/issues/70). Leftover UMLS already drops these CUIs, so leaving
+    them out here keeps the pipelines in line with it.
+
+    The CUI stays out of the ids file only: a concord from another source can still put it in a clique, which
+    then takes its name from another member.
+
+    Keeping these CUIs and naming them from their suppressed atoms, so that an outdated name still finds its
+    concept in NameRes, is https://github.com/NCATSTranslator/Babel/issues/1503.
+
+    :param selected: The dict of selected CURIEs, changed in place.
+    :param umls_labels: The UMLS labels file written by pull_umls().
+    """
+    labelled = set()
+    with open(umls_labels) as inf:
+        for line in inf:
+            curie = line.split("\t", 1)[0]
+            if curie in selected:
+                labelled.add(curie)
+    unlabelled = [curie for curie in selected if curie not in labelled]
+    for curie in unlabelled:
+        del selected[curie]
+    logger.info(
+        "Dropped %d of %d selected UMLS CUIs that have no English, unsuppressed atom (no row in %s).",
+        len(unlabelled),
+        len(unlabelled) + len(selected),
+        umls_labels,
+    )
+
+
 def write_umls_ids(
     mrsty,
     category_map,
@@ -374,11 +411,15 @@ def write_umls_ids(
     blocklist_umls_ids=None,
     blocklist_umls_semantic_type_tree=None,
     *,
+    umls_labels,
     mesh_ownership=None,
     pipeline=None,
 ):
     """
     Write out UMLS IDs and categories (as per a category map) to a file.
+
+    A CUI is selected by its semantic types in MRSTY, but written only if it has a row in ``umls_labels``
+    (see drop_cuis_without_label()).
 
     :param mrsty: The file path of the MRSTY.RRF file from the UMLS download.
     :param category_map: A dictionary mapping UMLS semantic types to Biolink types.
@@ -389,6 +430,7 @@ def write_umls_ids(
         Note that we strictly filter out the semantic type trees listed here: if e.g. A1.2.3 is on the blocklist,
         UMLS IDs with a semantic type tree of A1.2.3.4 will be allowed -- only UMLS IDs with a type of A1.2.3 will
         be blocked.
+    :param umls_labels: The UMLS labels file pull_umls() writes (``UMLS:C...<tab>label``).
     :param mesh_ownership: The write_mesh_ownership() file. Given (with ``pipeline``), the selected CUIs
         are adjusted by apply_mesh_ownership() -- "a CUI follows its MeSH descriptor" -- after the semantic
         type blocklist, so a CUI the blocklist removed can re-enter through a descriptor this pipeline owns.
@@ -469,6 +511,8 @@ def write_umls_ids(
                 pipeline,
                 blocklist={f"{prefix}:{cui}" for cui in blocklist_umls_ids},
             )
+
+        drop_cuis_without_label(output_lines, umls_labels)
 
         for curie in output_lines:
             # We only write out the first type we found for this UMLS ID.
@@ -683,6 +727,73 @@ def build_sets(
             sources=[{"type": "UMLS", "name": "MRCONSO"}],
             description=description,
             concord_filename=umls_output,
+        )
+
+
+# The MRCONSO sources (SAB -> Babel prefix) whose codes follow their CUI wherever Babel puts it (#1169). A code of
+# one of these sources joins the clique its CUI ends up in, even when no pipeline claimed the CUI by semantic type:
+# the disease pipeline adds it to the disease clique holding the CUI (diseasephenotype.attach_followers), and leftover
+# UMLS adds it to the CUI's own clique (leftover_umls.write_leftover_umls). Neither step ever merges two cliques.
+#
+# Only MedDRA is here because it is safe to follow this way: in UMLS 2026AA, none of MedDRA's 83,476 English,
+# unsuppressed codes is on more than one CUI, so a code can never pull two cliques together. 1,835 SNOMEDCT_US codes
+# are on two or more CUIs, so adding SNOMED CT would need a rule for those first. read_follower_codes() skips any
+# code that ends up on two CUIs, should a later UMLS release add one.
+#
+# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for none of the types its
+# MedDRA-bearing CUIs are given, mostly biolink:Phenomenon and biolink:Procedure (#1510) and biolink:ClinicalFinding
+# (#1419).
+FOLLOWER_SOURCES = MappingProxyType({"MDR": MEDDRA})
+
+
+def read_follower_codes(mrconso, sources=FOLLOWER_SOURCES, prefix=UMLS):
+    """Map each code of ``sources`` (an SAB -> Babel prefix mapping) to the one CUI MRCONSO puts it on.
+
+    Reads the same rows as build_sets() (check_mrconso_line(): English and unsuppressed). A code MRCONSO puts on two
+    or more CUIs is left out, and logged, because following one of its CUIs would be a guess and following both would
+    merge their cliques.
+
+    :returns: ``{code CURIE: CUI CURIE}``, e.g. ``{"MEDDRA:10013709": "UMLS:C0852908"}``
+    """
+    cuis_by_code = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.strip().split("|")
+            if x[11] in sources:
+                cuis_by_code[f"{sources[x[11]]}:{x[13]}"].add(f"{prefix}:{x[0]}")
+    ambiguous = sorted(code for code, cuis in cuis_by_code.items() if len(cuis) > 1)
+    if ambiguous:
+        logger.warning(
+            "read_follower_codes(): %d codes are on more than one CUI and follow none of them, e.g. %s",
+            len(ambiguous),
+            ambiguous[:10],
+        )
+    return {code: next(iter(cuis)) for code, cuis in cuis_by_code.items() if len(cuis) == 1}
+
+
+def write_follower_concord(mrconso, claimed_umls_ids_file, outfile, provenance_metadata_yaml=None):
+    """Write a ``UMLS:<cui> eq <code>`` row for each FOLLOWER_SOURCES code whose CUI is *not* in ``claimed_umls_ids_file``.
+
+    build_sets() already concords the codes of the CUIs a pipeline claims. This file covers the rest, so the pipeline
+    can attach each code to whichever clique its CUI reaches through some other concord (see attach_followers() in
+    src/createcompendia/diseasephenotype.py). Rows are sorted, so the file is the same from run to run.
+    """
+    claimed = read_umls_ids(claimed_umls_ids_file)
+    rows = sorted((cui, code) for code, cui in read_follower_codes(mrconso).items() if cui not in claimed)
+    with open(outfile, "w") as outf:
+        for cui, code in rows:
+            outf.write(f"{cui}\teq\t{code}\n")
+    logger.info("write_follower_concord(): wrote %d rows to %s", len(rows), outfile)
+    if provenance_metadata_yaml is not None:
+        write_concord_metadata(
+            provenance_metadata_yaml,
+            name="umls.write_follower_concord()",
+            sources=[{"type": "UMLS", "name": "MRCONSO"}],
+            description=f"MRCONSO codes from {dict(FOLLOWER_SOURCES)} on CUIs not in {claimed_umls_ids_file}, each "
+            "code on exactly one CUI; attached to that CUI's clique, never used to merge cliques",
+            concord_filename=outfile,
         )
 
 

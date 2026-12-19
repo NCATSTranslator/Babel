@@ -3,10 +3,36 @@
 The "leftover UMLS" step is the last thing the pipeline does. After every other compendium has been
 built, `src/createcompendia/leftover_umls.py` (Snakemake rule `leftover_umls`) goes through
 `MRCONSO.RRF` and collects every valid UMLS concept that **no other compendium already claimed**,
-writing each one as a single-identifier clique into `babel_outputs/compendia/umls.txt`. The point is
-coverage: even when Babel can't merge a UMLS concept into a richer clique, downstream services (Node
-Normalization, Name Resolver) can still return its label and a Biolink type. This addresses
-[#579], and the typing corrections below address [#569] and the umbrella [#410].
+writing each one as a clique of its own into `babel_outputs/compendia/umls.txt`, together with its
+MedDRA codes (below). The point is coverage: even when Babel can't merge a UMLS concept into a
+richer clique, downstream services (Node Normalization, Name Resolver) can still return its label
+and a Biolink type. This addresses [#579], and the typing corrections below address [#569] and the
+umbrella [#410].
+
+## MedDRA codes follow their CUI
+
+A leftover clique also holds the MedDRA codes that `MRCONSO` puts on its CUI, unless another
+compendium already holds them: `UMLS:C0852908` "Drug ineffective" is written with
+`MEDDRA:10013709` and `MEDDRA:10087930`. Without this, every MedDRA code of a CUI that ends up here
+normalizes to nothing ([#1169]): MedDRA codes reach the disease compendia only through UMLS, and
+the disease pipeline no longer claims `T033` "Finding" or `T034` "Laboratory or Test Result" CUIs.
+FAERS adverse events are reported as MedDRA codes, so these are some of the most-used codes in
+Translator.
+
+The disease pipeline applies the same rule to a CUI it doesn't claim but that reaches one of its
+cliques through another source's xref: its `UMLS_followers` concord adds the CUI's MedDRA codes to
+that clique (`attach_followers()` in `src/createcompendia/diseasephenotype.py`), without ever
+merging two cliques. The vocabularies that follow their CUI this way are
+`umls.FOLLOWER_SOURCES` in `src/datahandlers/umls.py`, whose comment says why it is only MedDRA:
+no MedDRA code is on more than one CUI, so following one can never merge two cliques.
+
+Biolink registers `MEDDRA` only for `biolink:Disease` and `biolink:PhenotypicFeature`, and for
+none of the types a leftover clique gets, so the rule passes `MEDDRA` among its `extra_prefixes`
+(below). Most of those codes are on `biolink:Phenomenon` (`T033`) and `biolink:Procedure`
+cliques, which register neither `MEDDRA` nor `UMLS` ([#1510]), and on `biolink:ClinicalFinding`
+(`T034`) ones ([#1419]); the issues ask Biolink to register them. `UMLS` comes first in that list,
+so the CUI stays each clique's preferred identifier.
+[`meddra-follows-cui/`](meddra-follows-cui/README.md) measures what the rule adds to a build.
 
 ## How a leftover concept gets its Biolink type
 
@@ -63,19 +89,20 @@ to anticipate how a Biolink change will land in real Babel data. The two tables 
 
 Some of these target types (`biolink:Phenomenon`, `biolink:ClinicalFinding`,
 `biolink:PhysicalEntity`) carry no `id_prefixes` in the Biolink Model. They are nonetheless writable
-in *this* compendium because every leftover clique is a single `UMLS:` identifier and the rule
-passes `extra_prefixes=[UMLS]` to `write_compendium()`. `NodeFactory.create_node()` raises "No
-Biolink prefixes for ..." only when a type has no `id_prefixes` **and** no `extra_prefixes` are
-supplied. (Previously `create_node()` raised on the bare `get_prefixes()` call before it considered
-`extra_prefixes`, which crashed the rule after ~5h on the HPC.)
+in *this* compendium because every leftover clique is built around a `UMLS:` identifier and the rule
+passes `LEFTOVER_EXTRA_PREFIXES` (`UMLS`, then the MedDRA prefix) to `write_compendium()`.
+`NodeFactory.create_node()` raises "No Biolink prefixes for ..." only when a type has no
+`id_prefixes` **and** no `extra_prefixes` are supplied. (Previously `create_node()` raised on the
+bare `get_prefixes()` call before it considered `extra_prefixes`, which crashed the rule after ~5h
+on the HPC.)
 
 ### Preflight: failing fast
 
 `write_leftover_umls()` runs a preflight before loading any compendia, MRSTY or MRCONSO: it calls
-`create_node(input_identifiers=[], node_type=T, extra_prefixes=[UMLS])` for every type in
-`writable_output_types()` (all non-`None` `STY_OVERRIDES` values, all `TYPE_COMBO_OVERRIDES` values,
-and `biolink:NamedThing`). If any type is unwritable the rule aborts in seconds with a clear message
-instead of after the multi-hour MRCONSO scan. The companion test
+`create_node(input_identifiers=[], node_type=T, extra_prefixes=LEFTOVER_EXTRA_PREFIXES)` for every
+type in `writable_output_types()` (all non-`None` `STY_OVERRIDES` values, all `TYPE_COMBO_OVERRIDES`
+values, and `biolink:NamedThing`). If any type is unwritable the rule aborts in seconds with a clear
+message instead of after the multi-hour MRCONSO scan. The companion test
 `test_all_override_target_types_are_writable` guards the same set in CI.
 
 Every `STY_OVERRIDES` entry must cite the GitHub issue that motivates it.
@@ -105,7 +132,8 @@ The rule writes all UMLS reports to `babel_outputs/reports/umls/`. The human-rea
 - `compendium-coverage.csv` — where UMLS lands inside Babel, broken down by Biolink type and
   semantic type. One row per (compendium, Biolink type, most-specific UMLS semantic-type set):
   `compendium`, `biolink_type`, `tui_set`, `tui_set_labels`, `tree_set`, `curie_count`,
-  `single_umls_clique_count` (cliques whose only identifier is a single UMLS CURIE), and sample
+  `single_umls_clique_count` (cliques whose only identifier is a single UMLS CURIE; a leftover
+  clique that took MedDRA codes isn't one), and sample
   `CURIE=label`s. The `biolink_type` is read directly from each clique's `type` field as the file is
   parsed (falling back to the compendium filename, e.g. `MolecularMixture.txt` →
   `biolink:MolecularMixture`, for any clique lacking one), so when one semantic type is split across
@@ -181,3 +209,6 @@ expand them into full per-bucket CURIE lists held in memory.
 [#569]: https://github.com/NCATSTranslator/Babel/issues/569
 [#579]: https://github.com/NCATSTranslator/Babel/issues/579
 [#840]: https://github.com/NCATSTranslator/Babel/issues/840
+[#1169]: https://github.com/NCATSTranslator/Babel/issues/1169
+[#1419]: https://github.com/NCATSTranslator/Babel/issues/1419
+[#1510]: https://github.com/NCATSTranslator/Babel/issues/1510
