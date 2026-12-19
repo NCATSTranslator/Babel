@@ -25,8 +25,9 @@ UMLS:C0029221 SNOMEDCT:2776000
 # airway disease" as well as to C0004096 "Asthma". Without this row the two stay apart only because
 # disease_concords (config.yaml) reads MONDO before UMLS: both CUIs already hold a MONDO identifier,
 # so glom() refuses the second of the two pairs. Read in any other order, the pair would pull
-# C3714497 into asthma instead. Replayed over a local 2026-12-02 build (HP 2026-09-01, UMLS 2026AA)
-# in docs/sources/MONDO/bad-xref-replays/: in this order the row changes no clique. Goes with the
-# HP:0002099 rows in badHPx.txt and MONDO:0004979 SNOMEDCT:31387002 in mondo_badxrefs.txt.
+# C3714497 into asthma instead. Replayed over 2026jul22 and a local 2026-12-02 build (HP
+# 2026-09-01, UMLS 2026AA) in docs/sources/MONDO/bad-xref-replays/: in this order the row changes
+# no clique in either. Goes with the HP:0002099 rows in badHPx.txt and MONDO:0004979
+# SNOMEDCT:31387002 in mondo_badxrefs.txt.
 # Remove once disease concords take only HPO's PT atoms (#1446), which leaves this pair out.
 UMLS:C3714497 HP:0002099

@@ -329,10 +329,10 @@ HP:0001067 SNOMEDCT:81669005
 # of MONDO:0004979 "asthma". Over 2026jul22 each row here, and MONDO:0004979 SNOMEDCT:31387002 in
 # mondo_badxrefs.txt, is needed for three cliques: without HP's UMLS xref, C3714497 joins asthma;
 # without HP's SNOMED xref, SNOMEDCT:991000119106 does; and without the MONDO row, HP:0002099,
-# UMLS:C0004096 and SNOMEDCT:195967001 stay in reactive airway disease. UMLS's own HPO atom makes
-# the same link (UMLS:C3714497 HP:0002099), so umls_badxrefs.txt has that pair too.
-# Replayed in docs/sources/MONDO/bad-xref-replays/ over a local 2026-12-02 build with all four
-# rows, and over 2026jul22 with all but the umls_badxrefs.txt one.
+# UMLS:C0004096 and SNOMEDCT:195967001 leave reactive airway disease but form a clique apart from
+# MONDO's asthma. UMLS's own HPO atom makes the same link (UMLS:C3714497 HP:0002099), so
+# umls_badxrefs.txt has that pair too.
+# Replayed over 2026jul22 and a local 2026-12-02 build in docs/sources/MONDO/bad-xref-replays/.
 # HP 2026-09-01 dropped these with nearly all its UMLS and SNOMED xrefs, so the rows match nothing
 # in a build that reads it. Keep them until #1203 settles where Babel gets those mappings: an older
 # HP has both, and the HP-UMLS file HP now points to has the UMLS one (#1386, not yet reported).
