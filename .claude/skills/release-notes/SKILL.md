@@ -56,8 +56,9 @@ When the release being drafted is the newest in `releases.yaml`, the draft also 
 `releases/unreleased/`, the files pull requests left as they merged (`docs/PullRequests.md`):
 
 - **`## To check before this note is finished`**, at the top, lists what each asked to have checked
-  on this build, and asks for each `no-issue` file in `tests/babel_tests/` to be moved onto an
-  issue. Work through it: tick each as you confirm it against the build, and treat one
+  on this build, asks for the build to be checked against each `post-build` file in
+  `tests/babel_tests/` that the `git rm` will delete, and asks for each `no-issue` file there to be
+  moved onto an issue. Work through it: tick each as you confirm it against the build, and treat one
   that fails as a bug in the build, not a line to delete. The note is not finished while any is
   unticked. Delete the section before publishing.
 - **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
@@ -65,13 +66,14 @@ When the release being drafted is the newest in `releases.yaml`, the draft also 
 
 In the commit that adds the note, run the `git rm` from the comment near the top of the draft, so
 that no entry is in both places; it also deletes the build's `post-build` BabelTest files, which
-have done their job. It names only the files committed at the build's tag, never the
-whole directory: a file added since is a pull request the build doesn't contain, so it stays for the
-next release (the drafter lists those on stderr). Nor does it name a file that changed after the
-tag by more than ticks, since a later pull request may have added an entry or assertion this build
-doesn't contain, or one this checkout lacks: the draft takes such a file as it was at the tag, and
-the comment lists it under "Edit these by hand instead". Delete only what this note covers from
-it. Nothing fails if you forget the `git rm`; the next draft would repeat this release's entries.
+have done their job once their checks are ticked. It names only the files committed at the build's
+tag, never the whole directory: a file added since is a pull request the build doesn't contain, so
+it stays for the next release (the drafter lists those on stderr). Nor does it name a file that
+changed after the tag by more than ticks, since a later pull request may have added an entry or
+assertion this build doesn't contain, or one this checkout lacks: the draft takes such a file as it
+was at the tag, and the comment lists it under "Edit these by hand instead". Delete only what this
+note covers from it. Nothing fails if you forget the `git rm`; the next draft would repeat this
+release's entries.
 
 ## 3. Triage the pull request checklist
 

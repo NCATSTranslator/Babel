@@ -46,7 +46,8 @@ _ALLOWED_KEYS = {"issue", "pull_request", "purpose", "justification", "babel_tes
 # Why a BabelTest is in the repository rather than only on an issue, which is where it belongs by
 # default. Each value decides what happens to the file at a release (draft_release_notes.py):
 # - `post-build`: an assumption worth checking against a build's own output as soon as it finishes,
-#   before it is deployed. Deleted in the commit that adds the release's note, by then checked.
+#   before it is deployed. The release's draft lists it as a check, and deletes it in the commit that
+#   adds the note.
 # - `no-issue`: it couldn't be put on an issue (GitHub was down, or there was no way to write one;
 #   a sub-issue is the route for an issue nobody here can edit). The next release's draft asks for
 #   it to be moved onto one.

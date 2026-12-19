@@ -886,9 +886,11 @@ def _babel_test_file(repo, number, purpose):
 
 @pytest.mark.unit
 def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issue_ones(tagged_build_repo, capsys):
-    """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each no-issue one.
+    """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each one.
 
-    A long-term file, and a post-build one added after the tag, are left alone.
+    The check is what has a post-build file run against the build before the `git rm` deletes it. A
+    no-issue file gets a check to move its BabelTests onto an issue. A long-term file, and a
+    post-build one added after the tag, are left alone.
     """
     _babel_test_file(tagged_build_repo, 1109, "post-build")
     _babel_test_file(tagged_build_repo, 1200, "no-issue")
@@ -901,6 +903,8 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     assert drn.main(["2027jan", "--offline"]) == 0
     out = capsys.readouterr().out
     assert "git rm releases/unreleased/1110.md tests/babel_tests/1109.yaml -->" in out
+    assert "- [ ] `tests/babel_tests/1109.yaml` passes on this build (Why 1109 is here.)" in out
+    assert out.index("## To check before this note is finished") < out.index("`tests/babel_tests/1109.yaml` passes")
     assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
     assert "1300.yaml" not in out
     assert "1500.yaml" not in out

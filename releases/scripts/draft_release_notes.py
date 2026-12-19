@@ -418,13 +418,25 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
 
 
 def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
-    """A checklist item for each ``no-issue`` BabelTest file: its assertions belong on an issue."""
-    return [
-        f"- [ ] `{BABEL_TESTS_DIR}/{test_file.path.name}` has no issue: move its BabelTests onto one, "
-        f"or say why they stay ({test_file.justification})"
-        for test_file in babel_test_files
-        if test_file.purpose == "no-issue"
-    ]
+    """A checklist item for each ``post-build`` and ``no-issue`` BabelTest file.
+
+    A ``post-build`` file is one the draft's ``git rm`` deletes, so its item is what has it checked
+    against the build first: a file deleted without one would never be run against any build. A
+    ``no-issue`` file's assertions belong on an issue.
+    """
+    checks = []
+    for test_file in babel_test_files:
+        name = f"`{BABEL_TESTS_DIR}/{test_file.path.name}`"
+        if test_file.purpose == "post-build":
+            # A failure is handled as docs/PullRequests.md ("After the merge") says: reopen the
+            # issue and delete the file, in a commit of its own.
+            checks.append(f"- [ ] {name} passes on this build ({test_file.justification})")
+        elif test_file.purpose == "no-issue":
+            checks.append(
+                f"- [ ] {name} has no issue: move its BabelTests onto one, or say why they stay "
+                f"({test_file.justification})"
+            )
+    return checks
 
 
 def unreleased_checks(unreleased: list[UnreleasedEntry]) -> list[str]:
@@ -978,9 +990,10 @@ def draft(
     done = [path for path in done if path not in kept]
     if done or kept:
         comment = [
-            f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and has checked these",
-            f"     post-build files in {BABEL_TESTS_DIR}/ against the build. Delete them, and only them,",
-            "     in the commit that adds the note; any other file there waits for the next release:",
+            f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and checks the build against",
+            f"     these post-build files in {BABEL_TESTS_DIR}/ in the checklist below. Once every check there is",
+            "     ticked, delete them, and only them, in the commit that adds the note; any other file there",
+            "     waits for the next release:",
         ]
         if done:
             comment.append(f"     git rm {' '.join(done)}")
