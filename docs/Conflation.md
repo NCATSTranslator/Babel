@@ -125,7 +125,7 @@ For how to turn each conflation on when querying, see the
 
 ### Adding a conflation
 
-A new file in `conflation/` reaches three places outside Babel, and each needs telling before the
+A new file in `conflation/` reaches four places outside Babel, and each needs telling before the
 first build that writes it:
 
 - **NodeNorm Redis** loads each conflation it knows into a Redis database of its own
@@ -141,6 +141,17 @@ first build that writes it:
   `babel_tests` block from parsing. Until it knows the new one, keep the new conflation's BabelTests
   in `tests/babel_tests/` with `purpose: no-issue`
   ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)).
+- **NameRes** can't apply a conflation itself, so it only sees one through a synonym file that Babel
+  writes with the conflation already applied, such as `synonyms/DrugChemicalConflated.txt.gz`. Which
+  conflations a NameRes index has is decided when it is loaded, by which synonym files it indexes
+  (`get_all_synonyms_with_drugchemicalconflated()` in `src/snakefiles/util.py` lists today's). So a
+  new conflation needs its own synonym file, and a decision on how NameRes loads it beside the
+  others. That decision is harder when two conflations claim the same cliques, as ChemicalParent and
+  DrugChemical do: `conflate_synonyms()` raises when two groups claim one clique, so it can't write
+  one file with both applied
+  ([#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
+  would remove the need for these files
+  ([NCATSTranslator/NameResolution#224](https://github.com/NCATSTranslator/NameResolution/issues/224)).
 
 Say so in the pull request's `releases/unreleased/` file too, since a consumer that loads the
 directory has to act on it.
