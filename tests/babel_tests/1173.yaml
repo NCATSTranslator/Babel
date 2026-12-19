@@ -1,8 +1,5 @@
 # The ChemicalParent conflation (#1214) groups chemical cliques that are one parent compound in different charge
-# states, salts or hydrates; each stays its own clique. These assertions can't go on #1173 yet: NodeNorm can't apply
-# ChemicalParent until NCATSTranslator/NodeNormalization#415, and babel-validation refuses `conflations=ChemicalParent`
-# as an unknown conflation. Move them to #1173 once a build with ChemicalParent.txt is deployed and babel-validation
-# accepts the parameter, and delete this file then.
+# states, salts or hydrates; each stays its own clique.
 #
 # Every CURIE was checked against dev NodeNorm on 2026-12-19, which showed each in a clique of its own; a letter in
 # a comment is the last character of that clique's InChIKey. The salts were split with inchi_components.py's
@@ -10,6 +7,12 @@
 # input_data/chemical_parent_components.tsv drops HCl and Na+.
 issue: 1173
 pull_request: 1214
+purpose: no-issue
+justification: >-
+  These can't go on #1173 yet: babel-validation refuses `conflations=ChemicalParent` as an unknown conflation
+  (TranslatorSRI/babel-validation#254), which would stop the issue's whole block from parsing, and neither NodeNorm
+  can apply ChemicalParent until NCATSTranslator/NodeNormalization#415 and biothings/NodeNormalizationAPI#68. Move
+  them to #1173 once babel-validation accepts the parameter and a build with ChemicalParent.txt is deployed.
 babel_tests:
   ResolvesWith:
     # Charge states: the same InChIKey up to its last character.
