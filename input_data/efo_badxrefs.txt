@@ -1,0 +1,11 @@
+# EFO xrefs that merge an EFO class with something it isn't, one space-separated "EFO-class target" pair per line.
+#
+# EFO's measurement and phenotype classes are concorded through oboInOwl:hasDbXref when they have no exactMatch, and EFO
+# also uses hasDbXref for the thing a class measures (NCATSTranslator/Babel#1200). Put a pair here when the target's
+# prefix is one that EFO's good mappings use too, so that no rule about prefixes could drop it.
+
+# "multiple sclerosis symptom measurement" -> MONDO "multiple sclerosis", the disease whose symptoms it measures. It is
+# EFO_0803536's only xref, so without it the class has a clique of its own, as the other measurement classes do.
+# docs/sources/EFO/README.md ("Xrefs to what a class measures") has the replay. NCATSTranslator/Babel#1490 holds the
+# report to EFO; remove this row once EFO drops the xref.
+EFO:0803536 MONDO:0005301

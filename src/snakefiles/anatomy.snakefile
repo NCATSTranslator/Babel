@@ -67,13 +67,16 @@ rule anatomy_mesh_ids:
 rule anatomy_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/anatomy/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_umls_ids.tsv"
     run:
-        anatomy.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        anatomy.write_umls_ids(
+            input.mrsty, output.outfile, umls_labels=input.umls_labels, mesh_ownership=input.mesh_ownership
+        )
 
 
 rule get_anatomy_obo_relationships:
@@ -151,6 +154,8 @@ rule anatomy_compendia:
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_compendia.tsv"
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["anatomy_unique_prefixes"],
     run:

@@ -42,6 +42,9 @@ rule genefamily_compendia:
         metadata_yaml=config["output_directory"] + "/metadata/GeneFamily.txt.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/genefamily_compendia.tsv"
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
     run:
         genefamily.build_compendia(input.idlists, input.metadata_yamls, input.icrdf_filename)
 

@@ -38,6 +38,9 @@ rule cell_line_compendia:
         config["output_directory"] + "/metadata/CellLine.txt.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/cell_line_compendia.tsv"
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
     run:
         cell_line.build_compendia(input.ids, [input.metadatafile], input.icrdf_filename)
 

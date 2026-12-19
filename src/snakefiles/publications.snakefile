@@ -122,6 +122,8 @@ rule generate_pubmed_compendia:
         mem="8G",
         runtime="1h",
     params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
         download_dir=PUBMED2DB_DIR,
     run:
         publications.generate_compendium(

@@ -20,24 +20,19 @@ file with rejects, the first rejected line of each kind. Exits 1 if any row was 
 import argparse
 import io
 import pathlib
-import re
 import sys
 import urllib.parse
 import urllib.request
 
 from src.model.intermediates import CONCORD_ENCODING, is_metadata_sidecar, scan_concord_lines
 from src.util import get_logger
+from src.utils.directory_listing import crawl_directory_listing
 
 logger = get_logger(__name__)
 
-# Seconds before a stalled HTTP read gives up. Generous because the largest published concords are
-# several GB and a directory listing on stars.renci.org can be slow to start.
+# Seconds before a stalled HTTP read of a concord gives up. Generous because the largest published concords are
+# several GB.
 HTTP_TIMEOUT_SECONDS = 300
-
-# An href in an nginx/Apache autoindex page: relative, not a self or parent link or a sort query.
-# find_remote_concords() also refuses to revisit a listing or leave the one it started from, so a
-# link this misses can't make the crawl loop.
-_HREF = re.compile(r'href="(?!\.\.?/|\?|/|https?:)([^"]+)"')
 
 
 def _is_concord_name(path: str) -> bool:
@@ -61,23 +56,7 @@ def find_remote_concords(url: str) -> list[str]:
     """A URL not ending in ``/`` is a file; one ending in ``/`` is a directory listing to crawl."""
     if not url.endswith("/"):
         return [url]
-    found = []
-    pending = [url]
-    seen = {url}
-    while pending:
-        listing_url = pending.pop()
-        with urllib.request.urlopen(listing_url, timeout=HTTP_TIMEOUT_SECONDS) as resp:
-            listing = resp.read().decode("utf-8")
-        for href in _HREF.findall(listing):
-            child = urllib.parse.urljoin(listing_url, href)
-            if href.endswith("/"):
-                # Only descend: a link back to this listing, or anywhere outside it, would loop.
-                if child.startswith(listing_url) and child not in seen:
-                    seen.add(child)
-                    pending.append(child)
-            elif _is_concord_name(urllib.parse.urlparse(child).path):
-                found.append(child)
-    return sorted(found)
+    return [child for child in crawl_directory_listing(url) if _is_concord_name(urllib.parse.urlparse(child).path)]
 
 
 def scan_target(name: str):

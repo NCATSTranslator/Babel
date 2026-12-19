@@ -1,145 +1,220 @@
-# Ensembl download via BioMart
+# Ensembl download from the new Ensembl FTP site
 
-This document describes how Babel downloads Ensembl gene and protein identifiers, the
-quirks of the BioMart API, and how to handle datasets that fail or should be permanently
-skipped.
+This document describes how Babel downloads Ensembl gene and protein identifiers, which genomes it
+takes, and what it leaves out. The download handler is `src/datahandlers/ensembl.py`; the Snakemake
+rule is `get_ensembl` in `src/snakefiles/datacollect.snakefile`.
 
-The download handler is `src/datahandlers/ensembl.py`; the Snakemake rule is `get_ensembl`
-in `src/snakefiles/datacollect.snakefile`.
+## What Babel takes from Ensembl
 
-## Why BioMart and why it is fragile
+Only identifiers: every gene stable ID and every translation stable ID in the genomes it covers,
+which become `gene/ids/ENSEMBL` and `protein/ids/ENSEMBL`. Babel does not read Ensembl's labels,
+descriptions or cross-references. Every join between an Ensembl ID and another vocabulary comes from
+someone else's data: NCBI's `gene2ensembl` (the `NCBIGeneENSEMBL` gene concord) and UniProt (the
+`UniProtKB` protein concord).
 
-Ensembl does not publish a simple bulk identifier dump. The only practical way to retrieve
-the full set of gene identifiers across all species is the BioMart API, accessed via the
-`apybiomart` Python library.
+The ids files still matter. In the 2026jul22 build, 3,675,090 of `Gene.txt`'s ENSEMBL CURIEs and
+3,052,956 of `Protein.txt`'s were in no concord, so they were there only because the Ensembl
+download listed them. [`scripts/count_ensembl_id_sources.py`](scripts/count_ensembl_id_sources.py)
+recounts this from any build's DuckDB exports.
 
-**BioMart is unreliable and the download logic must be written defensively.** Two known
-failure modes:
+## Why the new platform's FTP site
 
-1. **HTML error pages instead of TSV data.** BioMart occasionally returns an HTML error
-   page (e.g. a 500 or "service unavailable") where the TSV payload is expected. This
-   causes a pandas parse error deep in `TextReader._convert_column_data`. It is transient
-   — the same dataset usually succeeds on a second or third attempt.
+Ensembl's legacy platform ended with release 116. BioMart, which Babel used before, is frozen there:
+`www.ensembl.org/biomart` permanently redirects to `jun2026.archive.ensembl.org`, and new genebuilds
+appear only on the new platform.
 
-2. **SSL certificate failures.** `apybiomart` includes a pre-flight connectivity check
-   over HTTPS that fails in some HPC environments. This check is redundant (a real
-   connectivity failure surfaces during the actual query anyway) and is disabled in
-   `ensembl.py` until the library is fixed
-   ([apybiomart#131](https://github.com/robertopreste/apybiomart/issues/131),
-   [Babel#588](https://github.com/NCATSTranslator/Babel/pull/588)).
+The Ensembl REST API is no substitute. It has no endpoint listing a species' genes, so enumerating
+millions of them means walking each genome region by region, and it is legacy too.
 
-Because of these failure modes, **the download code retries each dataset up to
-`BIOMART_MAX_RETRIES` times** (currently 5) with a `BIOMART_RETRY_DELAY_SECS`-second
-pause between attempts (currently 30 s). If a dataset exhausts all retries, the error is
-recorded and the download continues with the remaining datasets — the job only fails at the
-very end. On the next Snakemake retry, only the datasets that actually failed are
-re-attempted (see "Resumability" below).
+The new platform's FTP site (`config.yaml: ensembl_organisms_url`) is organised by assembly
+accession, annotation provider and genebuild date, e.g.
+`GCA/000/001/405/29/ensembl/2026_04/geneset/`, and indexed by a single `species.json` (~60 MB)
+giving every genebuild's file paths. Its `README.md` describes the layout. Each genebuild's
+`geneset/` holds, among other files:
 
-**Do not remove or weaken this retry / continue-on-failure logic.** Hundreds of species
-datasets are downloaded in a single job run; aborting the whole run on the first transient
-error wastes hours of already-completed work.
+- `genes.gff3.gz` — every gene (`ID=gene:<id>`, on `gene`, `ncRNA_gene`, `pseudogene` and other
+  gene features) and every translation (`protein_id=<id>` on its `CDS` lines). **This is the ID
+  list.** On the *Acanthochromis polyacanthus* 2020_03 genebuild it gives exactly the genes and
+  translations of the genebuild's GTF.
+- `xref.tsv.gz` — cross-references by gene, transcript and translation. It is **not** a usable ID
+  list: it omits genes with no cross-references at all (23 of that genebuild's 24,565).
+- `md5sum.txt` — an MD5 for each file, which the download checks.
 
-## Permanently broken datasets — adding to the skip list
+## Which genomes
 
-Some datasets fail on every attempt, not just transiently. Common causes: the species has
-been retired from Ensembl, the dataset has no gene identifiers, or a schema mismatch causes
-a persistent parse error.
+`species.json` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most of them from other
+providers (Prokka, BRAKER, RefSeq imports), so the download has to choose. It takes the genomes
+listed in [`input_data/ensembl_genomes.tsv`](../../../input_data/ensembl_genomes.tsv), one row each
+with the assembly accession and the annotation provider to take. To add or remove a genome, edit
+that file and adjust `config.yaml: ensembl_min_genebuilds`. Its 267 genomes are those legacy Ensembl
+covered in its final release, 116 (yeast, worm and fly among them), apart from the two groups below
+that it leaves out.
 
-When a dataset fails repeatedly across multiple pipeline runs, **add it to
-`ensembl_datasets_to_skip` in `config.yaml`** rather than letting it block every future
-run:
+`select_genebuilds()` matches each listed genome to a genebuild in three steps:
 
-```yaml
-ensembl_datasets_to_skip: [elucius_gene_ensembl, hgfemale_gene_ensembl, ...]
-```
+1. **Assembly.** The same accession, or failing that the highest newer version of it
+   (`GCA_003047355.1` → `.2`). A different accession for the same species is a different assembly,
+   and is not taken.
+2. **Provider.** The listed one, even where the assembly has others. It is `ensembl` for all but
+   five, whose annotation legacy Ensembl imported and served: *S. cerevisiae* has `community` (SGD's
+   annotation), *C. elegans* `wormbase`, *D. melanogaster* `flybase`, and *Mus caroli* and
+   *Mus pahari* `community`. No other provider is taken, even as the assembly's only one, because
+   its gene IDs would be written as `ENSEMBL` CURIEs without being Ensembl's. The genome is reported
+   as unselected instead.
+3. **Genebuild.** The provider's latest genebuild that has a `genes.gff3.gz`.
 
-The currently skipped datasets are listed there. Each entry is a BioMart dataset ID (the
-value in `apybiomart.find_datasets()["Dataset_ID"]`). Add a comment in the config or a note
-in this file if you know *why* a dataset is broken, so future maintainers can decide whether
-to retry it in a later Ensembl release.
+If a version of the assembly has no such provider or no such genebuild, the next is tried: the
+listed version first, then the newer ones from the highest down. A genome is unselected only when
+none of them will do, and its reason then covers each version tried.
 
-## Download structure
+On `species.json` of 2026-12-09 this selects all 267. `babel_downloads/ENSEMBL/selection.json`
+records each genebuild chosen, and the reason for any listed genome without one.
 
-`pull_ensembl()` enumerates all BioMart datasets via `apybiomart.find_datasets()`, skips any
-in `ensembl_datasets_to_skip`, then for each remaining dataset:
+**Strains and breeds left out.** 75 genomes of release 116 are commented out at the end of the list:
+further strains, breeds and assemblies of a species that has another genome in it, such as 16 mouse
+strains, 15 pig breeds and 11 sheep breeds. The last BioMart build, 2026jul22, had none of their IDs
+in its ids files, and no concord names any of their 3.3M gene IDs, so each would be an unlabelled
+single-identifier clique. [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) asks whether
+to add them, which means uncommenting their rows. They are listed by name because no rule on the
+names fits: BioMart did serve 12 other pig breeds, and some three-part names are a species' only
+genome (*Colobus angolensis palliatus*).
 
-1. Discovers which of the desired attributes are available for that species via
-   `apybiomart.find_attributes()`.
-2. Downloads those attributes. If more than `BIOMART_MAX_ATTRIBUTE_COUNT` (6) attributes
-   are available, they are fetched in batches of 6 (BioMart rejects larger requests;
-   see [bioconductor post](https://support.bioconductor.org/p/39744/#39751)). Each batch
-   always includes `ensembl_gene_id` so batches can be joined on `Gene stable ID`.
-3. Writes the merged DataFrame as a tab-separated file at
-   `babel_downloads/ENSEMBL/<dataset_id>/BioMart.tsv`.
+**Genomes that can't be matched.** The other 17 of release 116's 359 genomes aren't in the list at
+all:
 
-The desired attributes (columns) are:
+- 13 have no assembly accession in release 116's species list. They are old low-coverage genomes,
+  such as *Choloepus hoffmanni* and *Tupaia belangeri*.
+- 4 are on the new platform only under a different assembly, or not at all: *Bos mutus*,
+  *Mustela putorius furo*, *Notamacropus eugenii* and *Pelodiscus sinensis*.
 
-| Attribute | Use |
-|-----------|-----|
-| `ensembl_gene_id` | primary ENSEMBL gene CURIE |
-| `ensembl_peptide_id` | ENSEMBL protein CURIE |
-| `description` | human-readable description |
-| `external_gene_name` | gene symbol from the source authority |
-| `external_gene_source` | which authority provided the symbol |
-| `external_synonym` | alternative gene names |
-| `chromosome_name` | chromosome (used to filter alt/patch scaffolds) |
-| `source` | data source annotation |
-| `gene_biotype` | gene type (protein_coding, lncRNA, …) |
-| `entrezgene_id` | NCBI Gene cross-reference |
-| `zfin_id_id` | ZFIN cross-reference |
-| `mgi_id` | MGI cross-reference |
-| `rgd_id` | RGD cross-reference |
-| `flybase_gene_id` | FlyBase cross-reference |
-| `sgd_gene` | SGD cross-reference |
-| `wormbase_gene` | WormBase cross-reference |
+Seven of the 17 do have an `ensembl` genebuild on the new platform under another accession, e.g. the
+*Tursiops truncatus* GCA_011762595.1. [#1438](https://github.com/NCATSTranslator/Babel/issues/1438)
+asks how to choose genomes from `species.json` directly, which would pick those up, and new
+species too. `scripts/species_json_filters.py` lists the 17 with those accessions, and measures how
+close simple filters on `species.json` come to the current list.
 
-Not every attribute is available for every species dataset; the handler takes the
-intersection of desired and available attributes.
+The download fails, rather than building without them, if any of `REQUIRED_SPECIES` in
+`ensembl.py` goes unselected (human, mouse, rat, zebrafish, yeast, worm and fly), or if fewer than
+`config.yaml: ensembl_min_genebuilds` genomes are selected. Either means the selection is broken;
+one other genome going missing does not. The error lists the species concerned with the reason for
+each, because Snakemake deletes `selection.json` when the rule fails.
 
-When all datasets have been processed, `pull_ensembl()` writes a JSON summary to
-`babel_downloads/ENSEMBL/BioMartDownloadComplete`. This sentinel file is the only declared
-Snakemake output; downstream rules depend on it rather than the directory.
+### Alternate loci and patches
 
-## Resumability
+An assembly can carry alternate versions of a region beside its primary sequence, such as the human
+MHC haplotypes, and patches. Ensembl gives the genes on them stable IDs of their own: TNF is
+`ENSG00000232810` on chromosome 6 and `ENSG00000204490` on the MHC COX haplotype
+(`HSCHR6_MHC_COX_CTG1`). BioMart served these genes, but the new platform's GFF3s leave out every
+such sequence.
 
-The Snakemake rule declares only `BioMartDownloadComplete` as its output — **not** the
-`ENSEMBL/` directory. When the rule fails, Snakemake deletes only the sentinel file.
-Already-downloaded per-dataset `BioMart.tsv` files survive and are skipped on the next run
-via the `if os.path.exists(outfile): continue` guard in `pull_ensembl()`.
+Release 116's GFF3 directories have a `chr_patch_hapl_scaff` file that includes them for two of the
+359 legacy genomes, human and zebrafish, so `download_alternate_loci()` takes them from there
+(`config.yaml: ensembl_alternate_loci_gff3s`). It keeps only the alternate sequences, writing them
+to `babel_downloads/ENSEMBL/legacy/release-116/gff3/<species>/alternate_loci.gff3.gz`. The genes on
+the primary assembly come only from the new platform, so that one a later genebuild retires is not
+brought back by the frozen file.
 
-This means a run that fails after downloading 180 of 200 datasets will restart and only
-download the remaining 20. Do not change the rule to declare `directory(ENSEMBL)` as an
-output — that would cause Snakemake to wipe the whole directory on failure.
+| Species | Genes | Proteins | Proteins named by a 2026jul22 concord |
+|---|---|---|---|
+| Human | 7,470 | 11,513 | 11,414 |
+| Zebrafish | 4,721 | 6,029 | 284 |
+
+`scripts/alternate_loci_cliques.py` recounts these from any build's DuckDB exports; its docstring
+says how. These are exactly the human and zebrafish IDs that 2026jul22 had and the new platform's
+GFF3s lack. No gene concord names any of the genes, so each is a single-identifier clique with no
+label, as in 2026jul22. [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) asks
+Translator whether to keep them, and [#153](https://github.com/NCATSTranslator/Babel/issues/153)
+asks for them to join the primary gene's clique.
+
+### Compared with the BioMart download
+
+The selection covers more than BioMart served. Against 2026jul22, the last BioMart build, the new
+download has about 1.8M gene and 2.8M protein IDs that build's ids files lacked, and lacks about
+418K gene and 238K protein IDs that only its ids files had (no concord names them).
+`scripts/compare_ensembl_ids.py` and `scripts/genome_coverage.py` measure both; their docstrings say
+how to run them.
+
+- **Added:** 69 species 2026jul22 has no ids-file ID from, among them rainbow trout, which the
+  BioMart download skipped. NCBI's `gene2ensembl` or UniProt already brought many of their IDs into
+  cliques.
+- **Re-annotated:** the new FTP has cattle (`GCA_002263795.4`), sheep (`GCA_016772045.2`),
+  *Oryzias melastigma* and *Kryptolebias marmoratus* only as newer annotations whose IDs share
+  nothing with release 116's (cattle `ENSBTAG00070…` in place of `ENSBTAG00000…`, sheep
+  `ENSOARG00285…` in place of `ENSOARG00020…`). Babel takes the new IDs; the release-116 ones still
+  reach cliques wherever a concord names them. NCBI or UniProt already cite about 21,000 of the new
+  cattle gene IDs. Taking the release-116 GFF3 for these four from the frozen legacy FTP instead is
+  the way back, if users need the old IDs.
+- **Dropped:** the 17 unmatched genomes above, and about 2,100 gene IDs that a selected genome's
+  current genebuild no longer has, nearly all of them the greater horseshoe bat's `ENSRFEG…` ones.
+
+## Download and resumability
+
+`pull_ensembl()` writes `selection.json`, downloads each selected genebuild's `genes.gff3.gz` to
+`babel_downloads/ENSEMBL/<its FTP path>`, then the alternate loci, and finally writes
+`genesets.tsv`, the manifest the ids writers read. Each genebuild is checked against its
+`md5sum.txt`, and each frozen alternate-loci file against the SHA-256 in `config.yaml`, and written
+through `atomic_hashed_write()`, so a truncated or corrupt download never sits under its final name.
+
+Every fetch goes through `src/utils/http_download.py`, which retries with doubling waits, since
+`ftp.ebi.ac.uk` refuses connections in bursts of several minutes. A genebuild that never succeeds,
+or whose checksum is wrong, is set aside until the rest are done, and the job then fails. A
+`md5sum.txt` can be out of date upstream: `KNOWN_STALE_MD5SUMS` pins the MD5 actually served for
+such a file, so the check still catches a corrupt transfer of it. Its one entry, the Wuzhishan
+pig's, is reported upstream in [#1392](https://github.com/NCATSTranslator/Babel/issues/1392), and
+the network test `test_live_known_stale_md5sums_are_still_needed` fails once Ensembl fixes it.
+
+The rule declares only the manifest and `selection.json` as outputs, never the directory, so a
+failed run keeps its downloads, and the retry skips any genebuild whose file is already present. A
+file's path includes its genebuild date, so a newer genebuild is a new download. Superseded files
+are left in place, and the manifest only names current ones. Ensembl does sometimes rewrite an
+existing genebuild's files in place, which only a fresh download directory picks up, as a full run
+on the cluster has. The alternate loci are checked more closely, since their paths don't change with
+their `config.yaml` entry: a rerun downloads a frozen file again if the copy present doesn't have
+the entry's SHA-256, and always filters it again.
+
+There is no release number to pin: each run takes each genome's latest genebuild, and
+`selection.json` records which. The alternate loci are the exception, pinned to release 116.
 
 ## Downstream consumers
+
+| Rule | Function | Output |
+|------|----------|--------|
+| `gene_ensembl_ids` (gene.snakefile) | `gene.write_ensembl_gene_ids()` | `gene/ids/ENSEMBL` |
+| `protein_ensembl_ids` (protein.snakefile) | `protein.write_ensembl_protein_ids()` | `protein/ids/ENSEMBL` |
+
+Both take each genebuild's IDs with `ensembl.read_manifest_ids()` and write each CURIE once, in
+manifest order. A genebuild that gives no gene IDs or no protein IDs fails the build: all of them
+have thousands of both, so none means the provider changed how its GFF3 names them.
 
 ### Yeast protein IDs are gene IDs
 
 Ensembl's *Saccharomyces cerevisiae* annotation is imported from SGD and reuses the systematic name
 as the gene, transcript and translation ID: gene `YOR125C`, transcript `YOR125C_mRNA`, translation
-`YOR125C`. Every protein-coding row of `scerevisiae_gene_ensembl/BioMart.tsv` therefore has "Protein
-stable ID" equal to "Gene stable ID" (11,117 rows in release 115). The gene pipeline claims the ID
-(`gene.write_ensembl_gene_ids()`), so `protein.write_ensembl_protein_ids()` skips any protein stable
-ID identical to its gene stable ID and logs the per-dataset count. Before that, ~6,600 `ENSEMBL:Y…`
-CURIEs led a singleton clique in both `Gene.txt` and `Protein.txt`
+`YOR125C`. In the 2018_10 genebuild all 6,600 translation IDs are also gene IDs. The gene pipeline
+claims the ID (`gene.write_ensembl_gene_ids()`), so `protein.write_ensembl_protein_ids()` skips
+any translation ID that is also a gene ID of the same genebuild, and logs the per-genebuild count.
+Before that, ~6,600 `ENSEMBL:Y…` CURIEs led a singleton clique in both `Gene.txt` and `Protein.txt`
 ([#276](https://github.com/NCATSTranslator/Babel/issues/276)). UniProt has no `Ensembl`
 cross-reference for yeast entries (they are under EnsemblFungi), so the UniProtKB→Ensembl concord
-never re-introduces them. A second species with the same convention would show up in that log line.
-
-| Rule | Function | Output |
-|------|----------|--------|
-| `get_ensembl_gene_ids` (gene.snakefile) | `gene.write_ensembl_gene_ids()` | `ids/gene/ENSEMBL` |
-| `get_ensembl_protein_ids` (protein.snakefile) | `protein.write_ensembl_protein_ids()` | `ids/protein/ENSEMBL` |
-
-Both functions walk `babel_downloads/ENSEMBL/*/BioMart.tsv`, extract the relevant
-identifier column, and write a standard Babel IDs file.
+never re-introduces them. A second genebuild with the same convention would show up in that log
+line.
 
 ## Related code and issues
 
-- `src/datahandlers/ensembl.py` — `pull_ensembl()`, retry/skip logic, BioMart attribute
-  batching.
+- `src/datahandlers/ensembl.py` — `read_genome_list()`, `select_genebuilds()`, `check_selection()`,
+  `pull_ensembl()`, `download_alternate_loci()`, `read_manifest_ids()`.
 - `src/createcompendia/gene.py` — `write_ensembl_gene_ids()`.
 - `src/createcompendia/protein.py` — `write_ensembl_protein_ids()`.
 - `src/snakefiles/datacollect.snakefile` — `get_ensembl` rule.
-- `config.yaml` → `ensembl_datasets_to_skip` — list of permanently broken datasets.
-- [Babel#588](https://github.com/NCATSTranslator/Babel/pull/588) — SSL bypass workaround.
+- `input_data/ensembl_genomes.tsv` — the genomes to take.
+- `config.yaml` → `ensembl_organisms_url`, `ensembl_min_genebuilds`,
+  `ensembl_alternate_loci_gff3s`.
+- [#1381](https://github.com/NCATSTranslator/Babel/issues/1381) — why the download left BioMart.
+- [#1438](https://github.com/NCATSTranslator/Babel/issues/1438) — choosing genomes from
+  `species.json` directly.
+- [#1389](https://github.com/NCATSTranslator/Babel/issues/1389) — whether to add the strain and
+  breed genomes BioMart never served.
+- [#1436](https://github.com/NCATSTranslator/Babel/issues/1436) — whether to keep the genes on
+  alternate loci.
+- [#1392](https://github.com/NCATSTranslator/Babel/issues/1392) — reporting the Wuzhishan pig's
+  stale `md5sum.txt` to Ensembl.
