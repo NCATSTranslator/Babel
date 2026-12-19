@@ -2,6 +2,10 @@
 # input_data/efo_badxrefs.txt drops that xref. The last line is a guard that the disease itself is unaffected.
 issue: 1489
 pull_request: 1461
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that the EFO measurement no longer normalizes to
+  the disease (#1461); the assertions stay on #1489.
 babel_tests:
   DoesNotResolveWith:
     - ["EFO:0803536", "MONDO:0005301"]

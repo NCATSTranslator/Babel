@@ -18,6 +18,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -348,7 +349,7 @@ def build_wikidata_cell_relationships(outdir, metadata_yaml):
           ?wd wdt:P2892 ?umls .
         }"""
     frink_wikidata_url = "https://apps.okn.us/federation/sparql"
-    response = requests.post(frink_wikidata_url, data={"query": sparql})
+    response = requests.post(frink_wikidata_url, data={"query": sparql}, timeout=HTTP_TIMEOUT_SECS)
     if not response.ok:
         raise RuntimeError(f"Could not query {frink_wikidata_url}: {response.status_code} {response.reason}")
     try:

@@ -20,7 +20,8 @@ class _FakeFTP:
         self.files = files
         self.fail_after_bytes = fail_after_bytes  # drop the connection after sending this many bytes
 
-    def __call__(self, site):
+    def __call__(self, site, timeout=None):
+        """Stand in for connect_ftp(), so this has its signature."""
         return self
 
     def login(self):

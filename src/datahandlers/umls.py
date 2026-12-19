@@ -13,6 +13,7 @@ from src.metadata.provenance import write_concord_metadata, write_download_metad
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import MEDDRA, MESH, RXCUI, UMLS
 from src.util import get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -843,6 +844,7 @@ def download_umls(umls_version, umls_subset, download_dir):
         umls_url,
         {"url": umls_full_url, "apiKey": umls_api_key},
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download UMLS from {umls_full_url}: {req}")
@@ -911,6 +913,7 @@ def download_rxnorm(rxnorm_version, download_dir):
             "apiKey": umls_api_key,
         },
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download RxNorm from {rxnorm_url}: {req}")
