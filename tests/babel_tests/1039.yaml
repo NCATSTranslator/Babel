@@ -2,17 +2,14 @@
 # "Inactive: Non rare disease in Europe") shipped as singleton cliques, which would be named
 # "OBSOLETE: ..." or "NON RARE IN EUROPE: ..." once their labels load. They should stop normalizing
 # in both the orphanet:<n> spelling of builds before Biolink 4.6.0 and the ORDO:Orphanet_<n>
-# spelling after it (#1309).
+# spelling after it (#1309), except that a "non rare in Europe" code MONDO names joins that MONDO
+# term's clique instead (the MONDO_Orphanet concord, docs/sources/Orphanet/README.md).
 #
 # The guards use only the ORDO:Orphanet_<n> spelling, as on the issue. From Biolink 4.6.0 on that
 # is the preferred form; #1421 also ships orphanet:<n> beside each active code (#1185), but never
 # beside a retired one, so the DoesNotResolve lines hold in both spellings. In a build that still
 # writes only orphanet:<n>, the guards fail, so the issue stays open rather than passing on
 # DoesNotResolve checks of a spelling that build lacks.
-#
-# #1039's own block already carries #1416's change, which is stacked on this pull request: there,
-# orphanet:206 resolves with MONDO:0005011, and orphanet:619360 takes its place among the codes
-# that must not resolve.
 issue: 1039
 pull_request: 1306
 purpose: post-build
@@ -25,12 +22,16 @@ babel_tests:
     - "ORDO:Orphanet_295185"
     - "orphanet:965"  # Inactive: Deprecated, moved to 1517 "Cantú syndrome"
     - "ORDO:Orphanet_965"
-    - "orphanet:206"  # Inactive: Non rare disease in Europe, "NON RARE IN EUROPE: Crohn disease"
-    - "ORDO:Orphanet_206"
-  # Guards: a retired code a MONDO xref names stays in that MONDO clique, and active codes
-  # (including "Active: Historical Entity", 166038) still normalize.
+    # Inactive: Non rare disease in Europe, "NON RARE IN EUROPE: Isolated hereditary persistence of
+    # fetal hemoglobin", which no MONDO term names
+    - "orphanet:619360"
+    - "ORDO:Orphanet_619360"
+  # Guards: a retired code a MONDO xref names stays in that MONDO clique, a "non rare in Europe"
+  # code MONDO marks equivalentObsolete joins MONDO's clique, and active codes (including "Active:
+  # Historical Entity", 166038) still normalize.
   ResolvesWith:
     - ["ORDO:Orphanet_157769", "MONDO:0018677"]  # Inactive: Obsolete, in "visceral heterotaxy"
+    - ["ORDO:Orphanet_206", "MONDO:0005011"]  # "NON RARE IN EUROPE: Crohn disease", "Crohn disease"
   Resolves:
     - "ORDO:Orphanet_166024"
     - "ORDO:Orphanet_166038"

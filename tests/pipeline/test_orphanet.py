@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from src.datahandlers.orphanet import ACTIVE_STATUSES, find_nomenclature_xml
+from src.datahandlers.orphanet import ACTIVE_STATUSES, find_nomenclature_xml, read_statuses
 from tests.conftest import assert_labels_file_valid, assert_synonyms_file_valid
 
 # The all-capitals markers Orphanet puts in front of the names of inactive codes.
@@ -83,3 +83,10 @@ def test_orphanet_replacements_of_deprecated_codes_are_ingested(orphanet_pipelin
     assert not not_one, f"deprecated codes not Moved to exactly one other code: {sorted(not_one.items())[:10]}"
     missing = [(curie, targets[0]) for curie, targets in moved_to.items() if targets[0] not in labels]
     assert not missing, f"deprecated codes moved to a code that isn't ingested: {missing[:10]}"
+
+
+@pytest.mark.pipeline
+def test_orphanet_statuses_hold_every_code(orphanet_pipeline_outputs, nomenclature_records):
+    """The statuses file, which the MONDO_Orphanet concord picks retired codes by, should hold every code."""
+    statuses = read_statuses(orphanet_pipeline_outputs["statuses"])
+    assert statuses == {curie: status for curie, status, _ in nomenclature_records}

@@ -26,6 +26,20 @@ HIERARCHY_PART_OF = "<http://purl.obolibrary.org/obo/BFO_0000050>"
 
 HIERARCHY_PREDICATES = frozenset({HIERARCHY_SUBCLASS_OF, HIERARCHY_PART_OF})
 
+# Values of the oboInOwl:source annotation on an oboInOwl:hasDbXref axiom that
+# get_subclasses_and_xrefs_with_source() may select on. Like the hierarchy predicates above, a value
+# is interpolated into the SPARQL text, so it must be one of these constants.
+#
+# MONDO annotates each of its cross-references with what the mapping means. "MONDO:equivalentTo"
+# marks the ones MONDO also asserts as skos:exactMatch, which get_subclasses_and_exacts() already
+# reads. "MONDO:equivalentObsolete" marks a cross-reference to an identifier the other source has
+# retired that MONDO holds is the same concept as its own term, such as MONDO:0005011
+# "Crohn disease" -> Orphanet:206 "NON RARE IN EUROPE: Crohn disease". MONDO leaves these out of
+# skos:exactMatch and of mondo.sssom.tsv, so they can only be read from the axiom annotation.
+XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE = "MONDO:equivalentObsolete"
+
+XREF_SOURCES = frozenset({XREF_SOURCE_MONDO_EQUIVALENT_OBSOLETE})
+
 
 def _assert_known_hierarchy_predicate(hierarchy_predicate):
     """Reject any hierarchy predicate that is not one of the module's constants.
@@ -610,6 +624,54 @@ class UberGraph:
                 self.logger.warning(f"Bad XREF from {row['descendent']} to {row['xref']}: {verr}")
                 continue
 
+        return results
+
+    def get_subclasses_and_xrefs_with_source(self, iri, xref_source):
+        """Return every subclass of `iri` with its cross-references whose axiom carries `xref_source`.
+
+        Reads the owl:Axiom that annotates each oboInOwl:hasDbXref and keeps only those annotated
+        with oboInOwl:source `xref_source`, which must be one of XREF_SOURCES (it is interpolated
+        into the query). Returns a dict of {subclass CURIE: set of xref CURIEs}; subclasses with no
+        such cross-reference are left out. Obsolete terms are not subclasses of anything, so their
+        cross-references are never returned.
+        """
+        if xref_source not in XREF_SOURCES:
+            raise ValueError(
+                f"xref_source must be one of the XREF_SOURCE_* constants in src/ubergraph.py, got "
+                f"{xref_source!r}. It is interpolated into the SPARQL query verbatim."
+            )
+        # The source is compared with STR() because an annotation literal may or may not carry an
+        # explicit xsd:string datatype depending on how the ontology was serialized.
+        text = """
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        prefix owl: <http://www.w3.org/2002/07/owl#>
+        prefix oboInOwl: <http://www.geneontology.org/formats/oboInOwl#>
+        prefix MONDO: <http://purl.obolibrary.org/obo/MONDO_>
+        prefix HP: <http://purl.obolibrary.org/obo/HP_>
+        select distinct ?descendent ?xref
+        from <http://reasoner.renci.org/ontology>
+        where {
+          graph <http://reasoner.renci.org/redundant> {
+                ?descendent rdfs:subClassOf $sourcedefclass .
+          }
+          ?axiom owl:annotatedSource ?descendent ;
+                 owl:annotatedProperty oboInOwl:hasDbXref ;
+                 owl:annotatedTarget ?xref ;
+                 oboInOwl:source ?source .
+          FILTER(STR(?source) = "$xref_source")
+        }
+        """
+        resultmap = self.triplestore.query_template(
+            inputs={"sourcedefclass": iri, "xref_source": xref_source},
+            outputs=["descendent", "xref"],
+            template_text=text,
+        )
+        results = defaultdict(set)
+        for row in resultmap:
+            try:
+                results[Text.opt_to_curie(row["descendent"])].add(Text.opt_to_curie(row["xref"]))
+            except ValueError as verr:
+                self.logger.warning(f"Bad XREF from {row['descendent']} to {row['xref']}: {verr}")
         return results
 
     def get_subclasses_and_exacts(self, iri):

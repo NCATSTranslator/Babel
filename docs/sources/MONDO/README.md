@@ -20,9 +20,10 @@ concords from UberGraph with `build_sets(..., set_type="exact")` and `set_type="
 | `MONDO` | `skos:exactMatch` | 108,230 | equivalence pairs |
 | `MONDO_close` | `skos:closeMatch` | 1,478 | `close={MONDO: ...}` |
 | `MONDO_GARD` | `oboInOwl:hasDbXref`, GARD only | 16,212 | equivalence pairs |
+| `MONDO_Orphanet` | `oboInOwl:hasDbXref` annotated `MONDO:equivalentObsolete`, "non rare in Europe" Orphanet codes only | 113 | equivalence pairs |
 
 MONDO also carries **145,433 `hasDbXref` rows across 39 namespaces** on its non-deprecated terms,
-and with one exception Babel reads none of them. That is deliberate: an OBO `hasDbXref` often means
+and with two exceptions Babel reads none of them. That is deliberate: an OBO `hasDbXref` often means
 "this term is *about* that thing" rather than "this term *is* that thing" (see
 [`docs/sources/AGENTS.md`](../AGENTS.md), "An OBO `hasDbXref` is not an equivalence"). Ingesting
 them wholesale would merge on ICD family codes exactly the way DOID's did before
@@ -65,6 +66,28 @@ MONDO writes GARD in the registry's zero-padded form (`GARD:0022702`); the `GARD
 `LOCAL_ID_DEPENDENT_RENAMES` and strips it. Without that these rows would join neither GARD's own
 ids file nor DOID's unpadded xrefs. See [`docs/sources/GARD/README.md`](../GARD/README.md).
 
+## The second exception: `MONDO_Orphanet`
+
+MONDO annotates each `hasDbXref` with what the mapping means, in an `oboInOwl:source` on the
+axiom. `MONDO:equivalentTo` marks the ones it also asserts as `skos:exactMatch`, which the `MONDO`
+concord already reads. `MONDO:equivalentObsolete` marks a cross-reference to an identifier the
+other vocabulary has retired, which MONDO holds is the same concept as its own term:
+[`MONDO:0005011`](http://purl.obolibrary.org/obo/MONDO_0005011) "Crohn disease" carries
+`Orphanet:206` "NON RARE IN EUROPE: Crohn disease" that way. MONDO never asserts these as
+`skos:exactMatch`, and leaves them out of `mondo.sssom.tsv`.
+
+`build_mondo_orphanet_concord()` reads them from UberGraph, which keeps the axiom annotations
+(`UberGraph.get_subclasses_and_xrefs_with_source()`), and keeps only the Orphanet codes whose
+Orphanet status is "non rare in Europe". Orphanet stopped curating those because the diseases are
+common, and names no replacement for them, so MONDO's term is where they belong. Why the other
+retired Orphanet codes are left out is in
+[`docs/sources/Orphanet/README.md`](../Orphanet/README.md). The concord is filtered and ordered like
+`MONDO_GARD`: `OVERUSE_FILTERED_CONCORDS` drops a code two MONDO terms claim, and it is glommed
+before `DOID`.
+
+MONDO's equivalentObsolete cross-references also reach OMIM, DOID, NCIT, MeSH and SNOMED CT;
+Babel reads none of those.
+
 ## The `hasDbXref` namespaces Babel does not read
 
 Recorded here so that "MONDO has more mappings than we use" stays a known fact rather than a
@@ -89,7 +112,7 @@ whether a namespace could be glommed unfiltered. Counts are from the MONDO relea
 | GARD | 15,930 | 15,930 | 0 | 1 | 0 | **ingested as `MONDO_GARD`** |
 | DOID | 11,944 | 11,944 | 0 | 1 | 11,921 | covered by exactMatch |
 | OMIM | 9,904 | 9,904 | 0 | 1 | 9,960 | covered by exactMatch |
-| Orphanet | 9,163 | 9,163 | 0 | 1 | 8,551 | covered by exactMatch |
+| Orphanet | 9,163 | 9,163 | 0 | 1 | 8,551 | covered by exactMatch; "non rare in Europe" codes as `MONDO_Orphanet` |
 | SCTID (`SNOMEDCT`) | 9,013 | 9,011 | 2 | 2 | 9,025 | covered by exactMatch |
 | MESH | 8,091 | 8,088 | 3 | 2 | 8,121 | covered by exactMatch |
 | NCIT | 7,378 | 7,378 | 0 | 1 | 7,329 | covered by exactMatch |
@@ -108,9 +131,11 @@ whether a namespace could be glommed unfiltered. Counts are from the MONDO relea
 | ONCOTREE | 555 | 555 | 0 | 1 | 0 | not read |
 | 17 more, ≤206 rows each | 564 | | | | 0 | not read |
 
-Reading that table: **every namespace MONDO maps at scale is already covered by an exactMatch,
-except GARD.** What is left unread is either not a Babel prefix, or is a namespace we would decline
-on purpose — but two of them are worth revisiting rather than assuming:
+Reading that table:
+**every namespace MONDO maps at scale is already covered by an exactMatch, except GARD** (Orphanet's
+gap is the retired codes, `MONDO_Orphanet` above). What is left unread is either not a Babel prefix,
+or is a namespace we would decline on purpose — but two of them are worth revisiting rather than
+assuming:
 
 - **The ICD family** (ICD9, ICDO, ICD10WHO, icd11.foundation) — the table shows exactly why an ICD
   code is not an equivalence: `ICD9:759.89` is claimed by **167** different MONDO terms, and 419 of
