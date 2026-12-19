@@ -19,3 +19,32 @@ UMLS:C0015306 HP:0002762
 # Replayed over 2026jul22 in docs/sources/MONDO/bad-xref-replays/: it splits only that clique.
 # Remove once UMLS no longer files a SNOMEDCT:2776000 atom under C0029221.
 UMLS:C0029221 SNOMEDCT:2776000
+# https://github.com/NCATSTranslator/Babel/issues/1054
+# UMLS:C1621958 "Glioblastoma Multiforme" is the tumour, but UMLS files an OMIM:137800 atom under it, from an
+# alternative title on OMIM's entry for "glioma susceptibility 1". MONDO:0024498 "glioma susceptibility 1" maps to that
+# OMIM entry, so this pair put HP:0012174 "Glioblastoma multiforme" in its clique instead of with MONDO:0018177
+# "glioblastoma". docs/sources/MONDO/bad-xref-replays/ has the replay: cutting it changes only those two cliques.
+# Remove once UMLS no longer files an OMIM:137800 atom under C1621958.
+UMLS:C1621958 OMIM:137800
+# https://github.com/NCATSTranslator/Babel/issues/1507
+# UMLS files each of these HP phenotypes' codes under a disease's CUI, and MONDO maps the disease to that CUI, so once
+# MONDO's mappings came back (#1054) each pair would put the phenotype in the disease's clique, typed biolink:Disease.
+# HP's own concord links none of the three to a disease. Cut until #1507 decides whether a phenotype may share a
+# clique with a disease through UMLS alone. docs/sources/MONDO/bad-xref-replays/ has a replay for each row: cutting it
+# changes only the clique it was added for, and the phenotype's own.
+# "Hereditary Leiomyomatosis and Renal Cell Cancer" / "Multiple cutaneous leiomyomas"
+UMLS:C1708350 HP:0007437
+# "Neurofibromatosis, type 4, of Riccardi" / "Atypical neurofibromatosis"
+UMLS:C0220695 HP:0007524
+# "Hyperplastic polyposis syndrome" / "Serrated intestinal polyps", which keeps UMLS:C5139207 "Serrated intestinal polyps"
+UMLS:C4296896 HP:0032222
+# https://github.com/NCATSTranslator/Babel/issues/1054
+# UMLS:C0302859 "Euthyroid Goiter" is the phenotype (HP:0009798 and two MedDRA codes share its name), but UMLS also files
+# under it OMIM:138800, MNG1, which lists "Euthyroid goiter" as an alternative title, and MESH:C562732, which MeSH
+# names "Euthyroid Goiter" but whose entry terms are all MNG1's names. MONDO:0007681 "goiter, multinodular 1, with or
+# without Sertoli-Leydig cell tumors" maps to the OMIM and MeSH records, so either pair would put the CUI, and the HP
+# term and MedDRA codes with it, in MNG1's clique. A row in mondo_badxrefs.txt cuts MONDO's direct mapping to the CUI.
+# docs/sources/MONDO/bad-xref-replays/ has the replay of all three rows: cutting them changes only MNG1's clique and
+# the phenotype's own. Remove once UMLS no longer files MNG1's atoms under C0302859.
+UMLS:C0302859 OMIM:138800
+UMLS:C0302859 MESH:C562732
