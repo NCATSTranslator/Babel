@@ -498,6 +498,43 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
 
 
 # ---------------------------------------------------------------------------
+# RxNorm download + processing fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def rxnorm_rrf_files():
+    """Ensure RXNCONSO.RRF is present, downloading config.yaml's rxnorm_version as rule download_rxnorm does.
+
+    Like UMLS, the download needs UMLS_API_KEY; skip if it is unset and the file is not cached.
+    """
+    rxnconso = make_local_name("RXNCONSO.RRF", subpath="RxNorm")
+    if not os.path.exists(rxnconso):
+        if not os.environ.get("UMLS_API_KEY"):
+            pytest.skip("UMLS_API_KEY not set and RxNorm files not cached; cannot download RxNorm")
+        try:
+            from src.datahandlers import (
+                umls as umls_handler,  # deferred: same rationale as umls_rrf_files
+            )
+            from src.util import get_config  # deferred: same rationale as _snakemake_dir
+
+            cfg = get_config()
+            umls_handler.download_rxnorm(cfg["rxnorm_version"], cfg["download_directory"] + "/RxNorm")
+        except Exception as e:
+            pytest.skip(f"Could not download RxNorm: {e}")
+    return {"rxnconso": rxnconso}
+
+
+@pytest.fixture(scope="session")
+def rxnorm_pipeline_outputs(rxnorm_rrf_files, regenerate):
+    """Run chemicals.write_rxnorm_ids() (rule chemical_rxnorm_ids); returns {"chemicals": path}."""
+    rxnconso = rxnorm_rrf_files["rxnconso"]
+    out = _intermediate_id_path("chemicals", "RXNORM")
+    _maybe_run(out, lambda: chemicals.write_rxnorm_ids(rxnconso, out), regenerate, inputs=[rxnconso])
+    return {"chemicals": out}
+
+
+# ---------------------------------------------------------------------------
 # OMIM download + processing fixtures
 # ---------------------------------------------------------------------------
 
