@@ -875,6 +875,77 @@ def test_a_file_unreadable_at_the_tag_but_fixed_since_is_drafted_from_the_fix(ta
     assert f"- releases/unreleased/1110.md: {drn.KEPT_FIXED} -->" in out
 
 
+def _tag_next_build(repo, extra=""):
+    """Tag 2027feb after 2027jan, with 1110.md as it was at 2027jan plus ``extra``, as main had it then.
+
+    The tag comes before 2027jan's note is committed, so 1110.md is still there for 2027feb's tag.
+    """
+    releases = repo / "releases"
+    (releases / "releases.yaml").write_text(
+        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n"
+        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+    )
+    path = releases / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(_UNRELEASED + extra)
+    (releases / drn.UNRELEASED_DIR / "1500.md").unlink()
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "next build")
+    _git(repo, "tag", "2027feb")
+    return path
+
+
+@pytest.mark.unit
+def test_a_file_the_previous_note_deleted_is_not_drafted_again(tagged_build_repo, capsys):
+    """Should leave out a file whose every entry was committed at the previous release's tag.
+
+    2027feb was tagged before 2027jan's note deleted 1110.md, so the file is at 2027feb's tag but not
+    here; read from the tag, it would repeat 2027jan's entries in 2027feb's note.
+    """
+    _tag_next_build(tagged_build_repo).unlink()
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "#1110" not in captured.out
+    assert "releases/unreleased/1110.md" not in captured.out
+    assert "also committed at 2027jan, so its note covered them: #1110" in captured.err
+
+
+@pytest.mark.unit
+def test_a_file_with_entries_from_the_previous_release_drafts_only_the_new_ones(tagged_build_repo, capsys):
+    """Should draft only what was added after the previous release's tag, and keep the file to trim.
+
+    Read from the tag when the checkout lacks the file, too, as on a release branch drafted from main.
+    """
+    path = _tag_next_build(tagged_build_repo, "- [ ] Added for 2027feb.\n")
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: Added for 2027feb." in out
+    assert "The BabelTests on #1109" not in out
+    assert "Three malformed identifiers" not in out
+    assert "     git rm " not in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_SHARED} -->" in out
+
+    path.unlink()
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: Added for 2027feb." in out
+    assert "The BabelTests on #1109" not in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_ELSEWHERE} -->" in out
+
+
+@pytest.mark.unit
+def test_a_file_the_previous_note_trimmed_is_deleted_by_this_one(tagged_build_repo, capsys):
+    """Should put a file in the `git rm` once the previous note's entries are gone from it."""
+    path = _tag_next_build(tagged_build_repo, "- [ ] Added for 2027feb.\n")
+    path.write_text("# Pull request 1110\n\n## To check on the next build\n\n- [x] Added for 2027feb.\n")
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [x] #1110: Added for 2027feb." in out
+    assert "git rm releases/unreleased/1110.md -->" in out
+
+
 def _babel_test_file(repo, number, purpose):
     directory = repo / "tests" / "babel_tests"
     directory.mkdir(parents=True, exist_ok=True)

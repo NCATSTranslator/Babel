@@ -72,8 +72,8 @@ it stays for the next release (the drafter lists those on stderr). Nor does it n
 changed after the tag by more than ticks, since a later pull request may have added an entry or
 assertion this build doesn't contain, or one this checkout lacks: the draft takes such a file as it
 was at the tag, and the comment lists it under "Edit these by hand instead". Delete only what this
-note covers from it. Nothing fails if you forget the `git rm`; the next draft would repeat this
-release's entries.
+note covers from it. Nothing fails if you forget the `git rm`: the next draft leaves out every
+entry committed at this build's tag, but the files stay until someone deletes them.
 
 ## 3. Triage the pull request checklist
 

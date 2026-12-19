@@ -49,8 +49,10 @@ others. The checks become a checklist at the top of the draft, and the changes a
 comment near the top of the draft has the `git rm` command naming them. A file added after the tag
 stays for the next release. A file that changed after the tag by more than its ticks is drafted as
 it was at the tag and listed in the same comment to trim by hand, so that what a later pull request
-added isn't deleted untested; a file the checkout lacks is read from the tag. Without a tag the
-draft reads every file, and says so on stderr.
+added isn't deleted untested; a file the checkout lacks is read from the tag. An entry also
+committed at the previous release's tag is left out, since that note covered it: a build tagged
+before the previous note was committed still has its files. Without a tag the draft reads every
+file, and says so on stderr.
 
 The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
 repository rather than only on an issue. Each file there says why in its `purpose`. The draft's

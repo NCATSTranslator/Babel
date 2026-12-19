@@ -292,15 +292,50 @@ def _ticked_as_in(at_tag: UnreleasedEntry, working: UnreleasedEntry) -> Unreleas
     return replace(at_tag, checks=tuple(boxes.get(check[4:], check[:3]) + " " + check[4:] for check in at_tag.checks))
 
 
+def _without(entry: UnreleasedEntry, earlier: UnreleasedEntry | None) -> UnreleasedEntry | None:
+    """``entry`` less every change and check that ``earlier`` also has, ticked or not; None if that is all of it."""
+    if earlier is None:
+        return entry
+    earlier_checks = {check[4:] for check in earlier.checks}
+    changes = tuple(change for change in entry.changes if change not in earlier.changes)
+    checks = tuple(check for check in entry.checks if check[4:] not in earlier_checks)
+    if not (changes or checks):
+        return None
+    return replace(entry, changes=changes, checks=checks)
+
+
+def unreleased_at_previous_release(repo_root: Path, previous: dict | None) -> dict[int, UnreleasedEntry]:
+    """The unreleased-changes files committed at the previous release's build tag, which its note covered.
+
+    Empty when there is no previous release, or its build is not a tag here. A file unreadable at
+    that tag is left out: its note was drafted from a corrected copy this can't see.
+    """
+    build = (previous or {}).get("build")
+    if not (build and is_tag(repo_root, build)):
+        return {}
+    entries = {}
+    for number in unreleased_numbers_at(repo_root, build):
+        relative = f"releases/{UNRELEASED_DIR}/{number}.md"
+        try:
+            entries[number] = parse_unreleased_text(committed_text_at(repo_root, build, relative), Path(relative))
+        except ValueError:
+            continue
+    return entries
+
+
 # Why a file the draft starts from is left out of its `git rm`, by the draft's comment beside it.
 KEPT_CHANGED = "changed since the tag, so drafted as it was then: delete those entries and keep the rest"
+KEPT_SHARED = (
+    "also holds entries committed at the previous release's tag, which its note covered and this draft "
+    "leaves out: delete this draft's entries and keep the rest"
+)
 KEPT_CHANGED_TESTS = "changed since the tag: delete the assertions this build was checked against and keep the rest"
 KEPT_FIXED = "unreadable as committed at the tag, so drafted as it is now: check it against the build"
 KEPT_ELSEWHERE = "not in this checkout, so read from the tag: delete it where it is committed"
 
 
 def unreleased_for_release(
-    entry: dict, releases_dir: Path, repo_root: Path
+    entry: dict, releases_dir: Path, repo_root: Path, previous: dict | None = None
 ) -> tuple[list[UnreleasedEntry], dict[str, str]]:
     """The unreleased-changes files the draft of ``entry`` (the newest release) starts from.
 
@@ -316,6 +351,11 @@ def unreleased_for_release(
     than deleted with what was added later. A file unreadable at the tag and corrected since is
     drafted from the working tree, and kept too. A file the checkout doesn't have, as when a release
     tagged on a release branch is drafted from ``main``, is read from the tag.
+
+    An entry also committed at the ``previous`` release's build tag is left out, since that release's
+    note covered it. Its file is still at this build's tag when the build was tagged before that note
+    was committed, which deleted it or trimmed it; otherwise this draft would repeat the entry, and,
+    reading a deleted file from the tag, mark it as kept on another branch.
 
     Without a tag, or with a manifest outside this repository, there is nothing to tell them apart
     by, so every file is read and stderr says to check each against the build.
@@ -344,29 +384,38 @@ def unreleased_for_release(
             f"release: {', '.join(f'#{number}' for number in later)}.",
             file=sys.stderr,
         )
-    unreleased, kept = [], {}
+    covered = unreleased_at_previous_release(repo_root, previous)
+    unreleased, kept, already = [], {}, []
     for number in sorted(in_build):
         relative = f"releases/{UNRELEASED_DIR}/{number}.md"
         path = repo_root / relative
-        text_at_tag = committed_text_at(repo_root, build, relative)
-        if not path.exists():
-            unreleased.append(parse_unreleased_text(text_at_tag, path))
-            kept[relative] = KEPT_ELSEWHERE
-            continue
-        working = read_unreleased_file(path)
+        working = read_unreleased_file(path) if path.exists() else None
+        reason = None
         try:
-            at_tag = parse_unreleased_text(text_at_tag, path)
+            at_tag = parse_unreleased_text(committed_text_at(repo_root, build, relative), path)
         except ValueError:
+            if working is None:
+                raise
             # Committed with a mistake and corrected since, as 1323.md's misspelt heading was: the
             # working copy is the only readable one, but may hold entries added after the tag too.
-            unreleased.append(working)
-            kept[relative] = KEPT_FIXED
+            at_tag, reason = working, KEPT_FIXED
+        drafted = _without(at_tag, covered.get(number))
+        if drafted is None:
+            already.append(f"#{number}")
             continue
-        if _unticked(working) == _unticked(at_tag):
-            unreleased.append(working)
-        else:
-            unreleased.append(_ticked_as_in(at_tag, working))
-            kept[relative] = KEPT_CHANGED
+        if working is None:
+            reason = KEPT_ELSEWHERE
+        elif reason is None and _unticked(working) != _unticked(drafted):
+            reason = KEPT_CHANGED if _unticked(working) != _unticked(at_tag) else KEPT_SHARED
+        unreleased.append(_ticked_as_in(drafted, working) if working else drafted)
+        if reason:
+            kept[relative] = reason
+    if already:
+        print(
+            f"Left out releases/{UNRELEASED_DIR}/ files committed at {build} whose every entry was also committed "
+            f"at {previous['build']}, so its note covered them: {', '.join(already)}.",
+            file=sys.stderr,
+        )
     for relative, reason in kept.items():
         print(f"{relative} is {reason}.", file=sys.stderr)
     return unreleased, kept
@@ -1216,7 +1265,9 @@ def main(argv: list[str] | None = None) -> int:
     # and to no other: re-drafting an older note must not pick up changes made after it shipped. They
     # are read only for the newest, so a malformed file can't stop an older note from drafting.
     newest = entry["id"] == manifest[0]["id"]
-    unreleased, kept_unreleased = unreleased_for_release(entry, manifest_path.parent, repo_root) if newest else ([], {})
+    unreleased, kept_unreleased = (
+        unreleased_for_release(entry, manifest_path.parent, repo_root, previous) if newest else ([], {})
+    )
     babel_test_files, kept_tests = babel_test_files_for_release(entry, repo_root) if newest else ([], {})
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
