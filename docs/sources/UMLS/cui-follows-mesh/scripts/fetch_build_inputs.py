@@ -20,12 +20,9 @@ The replays also need UMLS and MeSH downloaded locally (``babel_downloads/UMLS/M
 
 import argparse
 import os
-import sys
 import urllib.request
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..")))
-
-from src.util import get_config  # noqa: E402
+from src.util import get_config
 
 # The pipelines whose ids/UMLS the replays read: the MeSH-owning ones plus the two that only drop.
 DROP_ONLY_PIPELINES = ["gene", "process"]

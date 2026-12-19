@@ -17,17 +17,13 @@ Usage::
 """
 
 import argparse
-import sys
 from collections import Counter
 from pathlib import Path
 
 import pyoxigraph
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia.diseasephenotype import PUBLICATION_XREF_PREFIXES  # noqa: E402
-from src.util import Text  # noqa: E402
+from src.createcompendia.diseasephenotype import PUBLICATION_XREF_PREFIXES
+from src.util import Text
 
 # The production list, so what this script counts as a citation is exactly what the build drops.
 PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
