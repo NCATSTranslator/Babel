@@ -7,7 +7,7 @@ pull_request: 1492
 purpose: post-build
 justification: >-
   Check on the next build, before it is deployed, that MedDRA codes whose UMLS CUI no pipeline
-  claims normalize again (#1492); #1169's description has no BabelTests, so this is their only copy.
+  claims normalize again (#1492); the assertions stay on #1169.
 babel_tests:
   ResolvesWith:
     - ["MEDDRA:10013709", "UMLS:C0852908"]  # Drug ineffective
