@@ -549,6 +549,13 @@ per paragraph and per list item, and let the browser wrap it. Write the body to 
 with `gh pr edit --body-file` / `gh issue create --body-file` rather than inlining it, so quoting
 and newlines survive.
 
+**A pull request's title becomes its line in the release note.** The release-note drafter lists
+every merged pull request by its squash-merge subject, which is the title as it stood at the
+merge, and whoever writes the note works from that list and may not open each description. So the
+title says what the change does, and its effect on the output, in the imperative: not the stage of
+work. Don't start a title that changes anything with "Bump", "Increment version" or "Merge branch":
+the drafter files those as routine (`ROUTINE_TITLE_PATTERNS`) and folds them out of sight.
+
 A description is for what shipped and why, not how the branch got there. Keep it to the final
 methods chosen and the decisions a reviewer has to check; a PR is read again when the *next* release
 is reviewed, so anything meant to last belongs in the code, the docs, or the report it describes —
@@ -586,7 +593,10 @@ alone, and the pipeline only runs whole at a full build, so a claim about the ou
 unverified for months. Nothing checks for these, so it is on you to add them:
 
 - **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
-  to check on the next build. The release note is drafted from these files.
+  to check on the next build. The release note is drafted from these files, not from
+  descriptions: a release takes the files committed at its build's tag, so a pull request that
+  never merges adds nothing, a release tagged from a branch other than `main` gets exactly its own
+  entries, and since each release deletes the files it used, what is left is what no note covers.
 - **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
   and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a

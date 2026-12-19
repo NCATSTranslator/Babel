@@ -73,6 +73,9 @@ repeat this release's entries.
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.
+Triage from the titles and the `releases/unreleased/` entries; open a description only when
+neither says where a PR belongs. Pull requests are asked to make both enough
+(`AGENTS.md`, "GitHub pull requests and issues").
 Move what matters up into the section it belongs in, then **delete the checklist section** before
 publishing — it is scaffolding, not output. The NodeNorm and NameRes PRs move into the
 `## NodeNorm Redis` and `## NameRes Solr` sections directly above them.

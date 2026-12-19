@@ -121,6 +121,13 @@ against a build's own output, to report what the build will fix before it is dep
 - [ ] The BabelTests on #1109 pass.
 ```
 
+- **The file, not the description, is what the release note is drafted from.** The note's other
+  input is the list of merged pull requests by title, and whoever writes it may not have time to
+  open each description, so the title has to say what the change does too. The files have three
+  properties a description lacks. A release takes only the files committed at its build's tag, so
+  a pull request that is written up but never merges contributes nothing. A release tagged from a
+  branch other than `main` gets exactly the entries on that branch. And each release deletes the
+  files it used, so the directory always holds exactly what no release note has covered yet.
 - **One file per pull request, named for its number.** So open the pull request first, as a draft,
   and add the file once it has a number. A shared list was the first design and doesn't work:
   every pull request appends to it, and GitHub reports a conflict between any two that do. It

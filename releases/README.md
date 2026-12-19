@@ -42,11 +42,12 @@ uv run python releases/scripts/draft_release_notes.py --unreleased
 ```
 
 The draft of the next release starts from the files committed at its build's tag, since pull
-requests keep merging while the build runs and a later one's change isn't in the build. The checks
-become a checklist at the top of the draft, and the changes are listed under `## Bugfixes` to
-triage. **Delete those files, and only those, in the commit that adds the note**: a comment near the
-top of the draft has the `git rm` command naming them. A file added after the tag stays for the
-next release. Without a tag the draft reads every file, and says so on stderr.
+requests keep merging while the build runs and a later one's change isn't in the build. Reading the
+tag also means a release tagged from a branch other than `main` gets that branch's files and no
+others. The checks become a checklist at the top of the draft, and the changes are listed under
+`## Bugfixes` to triage. **Delete those files, and only those, in the commit that adds the note**: a
+comment near the top of the draft has the `git rm` command naming them. A file added after the tag
+stays for the next release. Without a tag the draft reads every file, and says so on stderr.
 
 The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
 repository rather than only on an issue. Each file there says why in its `purpose`. The draft's

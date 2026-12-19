@@ -1,4 +1,4 @@
-<!-- What this pull request does, and why. -->
+<!-- What this pull request does, and why. The title becomes this pull request's line in the release note, so make it say what the change does. -->
 
 ## Effect on Babel's output
 
