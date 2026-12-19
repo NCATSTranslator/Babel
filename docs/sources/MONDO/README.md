@@ -258,10 +258,10 @@ build's concords up to what the next build will read.
 build than in an older one. HP's 2026-09-01 release dropped nearly all its UMLS and SNOMED xrefs
 ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so over 2026jul22 the rows for
 [#1384](https://github.com/NCATSTranslator/Babel/issues/1384) (asthma merged with reactive airway
-disease) turn two cliques into three. Over a local 2026-12-02 build, which reads that release, the
-three cliques are already apart, and only the MONDO row moves anything: one SNOMED code out of the
-asthma clique. Commit both replays, and say in the row's comment which of them the next build will
-resemble.
+disease) in HP and MONDO turn two cliques into three. Over a local 2026-12-02 build, which reads
+that release, the three cliques are already apart, and only the MONDO row moves anything: one SNOMED
+code out of the asthma clique. Commit both replays, and say in the row's comment which of them the
+next build will resemble.
 
 [`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
 [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
