@@ -246,7 +246,11 @@ of every clique that differs, one per row, with its label from Node Normalizatio
 skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
 build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`. Only
 public releases are there ([Downloads](../../Downloads.md)), and 2026jul22 is not one of them, so
-replay over a public build where you can: anyone can then rerun it. The same script works for a row
+replay over a public build where you can: anyone can then rerun it. A public build can be too old
+to say what the next one will do, though. If another source has since dropped a second bridge
+between the same identifiers, the row seems to change nothing there. Then replay over a newer local
+build as well and commit that replay, with `-local` after the build's date in its file name, and
+say in the row's comment why the public build was not used. The same script works for a row
 of the EFO, HP, MP or UMLS bad-xref files. Its docstring lists how the replay brings an older
 build's concords up to what the next build will read.
 
@@ -263,16 +267,3 @@ clique into the euthyroid identifiers and those of Graves ophthalmopathy in gene
 other. In builds from 2026jul22 on, the general ones are in the clique of
 [`MONDO:0001509`](http://purl.obolibrary.org/obo/MONDO_0001509) "endocrine exophthalmos", through a
 SNOMED CT code that 2025dec11's UMLS concord lacks.
-
-For [`MONDO:0005594`](http://purl.obolibrary.org/obo/MONDO_0005594) "severe cutaneous adverse
-reaction" and its exact match to [`MESH:D002921`](http://id.nlm.nih.gov/mesh/D002921) "Cicatrix"
-([#1152](https://github.com/NCATSTranslator/Babel/issues/1152),
-[monarch-initiative/mondo#10612](https://github.com/monarch-initiative/mondo/issues/10612)), the
-replay is over a local disease build of 2026-12-02, which is not public. Over 2025dec11 the row
-changes nothing: EFO then mapped `EFO:0006346` "severe cutaneous adverse reaction" to the same MeSH
-record, a second bridge. EFO has since made that class obsolete, and the 2026-12-02 build's EFO
-concord has no row for it. There the row splits one 15-member clique into the five identifiers of
-severe cutaneous adverse reaction and the ten of scar, among them
-[`HP:0100699`](http://purl.obolibrary.org/obo/HP_0100699) "Scarring", and changes no other clique
-(445,480 cliques without it, 445,481 with it). MONDO dropped the match in its 2026-11-03 release,
-but Babel reads MONDO through UberGraph, which still served 2026-09-01 in December 2026.
