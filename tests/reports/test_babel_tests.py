@@ -87,6 +87,8 @@ def _test_file(assertions, issue=1, pull_requests=(2,)):
         path=REPO_ROOT / "tests" / "babel_tests" / f"{issue}.yaml",
         issue=issue,
         pull_requests=pull_requests,
+        purpose="post-build",
+        justification="A test file.",
         assertions=assertions,
     )
 
@@ -360,7 +362,7 @@ def test_run_babel_tests_reads_the_checkout_and_writes_the_report(tmp_path, parq
     directory = tmp_path / "repo" / "tests" / "babel_tests"
     directory.mkdir(parents=True)
     (directory / "7.yaml").write_text(
-        "issue: 7\npull_request: 8\nbabel_tests:\n  ResolvesWith:\n    - [CHEBI:15365, MESH:D001241]\n"
+        "issue: 7\npull_request: 8\npurpose: post-build\njustification: A test file.\nbabel_tests:\n  ResolvesWith:\n    - [CHEBI:15365, MESH:D001241]\n"
     )
     monkeypatch.setattr(babel_tests, "_config_biolink_ancestors", _ancestors)
     report = tmp_path / "out" / "babel_tests.tsv"

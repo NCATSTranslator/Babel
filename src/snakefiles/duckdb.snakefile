@@ -435,6 +435,8 @@ rule run_babel_tests:
         # Every compendium must have been exported: a missing one would make each CURIE in it look
         # like one that doesn't normalize, which passes DoesNotResolve.
         expected_compendia=[os.path.splitext(fn)[0] for fn in get_all_compendia(config)],
+        # Read by ParquetNodeNorm for the class ancestors ResolvesWithType compares against.
+        biolink_version=config["biolink_version"],
     run:
         src.reports.babel_tests.run_babel_tests(
             get_repo_root(),
