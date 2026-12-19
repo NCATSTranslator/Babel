@@ -565,9 +565,12 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. For an issue you can't edit, file a sub-issue that
-carries the block and close that sub-issue with its parent (`docs/Triage.md`, "Adding automated
-tests to issues"). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
+editing the issue description, not by commenting. On someone else's issue, ask the maintainer
+first, then append the block to the end of the description, leaving the author's text untouched: a
+`---`, then a `# [Executable Tests](…)` heading linking to `docs/Triage.md`'s "Adding automated
+tests to issues", which shows the layout (#1169 is an example). For an issue you can't edit at all,
+file a sub-issue that carries the block and close that sub-issue with its parent (same section).
+Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
 `HasLabel`, …), plus `Resolves` guards for what the fix must not break. Leave out an interim state
 that the final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the
 fix lands it fails, and the issue never reads as closeable. An open issue is one strict expected
