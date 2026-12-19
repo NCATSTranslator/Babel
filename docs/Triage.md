@@ -47,10 +47,33 @@ When a new issue arrives, work through the following steps:
 The [babel-validation] project can run automated checks against live NodeNorm and NameRes instances
 that are triggered by issues. You can embed tests directly in an issue's description using two
 syntaxes. A test in a comment never runs: the harness searches and parses the description only, so
-add or correct a test by editing the description. To add a test to an issue you cannot edit, file a
-sub-issue that carries it, and close the sub-issue when you close its parent: the harness goes by
-the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
-is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
+add or correct a test by editing the description.
+
+To add tests to an issue someone else wrote, append them to the end of its description and leave
+the author's text as it is. Separate them with a horizontal rule and a heading that links here, so
+the author and later readers can see which part they didn't write and where to read about it:
+
+````markdown
+---
+
+# [Executable Tests](https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#adding-automated-tests-to-issues)
+
+One or two sentences on what the tests assert, and which pull request should make them pass or
+which comment's statements they check.
+
+```yaml
+babel_tests:
+  ...
+```
+````
+
+[#1169](https://github.com/NCATSTranslator/Babel/issues/1169) is an example. A later edit to the
+tests goes under the same heading.
+
+To add a test to an issue you cannot edit at all, file a sub-issue that carries it, and close the
+sub-issue when you close its parent: the harness goes by the open or closed state of the issue that
+holds the test, so a sub-issue left open after its parent is fixed reports `[XPASS(strict)]` every
+run, and its assertions never become regression tests.
 
 The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
 babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the

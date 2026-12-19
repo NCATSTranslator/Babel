@@ -250,9 +250,10 @@ up:
   An open issue should show as `XFAIL`, listing only the assertions its fix should change.
 
 - **Someone else's issue:** never edit its text. With the maintainer's agreement, tests can be
-  appended at the end of the body, below a `---` line, with a sentence naming who added them and
-  linking the comment whose statements they check. #559 and #1165 are examples. Otherwise, offer
-  the block in a comment for the author to add; #1215 is an example.
+  appended at the end of the body, below a `---` line and an `# [Executable Tests](…)` heading, as
+  `docs/Triage.md` ("Adding automated tests to issues") lays out; #1169 is an example. Link the
+  comment whose statements they check, if there is one. Otherwise, offer the block in a comment
+  for the author to add; #1215 is an example.
 
 ## 7. Reply to the reporter
 
