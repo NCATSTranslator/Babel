@@ -1,0 +1,46 @@
+format-version: 1.2
+data-version: hp/releases/2026-06-23
+
+[Term]
+id: HP:0000016
+name: Urinary retention
+def: "Inability to completely empty the urinary bladder during the process of urination." [https://orcid.org/0000-0002-0736-9199]
+comment: Urinary retention is the inability of the urinary bladder to empty. The cause may be neurologic or nonneurologic.
+synonym: "Increased post-void residual urine volume" EXACT []
+xref: SNOMEDCT_US:130951007
+xref: SNOMEDCT_US:267064002
+xref: SNOMEDCT_US:449491000124101
+xref: UMLS:C0080274
+is_a: HP:0000009 ! Functional abnormality of the bladder
+
+[Term]
+id: HP:0000122
+name: Unilateral renal agenesis
+def: "A unilateral form of agenesis of the kidney." [https://orcid.org/0000-0002-0736-9199]
+synonym: "Absent kidney on one side" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Missing one kidney" EXACT layperson [https://orcid.org/0000-0001-6908-9849]
+synonym: "Single kidney" EXACT layperson []
+synonym: "Unilateral kidney agenesis" EXACT []
+xref: Fyler:4509
+xref: SNOMEDCT_US:55726006
+xref: UMLS:C0266294
+is_a: HP:0000104 ! Renal agenesis
+
+[Term]
+id: HP:0000294
+name: Low anterior hairline
+def: "Distance between the hairline (trichion) and the glabella (the most prominent point on the frontal bone above the root of the nose), in the midline, more than two SD below the mean. Alternatively, an apparently decreased distance between the hairline and the glabella." [PMID:19125436]
+comment: This feature gives the appearance of a short forehead. It is distinct from hirsutism of the forehead. In the latter, orientation of hair growth is lateral and texture and density of hair differs from scalp hair.
+subset: hposlim_core
+synonym: "Low frontal hairline" EXACT layperson []
+synonym: "Low-set frontal hairline" EXACT layperson []
+xref: UMLS:C1842366
+is_a: HP:0000599 ! Abnormality of the frontal hairline
+
+[Term]
+id: HP:0008780
+name: Congenital bilateral hip dislocation
+xref: SNOMEDCT_US:10155006
+xref: UMLS:C0158713
+is_a: HP:0001374 ! Congenital hip dislocation
+

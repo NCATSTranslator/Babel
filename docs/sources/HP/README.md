@@ -27,6 +27,13 @@ HP cites the paper behind a definition on the definition axiom, which UberGraph 
 few terms carry the citation on the class itself, where UberGraph reads it as a mapping. Those are
 dropped where `concords/HP` is built; see [`pmid-xrefs/README.md`](pmid-xrefs/README.md).
 
+## UMLS and SNOMED CT xrefs
+
+HP 2026-09-01 removed its UMLS and SNOMED CT xrefs. Babel links HP terms to UMLS through MRCONSO's
+HPO atoms instead, and reads their SNOMED CT codes from two pinned files into the `HP_SNOMEDCT`
+concord, whose codes are attached to their HP terms' cliques rather than glommed; see
+[`lost-xrefs/README.md`](lost-xrefs/README.md).
+
 Related implementation files:
 
 - `src/createcompendia/diseasephenotype.py`
