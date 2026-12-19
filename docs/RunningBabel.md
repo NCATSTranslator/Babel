@@ -191,10 +191,12 @@ job, which would delete anything preloaded into it.
   the second compendium (`docs/sources/UMLS/CuiFollowsMesh.md` lists the known mechanisms and the
   replay script), fix it, and rerun from the affected pipeline. Only a duplicate that an open issue
   accepts goes on the allowlist, with that issue. See "Build controls" in `docs/Architecture.md`.
+
 * **Stale Snakemake lock.** If a previous run was killed (Ctrl-C, OOM, power loss) Snakemake
   may refuse to start with `LockException: Directory cannot be locked`. Clear it with
   `uv run snakemake --unlock` and retry. **Check first that no Snakemake process is actually
   still running** (`pgrep -fl snakemake`) — see the next bullet for why.
+
 * **Never run two Snakemake invocations against the same working directory.** The directory
   lock is the only thing preventing this, so `--unlock` while a build is still alive lets a
   second run start on top of the first. When a rule fails, Snakemake keeps executing unrelated
@@ -216,6 +218,7 @@ job, which would delete anything preloaded into it.
   compendium must be parseable JSON. `write_compendium()` does not write atomically, which is
   what makes this possible; tracked in
   [#910](https://github.com/NCATSTranslator/Babel/issues/910).
+
 * **Put targets *before* any option that takes a list.** `--forcerun` (`-R`) is the one that bites
   most, but `--until`, `--omit-from`, `--allowed-rules` and Snakemake's other list-valued options
   behave the same way: each consumes every following word up to the next option. `--forcerun`,
@@ -231,6 +234,7 @@ job, which would delete anything preloaded into it.
   `=`), or `--` before the targets. A dry run only shows the trap if `-n` is the first or last
   word. In the middle, `--forcerun rule -n path` ends the rule list at `-n`, so the dry run shows
   the one job you meant, and then the real run, without `-n`, builds everything.
+
 * **`OSError: [Errno 86] Bad CPU type in executable: .../pulp/.../cbc`** on Apple Silicon.
   Snakemake's default ILP scheduler runs the `cbc` solver bundled with `pulp`, which is an x86-64
   binary. Without Rosetta, any run that schedules jobs (not `-n`) fails with this error before
@@ -244,6 +248,7 @@ job, which would delete anything preloaded into it.
     temp-file and resource optimisation, which matters little for a local run. To avoid retyping
     it, put `scheduler: greedy` in a personal profile (`~/.config/snakemake/<name>/config.yaml`)
     and `export SNAKEMAKE_PROFILE=<name>`.
+
 * **UberGraph transient failures.** Rules that fetch from UberGraph (anatomy's UBERON, GO, CL,
   EMAPA rules; similar elsewhere) sometimes time out, 5xx, or return truncated JSON. They carry
   `retries: 3` and the underlying `TripleStore` adds bounded retry/backoff, so most transient
@@ -252,13 +257,16 @@ job, which would delete anything preloaded into it.
   truncated response to an oversized query, not malformed data; see "Oversized UberGraph
   queries" below. Running two heavy UberGraph rules in parallel (`-c all` will happily schedule
   `get_icrdf` alongside `get_anatomy_obo_relationships`) makes it markedly more likely.
+
 * **UMLS_API_KEY not set.** The UMLS download rule fails fast with a clear error if this is
   missing. Set it in your shell before invoking Snakemake, not just inline (`UMLS_API_KEY=… uv
   run snakemake …` works only for the parent process and may not propagate into all subjobs
   depending on scheduler).
+
 * **Partial/incomplete state from a prior aborted run.** Add `--rerun-incomplete` to force
   Snakemake to regenerate any outputs it considers possibly-stale, which is the safest
   default after a kill.
+
 * **A stale target sentinel silently skips a rebuild.** Deleting intermediates to force a
   rebuild is *not* enough. Each pipeline target's own output is a sentinel file —
   `babel_outputs/reports/<pipeline>_done` — and Snakemake only asks whether the requested
@@ -562,11 +570,14 @@ baseline to compare against:
    release's comparison, so a wrong value propagates forward. The 2026jul22 build shipped with
    `"name": "2026jul15"` for exactly this reason, which is why the check is no longer left to a
    human. If it fires, work out which release the value names before correcting it.
+
 2. Link the archive from the release's `releases/<build>/README.md` note — `draft_release_notes.py`
    emits those three links, now relative, since the note sits beside the archive.
+
 3. Commit. This copy becomes the reviewed baseline for the next release. Leave `config.yaml` alone
    here: `release_name` still names the build you just archived, and `previous_release` still names
    the baseline it was compared against.
+
 4. When the *next* build is planned, move both pins in one commit: `previous_release` to the release
    just archived, `release_name` to the new build. They always move together, and they must never be
    equal — a run whose `release_name` matches its `previous_release` diffs its own baseline and

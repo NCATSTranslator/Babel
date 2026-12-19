@@ -9,6 +9,9 @@ for that UMLS release, which need not be the one the build used.
 It can't see a CUI the build left out of every compendium but the next build would put somewhere, so it is an
 estimate. The build's MRCONSO is the release named in its config.yaml (umls_version).
 
+A second table splits the codes that follow their CUI into umls.txt by the Biolink type of that leftover clique: none
+of those types registers MEDDRA, which is why leftover UMLS passes it in extra_prefixes.
+
     uv run python docs/sources/UMLS/meddra-follows-cui/scripts/estimate_restored.py \
         babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF <build>/duckdb/parquet
 """
@@ -41,13 +44,15 @@ def main():
 
     db = duckdb.connect()
     rows = db.execute(
-        f"""SELECT curie, filename FROM read_parquet('{args.parquet_dir}/*/Edge.parquet', hive_partitioning=true)
+        f"""SELECT curie, filename, biolink_type FROM read_parquet('{args.parquet_dir}/*/Edge.parquet', hive_partitioning=true)
             WHERE (curie LIKE 'UMLS:%' OR curie LIKE 'MEDDRA:%') AND filename NOT IN {CONFLATED_FILES}"""
     ).fetchall()
-    placed = {curie: filename for curie, filename in rows}
+    placed = {curie: filename for curie, filename, _ in rows}
+    biolink_types = {curie: biolink_type for curie, _, biolink_type in rows}
     print(f"MEDDRA CURIEs the build holds: {sum(1 for c in placed if c.startswith('MEDDRA:'))}")
 
     counts = Counter()
+    leftover_types = Counter()
     for code, cui in read_follower_codes(args.mrconso).items():
         if code in placed:
             continue
@@ -55,9 +60,14 @@ def main():
         kind = "T033/T034" if tuis[cui] & FINDING_TUIS else "other semantic types"
         verdict = "follows its CUI into" if home in FOLLOWING_FILES else "stays out; its CUI is in"
         counts[(verdict, home, kind)] += 1
+        if home == "umls":
+            leftover_types[biolink_types[cui]] += 1
     print("count\toutcome\tCUI's compendium\tCUI's semantic types")
     for (verdict, home, kind), n in sorted(counts.items(), key=lambda item: -item[1]):
         print(f"{n}\t{verdict}\t{home}\t{kind}")
+    print("\ncount\tBiolink type of the umls.txt clique the code follows its CUI into")
+    for biolink_type, n in leftover_types.most_common():
+        print(f"{n}\t{biolink_type}")
 
 
 if __name__ == "__main__":

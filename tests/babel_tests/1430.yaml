@@ -2,6 +2,10 @@
 # anomaly", its xref, not in the clique of MONDO's "vascular malformation", where its label alone would put it.
 issue: 1430
 pull_request: 1420
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that EFO's vascular anomaly joins Orphanet's
+  (#1420); the assertions stay on #1430.
 babel_tests:
   ResolvesWith:
     - ["EFO:0700100", "ORDO:Orphanet_68419"]

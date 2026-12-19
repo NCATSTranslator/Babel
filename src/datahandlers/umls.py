@@ -13,6 +13,7 @@ from src.metadata.provenance import write_concord_metadata, write_download_metad
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import MEDDRA, MESH, RXCUI, UMLS
 from src.util import get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -366,6 +367,43 @@ def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozense
     return dropped, added
 
 
+def drop_cuis_without_label(selected, umls_labels):
+    """Remove from ``selected`` (a dict keyed by ``UMLS:C...`` CURIE) every CUI with no row in ``umls_labels``.
+
+    pull_umls() writes a label for exactly the CUIs that have at least one atom check_mrconso_line() accepts, so a
+    CUI without a label is one whose English atoms are all suppressed (mostly ``SUPPRESS=O``, obsolete) or that has
+    no English atom at all. MRSTY still gives such a CUI semantic types, so selecting by semantic type alone
+    served it as a clique with no name: in UMLS 2026AA, about 189,000 CUIs had a semantic type but no usable
+    atom, and 2026jul22 had about 144,000 of them as unnamed singleton cliques
+    (https://github.com/NCATSTranslator/Babel/issues/70). Leftover UMLS already drops these CUIs, so leaving
+    them out here keeps the pipelines in line with it.
+
+    The CUI stays out of the ids file only: a concord from another source can still put it in a clique, which
+    then takes its name from another member.
+
+    Keeping these CUIs and naming them from their suppressed atoms, so that an outdated name still finds its
+    concept in NameRes, is https://github.com/NCATSTranslator/Babel/issues/1503.
+
+    :param selected: The dict of selected CURIEs, changed in place.
+    :param umls_labels: The UMLS labels file written by pull_umls().
+    """
+    labelled = set()
+    with open(umls_labels) as inf:
+        for line in inf:
+            curie = line.split("\t", 1)[0]
+            if curie in selected:
+                labelled.add(curie)
+    unlabelled = [curie for curie in selected if curie not in labelled]
+    for curie in unlabelled:
+        del selected[curie]
+    logger.info(
+        "Dropped %d of %d selected UMLS CUIs that have no English, unsuppressed atom (no row in %s).",
+        len(unlabelled),
+        len(unlabelled) + len(selected),
+        umls_labels,
+    )
+
+
 def write_umls_ids(
     mrsty,
     category_map,
@@ -374,11 +412,15 @@ def write_umls_ids(
     blocklist_umls_ids=None,
     blocklist_umls_semantic_type_tree=None,
     *,
+    umls_labels,
     mesh_ownership=None,
     pipeline=None,
 ):
     """
     Write out UMLS IDs and categories (as per a category map) to a file.
+
+    A CUI is selected by its semantic types in MRSTY, but written only if it has a row in ``umls_labels``
+    (see drop_cuis_without_label()).
 
     :param mrsty: The file path of the MRSTY.RRF file from the UMLS download.
     :param category_map: A dictionary mapping UMLS semantic types to Biolink types.
@@ -389,6 +431,7 @@ def write_umls_ids(
         Note that we strictly filter out the semantic type trees listed here: if e.g. A1.2.3 is on the blocklist,
         UMLS IDs with a semantic type tree of A1.2.3.4 will be allowed -- only UMLS IDs with a type of A1.2.3 will
         be blocked.
+    :param umls_labels: The UMLS labels file pull_umls() writes (``UMLS:C...<tab>label``).
     :param mesh_ownership: The write_mesh_ownership() file. Given (with ``pipeline``), the selected CUIs
         are adjusted by apply_mesh_ownership() -- "a CUI follows its MeSH descriptor" -- after the semantic
         type blocklist, so a CUI the blocklist removed can re-enter through a descriptor this pipeline owns.
@@ -469,6 +512,8 @@ def write_umls_ids(
                 pipeline,
                 blocklist={f"{prefix}:{cui}" for cui in blocklist_umls_ids},
             )
+
+        drop_cuis_without_label(output_lines, umls_labels)
 
         for curie in output_lines:
             # We only write out the first type we found for this UMLS ID.
@@ -696,8 +741,9 @@ def build_sets(
 # are on two or more CUIs, so adding SNOMED CT would need a rule for those first. read_follower_codes() skips any
 # code that ends up on two CUIs, should a later UMLS release add one.
 #
-# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for neither
-# biolink:Phenomenon nor biolink:ClinicalFinding, which most of its MedDRA-bearing CUIs are typed (#1419).
+# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for none of the types its
+# MedDRA-bearing CUIs are given, mostly biolink:Phenomenon and biolink:Procedure (#1510) and biolink:ClinicalFinding
+# (#1419).
 FOLLOWER_SOURCES = MappingProxyType({"MDR": MEDDRA})
 
 
@@ -861,6 +907,7 @@ def download_umls(umls_version, umls_subset, download_dir):
         umls_url,
         {"url": umls_full_url, "apiKey": umls_api_key},
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download UMLS from {umls_full_url}: {req}")
@@ -929,6 +976,7 @@ def download_rxnorm(rxnorm_version, download_dir):
             "apiKey": umls_api_key,
         },
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download RxNorm from {rxnorm_url}: {req}")

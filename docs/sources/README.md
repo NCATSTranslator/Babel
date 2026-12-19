@@ -133,6 +133,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [UMLS/unclaimed-finding-cuis/](./UMLS/unclaimed-finding-cuis/README.md) — the `T033`/`T034` CUIs
   the disease pipeline doesn't claim that UMLS ties to an HP term, and how many of those links the
   next build loses.
+  [UMLS/cuis-without-usable-atom/](./UMLS/cuis-without-usable-atom/README.md) — the CUIs whose
+  English atoms are all suppressed, which no `ids/UMLS` includes because they have no name, and how
+  many unnamed cliques they made in 2026jul22.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a

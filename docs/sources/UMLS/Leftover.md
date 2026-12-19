@@ -28,9 +28,11 @@ MedDRA codes join `HP:0002527` "Falls" rather than coming here. The vocabularies
 CUI this way are `umls.FOLLOWER_SOURCES` in `src/datahandlers/umls.py`, whose comment says why it is
 only MedDRA: no MedDRA code is on more than one CUI, so following one can never merge two cliques.
 
-Biolink registers `MEDDRA` only for `biolink:Disease` and `biolink:PhenotypicFeature`, not for
-`biolink:Phenomenon` or `biolink:ClinicalFinding`, which `T033` and `T034` are typed here ([#1419]),
-so the rule passes `MEDDRA` among its `extra_prefixes` (below). `UMLS` comes first in that list,
+Biolink registers `MEDDRA` only for `biolink:Disease` and `biolink:PhenotypicFeature`, and for
+none of the types a leftover clique gets, so the rule passes `MEDDRA` among its `extra_prefixes`
+(below). Most of those codes are on `biolink:Phenomenon` (`T033`) and `biolink:Procedure`
+cliques, which register neither `MEDDRA` nor `UMLS` ([#1510]), and on `biolink:ClinicalFinding`
+(`T034`) ones ([#1419]); the issues ask Biolink to register them. `UMLS` comes first in that list,
 so the CUI stays each clique's preferred identifier.
 [`meddra-follows-cui/`](meddra-follows-cui/README.md) measures what the rule adds to a build.
 
@@ -212,3 +214,4 @@ expand them into full per-bucket CURIE lists held in memory.
 [#1169]: https://github.com/NCATSTranslator/Babel/issues/1169
 [#1419]: https://github.com/NCATSTranslator/Babel/issues/1419
 [#1493]: https://github.com/NCATSTranslator/Babel/issues/1493
+[#1510]: https://github.com/NCATSTranslator/Babel/issues/1510

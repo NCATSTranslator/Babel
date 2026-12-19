@@ -34,8 +34,9 @@ _UMLS_PREFIX = UMLS + ":"
 # because a leftover clique is built around one CUI, whatever its type (many types, such as biolink:Phenomenon,
 # register no prefix at all); the umls.FOLLOWER_SOURCES prefixes (MEDDRA) because each leftover clique also carries
 # the codes of those sources that MRCONSO puts on its CUI (#1169), and Biolink registers MEDDRA only for Disease and
-# PhenotypicFeature (#1419). UMLS comes first, so the CUI stays the clique's preferred identifier: it does in every
-# Biolink class that registers MEDDRA too, and test_leftover_clique_keeps_umls_first checks it.
+# PhenotypicFeature (#1510 and #1419 ask for more). UMLS comes first, so the CUI stays the clique's preferred
+# identifier: it does in every Biolink class that registers MEDDRA too, and test_leftover_clique_keeps_umls_first
+# checks it.
 LEFTOVER_EXTRA_PREFIXES = [UMLS, *umls.FOLLOWER_SOURCES.values()]
 
 # Up to this many (CURIE, label) samples are kept per report bucket -- enough to eyeball what a

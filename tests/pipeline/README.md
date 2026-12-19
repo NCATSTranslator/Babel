@@ -77,6 +77,12 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
   not contain any UMLS IDs that the protein compendium claimed (semantic type tree A1.4.1.2.1.7,
   Amino Acid/Peptide/Protein).
 
+- **`test_rxnorm.py`** (`pipeline`) — RxNorm-specific tests. The `rxnorm_rrf_files` fixture
+  downloads `config.yaml`'s `rxnorm_version` into `babel_downloads/RxNorm/` (needs `UMLS_API_KEY`
+  unless `RXNCONSO.RRF` is cached), and `rxnorm_pipeline_outputs` writes chemicals'
+  `ids/RXNORM`. One test: every selected RXCUI has an English, unsuppressed `SAB=RXNORM` atom, the
+  RxNorm side of [#70](https://github.com/NCATSTranslator/Babel/issues/70).
+
 - **`test_ec.py`**, **`test_rhea.py`**, **`test_chembl.py`**, **`test_clo.py`**,
   **`test_efo.py`** (`pipeline`) — Output format and content checks for the EC, Rhea,
   ChEMBL, CLO, and EFO data handlers.

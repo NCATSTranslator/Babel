@@ -67,6 +67,7 @@ def _capture_umlsmap(tmp_path):
             mrsty=str(tmp_path / "MRSTY.RRF"),  # never read: write_umls_ids is mocked
             outfile=str(tmp_path / "out"),
             badumlsfile=str(badumlsfile),
+            umls_labels=str(tmp_path / "labels"),  # never read: write_umls_ids is mocked
         )
     assert mock_write.call_count == 1, "expected diseasephenotype to delegate to umls.write_umls_ids exactly once"
     # umls.write_umls_ids(mrsty, category_map, outfile, ...): the map is the 2nd positional arg.

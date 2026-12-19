@@ -3,7 +3,15 @@
 Cross-cutting conventions for working with source/cross-reference data, for coding agents.
 Per-source narrative docs (what a source is, how it's ingested) live in `docs/sources/<PREFIX>/` —
 see [`README.md`](README.md) for the index; add there, not here, when you learn something
-non-obvious about one specific source.
+non-obvious about how one specific source behaves.
+
+A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
+in a comment beside it, linking its issue, and put any measurement of it where its source keeps
+them (`MONDO/bad-xref-replays/`). The issue and the pull request hold the rest of the investigation.
+Don't also give the fix a paragraph in the source's README: a page that lists its cases grows with
+every row, and goes on describing a row after the row is removed. The README gains something from a
+case only when the case changes how the next one should be handled, and then it gets the rule, not
+the case.
 
 ## Investigating a source: commit the check, not the conclusion
 

@@ -55,7 +55,16 @@ PROTEIN_STY_TREES = {"A1.4.1.2.1.7"}
 def rrf(tmp_path):
     (tmp_path / "MRSTY.RRF").write_text(MRSTY)
     (tmp_path / "MRCONSO.RRF").write_text(MRCONSO)
+    write_labels(tmp_path, ["UMLS:C0242726", "UMLS:C0000608", "UMLS:C0000005"])
     return tmp_path
+
+
+def write_labels(directory, curies):
+    """Write a UMLS labels file (pull_umls()'s format) naming these CUIs, and return its path. write_umls_ids()
+    keeps only CUIs that have a label; the label text itself is never read."""
+    path = directory / "labels"
+    path.write_text("".join(f"{curie}\tlabel of {curie}\n" for curie in curies))
+    return str(path)
 
 
 def mesh_ids(tmp_path, name, rows):
@@ -94,7 +103,13 @@ def ownership(rrf, mesh_ids_by_pipeline, blocklists=None, non_mesh_cuis=()):
 def run(rrf, category_map, mesh_ownership, pipeline, **kwargs):
     out = rrf / "UMLS"
     umls.write_umls_ids(
-        str(rrf / "MRSTY.RRF"), category_map, str(out), mesh_ownership=mesh_ownership, pipeline=pipeline, **kwargs
+        str(rrf / "MRSTY.RRF"),
+        category_map,
+        str(out),
+        umls_labels=str(rrf / "labels"),
+        mesh_ownership=mesh_ownership,
+        pipeline=pipeline,
+        **kwargs,
     )
     return read_ids(out)
 
@@ -313,15 +328,64 @@ def test_ownership_computed_without_the_blocklist_raises(rrf):
 def test_mesh_ownership_needs_the_pipeline(rrf):
     """Passing an ownership file without naming the pipeline it applies to should raise rather than guess."""
     with pytest.raises(ValueError):
-        umls.write_umls_ids(str(rrf / "MRSTY.RRF"), TAXON_MAP, str(rrf / "UMLS"), mesh_ownership=str(rrf / "x"))
+        umls.write_umls_ids(
+            str(rrf / "MRSTY.RRF"),
+            TAXON_MAP,
+            str(rrf / "UMLS"),
+            umls_labels=str(rrf / "labels"),
+            mesh_ownership=str(rrf / "x"),
+        )
 
 
 @pytest.mark.unit
 def test_without_mesh_ownership_semantic_types_alone_decide(rrf):
     """The rule is optional: the classic call writes exactly what the category map selects."""
     out = rrf / "UMLS"
-    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out))
+    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out), umls_labels=str(rrf / "labels"))
     assert read_ids(out) == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
+# CUIS WITH NO USABLE ATOM (#70)
+
+# C0650607 "Basal insulin": T116 (protein) + T121, and both of its English atoms are obsolete (SUPPRESS=O)
+# SNOMED CT atoms. Its two Spanish SCTSPA atoms are left out.
+BASAL_INSULIN_MRSTY = (
+    "C0650607|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT08337354||\n"
+    "C0650607|T121|A1.4.1.1.1|Pharmacologic Substance|AT58084036||\n"
+)
+BASAL_INSULIN_MRCONSO = (
+    "C0650607|ENG|P|L0194049|PF|S6349936|Y|A29488709|2548811012|416303005||SNOMEDCT_US|OAP|416303005|Basal insulin|9|O||\n"
+    "C0650607|ENG|S|L5542753|PF|S6349935|Y|A29566276|2546513010|416303005||SNOMEDCT_US|OAF|416303005|Basal insulin (product)|9|O||\n"
+)
+
+
+@pytest.mark.unit
+def test_cui_with_only_suppressed_atoms_is_left_out(rrf):
+    """A CUI whose English atoms are all suppressed gets no label from pull_umls(), so write_umls_ids() should
+    leave it out rather than make it a clique with no name (#70), while keeping the CUIs that have a label."""
+    (rrf / "MRSTY.RRF").write_text(MRSTY + BASAL_INSULIN_MRSTY)
+    (rrf / "MRCONSO.RRF").write_text(MRCONSO + BASAL_INSULIN_MRCONSO)
+    pull_umls(
+        str(rrf / "MRCONSO.RRF"),
+        str(rrf / "labels"),
+        str(rrf / "synonyms"),
+        str(rrf / "snomed_labels"),
+        str(rrf / "snomed_synonyms"),
+    )
+    assert "UMLS:C0650607" not in (rrf / "labels").read_text()
+
+    out = rrf / "UMLS"
+    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out), umls_labels=str(rrf / "labels"))
+    assert read_ids(out) == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
+@pytest.mark.unit
+def test_cui_without_label_is_left_out_even_when_owned(rrf):
+    """MeSH ownership only adds CUIs with a usable MSH atom, so it never adds one without a label; but the label
+    check runs after it, so even an ownership file that names such a CUI can't put it back."""
+    (rrf / "MRSTY.RRF").write_text(MRSTY + BASAL_INSULIN_MRSTY)
+    (rrf / "own").write_text("UMLS:C0650607\ttaxon\tMESH:D007328\tbiolink:Protein\n")
+    assert run(rrf, TAXON_MAP, str(rrf / "own"), "taxon") == {"UMLS:C0242726": ORGANISM_TAXON}
 
 
 # PIPELINE WRAPPERS
@@ -334,14 +398,28 @@ UNSELECTED_MRSTY = "C0000722|T170|A2.4|Intellectual Product|AT17737160||\n"
 @pytest.mark.parametrize(
     "pipeline,write",
     [
-        ("anatomy", lambda mrsty, out, own, badumls: anatomy.write_umls_ids(mrsty, out, mesh_ownership=own)),
-        ("chemicals", lambda mrsty, out, own, badumls: chemicals.write_umls_ids(mrsty, out, mesh_ownership=own)),
+        (
+            "anatomy",
+            lambda mrsty, out, own, badumls, labels: anatomy.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
+        (
+            "chemicals",
+            lambda mrsty, out, own, badumls, labels: chemicals.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
         (
             "disease",
-            lambda mrsty, out, own, badumls: diseasephenotype.write_umls_ids(mrsty, out, badumls, mesh_ownership=own),
+            lambda mrsty, out, own, badumls, labels: diseasephenotype.write_umls_ids(
+                mrsty, out, badumls, **labels, mesh_ownership=own
+            ),
         ),
-        ("protein", lambda mrsty, out, own, badumls: protein.write_umls_ids(mrsty, out, mesh_ownership=own)),
-        ("taxon", lambda mrsty, out, own, badumls: taxon.write_umls_ids(mrsty, out, mesh_ownership=own)),
+        (
+            "protein",
+            lambda mrsty, out, own, badumls, labels: protein.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
+        (
+            "taxon",
+            lambda mrsty, out, own, badumls, labels: taxon.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
     ],
 )
 def test_each_mesh_owning_wrapper_applies_ownership_under_its_config_name(tmp_path, pipeline, write):
@@ -352,7 +430,8 @@ def test_each_mesh_owning_wrapper_applies_ownership_under_its_config_name(tmp_pa
     (tmp_path / "MRSTY.RRF").write_text(UNSELECTED_MRSTY)
     (tmp_path / "badumls").write_text("#nothing blocked\n")
     (tmp_path / "own").write_text(f"UMLS:C0000722\t{pipeline}\tMESH:D015998\tbiolink:Thing\n")
-    write(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "UMLS"), str(tmp_path / "own"), str(tmp_path / "badumls"))
+    labels = {"umls_labels": write_labels(tmp_path, ["UMLS:C0000722"])}
+    write(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "UMLS"), str(tmp_path / "own"), str(tmp_path / "badumls"), labels)
     assert read_ids(tmp_path / "UMLS") == {"UMLS:C0000722": "biolink:Thing"}
 
 
@@ -390,13 +469,33 @@ def test_gene_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     }
 
 
+# C0017338 "ARAC gene": T028 Gene or Genome, with one of its nine English atoms, an obsolete (SUPPRESS=O) SNOMED CT
+# atom. In UMLS 2026AA every gene CUI has a usable atom, so this subset stands in for one that has none.
+SUPPRESSED_GENE_MRSTY = "C0017338|T028|A1.2.3.5|Gene or Genome|AT17632144||\n"
+SUPPRESSED_GENE_MRCONSO = "C0017338|ENG|S|L2846719|PF|S3194162|Y|A4964973|793544019|55226005||SNOMEDCT_US|OF|55226005|ARAC gene (function)|9|O||\n"
+
+
+@pytest.mark.unit
+def test_gene_cui_with_only_suppressed_atoms_is_left_out(tmp_path):
+    """The gene pipeline reads MRCONSO itself rather than the labels file, and should leave out a CUI with no
+    English, unsuppressed atom just as umls.write_umls_ids() does (#70)."""
+    (tmp_path / "MRSTY.RRF").write_text(GENE_MRSTY + SUPPRESSED_GENE_MRSTY)
+    (tmp_path / "MRCONSO.RRF").write_text(GENE_MRCONSO + SUPPRESSED_GENE_MRCONSO)
+    gene.write_umls_ids(str(tmp_path / "MRCONSO.RRF"), str(tmp_path / "MRSTY.RRF"), str(tmp_path / "gene_UMLS"))
+    assert read_ids(tmp_path / "gene_UMLS") == {"UMLS:C1413234": "biolink:Gene"}
+
+
 @pytest.mark.unit
 def test_process_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     """Process concords UMLS only to GO, so C0004372 "Autolysis" should not go to disease, the sole claimant of
     D001329, once the process pipeline's CUIs are passed to the ownership rule."""
     (tmp_path / "MRSTY.RRF").write_text(PROCESS_MRSTY)
     (tmp_path / "MRCONSO.RRF").write_text(PROCESS_MRCONSO)
-    processactivitypathway.write_umls_ids(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "process_UMLS"))
+    processactivitypathway.write_umls_ids(
+        str(tmp_path / "MRSTY.RRF"),
+        str(tmp_path / "process_UMLS"),
+        umls_labels=write_labels(tmp_path, ["UMLS:C0004372"]),
+    )
     assert read_ids(tmp_path / "process_UMLS") == {"UMLS:C0004372": "biolink:BiologicalProcess"}
 
     claims = {"disease": [("MESH:D001329", "biolink:PhenotypicFeature")]}

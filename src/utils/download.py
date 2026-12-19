@@ -54,6 +54,20 @@ def connect_ftp(host: str, timeout: float | None = None) -> ftplib.FTP:
     return ftplib.FTP(host, timeout=FTP_TIMEOUT_SECS if timeout is None else timeout)
 
 
+# How long an HTTP request waits for the server before failing: pass it as `timeout=` to every requests call and every
+# urllib open. Neither library sets a limit of its own, so without one a server that goes quiet partway through a file
+# hangs the rule, and its `retries:` never run (#1478). Ruff's S113 rule catches a requests.get() or requests.post()
+# without one, but not a requests.Session call or a urllib one.
+#
+# Both libraries apply it to each wait (for the connection, and for each read), not to the whole download, so a large
+# file needs no longer one. It is longer than FTP_TIMEOUT_SECS because several callers send queries that the server
+# works on before it answers anything (a SPARQL query, KEGG's and PubChem's REST APIs, the UMLS download API). Five
+# minutes matches pull_via_wget()'s read timeout. A download that needs another value passes it as `timeout=` to
+# pull_via_urllib(), pull_via_ftp() or ThrottledRequester (src.babel_utils), as to connect_ftp(): each treats None,
+# its default, as this constant, read at call time, so a test can also shorten it with monkeypatch.
+HTTP_TIMEOUT_SECS = 300
+
+
 def retrieve_ftp_file(ftp, ftpfile, out_path) -> str:
     """Download ftpfile (relative to ftp's working directory, or absolute) to out_path; return its SHA-1 hex digest.
 
