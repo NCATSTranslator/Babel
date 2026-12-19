@@ -225,6 +225,19 @@ and `babel-clique-diff` (see [`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff
 `obsolete_id_decisions.py` needs only the inputs of rule `taxon_update_obsolete_ncbitaxon_ids`,
 `path_disagreements.py` those and its outputs, and `glom_replay.py` the same raw concords resolved
 by each version of `update_obsolete_ncbitaxon_ids()` to compare, which it can do itself.
+The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md` and `glom-replay.md`
+select UMLS CUIs without MeSH ownership, so they need no other pipeline's `ids/MESH`. With UMLS,
+MeSH and the taxdump downloaded (`uv run snakemake --cores 1 babel_downloads/NCBITaxon/taxdump.tar`
+and the UMLS and MeSH download rules), this writes them to `RAW`; a later taxdump or UMLS release
+moves the counts:
+
+```python
+import src.createcompendia.taxon as t
+t.write_umls_ids("babel_downloads/UMLS/MRSTY.RRF", "RAW/ids_UMLS")
+t.build_taxon_umls_relationships("babel_downloads/UMLS/MRCONSO.RRF", "RAW/ids_UMLS", "RAW/UMLS")
+t.build_relationships("RAW/NCBI_MESH", mesh_registry="babel_downloads/MESH/registry.tsv")
+```
+
 `tests/pipeline/test_taxon.py` checks five invariants over a real build: the UMLS concord links to
 NCBITaxon, every NCBITaxon ID in the taxon concords is current, no record or taxon is linked
 directly more than once, no concord component holds two CURIEs of one prefix, and neither
