@@ -718,7 +718,7 @@ def write_ids(
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
     whatever its tree or record class, and left out of every other pipeline's ids/MESH, whatever selected it
-    (#1240). Deciding that here, for all five pipelines, means a MeSH release that gives a txid to a record in
+    (#1240). Deciding that here, for all six pipelines, means a MeSH release that gives a txid to a record in
     another pipeline's trees moves it to taxon rather than putting it in two compendia."""
     if scr_exclude_trees is not None and scr_include_trees is not None:
         raise ValueError("scr_exclude_trees and scr_include_trees cannot both be set")

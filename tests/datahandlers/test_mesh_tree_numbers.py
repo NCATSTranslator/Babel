@@ -7,6 +7,7 @@ from src.categories import (
     CELL,
     CELLULAR_COMPONENT,
     CHEMICAL_ENTITY,
+    CHEMICAL_ROLE,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
     ORGANISM_TAXON,
@@ -22,6 +23,7 @@ from src.datahandlers.mesh.tree_numbers import (
     ceded_trees,
     pipeline_spec,
     validate_partition,
+    yielded_trees,
 )
 from src.util import get_config
 
@@ -107,7 +109,7 @@ def test_chemicals_excludes_exactly_what_protein_owns():
     spec = pipeline_spec("chemicals")
     assert {tree for tree, t in spec.meshmap.items() if t == EXCLUDE} == protein_owned
     assert set(spec.scr_exclude_trees) == protein_owned
-    for pipeline in ("anatomy", "disease", "protein", "taxon"):
+    for pipeline in ("anatomy", "chemical_role", "disease", "protein", "taxon"):
         assert ceded_trees(pipeline) == []
 
 
@@ -116,7 +118,8 @@ def test_real_partition_is_valid_and_names_the_mesh_owning_pipelines():
     """The real registry should pass validate_partition(), and its pipelines should be exactly config.yaml's
     umls_mesh_owning_pipelines, since rule umls_mesh_ownership reads each one's ids/MESH by that name."""
     validate_partition()
-    assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"])
+    # Chemical role writes an ids/MESH but chooses its CUIs itself (chemical_role.write_umls_ids()).
+    assert sorted(tree_numbers.MESH_PARTITION) == sorted(get_config()["umls_mesh_owning_pipelines"] + ["chemical_role"])
 
 
 @pytest.mark.unit
@@ -187,7 +190,7 @@ def test_empty_range_codes_do_not_expect_terms():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("pipeline", ["anatomy", "chemicals", "disease", "protein", "taxon"])
+@pytest.mark.parametrize("pipeline", ["anatomy", "chemical_role", "chemicals", "disease", "protein", "taxon"])
 def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
     """Every write_mesh_ids() goes through mesh.write_pipeline_ids(), so it must pass each part of the spec
     to write_ids() under the right keyword, with the pipeline's own name and the caller's registry."""
@@ -213,3 +216,43 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
             },
         )
     ]
+
+
+@pytest.mark.unit
+def test_chemical_role_takes_d27_and_yields_every_other_pipelines_tree():
+    """Chemical role owns D27 alone and marks every tree another pipeline owns EXCLUDE, so a D27 descriptor also
+    filed under D01-D26 (Cefiderocol) or a disease tree stays with that pipeline. It takes no SCRs."""
+    spec = pipeline_spec("chemical_role")
+    others = {
+        a.tree
+        for pipeline, section in tree_numbers.MESH_PARTITION.items()
+        if pipeline != "chemical_role"
+        for a in section.trees
+    }
+    assert {tree: t for tree, t in spec.meshmap.items() if t != EXCLUDE} == {"D27": CHEMICAL_ROLE}
+    assert {tree for tree, t in spec.meshmap.items() if t == EXCLUDE} == others
+    assert spec.order == [EXCLUDE, CHEMICAL_ROLE]
+    assert (spec.extra_vocab, spec.scr_include_trees, spec.scr_exclude_trees) == ({}, None, None)
+
+
+@pytest.mark.unit
+def test_yielding_changes_nothing_for_the_other_pipelines():
+    """Only the yielding pipeline's spec changes: no other pipeline's meshmap mentions D27, and none yields."""
+    for pipeline in tree_numbers.MESH_PARTITION:
+        if pipeline != "chemical_role":
+            assert "D27" not in pipeline_spec(pipeline).meshmap
+            assert yielded_trees(pipeline) == []
+
+
+@pytest.mark.unit
+def test_a_yielding_pipeline_inside_another_pipelines_tree_is_rejected():
+    """A yield_shared pipeline owning a tree inside another's would yield every descriptor in it, so
+    validate_partition() should refuse the layout rather than leave the tree selecting nothing."""
+    partition = {
+        "chemicals": PipelinePartition(trees=(TreeAssignment("D12", CHEMICAL_ENTITY),), order=(CHEMICAL_ENTITY,)),
+        "role": PipelinePartition(
+            trees=(TreeAssignment("D12.776", CHEMICAL_ROLE),), order=(CHEMICAL_ROLE,), yield_shared=True
+        ),
+    }
+    with pytest.raises(ValueError, match="yields shared descriptors"):
+        validate_partition(partition)

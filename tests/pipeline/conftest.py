@@ -32,7 +32,7 @@ import subprocess
 import pytest
 
 from src.babel_utils import make_local_name
-from src.createcompendia import anatomy, chemicals, diseasephenotype, protein, taxon
+from src.createcompendia import anatomy, chemical_role, chemicals, diseasephenotype, protein, taxon
 from src.datahandlers.mesh import Mesh, pull_mesh, pull_mesh_labels, pull_mesh_xml, tree_numbers, write_mesh_registry
 from src.prefixes import EMAPA, MP
 from src.ubergraph import build_sets
@@ -310,7 +310,7 @@ def mesh_registry(mesh_nt, regenerate):
 
 @pytest.fixture(scope="session")
 def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
-    """Run write_mesh_ids for all five compendia; skip if mesh_nt unavailable.
+    """Run write_mesh_ids for all six MeSH-owning pipelines; skip if mesh_nt unavailable.
 
     Output files are written to babel_outputs/intermediate/{type}/ids/MESH and
     reused on subsequent runs unless --regenerate is passed.
@@ -325,6 +325,7 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
         "anatomy": anatomy.write_mesh_ids,
         "diseasephenotype": diseasephenotype.write_mesh_ids,
         "taxon": taxon.write_mesh_ids,
+        "chemical_role": chemical_role.write_mesh_ids,
     }
     for name, write in writers.items():
         _maybe_run(
@@ -333,6 +334,7 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
 
     return {
         "chemicals": p("chemicals"),
+        "chemical_role": p("chemical_role"),
         "protein": p("protein"),
         "anatomy": p("anatomy"),
         "diseasephenotype": p("diseasephenotype"),
@@ -410,11 +412,13 @@ def umls_rrf_files():
 
 @pytest.fixture(scope="session")
 def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, regenerate):
-    """Run write_umls_ids for all seven compendia; returns dict of output paths.
+    """Run write_umls_ids for all eight pipelines; returns dict of output paths.
 
     The five MeSH-owning pipelines (config.yaml: umls_mesh_owning_pipelines) apply MeSH ownership, so this
-    writes gene's and process's ids/UMLS first, then the umls_mesh_ownership rule's file from those and the
-    five MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other five. Output files are written to
+    writes gene's, process's and chemical role's ids/UMLS first, then the umls_mesh_ownership rule's file from
+    those and the MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other five. Chemical role's ChEBI
+    roles (from UberGraph) are not passed to the ownership file here: these tests check CUI and MeSH placement,
+    which they don't affect. Output files are written to
     the Snakemake paths and reused on subsequent runs unless --regenerate is passed or an input is newer: in
     particular an ids/UMLS written before the ownership file existed is regenerated.
     """
@@ -446,6 +450,15 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     mesh_ids_by_dir = {_snakemake_dir(name): path for name, path in mesh_pipeline_outputs.items()}
     mesh_ids_by_pipeline = {pipeline: mesh_ids_by_dir[pipeline] for pipeline in cfg["umls_mesh_owning_pipelines"]}
     non_mesh_umls_ids = [p("gene"), p("processactivitypathway")]
+    # Chemical role chooses its CUIs itself, before ownership, which records them as owned outright.
+    _maybe_run(
+        p("chemical_role"),
+        lambda: chemical_role.write_umls_ids(
+            mrconso, mrsty, mesh_pipeline_outputs["chemical_role"], p("chemical_role")
+        ),
+        regenerate,
+        inputs=[mrconso, mrsty, mesh_pipeline_outputs["chemical_role"]],
+    )
     _maybe_run(
         ownership,
         lambda: umls.write_mesh_ownership(
@@ -455,13 +468,28 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
             blocklist_files_by_pipeline={"disease": badumlsfile},
             non_mesh_umls_ids_files=non_mesh_umls_ids,
             mesh_registry=mesh_registry,
+            owned_ids_files_by_pipeline={"chemical_role": [mesh_pipeline_outputs["chemical_role"], p("chemical_role")]},
         ),
         regenerate,
-        inputs=[mrconso, badumlsfile, mesh_registry, *mesh_ids_by_pipeline.values(), *non_mesh_umls_ids],
+        inputs=[
+            mrconso,
+            badumlsfile,
+            mesh_registry,
+            *mesh_ids_by_pipeline.values(),
+            *non_mesh_umls_ids,
+            mesh_pipeline_outputs["chemical_role"],
+            p("chemical_role"),
+        ],
     )
 
     writers = {
-        "chemicals": lambda: chemicals.write_umls_ids(mrsty, p("chemicals"), mesh_ownership=ownership),
+        "chemicals": lambda: chemicals.write_umls_ids(
+            mrsty,
+            p("chemicals"),
+            mesh_ownership=ownership,
+            mrconso=mrconso,
+            chemical_role_mesh_ids=mesh_pipeline_outputs["chemical_role"],
+        ),
         "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), mesh_ownership=ownership),
         "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), mesh_ownership=ownership),
         "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
@@ -472,7 +500,7 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     for name, write in writers.items():
         _maybe_run(p(name), write, regenerate, inputs=[mrsty, ownership])
 
-    return {name: p(name) for name in [*writers, "gene", "processactivitypathway"]}
+    return {name: p(name) for name in [*writers, "chemical_role", "gene", "processactivitypathway"]}
 
 
 # ---------------------------------------------------------------------------

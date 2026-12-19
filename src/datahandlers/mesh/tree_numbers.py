@@ -1,6 +1,6 @@
-"""Which MeSH trees each Babel pipeline takes, declared once for all five (#735).
+"""Which MeSH trees each Babel pipeline takes, declared once for all six (#735).
 
-Babel puts MeSH descriptors into five pipelines' ``ids/MESH``, chosen by tree number. This module
+Babel puts MeSH descriptors into six pipelines' ``ids/MESH``, chosen by tree number. This module
 is the single declaration of that split: each pipeline's section lists the trees it owns, the
 Biolink type each one gets, and why. :func:`pipeline_spec` turns a section into the arguments of
 :func:`src.datahandlers.mesh.write_ids`, which every ``write_mesh_ids()`` passes on unchanged.
@@ -11,6 +11,13 @@ whole D01–D26 range, so chemicals' ``EXCLUDE`` entries and its ``scr_exclude_t
 from protein's section. Before this module they were a second, hand-synced copy of protein's
 list, and if the two drifted a descriptor went into both compendia or neither.
 
+**A pipeline can also yield every descriptor it shares with another pipeline** (``yield_shared``).
+MeSH files a descriptor in several trees, and a tree-level split can't decide which pipeline gets a
+descriptor that is in two pipelines' trees side by side rather than one inside the other. Chemical
+role uses this: it owns D27 (Chemical Actions and Uses), and MeSH files specific substances such as
+Cefiderocol under D27 next to their structural class in D01–D26, so a D27 descriptor in any other
+pipeline's tree stays with that pipeline.
+
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
 
 - A record with an NCBI Taxon registry number goes to taxon whatever its tree (#1240). That is
@@ -18,8 +25,9 @@ Two ownership rules are deliberately *not* modelled here, because they don't key
 - A UMLS CUI follows its MeSH descriptor (``rule umls_mesh_ownership``), which reads the
   ``ids/MESH`` files this module shapes. See docs/sources/UMLS/CuiFollowsMesh.md.
 
-The pipeline names are ``config.yaml: umls_mesh_owning_pipelines``, the same names
-``mesh.write_ids()`` takes as ``pipeline=``. Docs: docs/sources/MeSH/Ingestion.md.
+The pipeline names are ``config.yaml: umls_mesh_owning_pipelines`` plus chemical role, whose UMLS CUIs are chosen
+by chemical_role.write_umls_ids() instead of by ownership; they are the names ``mesh.write_ids()`` takes as
+``pipeline=``. Docs: docs/sources/MeSH/Ingestion.md.
 """
 
 from dataclasses import dataclass
@@ -29,6 +37,7 @@ from src.categories import (
     CELL,
     CELLULAR_COMPONENT,
     CHEMICAL_ENTITY,
+    CHEMICAL_ROLE,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
     ORGANISM_TAXON,
@@ -41,11 +50,14 @@ from src.categories import (
 # it beats every real type a term also has.
 EXCLUDE = "EXCLUDE"
 
-# The five pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name must equal the pipeline's
-# entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name) and the
-# pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys against config.yaml. Disease
-# and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the same name.
+# The six pipelines that write an ids/MESH, keyed as MESH_PARTITION is. Each name but chemical role's must equal the
+# pipeline's entry in config.yaml's umls_mesh_owning_pipelines (rule umls_mesh_ownership reads ids/MESH by that name),
+# and every name must equal the pipeline= that mesh.write_ids() takes; a unit test checks MESH_PARTITION's keys
+# against config.yaml. Chemical
+# role, disease and protein get a _PIPELINE suffix only so they don't shadow the Biolink class constants of the
+# same name.
 ANATOMY = "anatomy"
+CHEMICAL_ROLE_PIPELINE = "chemical_role"
 CHEMICALS = "chemicals"
 DISEASE_PIPELINE = "disease"
 PROTEIN_PIPELINE = "protein"
@@ -87,6 +99,9 @@ class PipelinePartition:
     order: tuple
     extra_vocab: tuple = ()  # (SCR class, biolink type) pairs
     scr_gating: str = SCR_ALL
+    # True to leave out every descriptor that is also in a tree another pipeline owns (see the module docstring).
+    # The other pipelines are unaffected: they keep such a descriptor as their own trees select it.
+    yield_shared: bool = False
 
 
 @dataclass(frozen=True)
@@ -177,7 +192,7 @@ _DISEASE = PipelinePartition(
 #   D25  Biomedical and Dental Materials
 #   D26  Pharmaceutical Preparations
 #   D07, D11, D14–D19, D21–D22 and D24 have no terms in MeSH today, but are covered by the range.
-#   D27 (Chemical Actions and Uses) is left out by the range.
+#   D27 (Chemical Actions and Uses) is left out by the range; chemical role owns it (CHEMICAL ROLE, below).
 #
 # Included as POLYPEPTIDE: D12.125 Amino Acids, D12.644 Peptides.
 # Included as COMPLEX_MOLECULAR_MIXTURE: D20 Complex Mixtures.
@@ -233,10 +248,31 @@ _PROTEIN = PipelinePartition(
     scr_gating=SCR_INCLUDE_OWNED,
 )
 
+# CHEMICAL ROLE
+#
+# D27 Chemical Actions and Uses classifies chemicals by what they do ("Antidepressive Agents",
+# "Fluorescent Dyes"), where D01–D26 classify them by what they are. A D27 descriptor is a role,
+# typed CHEMICAL_ROLE, unless it is also in a tree another pipeline owns (yield_shared): MeSH files
+# specific substances under D27 beside their action class (Cefiderocol is in D02/D03 and D27, High
+# Fructose Corn Syrup in D09 and D27), and "Metabolic Side Effects of Drugs and Substances" is also a
+# C25 disease. Such descriptors stay with the other pipeline, so headings that read like roles but
+# are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals. D27 descriptors that
+# are otherwise only in E, G, J or N trees (Food Additives, Detergents, Culture Media) are roles: no
+# pipeline takes those trees.
+#
+# No SCRs: an SCR mapped to a D27 descriptor is a substance (eglin c -> Serpins), and chemicals keeps
+# it, since D27 is not inside any of chemicals' trees and so is not ceded by it.
+_CHEMICAL_ROLE = PipelinePartition(
+    trees=(TreeAssignment("D27", CHEMICAL_ROLE, "Chemical Actions and Uses"),),
+    order=(CHEMICAL_ROLE,),
+    yield_shared=True,
+)
+
 # The registry itself: each MeSH-owning pipeline's section, keyed by its config.yaml pipeline name.
 # pipeline_spec() turns one section into mesh.write_ids() arguments; validate_partition() checks the whole.
 MESH_PARTITION = {
     ANATOMY: _ANATOMY,
+    CHEMICAL_ROLE_PIPELINE: _CHEMICAL_ROLE,
     CHEMICALS: _CHEMICALS,
     DISEASE_PIPELINE: _DISEASE,
     PROTEIN_PIPELINE: _PROTEIN,
@@ -244,7 +280,7 @@ MESH_PARTITION = {
 }
 
 # Trees no pipeline claims because MeSH has no terms in them, as opposed to trees left out for a reason that
-# still holds when they have terms (C02 and C03, D27). The pipeline test in tests/pipeline/test_mesh.py asserts
+# still holds when they have terms (C02 and C03). The pipeline test in tests/pipeline/test_mesh.py asserts
 # each one is still empty, so a descriptor NLM files under one fails that test instead of silently dropping out
 # of every compendium. If it fails, decide which pipeline should own the tree and move it into that section.
 UNCLAIMED_EMPTY_TREES = (
@@ -274,6 +310,24 @@ def ceded_trees(pipeline, partition=None):
     return ceded
 
 
+def yielded_trees(pipeline, partition=None):
+    """Every tree another pipeline owns, if ``pipeline`` yields shared descriptors (``yield_shared``); else none.
+
+    Marking each of them ``EXCLUDE`` for ``pipeline`` drops a descriptor that is in one of ``pipeline``'s trees and
+    also in any of these, since ``EXCLUDE`` ranks first in ``order``.
+    """
+    partition = partition or MESH_PARTITION
+    if not partition[pipeline].yield_shared:
+        return []
+    yielded = []
+    for other, section in partition.items():
+        if other != pipeline:
+            for assignment in section.trees:
+                if assignment.tree not in yielded:
+                    yielded.append(assignment.tree)
+    return yielded
+
+
 def validate_partition(partition=None):
     """Raise ValueError unless every MeSH tree has a single owner that ceded_trees() can resolve.
 
@@ -286,6 +340,8 @@ def validate_partition(partition=None):
       EXCLUDE ranks first in ``order``, so its own inner tree would be dropped there too; and the middle
       pipeline cedes that inner tree in turn, so its terms would end up in neither ids/MESH. Supporting this
       would need ceded_trees() to subtract the outer pipeline's own subtrees, which nothing needs today.
+    - A ``yield_shared`` pipeline owning a tree inside another pipeline's tree: it would yield every descriptor in
+      that tree, so the tree would select nothing.
     """
     partition = partition or MESH_PARTITION
     owners = {}
@@ -302,6 +358,16 @@ def validate_partition(partition=None):
                         f"{pipeline} owns MeSH tree {assignment.tree}, inside {ceded}, which it cedes to "
                         f"{owners[ceded]}; its terms would be excluded from both pipelines"
                     )
+    for pipeline, section in partition.items():
+        if not section.yield_shared:
+            continue
+        for assignment in section.trees:
+            for other_tree, other in owners.items():
+                if other != pipeline and _is_within(assignment.tree, other_tree):
+                    raise ValueError(
+                        f"{pipeline} yields shared descriptors but owns MeSH tree {assignment.tree}, inside "
+                        f"{other}'s {other_tree}; every descriptor in it would be yielded"
+                    )
 
 
 def pipeline_spec(pipeline, partition=None):
@@ -315,7 +381,10 @@ def pipeline_spec(pipeline, partition=None):
     ceded = ceded_trees(pipeline, partition)
     for tree in ceded:
         meshmap[tree] = EXCLUDE
-    order = [EXCLUDE, *section.order] if ceded else list(section.order)
+    yielded = yielded_trees(pipeline, partition)
+    for tree in yielded:
+        meshmap[tree] = EXCLUDE
+    order = [EXCLUDE, *section.order] if ceded or yielded else list(section.order)
     owned = list(dict.fromkeys(a.tree for a in section.trees))
     if section.scr_gating == SCR_INCLUDE_OWNED:
         scr_include_trees, scr_exclude_trees = owned, None

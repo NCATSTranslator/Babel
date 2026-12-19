@@ -110,6 +110,7 @@ def get_all_compendia(config):
         + config["protein_outputs"]
         + config["taxon_outputs"]
         + config["cell_line_outputs"]
+        + config["chemical_role_outputs"]
         + config["umls_outputs"]
         + config["macromolecularcomplex_outputs"]
         + config["publications"]["outputs"]
@@ -133,6 +134,7 @@ def get_all_synonyms(config):
         + config["chemical_outputs"]
         + config["taxon_outputs"]
         + config["cell_line_outputs"]
+        + config["chemical_role_outputs"]
         + config["genefamily_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
         + config["geneproteinconflated_synonym_outputs"]
@@ -160,6 +162,7 @@ def get_all_synonyms_except_drugchemicalconflated(config):
         + config["chemical_outputs"]
         + config["taxon_outputs"]
         + config["cell_line_outputs"]
+        + config["chemical_role_outputs"]
         + config["genefamily_outputs"]
         +
         # config['drugchemicalconflated_synonym_outputs'] +
@@ -186,6 +189,7 @@ def get_all_synonyms_with_drugchemicalconflated(config):
         # config['chemical_outputs'] +
         config["taxon_outputs"]
         + config["cell_line_outputs"]
+        + config["chemical_role_outputs"]
         + config["genefamily_outputs"]
         + config["drugchemicalconflated_synonym_outputs"]
         + config["geneproteinconflated_synonym_outputs"]
@@ -259,6 +263,7 @@ def get_write_compendium_config(config):
 ID_PREFIX_LISTS = {
     "anatomy_ids": "anatomy",
     "chemical_ids": "chemicals",
+    "chemical_role_ids": "chemical_role",
     "disease_ids": "disease",
     "gene_ids": "gene",
     "genefamily_ids": "genefamily",

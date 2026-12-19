@@ -5,7 +5,7 @@ rule umls_mesh_ownership:
     # "A UMLS CUI follows its MeSH descriptor" (config.yaml: umls_mesh_owning_pipelines). Decides once, for every
     # MeSH-owning pipeline, which pipeline owns each CUI, so that a CUI one pipeline drops is always added by
     # another; those pipelines' *_umls_ids and compendium rules read this file. It needs every MeSH-owning
-    # pipeline's ids/MESH, so a single-target run of one of them builds all five (docs/RunningBabel.md,
+    # pipeline's ids/MESH, so a single-target run of one of them builds all six (docs/RunningBabel.md,
     # "Per-target sizing").
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
@@ -23,8 +23,17 @@ rule umls_mesh_ownership:
         # MeSH records with an NCBI Taxon registry number are taxon's (#1240). Recording that here means every other
         # pipeline's compendium build skips a concord pair naming one, as it does for a CUI another pipeline owns.
         mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
+        # Chemical role owns these outright: every other MeSH-owning pipeline drops its UMLS CUIs, and every other
+        # pipeline's compendium build skips a concord pair naming any of them, which would otherwise put a role into
+        # a chemical clique. Chemical role's ids/MESH is not among mesh_ids above: its CUIs are chosen by
+        # chemical_role.write_umls_ids(), not by MeSH ownership.
+        chemical_role_owned=[
+            config["intermediate_directory"] + "/chemical_role/ids/MESH",
+            config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
+            config["intermediate_directory"] + "/chemical_role/ids/UMLS",
+        ],
         # Not read: a gate. Every MeSH-owning pipeline waits for this rule, so requiring the UMLS/MeSH skew check
-        # here stops all five before they build compendia on a MeSH dump that is behind UMLS.
+        # here stops all six before they build compendia on a MeSH dump that is behind UMLS.
         mesh_skew_checked=config["output_directory"] + "/reports/umls_mesh_skew.checked",
     output:
         outfile=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
@@ -38,4 +47,5 @@ rule umls_mesh_ownership:
             blocklist_files_by_pipeline={"disease": input.badumls},
             non_mesh_umls_ids_files=input.non_mesh_umls_ids,
             mesh_registry=input.mesh_registry,
+            owned_ids_files_by_pipeline={"chemical_role": input.chemical_role_owned},
         )
