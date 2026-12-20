@@ -332,7 +332,7 @@ HP:0001067 SNOMEDCT:81669005
 # UMLS:C0004096 and SNOMEDCT:195967001 leave reactive airway disease but form a clique apart from
 # MONDO's asthma. UMLS's own HPO atom makes the same link (UMLS:C3714497 HP:0002099), so
 # umls_badxrefs.txt has that pair too.
-# Replayed over 2026jul22 and a local 2026-12-02 build in docs/sources/MONDO/bad-xref-replays/.
+# Replayed over 2026jul22 and a local 2026-12-02 build in #1385.
 # HP 2026-09-01 dropped these with nearly all its UMLS and SNOMED xrefs, so the rows match nothing
 # in a build that reads it. Keep them until #1203 settles where Babel gets those mappings: an older
 # HP has both, and the HP-UMLS file HP now points to has the UMLS one (#1386, not yet reported).
