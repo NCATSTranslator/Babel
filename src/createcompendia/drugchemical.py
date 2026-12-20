@@ -287,43 +287,86 @@ def build_pubchem_relationships(infile, outfile, metadata_yaml):
 
 
 class ConflationExclusionRecorder:
-    """Records, to a gzipped TSV, every subject/object pair that ``build_conflation()`` drops, and why.
+    """Records every subject/object pair that ``build_conflation()`` drops, and why, to a gzipped TSV.
 
-    Historically the reasons a cross-reference failed to conflate existed only as ``logger.warning``
-    lines on STDERR, which Snakemake discards once a rule succeeds. That made regressions like
-    Babel #754 (the Carbidopa clique fragmenting between runs) impossible to diagnose after the
-    fact. This recorder turns those ephemeral warnings into a declared, published Snakemake output
-    so a future run can answer "why was CHEBI:3395 dropped?" with a single ``zgrep`` against the
-    retained report.
+    Each reason ``build_conflation()`` drops a pair is also a ``logger.warning`` on STDERR, which
+    Snakemake discards once a rule succeeds, so a regression like Babel #754 (the Carbidopa clique
+    fragmenting between runs) left no trace of why. This recorder writes those reasons to a
+    declared, published Snakemake output instead, so a past run can answer "why didn't these
+    conflate?" with one ``zgrep`` (see docs/debugging/Conflation.md).
 
-    One row is written per dropped pair. Rows are streamed straight to the gzip file rather than
-    buffered, because the RXN/UMLS concords are large and many pairs may be dropped. ``subject`` and
-    ``object`` are written in whatever form they had at the drop site (raw RxCUI/UMLS CURIE for
-    resolution failures, preferred CURIE for type/self-pair failures). Use as a context manager.
+    One row is written per dropped pair, streamed straight to the gzip file rather than buffered,
+    because the RXN/UMLS concords are large and many pairs are dropped. ``subject`` and ``object``
+    are written in whatever form they had at the drop site: a raw RxCUI for a resolution failure,
+    a clique leader for a type or self-pair failure. Where they are raw RxCUIs, ``subject_clique``
+    and ``object_clique`` give the clique leader each one resolved to (empty if it resolved to
+    none), so a search for a clique's leader finds the rows that dropped its RxCUIs.
 
-    Columns: source, reason, subject, object, subject_type, object_type, detail.
+    With ``outfilename=None`` nothing is written and only ``counts`` is kept, for callers (such as
+    docs/conflation/manual-rows/scripts/replay_manual_rows.py) that don't want the report. Use as a
+    context manager, or call ``close()``.
     """
 
-    COLUMNS = ["source", "reason", "subject", "object", "subject_type", "object_type", "detail"]
+    COLUMNS = [
+        "source",
+        "reason",
+        "subject",
+        "object",
+        "subject_clique",
+        "object_clique",
+        "subject_type",
+        "object_type",
+        "detail",
+    ]
 
-    def __init__(self, outfilename):
+    def __init__(self, outfilename=None):
         self.outfilename = outfilename
-        self._outf = gzip.open(outfilename, "wt", newline="")
-        self._writer = csv.writer(self._outf, dialect=csv.excel_tab)
-        self._writer.writerow(self.COLUMNS)
+        self._outf = None
+        self._writer = None
+        if outfilename is not None:
+            self._outf = gzip.open(outfilename, "wt", newline="")
+            self._writer = csv.writer(self._outf, dialect=csv.excel_tab)
+            self._writer.writerow(self.COLUMNS)
         # (source, reason) -> count, for a summary log line and the metadata YAML.
         self.counts = defaultdict(int)
 
-    def record(self, source, reason, subject, obj, subject_type="", object_type="", detail=""):
+    def record(
+        self,
+        source,
+        reason,
+        subject,
+        obj,
+        subject_clique="",
+        object_clique="",
+        subject_type="",
+        object_type="",
+        detail="",
+    ):
         """Record one dropped pair. ``obj`` (not ``object``) avoids shadowing the builtin."""
-        self._writer.writerow([source, reason, subject, obj, subject_type or "", object_type or "", detail])
+        if self._writer is not None:
+            self._writer.writerow(
+                [
+                    source,
+                    reason,
+                    subject,
+                    obj,
+                    subject_clique or "",
+                    object_clique or "",
+                    subject_type or "",
+                    object_type or "",
+                    detail,
+                ]
+            )
         self.counts[(source, reason)] += 1
 
     def total(self):
         return sum(self.counts.values())
 
     def close(self):
-        self._outf.close()
+        if self._outf is not None:
+            self._outf.close()
+            self._outf = None
+            self._writer = None
 
     def __enter__(self):
         return self
@@ -442,14 +485,18 @@ def build_conflation(
     outfilename,
     input_metadata_yamls,
     output_metadata_yaml,
-    exclusions_outfilename,
+    exclusions_outfilename=None,
 ):
     """RXN_concord contains relationshps between rxcuis that can be used to conflate
     Now we don't want all of them.  We want the ones that are between drugs and chemicals,
     and the ones between drugs and drugs.
     To determine which those are, we're going to have to dig around in all the compendia.
     We also want to get all the clique leaders as well.  For those, we only need to worry if there are RXCUIs
-    in the clique."""
+    in the clique.
+
+    Every pair dropped along the way is recorded by a ConflationExclusionRecorder, written to
+    ``exclusions_outfilename`` (a gzipped TSV) when one is given; with ``None`` only the counts are
+    kept, in the log and the metadata YAML."""
 
     config = get_config()
 
@@ -516,6 +563,10 @@ def build_conflation(
         logger.info(f"load {chemical_compendium}: {get_memory_usage_summary()}")
         chemical_rxcui_to_clique.update(load_cliques_containing_rxcui(chemical_compendium))
 
+    def rxcui_clique(curie):
+        """The clique leader an RxCUI belongs to, or "" if it is in no Drug or chemical clique."""
+        return drug_rxcui_to_clique.get(curie) or chemical_rxcui_to_clique.get(curie, "")
+
     pairs = []
     for concfile, source_label in [(rxn_concord, "RXNORM"), (umls_concord, "UMLS")]:
         for subject_curie, _predicate, object_curie in read_concords(concfile):
@@ -551,6 +602,8 @@ def build_conflation(
                     reason="rxcui_not_in_any_clique",
                     subject=subject_curie,
                     obj=object_curie,
+                    subject_clique=rxcui_clique(subject_curie),
+                    object_clique=rxcui_clique(object_curie),
                     detail=(
                         f"subject in_drug={subject_in_drug} in_chem={subject_in_chem}; "
                         f"object in_drug={object_in_drug} in_chem={object_in_chem}"
@@ -592,6 +645,7 @@ def build_conflation(
                 reason="rxcui_not_in_any_clique",
                 subject=raw_subject_curie,
                 obj=raw_object_curie,
+                object_clique=rxcui_clique(raw_object_curie),
                 detail="subject RxCUI not in any Drug or chemical clique",
             )
             continue
@@ -610,6 +664,7 @@ def build_conflation(
                 reason="rxcui_not_in_any_clique",
                 subject=raw_subject_curie,
                 obj=raw_object_curie,
+                subject_clique=subject_curie,
                 detail="object not in any Drug or chemical clique",
             )
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
@@ -653,6 +708,8 @@ def build_conflation(
                 reason="self_pair",
                 subject=raw_subject_curie,
                 obj=raw_object_curie,
+                subject_clique=subject_curie,
+                object_clique=object_curie,
                 detail=f"both normalize to {subject_curie}",
             )
             continue
@@ -802,7 +859,10 @@ def build_conflation(
 
     # Finalize the exclusion report and log a summary of why pairs were dropped.
     exclusion_recorder.close()
-    logger.info(f"Wrote {exclusion_recorder.total():,} excluded DrugChemical pairs to {exclusions_outfilename}.")
+    if exclusions_outfilename is None:
+        logger.info(f"Dropped {exclusion_recorder.total():,} DrugChemical pairs (no exclusion report requested).")
+    else:
+        logger.info(f"Wrote {exclusion_recorder.total():,} excluded DrugChemical pairs to {exclusions_outfilename}.")
     exclusion_counts_by_reason = {}
     for (source, reason), count in sorted(exclusion_recorder.counts.items()):
         logger.info(f" - {source} / {reason}: {count:,}")

@@ -10,6 +10,7 @@ check the checked-in manual concord file itself.
 
 import csv
 import gzip
+import json
 import logging
 import re
 
@@ -19,6 +20,7 @@ from src.createcompendia.drugchemical import (
     ConflationExclusionRecorder,
     _get_conflation_prefix_sort_order,
     _validate_and_apply_manual_concords,
+    build_conflation,
 )
 from src.util import curie_format_problem
 
@@ -130,7 +132,13 @@ def test_exclusion_recorder_writes_header_rows_and_counts(tmp_path):
     outfile = tmp_path / "excluded_pairs.tsv.gz"
     with ConflationExclusionRecorder(outfile) as recorder:
         recorder.record(source="RXNORM", reason="rxcui_not_in_any_clique", subject="RXCUI:1", obj="RXCUI:2")
-        recorder.record(source="RXNORM", reason="rxcui_not_in_any_clique", subject="RXCUI:3", obj="RXCUI:4")
+        recorder.record(
+            source="RXNORM",
+            reason="rxcui_not_in_any_clique",
+            subject="RXCUI:3",
+            obj="RXCUI:4",
+            subject_clique="CHEBI:3",
+        )
         recorder.record(
             source="PUBCHEM_RXNORM",
             reason="non_chemical_type",
@@ -146,6 +154,8 @@ def test_exclusion_recorder_writes_header_rows_and_counts(tmp_path):
     assert set(rows[0].keys()) == set(ConflationExclusionRecorder.COLUMNS)
     assert rows[0]["source"] == "RXNORM"
     assert rows[0]["subject"] == "RXCUI:1"
+    assert rows[0]["subject_clique"] == ""
+    assert rows[1]["subject_clique"] == "CHEBI:3"
     assert rows[2]["subject_type"] == "biolink:Gene"
     assert rows[2]["object"] == "PUBCHEM.COMPOUND:6"
     assert recorder.counts[("RXNORM", "rxcui_not_in_any_clique")] == 2
@@ -179,6 +189,77 @@ def test_validate_records_self_pair_exclusion(tmp_path):
     assert len(rows) == 1
     assert rows[0]["reason"] == "manual_concord_self_pair"
     assert rows[0]["subject"] == "CHEMBL:123"
+
+
+@pytest.mark.unit
+def test_exclusion_recorder_without_a_file_only_counts():
+    """With no output file the recorder keeps its counts and writes nothing, for callers that don't want the report."""
+    with ConflationExclusionRecorder() as recorder:
+        recorder.record(source="RXNORM", reason="rxcui_not_in_any_clique", subject="RXCUI:1", obj="RXCUI:2")
+    assert recorder.total() == 1
+
+
+# BUILD_CONFLATION() FROM SMALL INPUT FILES
+
+
+def _write_conflation_inputs(tmp_path):
+    """Write the smallest inputs build_conflation() reads, and return its positional arguments.
+
+    RXCUI:100 is a drug whose ingredient RXCUI:200 sits in the CHEBI:3395 clique, so they should conflate.
+    RXCUI:999 is in no clique, so the RXNORM row naming it and the PUBCHEM_RXNORM row whose subject it is
+    are both dropped.
+    """
+    drug = tmp_path / "Drug.txt"
+    drug.write_text(json.dumps({"type": "biolink:Drug", "identifiers": [{"i": "RXCUI:100"}]}) + "\n")
+    small_molecule = tmp_path / "SmallMolecule.txt"
+    small_molecule.write_text(
+        json.dumps({"type": "biolink:SmallMolecule", "identifiers": [{"i": "CHEBI:3395"}, {"i": "RXCUI:200"}]}) + "\n"
+    )
+    rxnorm = tmp_path / "RXNORM"
+    rxnorm.write_text("RXCUI:100\thas_ingredient\tRXCUI:200\nRXCUI:100\thas_ingredient\tRXCUI:999\n")
+    umls = tmp_path / "UMLS"
+    umls.write_text("")
+    pubchem = tmp_path / "PUBCHEM_RXNORM"
+    pubchem.write_text("RXCUI:999\tlinked\tPUBCHEM.COMPOUND:1\n")
+    manual = tmp_path / "drugchemical.tsv"
+    manual.write_text("subject\tpredicate\tobject\tnotes\turl\n")
+    icrdf = tmp_path / "icRDF.tsv"
+    icrdf.write_text("")
+    return [str(manual), str(rxnorm), str(umls), str(pubchem), str(drug), [str(drug), str(small_molecule)], str(icrdf)]
+
+
+@pytest.mark.unit
+def test_build_conflation_runs_without_an_exclusion_report(tmp_path):
+    """build_conflation() should work without exclusions_outfilename, as
+    docs/conflation/manual-rows/scripts/replay_manual_rows.py calls it."""
+    outfile = tmp_path / "DrugChemical.txt"
+    build_conflation(
+        *_write_conflation_inputs(tmp_path),
+        str(outfile),
+        input_metadata_yamls=[],
+        output_metadata_yaml=str(tmp_path / "DrugChemical.yaml"),
+    )
+    assert [set(json.loads(line)) for line in outfile.read_text().splitlines()] == [{"CHEBI:3395", "RXCUI:100"}]
+
+
+@pytest.mark.unit
+def test_build_conflation_records_dropped_rxcui_pairs_with_their_cliques(tmp_path):
+    """A dropped RXNORM row should name the clique its resolvable RxCUI is in, so a search for that clique's
+    leader finds it; the PubChem row whose subject is in no clique is recorded too."""
+    exclusions = tmp_path / "excluded_pairs.tsv.gz"
+    build_conflation(
+        *_write_conflation_inputs(tmp_path),
+        str(tmp_path / "DrugChemical.txt"),
+        input_metadata_yamls=[],
+        output_metadata_yaml=str(tmp_path / "DrugChemical.yaml"),
+        exclusions_outfilename=str(exclusions),
+    )
+    rows = {(row["source"], row["subject"], row["object"]): row for row in _read_exclusions(exclusions)}
+    rxnorm_row = rows[("RXNORM", "RXCUI:100", "RXCUI:999")]
+    assert rxnorm_row["reason"] == "rxcui_not_in_any_clique"
+    assert rxnorm_row["subject_clique"] == "RXCUI:100"
+    assert rxnorm_row["object_clique"] == ""
+    assert rows[("PUBCHEM_RXNORM", "RXCUI:999", "PUBCHEM.COMPOUND:1")]["reason"] == "rxcui_not_in_any_clique"
 
 
 class FakeToolkit:
