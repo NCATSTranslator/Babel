@@ -19,8 +19,8 @@ def build_uniprotkb_ncbigene_relationships(infile, outfile, metadata_yaml):
     GeneProtein conflation models one gene with many proteins, but the mapping file can give a protein
     more than one gene. Such a protein is left out of the concord altogether, rather than linked to
     every gene, which would merge those genes and their proteins into one large conflation (#514).
-    Picking the right gene instead would need a rule that isn't written yet. docs/Conflation.md
-    ("GeneProtein") has the reasoning and an example.
+    Picking the right gene instead would need a rule that isn't written yet (#1532 proposes HGNC's
+    UniProt mappings for human genes). docs/Conflation.md ("GeneProtein") has the reasoning and an example.
     """
     mappings = defaultdict(list)
     with open(infile) as inf:

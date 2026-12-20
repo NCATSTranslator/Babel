@@ -38,7 +38,9 @@ gene to many proteins. There were three ways to handle that:
 1. Conflate the protein with every gene it maps to. That would also merge those genes, and their
    other proteins, into one conflation, which made large and confusing gene–protein groups.
 2. Leave the protein out, which is what Babel does.
-3. Work out which gene is the right match. No rule for that is in place yet.
+3. Work out which gene is the right match. No rule for that is in place yet;
+   [#1532](https://github.com/NCATSTranslator/Babel/issues/1532) proposes using HGNC's UniProt
+   mappings to choose one for human genes.
 
 [`UniProtKB:P13236`](http://purl.uniprot.org/uniprot/P13236) "C-C motif chemokine 4" is an
 example. UniProtKB maps it to both [`NCBIGene:6351`](https://bioregistry.io/ncbigene:6351) "CCL4"
