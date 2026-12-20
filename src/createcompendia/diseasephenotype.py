@@ -101,7 +101,7 @@ def write_umls_ids(mrsty, outfile, badumlsfile):
             badumls.add(umlscui)
     # The UMLS semantic-type -> Biolink-class assignments for diseases/phenotypes live in the
     # central registry src/datahandlers/umls/semantic_types.py (UMLS_TYPE_MAP,
-    # compendium="diseasephenotype"), including the tracked #111 proposal for "Neoplastic Process".
+    # compendium="diseasephenotype").
     # The per-build blocklist of bad UMLS CUIs stays local to this module.
     umls.write_umls_ids(mrsty, ust.category_map_for("diseasephenotype"), outfile, blocklist_umls_ids=badumls)
 

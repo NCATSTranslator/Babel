@@ -3,8 +3,7 @@
 Three concerns:
 
 1. **No accidental drift** -- the registry must reproduce the partition maps that used to be
-   hardcoded in each ``createcompendia`` module, except for the one intentional change we made
-   (Neoplastic Process -> PhenotypicFeature, #111). ``test_category_map_*`` are the golden snapshot.
+   hardcoded in each ``createcompendia`` module. ``test_category_map_*`` are the golden snapshot.
 2. **Overrides are respected** -- ``test_resolver_prefers_registry`` proves the leftover resolver
    returns Babel's registry value over whatever the Biolink Model would say.
 3. **Overrides are retired** -- ``test_disagreement_still_needed`` (network) fails (or xfails)
@@ -33,8 +32,7 @@ BIOLINK_VERSION = get_config()["biolink_version"]
 
 # ---------------------------------------------------------------------------
 # Golden snapshots: exactly the umlsmap dicts that lived in each createcompendia module before
-# centralization. The ONLY intentional difference is diseasephenotype's B2.2.1.2.1.2 (Neoplastic
-# Process), which we deliberately moved Disease -> PhenotypicFeature per #111.
+# centralization, with no intentional differences.
 # ---------------------------------------------------------------------------
 LEGACY_CATEGORY_MAPS: dict[str, dict[str, str]] = {
     "anatomy": {
@@ -75,7 +73,7 @@ LEGACY_CATEGORY_MAPS: dict[str, dict[str, str]] = {
         "B2.2.1.2.1.1": DISEASE,
         "B2.2.1.2.2": DISEASE,
         "A1.2.2": DISEASE,
-        "B2.2.1.2.1.2": DISEASE,  # #111 proposes PhenotypicFeature, but it is not applied yet.
+        "B2.2.1.2.1.2": DISEASE,
         "A2.2": PHENOTYPIC_FEATURE,
         "A2.2.1": PHENOTYPIC_FEATURE,
         "A2.2.2": PHENOTYPIC_FEATURE,
@@ -162,7 +160,7 @@ class _ExplodingToolkit:
 @pytest.mark.unit
 def test_resolver_prefers_registry():
     # B2.2.1.2.1.2 (Neoplastic Process, T191) is in the registry as Disease. The resolver must
-    # return Babel's registry value without consulting the Biolink Model (which maps it elsewhere).
+    # return Babel's registry value without consulting the Biolink Model.
     result = ust.umls_tree_number_to_biolink_type("B2.2.1.2.1.2", "T191", _ExplodingToolkit())
     assert result == DISEASE
 

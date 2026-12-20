@@ -316,23 +316,14 @@ _ASSIGNMENTS: list[UMLSTypeAssignment] = [
             "B2.2.1.2.1.1",  # Mental or Behavioral Dysfunction
             "B2.2.1.2.2",  # Cell or Molecular Dysfunction
             "A1.2.2",  # Anatomical Abnormality
+            # Neoplastic Process (T191) covers essentially every cancer, which MONDO and the Biolink
+            # Model both treat as diseases: Biolink lists STY:T191 among biolink:Disease's
+            # narrow_mappings. Concepts for a cancer "in remission" are T191 too; how those should be
+            # typed is #111.
+            "B2.2.1.2.1.2",  # Neoplastic Process
         ],
         DISEASE,
         "diseasephenotype",
-    ),
-    # B2.2.1.2.1.2 "Neoplastic Process" -- Babel assigns Disease today; we propose PhenotypicFeature
-    # (#111). NOT applied yet: although both are diseasephenotype outputs (so flipping moves no CUI
-    # between compendia), it would retype ~50k CUIs Disease -> PhenotypicFeature, and #111 itself
-    # flags uncertainty about the consequences. Tracked here so the redundancy test watches the
-    # Biolink Model; flip biolink_type to PHENOTYPIC_FEATURE to run that experiment on a build.
-    UMLSTypeAssignment(
-        "B2.2.1.2.1.2",
-        DISEASE,
-        "diseasephenotype",
-        proposed_biolink_type=PHENOTYPIC_FEATURE,
-        issue="https://github.com/NCATSTranslator/Babel/issues/111",
-        note="Neoplastic Process reads better as a phenotypic feature than a disease (#111). "
-        "Proposed but not applied; flipping biolink_type retypes ~50k CUIs within diseasephenotype.",
     ),
     *_assign(
         [
