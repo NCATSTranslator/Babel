@@ -123,6 +123,44 @@ on, NodeNorm will:
 For how to turn each conflation on when querying, see the
 [NodeNorm API documentation](https://github.com/NCATSTranslator/NodeNormalization/blob/main/documentation/API.md).
 
+### Adding a conflation
+
+A new file in `conflation/` reaches four places outside Babel, and each needs telling before the
+first build that writes it:
+
+- **NodeNorm Redis** loads each conflation it knows into a Redis database of its own
+  (`gene_protein_db`, `chemical_drug_db`), so a new one is left out until its loader and API are
+  extended
+  ([NCATSTranslator/NodeNormalization#415](https://github.com/NCATSTranslator/NodeNormalization/issues/415)
+  for ChemicalParent).
+- **NodeNorm ES** refuses the whole build: biothings/annotation-hub's `plugins/nodenorm` loader
+  raises on any conflation file not in its `NODENORM_CONFLATION_COLLECTION`. Its API lists the
+  conflations it can apply in `ALLOWED_CONFLATIONS`
+  ([biothings/NodeNormalizationAPI#68](https://github.com/biothings/NodeNormalizationAPI/issues/68)).
+- **babel-validation** needs the new conflation's name first, before NodeNorm can apply it, so that
+  BabelTests can ask for it in `conflations=`. It refuses a name it doesn't know, which stops an
+  issue's whole `babel_tests` block from parsing
+  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)
+  for ChemicalParent). Once it skips an assertion whose target NodeNorm can't apply the conflation
+  yet
+  ([TranslatorSRI/babel-validation#255](https://github.com/TranslatorSRI/babel-validation/issues/255)),
+  adding the name there first lets the new conflation's BabelTests go on its Babel issue from the
+  start. Until then, keep them in `tests/babel_tests/` with `purpose: no-issue`.
+- **NameRes** can't apply a conflation itself, so it only sees one through a synonym file that Babel
+  writes with the conflation already applied, such as `synonyms/DrugChemicalConflated.txt.gz`. Which
+  conflations a NameRes index has is decided when it is loaded, by which synonym files it indexes
+  (`get_all_synonyms_with_drugchemicalconflated()` in `src/snakefiles/util.py` lists today's). So a
+  new conflation needs its own synonym file, and a decision on how NameRes loads it beside the
+  others. That decision is harder when two conflations claim the same cliques, as ChemicalParent and
+  DrugChemical do: `conflate_synonyms()` raises when two groups claim one clique, so it can't write
+  one file with both applied
+  ([#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
+  would remove the need for these files
+  ([NCATSTranslator/NameResolution#224](https://github.com/NCATSTranslator/NameResolution/issues/224)).
+
+Say so in the pull request's `releases/unreleased/` file too, since a consumer that loads the
+directory has to act on it.
+
 ## How are types handled for conflated cliques?
 
 Babel does not assign a type to any conflations. When NodeNorm is called with a particular
