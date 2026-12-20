@@ -293,7 +293,7 @@ class ConflationExclusionRecorder:
     Snakemake discards once a rule succeeds, so a regression like Babel #754 (the Carbidopa clique
     fragmenting between runs) left no trace of why. This recorder writes those reasons to a
     declared, published Snakemake output instead, so a past run can answer "why didn't these
-    conflate?" with one ``zgrep`` (see docs/debugging/Conflation.md).
+    conflate?" with one ``zgrep`` (see docs/conflation/drugchemical-exclusions/README.md).
 
     One row is written per dropped pair, streamed straight to the gzip file rather than buffered,
     because the RXN/UMLS concords are large and many pairs are dropped. ``subject`` and ``object``
@@ -502,7 +502,7 @@ def build_conflation(
 
     # Records every subject/object pair we drop, and why, to a declared (and published) output so a
     # missing cross-reference (e.g. Babel #754) can be diagnosed from a past run. See
-    # docs/debugging/Conflation.md.
+    # docs/conflation/drugchemical-exclusions/README.md.
     exclusion_recorder = ConflationExclusionRecorder(exclusions_outfilename)
 
     logger.info("Loading information content values...")
