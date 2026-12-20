@@ -2098,6 +2098,36 @@ def test_hp_snomedct_concord_leaves_out_hp_terms_not_in_ids_hp(tmp_path):
     assert outfile.read_text() == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
 
 
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_an_older_xref_to_a_curated_code(tmp_path):
+    """An HP 2026-06-23 xref naming a code the curated set gives another HP term should be left out, or the overuse
+    filter would drop the curated row with it. The real case is SNOMEDCT:2829000, curated for HP:0004762 and an
+    older xref of HP:0011724; here HP:0008780's xref is pointed at HP:0000016's curated code. A term no longer in
+    ids/HP doesn't count: had HP:0000016 left it, HP:0008780 would keep the xref."""
+    obo = tmp_path / "hp.obo"
+    obo.write_text(
+        (HP_FIXTURES / "hp-2026-06-23.obo").read_text().replace("SNOMEDCT_US:10155006", "SNOMEDCT_US:267064002")
+    )
+    ids = tmp_path / "HP"
+
+    def build(terms):
+        ids.write_text("".join(f"{t}\tbiolink:PhenotypicFeature\n" for t in terms))
+        outfile = tmp_path / "HP_SNOMEDCT"
+        diseasephenotype.build_hp_snomedct_concord(
+            str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+            str(obo),
+            str(ids),
+            str(outfile),
+            str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+            curated_url="https://example.org/hpo-snomed.sssom.tsv",
+            legacy_url="https://example.org/hp.obo",
+        )
+        return outfile.read_text()
+
+    assert build(["HP:0000016", "HP:0008780"]) == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
+    assert build(["HP:0008780"]) == "HP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:267064002\n"
+
+
 def _write_hp_snomedct(tmp_path, rows):
     concord = tmp_path / "HP_SNOMEDCT"
     concord.write_text("".join(f"{term}\toboInOwl:hasDbXref\t{code}\n" for term, code in rows))

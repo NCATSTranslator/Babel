@@ -678,7 +678,11 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
       predicate skos:exactMatch. That includes getting none at all, when its curators mapped the term only as
       broad, narrow or close, or found no SNOMED CT concept for it: they reviewed the term, so HP's older xref
       isn't used to fill the gap.
-    * Every other HP term gets its HP 2026-06-23 xrefs, written with the predicate oboInOwl:hasDbXref.
+    * Every other HP term gets its HP 2026-06-23 xrefs, written with the predicate oboInOwl:hasDbXref, except
+      those naming a code the curated set gives another HP term as an exactMatch. Kept, such an xref would have
+      two HP terms claim the code, and the overuse filter in attach_hp_snomedct() would drop the curated row
+      along with it, so an unreviewed xref would undo a reviewed one. HP 2026-06-23 has 15 such codes, among
+      them SNOMEDCT:2829000, curated for HP:0004762 and an older xref of HP:0011724.
 
     Only HP terms in today's ids/HP get rows, so a term HP has obsoleted or moved out of HP:0000118 since then
     doesn't come back. The rows are attached rather than glommed, with HP's bad xrefs and overuse filter
@@ -690,12 +694,27 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
         hp_ids = {line.split("\t", maxsplit=1)[0].strip() for line in inf if line.strip()}
 
     rows = set()
+    not_in_ids_hp = 0
     for term, codes in curated.items():
-        rows.update((term, "skos:exactMatch", code) for code in codes)
+        if term in hp_ids:
+            rows.update((term, "skos:exactMatch", code) for code in codes)
+        else:
+            not_in_ids_hp += len(codes)
+    # Taken from the rows kept, so that a curated term no longer in ids/HP doesn't cost another term its xref.
+    curated_codes = {code for _term, _predicate, code in rows}
+    curated_elsewhere = 0
     for term, codes in legacy.items():
-        if term not in covered:
-            rows.update((term, "oboInOwl:hasDbXref", code) for code in codes)
-    kept = sorted(row for row in rows if row[0] in hp_ids)
+        if term in covered:
+            continue
+        if term not in hp_ids:
+            not_in_ids_hp += len(codes)
+            continue
+        for code in codes:
+            if code in curated_codes:
+                curated_elsewhere += 1
+            else:
+                rows.add((term, "oboInOwl:hasDbXref", code))
+    kept = sorted(rows)
     with open(outfile, "w") as outf:
         for row in kept:
             outf.write("\t".join(row) + "\n")
@@ -708,11 +727,13 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
             {"type": "OBO", "name": "HP 2026-06-23", "url": legacy_url},
         ],
         description="HP terms' SNOMED CT concepts: the curated set's exactMatches for the HP terms it covers, and HP "
-        "2026-06-23's SNOMED CT xrefs for the rest, limited to the HP terms in ids/HP",
+        "2026-06-23's SNOMED CT xrefs for the rest, less those naming a code the curated set gives another term, "
+        "limited to the HP terms in ids/HP",
         concord_filename=outfile,
         counts={
             "hp_terms_covered_by_curated_set": len(covered),
-            "rows_not_in_ids_hp": len(rows) - len(kept),
+            "rows_not_in_ids_hp": not_in_ids_hp,
+            "legacy_rows_naming_a_curated_code": curated_elsewhere,
         },
     )
 
