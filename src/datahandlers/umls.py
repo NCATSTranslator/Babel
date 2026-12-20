@@ -778,7 +778,7 @@ def read_hpo_preferred_cuis(mrconso, prefix=UMLS):
     """Map each HP term to the one CUI MRCONSO files its preferred term (HPO ``PT`` atom) under.
 
     Only the PT atom: UMLS files an HP term's synonyms and entry terms under whatever concept they mean, often another
-    one, so they would tie one HP term to several CUIs (#1446 applies the same rule to the CUIs a pipeline claims).
+    one, so they would tie one HP term to several CUIs (PR #1446 proposes the same rule for the CUIs a pipeline claims).
     Every HP term has one PT atom, but a CUI can hold the PT atoms of two HP terms (15 in UMLS 2026AA, such as C0029883
     "Otitis media with effusion" and "Glue ear"); such a CUI is left out, and logged, since following one of its HP
     terms would be a guess and following both would merge their cliques. So is an HP term whose PT atom is on two
