@@ -13,8 +13,10 @@ fails the build ("Build controls" in [`docs/Architecture.md`](../Architecture.md
 
 ## Which vocabularies, and how each is split
 
-A prefix is on this list when it appears in more than one `*_ids` list in `config.yaml`. To
-regenerate the list after a change:
+A prefix is on this list when it appears in more than one `*_ids` list in `config.yaml`. A unit
+test (`tests/test_shared_prefixes.py`) fails if that set and this table disagree, prefixes or
+pipelines, so a prefix can't become shared without a row here. To regenerate the list after a
+change:
 
 ```bash
 uv run python -c "
@@ -49,7 +51,8 @@ Anatomy takes [`GO:0005575`](http://purl.obolibrary.org/obo/GO_0005575) "cellula
 [`GO:0003674`](http://purl.obolibrary.org/obo/GO_0003674) "molecular_function", with
 [`GO:0007165`](http://purl.obolibrary.org/obo/GO_0007165) "signal transduction" typed as a
 pathway (`processactivitypathway.write_go_ids()`). GO's three aspects don't share terms, so the
-split is disjoint by construction.
+split is disjoint by construction, though no code checks it outside the partitioning test.
+[`UMLS/GO.md`](UMLS/GO.md) covers how UMLS CUIs are mapped to each side.
 
 ### NCIT
 
@@ -125,9 +128,14 @@ In rough order of preference:
 
 3. **Filter the concords as well as the ids files.** Leaving an identifier out of an `ids` file
    doesn't keep it out of that pipeline's compendium: a concord alone can put a CURIE there
-   ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are two filters:
+   ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are three filters to
+   copy:
    - `acceptable_identifiers` limits one concord's partners for a prefix to this pipeline's ids
      (disease's UMLS concord, above).
+   - A `concord_pair_filter` passed to `glom_from_files()` can drop a pair unless both CURIEs are
+     already in the clique state. Process applies one to its whole UMLS concord
+     (`processactivitypathway.py`), and anatomy to its UMLS-GO pairs (`anatomy.py`). It is what
+     keeps a GO term from the other pipeline's branch, or an obsolete one, out of each.
    - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that
      names a UMLS CUI, or a MeSH record with an NCBI Taxon registry number, that the ownership
      file gives to another pipeline, whichever concord it came from. Only the compendium builds
@@ -136,6 +144,16 @@ In rough order of preference:
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.
+
+   These identifiers still reach a second pipeline through a concord alone, with no filter yet
+   ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three,
+   [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for the last):
+   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
+   - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
+     UMLS concord (above).
+   - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.
+   - **`UMLS`** CUIs that process or gene claim reach anatomy and disease through the UMLS xrefs
+     of UBERON, CL, HP and MONDO.
 
 4. **Relate across compendia with conflation, never with a shared identifier.** A gene and its
    protein, or a drug and its active ingredient, are different cliques in different compendia.
@@ -164,20 +182,70 @@ In rough order of preference:
   `input_data/known_duplicate_clique_leaders.tsv` lists the leader with the issue that accepts it.
 
 - **Duplicate members are reported only.** `reports/duckdb/duplicate_curies.tsv` lists every CURIE
-  in more than one clique. A shared vocabulary that leaks through concords shows up here first.
-  To count its rows by prefix:
+  in more than one clique. A shared vocabulary that leaks through concords shows up here first. To
+  count its rows by prefix:
 
   ```bash
   tail -n +2 babel_outputs/reports/duckdb/duplicate_curies.tsv | cut -f1 | cut -d: -f1 \
     | sort | uniq -c | sort -rn
   ```
 
+  Nothing fails on it, and it isn't archived with a release
+  ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288) proposes a ratchet). The 2026jul22
+  build had 26,288 CURIEs in it. The fixes named below came after that build and haven't been
+  measured on one yet ([#1158](https://github.com/NCATSTranslator/Babel/issues/1158)).
+
+  | Prefix     | CURIEs | Largest pair of compendia                  | Since 2026jul22                                                                         |
+  |------------|-------:|--------------------------------------------|-----------------------------------------------------------------------------------------|
+  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); cross-listed descriptors remain (#730, #1123) |
+  | `ENSEMBL`  |  6,600 | Gene + Protein (6,600)                     | Protein skips yeast protein IDs that equal the gene ID                                  |
+  | `DRUGBANK` |  1,145 | ChemicalEntity + Protein (678)             | They followed their CUIs (#1124); protein drugs remain (#308)                           |
+  | `UMLS`     |    577 | Protein + SmallMolecule (268)              | #1124; the process and gene CUIs remain (#1287)                                         |
+  | `NCIT`     |    100 | AnatomicalEntity + PhenotypicFeature (49)  | Open (#1126)                                                                            |
+  | `OMIM`     |     47 | Disease + Gene (47)                        | Open (#1126)                                                                            |
+  | `SNOMEDCT` |      6 | CellularComponent + PhenotypicFeature (4)  | Open (#1126)                                                                            |
+  | `CHEBI`    |      5 | SmallMolecule, twice (4)                   | Not investigated                                                                        |
+
+- **Identifiers that reach no compendium** are counted per pipeline and prefix in
+  `reports/completeness_summary.tsv`. Nothing fails on it either
+  ([#1289](https://github.com/NCATSTranslator/Babel/issues/1289)); see
+  [`docs/IngestCoverage.md`](../IngestCoverage.md).
+
 The ids-file checks don't see identifiers that arrive through concords alone, such as NCIT in
 Protein. Only a finished build's compendia and `duplicate_curies.tsv` show those.
 
+## Checklist for changing how a shared vocabulary is split
+
+Work through these before a build, in this order. Each is cheaper than finding the problem in a
+finished one.
+
+1. **Check the ids files stay apart.** Run
+   `uv run pytest tests/pipeline/test_vocabulary_partitioning.py --pipeline --no-cov -k <PREFIX>`.
+2. **Check nothing falls between the pipelines.** An identifier one pipeline stops claiming has to
+   be claimed by another, or be left out on purpose. For UMLS, leftover UMLS catches what nobody
+   claims; no other prefix has that.
+3. **Check every concord that names the prefix**, in every pipeline, not only the one you changed.
+   Count the pairs whose identifier is in another pipeline's ids file, or in none
+   (`cut -f1,3 <concord> | tr '\t' '\n' | grep '^<PREFIX>:' | sort -u`, compared with each ids
+   file). A pair like that needs one of the filters in "How to keep a shared vocabulary disjoint".
+4. **Check the Biolink class of every clique the identifier can join.** A clique takes one type,
+   and `write_compendium()` drops a member whose prefix that class doesn't register. Process CUIs
+   that joined a GO term typed `biolink:Pathway` were dropped this way until
+   `process_extra_prefixes_by_biolink_class` allowed them
+   ([#1285](https://github.com/NCATSTranslator/Babel/issues/1285)), and DOID and OMIM identifiers in
+   `biolink:PhenotypicFeature` cliques still are
+   ([#1042](https://github.com/NCATSTranslator/Babel/issues/1042)). Look the prefixes up with
+   `get_biolink_model_toolkit(version).get_element(<class>).id_prefixes`.
+5. **After a build, read `reports/completeness_summary.tsv`** for identifiers in an ids file that
+   reached no compendium, and count the prefix's rows in `reports/duckdb/duplicate_curies.tsv`.
+6. **Measure before building** where a replay exists:
+   `docs/sources/UMLS/cui-follows-mesh/scripts/replay_mesh_ownership.py` for MeSH and CUI ownership,
+   `docs/sources/UMLS/GO/scripts/go_atoms_report.py` for UMLS-GO.
+
 ## Adding a pipeline to a shared vocabulary
 
-Before giving a second pipeline an `ids/<PREFIX>` file, or giving a new pipeline UMLS or MeSH:
+Before giving a second pipeline an `ids/<PREFIX>` file, or giving a new pipeline UMLS or MeSH,
+work through the checklist above, and:
 
 - Decide what splits the identifiers, and write it in both writers' docstrings. For MeSH, give the
   new pipeline a section in `src/datahandlers/mesh/tree_numbers.py` instead, add its name to
@@ -191,4 +259,6 @@ Before giving a second pipeline an `ids/<PREFIX>` file, or giving a new pipeline
   gene's and process's `ids/UMLS` so that their CUIs get no owner.
 - Check every concord that can bring the prefix into the new pipeline, not only the one built from
   its ids file.
-- Add the vocabulary to `VOCABULARY_REGISTRY`, and update the table above.
+- Add the vocabulary to `VOCABULARY_REGISTRY` (`tests/pipeline/conftest.py`), with a fixture that
+  calls each pipeline's `write_*_ids()`, and add its row to the table above.
+  `tests/test_shared_prefixes.py` fails until it has both.

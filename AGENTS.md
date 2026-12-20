@@ -216,13 +216,13 @@ dropped every Orphanet CURIE
 - **A prefix several pipelines write** — UMLS, MESH, GO, NCIT, OMIM and ENSEMBL are each in more
   than one `*_ids` list, split by a rule each pipeline writes for itself, and a concord can carry an
   identifier one pipeline claims into another's cliques.
-  [`docs/SharedPrefixes.md`](docs/SharedPrefixes.md) says how each is split and has the checklist to
-  work through before changing one. Two steps of it are easy to skip: check *every* pipeline's
-  concords for the prefix, not only the one you changed, and check that the Biolink class of every
-  clique the identifier can join registers its prefix. A CUI joined to a GO term typed
-  `biolink:Pathway` was mapped correctly and then dropped on output, 379 times in 2026jul22 (#1285).
-  A prefix added to a second `*_ids` list needs a row in that page's table and an entry in
-  `VOCABULARY_REGISTRY`; `tests/test_shared_prefixes.py` fails until it has both.
+  [`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md) says how
+  each is split and has the checklist to work through before changing one. Two steps of it are easy
+  to skip: check *every* pipeline's concords for the prefix, not only the one you changed, and check
+  that the Biolink class of every clique the identifier can join registers its prefix. A CUI joined
+  to a GO term typed `biolink:Pathway` was mapped correctly and then dropped on output, 379 times in
+  2026jul22 (#1285). A prefix added to a second `*_ids` list needs a row in that page's table and an
+  entry in `VOCABULARY_REGISTRY`; `tests/test_shared_prefixes.py` fails until it has both.
 - **Identifiers that reach no compendium** — `reports/completeness_summary.tsv` counts the
   identifiers in each pipeline's ids files that are in none of its compendia, per prefix. Nothing
   fails on it (#1289), so read it after a build; [`docs/IngestCoverage.md`](docs/IngestCoverage.md)
@@ -507,10 +507,9 @@ and NodeNorm ES. Set one to `true` only to see what conflation does.
 Two different compendia must never share an identifier, and no valid identifier should be dropped
 without good reason — when changing how one compendium filters identifiers, check the effect on
 every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
-more than one pipeline; how each is split is in
-[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md), the
-checklist for changing one in [`docs/SharedPrefixes.md`](docs/SharedPrefixes.md), and the reports
-that show a dropped identifier in [`docs/IngestCoverage.md`](docs/IngestCoverage.md).
+more than one pipeline; how each is split, and what to check when changing one, is in
+[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md), and the
+reports that show a dropped identifier in [`docs/IngestCoverage.md`](docs/IngestCoverage.md).
 
 ## Triaging Translator Feedback reports
 

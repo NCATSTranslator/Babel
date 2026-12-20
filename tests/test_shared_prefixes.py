@@ -1,10 +1,10 @@
 """Checks that every prefix more than one pipeline writes is documented and has a partitioning test.
 
 A prefix in two `*_ids` lists in config.yaml is split between pipelines, and "two compendia must never share an
-identifier" then holds only while the two subsets stay apart (docs/SharedPrefixes.md). These tests fail when a prefix
-becomes shared without anyone writing down how it is split, or without the pipeline test that checks the split
-(tests/pipeline/test_vocabulary_partitioning.py). They live here rather than under tests/pipeline/ because nothing in
-that directory runs in CI (tests/AGENTS.md).
+identifier" then holds only while the two subsets stay apart (docs/sources/CrossPipelineVocabularies.md). These tests
+fail when a prefix becomes shared without anyone writing down how it is split, or without the pipeline test that checks
+the split (tests/pipeline/test_vocabulary_partitioning.py). They live here rather than under tests/pipeline/ because
+nothing in that directory runs in CI (tests/AGENTS.md).
 """
 
 import re
@@ -19,8 +19,8 @@ from tests.pipeline.conftest import VOCABULARY_REGISTRY
 
 pytestmark = pytest.mark.unit
 
-SHARED_PREFIXES_DOC = REPO_ROOT / "docs" / "SharedPrefixes.md"
-SHARED_PREFIXES_HEADING = "## Prefixes in more than one ids list"
+SHARED_PREFIXES_DOC = REPO_ROOT / "docs" / "sources" / "CrossPipelineVocabularies.md"
+SHARED_PREFIXES_HEADING = "## Which vocabularies, and how each is split"
 
 # Shared prefixes that test_vocabulary_partitioning.py does not cover yet, each with the issue that adds it. An
 # entry here is a gap, not an exemption: remove it when the prefix is registered in VOCABULARY_REGISTRY.
@@ -31,21 +31,25 @@ SHARED_PREFIXES_WITHOUT_A_PARTITIONING_TEST = {
 
 
 def shared_prefixes():
-    """Map each prefix in more than one config.yaml `*_ids` list to the pipeline directories that write it."""
+    """Map each prefix in more than one config.yaml `*_ids` list to the pipelines that write it.
+
+    A pipeline is named by its `*_ids` key less the suffix ("chemical", where its directory is "chemicals"), as the
+    page's own snippet for regenerating the table prints it.
+    """
     config = get_config()
     pipelines = defaultdict(list)
-    for config_key, directory in ID_PREFIX_LISTS.items():
+    for config_key in ID_PREFIX_LISTS:
         for prefix in config[config_key]:
-            pipelines[prefix].append(directory)
+            pipelines[prefix].append(config_key.removesuffix("_ids"))
     return {prefix: sorted(dirs) for prefix, dirs in pipelines.items() if len(dirs) > 1}
 
 
 def documented_shared_prefixes():
-    """Map each prefix in docs/SharedPrefixes.md's table of shared prefixes to the pipelines its row names."""
+    """Map each prefix in CrossPipelineVocabularies.md's table of shared prefixes to the pipelines its row names."""
     text = SHARED_PREFIXES_DOC.read_text(encoding="utf-8")
     start = text.index(SHARED_PREFIXES_HEADING) + len(SHARED_PREFIXES_HEADING)
     end = text.find("\n## ", start)
-    rows = re.findall(r"^\| `([^`]+)` \| ([^|]+) \|", text[start:end], flags=re.MULTILINE)
+    rows = re.findall(r"^\|\s*`([^`]+)`\s*\|([^|]+)\|", text[start:end], flags=re.MULTILINE)
     return {prefix: sorted(name.strip() for name in pipelines.split(",")) for prefix, pipelines in rows}
 
 
@@ -56,7 +60,7 @@ def test_some_prefixes_are_shared():
 
 
 def test_every_shared_prefix_is_documented_with_its_pipelines():
-    """docs/SharedPrefixes.md's table should list exactly the shared prefixes, each with the pipelines that write
+    """CrossPipelineVocabularies.md's table should list exactly the shared prefixes, each with the pipelines that write
     it, so adding a prefix to a second `*_ids` list means saying how the two subsets are kept apart."""
     assert documented_shared_prefixes() == shared_prefixes()
 

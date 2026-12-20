@@ -233,8 +233,8 @@ a build unusable downstream fail it instead:
   issue accepts for now, add the row with that issue. Member-level duplicates
   (`duplicate_curies.tsv`) stay report-only
   ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288)).
-  [`SharedPrefixes.md`](SharedPrefixes.md) lists the prefixes several pipelines write, which is
-  where these duplicates come from, and how each is split.
+  [`sources/CrossPipelineVocabularies.md`](sources/CrossPipelineVocabularies.md) lists the prefixes
+  several pipelines write, which is where these duplicates come from, and how each is split.
 - **A MeSH dump behind UMLS.** When `mesh_year` lags `umls_version`, UMLS's MSH codes point at
   MeSH records the dump doesn't have, so their CUIs reach the compendia without a MeSH label, type
   or tree position. `rule check_umls_mesh_skew` (`src/snakefiles/reports.snakefile`) reads

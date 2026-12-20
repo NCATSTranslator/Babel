@@ -53,7 +53,7 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
   second check is the point, and some that one pipeline writes. Adding a new vocabulary requires
   only adding its fixtures to `conftest.py` and one entry in `VOCABULARY_REGISTRY` — this file
   never changes. `tests/test_shared_prefixes.py`, a unit test, fails when a prefix several
-  pipelines write is missing from the registry (see `docs/SharedPrefixes.md`).
+  pipelines write is missing from the registry (see `docs/sources/CrossPipelineVocabularies.md`).
 
 - **`test_mesh.py`** (`pipeline`) — MeSH-specific targeted tests
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)). Downloads
