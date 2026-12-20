@@ -252,19 +252,6 @@ def test_top_level_snakefile_runs_check_after_every_rule():
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
 
 
-# SYNONYM FILE LISTS
-
-
-@pytest.mark.unit
-def test_chemicalparentconflated_is_built_but_not_loaded_into_nameres():
-    """ChemicalParentConflated.txt is built from the same per-type chemical files as DrugChemicalConflated.txt, so it
-    must be among the files the build checks for, but not among those NameRes loads (or SAPBERT exports) until
-    NameRes can use it without indexing every chemical twice."""
-    config = get_config()
-    assert "ChemicalParentConflated.txt" in get_all_synonyms(config)
-    assert "ChemicalParentConflated.txt" not in get_all_synonyms_with_drugchemicalconflated(config)
-
-
 @pytest.mark.unit
 def test_labels_directories_are_spelled_as_prefixes():
     """Every labels/synonyms directory a pipeline lists should be spelled exactly as a prefix in src/prefixes.py.
@@ -283,6 +270,19 @@ def test_labels_directories_are_spelled_as_prefixes():
     lists.append("disease_labelsandsynonyms")
     misspelled = {k: [d for d in config[k] if d not in prefixes] for k in lists}
     assert not {k: v for k, v in misspelled.items() if v}
+
+
+# SYNONYM FILE LISTS
+
+
+@pytest.mark.unit
+def test_chemicalparentconflated_is_built_but_not_loaded_into_nameres():
+    """ChemicalParentConflated.txt is built from the same per-type chemical files as DrugChemicalConflated.txt, so it
+    must be among the files the build checks for, but not among those NameRes loads (or SAPBERT exports) until
+    NameRes can use it without indexing every chemical twice."""
+    config = get_config()
+    assert "ChemicalParentConflated.txt" in get_all_synonyms(config)
+    assert "ChemicalParentConflated.txt" not in get_all_synonyms_with_drugchemicalconflated(config)
 
 
 # SAPBERT EXPORT FILE LIST
