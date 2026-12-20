@@ -23,10 +23,11 @@ The disease pipeline applies the same rule to a CUI it doesn't claim but that re
 cliques: its `UMLS_followers` concord adds the CUI's MedDRA codes to that clique
 (`attach_followers()` in `src/createcompendia/diseasephenotype.py`), without ever merging two
 cliques. The same concord first puts each unclaimed `T033`/`T034` CUI that holds an HP term's
-preferred-term (`PT`) atom into that HP term's clique ([#1493]), so `UMLS:C0085639` "Falls" and its
-MedDRA codes join `HP:0002527` "Falls" rather than coming here. The vocabularies that follow their
-CUI this way are `umls.FOLLOWER_SOURCES` in `src/datahandlers/umls.py`, whose comment says why it is
-only MedDRA: no MedDRA code is on more than one CUI, so following one can never merge two cliques.
+preferred-term (`PT`) atom into that HP term's clique ([#1493]), unless `input_data/badumls` refuses
+it, so `UMLS:C0085639` "Falls" and its MedDRA codes join `HP:0002527` "Falls" rather than coming
+here. The vocabularies that follow their CUI this way are `umls.FOLLOWER_SOURCES` in
+`src/datahandlers/umls.py`, whose comment says why it is only MedDRA: no MedDRA code is on more than
+one CUI, so following one can never merge two cliques.
 
 Biolink registers `MEDDRA` only for `biolink:Disease` and `biolink:PhenotypicFeature`, and for
 none of the types a leftover clique gets, so the rule passes `MEDDRA` among its `extra_prefixes`

@@ -263,6 +263,7 @@ rule get_disease_umls_followers:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         infile=config["intermediate_directory"] + "/disease/ids/UMLS",
+        badumls=config["input_directory"] + "/badumls",
     output:
         outfile=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
         metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
@@ -270,7 +271,7 @@ rule get_disease_umls_followers:
         config["output_directory"] + "/benchmarks/get_disease_umls_followers.tsv"
     run:
         diseasephenotype.build_disease_umls_followers(
-            input.mrconso, input.mrsty, input.infile, output.outfile, output.metadata_yaml
+            input.mrconso, input.mrsty, input.infile, input.badumls, output.outfile, output.metadata_yaml
         )
 
 

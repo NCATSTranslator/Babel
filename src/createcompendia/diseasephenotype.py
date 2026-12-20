@@ -706,7 +706,7 @@ def build_disease_umls_relationships(mrconso, idfile, outfile, omimfile, ncitfil
     )
 
 
-def build_disease_umls_followers(mrconso, mrsty, idfile, outfile, metadata_yaml):
+def build_disease_umls_followers(mrconso, mrsty, idfile, badumlsfile, outfile, metadata_yaml):
     """Write the UMLS_followers concord, for attach_followers(): first each unclaimed Finding CUI with the HP term whose
     preferred term it holds (#1493), then the MedDRA codes of every CUI that write_umls_ids() doesn't claim (#1169).
 
@@ -716,13 +716,19 @@ def build_disease_umls_followers(mrconso, mrsty, idfile, outfile, metadata_yaml)
     with its MedDRA codes. attach_followers() adds a CUI only to a clique its HP term is already in, and a code only to
     a clique its CUI is already in, so neither step pulls in a CUI by any other route or merges two cliques. Only the
     HPO atom comes back for these CUIs; their SNOMED CT, MeSH and NCIt pairs stay out, which is what #818 was for.
+
+    A CUI missing from ``idfile`` is not always unclaimed: write_umls_ids() also leaves out the CUIs in
+    ``badumlsfile`` (input_data/badumls), which the pipeline refuses on purpose, so those never join an HP term's
+    clique either. In UMLS 2026AA one of them holds an HP term's PT atom: UMLS:C0205082 "Severe (severity
+    modifier)", HP:0012828 "Severe"'s.
     """
     claimed = umls.read_umls_ids(idfile)
+    refused = {f"{UMLS}:{cui}" for cui in umls.read_cui_blocklist(badumlsfile)}
     findings = umls.read_cuis_with_only_semantic_types(mrsty, UNCLAIMED_FINDING_TUIS)
     hp_cuis = {
         term: cui
         for term, cui in umls.read_hpo_preferred_cuis(mrconso).items()
-        if cui in findings and cui not in claimed
+        if cui in findings and cui not in claimed and cui not in refused
     }
     umls.write_follower_concord(
         mrconso, idfile, outfile, provenance_metadata_yaml=metadata_yaml, cuis_to_attach=hp_cuis

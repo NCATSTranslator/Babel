@@ -447,13 +447,37 @@ def test_build_disease_umls_followers_attaches_only_unclaimed_finding_cuis(tmp_p
     mrsty.write_text("C0085639|T033|A2.2|Finding|AT45587757|2048|\n")
     unclaimed = _write_lines(tmp_path / "UMLS_unclaimed", [])
     claimed = _write_lines(tmp_path / "UMLS_claimed", [f"UMLS:C0085639\t{PHENOTYPIC_FEATURE}"])
+    no_badumls = _write_lines(tmp_path / "badumls_empty", [])
 
     out = tmp_path / "unclaimed_followers"
-    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, str(out), None)
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, no_badumls, str(out), None)
     assert out.read_text().splitlines() == HP_FOLLOWER_ROWS
 
     out = tmp_path / "claimed_followers"
-    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), claimed, str(out), None)
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), claimed, no_badumls, str(out), None)
+    assert out.read_text() == ""
+
+
+@pytest.mark.unit
+def test_build_disease_umls_followers_skips_blocklisted_cuis(tmp_path):
+    """A CUI in input_data/badumls is one the disease pipeline refuses on purpose, so build_disease_umls_followers()
+    should not put it in its HP term's clique either, even though write_umls_ids() leaving it out makes it look
+    unclaimed. UMLS:C0205082 "Severe (severity modifier)" (in badumls) holds HP:0012828 "Severe"'s PT atom. MRCONSO and
+    MRSTY rows are verbatim UMLS 2026AA."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text("C0205082|ENG|S|L0248738|PF|S0324502|N|A24672390|||HP:0012828|HPO|PT|HP:0012828|Severe|0|N||\n")
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text("C0205082|T033|A2.2|Finding|AT233778672|8192|\n")
+    unclaimed = _write_lines(tmp_path / "UMLS_unclaimed", [])
+
+    out = tmp_path / "followers_without_blocklist"
+    no_badumls = _write_lines(tmp_path / "badumls_empty", [])
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, no_badumls, str(out), None)
+    assert out.read_text().splitlines() == ["HP:0012828\teq\tUMLS:C0205082"]
+
+    out = tmp_path / "followers_with_blocklist"
+    badumls = _write_lines(tmp_path / "badumls", ["C0205082        Severe (severity modifier)"])
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, badumls, str(out), None)
     assert out.read_text() == ""
 
 

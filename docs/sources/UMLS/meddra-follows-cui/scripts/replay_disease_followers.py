@@ -15,7 +15,7 @@ import os
 from glob import glob
 
 from src.createcompendia import diseasephenotype
-from src.util import Text
+from src.util import Text, get_repo_root
 
 
 def compute(intermediate, followers):
@@ -52,6 +52,7 @@ def main():
         args.mrconso,
         args.mrsty,
         os.path.join(args.intermediate, "disease", "ids", "UMLS"),
+        str(get_repo_root() / "input_data" / "badumls"),
         followers,
         os.path.join(args.outdir, f"metadata-{diseasephenotype.UMLS_FOLLOWERS_BASENAME}.yaml"),
     )

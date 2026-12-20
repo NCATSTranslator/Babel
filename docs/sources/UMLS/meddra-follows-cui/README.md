@@ -95,6 +95,11 @@ next build's will be) with UMLS 2026AA, it adds 8,155 CUIs to 8,155 cliques hold
 `UMLS:C0085639` and its three MedDRA codes; `HP:0000256` "Macrocephaly" gains `UMLS:C2243051`. Those
 CUIs and codes would otherwise be in `umls.txt`.
 
+A CUI in `input_data/badumls` never follows its HP term, though `write_umls_ids()` leaving it out of
+`ids/UMLS` makes it look unclaimed: the disease pipeline refuses it on purpose. In UMLS 2026AA that
+leaves out one, `UMLS:C0205082` "Severe (severity modifier)", which holds `HP:0012828` "Severe"'s
+`PT` atom; `HP:0012828` is in no disease clique, so the replay's counts are the same either way.
+
 ## CUIs left out by semantic type
 
 Only an unclaimed CUI whose semantic types are all `T033`/`T034` follows its HP term.
