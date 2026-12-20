@@ -25,7 +25,7 @@ compendia_files = get_all_compendia(config)
 synonyms_files = get_all_synonyms(config)
 
 # Expected conflation files.
-conflation_files = config["geneprotein_outputs"] + config["drugchemical_outputs"]
+conflation_files = config["geneprotein_outputs"] + config["drugchemical_outputs"] + config["chemicalparent_outputs"]
 
 
 # Trivial aggregation rules run locally so they don't consume a SLURM slot.
@@ -42,8 +42,11 @@ rule check_compendia_files:
         donefile=config["output_directory"] + "/reports/check_compendia_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_compendia_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=compendia_files,
     run:
-        assert_files_in_directory(compendia_path, compendia_files, output.donefile)
+        assert_files_in_directory(compendia_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Synonyms files.
@@ -55,8 +58,11 @@ rule check_synonyms_gzipped_files:
         donefile=config["output_directory"] + "/reports/check_synonyms_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_synonyms_gzipped_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=get_all_gzipped(synonyms_files),
     run:
-        assert_files_in_directory(synonyms_path, get_all_gzipped(synonyms_files), output.donefile)
+        assert_files_in_directory(synonyms_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Conflation files.
@@ -68,8 +74,11 @@ rule check_conflation_files:
         donefile=config["output_directory"] + "/reports/check_conflation_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_conflation_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=conflation_files,
     run:
-        assert_files_in_directory(conflations_path, conflation_files, output.donefile)
+        assert_files_in_directory(conflations_path, params.expected_files, output.donefile)
 
 
 # Generate a report of CURIE prefixes by file.

@@ -20,7 +20,6 @@ from src.babel_utils import (
 from src.categories import (
     CHEMICAL_ENTITY,
     CHEMICAL_MIXTURE,
-    COMPLEX_MOLECULAR_MIXTURE,
     DRUG,
     MOLECULAR_MIXTURE,
     POLYPEPTIDE,
@@ -58,6 +57,8 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
+from src.utils.download import HTTP_TIMEOUT_SECS
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -229,7 +230,7 @@ def get_type_from_smiles(smiles):
         return SMALL_MOLECULE
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the chemical pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -264,6 +265,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         umlsmap,
         outfile,
         blocklist_umls_semantic_type_tree=exclude_umls_sty_trees,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="chemicals",
     )
@@ -357,93 +359,14 @@ def write_mesh_ids(outfile, mesh_registry):
     """Write the chemical ids/MESH from MeSH trees D01-D26 and the SCR_Chemical records, leaving out every record
     with an NCBI Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
 
-    Those are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID, e.g. MESH:C000626778
-    "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
+    Which D-trees chemicals takes, and which subtrees it leaves to protein, is declared in the chemicals and
+    protein sections of src/datahandlers/mesh/tree_numbers.py. Chemicals' exclusions are derived from what
+    protein owns, so the two can't drift (#735).
+
+    The registry-number records are virus SCRs that NLM classes as SCR_Chemical but links to an NCBI Taxon ID,
+    e.g. MESH:C000626778 "maize chlorotic mottle virus"; mesh.write_ids() leaves them to taxon (#1240).
     """
-    # MeSH D tree — chemical-related subtrees.
-    # Included as CHEMICAL_ENTITY (via the D01–D26 base range):
-    #   D01  Inorganic Chemicals
-    #   D02  Organic Chemicals
-    #   D03  Heterocyclic Compounds
-    #   D04  Polycyclic Compounds
-    #   D06  Hormones, Hormone Substitutes, and Hormone Antagonists
-    #   D07  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D08.211  Coenzymes (e.g. NAD, Coenzyme A, FAD) — non-protein small molecules
-    #   D09  Carbohydrates
-    #   D10  Lipids
-    #   D11  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D12  Amino Acids, Peptides, and Proteins (partially — see POLYPEPTIDE below)
-    #   D14–D19  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D21–D22  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D23  Biological Factors
-    #   D24  (no terms currently assigned in MeSH, but covered by the D01–D26 range)
-    #   D25  Biomedical and Dental Materials
-    #   D26  Pharmaceutical Preparations
-    #
-    # Included as POLYPEPTIDE:
-    #   D12.125  Amino Acids
-    #   D12.644  Peptides
-    #
-    # Included as CHEMICAL_ENTITY (via D01–D26 base range, no override needed):
-    #   D13  Nucleic Acids, Nucleotides, and Nucleosides — nucleotides such as NAD also
-    #        appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the correct type for both.
-    #
-    # Included as COMPLEX_MOLECULAR_MIXTURE:
-    #   D20  Complex Mixtures
-    #
-    # EXCLUDED — protein subtrees (handled by protein.write_mesh_ids instead):
-    #   D05.500  Multiprotein Complexes
-    #   D05.875  Protein Aggregates
-    #   D08.244  Cytochromes
-    #   D08.622  Enzyme Precursors
-    #   D08.811  Enzymes
-    #   D12.776  Proteins
-    #
-    # INCLUDED as CHEMICAL_ENTITY for now — TODO: assign a more specific Biolink type
-    # when the Biolink Model gains a suitable type for non-protein macromolecules:
-    #   D05.374  Micelles
-    #   D05.750  Polymers
-    #   D05.937  Smart Materials
-    #
-    # D27 (Chemical Actions and Uses) is implicitly excluded by the range D01–D26.
-    #
-    # TODO: The MeSH tree assignments for chemicals and proteins are currently defined
-    # independently in chemicals.write_mesh_ids() and protein.write_mesh_ids(). These
-    # should be unified into a shared mapping (e.g. in config.yaml or a dedicated module)
-    # so both compendia are derived from the same source of truth. This would also make it
-    # easier to handle edge cases like SCR_Chemical terms mapped to non-protein descriptors
-    # that are nonetheless proteins (e.g. scorpion venom toxins under D23 Biological Factors).
-    meshmap = {f"D{str(i).zfill(2)}": CHEMICAL_ENTITY for i in range(1, 27)}
-    # D05 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D05.500"] = "EXCLUDE"
-    meshmap["D05.875"] = "EXCLUDE"
-    # D05.374 Micelles, D05.750 Polymers, D05.937 Smart Materials inherit CHEMICAL_ENTITY
-    # TODO: assign a more specific Biolink type for these non-protein macromolecules
-    # D08 protein subtrees → excluded (protein compendium handles these)
-    meshmap["D08.811"] = "EXCLUDE"
-    meshmap["D08.622"] = "EXCLUDE"
-    meshmap["D08.244"] = "EXCLUDE"
-    # D08.211 Coenzymes inherits CHEMICAL_ENTITY from the D01–D26 base range above
-    meshmap["D12.776"] = "EXCLUDE"
-    meshmap["D12.125"] = POLYPEPTIDE
-    meshmap["D12.644"] = POLYPEPTIDE
-    # D13 (Nucleic Acids, Nucleotides, and Nucleosides) inherits CHEMICAL_ENTITY from the
-    # D01–D26 base range. No override needed — nucleotides like NAD (D009243) appear in
-    # both D08.211 (Coenzymes) and D13; both correctly map to CHEMICAL_ENTITY.
-    meshmap["D20"] = COMPLEX_MOLECULAR_MIXTURE
-    # Also add anything from SCR_Chemical, if it doesn't have a tree map.
-    # SCR terms don't have tree numbers, so we need to separately exclude SCRs
-    # mapped to descriptors under excluded trees (proteins, macromolecules, enzymes).
-    excluded_trees = [treenum for treenum, category in meshmap.items() if category == "EXCLUDE"]
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=["EXCLUDE", POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY],
-        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
-        scr_exclude_trees=excluded_trees,
-        pipeline="chemicals",
-        mesh_registry=mesh_registry,
-    )
+    mesh.write_pipeline_ids("chemicals", outfile, mesh_registry)
 
 
 # def write_obo_ids(irisandtypes,outfile,exclude=[]):
@@ -724,8 +647,8 @@ def combine_unichem(concordances, output):
     """Glom the structure concords (identifier -> INCHIKEY) into the partial every chemical clique grows from.
 
     :param concordances: the UNICHEM_* concords, plus the concords in config.yaml's
-        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (GtoPdb,
-        #1206). Each file must have a single prefix in its first column.
+        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (PubChem
+        #1207, GtoPdb #1206). Each file must have a single prefix in its first column.
     :param output: the JSONL partial, one list of CURIEs per line.
 
     INCHIKEY is a unique prefix, so one clique holds one structure, and two identifiers given the same
@@ -746,7 +669,7 @@ def combine_unichem(concordances, output):
         # We will want to only remove overused xrefs for specific prefixes.
         # UniChem files should only have a single prefix in the first column,
         # but out of paranoia we'll double-check that. The prefix is parsed from the first row only,
-        # and every later row is checked with a startswith() against it: UNICHEM_PUBCHEM.COMPOUND has
+        # and every later row is checked with a startswith() against it: PUBCHEM_INCHIKEY has
         # over 100 million rows, and splitting and hashing every subject just to confirm one fact
         # about the whole file was a measurable share of reading it.
         prefix_to_check = None
@@ -891,6 +814,27 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
         description=f"Build xrefs from DrugCentral ({infile}) to {DRUGCENTRAL} using the prefix map {prefixmap}.",
         concord_filename=outfile,
     )
+
+
+def make_pubchem_inchikey_concord(infile, outfile):
+    """Write PubChem's own CID -> InChIKey table as a structure concord.
+
+    :param infile: PubChem's CID-InChI-Key.gz: one line per CID, tab-separated CID, InChI, InChIKey.
+    :param outfile: the concord, one `PUBCHEM.COMPOUND:<cid> oio:equivalent INCHIKEY:<key>` row per CID.
+
+    Babel read these keys from UniChem until UniChem's stopped matching PubChem's (#1207). The file
+    is streamed, since it holds some 125 million rows. A line that is not three columns, or whose key
+    is not the 27 characters of an InChIKey, raises: a reshaped file must not become a concord that
+    quietly gives every CID the wrong structure, or none.
+    """
+    with gzip.open(infile, "rt") as inf, open(outfile, "w") as outf:
+        for line_number, line in enumerate(inf, start=1):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) != 3 or not parts[0].isdigit() or len(parts[2]) != 27:
+                raise ValueError(
+                    f"{infile} line {line_number}: expected a CID, an InChI and a 27-character InChIKey, got {line!r}"
+                )
+            outf.write(f"{PUBCHEMCOMPOUND}:{parts[0]}\toio:equivalent\t{INCHIKEY}:{parts[2]}\n")
 
 
 def make_gtopdb_relations(infile, outfile, metadata_yaml):
@@ -1202,7 +1146,7 @@ def get_mesh_relationships(
 
 def get_wikipedia_relationships(outfile, config, metadata_yaml):
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
-    results = requests.get(url, headers={"User-Agent": get_user_agent()}).json()
+    results = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS).json()
     pairs = [
         (f"{MESH}:{r['mesh']['value']}", f"{CHEBI}:{r['chebi']['value']}")
         for r in results["results"]["bindings"]
@@ -1369,12 +1313,13 @@ def build_compendia(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
 
-    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load.
+    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load. RXCUI is kept for every
+    # class but Drug (the only one Biolink registers it for); see config.yaml: chemical_extra_prefixes_by_biolink_class.
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: [MESH, UNII] if biotype == DRUG else [RXCUI],
+        extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
         properties_jsonl_gz_files=properties_jsonl_gz_files,
     )
 

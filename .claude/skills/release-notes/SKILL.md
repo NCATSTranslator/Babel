@@ -52,9 +52,37 @@ service still reports the *previous* Babel version, the script emits an HTML war
 the `## Deployed database sizes` table; treat that as "not ready to draft this section yet" rather
 than editing the comment out.
 
+When the release being drafted is the newest in `releases.yaml`, the draft also starts from
+`releases/unreleased/`, the files pull requests left as they merged (`docs/PullRequests.md`):
+
+- **`## To check before this note is finished`**, at the top, lists what each asked to have checked
+  on this build, asks for the build to be checked against each `post-build` file in
+  `tests/babel_tests/` that the `git rm` will delete, and asks for each `no-issue` file there to be
+  moved onto an issue. Work through it: tick each as you confirm it against the build, and treat one
+  that fails as a bug in the build, not a line to delete. The note is not finished while any is
+  unticked. Delete the section before publishing.
+- **`## Bugfixes`** is seeded with what each said a consumer would notice. Triage those like the
+  pull request checklist below; most belong under "Improvements to Babel's output".
+
+In the commit that adds the note, run the `git rm` from the comment near the top of the draft, so
+that no entry is in both places; it also deletes the build's `post-build` BabelTest files, which
+have done their job once their checks are ticked. It names only the files committed at the build's
+tag, never the whole directory: a file added since is a pull request the build doesn't contain, so
+it stays for the next release (the drafter lists those on stderr). Nor does it name a file that
+changed after the tag by more than ticks, since a later pull request may have added an entry or
+assertion this build doesn't contain, or one this checkout lacks: the draft takes such a file as it
+was at the tag, and the comment lists it under "Edit these by hand instead". Delete only what this
+note covers from it. When the build isn't a tag in your checkout (`git fetch --tags` first), every
+file is listed there instead, since any may be from a pull request merged after the build. Nothing
+fails if you forget the `git rm`: the next draft leaves out every entry committed at this build's
+tag, but the files stay until someone deletes them.
+
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.
+Triage from the titles and the `releases/unreleased/` entries; open a description only when
+neither says where a PR belongs. Pull requests are asked to make both enough
+(`AGENTS.md`, "GitHub pull requests and issues").
 Move what matters up into the section it belongs in, then **delete the checklist section** before
 publishing — it is scaffolding, not output. The NodeNorm and NameRes PRs move into the
 `## NodeNorm Redis` and `## NameRes Solr` sections directly above them.
@@ -138,13 +166,17 @@ answer from the finished build's reports, the DuckDB `Edge` table, or Node Norma
    field is written from `release_name` in `config.yaml`, which is easy to leave pointing at a
    previous build, and it is what labels the *next* release's comparison report. If it fires, work
    out which release the value names before correcting it — do not just overwrite it.
+
 2. Leave `config.yaml`'s two pins alone until the **next** build is planned, then move both in one
    commit: `previous_release` to this release, `release_name` to the new build. They must never be
    equal — a run whose `release_name` matches its `previous_release` diffs its own baseline and
    reports that nothing changed, so `generate_prefix_comparison()` raises rather than write it. A
    unit test enforces the pairing.
+
 3. Add the index line to `releases/README.md` (newest first).
+
 4. Set the previous note's `Next release:` line to point at this one.
+
 5. Fill in the `## Deployed database sizes` table from the deployed Redis and Solr instances. The
    script emits the row skeleton; the numbers are not available from the build.
 
@@ -174,6 +206,7 @@ reading pass rather than a re-derivation.
    `## All changes in this release` checklist is still in the working copy and usually has it, since
    both were generated from the same PR range. If the PR turns out to be cited in an *earlier* note,
    the bullet is describing a change that already shipped: move it to `## Suggested deletions`.
+
 2. **Already-shipped PRs.** Check every cited PR against the earlier notes, not just the unlinked
    ones:
 
@@ -185,19 +218,24 @@ reading pass rather than a re-derivation.
    ```
 
    A hit is not automatically a deletion — an old PR is legitimately cited as *context* for new work
-   ("the design in #506 gave bad results, so #626 replaced it"). Distinguish the two by reading how
-   the bullet uses it, and say which is which. Note that `v1.11` never deployed, so a PR appearing
-   only there may never have reached a shipped note.
+   ("the design in [#506](https://github.com/NCATSTranslator/Babel/pull/506) gave bad results, so
+   [#626](https://github.com/NCATSTranslator/Babel/pull/626) replaced it"). Distinguish the two by
+   reading how the bullet uses it, and say which is which. Note that `v1.11` never deployed, so a PR
+   appearing only there may never have reached a shipped note.
+
 3. **Duplication across sections.** The same change often appears as a headline under
    `## Areas that changed substantially` and as a paragraph in the per-repository notes below it.
    That is deliberate — the two serve
    different readers. Verify the two agree on the numbers and the PR links, and that they are far
    enough apart not to read as a stutter. Flag it if one says something the other contradicts.
+
 4. **Unexplained movers.** The script emits an unchecked item per compendium that moved ≥25%. Every
    box should end up ticked, explained above, or carrying a filed issue link. Do not delete an
    unticked one.
+
 5. **Overstated claims.** Check what a bullet asserts against what its PR actually did. `#482` was
    written up as "updated `*Factory` methods to use SQLite" when it converted `TaxonFactory` alone
    and explicitly deferred the rest. Prefer the specific name — a note is searchable history, and
    someone grepping `TaxonFactory` years later should land here.
+
 6. **Voice and link style.** One voice, one link form (see the house style above).

@@ -18,6 +18,7 @@ from src.model.compendia import write_typed_compendia
 from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -208,16 +209,14 @@ def write_go_ids(outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the anatomy ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
     get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
     """
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile, pipeline="anatomy", mesh_registry=mesh_registry)
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the anatomy pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -243,6 +242,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="anatomy",
     )
@@ -349,7 +349,7 @@ def build_wikidata_cell_relationships(outdir, metadata_yaml):
           ?wd wdt:P2892 ?umls .
         }"""
     frink_wikidata_url = "https://apps.okn.us/federation/sparql"
-    response = requests.post(frink_wikidata_url, data={"query": sparql})
+    response = requests.post(frink_wikidata_url, data={"query": sparql}, timeout=HTTP_TIMEOUT_SECS)
     if not response.ok:
         raise RuntimeError(f"Could not query {frink_wikidata_url}: {response.status_code} {response.reason}")
     try:

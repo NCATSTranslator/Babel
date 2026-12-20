@@ -54,11 +54,14 @@ All Python and Snakemake source code lives under `src/`:
 | `src/node.py`          | Core factory classes: `NodeFactory`, `SynonymFactory`, `DescriptionFactory`, `TaxonFactory`, `InformationContentFactory`, `TSVSQLiteLoader`.                                      |
 | `src/babel_utils.py`   | Core pipeline utilities: download/FTP helpers, `glom()` (clique merging), `write_compendium()` (compendium builder), and state management helpers.                                |
 | `src/util.py`          | Logging setup, config loading, [Biolink Model Toolkit](https://github.com/biolink/biolink-model-toolkit) access.                                                                  |
-| `src/utils/`           | Generic helpers: `duckdb_setup.py` opens every DuckDB connection (`connect_duckdb()`, `log_duckdb_settings_on_error()`); `memory.py` holds the memory diagnostics (#1223).        |
+| `src/utils/`           | Generic helpers: `duckdb_setup.py` opens every DuckDB connection (`connect_duckdb()`, `log_duckdb_settings_on_error()`); `memory.py` holds the memory diagnostics ([#1223]).      |
 | `src/exporters/`       | Output format handlers for KGX, Apache Parquet, and JSONL.                                                                                                                        |
 | `src/reports/`         | Report generation code.                                                                                                                                                           |
 | `src/synonyms/`        | Synonym file generation.                                                                                                                                                          |
 | `src/metadata/`        | Provenance and metadata handling.                                                                                                                                                 |
+
+<!-- Reference-style, so the link keeps this table's columns aligned. -->
+[#1223]: https://github.com/NCATSTranslator/Babel/issues/1223
 
 ## Key data structures
 
@@ -90,8 +93,8 @@ That module is the start of the shared intermediate-file reader proposed in
 To hand a concord to `glom()`, read it with `read_concord_pairs()` from the same module, which
 yields each row as a `(subject, object)` 2-tuple in file order. Two memory rules hold for every
 builder, and the function's docstring explains both: keep a pair as a 2-tuple, never a 2-set or a
-2-list (a list of 2-sets costs three to five times as much, and `UNICHEM_PUBCHEM.COMPOUND` alone has
-116 million rows); and when nothing between the read and the merge depends on the clique state, pass
+2-list (a list of 2-sets costs three to five times as much, and `PUBCHEM_INCHIKEY` alone has some
+125 million rows); and when nothing between the read and the merge depends on the clique state, pass
 the generator straight to `glom()` rather than building a list. A filter that only checks a set
 fixed beforehand can stay in the stream, as `umls.skip_pairs_owned_elsewhere()` does. A filter that
 consults the cliques built so far, or `remove_overused_xrefs()`, which counts the whole file, needs
@@ -148,11 +151,10 @@ and writing the output.
 
 ### Biolink Model integration
 
-All semantic types, valid CURIE prefixes, and naming conventions follow the
-[Biolink Model](https://biolink.github.io/biolink-model/). The
-[Biolink Model Toolkit](https://github.com/biolink/biolink-model-toolkit) is accessed via
-[`src/util.py`](../src/util.py) and is used throughout the codebase to validate types, look up
-preferred prefix orderings, and check whether a given prefix is valid for a type.
+Clique types, the order of a clique's identifiers, and which identifier prefixes it may hold all
+come from the [Biolink Model](https://biolink.github.io/biolink-model/), read through
+[`src/util.py`](../src/util.py). [BiolinkModel.md](./BiolinkModel.md) explains each of these and
+what happens when Biolink doesn't list a prefix.
 
 ### Conflation modules
 
@@ -194,7 +196,8 @@ useful where we failed to merge one with its active ingredient; and `biolink:Foo
 structure-bearing type, so food evidence can improve on a vague `ChemicalEntity` but can never
 demote a defined molecule. That second rule is a bug fix — see
 [the food-and-extracts README](sources/DRUGBANK/food-and-extracts/README.md) for what happened when
-the evidence was an override instead (issue #935).
+the evidence was an override instead (issue
+[#935](https://github.com/NCATSTranslator/Babel/issues/935)).
 
 ### `Polypeptide.txt` is a residue, not a compendium
 

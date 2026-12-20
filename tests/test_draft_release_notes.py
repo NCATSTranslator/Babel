@@ -8,6 +8,7 @@ from-zero row is invisible until the published note renders).
 import http.client
 import importlib.util
 import json
+import subprocess
 import sys
 
 import pytest
@@ -100,6 +101,26 @@ def test_version_bumps_flag_a_key_the_baseline_config_lacks():
     assert bullets[0] == "- Updated UMLS from 2025AB to 2026AA."
     assert len(bullets) == 2
     assert "MeSH 2026" in bullets[1] and "`babel-1.18` has no `mesh_year`" in bullets[1]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "current, expected",
+    [
+        ("v4.4.3", []),
+        ("v4.6.0", ["- Updated the Biolink Model from v4.4.3 to v4.6.0."]),
+    ],
+)
+def test_version_bumps_read_a_bare_baseline_biolink_version_as_its_tag(current, expected):
+    """config.yaml at the 2026jul22 tag and earlier has biolink_version without its v."""
+    previous = drn.read_config_versions('biolink_version: "4.4.3"\n')
+    assert drn.version_bump_bullets(previous, {"biolink_version": current}, "2026jul22") == expected
+
+
+@pytest.mark.unit
+def test_read_config_versions_leaves_a_biolink_commit_alone():
+    sha = "1" * 40
+    assert drn.read_config_versions(f'biolink_version: "{sha}"\n') == {"biolink_version": sha}
 
 
 @pytest.mark.unit
@@ -211,6 +232,27 @@ def test_a_note_drafts_from_the_archive_with_no_build_dir(monkeypatch, capsys):
 
 
 @pytest.mark.unit
+def test_an_older_note_drafts_despite_a_malformed_unreleased_file(tmp_path, monkeypatch, capsys):
+    """Should not read releases/unreleased/ for any release but the newest, which is the only one that uses it.
+
+    The newest release still reads it, and so fails on the malformed file rather than drafting
+    without it.
+    """
+    (tmp_path / "unreleased").mkdir()
+    (tmp_path / "unreleased" / "1300.md").write_text(
+        "# Pull request 1300\n\n## Changes consumers will notice\n\nA paragraph.\n"
+    )
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text("releases:\n  - id: new\n    title: Babel new\n  - id: old\n    title: Babel old\n")
+    monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
+
+    assert drn.main(["old", "--offline", "--manifest", str(manifest)]) == 0
+    assert "Babel old" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="1300.md"):
+        drn.main(["new", "--offline", "--manifest", str(manifest)])
+
+
+@pytest.mark.unit
 def test_summary_of_changes_is_none_without_a_report(tmp_path):
     assert drn.summary_of_changes(tmp_path, "2025sep1", "2026jul22") is None
 
@@ -267,7 +309,13 @@ def test_every_release_note_is_listed_in_the_manifest():
     # is not a README is keyed by its own stem instead. Top-level `*.md` is deliberately out of
     # scope: README.md and ARTIFACTS.md are not notes, and the transitional redirect stubs left
     # behind by https://github.com/NCATSTranslator/Babel/issues/1021 are not either.
-    on_disk = {p.parent.name if p.stem == "README" else p.stem for p in releases_dir.glob("*/*.md")}
+    # `releases/unreleased/` is not a build either: its files are what pull requests leave for the
+    # *next* note, one file each.
+    on_disk = {
+        p.parent.name if p.stem == "README" else p.stem
+        for p in releases_dir.glob("*/*.md")
+        if p.parent.name != "unreleased"
+    }
     # Keyed by build, because that is what the directory is named; entries with no build (v1.11) are
     # keyed by id, which is the name their note file carries.
     in_manifest = {entry.get("build") or entry["id"] for entry in drn.load_manifest(releases_dir / "releases.yaml")}
@@ -360,7 +408,8 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked -- that URL is real.
+    # The build's own output directory is still linked: the drafter links every build, and a
+    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
     assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
 
 
@@ -690,3 +739,365 @@ def test_draft_lists_missing_identifiers_under_known_issues():
     text = drn.draft(entry, None, drn.REPO_ROOT / "releases" / "2026jul22", drn.REPO_ROOT)
     known_issues = text.split("### Known issues and caveats", 1)[1].split("\n## ", 1)[0]
     assert "- process: 379 UMLS identifiers are in its ids files but in none of its compendia" in known_issues
+
+
+# UNRELEASED CHANGES (releases/unreleased/)
+
+_UNRELEASED = """\
+# Pull request 1110
+
+## Changes consumers will notice
+
+- Three malformed identifiers stop normalizing (#1109):
+  `UniProtKB:P0DP24|P0DP23|P0DP25` and two more.
+
+## To check on the next build
+
+- [ ] The BabelTests on #1109 pass.
+- [x] A check already confirmed.
+"""
+
+
+def _unreleased_file(tmp_path, text=_UNRELEASED, name="1110.md"):
+    directory = tmp_path / drn.UNRELEASED_DIR
+    directory.mkdir(exist_ok=True)
+    path = directory / name
+    path.write_text(text)
+    return path
+
+
+@pytest.mark.unit
+def test_unreleased_file_is_read_into_changes_and_checks(tmp_path):
+    """Should join an item's wrapped lines, and keep each check's box so a ticked one stays ticked."""
+    entry = drn.read_unreleased_file(_unreleased_file(tmp_path))
+    assert entry.number == 1110
+    assert entry.changes == (
+        "Three malformed identifiers stop normalizing (#1109): `UniProtKB:P0DP24|P0DP23|P0DP25` and two more.",
+    )
+    assert entry.checks == ("[ ] The BabelTests on #1109 pass.", "[x] A check already confirmed.")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "text, name, expected",
+    [
+        (_UNRELEASED, "go-mappings.md", "must be named for its pull request or issue number"),
+        (_UNRELEASED.replace("# Pull request 1110\n", ""), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("# Pull request 1110", "# Pull request 1111"), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("# Pull request 1110", "# PR 1110"), "1110.md", "must start with a title line"),
+        (_UNRELEASED.replace("## To check on the next build", "## Checks"), "1110.md", "the only sections are"),
+        (_UNRELEASED.replace("- [ ] The BabelTests", "- The BabelTests"), "1110.md", "a check is a checkbox item"),
+        (_UNRELEASED + "\nA paragraph of explanation.\n", "1110.md", "expected a section heading or a list item"),
+        ("# Pull request 1110\n\n## Changes consumers will notice\n", "1110.md", "has no entries"),
+        (
+            "# Pull request 1110\n\n- An item before any section.\n",
+            "1110.md",
+            "expected a section heading or a list item",
+        ),
+    ],
+)
+def test_malformed_unreleased_file_is_rejected(tmp_path, text, name, expected):
+    """Should raise naming what doesn't fit, since anything the parser skipped would vanish from the note."""
+    with pytest.raises(ValueError, match=expected):
+        drn.read_unreleased_file(_unreleased_file(tmp_path, text, name))
+
+
+@pytest.mark.unit
+def test_unreleased_files_are_read_in_number_order_and_none_is_fine(tmp_path):
+    """Should sort 986 before 1110, and return nothing for a directory git no longer has."""
+    assert drn.read_unreleased(tmp_path) == []
+    _unreleased_file(tmp_path)
+    _unreleased_file(tmp_path, "# Pull request 986\n\n## To check on the next build\n\n- [ ] Memory.\n", "986.md")
+    assert [entry.number for entry in drn.read_unreleased(tmp_path)] == [986, 1110]
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def tagged_build_repo(tmp_path, monkeypatch):
+    """A repository whose newest release, 2027jan, is tagged with releases/unreleased/1110.md in it.
+
+    A test then adds what merged after the tag. The drafter reads it as its own repository.
+    """
+    repo = tmp_path / "repo"
+    releases = repo / "releases"
+    releases.mkdir(parents=True)
+    (repo / "config.yaml").write_text("{}\n")
+    _unreleased_file(releases)
+    (releases / "releases.yaml").write_text(
+        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+    )
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "test@example.org")
+    _git(repo, "config", "user.name", "Test")
+    # A developer's global configuration may sign every commit through an agent that waits for approval.
+    _git(repo, "config", "commit.gpgsign", "false")
+    _git(repo, "config", "tag.gpgsign", "false")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "build")
+    _git(repo, "tag", "2027jan")
+    _unreleased_file(releases, "# Pull request 1500\n\n## To check on the next build\n\n- [ ] Later.\n", "1500.md")
+    monkeypatch.setattr(drn, "REPO_ROOT", repo)
+    monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
+    return repo
+
+
+@pytest.mark.unit
+def test_the_newest_note_starts_from_the_unreleased_files_at_its_builds_tag(tagged_build_repo, capsys):
+    """Should leave out a file added after the build was tagged, and name only the tagged files to delete.
+
+    The content still comes from the working tree, so a check ticked while verifying the build stays
+    ticked.
+    """
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(path.read_text().replace("- [ ] The BabelTests", "- [x] The BabelTests"))
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "- [x] #1110: The BabelTests on #1109 pass." in captured.out
+    assert "git rm releases/unreleased/1110.md -->" in captured.out
+    assert "1500" not in captured.out
+    assert "#1500" in captured.err
+
+
+@pytest.mark.unit
+def test_a_file_changed_since_the_tag_is_drafted_as_it_was_and_left_for_a_person_to_trim(tagged_build_repo, capsys):
+    """Should draft the tag's entries with today's ticks, and keep the file out of the `git rm`.
+
+    A later pull request for the same issue may append a check the build doesn't contain; deleting
+    the file with the note would lose that check before any build had run it.
+    """
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(
+        path.read_text().replace("- [ ] The BabelTests", "- [x] The BabelTests") + "- [ ] Added after the tag.\n"
+    )
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "- [x] #1110: The BabelTests on #1109 pass." in captured.out
+    assert "Added after the tag" not in captured.out
+    assert "     git rm " not in captured.out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_CHANGED} -->" in captured.out
+    assert "releases/unreleased/1110.md is changed since the tag" in captured.err
+
+
+@pytest.mark.unit
+def test_a_file_missing_from_the_checkout_is_read_from_the_tag(tagged_build_repo, capsys):
+    """Should draft a file committed at the tag but absent here, as on a release branch drafted from main."""
+    (tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md").unlink()
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in out
+    assert "- #1110: Three malformed identifiers stop normalizing (#1109)" in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_ELSEWHERE} -->" in out
+
+
+@pytest.mark.unit
+def test_a_file_unreadable_at_the_tag_but_fixed_since_is_drafted_from_the_fix(tagged_build_repo, capsys):
+    """Should draft the corrected copy rather than fail, and keep it for a person to check."""
+    path = tagged_build_repo / "releases" / drn.UNRELEASED_DIR / "1110.md"
+    fixed = path.read_text()
+    path.write_text(fixed.replace("## To check on the next build", "## To check on next build"))
+    _git(tagged_build_repo, "commit", "-q", "-am", "misspelt heading")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path.write_text(fixed)
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_FIXED} -->" in out
+
+
+def _tag_next_build(repo, extra=""):
+    """Tag 2027feb after 2027jan, with 1110.md as it was at 2027jan plus ``extra``, as main had it then.
+
+    The tag comes before 2027jan's note is committed, so 1110.md is still there for 2027feb's tag.
+    """
+    releases = repo / "releases"
+    (releases / "releases.yaml").write_text(
+        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n"
+        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+    )
+    path = releases / drn.UNRELEASED_DIR / "1110.md"
+    path.write_text(_UNRELEASED + extra)
+    (releases / drn.UNRELEASED_DIR / "1500.md").unlink()
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "next build")
+    _git(repo, "tag", "2027feb")
+    return path
+
+
+@pytest.mark.unit
+def test_a_file_the_previous_note_deleted_is_not_drafted_again(tagged_build_repo, capsys):
+    """Should leave out a file whose every entry was committed at the previous release's tag.
+
+    2027feb was tagged before 2027jan's note deleted 1110.md, so the file is at 2027feb's tag but not
+    here; read from the tag, it would repeat 2027jan's entries in 2027feb's note.
+    """
+    _tag_next_build(tagged_build_repo).unlink()
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "#1110" not in captured.out
+    assert "releases/unreleased/1110.md" not in captured.out
+    assert "also committed at 2027jan, so its note covered them: #1110" in captured.err
+
+
+@pytest.mark.unit
+def test_a_file_with_entries_from_the_previous_release_drafts_only_the_new_ones(tagged_build_repo, capsys):
+    """Should draft only what was added after the previous release's tag, and keep the file to trim.
+
+    Read from the tag when the checkout lacks the file, too, as on a release branch drafted from main.
+    """
+    path = _tag_next_build(tagged_build_repo, "- [ ] Added for 2027feb.\n")
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: Added for 2027feb." in out
+    assert "The BabelTests on #1109" not in out
+    assert "Three malformed identifiers" not in out
+    assert "     git rm " not in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_SHARED} -->" in out
+
+    path.unlink()
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [ ] #1110: Added for 2027feb." in out
+    assert "The BabelTests on #1109" not in out
+    assert f"- releases/unreleased/1110.md: {drn.KEPT_ELSEWHERE} -->" in out
+
+
+@pytest.mark.unit
+def test_a_file_the_previous_note_trimmed_is_deleted_by_this_one(tagged_build_repo, capsys):
+    """Should put a file in the `git rm` once the previous note's entries are gone from it."""
+    path = _tag_next_build(tagged_build_repo, "- [ ] Added for 2027feb.\n")
+    path.write_text("# Pull request 1110\n\n## To check on the next build\n\n- [x] Added for 2027feb.\n")
+
+    assert drn.main(["2027feb", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "- [x] #1110: Added for 2027feb." in out
+    assert "git rm releases/unreleased/1110.md -->" in out
+
+
+def _babel_test_file(repo, number, purpose):
+    directory = repo / "tests" / "babel_tests"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{number}.yaml").write_text(
+        f"issue: {number}\npull_request: 1110\npurpose: {purpose}\njustification: Why {number} is here.\n"
+        "babel_tests:\n  Resolves:\n    - CHEBI:15377\n"
+    )
+
+
+@pytest.mark.unit
+def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issue_ones(tagged_build_repo, capsys):
+    """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each one.
+
+    The check is what has a post-build file run against the build before the `git rm` deletes it. A
+    no-issue file gets a check to move its BabelTests onto an issue. A long-term file, and a
+    post-build one added after the tag, are left alone.
+    """
+    _babel_test_file(tagged_build_repo, 1109, "post-build")
+    _babel_test_file(tagged_build_repo, 1200, "no-issue")
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    _babel_test_file(tagged_build_repo, 1500, "post-build")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "git rm releases/unreleased/1110.md tests/babel_tests/1109.yaml -->" in out
+    assert "- [ ] `tests/babel_tests/1109.yaml` passes on this build (Why 1109 is here.)" in out
+    assert out.index("## To check before this note is finished") < out.index("`tests/babel_tests/1109.yaml` passes")
+    assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
+    assert "1300.yaml" not in out
+    assert "1500.yaml" not in out
+
+
+@pytest.mark.unit
+def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(tagged_build_repo, capsys):
+    """Should keep a post-build file that gained an assertion after the tag out of the `git rm`.
+
+    The assertion may be one this build doesn't satisfy, so deleting the file would lose it untested.
+    A post-build file deleted since the tag, as a failed one is, is named on stderr and left out.
+    """
+    _babel_test_file(tagged_build_repo, 1109, "post-build")
+    _babel_test_file(tagged_build_repo, 1110, "post-build")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path = tagged_build_repo / "tests" / "babel_tests" / "1109.yaml"
+    path.write_text(path.read_text() + "    - MONDO:0005015\n")
+    (tagged_build_repo / "tests" / "babel_tests" / "1110.yaml").unlink()
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "git rm releases/unreleased/1110.md\n" in captured.out
+    assert f"- tests/babel_tests/1109.yaml: {drn.KEPT_CHANGED_TESTS} -->" in captured.out
+    assert "1110.yaml" not in captured.out
+    assert "deleted since: tests/babel_tests/1110.yaml" in captured.err
+
+
+@pytest.mark.unit
+def test_an_untagged_build_starts_from_every_file_and_deletes_none(tagged_build_repo, capsys):
+    """Should read every file when the build has no tag to tell them apart by, and put none in the `git rm`.
+
+    1500.md and the post-build 1501.yaml may be from pull requests merged after the build; deleted
+    with this note, they would be lost from the next one, and 1501.yaml never run against a build.
+    """
+    _babel_test_file(tagged_build_repo, 1501, "post-build")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert "- [ ] #1500: Later." in captured.out
+    assert "- [ ] `tests/babel_tests/1501.yaml` passes on this build" in captured.out
+    assert "     git rm " not in captured.out
+    for path in ("releases/unreleased/1110.md", "releases/unreleased/1500.md", "tests/babel_tests/1501.yaml"):
+        assert f"- {path}: {drn.KEPT_UNTAGGED}" in captured.out
+    assert "is not a git tag here, so the draft starts from every file" in captured.err
+    assert "is not a git tag here, so the draft checks every post-build file" in captured.err
+
+
+@pytest.mark.unit
+def test_committed_unreleased_files_parse():
+    """Should read every releases/unreleased/*.md in the repository, however many there are just now."""
+    releases_dir = get_repo_root() / "releases"
+    entries = drn.read_unreleased(releases_dir)
+    assert len(entries) == len(list((releases_dir / drn.UNRELEASED_DIR).glob("*.md")))
+    others = [p.name for p in (releases_dir / drn.UNRELEASED_DIR).glob("*") if p.suffix != ".md"]
+    assert others == [], "releases/unreleased/ holds only <number>.md files, which is all the drafter reads"
+
+
+@pytest.mark.unit
+def test_draft_starts_from_the_unreleased_files(tmp_path):
+    """Should put the checks at the top as a checklist and the changes under Bugfixes, each naming its pull request."""
+    entry = {"id": "x", "title": "Babel X", "build": "x", "babel": "v9"}
+    unreleased = [drn.read_unreleased_file(_unreleased_file(tmp_path))]
+    text = drn.draft(entry, None, None, drn.REPO_ROOT, unreleased=unreleased)
+    assert "- [ ] #1110: The BabelTests on #1109 pass." in text
+    assert "- [x] #1110: A check already confirmed." in text
+    assert "- #1110: Three malformed identifiers stop normalizing (#1109)" in text
+    assert (
+        text.index("## To check before this note is finished")
+        < text.index("## Bugfixes")
+        < text.index("- #1110: Three")
+    )
+    assert text.index("- #1110: Three") < text.index("## Babel changes")
+
+    without = drn.draft(entry, None, None, drn.REPO_ROOT)
+    assert "To check before this note is finished" not in without
+    assert "## Bugfixes" in without
+
+
+@pytest.mark.unit
+def test_unreleased_flag_prints_every_entry_without_a_release_id(capsys):
+    """Should print both sections for the committed files and exit 0, with no release argument."""
+    assert drn.main(["--unreleased"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.index("## Changes consumers will notice") < printed.index("## To check on the next build")
+    with pytest.raises(SystemExit):
+        drn.main([])
