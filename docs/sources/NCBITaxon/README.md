@@ -233,7 +233,7 @@ moves the counts:
 
 ```python
 import src.createcompendia.taxon as t
-t.write_umls_ids("babel_downloads/UMLS/MRSTY.RRF", "RAW/ids_UMLS")
+t.write_umls_ids("babel_downloads/UMLS/MRSTY.RRF", "RAW/ids_UMLS", umls_labels="babel_downloads/UMLS/labels")
 t.build_taxon_umls_relationships("babel_downloads/UMLS/MRCONSO.RRF", "RAW/ids_UMLS", "RAW/UMLS")
 t.build_relationships("RAW/NCBI_MESH", mesh_registry="babel_downloads/MESH/registry.tsv")
 ```
