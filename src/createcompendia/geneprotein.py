@@ -14,9 +14,14 @@ logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
 
 def build_uniprotkb_ncbigene_relationships(infile, outfile, metadata_yaml):
-    # The trick is that the uniprot mapping file can have more than one gene per protein.
-    # Our model is 1 gene, many proteins, so this causes trouble.
-    # For the moment, we will not include that have more than one gene per protein
+    """Write a UniProtKB -> NCBIGene concord from the GeneID rows of UniProtKB's idmapping file.
+
+    GeneProtein conflation models one gene with many proteins, but the mapping file can give a protein
+    more than one gene. Such a protein is left out of the concord altogether, rather than linked to
+    every gene, which would merge those genes and their proteins into one large conflation (#514).
+    Picking the right gene instead would need a rule that isn't written yet. docs/Conflation.md
+    ("GeneProtein") has the reasoning and an example.
+    """
     mappings = defaultdict(list)
     with open(infile) as inf:
         for line in inf:
