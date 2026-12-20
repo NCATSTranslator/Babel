@@ -1,11 +1,12 @@
-import copy
-import json
+import gzip
 import logging
 import os
 import re
 import sys
 from collections import namedtuple
+from functools import cache
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from time import gmtime
 
 import curies
@@ -26,6 +27,13 @@ def get_logger(name, loglevel=logging.INFO):
     The LoggingUtil is inconsistently used, and we don't want rolling logs anyway -- just logging everything to STDERR
     so that Snakemake can capture it is fine. However, we do want every logger to be configured identically and without
     duplicated handlers.
+
+    Always call this instead of `logging.getLogger()` directly: it installs the shared stderr
+    handler/formatter below, so a bare `logging.getLogger()` logger can produce unformatted output
+    if it logs before any other module has called this function. A module that sits early in the
+    import graph and must defer this import to avoid triggering config loading at import time
+    (see `src/synonyms/filter.py`) should reassign its module-level `logger` inside the deferred
+    block rather than at module scope.
     """
 
     # Set up the root handler for a logger. Ideally we would call this in one central location, but I'm not sure
@@ -43,6 +51,70 @@ def get_logger(name, loglevel=logging.INFO):
     logger = logging.getLogger(name)
     logger.setLevel(loglevel)
     return logger
+
+
+def get_repo_root():
+    """Return the repository root as a :class:`pathlib.Path`.
+
+    Use this to resolve a checked-in input file (``get_repo_root() / "input_data/foo.txt"``)
+    rather than a bare relative path. Snakemake always runs from the repo root, so a relative
+    path works there — but the CLI entry points (the source-impact report, the clique diff) can
+    be invoked from anywhere, and a module-level constant built from a relative path would then
+    silently point at nothing.
+
+    Prefer this to counting ``Path(__file__).parents[n]`` in each caller, where the count is wrong
+    as soon as the caller moves. It needs no marker-file search because it counts from this file,
+    whose place in the repo is fixed.
+
+    That includes the analysis scripts under ``docs/``: ``uv run`` installs this project in
+    editable mode (``[tool.uv] package = true`` in ``pyproject.toml``), so ``from src.util import
+    ...`` works from any script and any working directory, and a script needs no
+    ``sys.path.insert`` of a root counted up from ``__file__``. The exception is
+    ``releases/scripts/``, which deliberately imports nothing from ``src/`` because release tooling
+    is kept independent of pipeline code, and so computes the root itself.
+    """
+    return Path(__file__).resolve().parents[1]
+
+
+def ensure_parent_dir(filename):
+    """Create the parent directory of `filename` if it has one.
+
+    Call this before writing any output file whose directory might not exist yet. Prefer it to a
+    bare `os.makedirs(os.path.dirname(filename), exist_ok=True)`: `os.path.dirname` returns '' for
+    a filename with no directory component, and `os.makedirs('')` raises FileNotFoundError even
+    though the path is perfectly valid (it names a file in the current working directory, which
+    already exists).
+    """
+    parent = os.path.dirname(filename)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
+def open_maybe_gzipped(filename, mode="rt"):
+    """Open `filename` for text I/O, transparently gunzipping it when the name ends in `.gz`.
+
+    Useful wherever a file may reach us either as the pipeline's decompressed copy or straight
+    from an upstream download: several sources publish `.tsv.gz`, `pull_via_ftp(decompress_data=True)`
+    stores the `.tsv`, and an analysis script pointed at the raw download would otherwise read gzip
+    bytes as UTF-8 and fail somewhere far from the cause.
+    """
+    return gzip.open(filename, mode) if filename.endswith(".gz") else open(filename, mode)
+
+
+def sql_str(value) -> str:
+    """Render ``value`` as a single-quoted SQL string literal (DuckDB, SQLite), doubling any embedded quote.
+
+    For values a query has to inline because they cannot be bound as parameters -- file paths in ``read_parquet()``,
+    ``read_csv()`` and ``COPY ... TO``, or settings such as ``temp_directory``. Without the doubling, a build path
+    like ``/home/me/gaurav's-builds`` ends the literal early and the query fails to parse.
+    """
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def sql_list(values) -> str:
+    """Render values as a SQL list literal of :func:`sql_str` strings, e.g. ``['a','b']``, for ``read_parquet()``
+    over several files or ``list_contains()``."""
+    return "[" + ",".join(sql_str(v) for v in values) + "]"
 
 
 # loggers = {}
@@ -152,9 +224,6 @@ class Text:
                 new_prefix = cls.prefixmap[p.lower()]
             except KeyError:
                 new_prefix = p
-            if new_prefix == "ORPHANET":
-                print("?")
-                print(text)
         if isinstance(text, LabeledID):
             newident = f"{new_prefix}:{Text.un_curie(text.identifier)}"
             return LabeledID(newident, text.label)
@@ -179,6 +248,19 @@ class Text:
         return ":".join(text.split("/")[-1].split("_"))
 
     @staticmethod
+    def omim_curie(local_id):
+        """Return the Babel CURIE for a bare OMIM number, splitting phenotypic series off to OMIM.PS.
+
+        OMIM numbers a phenotypic series "PS303350"; Babel spells that ``OMIM.PS:303350`` -- the
+        "PS" belongs to the prefix, not to the local id -- and a plain entry ``OMIM:303350``. Both
+        spellings arrive from more than one direction (omim.org URLs via :meth:`opt_to_curie`, and
+        DOID's ``MIM:`` xrefs via ``norm()``), so the rule lives here rather than at each call site.
+        """
+        if local_id.startswith("PS"):
+            return f"{OMIMPS}:{local_id[2:]}"
+        return f"{OMIM}:{local_id}"
+
+    @staticmethod
     def opt_to_curie(text):
         if text is None:
             return None
@@ -194,10 +276,7 @@ class Text:
             p = text.split("/")[-1].split("_")
             r = ":".join(p)
         elif text.startswith("https://omim.org/"):
-            ident = text.split("/")[-1]
-            if ident.startswith("PS"):
-                return f"{OMIMPS}:{ident[2:]}"
-            r = f"{OMIM}:{ident}"
+            r = Text.omim_curie(text.split("/")[-1])
         elif text.startswith("http://linkedlifedata.com/resource/umls"):
             r = f"{UMLS}:{text.split('/')[-1]}"
         elif text.startswith("http://identifiers.org/"):
@@ -247,85 +326,25 @@ class Text:
         return f"{p[0].upper()}:{p[1]}"
 
 
-class Resource:
-    @staticmethod
-    def get_resource_path(resource_name):
-        """Given a string resolve it to a module relative file path unless it is already an absolute path."""
-        resource_path = resource_name
-        if not resource_path.startswith(os.sep):
-            resource_path = os.path.join(os.path.dirname(__file__), resource_path)
-        return resource_path
+# Characters no identifier scheme in Babel allows: whitespace, "|" (a list separator -- NCIt's
+# multi-accession SwissProt mappings became UniProtKB:P0DP24|P0DP23|P0DP25, #1109) and control
+# characters. Measured on babel-1.18, nothing else in a shipped compendium contains one.
+MALFORMED_CURIE_CHARS_RE = re.compile(r"[\s|\x00-\x1f\x7f]")
 
-    @staticmethod
-    def load_json(path):
-        result = None
-        with open(path) as stream:
-            result = json.loads(stream.read())
-        return result
 
-    @staticmethod
-    def load_yaml(path):
-        result = None
-        with open(path) as stream:
-            result = yaml.load(stream.read())
-        return result
+def curie_format_problem(curie):
+    """Return why ``curie`` is not a well-formed CURIE, or None if it is.
 
-    def get_resource_obj(resource_name, format="json"):
-        result = None
-        path = Resource.get_resource_path(resource_name)
-        if os.path.exists(path):
-            m = {"json": Resource.load_json, "yaml": Resource.load_yaml}
-            if format in m:
-                result = m[format](path)
-        return result
-
-    @staticmethod
-    # Modified from:
-    # Copyright Ferry Boender, released under the MIT license.
-    def deepupdate(target, src, overwrite_keys=[]):
-        """Deep update target dict with src
-        For each k,v in src: if k doesn't exist in target, it is deep copied from
-        src to target. Otherwise, if v is a list, target[k] is extended with
-        src[k]. If v is a set, target[k] is updated with v, If v is a dict,
-        recursively deep-update it.
-
-        Updated to deal with yaml structure: if you have a list of yaml dicts,
-        want to merge them by "name"
-
-        If there are particular keys you want to overwrite instead of merge, send in overwrite_keys
-        """
-        if isinstance(src, dict):
-            for k, v in src.items():
-                if k in overwrite_keys:
-                    target[k] = copy.deepcopy(v)
-                elif isinstance(v, list):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    elif isinstance(v[0], dict):
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                    else:
-                        target[k].extend(v)
-                elif isinstance(v, dict):
-                    if k not in target:
-                        target[k] = copy.deepcopy(v)
-                    else:
-                        Resource.deepupdate(target[k], v, overwrite_keys)
-                elif isinstance(v, set):
-                    if k not in target:
-                        target[k] = v.copy()
-                    else:
-                        target[k].update(v.copy())
-                else:
-                    target[k] = copy.copy(v)
-        else:
-            # src is a list of dicts, target is a list of dicts, want to merge by name (yikes)
-            src_elements = {x["name"]: x for x in src}
-            target_elements = {x["name"]: x for x in target}
-            for name in src_elements:
-                if name in target_elements:
-                    Resource.deepupdate(target_elements[name], src_elements[name], overwrite_keys)
-                else:
-                    target.append(src_elements[name])
+    This is deliberately universal: it checks for a prefix, a local ID and characters that no
+    prefix allows, not whether the local ID fits its prefix's ID pattern. write_compendium() fails
+    the build on any CURIE this rejects.
+    """
+    prefix, sep, local_id = curie.partition(":")
+    if not sep or not prefix or not local_id:
+        return "missing prefix or local ID"
+    if m := MALFORMED_CURIE_CHARS_RE.search(curie):
+        return f"contains {m.group()!r}"
+    return None
 
 
 class DataStructure:
@@ -338,6 +357,34 @@ class DataStructure:
 config_yaml = None
 
 
+class _UniqueKeySafeLoader(yaml.SafeLoader):
+    """A SafeLoader that refuses a mapping with a repeated key. PyYAML otherwise keeps the last value and drops
+    the others without a word, which in a hand-edited or badly merged input file loses an entry silently."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                repeated = key in seen
+            except TypeError:
+                continue  # Unhashable; SafeLoader's own construct_mapping raises a clearer error for it.
+            if repeated:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping", node.start_mark, f"found duplicate key {key!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def safe_load_yaml_unique_keys(stream):
+    """
+    ``yaml.safe_load()``, but raising ``yaml.constructor.ConstructorError`` on a mapping that repeats a key,
+    rather than keeping the last value. Use it for input files people edit or merge by hand.
+    """
+    return yaml.load(stream, Loader=_UniqueKeySafeLoader)
+
+
 def get_config():
     """
     Retrieve the configuration data from the 'config.yaml' file.
@@ -348,66 +395,121 @@ def get_config():
     if config_yaml is not None:
         return config_yaml
 
-    cname = os.path.join(os.path.dirname(__file__), "..", "config.yaml")
+    cname = get_repo_root() / "config.yaml"
     with open(cname) as yaml_file:
         config_yaml = yaml.safe_load(yaml_file)
     return config_yaml
 
 
-_GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+# What biolink_version may be: a Biolink Model release tag (v4.6.0, v4.2.6-rc5) or a full, lowercase commit SHA.
+_BIOLINK_TAG_RE = re.compile(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?")
+GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
-def _biolink_ref(biolink_version: str) -> str:
-    """Return the git ref to use in a GitHub URL for a Biolink Model version string.
+def check_biolink_version(biolink_version: str) -> None:
+    """Raise ``ValueError`` unless ``biolink_version`` is a Biolink Model release tag or a 40-character commit SHA.
 
-    Version strings (e.g. ``"4.3.6"``) are prefixed with ``v`` as GitHub release tags
-    require.  Commit SHAs (40 lowercase hex characters) are returned unchanged — adding
-    ``v`` would produce an invalid ref.
+    Both are git refs, so a checked version goes into a GitHub URL unchanged. A release number without the ``v``
+    (``"4.6.0"``) is refused rather than corrected: ``config.yaml`` and the vendored manifest are compared as
+    strings, so accepting two spellings of one release would make a vendored version look like another one.
     """
-    if _GIT_SHA_RE.match(biolink_version):
-        return biolink_version
-    return f"v{biolink_version}"
+    if _BIOLINK_TAG_RE.fullmatch(biolink_version) or GIT_SHA_RE.fullmatch(biolink_version):
+        return
+    hint = f" Write it as v{biolink_version}." if _BIOLINK_TAG_RE.fullmatch(f"v{biolink_version}") else ""
+    raise ValueError(
+        f"{biolink_version!r} is not a Biolink Model release tag (such as v4.6.0) or a 40-character commit SHA.{hint}"
+    )
 
 
+@cache
 def get_biolink_model_toolkit(biolink_version):
     """
     Return a BMT Toolkit object for the specified Biolink Model version.
 
-    The model YAML is fetched from GitHub on first use. Pass the version string from
-    config.yaml (``biolink_version`` key, e.g. ``"4.3.6"`` or a Git commit SHA).
-    Do not include the leading ``v`` for version numbers; it is prepended automatically.
+    Cached per version: constructing a Toolkit reads ``biolink-model.yaml`` (from GitHub, for a version
+    that isn't vendored) and parses it through linkml, and callers construct one far more often than the handful of distinct
+    versions in play would suggest. ``write_compendium`` builds a ``NodeFactory`` -- and therefore a
+    Toolkit -- on every call, and the chemical build calls it once per entry in
+    ``config.yaml: chemical_outputs``, so an uncached Toolkit meant eight fetches and eight full
+    model parses in a single rule. A build uses exactly one ``biolink_version``, so in practice this
+    cache holds one entry.
+
+    Every caller in the process gets the same Toolkit, so treat it as read-only: anything set on it is
+    seen by every later caller. BMT offers no read-only view to enforce that; nothing in Babel sets
+    state on it today. Unlike icRDF (see ``write_compendium``'s ``ic_factory``), keeping it for the
+    life of the process is cheap next to a full model parse per caller.
+
+    For the version vendored in ``input_data/biolink_model/`` -- always ``config.yaml: biolink_version``,
+    which a unit test enforces -- the Toolkit is built from the committed ``biolink-model.yaml`` and
+    ``predicate_mapping.yaml``, with no network access (see ``src/utils/biolink_model.py``). Any other
+    version is fetched from GitHub, both files at that version's tag or commit. The predicate map is
+    always passed explicitly: left to itself, bmt downloads it from the Biolink release bmt was written
+    for (its ``LATEST_BIOLINK_RELEASE``), whichever model the Toolkit is built from.
+
+    Pass the version string from config.yaml (``biolink_version`` key): a release tag, with its ``v``, or a
+    Git commit SHA (see ``check_biolink_version()``).
     Always use mapped class URIs from the returned toolkit
     (e.g. ``get_element(x)["class_uri"]`` → ``"biolink:ChemicalEntity"``), not raw
     element names.
 
-    :param biolink_version: The Biolink Model version to use (e.g. ``"4.3.6"`` or a commit SHA).
+    :param biolink_version: The Biolink Model version to use (e.g. ``"v4.6.0"`` or a commit SHA).
     :return: A Toolkit instance from the bmt library using the specified Biolink version.
+    :raises ValueError: If ``biolink_version`` is neither a release tag nor a commit SHA.
     """
-    ref = _biolink_ref(biolink_version)
-    return Toolkit(f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/biolink-model.yaml")
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import raw_github_url, vendored_biolink_file  # noqa: PLC0415
+
+    check_biolink_version(biolink_version)
+    schema = vendored_biolink_file("biolink-model.yaml", biolink_version)
+    predicate_map = vendored_biolink_file("predicate_mapping.yaml", biolink_version)
+    if schema is not None and predicate_map is not None:
+        return Toolkit(str(schema), predicate_map=str(predicate_map))
+    return Toolkit(
+        raw_github_url(biolink_version, "biolink-model.yaml"),
+        predicate_map=raw_github_url(biolink_version, "predicate_mapping.yaml"),
+    )
 
 
 def get_biolink_prefix_map():
     """
-    Get the prefix map for the BioLink Model.
+    Get the prefix map for the BioLink Model, for ``config.yaml: biolink_version``.
+
+    Read from the copy vendored in ``input_data/biolink_model/`` when that is the configured version, which
+    a unit test enforces, and otherwise fetched from GitHub (see ``src/utils/biolink_model.py``).
 
     :return: The prefix map for the BioLink Model.
     :raises RuntimeError: If the BioLink version is not supported.
+    :raises ValueError: If ``biolink_version`` is neither a release tag nor a commit SHA.
     """
+    # Deferred: src.utils.biolink_model imports this module.
+    from src.utils.biolink_model import vendored_biolink_file  # noqa: PLC0415
+
     config = get_config()
     biolink_version = config["biolink_version"]
-    if biolink_version.startswith("1.") or biolink_version.startswith("2."):
+    check_biolink_version(biolink_version)
+    # From v4.0.0 on, read the hyphenated biolink-model-prefix-map.json: v4.5.0 deleted the underscored
+    # biolink_model_prefix_map.json, which earlier v4 releases ship beside it as a stale copy (no ICD-11, METPO or
+    # MOD, and ICD10 expanding to an ICD-9-CM URL).
+    #
+    # strict=False because the hyphenated map gives two prefixes one URI (icd11 and icd11.foundation are both
+    # http://id.who.int/icd/entity/), which curies otherwise rejects. Babel writes neither prefix, so which of the two
+    # compress() picks for such an IRI doesn't matter here. Both paths below need it: the vendored copy is the same
+    # file.
+    vendored = vendored_biolink_file("biolink-model-prefix-map.json", biolink_version)
+    if vendored is not None:
+        return curies.Converter.from_prefix_map(vendored, strict=False)
+    if biolink_version.startswith(("v1.", "v2.")):
         raise RuntimeError(f"Biolink version {biolink_version} is not supported.")
-    ref = _biolink_ref(biolink_version)
-    if biolink_version.startswith("3."):
+    if biolink_version.startswith("v3."):
         # biolink-model v3.* releases keeps the prefix map in a different place.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/prefix-map/biolink-model-prefix-map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{biolink_version}/prefix-map/biolink-model-prefix-map.json"
         )
     else:
         # biolink-model v4.0.0 and beyond (including commit SHAs) is in the /project directory.
         return curies.Converter.from_prefix_map(
-            f"https://raw.githubusercontent.com/biolink/biolink-model/{ref}/project/prefixmap/biolink_model_prefix_map.json"
+            f"https://raw.githubusercontent.com/biolink/biolink-model/{biolink_version}/project/prefixmap/biolink-model-prefix-map.json",
+            strict=False,
         )
 
 

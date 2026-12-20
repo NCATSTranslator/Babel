@@ -38,12 +38,14 @@ rule process_rhea_ids:
 
 
 rule process_ec_ids:
+    input:
+        infile=config["download_directory"] + "/EC/enzyme.rdf",
     output:
         outfile=config["intermediate_directory"] + "/process/ids/EC",
     benchmark:
         config["output_directory"] + "/benchmarks/process_ec_ids.tsv"
     run:
-        pap.write_ec_ids(output.outfile)
+        pap.write_ec_ids(input.infile, output.outfile)
 
 
 rule process_smpdb_ids:
@@ -73,12 +75,13 @@ rule process_panther_ids:
 rule process_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
     output:
         outfile=config["intermediate_directory"] + "/process/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/process_umls_ids.tsv"
     run:
-        pap.write_umls_ids(input.mrsty, output.outfile)
+        pap.write_umls_ids(input.mrsty, output.outfile, umls_labels=input.umls_labels)
 
 
 ### Concords
@@ -105,7 +108,7 @@ rule get_process_rhea_relationships:
     benchmark:
         config["output_directory"] + "/benchmarks/get_process_rhea_relationships.tsv"
     run:
-        pap.build_process_rhea_relationships(output.outfile, output.metadata_yaml)
+        pap.build_process_rhea_relationships(input.infile, output.outfile, output.metadata_yaml)
 
 
 rule get_process_umls_relationships:
@@ -141,6 +144,11 @@ rule process_compendia:
         expand("{od}/metadata/{ap}.yaml", od=config["output_directory"], ap=config["process_outputs"]),
     benchmark:
         config["output_directory"] + "/benchmarks/process_compendia.tsv"
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
+        # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
+        unique_prefixes=config["process_unique_prefixes"],
     run:
         pap.build_compendia(input.concords, input.metadata_yamls, input.idlists, input.icrdf_filename)
 

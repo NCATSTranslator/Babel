@@ -41,17 +41,59 @@ fix in a pull request:
   - You can run this locally by running `uv run rumdl check .`.
   - You can use `uv run rumdl fmt .` to automatically fix some issues.
 
+### Upgrading dependencies
+
+[Dependabot](.github/dependabot.yml) opens upgrade PRs weekly, so most upgrades arrive one package
+at a time with CI on each. To sweep everything at once:
+
+```bash
+uv tree --outdated --depth 1   # what the lockfile is behind on
+uv lock --upgrade              # take the latest release of everything
+uv sync
+uv run pytest     # then the four linter commands above
+```
+
+No `npm-check-updates`-style step is needed: every dependency in `pyproject.toml` but `duckdb` is an
+unbounded `>=`, so `uv lock --upgrade` already goes to its latest release. `duckdb` is capped below
+2.0 until Babel supports it ([#1434](https://github.com/NCATSTranslator/Babel/issues/1434)). Run the
+formatters as well as the tests — a `ruff` or `rumdl` bump can change their output, and reformatting
+for it is part of the upgrade. CI takes all three formatters from `uv.lock`, so that reformatting is
+due in the upgrade PR itself rather than landing on whichever unrelated PR opens next.
+
+When a package refuses to move, `uv lock --upgrade-package 'name==version' --dry-run` prints the
+conflict.
+
+The `>=` floors are minimums rather than what we test, since every install path uses `uv.lock` —
+`uv sync` locally and in the `Dockerfile`, `uv sync --frozen` in CI. To check a floor is still
+honest, resolve down to it, then put the real lockfile back:
+
+```bash
+uv sync --resolution lowest-direct && uv run --no-sync pytest -m unit -n auto --no-cov
+git checkout uv.lock && uv sync
+```
+
+`--no-sync` matters: without it, `uv run` discards the lowest-version lockfile and installs the
+latest release of everything, so the floors go untested. `-n auto` is needed because the oldest
+`pytest-xdist` we allow refuses to start without a worker count.
+
 ### Contributing tests
 
 Tests are written using [pytest](https://pytest.org/) and are present in the
 `tests` directory. You can run these tests by running
-`PYTHONPATH=. uv run pytest`.
+`uv run pytest`.
 
 For the full test taxonomy — marks (`unit`, `network`, `slow`, `pipeline`),
 where to add a new test, and how to run specific subsets — see
 [tests/README.md](./tests/README.md). For the testing strategy (what to
 automate, recommended cadence, GitHub Actions vs HPC self-hosted runner
 trade-offs), see [docs/Testing.md](./docs/Testing.md).
+
+### Pull requests that change Babel's output
+
+A pull request is tested alone, and the whole pipeline only runs at a full build. So a pull request
+that changes what Babel produces says what it expects in a form that can be checked later:
+BabelTests on the issue it closes, and a short file of its own in `releases/unreleased/` for the
+release note. [docs/PullRequests.md](./docs/PullRequests.md) explains what to add.
 
 ### Writing a new concord, compendium, or data source
 

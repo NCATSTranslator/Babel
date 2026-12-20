@@ -2,6 +2,7 @@ configfile: "config.yaml"
 
 
 include: "src/snakefiles/datacollect.snakefile"
+include: "src/snakefiles/umls.snakefile"
 include: "src/snakefiles/anatomy.snakefile"
 include: "src/snakefiles/cell_line.snakefile"
 include: "src/snakefiles/gene.snakefile"
@@ -11,6 +12,7 @@ include: "src/snakefiles/diseasephenotype.snakefile"
 include: "src/snakefiles/process.snakefile"
 include: "src/snakefiles/chemical.snakefile"
 include: "src/snakefiles/drugchemical.snakefile"
+include: "src/snakefiles/chemicalparent.snakefile"
 include: "src/snakefiles/taxon.snakefile"
 include: "src/snakefiles/genefamily.snakefile"
 include: "src/snakefiles/leftover_umls.snakefile"
@@ -23,7 +25,7 @@ include: "src/snakefiles/exports.snakefile"
 
 # Some general imports.
 import shutil
-from src.snakefiles.util import write_done
+from src.snakefiles.util import check_id_prefix_rules, write_done
 
 # Some global settings.
 import os
@@ -78,6 +80,7 @@ rule all_outputs:
         config["output_directory"] + "/reports/umls_done",
         config["output_directory"] + "/reports/macromolecular_complex_done",
         config["output_directory"] + "/reports/drugchemical_done",
+        config["output_directory"] + "/reports/chemicalparent_done",
         config["output_directory"] + "/reports/publications_done",
     output:
         x=config["output_directory"] + "/reports/outputs_done",
@@ -110,3 +113,8 @@ rule uncompress_synonym_file:
         config["output_directory"] + "/benchmarks/uncompress_synonym_file_{synonym_file}.tsv"
     shell:
         "gunzip {input} -c > {output}"
+
+
+# Check that every prefix in config.yaml's *_ids lists has a rule that writes its ids file. This must stay at the
+# end of this file, after every include and rule, because it can only see rules that have already been defined.
+check_id_prefix_rules(workflow, config)

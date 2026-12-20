@@ -1,213 +1,463 @@
+"""Ensembl gene and translation stable IDs, from the new Ensembl platform's FTP site.
+
+Babel uses Ensembl for one thing: the list of every gene and translation stable ID in the genomes it
+covers, which become ``gene/ids/ENSEMBL`` and ``protein/ids/ENSEMBL``. Joins between those IDs and
+other vocabularies come from NCBI's ``gene2ensembl`` and UniProt, not from Ensembl.
+
+Where the IDs come from
+-----------------------
+Ensembl's legacy platform ended with release 116, and BioMart, which Babel used before, is frozen
+there (``www.ensembl.org/biomart`` permanently redirects to ``jun2026.archive.ensembl.org``). New
+genebuilds appear only on the new platform, whose FTP site (``config.yaml: ensembl_organisms_url``)
+is organised by assembly accession, annotation provider and genebuild date, and indexed by a single
+``species.json``. Each genebuild has a ``geneset/genes.gff3.gz`` naming every gene and translation
+of that annotation, and an ``md5sum.txt`` for its files. The GFF3, not the genebuild's
+``xref.tsv.gz``, is the ID list: the xref table omits genes with no cross-references at all (23 of
+24,565 in the *Acanthochromis polyacanthus* 2020_03 genebuild).
+
+Which genomes
+-------------
+``species.json`` covered ~17,000 species and ~25,000 assemblies on 2026-11-18, most from other providers
+(Prokka, BRAKER, RefSeq imports). Babel takes the genomes listed in ``input_data/ensembl_genomes.tsv``, which
+are those legacy Ensembl covered, apart from the strains and breeds it has commented out (they include yeast,
+worm and fly). :func:`select_genebuilds` matches each by assembly accession and annotation provider. See that
+function for the rule and docs/sources/ENSEMBL/Download.md for what it misses.
+
+Alternate loci
+--------------
+The new platform's GFF3s leave out the alternate loci and patches of an assembly (human MHC haplotypes
+such as HSCHR6_MHC_COX_CTG1, for one), whose genes have stable IDs of their own. BioMart served them, so
+:func:`download_alternate_loci` takes them from release 116's frozen GFF3s instead, for the species in
+``config.yaml: ensembl_alternate_loci_gff3s``.
+"""
+
+import csv
+import gzip
+import hashlib
 import json
 import os
-import shutil
-import time
+import re
+import urllib.parse
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass
+from functools import partial
 
-import apybiomart.classes as _apy_classes
-from apybiomart import find_attributes, find_datasets, query
-
-from src.util import get_config, get_logger
+from src.util import ensure_parent_dir, get_logger
+from src.utils.http_download import download_url, fetch_url_bytes
 
 logger = get_logger(__name__)
 
-# apybiomart's pre-flight connectivity check uses HTTPS and fails with SSL
-# certificate errors in some environments (see
-# https://github.com/robertopreste/apybiomart/issues/131). The check is
-# redundant — if BioMart is actually unreachable the query will fail anyway.
-# Bypass it here until apybiomart is replaced (see
-# https://github.com/NCATSTranslator/Babel/pull/588).
-_apy_classes._Server._check_connection = staticmethod(lambda: True)
+# The file of a genebuild that lists its genes and translations, and the checksum file beside it.
+GENESET_GFF3 = "genes.gff3.gz"
+GENESET_MD5SUM = "md5sum.txt"
 
-# As per https://support.bioconductor.org/p/39744/#39751, more attributes than this result in an
-# error from BioMart: Too many attributes selected for External References
-# This is the real MAX minus one: for every batch, we'll query the ensembl_gene_id so that we can
-# put the batches back together again afterward.
-BIOMART_MAX_ATTRIBUTE_COUNT = 6
-BIOMART_MAX_RETRIES = 5
-BIOMART_RETRY_DELAY_SECS = 30
+# The annotation provider Ensembl uses for its own genebuilds in species.json.
+ENSEMBL_PROVIDER = "ensembl"
+
+# The columns of input_data/ensembl_genomes.tsv, whose header comment explains them (see read_genome_list()).
+GENOME_LIST_COLUMNS = ["species", "assembly", "provider", "name"]
+
+# Genomes whose absence means the selection itself is broken, not that one genome has gone missing:
+# the vertebrate model organisms plus the three invertebrate ones that legacy Ensembl served (by
+# their species names in the genome list). pull_ensembl() raises if any is unselected.
+# Any other unselected genome is only listed in the selection report, since Ensembl retiring one is no
+# reason to stop a build, unless so many are missing that fewer than config.yaml's ensembl_min_genebuilds are left.
+REQUIRED_SPECIES = (
+    "homo_sapiens",
+    "mus_musculus",
+    "rattus_norvegicus",
+    "danio_rerio",
+    "saccharomyces_cerevisiae",
+    "caenorhabditis_elegans",
+    "drosophila_melanogaster",
+)
+
+# GFF3s whose md5sum.txt is out of date upstream: path (relative to ensembl_organisms_url) -> the MD5
+# of the file actually served, which download_genebuild() accepts in place of md5sum.txt's. Pinning the
+# served MD5 keeps the check: if the file changes again, it fails again. Add an entry only after
+# confirming the file is the regenerated annotation rather than a corrupt one (it decompresses, and
+# matches the genes.gff3.bgz beside it), and remove it once md5sum.txt is fixed. Each entry names the
+# issue reporting it upstream; the network test test_live_known_stale_md5sums_are_still_needed fails
+# once an entry is no longer needed, as the cue to remove it and close that issue.
+#   - Sus scrofa (Wuzhishan) GCA_000325925.2, 2019_06 (#1392): genes.gff3.gz and genes.gff3.bgz were
+#     rewritten on 2026-10-22, but md5sum.txt is dated 2026-09-11 and gives d4aecc84868533b502b81c3f6e2d0d56.
+KNOWN_STALE_MD5SUMS = {
+    "GCA/000/325/925/2/ensembl/2019_06/geneset/genes.gff3.gz": "fd6c7ba4894b7efa2931cf510ac9f19d",
+}
+
+# Names of the sequences release 116's chr_patch_hapl_scaff GFF3s share with the new platform's: chromosomes
+# ("6", "X", "MT") and unplaced or unlocalized scaffolds, named by INSDC accession ("KI270711.1"). Ensembl
+# named every other sequence itself, and each is an alternate locus or a patch ("HSCHR6_MHC_COX_CTG1",
+# "HG76_PATCH", zebrafish "ALT_CTG7_1_14"). Matching by name is safe because the files are frozen: of the
+# 706 human and 1,923 zebrafish sequences, exactly those the new platform's GFF3s lack (512 and 930) don't match.
+PRIMARY_SEQUENCE_NAME = re.compile(r"\d+|X|Y|MT|[A-Z]{2}\d+\.\d+")
+
+# The `provider` of the manifest's alternate-locus rows, to tell them from new-platform genebuilds.
+LEGACY_PROVIDER = "ensembl-legacy"
+
+# Columns of the manifest pull_ensembl() writes, one row per selected genebuild and then one per species'
+# alternate loci. `path` is the GFF3's path relative to the manifest's directory (and, for a genebuild, to
+# ensembl_organisms_url).
+MANIFEST_COLUMNS = ["species", "listed_assembly", "assembly", "provider", "genebuild", "path"]
 
 
-# Note that Ensembl doesn't seem to assign its own labels or synonyms to its gene identifiers.  It appears that
-# they are all imported from other sources.   Therefore, we will not generate labels or synonym files.  We
-# do pull down data so that we can get the full list of ensembl identifiers though.
+@dataclass(frozen=True)
+class Genebuild:
+    """A row of the manifest: one genebuild chosen for a genome in the genome list, or its alternate loci."""
+
+    species: str  # production name in the genome list, e.g. "homo_sapiens"
+    listed_assembly: str  # assembly accession the genome list gives, e.g. "GCA_000001405.29"
+    assembly: str  # assembly accession of the chosen genebuild (a newer version, at most)
+    provider: str  # annotation provider, e.g. "ensembl", "community", "wormbase"; LEGACY_PROVIDER for alternate loci
+    genebuild: str  # genebuild date, YYYY_MM; "release-116" for alternate loci
+    path: str  # the genebuild's genes.gff3.gz, relative to ensembl_organisms_url; see MANIFEST_COLUMNS
 
 
-# In principle, we want to pull some file from somewhere, but ensembl, in all of its glory, lacks a list of
-# genes that can be gathered without downloading hundreds of gigs of other stuff.  So, we'll use biomart to pull
-# just what we need.
-def pull_ensembl(
-    ensembl_dir,
-    complete_file,
-    only_download_datasets=None,
-    max_attribute_count=BIOMART_MAX_ATTRIBUTE_COUNT,
-) -> dict:
+def fetch_species_json(url) -> dict:
+    """Fetch and parse the new Ensembl platform's species.json index (~60 MB)."""
+    logger.info(f"Downloading {url}")
+    return json.loads(fetch_url_bytes(url))
+
+
+def read_genome_list(path) -> list[dict]:
+    """Read input_data/ensembl_genomes.tsv: one dict of GENOME_LIST_COLUMNS per genome, in file order.
+
+    Lines starting with ``#`` are skipped. Raises ValueError for a wrong header, a row without exactly one
+    non-empty, unpadded value per column, an assembly that isn't a versioned accession, or a species or
+    assembly (whatever its version) named twice, since each would lose a genome or take one twice.
     """
-    Pulls gene information from Ensembl datasets, filters the datasets based on provided
-    criteria, and saves the queried data locally.
+    with open(path) as inf:
+        header, *lines = [line.rstrip("\n") for line in inf if line.strip() and not line.startswith("#")] or [""]
+    if header.split("\t") != GENOME_LIST_COLUMNS:
+        raise ValueError(f"{path} should have columns {GENOME_LIST_COLUMNS}, not {header!r}")
+    genomes, seen = [], set()
+    for line in lines:
+        values = line.split("\t")
+        if len(values) != len(GENOME_LIST_COLUMNS) or not all(v and v == v.strip() for v in values):
+            raise ValueError(f"{path}: each row needs a value, without padding, for {GENOME_LIST_COLUMNS}: {line!r}")
+        genome = dict(zip(GENOME_LIST_COLUMNS, values, strict=True))
+        for key in (genome["species"], _split_accession(genome["assembly"])[0]):
+            if key in seen:
+                raise ValueError(f"{path} names {key} twice")
+            seen.add(key)
+        genomes.append(genome)
+    return genomes
 
-    This function handles downloading and processing gene dataset information from Ensembl
-    using the BioMart API. It allows filtering specific datasets and skips those marked to
-    be excluded in configuration settings. Data is saved in a tab-separated value format for
-    each dataset, and a log file is created indicating the number of processed datasets.
 
-    :param ensembl_dir: The directory to download ENSEMBL files to.
-    :param complete_file: A file that will be created to indicate that the pull is complete.
-    :param only_download_datasets: A list of dataset IDs to download. If None, all
-        datasets will be evaluated except those marked in skip config. Can be used to
-        override config['ensembl_datasets_to_skip']
-    :param max_attribute_count: The maximum number of attributes to request in a single query.
-        Should be the (actual max - 1), because we'll need to use the ensembl_gene_id to merge.
-        Defaults to BIOMART_MAX_ATTRIBUTE_COUNT.
-    :return: A dictionary with dataset names as keys as the number of downloads with dictionaries describing
-        each dataset as values.
+def _split_accession(accession):
+    """Split an assembly accession into (base, version): "GCA_003047355.1" -> ("GCA_003047355", 1)."""
+    base, _, version = accession.rpartition(".")
+    if not base or not version.isdigit():
+        raise ValueError(f"Not a versioned assembly accession: {accession!r}")
+    return base, int(version)
+
+
+def _genebuild_gff3(genebuild):
+    """Return a species.json genebuild entry's genes.gff3.gz path, or None if it lists none."""
+    files = genebuild.get("paths", {}).get("genebuild", {}).get("files", {}).get("annotations", {})
+    return files.get(GENESET_GFF3)
+
+
+def select_genebuilds(species_json, genomes) -> tuple[list[Genebuild], list[dict]]:
+    """Choose one genebuild on the new platform for each genome in the genome list (see read_genome_list()).
+
+    For each genome, in order:
+
+    1. **Assembly.** The species.json assembly with the listed accession, or failing that the highest
+       *newer* version of it (``GCA_003047355.1`` -> ``.2``): a new version of one assembly is a
+       revision of it, not a different genome. A different accession for the same species is not taken.
+    2. **Provider.** The listed one, and no other: another provider's IDs may not be Ensembl's. An
+       assembly without it is not selected.
+    3. **Genebuild.** The provider's latest genebuild date that has a genes.gff3.gz.
+
+    An assembly version that fails step 2 or 3 is passed over for the next one (the listed version, then
+    the newer ones from the highest down), so that a genome whose annotation moves to a new version of its
+    assembly moves with it: check_selection() would let one that dropped out go unnoticed.
+
+    Returns ``(selected, unselected)``: Genebuilds in list order, and for every other genome a dict of
+    its species, accession and the reason it was not selected.
+
+    The list is fixed, so a genome Ensembl adds is not taken until someone lists it;
+    https://github.com/NCATSTranslator/Babel/issues/1438 asks how to choose from species.json instead.
     """
-    # Find ENSEMBL datasets. Then either:
-    # - Only download the datasets listed in only_download_datasets, or
-    # - Process all the datasets EXCEPT those listed in get_config()['ensembl_datasets_to_skip']
-    f = find_datasets()
-    skip_dataset_ids = set(get_config()["ensembl_datasets_to_skip"])
-    dataset_ids = f["Dataset_ID"]
-    if only_download_datasets is not None:
-        dataset_ids = only_download_datasets
-        skip_dataset_ids = set()
+    # Every assembly in species.json, by accession base: {base: {version: (accession, assembly entry)}}.
+    assemblies = {}
+    for entry in species_json["species"].values():
+        for accession, assembly in entry.get("assemblies", {}).items():
+            base, version = _split_accession(accession)
+            assemblies.setdefault(base, {})[version] = (accession, assembly)
 
-    # Prepare a report to return.
-    report = {}
-    failed_datasets = {}
-
-    # Columns to choose.
-    cols_to_find = {
-        "ensembl_gene_id",
-        "ensembl_peptide_id",
-        "description",
-        "external_gene_name",
-        "external_gene_source",
-        "external_synonym",
-        "chromosome_name",
-        "source",
-        "gene_biotype",
-        "entrezgene_id",
-        "zfin_id_id",
-        "mgi_id",
-        "rgd_id",
-        "flybase_gene_id",
-        "sgd_gene",
-        "wormbase_gene",
-    }
-    for ds in dataset_ids:
-        logger.info(f"Downloading ENSEMBL dataset {ds}")
-        if ds in skip_dataset_ids:
-            print(f"Skipping {ds} as it is included in skip_dataset_ids: {skip_dataset_ids}")
-            continue
-        outfile = os.path.join(ensembl_dir, ds, "BioMart.tsv")
-        # Really, we should let snakemake handle this, but then we would need to put a list of all the 200+ sets in our
-        # config, and keep it up to date.  Maybe you could have a job that gets the datasets and writes a dataset file,
-        # but then updates the config? That sounds bogus.
-        if os.path.exists(outfile):
-            report[ds] = {
-                "status": "skipped",
-                "output_file": outfile,
-                "batches": [],
-                "message": f"Output file already exists for dataset {ds}, skipping.",
-            }
-            logger.info(f"Skipping {ds} as it already exists")
-            continue
-        last_exc = None
-        for attempt in range(1, BIOMART_MAX_RETRIES + 1):
-            try:
-                atts = find_attributes(ds)
-                existingatts = set(atts["Attribute_ID"].to_list())
-                attsIcanGet = cols_to_find.intersection(existingatts)
-
-                if len(attsIcanGet) <= max_attribute_count:
-                    # Excellent: we can do this in one query.
-                    logger.info(f"Found {len(attsIcanGet)} attributes for {ds} for single query: {attsIcanGet}")
-                    df = query(attributes=list(attsIcanGet), filters={}, dataset=ds)
-                    report[ds] = {
-                        "status": "downloaded",
-                        "message": f"Downloaded dataset {ds} in a single query",
-                        "batches": [],
-                        "attributes": list(attsIcanGet),
-                        "num_rows": len(df),
-                        "output_file": outfile,
-                    }
-                else:
-                    # We need to retrieve all the attributes in batches.
-                    # We'll remove ensembl_gene_id from the list so we can use that to stitch the individual
-                    # results back together again.
-                    attributes_to_retrieve = list(attsIcanGet)
-                    attributes_to_retrieve.remove("ensembl_gene_id")
-                    df = None
-                    report[ds] = {
-                        "status": "downloading",
-                        "message": f"Dataset {ds} has more than {max_attribute_count} attributes for single query, so they will be downloaded in batches.",
-                        "batches": [],
-                        "output_file": outfile,
-                    }
-                    # Go through the list of attributes stepping at max_attribute_count.
-                    for i in range(0, len(attributes_to_retrieve), max_attribute_count):
-                        # Create a batch of attributes to query.
-                        attr_batch = attributes_to_retrieve[i : i + max_attribute_count]
-                        logger.info(
-                            f"Querying batch of {len(attr_batch)} attributes for {ds} (+ 'ensembl_gene_id'): {attr_batch}"
-                        )
-
-                        # Download the list of Biomart records for this set of attributes for this dataset.
-                        batch_df = query(attributes=["ensembl_gene_id"] + list(attr_batch), filters={}, dataset=ds)
-                        report[ds]["batches"].append(
-                            {
-                                "attributes": attr_batch,
-                                "num_rows": len(batch_df),
-                            }
-                        )
-                        if df is None:
-                            # If we're the first df, we don't need to merge anything.
-                            df = batch_df
-                        else:
-                            # Merge these new results with the earlier results.
-                            df = df.merge(batch_df, on="Gene stable ID", how="outer", sort=True)
-
-                    # Note that we downloaded all the batches.
-                    report[ds]["status"] = "downloaded"
-                    report[ds]["message"] = (
-                        f"Dataset {ds} has more than {max_attribute_count} attributes for single query, so they were downloaded in batches."
-                    )
-                    report[ds]["attributes"] = list(attsIcanGet)
-                    report[ds]["num_rows"] = len(df)
-
-                # Write out the data frame after sorting it by Gene stable ID.
-                df.sort_values(by=["Gene stable ID"], inplace=True)
-                os.makedirs(os.path.dirname(outfile), exist_ok=True)
-                df.to_csv(outfile, index=False, sep="\t")
-                break
-            except Exception as exc:
-                last_exc = exc
-                biomart_dir = os.path.dirname(outfile)
-                logger.warning(f"Failed to download dataset {ds} (attempt {attempt}/{BIOMART_MAX_RETRIES}): {exc}")
-                if os.path.exists(biomart_dir):
-                    logger.warning(f"Deleting BioMart directory {biomart_dir}")
-                    shutil.rmtree(biomart_dir)
-                if attempt < BIOMART_MAX_RETRIES:
-                    logger.info(f"Retrying dataset {ds} in {BIOMART_RETRY_DELAY_SECS}s...")
-                    time.sleep(BIOMART_RETRY_DELAY_SECS)
+    selected, unselected = [], []
+    for genome in genomes:
+        choice = _choose_genebuild(genome, assemblies)
+        if isinstance(choice, Genebuild):
+            selected.append(choice)
         else:
-            report[ds] = {"status": "failed", "message": str(last_exc), "output_file": outfile}
-            failed_datasets[ds] = last_exc
-            logger.error(f"Dataset {ds} failed all {BIOMART_MAX_RETRIES} attempts; continuing with remaining datasets.")
+            unselected.append({"species": genome["species"], "listed_assembly": genome["assembly"], "reason": choice})
+    return selected, unselected
 
-    # Write out a complete file with the report as a JSON object.
-    with open(complete_file, "w") as outf:
-        json.dump(report, outf, indent=2, sort_keys=True)
 
-    if failed_datasets:
-        failed_list = ", ".join(failed_datasets)
+def _choose_genebuild(genome, assemblies) -> Genebuild | str:
+    """Apply select_genebuilds()' rule to one listed genome: return its Genebuild, or why there is none."""
+    base, version = _split_accession(genome["assembly"])
+    candidates = {v: a for v, a in assemblies.get(base, {}).items() if v >= version}
+    if not candidates:
+        return "assembly (or a newer version of it) not in species.json"
+    reasons = []
+    for candidate in sorted(candidates, key=lambda v: (v != version, -v)):  # the listed version, then newest first
+        accession, assembly = candidates[candidate]
+        choice = _latest_genebuild(genome, accession, assembly)
+        if isinstance(choice, Genebuild):
+            return choice
+        reasons.append(choice)
+    return "; ".join(reasons)
+
+
+def _latest_genebuild(genome, accession, assembly) -> Genebuild | str:
+    """Apply select_genebuilds()' provider and genebuild steps to one assembly version's species.json entry."""
+    providers = assembly.get("genebuild_providers", {})
+    provider = genome["provider"]
+    if provider not in providers:
+        return f"{accession} has no {provider} genebuild (it has: {', '.join(sorted(providers)) or 'none'})"
+
+    with_gff3 = sorted(date for date, build in providers[provider].items() if _genebuild_gff3(build))
+    if not with_gff3:
+        return f"{accession} has no {provider} genebuild with a {GENESET_GFF3}"
+    date = with_gff3[-1]
+    gff3 = _genebuild_gff3(providers[provider][date])
+    return Genebuild(genome["species"], genome["assembly"], accession, provider, date, gff3)
+
+
+def parse_md5sum(text, filename) -> str:
+    """Return ``filename``'s lowercase MD5 from the contents of an md5sum.txt ("<hash>  <filename>" lines).
+
+    Raises ValueError if the file has no line for ``filename``.
+    """
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[1] == filename:
+            return fields[0].lower()
+    raise ValueError(f"md5sum.txt has no entry for {filename}")
+
+
+def download_genebuild(base_url, genebuild, ensembl_dir) -> str:
+    """Download a genebuild's genes.gff3.gz to ``ensembl_dir/<genebuild.path>`` and return that path.
+
+    The file is checked against the MD5 in the md5sum.txt beside it (or its KNOWN_STALE_MD5SUMS entry);
+    one that fails is not kept. A file already at that path was verified when it was written and is kept,
+    as Babel's local runs reuse their downloads; a new genebuild has a new path, since the path names its
+    date, but Ensembl can also rewrite the files of an existing one, which only a fresh download picks up.
+    """
+    out_path = os.path.join(ensembl_dir, genebuild.path)
+    if os.path.exists(out_path):
+        return out_path
+    url = urllib.parse.urljoin(base_url, genebuild.path)
+    expected_md5 = parse_md5sum(
+        fetch_url_bytes(urllib.parse.urljoin(url, GENESET_MD5SUM)).decode("utf-8"), os.path.basename(genebuild.path)
+    )
+
+    def check_md5(actual_md5):
+        if actual_md5 != expected_md5:
+            if KNOWN_STALE_MD5SUMS.get(genebuild.path) != actual_md5:
+                raise RuntimeError(f"{url} has MD5 {actual_md5}, but md5sum.txt says {expected_md5}")
+            logger.info(f"{url} matches its KNOWN_STALE_MD5SUMS entry, not md5sum.txt's {expected_md5}")
+
+    ensure_parent_dir(out_path)
+    download_url(url, out_path, "md5", check_md5)
+    return out_path
+
+
+def alternate_loci_row(source) -> Genebuild:
+    """Return the manifest row for one ``config.yaml: ensembl_alternate_loci_gff3s`` entry.
+
+    Its path is under ``legacy/``, then as on the legacy FTP site from the release on:
+    ``legacy/release-116/gff3/homo_sapiens/alternate_loci.gff3.gz``.
+    """
+    directory = os.path.dirname(source["url"].split("/pub/", 1)[1])
+    path = f"legacy/{directory}/alternate_loci.gff3.gz"
+    release = directory.split("/")[0]
+    return Genebuild(source["species"], source["assembly"], source["assembly"], LEGACY_PROVIDER, release, path)
+
+
+def _has_sha256(path, sha256) -> bool:
+    """Return whether there is a file at ``path`` with this SHA-256 (lowercase hex)."""
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as inf:
+        return hashlib.file_digest(inf, "sha256").hexdigest() == sha256
+
+
+def download_alternate_loci(source, ensembl_dir) -> str:
+    """Write the features of a species' alternate loci, from a frozen legacy GFF3, and return the file's path.
+
+    ``source`` is an entry of ``config.yaml: ensembl_alternate_loci_gff3s``. Its GFF3 is downloaded beside
+    the output, checked against the entry's SHA-256 (a frozen file should never change, and the legacy site's
+    own CHECKSUMS are 16-bit), and kept. The output, at alternate_loci_row()'s path, has only its
+    lines on sequences that aren't PRIMARY_SEQUENCE_NAMEs. The rest are left out because the new platform's
+    genebuild decides which genes the primary assembly has: taking the frozen list too would bring back every
+    gene a later genebuild retires.
+
+    A GFF3 already present is used again only if it has the entry's SHA-256, and the output is always written
+    afresh. Neither file's path says which ``sha256`` or PRIMARY_SEQUENCE_NAME it was made with, so reusing
+    them because they exist would build from the old data, without an error, after either is changed.
+    """
+    out_path = os.path.join(ensembl_dir, alternate_loci_row(source).path)
+    full_path = os.path.join(os.path.dirname(out_path), os.path.basename(source["url"]))
+
+    def check_sha256(actual):
+        if actual != source["sha256"]:
+            raise RuntimeError(f"{source['url']} has SHA-256 {actual}, but config.yaml says {source['sha256']}")
+
+    if not _has_sha256(full_path, source["sha256"]):
+        ensure_parent_dir(full_path)
+        download_url(source["url"], full_path, "sha256", check_sha256)
+    part_path = f"{out_path}.part"
+    with gzip.open(full_path, "rt") as inf, gzip.open(part_path, "wt") as outf:
+        outf.write("##gff-version 3\n")
+        for line in inf:
+            if not line.startswith("#") and not PRIMARY_SEQUENCE_NAME.fullmatch(line.split("\t", 1)[0]):
+                outf.write(line)
+    os.replace(part_path, out_path)
+    return out_path
+
+
+def write_manifest(manifest_file, genebuilds):
+    """Write the manifest of selected genebuilds (MANIFEST_COLUMNS), which the ids writers read."""
+    ensure_parent_dir(manifest_file)
+    with open(manifest_file, "w", newline="") as outf:
+        writer = csv.DictWriter(outf, fieldnames=MANIFEST_COLUMNS, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        for genebuild in genebuilds:
+            writer.writerow(asdict(genebuild))
+
+
+def read_manifest(manifest_file) -> list[tuple[str, str]]:
+    """Return ``(species, local GFF3 path)`` for each genebuild in a manifest, in manifest order."""
+    base = os.path.dirname(manifest_file)
+    with open(manifest_file, newline="") as inf:
+        reader = csv.DictReader(inf, delimiter="\t")
+        if reader.fieldnames != MANIFEST_COLUMNS:
+            raise ValueError(f"{manifest_file} should have columns {MANIFEST_COLUMNS}, not {reader.fieldnames}")
+        return [(row["species"], os.path.join(base, row["path"])) for row in reader]
+
+
+def check_selection(selected, unselected, min_genebuilds):
+    """Raise RuntimeError if a REQUIRED_SPECIES is unselected, or fewer than min_genebuilds are selected.
+
+    Either means the selection is broken (species.json half-published, or its layout changed), and building
+    from it would drop genomes' IDs without failing. The error gives the reason for each species it names
+    rather than pointing to selection.json, which Snakemake deletes, as a declared output, when the rule fails.
+    """
+    reasons = {u["species"]: f"{u['listed_assembly']}: {u['reason']}" for u in unselected}
+    missing_required = sorted(set(REQUIRED_SPECIES) - {g.species for g in selected})
+    if missing_required:
+        details = "".join(f"\n  {s} {reasons.get(s, '(no row): not in the genome list')}" for s in missing_required)
+        raise RuntimeError(f"No genebuild selected for species every Ensembl download must include:{details}")
+    if len(selected) < min_genebuilds:
+        details = "".join(f"\n  {species} {reason}" for species, reason in reasons.items())
         raise RuntimeError(
-            f"{len(failed_datasets)} dataset(s) failed after {BIOMART_MAX_RETRIES} attempts each: {failed_list}"
+            f"Only {len(selected)} genebuilds were selected, but config.yaml's ensembl_min_genebuilds requires "
+            f"at least {min_genebuilds}. Unselected:{details}"
         )
 
-    return report
+
+def pull_ensembl(
+    ensembl_dir,
+    genomes_file,
+    manifest_file,
+    selection_file,
+    organisms_url,
+    min_genebuilds,
+    alternate_loci_sources,
+):
+    """Select a genebuild for every genome in ``genomes_file``, download its GFF3, and write the manifest.
+
+    ``genomes_file`` is input_data/ensembl_genomes.tsv (see read_genome_list()).
+    Also downloads the alternate loci named by ``alternate_loci_sources`` (``config.yaml:
+    ensembl_alternate_loci_gff3s``; see download_alternate_loci()).
+
+    Writes ``selection_file`` (JSON: species.json's last_updated, every selected genome, every
+    unselected one with the reason, and the alternate loci) and then ``manifest_file`` (one
+    row per downloaded genebuild, then one per alternate-loci file; the file the ids writers read).
+    Downloads land under ``ensembl_dir`` at their FTP paths, so a failed run resumes where it stopped. Raises RuntimeError before
+    downloading anything if the selection fails check_selection(), or once every download has been tried if
+    any failed.
+    """
+    genomes = read_genome_list(genomes_file)
+    species_json = fetch_species_json(urllib.parse.urljoin(organisms_url, "species.json"))
+    selected, unselected = select_genebuilds(species_json, genomes)
+    ensure_parent_dir(selection_file)
+    with open(selection_file, "w") as outf:
+        json.dump(
+            {
+                "species_json_last_updated": species_json.get("last_updated"),
+                "selected": [asdict(g) for g in selected],
+                "unselected": unselected,
+                "alternate_loci": [asdict(alternate_loci_row(source)) for source in alternate_loci_sources],
+            },
+            outf,
+            indent=2,
+        )
+    logger.info(
+        f"Selected {len(selected)} genebuilds; {len(unselected)} listed genomes unselected (see {selection_file})"
+    )
+    check_selection(selected, unselected, min_genebuilds)
+
+    downloads = [(g, partial(download_genebuild, organisms_url, g, ensembl_dir)) for g in selected]
+    downloads += [
+        (alternate_loci_row(s), partial(download_alternate_loci, s, ensembl_dir)) for s in alternate_loci_sources
+    ]
+    # A download that fails every attempt is set aside until the rest are done, and the run then fails: aborting
+    # at the first of hundreds would waste the others, which a rerun (snakemake's `retries:`) finds in place.
+    failed = {}
+    for genebuild, download in downloads:
+        try:
+            download()
+        except Exception as exc:
+            failed[genebuild.path] = exc
+    if failed:
+        raise RuntimeError(f"{len(failed)} genebuild download(s) failed: {failed}")
+    write_manifest(manifest_file, [genebuild for genebuild, _ in downloads])
 
 
-if __name__ == "__main__":
-    ensembl_dir = os.path.join(get_config()["babel_downloads"], "ENSEMBL")
-    pull_ensembl(ensembl_dir, os.path.join(ensembl_dir, "BioMartDownloadComplete"))
+def read_gff3_ids(gff3_file) -> tuple[list[str], list[str]]:
+    """Return the gene and translation stable IDs a genebuild's genes.gff3.gz names, each in file order.
+
+    A gene is any feature whose ``ID`` is ``gene:<id>``, whatever its type (``gene``, ``ncRNA_gene``,
+    ``pseudogene``, ``transposable_element_gene``, ...); a translation is the ``protein_id`` of a CDS
+    feature, repeated on every CDS line of that translation. Attribute values are percent-decoded, as
+    GFF3 escapes reserved characters. Reading stops at a ``##FASTA`` section.
+    """
+    genes, proteins = {}, {}
+    with gzip.open(gff3_file, "rt") as inf:
+        for line in inf:
+            if line.startswith("##FASTA"):
+                break
+            if line.startswith("#"):
+                continue
+            columns = line.rstrip("\n").split("\t")
+            if len(columns) != 9:
+                continue
+            attributes = dict(a.split("=", 1) for a in columns[8].split(";") if "=" in a)
+            feature_id = attributes.get("ID", "")
+            if feature_id.startswith("gene:"):
+                genes[urllib.parse.unquote(feature_id.removeprefix("gene:"))] = None
+            elif columns[2] == "CDS" and "protein_id" in attributes:
+                proteins[urllib.parse.unquote(attributes["protein_id"])] = None
+    return list(genes), list(proteins)
+
+
+def read_manifest_ids(manifest_file) -> Iterator[tuple[str, list[str], list[str]]]:
+    """Yield ``(species, gene IDs, translation IDs)`` for each genebuild in a manifest (see read_gff3_ids()).
+
+    Raises ValueError if a genebuild gives no gene IDs or no translation IDs. Every annotation Babel takes
+    has both (the fewest of the 342 genebuilds downloaded on 2026-12-11 were yeast's 7,127 genes and 6,600
+    translations), so none means its provider changed how the GFF3 names them, and the genome would drop out of the build
+    with its MD5 still matching.
+    """
+    for species, gff3_file in read_manifest(manifest_file):
+        genes, proteins = read_gff3_ids(gff3_file)
+        for ids, kind, expected in [(genes, "gene", "'ID=gene:<id>'"), (proteins, "protein", "'protein_id' on CDS")]:
+            if not ids:
+                raise ValueError(f"{species}: {gff3_file} has no {kind} IDs (expected {expected} attributes)")
+        yield species, genes, proteins

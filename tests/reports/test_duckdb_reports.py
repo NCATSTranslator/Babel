@@ -9,11 +9,13 @@ caused the original out-of-memory failures.
 """
 
 import csv
+import gzip
 import json
 
 import duckdb
 import pytest
 
+import src.exporters.duckdb_exporters as duckdb_exporters
 import src.reports.duckdb_reports as duckdb_reports
 
 
@@ -96,6 +98,11 @@ def _read_tsv(path):
         return list(csv.reader(f, delimiter="\t"))
 
 
+def _read_csv(path):
+    with open(path) as f:
+        return list(csv.reader(f))
+
+
 @pytest.mark.unit
 def test_check_for_identically_labeled_cliques(parquet_root, tmp_path):
     out = str(tmp_path / "identically_labeled.tsv")
@@ -149,79 +156,396 @@ def test_check_for_duplicate_clique_leaders(parquet_root, tmp_path):
     assert "Foo" in row["filenames"] and "Bar" in row["filenames"]
 
 
-@pytest.mark.unit
-def test_generate_curie_report_totals(parquet_root, tmp_path):
-    """The approx_count_distinct rewrite must reproduce the COUNT(DISTINCT) math.
+# DUPLICATE CLIQUE LEADER CONTROL
 
-    Over the conflation='None' edges, CHEBI:1 appears once (in clique A, twice across files) and
-    MESH:1 appears in cliques A and C, so the per-prefix totals are exact and easy to check.
+
+def _allowlist(tmp_path, rows):
+    path = tmp_path / "known_duplicate_clique_leaders.tsv"
+    path.write_text("# comment\nclique_leader\tfilenames\tissue\tnote\n" + "".join(f"{r}\n" for r in rows))
+    return str(path)
+
+
+@pytest.fixture
+def leaders_tsv(parquet_root, tmp_path):
+    """The duplicate-leader report over the fixture: only "A" leads a clique in both Foo and Bar."""
+    out = str(tmp_path / "duplicate_clique_leaders.tsv")
+    duckdb_reports.check_for_duplicate_clique_leaders(parquet_root, str(tmp_path / "db.duckdb"), out)
+    return out
+
+
+@pytest.mark.unit
+def test_allowlisted_duplicate_leader_passes(leaders_tsv, tmp_path):
+    """A duplicate leader listed in the allowlist (in either compendia order) should pass and write the checked file."""
+    checked = tmp_path / "checked"
+    allowlist = _allowlist(tmp_path, ["A\tBar,Foo\t#0\tfixture"])
+    duckdb_reports.assert_no_unexpected_duplicate_clique_leaders(leaders_tsv, allowlist, str(checked))
+    assert "1 duplicate clique leaders" in checked.read_text()
+
+
+@pytest.mark.unit
+def test_unexpected_duplicate_leader_fails(leaders_tsv, tmp_path):
+    """A duplicate leader not in the allowlist should raise, naming the leader and compendia, and write nothing."""
+    checked = tmp_path / "checked"
+    with pytest.raises(RuntimeError, match=r"A \[Bar, Foo\]"):
+        duckdb_reports.assert_no_unexpected_duplicate_clique_leaders(
+            leaders_tsv, _allowlist(tmp_path, []), str(checked)
+        )
+    assert not checked.exists()
+
+
+@pytest.mark.unit
+def test_same_leader_in_other_compendia_is_not_allowlisted(leaders_tsv, tmp_path):
+    """The allowlist is keyed on the compendia pair too: "A" in Foo+Baz does not cover "A" in Foo+Bar."""
+    with pytest.raises(RuntimeError):
+        duckdb_reports.assert_no_unexpected_duplicate_clique_leaders(
+            leaders_tsv, _allowlist(tmp_path, ["A\tFoo,Baz\t#0\tfixture"]), str(tmp_path / "checked")
+        )
+
+
+@pytest.mark.unit
+def test_stale_allowlist_rows_are_reported_not_fatal(leaders_tsv, tmp_path):
+    """An allowlist row that no longer duplicates should be named in the summary so it gets pruned."""
+    checked = tmp_path / "checked"
+    allowlist = _allowlist(tmp_path, ["A\tFoo,Bar\t#0\tfixture", "Z\tFoo,Bar\t#0\tfixed"])
+    duckdb_reports.assert_no_unexpected_duplicate_clique_leaders(leaders_tsv, allowlist, str(checked))
+    assert "1 allowlist entries no longer duplicated (prune them): Z [Bar, Foo]" in checked.read_text()
+
+
+@pytest.mark.unit
+def test_duplicate_leader_in_fewer_compendia_than_allowlisted_passes(leaders_tsv, tmp_path):
+    """A duplicate leader whose compendia are a subset of its allowlist row's (a source fix took one of three away)
+    should pass, and be named in the summary so the row gets narrowed rather than pruned."""
+    checked = tmp_path / "checked"
+    allowlist = _allowlist(tmp_path, ["A\tFoo,Bar,Baz\t#0\tfixture"])
+    duckdb_reports.assert_no_unexpected_duplicate_clique_leaders(leaders_tsv, allowlist, str(checked))
+    summary = checked.read_text()
+    assert "0 allowlist entries no longer duplicated" in summary
+    assert "1 now in fewer compendia than their allowlist entry (narrow them): A [Bar, Foo]" in summary
+
+
+@pytest.fixture
+def prefix_report(parquet_root, tmp_path):
+    """Run generate_prefix_report over the fixture and return the parsed combined report.
+
+    Over the conflation='None' edges: CHEBI:1 is led by A in both Foo (SmallMolecule) and Bar
+    (ChemicalEntity); MESH:1 is led by A in Foo and by C in Bar. approx_count_distinct is exact at
+    this tiny cardinality, so every count below is exact.
     """
-    out = str(tmp_path / "curie_report.json")
-    duckdb_reports.generate_curie_report(parquet_root, str(tmp_path / "db.duckdb"), out)
-
+    out = str(tmp_path / "prefix_report.json")
+    duckdb_reports.generate_prefix_report(parquet_root, str(tmp_path / "db.duckdb"), out, "2099jan1")
     with open(out) as f:
-        report = json.load(f)
+        return json.load(f)
 
-    # curie_count counts every edge; approx_*_distinct_count de-duplicates curie / clique_leader.
-    assert report["CHEBI"]["_totals"] == {
+
+@pytest.mark.unit
+def test_generate_prefix_report_totals(prefix_report):
+    """Top-level totals: count_curies is the exact edge count over conflation='None' (4); count_cliques
+    is the sum of per-leader-prefix distinct clique counts (A under CHEBI + C under NCBIGene = 2)."""
+    assert prefix_report["name"] == "2099jan1"
+    assert prefix_report["count_curies"] == 4
+    assert prefix_report["count_cliques"] == 2
+    # The conflated DRUGBANK:1 edge is excluded, so DRUGBANK never appears.
+    assert "DRUGBANK" not in prefix_report["by_curie_prefix"]
+
+
+@pytest.mark.unit
+def test_generate_prefix_report_by_curie_prefix(prefix_report):
+    """by_curie_prefix: exact occurrence counts plus the per-filename occurrence breakdown."""
+    assert prefix_report["by_curie_prefix"]["CHEBI"] == {
         "curie_count": 2,
-        "approx_curie_distinct_count": 1,
-        "approx_clique_distinct_count": 1,
+        "curie_distinct_count": 1,
+        "clique_distinct_count": 1,
+        "filenames": {"Foo": 1, "Bar": 1},
     }
-    assert report["MESH"]["_totals"] == {
+    # MESH:1 is led by two different cliques (A, C), so its clique_distinct_count is 2.
+    assert prefix_report["by_curie_prefix"]["MESH"] == {
         "curie_count": 2,
-        "approx_curie_distinct_count": 1,
-        "approx_clique_distinct_count": 2,
+        "curie_distinct_count": 1,
+        "clique_distinct_count": 2,
+        "filenames": {"Foo": 1, "Bar": 1},
     }
 
 
 @pytest.mark.unit
-def test_generate_curie_report_by_biolink_type(parquet_root, tmp_path):
-    """The per-Biolink-type breakdown now reads biolink_type straight off the denormalized Edge
-    column, so each (curie_prefix, biolink_type) cell must reflect the fixture's edges directly."""
-    out = str(tmp_path / "curie_report.json")
-    duckdb_reports.generate_curie_report(parquet_root, str(tmp_path / "db.duckdb"), out)
+def test_generate_prefix_report_by_clique(prefix_report):
+    """by_clique is keyed by clique-leader prefix and reshapes the (filename, leader, curie) grouping."""
+    chebi = prefix_report["by_clique"]["CHEBI"]
+    assert chebi["by_file"] == {"Foo": {"CHEBI": 1, "MESH": 1}, "Bar": {"CHEBI": 1}}
+    assert chebi["count_curies"] == 3  # Foo CHEBI:1 + Foo MESH:1 + Bar CHEBI:1, all led by A
+    assert chebi["count_cliques"] == 1  # only leader A has prefix CHEBI
 
-    with open(out) as f:
-        report = json.load(f)
+    ncbigene = prefix_report["by_clique"]["NCBIGene"]
+    assert ncbigene["by_file"] == {"Bar": {"MESH": 1}}
+    assert ncbigene["count_curies"] == 1
+    assert ncbigene["count_cliques"] == 1
 
-    # CHEBI:1 sits in clique A under both SmallMolecule (Foo) and ChemicalEntity (Bar).
-    assert report["CHEBI"]["biolink:SmallMolecule"] == {
-        "curie_count": 1,
-        "approx_curie_distinct_count": 1,
-        "approx_clique_distinct_count": 1,
+
+@pytest.mark.unit
+def test_generate_prefix_report_by_filename(prefix_report):
+    """by_filename carries the per-file totals report_tables.generate_cliques_table needs."""
+    assert prefix_report["by_filename"]["Foo"] == {
+        "curie_count": 2,
+        "distinct_curie_count": 2,
     }
-    assert report["CHEBI"]["biolink:ChemicalEntity"] == {
-        "curie_count": 1,
-        "approx_curie_distinct_count": 1,
-        "approx_clique_distinct_count": 1,
-    }
-    # MESH:1 is SmallMolecule in clique A (Foo) and Drug in clique C (Bar).
-    assert set(report["MESH"]) == {"biolink:SmallMolecule", "biolink:Drug", "_totals"}
-    assert report["MESH"]["biolink:Drug"] == {
-        "curie_count": 1,
-        "approx_curie_distinct_count": 1,
-        "approx_clique_distinct_count": 1,
+    assert prefix_report["by_filename"]["Bar"] == {
+        "curie_count": 2,
+        "distinct_curie_count": 2,
     }
 
 
 @pytest.mark.unit
-def test_generate_clique_leaders_report_totals(parquet_root, tmp_path):
-    """The per-filename totals must match a direct COUNT(DISTINCT) over the fixture edges."""
-    out = str(tmp_path / "clique_leaders.json")
-    duckdb_reports.generate_clique_leaders_report(parquet_root, str(tmp_path / "db.duckdb"), out)
+def test_report_tables_consume_prefix_report(parquet_root, tmp_path, monkeypatch):
+    """report_tables must build both tables from the combined prefix report without error."""
+    from src.reports import report_tables
 
-    with open(out) as f:
-        report = json.load(f)
+    report_json = str(tmp_path / "prefix_report.json")
+    duckdb_reports.generate_prefix_report(parquet_root, str(tmp_path / "db.duckdb"), report_json, "2099jan1")
 
-    # Foo's two None-edges sit in one clique (A); Bar's two span cliques A and C.
-    assert report["Foo"]["_totals"] == {
-        "approx_distinct_clique_count": 1,
-        "approx_distinct_curie_count": 2,
-        "curie_count": 2,
+    prefix_table = str(tmp_path / "prefix_table.csv")
+    report_tables.generate_prefix_table(report_json, prefix_table)
+    prefix_rows = _read_csv(prefix_table)
+    assert prefix_rows[0] == ["Prefix", "CURIE count", "Approx distinct CURIE count", "Filenames"]
+    assert {"CHEBI", "MESH"} <= {r[0] for r in prefix_rows[1:]}
+
+    # generate_cliques_table groups by pipeline; point a pipeline at the fixture's filenames so every
+    # referenced filename is present in the data (real pipeline_descriptions name real compendia).
+    monkeypatch.setattr(
+        report_tables,
+        "pipeline_descriptions",
+        {"TestPipeline": {"description": "test", "filenames": ["Foo", "Bar"]}},
+    )
+    cliques_table = str(tmp_path / "cliques_table.csv")
+    report_tables.generate_cliques_table(report_json, cliques_table)
+    clique_rows = _read_csv(cliques_table)
+    header = clique_rows[0]
+    # Foo (a SmallMolecule compendium in the fixture) lists CHEBI as a clique-leader prefix.
+    foo_rows = [dict(zip(header, r)) for r in clique_rows[1:] if r[header.index("Biolink Types")] == "Foo"]
+    assert foo_rows and "CHEBI" in foo_rows[0]["Clique leader prefixes"]
+
+
+# SHARED SYNONYMS
+
+
+def _write_synonyms_parquet(tmp_path, filename, entries):
+    """Write `entries` as a gzipped synonym JSONL file and export it with the real synonym exporter.
+
+    Going through export_synonyms_to_parquet() keeps the fixture's columns identical to a build's
+    `filename=<X>/Synonyms.parquet`.
+    """
+    jsonl_gz = tmp_path / f"{filename}.txt.gz"
+    with gzip.open(jsonl_gz, "wt") as f:
+        for curie, preferred_name, biolink_type, names in entries:
+            f.write(
+                json.dumps({"curie": curie, "preferred_name": preferred_name, "types": [biolink_type], "names": names})
+            )
+            f.write("\n")
+    parquet_dir = tmp_path / "parquet" / f"filename={filename}"
+    parquet_dir.mkdir(parents=True)
+    parquet = parquet_dir / "Synonyms.parquet"
+    duckdb_exporters.export_synonyms_to_parquet(str(jsonl_gz), str(tmp_path / f"{filename}.duckdb"), str(parquet))
+    return str(parquet)
+
+
+@pytest.fixture
+def disease_synonym_parquets(tmp_path):
+    """A two-file audit group (Disease + PhenotypicFeature) with one shared string per category.
+
+    - "pd": a synonym of MONDO:1 and MONDO:2, preferred by neither -> preferred_by_none.
+    - "parkinson's disease": a synonym of MONDO:1 and HP:1, across files -> preferred_by_none.
+    - "parkinson disease": preferred name of MONDO:1 and (differently cased) MONDO:3 -> preferred_by_several.
+      MONDO:1 does not list its own preferred name in `names`, so it is only seen as the preferred name.
+    - "pallidal degeneration": MONDO:2's preferred name, and a synonym of HP:1 -> preferred_by_one.
+    - "parkinsonism": HP:1's preferred name (also twice in its names, in two casings) and a synonym of
+      MONDO:3 -> preferred_by_one, with HP:1 counted once.
+    - "only here" is unique, and "" / '""' are placeholders, so none of them is reported.
+    """
+    return [
+        _write_synonyms_parquet(
+            tmp_path,
+            "Disease",
+            [
+                ("MONDO:1", "Parkinson disease", "Disease", ["Parkinson's disease", "PD", "", "only here"]),
+                ("MONDO:2", "Pallidal degeneration", "Disease", ["pd", "Pallidal degeneration", '""']),
+                ("MONDO:3", "Parkinson Disease", "Disease", ["parkinsonism"]),
+            ],
+        ),
+        _write_synonyms_parquet(
+            tmp_path,
+            "PhenotypicFeature",
+            [
+                (
+                    "HP:1",
+                    "Parkinsonism",
+                    "PhenotypicFeature",
+                    ["Parkinsonism", "PARKINSONISM", "parkinson's disease", "pallidal degeneration", '""'],
+                ),
+            ],
+        ),
+    ]
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_rows(disease_synonym_parquets, tmp_path):
+    """Should write one row per (shared string, clique), categorized by preferred-name use."""
+    out = tmp_path / "shared.tsv.gz"
+    duckdb_reports.check_for_shared_synonyms(
+        disease_synonym_parquets, str(tmp_path / "db.duckdb"), str(out), str(tmp_path / "s.json"), "disease"
+    )
+
+    with gzip.open(out, "rt") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    got = {
+        (r["synonym"], r["clique_leader"]): (
+            r["category"],
+            r["clique_count"],
+            r["preferred_count"],
+            r["is_preferred_name"],
+        )
+        for r in rows
     }
-    assert report["Bar"]["_totals"] == {
-        "approx_distinct_clique_count": 2,
-        "approx_distinct_curie_count": 2,
-        "curie_count": 2,
+    assert len(got) == len(rows), "each (string, clique) pair should appear once"
+    assert got == {
+        ("pd", "MONDO:1"): ("preferred_by_none", "2", "0", "false"),
+        ("pd", "MONDO:2"): ("preferred_by_none", "2", "0", "false"),
+        ("parkinson's disease", "MONDO:1"): ("preferred_by_none", "2", "0", "false"),
+        ("parkinson's disease", "HP:1"): ("preferred_by_none", "2", "0", "false"),
+        ("parkinson disease", "MONDO:1"): ("preferred_by_several", "2", "2", "true"),
+        ("parkinson disease", "MONDO:3"): ("preferred_by_several", "2", "2", "true"),
+        ("pallidal degeneration", "MONDO:2"): ("preferred_by_one", "2", "1", "true"),
+        ("pallidal degeneration", "HP:1"): ("preferred_by_one", "2", "1", "false"),
+        ("parkinsonism", "HP:1"): ("preferred_by_one", "2", "1", "true"),
+        ("parkinsonism", "MONDO:3"): ("preferred_by_one", "2", "1", "false"),
     }
+    files = {r["clique_leader"]: r["filename"] for r in rows}
+    assert files == {"MONDO:1": "Disease", "MONDO:2": "Disease", "MONDO:3": "Disease", "HP:1": "PhenotypicFeature"}
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_summary(disease_synonym_parquets, tmp_path):
+    """Should summarize counts per category and Biolink-type set, and list the largest examples."""
+    summary_json = tmp_path / "s.json"
+    duckdb_reports.check_for_shared_synonyms(
+        disease_synonym_parquets,
+        str(tmp_path / "db.duckdb"),
+        str(tmp_path / "shared.tsv.gz"),
+        str(summary_json),
+        "disease",
+        example_cliques=1,
+    )
+    summary = json.loads(summary_json.read_text())
+
+    assert summary["audit_group"] == "disease"
+    assert summary["synonym_files"] == ["Disease", "PhenotypicFeature"]
+    assert summary["shared_synonyms"] == 5
+    assert summary["shared_synonym_clique_pairs"] == 10
+    assert summary["by_category"] == {
+        "preferred_by_one": {"synonyms": 2, "clique_pairs": 4, "non_preferred_clique_pairs": 2},
+        "preferred_by_none": {"synonyms": 2, "clique_pairs": 4, "non_preferred_clique_pairs": 4},
+        "preferred_by_several": {"synonyms": 1, "clique_pairs": 2, "non_preferred_clique_pairs": 0},
+    }
+    assert summary["by_biolink_types"] == {
+        "preferred_by_one": {"biolink:Disease||biolink:PhenotypicFeature": 2},
+        "preferred_by_none": {"biolink:Disease": 1, "biolink:Disease||biolink:PhenotypicFeature": 1},
+        "preferred_by_several": {"biolink:Disease": 1},
+    }
+
+    # Ties on clique_count are listed by string; example_cliques=1 keeps only the preferred-name clique.
+    one = summary["largest"]["preferred_by_one"]
+    assert [e["synonym"] for e in one] == ["pallidal degeneration", "parkinsonism"]
+    assert one[1]["cliques"] == [
+        {
+            "clique_leader": "HP:1",
+            "filename": "PhenotypicFeature",
+            "is_preferred_name": True,
+            "preferred_name": "Parkinsonism",
+            "biolink_type": "biolink:PhenotypicFeature",
+        }
+    ]
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_top_n_ties_broken_by_string(disease_synonym_parquets, tmp_path):
+    """Should cut ties on clique_count at the top_n boundary by the string, not by its hash.
+
+    Both preferred_by_one strings are carried by two cliques. DuckDB's hash() orders "parkinsonism"
+    before "pallidal degeneration", so a hash tie-break keeps the wrong one here.
+    """
+    summary_json = tmp_path / "s.json"
+    duckdb_reports.check_for_shared_synonyms(
+        disease_synonym_parquets,
+        str(tmp_path / "db.duckdb"),
+        str(tmp_path / "shared.tsv.gz"),
+        str(summary_json),
+        "disease",
+        top_n=1,
+    )
+    largest = json.loads(summary_json.read_text())["largest"]
+
+    assert [e["synonym"] for e in largest["preferred_by_one"]] == ["pallidal degeneration"]
+    assert [e["synonym"] for e in largest["preferred_by_none"]] == ["parkinson's disease"]
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_duplicate_leader_across_files(tmp_path):
+    """Should count a leader that heads a clique in two files of the group as two cliques.
+
+    A duplicated clique leader is two cliques a lookup returns separately, so a string both carry is
+    shared, and each row names its own file.
+    """
+    parquets = [
+        _write_synonyms_parquet(tmp_path, "Drug", [("CHEBI:1", "Foo", "Drug", ["foo", "bar"])]),
+        _write_synonyms_parquet(tmp_path, "SmallMolecule", [("CHEBI:1", "Foo", "SmallMolecule", ["foo"])]),
+    ]
+    out = tmp_path / "shared.tsv.gz"
+    duckdb_reports.check_for_shared_synonyms(
+        parquets, str(tmp_path / "db.duckdb"), str(out), str(tmp_path / "s.json"), "chemical"
+    )
+
+    with gzip.open(out, "rt") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    got = sorted((r["synonym"], r["clique_leader"], r["filename"], r["category"], r["clique_count"]) for r in rows)
+    assert got == [
+        ("foo", "CHEBI:1", "Drug", "preferred_by_several", "2"),
+        ("foo", "CHEBI:1", "SmallMolecule", "preferred_by_several", "2"),
+    ]
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_requires_files(tmp_path):
+    """Should refuse an audit group with no synonym files rather than report nothing shared."""
+    with pytest.raises(ValueError, match="no synonym files"):
+        duckdb_reports.check_for_shared_synonyms(
+            [], str(tmp_path / "db"), str(tmp_path / "o"), str(tmp_path / "s"), "x"
+        )
+
+
+@pytest.mark.unit
+def test_check_for_shared_synonyms_null_biolink_type(tmp_path):
+    """Should count a string shared with an untyped clique under the no-type key, not drop it.
+
+    The synonym exporter cannot write a NULL biolink_type (CONCAT turns NULL into 'biolink:'), so this
+    writes the Parquet file directly.
+    """
+    parquet_dir = tmp_path / "parquet" / "filename=Disease"
+    parquet_dir.mkdir(parents=True)
+    parquet = parquet_dir / "Synonyms.parquet"
+    duckdb.sql(f"""
+        COPY (
+            SELECT * FROM (VALUES
+                ('MONDO:1', 'Alpha', 'alpha', 'biolink:Disease', 'shared', 'shared'),
+                ('MONDO:2', 'Beta', 'beta', NULL, 'shared', 'shared'),
+                ('MONDO:3', 'Gamma', 'gamma', NULL, 'Other', 'other'),
+                ('MONDO:4', 'Delta', 'delta', NULL, 'other', 'other')
+            ) AS t(clique_leader, preferred_name, preferred_name_lc, biolink_type, label, label_lc)
+        ) TO '{parquet}' (FORMAT PARQUET)
+    """)
+    summary_json = tmp_path / "s.json"
+    duckdb_reports.check_for_shared_synonyms(
+        [str(parquet)], str(tmp_path / "db.duckdb"), str(tmp_path / "shared.tsv.gz"), str(summary_json), "disease"
+    )
+    summary = json.loads(summary_json.read_text())
+
+    no_type = duckdb_reports.SHARED_SYNONYM_NO_BIOLINK_TYPE
+    assert summary["by_biolink_types"]["preferred_by_none"] == {f"{no_type}||biolink:Disease": 1, no_type: 1}
+    for category, counts in summary["by_category"].items():
+        assert sum(summary["by_biolink_types"][category].values()) == counts["synonyms"]

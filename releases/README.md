@@ -1,17 +1,98 @@
 # Babel Releases
 
+Each release has a directory named after its **build**, holding the note as `README.md` and — for
+most releases — an archive of that build's summary tables and provenance metadata. See
+[`ARTIFACTS.md`](ARTIFACTS.md) for what the archived files are and how to read them.
+
+For the Translator-named releases the build name is not the release name (`TranslatorFuguJuly2024`
+was built as `2024jul13`); the note's own title still names the release.
+
+A build's outputs on Stars are deleted to save space after a time (see the retention policy in
+[`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
+its note but replace the link with "(deleted from Stars to save space)", so the note doesn't link to
+a 404.
+
 ## General releases
 
 - TODO
 
 ## Translator-specific releases
 
-- [2025sep1](2025sep1.md)
-- [Babel 1.11](v1.11.md)
-- [2025mar31](2025mar31.md)
-- [2025jan23](2025jan23.md)
-- [Translator "Hammerhead" November 2024](TranslatorHammerheadNovember2024.md)
-- [Translator "Guppy" August 2024](TranslatorGuppyAugust2024.md)
-- [Translator "Fugu" July 2024](TranslatorFuguJuly2024.md)
-- [May 2024](TranslatorMay2024.md)
-- [December 2023](TranslatorDecember2023.md)
+- [2026jul22](2026jul22/README.md) ([summary tables](2026jul22/reports/tables/))
+- [2025sep1](2025sep1/README.md)
+- [Babel 1.11](2025sep1/v1.11.md) — tagged but never deployed, so it has no build of its own; its
+  changes first shipped in 2025sep1, and the note is filed there.
+- [2025mar31](2025mar31/README.md)
+- [2025jan23](2025jan23/README.md)
+- [Translator "Hammerhead" November 2024](2024oct24/README.md)
+- [Translator "Guppy" August 2024](2024aug18/README.md)
+- [Translator "Fugu" July 2024](2024jul13/README.md)
+- [May 2024](2024mar24/README.md)
+- [December 2023](2023nov5/README.md)
+
+## Between releases
+
+[`unreleased/`](unreleased/) collects, as pull requests merge, the changes the next note has to
+mention and the checks to make on the next build: one small file per pull request, named for its
+number. [`docs/PullRequests.md`](../docs/PullRequests.md) says which pull requests add one and what
+goes in it. To read them all in one place:
+
+```bash
+uv run python releases/scripts/draft_release_notes.py --unreleased
+```
+
+The draft of the next release starts from the files committed at its build's tag, since pull
+requests keep merging while the build runs and a later one's change isn't in the build. Reading the
+tag also means a release tagged from a branch other than `main` gets that branch's files and no
+others. The checks become a checklist at the top of the draft, and the changes are listed under
+`## Bugfixes` to triage. **Delete those files, and only those, in the commit that adds the note**: a
+comment near the top of the draft has the `git rm` command naming them. A file added after the tag
+stays for the next release. A file that changed after the tag by more than its ticks is drafted as
+it was at the tag and listed in the same comment to trim by hand, so that what a later pull request
+added isn't deleted untested; a file the checkout lacks is read from the tag. An entry also
+committed at the previous release's tag is left out, since that note covered it: a build tagged
+before the previous note was committed still has its files. Without a tag the draft reads every
+file, including the `post-build` BabelTest files below, and deletes none: the comment lists each to
+delete by hand once you have checked that its pull request is in the build.
+
+The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests kept in the
+repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
+`git rm` also names the build's `post-build` files, and each becomes a checklist item to check
+the build against it first, so none is deleted without having been run. Each `no-issue` file
+becomes a checklist item to move its BabelTests onto an issue.
+
+## Preparing a release note
+
+[`releases.yaml`](releases.yaml) records which Babel build shipped with which NodeNorm and NameRes
+versions. It is the input to [`scripts/draft_release_notes.py`](scripts/draft_release_notes.py),
+which drafts the mechanical parts of a new note -- the pull request list across all three
+repositories, the upstream version bumps, and the per-compendium count table:
+
+```bash
+uv run python releases/scripts/draft_release_notes.py 2026jul22 \
+    --build-dir /path/to/a/copy/of/the/build > releases/2026jul22/README.md
+```
+
+Add the new release to `releases.yaml` first; the entry below it supplies the comparison baselines,
+so the pull request ranges are derived rather than remembered. Then triage: every PR comes out as an
+unchecked checklist item, to be promoted into the section it belongs in or deleted. `## Bugfixes`
+leads the note and is deliberately empty: it is for behaviour a consumer may have relied on that was
+wrong before and is right now, so they can check whether it affected their analyses.
+
+Archive the build's reports under the release name in the same pass, which is also what commits the
+baseline the *next* release will be compared against:
+
+```bash
+uv run python releases/scripts/archive_build.py 2026jul22 --build-dir /path/to/a/copy/of/the/build
+```
+
+While the archive is open, check `bad_xref_pairs_unmatched` in any chemical compendium's
+`metadata/*.yaml`: entries of `input_data/chemical_badxrefs.txt` that no concord row named in this
+build. Most were fixed upstream and can be removed. One whose source renamed an identifier has come
+back under the new one, which a `babel-inchikey-audit` run on the build shows
+([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)).
+
+The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
+index line above, and setting the previous note's `Next release:` link -- are listed in
+[`docs/RunningBabel.md`](../docs/RunningBabel.md#archiving-a-builds-reports).
+Claude Code users can run `/release-notes`, which walks the whole process.

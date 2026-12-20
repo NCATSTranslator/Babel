@@ -1,0 +1,22 @@
+# MedDRA codes reach Babel only as the MRCONSO partners of a UMLS CUI, and from 2026jul22 the disease pipeline no
+# longer claims T033 "Finding" CUIs, so these codes normalized to nothing. Each now joins its CUI's clique, wherever
+# that is. The CUI of each code is the one UMLS 2026AA's MRCONSO puts it on. The last line is a guard: a code of a CUI
+# the disease pipeline claims, which never stopped normalizing.
+issue: 1169
+pull_request: 1492
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that MedDRA codes whose UMLS CUI no pipeline
+  claims normalize again (#1492); the assertions stay on #1169.
+babel_tests:
+  ResolvesWith:
+    - ["MEDDRA:10013709", "UMLS:C0852908"]  # Drug ineffective
+    - ["MEDDRA:10011906", "UMLS:C1306577"]  # Death
+    - ["MEDDRA:10016173", "UMLS:C0085639"]  # Fall
+    - ["MEDDRA:10023232", "UMLS:C0152031"]  # Joint swelling
+    - ["MEDDRA:10042674", "UMLS:C0038999"]  # Swelling
+    - ["MEDDRA:10066901", "UMLS:C0162643"]  # Treatment failure
+    - ["MEDDRA:10035528", "UMLS:C0392386"]  # Platelet count decreased
+    - ["MEDDRA:10005750", "UMLS:C0497247"]  # Blood pressure increased
+  Resolves:
+    - "MEDDRA:10033371"  # Pain

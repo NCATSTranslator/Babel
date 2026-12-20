@@ -14,7 +14,6 @@ from src.categories import (
     DEVICE,
     DRUG,
     FOOD,
-    GROSS_ANATOMICAL_STRUCTURE,
     NAMED_THING,
     PHENOMENON,
     PHYSICAL_ENTITY,
@@ -30,6 +29,15 @@ from src.util import get_biolink_model_toolkit, get_logger
 logger = get_logger(__name__)
 
 _UMLS_PREFIX = UMLS + ":"
+
+# The prefixes write_compendium() may write in umls.txt whether or not Biolink registers them for a clique's type. UMLS
+# because a leftover clique is built around one CUI, whatever its type (many types, such as biolink:Phenomenon,
+# register no prefix at all); the umls.FOLLOWER_SOURCES prefixes (MEDDRA) because each leftover clique also carries
+# the codes of those sources that MRCONSO puts on its CUI (#1169), and Biolink registers MEDDRA only for Disease and
+# PhenotypicFeature (#1510 and #1419 ask for more). UMLS comes first, so the CUI stays the clique's preferred
+# identifier: it does in every Biolink class that registers MEDDRA too, and test_leftover_clique_keeps_umls_first
+# checks it.
+LEFTOVER_EXTRA_PREFIXES = [UMLS, *umls.FOLLOWER_SOURCES.values()]
 
 # Up to this many (CURIE, label) samples are kept per report bucket -- enough to eyeball what a
 # bucket contains without unbounded memory across millions of MRCONSO lines.
@@ -48,6 +56,11 @@ _SAMPLE_LIMIT = 5
 # mapping for each code, so we are alerted when an override drifts (Biolink changed underneath us) or
 # has become redundant (Biolink now agrees with the override and it can be removed). See
 # docs/sources/UMLS/Leftover.md.
+#
+# Reach: this rule (leftover_umls) runs last and only sees CUIs no other compendium already claimed,
+# so an override here never fires for a CUI another pipeline typed first. E.g. diseasephenotype claims
+# T033/T034/T184 CUIs before this rule runs, so overrides for those TUIs are effectively dead for most
+# concepts -- check `tracker` membership (below) before assuming an override is live.
 STY_OVERRIDES: dict[str, str | None] = {
     # https://github.com/NCATSTranslator/Babel/issues/569
     # "Finding" is too broad to be a PhenotypicFeature; treat it as a Phenomenon.
@@ -60,19 +73,10 @@ STY_OVERRIDES: dict[str, str | None] = {
     # than the generic biolink:Activity that bmt assigns. See biolink/biolink-model#1156.
     "T058": CLINICAL_INTERVENTION,
     # https://github.com/NCATSTranslator/Babel/issues/421
-    # bmt has no STY mapping for these semantic types, so the concepts were being dropped as
-    # unmapped. The overrides below keep them, typed as proposed in the issue. See the linked
-    # biolink-model issues in each case.
-    # "Genetic Function" -> biolink:BiologicalProcess (biolink/biolink-model#1601).
+    # bmt has no STY mapping for "Genetic Function", so its concepts were being dropped as unmapped.
+    # This keeps them, typed as proposed in the issue (biolink/biolink-model#1601). Biolink 4.6.0 maps
+    # the issue's other four semantic types (T021, T120, T122, T168) itself, to the types proposed there.
     "T045": BIOLOGICAL_PROCESS,
-    # "Fully Formed Anatomical Structure" -> biolink:GrossAnatomicalStructure (biolink/biolink-model#1602).
-    "T021": GROSS_ANATOMICAL_STRUCTURE,
-    # "Chemical Viewed Functionally" -> biolink:ChemicalEntity (biolink/biolink-model#1600).
-    "T120": CHEMICAL_ENTITY,
-    # "Biomedical or Dental Material" -> biolink:ChemicalEntity (biolink/biolink-model#1599).
-    "T122": CHEMICAL_ENTITY,
-    # "Food" -> biolink:Food (biolink/biolink-model#1598).
-    "T168": FOOD,
     # https://github.com/NCATSTranslator/Babel/issues/817
     # "Occupation or Discipline", "Biomedical Occupation or Discipline", and "Professional or
     # Occupational Group" are all mapped to PopulationOfIndividualOrganisms as a placeholder until
@@ -85,7 +89,7 @@ STY_OVERRIDES: dict[str, str | None] = {
     # https://github.com/NCATSTranslator/Babel/issues/840
     # "Physical Object" (T072) and "Manufactured Object" (T073) both map to biolink:PhysicalEntity,
     # which has no id_prefixes in the Biolink Model. write_compendium() can nonetheless write these
-    # because the leftover UMLS rule passes extra_prefixes=[UMLS] (see Change in node.create_node),
+    # because the leftover UMLS rule passes LEFTOVER_EXTRA_PREFIXES (see Change in node.create_node),
     # so we keep them typed as PhysicalEntity rather than dropping them. PhysicalEntity is listed in
     # GENERIC_TYPES below, so a concept that carries T072/T073 *alongside* a more specific semantic
     # type keeps the specific type instead of being dropped as multiply-typed.
@@ -121,6 +125,49 @@ TYPE_COMBO_OVERRIDES: dict[frozenset[str], str] = {
 }
 
 
+def attach_followers_to_leftover_cliques(cliques, follower_codes, placed_elsewhere):
+    """Add to each single-CUI leftover clique the umls.FOLLOWER_SOURCES codes (MedDRA) that MRCONSO puts on its CUI.
+
+    T033 "Finding" and T034 "Laboratory or Test Result" CUIs come here because the disease pipeline doesn't claim them,
+    and before #1169 their MedDRA codes reached no compendium at all: UMLS:C0852908 "Drug ineffective" was in umls.txt
+    while MEDDRA:10013709 normalized to nothing. A code another compendium already holds stays where it is.
+
+    :param cliques: the leftover TypedCliques, each holding just its CUI
+    :param follower_codes: ``{code CURIE: CUI CURIE}`` from umls.read_follower_codes()
+    :param placed_elsewhere: the follower-prefix CURIEs already in some other compendium
+    :returns: ``(cliques, attached)``: a new list in the same order, and how many codes were added
+    """
+    codes_by_cui = defaultdict(list)
+    for code, cui in follower_codes.items():
+        if code not in placed_elsewhere:
+            codes_by_cui[cui].append(code)
+    result = []
+    attached = 0
+    for clique in cliques:
+        if len(clique.identifiers) != 1:
+            raise ValueError(f"Expected a leftover clique holding only its CUI, got {clique}")
+        codes = sorted(codes_by_cui.get(clique.identifiers[0], ()))
+        if codes:
+            clique = TypedClique(node_type=clique.node_type, identifiers=[*clique.identifiers, *codes])
+            attached += len(codes)
+        result.append(clique)
+    return result, attached
+
+
+def curies_with_prefixes(clusters, prefixes, found):
+    """Yield each compendium clique dict of ``clusters`` unchanged, adding to ``found`` every member CURIE of ``prefixes``.
+
+    Lets write_leftover_umls() note which MedDRA codes another compendium holds in the same pass that summarizes
+    its UMLS members.
+    """
+    for cluster in clusters:
+        for identifier in cluster["identifiers"]:
+            curie = identifier["i"]
+            if curie.partition(":")[0] in prefixes:
+                found.add(curie)
+        yield cluster
+
+
 def apply_generic_demotion(biolink_types: set[str]) -> set[str]:
     """
     Drop GENERIC_TYPES from biolink_types when a more specific co-type is present; keep them when
@@ -138,7 +185,7 @@ def writable_output_types() -> set[str]:
     Every Biolink type the leftover UMLS rule can emit from its manual override tables: all non-None
     STY_OVERRIDES values, all TYPE_COMBO_OVERRIDES values, and NAMED_THING (the fallback type used
     when a concept has no MRSTY semantic type). Used by the preflight check in write_leftover_umls()
-    and by the regression test to confirm each type is writable with extra_prefixes=[UMLS] -- some of
+    and by the regression test to confirm each type is writable with LEFTOVER_EXTRA_PREFIXES -- some of
     them (e.g. biolink:Phenomenon, biolink:PhysicalEntity) have no id_prefixes of their own.
 
     The dynamic, Biolink-mapped TUIs are not enumerated here because they are made crash-proof by
@@ -164,7 +211,7 @@ def tui_to_biolink_type(umls_tui: str, toolkit=None, biolink_version: str | None
 
     :param umls_tui: The UMLS TUI to look up (e.g. ``"T047"``).
     :param toolkit: A BMT Toolkit instance.  Ignored when ``biolink_version`` is given.
-    :param biolink_version: Biolink Model version string (e.g. ``"4.3.6"``), used to build
+    :param biolink_version: Biolink Model version string (e.g. ``"v4.6.0"``), used to build
         a toolkit when ``toolkit`` is not provided.
     :return: A formatted Biolink type string (e.g. ``"biolink:Disease"``), or ``None`` if
         no mapping exists for the TUI.
@@ -359,7 +406,7 @@ def write_leftover_umls(
     report_dir.mkdir(parents=True, exist_ok=True)
 
     # Preflight: confirm every Biolink type this rule can emit from its manual override tables can
-    # actually be written with extra_prefixes=[UMLS], before we spend hours loading the compendia,
+    # actually be written with LEFTOVER_EXTRA_PREFIXES, before we spend hours loading the compendia,
     # MRSTY and MRCONSO. create_node() with empty identifiers exercises get_prefixes() (the call that
     # historically crashed write_compendium after ~5h on a prefix-less type) and then returns None
     # without touching any labels or files. Fail fast here with a clear message instead.
@@ -367,11 +414,14 @@ def write_leftover_umls(
     output_types = writable_output_types()
     for output_type in sorted(output_types):
         try:
-            node_factory.create_node(input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[UMLS])
+            node_factory.create_node(
+                input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=LEFTOVER_EXTRA_PREFIXES
+            )
         except RuntimeError as e:
             raise RuntimeError(
                 f"leftover_umls preflight failed: Biolink type {output_type} is not writable even with "
-                f"extra_prefixes=[UMLS] ({e}). Fix the override tables in leftover_umls.py before running the rule."
+                f"extra_prefixes={LEFTOVER_EXTRA_PREFIXES} ({e}). Fix the override tables in leftover_umls.py "
+                "before running the rule."
             ) from e
     logger.info(f"Preflight passed: all {len(output_types)} override output types are writable.")
 
@@ -451,6 +501,11 @@ def write_leftover_umls(
         # skip already-claimed UMLS concepts during the MRCONSO sweep below.
         duplicate_tracker = DuplicateUmlsTracker()
 
+        # The MedDRA codes (umls.FOLLOWER_SOURCES) some other compendium already holds: a leftover clique doesn't take
+        # them from its CUI (attach_followers_to_leftover_cliques()).
+        follower_prefixes = set(umls.FOLLOWER_SOURCES.values())
+        followers_placed_elsewhere = set()
+
         for compendium in compendia:
             logger.info(f"Starting compendium: {compendium}")
             name = Path(compendium).name
@@ -459,7 +514,9 @@ def write_leftover_umls(
             fallback_biolink_type = "biolink:" + name.removesuffix(".txt")
             with open(compendium) as f:
                 breakdown, occ_by_curie = summarize_compendium_umls_by_semantic_type(
-                    (json.loads(row) for row in f), semantic_key, fallback_biolink_type=fallback_biolink_type
+                    curies_with_prefixes((json.loads(row) for row in f), follower_prefixes, followers_placed_elsewhere),
+                    semantic_key,
+                    fallback_biolink_type=fallback_biolink_type,
                 )
             for (biolink_type, key), (count, single_count, samples) in breakdown.items():
                 entry = semantic_breakdown[(name, biolink_type, key)]
@@ -495,8 +552,9 @@ def write_leftover_umls(
         curies_rejected = set()
 
         # Leftover UMLS entries that are not referenced by any other compendia. Each will be a TypedClique that
-        # consists of a single UMLS identifier and the appropriate Biolink type. This allows us to override Biolink types
-        # if needed.
+        # consists of a single UMLS identifier and the appropriate Biolink type, to which
+        # attach_followers_to_leftover_cliques() adds the CUI's MedDRA codes after the sweep. Typing each clique
+        # separately allows us to override Biolink types if needed.
         leftover_umls_cliques: list[TypedClique] = []
 
         # Report accumulators: exact counts plus up to 5 (CURIE, label) samples, keyed by Biolink type /
@@ -666,6 +724,22 @@ def write_leftover_umls(
             f"COUNT Found {len(no_mrsty_curie_sources)} UMLS IDs with no MRSTY entry, typed as {NAMED_THING}.\n"
         )
 
+        leftover_umls_cliques, followers_attached = attach_followers_to_leftover_cliques(
+            leftover_umls_cliques, umls.read_follower_codes(mrconso), followers_placed_elsewhere
+        )
+        for clique in leftover_umls_cliques:
+            if len(clique.identifiers) > 1:
+                # Counted as a single-UMLS clique in the sweep above; it no longer is one.
+                leftover_key = (leftover_compendium_name, clique.node_type, semantic_key(clique.identifiers[0]))
+                semantic_breakdown[leftover_key][1] -= 1
+        logger.info(
+            f"Attached {followers_attached} {sorted(follower_prefixes)} codes to leftover UMLS cliques; "
+            f"{len(followers_placed_elsewhere)} such codes were already in other compendia."
+        )
+        reportf.write(
+            f"COUNT Attached {followers_attached} {sorted(follower_prefixes)} codes to leftover UMLS cliques.\n"
+        )
+
         logger.info(f"Writing {len(leftover_umls_cliques)} leftover UMLS cliques with write_compendium().")
         reportf.write(f"COUNT Writing {len(leftover_umls_cliques)} leftover UMLS cliques with write_compendium().\n")
 
@@ -826,14 +900,19 @@ def write_leftover_umls(
         logger.info(f"Found {duplicate_count} UMLS CURIEs duplicated across or within compendia.")
         reportf.write(f"COUNT Found {duplicate_count} UMLS CURIEs duplicated across or within compendia.\n")
 
+    # Ordered by CUI rather than write_compendium()'s smallest CURIE, which for a clique holding MedDRA codes is a
+    # MedDRA code (MEDDRA sorts before UMLS): a clique would then move in the file whenever its codes changed, and
+    # umls.txt would no longer be in the CUI order #1422 put it in.
+    leftover_umls_cliques.sort(key=lambda clique: clique.identifiers[0])
     write_compendium(
         metadata_yamls,
         leftover_umls_cliques,
         "umls.txt",
         None,
         labels=preferred_name_by_id,
-        extra_prefixes=[UMLS],
+        extra_prefixes=LEFTOVER_EXTRA_PREFIXES,
         icrdf_filename=icrdf_filename,
+        sort_cliques=False,
     )
 
     logger.info(
