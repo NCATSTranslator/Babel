@@ -1,6 +1,6 @@
-import os
 import re
 
+import src.datahandlers.ensembl as ensembl
 import src.datahandlers.mesh as mesh
 import src.datahandlers.obo as obo
 import src.datahandlers.umls as umls
@@ -11,6 +11,7 @@ from src.model.intermediates import read_concord_pairs
 from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UNIPROTKB
 from src.ubergraph import UberGraph
 from src.util import get_logger, get_memory_usage_summary
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -29,7 +30,7 @@ def extract_taxon_ids_from_uniprotkb(idmapping_filename, uniprotkb_taxa_filename
                 outf.write(f"{UNIPROTKB}:{x[0]}\t{NCBITAXON}:{x[2]}\n")
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the protein pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -53,6 +54,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="protein",
     )
@@ -73,10 +75,14 @@ def write_pr_ids(outfile):
     obo.write_obo_ids([(protein_id, PROTEIN)], outfile, [PROTEIN])
 
 
-def write_ensembl_protein_ids(ensembl_dir, outfile):
-    """Write every Ensembl protein stable ID from the per-species BioMart downloads as an ENSEMBL protein id.
+def write_ensembl_protein_ids(manifest_file, outfile):
+    """Write every Ensembl translation stable ID in the downloaded genebuilds as an ENSEMBL protein id.
 
-    A row whose protein stable ID is identical to its gene stable ID is skipped. Ensembl's Saccharomyces
+    ``manifest_file`` is the genebuild manifest ``rule get_ensembl`` writes
+    (``src.datahandlers.ensembl.pull_ensembl``); each genebuild's IDs come from its genes.gff3.gz, via
+    ``ensembl.read_manifest_ids``. Each CURIE is written once, the first time it is seen.
+
+    A translation ID that is also a gene ID of the same genebuild is skipped. Ensembl's Saccharomyces
     cerevisiae annotation (imported from SGD) reuses the systematic name as the gene, transcript and
     translation ID -- gene ``YOR125C``, transcript ``YOR125C_mRNA``, translation ``YOR125C`` -- so every
     yeast protein ID is also the gene ID that ``gene.write_ensembl_gene_ids`` claims. Writing it here too
@@ -85,47 +91,28 @@ def write_ensembl_protein_ids(ensembl_dir, outfile):
     Ensembl's gene ID, ``ENSEMBL`` is one of the gene pipeline's ``unique_prefixes``, and gene-to-protein
     equivalence belongs in the GeneProtein conflation, not in a shared identifier. UniProt has no
     ``Ensembl`` cross-reference for yeast entries (they are under EnsemblFungi), so
-    ``build_protein_uniprotkb_ensemble_relationships`` never re-introduces these IDs either.
+    ``build_protein_uniprotkb_ensemble_relationships`` never re-introduces these IDs either. Skipping
+    any translation ID that is a gene ID, not only one equal to its own gene's, costs nothing extra: an
+    ID can't be both a gene and a protein in Babel either way.
     """
+    written = set()
     with open(outfile, "w") as outf:
-        # find all the ensembl directories
-        dirlisting = os.listdir(ensembl_dir)
-        for dl in dirlisting:
-            dlpath = os.path.join(ensembl_dir, dl)
-            if os.path.isdir(dlpath):
-                infname = os.path.join(dlpath, "BioMart.tsv")
-                logger.info(f"write_ensembl_protein_ids for input filename {infname}")
-                if os.path.exists(infname):
-                    # open each ensembl file, find the id column, and put it in the output
-                    with open(infname) as inf:
-                        wrote = set()
-                        skipped_gene_ids = 0
-                        h = inf.readline()
-                        x = h[:-1].split("\t")
-                        gene_column = x.index("Gene stable ID")
-                        protein_column = x.index("Protein stable ID")
-                        for line in inf:
-                            x = line[:-1].split("\t")
-                            if x[protein_column] == "":
-                                continue
-                            if x[protein_column] == x[gene_column]:
-                                # The gene pipeline already claims this ID (see the docstring).
-                                skipped_gene_ids += 1
-                                continue
-                            pid = f"{ENSEMBL}:{x[protein_column]}"
-                            # The pid is not unique, so don't write the same one over again
-                            if pid in wrote:
-                                continue
-                            wrote.add(pid)
-                            outf.write(f"{pid}\n")
-                        if skipped_gene_ids:
-                            # A count, not an alarm: only S. cerevisiae does this today, but the skip is
-                            # right for any species that reuses its gene IDs, since the gene pipeline
-                            # writes every BioMart gene stable ID.
-                            logger.info(
-                                f"{infname}: skipped {skipped_gene_ids} protein stable IDs identical to their "
-                                f"gene stable ID (wrote {len(wrote)} protein IDs)"
-                            )
+        for species, gene_ids, protein_ids in ensembl.read_manifest_ids(manifest_file):
+            gene_ids = set(gene_ids)
+            skipped_gene_ids = 0
+            for protein_id in protein_ids:
+                if protein_id in gene_ids:
+                    # The gene pipeline already claims this ID (see the docstring).
+                    skipped_gene_ids += 1
+                    continue
+                pid = f"{ENSEMBL}:{protein_id}"
+                if pid not in written:
+                    written.add(pid)
+                    outf.write(f"{pid}\n")
+            if skipped_gene_ids:
+                # A count, not an alarm: only S. cerevisiae does this today, but the skip is right for any
+                # genebuild that reuses its gene IDs, since the gene pipeline writes every gene ID.
+                logger.info(f"{species}: skipped {skipped_gene_ids} translation IDs that are also gene IDs")
 
 
 def build_pr_uniprot_relationships(outfile, ignore_list=[], metadata_yaml=None):
@@ -311,7 +298,8 @@ def build_protein_compendia(concordances, metadata_yamls, identifiers, icrdf_fil
         f"{baretype}.txt",
         PROTEIN,
         {},
-        extra_prefixes=[DRUGBANK],
+        # DRUGBANK, which Biolink does not register for Protein: see config.yaml: protein_extra_prefixes_by_biolink_class.
+        extra_prefixes=extra_prefixes_from_config("protein_extra_prefixes_by_biolink_class")(PROTEIN),
         icrdf_filename=icrdf_filename,
     )
     logger.info(f"Wrote compendium for {baretype}, memory usage: {get_memory_usage_summary()}")

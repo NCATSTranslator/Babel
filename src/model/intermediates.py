@@ -144,7 +144,7 @@ def read_concord_pairs(concord_path: pathlib.Path | str) -> Iterator[tuple[str, 
       ``remove_overused_xrefs()`` unpacks ``for k, v``, but a 2-tuple is 64 bytes held in a list,
       a 2-set 224, and a list of 2-lists copied into a list of 2-sets (what the readers built
       before) 305 -- measured with ``tracemalloc`` over a million pairs on Python 3.13, CURIE
-      strings excluded. ``UNICHEM_PUBCHEM.COMPOUND`` alone has 116 million rows.
+      strings excluded. ``PUBCHEM_INCHIKEY`` alone has some 125 million rows.
     * **It is a generator, so a caller that needs no whole-file step can pass it straight to
       ``glom()``** and never hold the file's pairs at all. That is safe only when nothing between
       the read and the merge depends on the clique state: ``glom()`` mutates it pair by pair, so a

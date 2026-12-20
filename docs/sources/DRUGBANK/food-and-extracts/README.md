@@ -62,9 +62,11 @@ chemical). Then:
 
    Anything else — NCBI-only organisms and unflagged rows — is left as `ChemicalEntity` and
    deferred.
+
 2. Among that material, a row whose name/synonyms contain an `extract` marker
    (`config.yaml: drugbank_extract_markers`) is a processed extract →
    **`biolink:ComplexMolecularMixture`** (bark/root/pollen extracts, herbal tinctures).
+
 3. A botanical flag says "plant material", not "food", so on its own it must not overrule an NCIt
    class that says the entry is a **drug**. A row whose NCIt class is under
    `config.yaml: nonfood_ncit_roots` —
@@ -74,6 +76,7 @@ chemical). Then:
    "Ethiodized oil" (an iodinated poppy-seed-oil contrast agent) and
    [`DRUGBANK:DB05051`](https://go.drugbank.com/drugs/DB05051) "BZL101" (an antineoplastic) are
    typed `Food`.
+
 4. Any other food material → **`biolink:Food`** (whole fruits, roots, seeds, herbs, meats).
 
 The `extract` check is applied **after** material identification and takes precedence over Food, so
@@ -144,13 +147,16 @@ Snapshot below) — they are how you decide what the *next* veto root should be.
 
 - `chemical_ncit_food_codes` (rule) queries UberGraph for the NCIt Food/Seed subtrees
   (`config.yaml: food_ncit_roots`) → `ncit/food_codes`.
+
 - `chemical_ncit_nonfood_codes` (rule) does the same for the never-food subtrees
   (`config.yaml: nonfood_ncit_roots`) → `ncit/nonfood_codes`.
+
 - `chemical_drugbank_food_extracts` (rule) reads the DrugBank vocabulary CSV + the UNII
   records + those NCIt codes + `config.yaml: drugbank_extract_markers`, and writes
   `ids/DRUGBANK_food_extracts` (`DRUGBANK:xxx\tbiolink:Type`) —
   `datahandlers/drugbank.py:write_drugbank_food_extract_types`. The plant-flag set comes
   from the same UNII records file (`unii.py:read_unii_flags`), so the rule needs no extra input.
+
 - `chemicals.create_typed_sets` adds that type to the clique's type vote as an extra **candidate**
   (the entries carry no Babel type of their own, so a vote over their members alone would leave them
   as `ChemicalEntity`). The most preferred of the voted type and this evidence wins, ranked by
@@ -160,7 +166,9 @@ Snapshot below) — they are how you decide what the *next* veto root should be.
 
   This started out as a clique-level *override* that skipped the vote entirely, on the assumption
   that a food clique never also contains a genuine chemical. That assumption was derived from the
-  concords and was wrong: see "The override that had to become a vote" below (issue #935).
+  concords and was wrong: see "The override that had to become a vote" below (issue
+  [#935](https://github.com/NCATSTranslator/Babel/issues/935)).
+
 - `Food.txt` and the pre-existing `ComplexMolecularMixture.txt` are both in
   `config.yaml: chemical_outputs`, so **no new output type is needed** for this change. `RXCUI`
   members survive because the chemical build already passes `extra_prefixes=[RXCUI]`. These cliques
@@ -179,8 +187,10 @@ current FDA UNII records.
   extracts). Columns:
   `drugbank_curie, label, unii, ncit, ncit_label, ncit_parents, ncit_umls_semantic_types,
   biolink_type, future_biolink_type, signal`.
-  `future_biolink_type` is `biolink:ProcessedMaterial` on the extract rows (the #929 target), blank
-  on Food rows; `signal` is the evidence that fired — `ncit-food`, `botanical-flag`, or `extract`.
+  `future_biolink_type` is `biolink:ProcessedMaterial` on the extract rows (the
+  [#929](https://github.com/NCATSTranslator/Babel/issues/929) target), blank on Food rows; `signal`
+  is the evidence that fired — `ncit-food`, `botanical-flag`, or `extract`.
+
 - **`ncbi-only-drugbank-entries.csv`** — the **481** NCBI-only structureless entries left as
   `ChemicalEntity` for now (the review set for
   [#930](https://github.com/NCATSTranslator/Babel/issues/930)). Columns:
@@ -188,7 +198,8 @@ current FDA UNII records.
   unii_ncit_label, unii_ncit_parents, unii_ncit_semantic_types, has_extract_marker`.
 
   The `ncbitaxon` columns are the point of the file: every one of the 481 has an NCBI taxon, and the
-  taxon is the evidence that separates the three groups #930 has to tell apart — a food
+  taxon is the evidence that separates the three groups
+  [#930](https://github.com/NCATSTranslator/Babel/issues/930) has to tell apart — a food
   (`NCBITaxon:6706` "*Homarus americanus* (American lobster)"), a plant/animal material sold as an
   extract (`has_extract_marker` = `True`), and a biologic, whose taxon is its *source* organism and
   is usually `NCBITaxon:9606` "*Homo sapiens* (human)" or a livestock species. `unii_ncit` is often
@@ -284,11 +295,12 @@ formulation belongs.
   [#929](https://github.com/NCATSTranslator/Babel/issues/929) `ProcessedMaterial` (raw pollen is not
   processed; pollen *extracts* already go there). Tracked on
   [#926](https://github.com/NCATSTranslator/Babel/issues/926).
-- **NCBI-only entries are not retyped** (#930), including the genuine foods among them (lobster,
-  flounder, casein, mushroom). This is the deliberate trade in the other direction: leave ~481
-  entries under-typed rather than call an immune globulin a food.
+- **NCBI-only entries are not retyped**
+  ([#930](https://github.com/NCATSTranslator/Babel/issues/930)), including the genuine foods among
+  them (lobster, flounder, casein, mushroom). This is the deliberate trade in the other direction:
+  leave ~481 entries under-typed rather than call an immune globulin a food.
 - **Seven unflagged entries regress.** A handful of entries previously typed
   `ComplexMolecularMixture` via the old "allergen" match carry **no** organism flag at all and are
   not NCIt-food — "Pyrethrum extract", "Allergenic extract- beef liver", "Penicillium glaucum", and
   four `-lerbart` names. They fall outside both files and revert to `ChemicalEntity`; they can be
-  picked up in #930 or by manual mapping.
+  picked up in [#930](https://github.com/NCATSTranslator/Babel/issues/930) or by manual mapping.

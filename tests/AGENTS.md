@@ -12,7 +12,7 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   `assert_synonyms_file_valid`, `assert_ids_file_valid`, `assert_concordance_file_valid`,
   `assert_taxa_file_valid`, and `assert_descriptions_file_valid` (plus `read_tsv`). Use these
   instead of hand-rolling TSV checks. When a handler adds a new output kind, add the matching helper
-  to the root `conftest.py` rather than a private one in the test file.
+  to `tests/conftest.py` rather than a private one in the test file.
 
 - **Finding the repository root or `tests/data/`** — use `get_repo_root()` from `src/util.py` (or
   `REPO_ROOT`, which `tests/conftest.py` sets from it), not `Path(__file__).parents[n]` or
@@ -23,10 +23,10 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   in tests: E741 (no single-letter ambiguous names like `l`/`O`/`I`) and F841 (no unread
   assignments).
 
-- **A `unit` test under `tests/pipeline/` never runs in CI** — `pytest_collection_modifyitems` in
-  `tests/conftest.py` skips any item with `"pipeline"` in its keywords, and pytest puts the package
-  name there, so everything in that directory needs `--pipeline` whatever its mark. A unit test
-  *about* the pipeline-test machinery belongs beside the code it guards instead: the checks that
+- **A test is skipped by its mark, not its directory** — `pytest_collection_modifyitems` in the
+  top-level `conftest.py` checks `get_closest_marker("pipeline")` (and `"network"`), so a test under
+  `tests/pipeline/` needs `@pytest.mark.pipeline` to wait for `--pipeline`. A unit test *about* the
+  pipeline-test machinery still belongs beside the code it guards: the checks that
   `ec_pipeline_outputs` and `rhea_pipeline_outputs` still call the handlers' entry points correctly
   are in `tests/datahandlers/test_ec.py` and `test_rhea.py`.
 
@@ -51,6 +51,21 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   file's size, such as swapping two names, made within the same second as the last import leaves
   Python's `.pyc` looking current, so the test runs the unbroken code and the probe "passes".
 
+- **Never put a blanket `xfail` on a `network`-marked test** — the mark already keeps it out of CI,
+  so all a blanket `xfail` adds is that the test stops reporting failures once the service comes
+  back. A test of the old BioMart download had one, and a stale assertion of its own was reported as
+  a routine xfail for months (#1098). Call `pytest.xfail()` from inside the test instead, only for
+  the error that means the service can't be reached, so that every assertion stays live.
+  `test_panther_http_accessible_with_user_agent` in `tests/datahandlers/test_pantherfamily.py` is
+  the worked example: it xfails when the server can't be reached and fails on an HTTP error or an
+  empty body.
+
+- **Assert a count that comes from a live source as a bound, not an equality** — how many files,
+  rows or attributes a service has can change without notice, and the failure then looks like a bug
+  in Babel. Write `>= 2`, not `== 2`, and where a test needs an exact figure, derive it from the
+  source in the same test. A value pinned in `config.yaml` is the exception: a test that fails when
+  the source moves past the pin is doing its job.
+
 - **Pin known-imperfect behavior, don't leave it unasserted** — when shipping a partial fix, assert
   the wrong-but-harmless behavior that remains, with a comment saying it pins current behavior, a
   link to the tracking issue, and an instruction to **invert** the assertion when the fix lands
@@ -60,3 +75,9 @@ see [`README.md`](README.md) — this file only covers how to write one once you
   that has *no* `Full_name` still leaks them —
   `shredded-value-without-full-name-keeps-middle-pieces` asserts that leak rather than ignoring it,
   and is the case to invert if that gap is ever closed.
+
+- **`tests/babel_tests/` is not pytest** — an assertion about a CURIE's clique, type or label in a
+  *finished build* is a BabelTest, and belongs on its issue. A `<issue>.yaml` there is the
+  exception, with a `purpose` (`post-build`, `no-issue` or `long-term`) and a `justification`;
+  pytest only checks that the files are well formed (`tests/model/test_babel_test_files.py`). See
+  [`docs/PullRequests.md`](../docs/PullRequests.md) before adding or deleting one.
