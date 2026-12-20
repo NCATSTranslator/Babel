@@ -50,7 +50,7 @@ from src.reports.source_impact import (
     prefix_survives,
     sort_clique_for_display,
 )
-from src.util import Text
+from src.utils.curie_prefix import prefix_or_whole
 
 # Detail-file names, written inside the report's per-source subdirectory.
 #
@@ -203,7 +203,7 @@ def write_new_cliques_csv(
             would_survive, needs_reg = prefix_survives(preferred, biolink_type, lookup.prefix_priority_by_type)
             unsupported = sorted(
                 {
-                    Text.get_prefix(c)
+                    prefix_or_whole(c)
                     for c in clique
                     if prefix_survives(c, biolink_type, lookup.prefix_priority_by_type)[1]
                 }

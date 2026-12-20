@@ -48,7 +48,8 @@ from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.model.glom_edges import APPLIED, REFUSED_INCHIKEY
 from src.prefixes import GTOPDB, PUBCHEMCOMPOUND
-from src.util import Text, get_logger, sql_list, sql_str
+from src.util import get_logger, sql_list, sql_str
+from src.utils.curie_prefix import prefix_or_whole
 
 logger = get_logger(__name__)
 
@@ -141,8 +142,12 @@ def find_structureless_components(
 
 
 def structure_source_count(members: Iterable[str]) -> int:
-    """How many distinct structure-bearing sources (``STRUCTURE_SOURCE_PREFIXES``) appear among ``members``."""
-    return len({Text.get_prefix(m) for m in members} & STRUCTURE_SOURCE_PREFIXES)
+    """How many distinct structure-bearing sources (``STRUCTURE_SOURCE_PREFIXES``) appear among ``members``.
+
+    ``members`` come from concord edges, whose CURIEs nothing has checked for a colon, so a colonless one counts as
+    its own (non-structure) source rather than stopping the audit.
+    """
+    return len({prefix_or_whole(m) for m in members} & STRUCTURE_SOURCE_PREFIXES)
 
 
 def tier_of(n_structure_sources: int, has_non_small_type: bool) -> str | None:
