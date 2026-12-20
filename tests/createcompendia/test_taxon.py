@@ -695,6 +695,38 @@ def test_update_obsolete_ncbitaxon_ids_cuts_partners_named_after_different_taxa(
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("mesh_first", [True, False])
+def test_update_obsolete_ncbitaxon_ids_keeps_both_links_of_partners_named_after_each_others_taxa(
+    tmp_path, taxdump, name_files, mesh_first
+):
+    """Partners each named after the other's taxon should keep their own links and lose the row between them.
+
+    Constructed: the links of the previous test, crossed. UMLS "Lentinus" links to NCBITaxon:5352
+    "Lentinula" and MeSH "Lentinula" to NCBITaxon:5357 "Lentinus". Each record is named after its partner's
+    taxon, so step 3b would drop both links if it looked at each alone, leaving the row to join two
+    records with no taxon. Neither partner's link survives for the other to defer to, so neither is
+    dropped, and step 3c cuts the row instead.
+    """
+    mesh_rows = "MESH:D020074\txref\tNCBITaxon:5357\n"
+    partner_row = "UMLS:C0023325\teq\tMESH:D020074\n"
+    atom = "UMLS:C0023325\teq\tNCBITaxon:5352\n"
+    rows, counts, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH=mesh_rows,
+        UMLS=partner_row + atom if mesh_first else atom + partner_row,
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:D020074", "xref", "NCBITaxon:5357"]],
+        "UMLS": [["UMLS:C0023325", "eq", "NCBITaxon:5352"]],
+    }
+    assert counts["UMLS"]["dropped_current_ambiguous"] == counts["NCBI_MESH"]["dropped_current_ambiguous"] == 0
+    assert counts["UMLS"]["dropped_partner_conflict"] == 1
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("atom_first", [True, False])
 def test_update_obsolete_ncbitaxon_ids_keeps_the_mesh_txid_when_two_cuis_compete(
     tmp_path, taxdump, name_files, atom_first

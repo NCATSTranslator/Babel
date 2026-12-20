@@ -240,7 +240,9 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
        What is left can still conflict across a partner row, since glom() follows those too. Such a
        conflict is settled by cutting the links of the record where it is, never its partner's links:
        b. DROPPED_CURRENT_AMBIGUOUS: a record linking directly to one taxon while a partner links directly
-          to another loses its own link if it is named after the partner's taxon (named_taxon()).
+          to another loses its own link if it is named after the partner's taxon (named_taxon()), unless
+          that partner is losing its own link here too. Two partners each named after the other's taxon
+          are left to step 3c, which keeps both links and cuts the row between them.
        c. DROPPED_PARTNER_CONFLICT: a record still reaching several taxa that way keeps its own direct
           link, or else the one taxon it is named after, and loses its partner rows to the others.
        d. DROPPED_PARTNER_CONFLICT: a taxon reached by several records of one prefix, some only through
@@ -415,14 +417,26 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     # 3b. A record whose direct link reaches a different taxon from its partner's loses that link if it is
     # named after the partner's taxon instead: UMLS and MeSH "Daboia" are both named after the genus, which
     # the CUI's NCBI atom names, so the MeSH heading's txid for the species Daboia russelii is dropped.
+    # A record is only dropped if the taxon it is named after is linked by a partner that is sure to keep that
+    # link, because it isn't named after another taxon itself. Two partners each named after the other's
+    # taxon would otherwise both lose their links, leaving the row between them joining two records with no
+    # taxon; 3c settles that crossed pair instead, keeping each record's own link and cutting the row.
+    # Deciding from this one pass, rather than dropping one link at a time and looking again, keeps the
+    # result independent of the order the records come in.
     taxon_of = own_taxon()
     reached = {record: {taxon_of[c] for c in with_partners(record) if c in taxon_of} for record in taxon_of}
-    named_elsewhere = {
-        record: taxon
-        for record, taxon in taxon_of.items()
-        if len(reached[record]) > 1 and named_taxon(record, reached[record]) not in (None, taxon)
+    named_elsewhere = {}
+    for record, taxon in taxon_of.items():
+        named = named_taxon(record, reached[record]) if len(reached[record]) > 1 else None
+        if named not in (None, taxon):
+            named_elsewhere[record] = named
+    losing = {
+        record
+        for record, named in named_elsewhere.items()
+        if any(taxon_of.get(p) == named and p not in named_elsewhere for p in partners[record])
     }
-    drop_direct(lambda identifier, taxon: named_elsewhere.get(identifier) == taxon)
+    # After 3a each record links directly to at most one taxon, so this drops exactly that link.
+    drop_direct(lambda identifier, taxon: identifier in losing)
 
     # 3c. A record still reaching several taxa keeps its own direct link, or else the one taxon it is named
     # after, and loses its partner rows to the others; if neither settles it, it loses all of them.
