@@ -1308,7 +1308,7 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
                 print(" ", eset, eset.intersection(group))
         # Prefixes in glom() are split inline with partition(), not Text.get_prefix(), which raises on
         # a colonless identifier: one must reach write_compendium(), which reports every malformed
-        # CURIE in a compendium at once (#1109). Inline is also ~35 ns faster per member of every merge.
+        # CURIE in a compendium at once (#1109). Inline also takes about 60% of the call's time, per member of every merge.
         for check_element in newset:
             prefix = check_element.partition(":")[0]
             if prefix in shit_prefixes:

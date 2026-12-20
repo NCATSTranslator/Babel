@@ -218,8 +218,8 @@ class Text:
 
         Written for speed, since it runs once per CURIE in per-record loops: the str check comes
         first because nearly every caller passes a string, and find() scans once and builds nothing.
-        What remains is mostly the cost of a Python call, about 40 ns over an inline
-        ``curie.partition(":")[0]``.
+        What remains is mostly the cost of a Python call: it takes about 1.7 times as long as an inline
+        ``curie.partition(":")[0]`` (Python 3.13, ``timeit``).
         """
         text = id if isinstance(id, str) else id.identifier
         colon = text.find(":")
