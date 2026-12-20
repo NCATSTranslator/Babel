@@ -137,10 +137,15 @@ first build that writes it:
   raises on any conflation file not in its `NODENORM_CONFLATION_COLLECTION`. Its API lists the
   conflations it can apply in `ALLOWED_CONFLATIONS`
   ([biothings/NodeNormalizationAPI#68](https://github.com/biothings/NodeNormalizationAPI/issues/68)).
-- **babel-validation** refuses a `conflations=` name it doesn't know, which stops an issue's whole
-  `babel_tests` block from parsing. Until it knows the new one, keep the new conflation's BabelTests
-  in `tests/babel_tests/` with `purpose: no-issue`
-  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)).
+- **babel-validation** needs the new conflation's name first, before NodeNorm can apply it, so that
+  BabelTests can ask for it in `conflations=`. It refuses a name it doesn't know, which stops an
+  issue's whole `babel_tests` block from parsing
+  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)
+  for ChemicalParent). Once it skips an assertion whose target NodeNorm can't apply the conflation
+  yet
+  ([TranslatorSRI/babel-validation#255](https://github.com/TranslatorSRI/babel-validation/issues/255)),
+  adding the name there first lets the new conflation's BabelTests go on its Babel issue from the
+  start. Until then, keep them in `tests/babel_tests/` with `purpose: no-issue`.
 - **NameRes** can't apply a conflation itself, so it only sees one through a synonym file that Babel
   writes with the conflation already applied, such as `synonyms/DrugChemicalConflated.txt.gz`. Which
   conflations a NameRes index has is decided when it is loaded, by which synonym files it indexes
