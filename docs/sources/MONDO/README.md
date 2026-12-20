@@ -263,7 +263,7 @@ docstring lists how the replay brings an older build's concords up to what the n
 [`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
 clique.
 
-Eight rows were added with the fix for
+Nine rows were added with the fix for
 [#1054](https://github.com/NCATSTranslator/Babel/issues/1054), because it gave MONDO terms back
 mappings that would have made a bad merge. Their replays, marked `2026dec02`, are over a local
 disease build of 2026-12-02, brought up to the code of that fix by
@@ -287,6 +287,10 @@ moves identifiers between two, and changes no other:
   records. The CUI, [`HP:0009798`](http://purl.obolibrary.org/obo/HP_0009798) "Euthyroid goiter"
   and two MedDRA codes of that name leave MNG1's clique as a clique of their own. Each of the three
   links joins them on its own, so the replay takes all three out at once.
+- MNG1 again, for its mapping to `SNOMEDCT:267369002` "Simple goiter"
+  ([#1527](https://github.com/NCATSTranslator/Babel/issues/1527)): the SNOMED CT code stays in
+  [`MONDO:0006742`](http://purl.obolibrary.org/obo/MONDO_0006742) "endemic goiter", with
+  `UMLS:C0018022` "Endemic goiter", which holds its preferred term.
 - Three rows in `umls_badxrefs.txt`
   ([#1507](https://github.com/NCATSTranslator/Babel/issues/1507)), each of which keeps an HP
   phenotype out of a disease's clique. UMLS files the HP code under a CUI that MONDO maps the
