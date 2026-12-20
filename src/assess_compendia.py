@@ -47,7 +47,10 @@ def assess_completeness(input_dir, compendia, reportfile):
         with open(path.join(input_dir, idf)) as inf:
             for line in inf:
                 x = line.strip().split("\t")[0]
-                all_identifiers.add(x)
+                # A blank line is not an identifier. Counting it would make the report's count line one higher
+                # than the identifiers it lists, which read_completeness_report() rejects.
+                if x:
+                    all_identifiers.add(x)
     for comp in compendia:
         print(comp)
         with jsonlines.open(comp, "r") as inf:

@@ -4,12 +4,14 @@ The rows are copied from the 2026jul22 build's reports/disease_completeness.txt 
 down to a few identifiers each (the count lines are rewritten to match).
 """
 
+import json
 import re
 
 import pytest
 
 from src.assess_compendia import (
     COMPLETENESS_REPORT_PIPELINES,
+    assess_completeness,
     read_completeness_report,
     summarize_completeness,
 )
@@ -49,6 +51,19 @@ def test_read_completeness_report_raises_without_the_count_line(tmp_path):
     path.write_text("UMLS:C0597663\n")
     with pytest.raises(ValueError, match="does not start with"):
         read_completeness_report(str(path))
+
+
+def test_a_blank_line_in_an_ids_file_is_not_counted_as_a_missing_identifier(tmp_path):
+    """A blank line in an ids file is not an identifier. Counted as one, it made the count line one higher than the
+    identifiers the report lists, so read_completeness_report() raised and summarize_completeness failed the build."""
+    ids_dir = tmp_path / "ids"
+    ids_dir.mkdir()
+    (ids_dir / "DOID").write_text("DOID:0050424\tbiolink:Disease\n\nDOID:11086\tbiolink:Disease\n\n")
+    compendium = tmp_path / "Disease.txt"
+    compendium.write_text(json.dumps({"identifiers": [{"i": "DOID:11086"}]}) + "\n")
+    report = tmp_path / "disease_completeness.txt"
+    assess_completeness(str(ids_dir), [str(compendium)], str(report))
+    assert read_completeness_report(str(report)) == ["DOID:0050424"]
 
 
 # SUMMARISING
