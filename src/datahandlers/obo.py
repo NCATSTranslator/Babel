@@ -5,6 +5,7 @@ from pathlib import Path
 
 from src.ubergraph import UberGraph
 from src.util import Text
+from src.utils.curie_prefix import prefix_or_whole
 
 
 def pull_uber_icRDF(icrdf_filename):
@@ -43,7 +44,9 @@ def pull_uber_labels(outputfile, prefix_labels_files_to_generate):
     ldict = defaultdict(set)
     for unit in labels:
         iri = unit["iri"]
-        p = Text.get_prefix(iri)
+        # Not Text.get_prefix(), which raises: get_all_labels() passes on, as they are, the values it can't turn
+        # into CURIEs, such as blank nodes (t27502167). Each becomes its own prefix and is filtered out below.
+        p = prefix_or_whole(iri)
         ldict[p].add((unit["iri"], unit["label"]))
 
     # Write out the common output file.
@@ -165,7 +168,9 @@ def write_obo_ids(irisandtypes, outfile, order, exclude=()):
     excluded_iris = set([k["descendent"] for k in excludes])
     with open(outfile, "w") as idfile:
         for kd, typeset in iris_to_types.items():
-            if kd not in excluded_iris and Text.get_prefix(kd) in root_prefixes:
+            # Not Text.get_prefix(), which raises: get_subclasses_of() passes on any descendant it can't turn into
+            # a CURIE as it is, and such a descendant should fail this filter, not the rule.
+            if kd not in excluded_iris and prefix_or_whole(kd) in root_prefixes:
                 list_typeset = list(typeset)
                 list_typeset.sort(key=lambda k: order.index(k))
                 idfile.write(f"{kd}\t{list_typeset[0]}\n")
