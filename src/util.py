@@ -210,6 +210,9 @@ class Text:
         """Return the prefix of a CURIE string or LabeledID: the text before the first colon, case unchanged.
 
         Raises ValueError when there is no colon, rather than returning the whole string as a prefix.
+        That suits a finished compendium, whose CURIEs write_compendium() has checked. Code reading
+        unchecked input (ids files, concords, UberGraph results) uses
+        src.utils.curie_prefix.prefix_or_whole() instead, which doesn't raise.
         get_prefix_or_none() upper-cases its result, so only this one can be compared with the
         mixed-case constants in src/prefixes.py (``NCBIGene``, ``orphanet``).
 
