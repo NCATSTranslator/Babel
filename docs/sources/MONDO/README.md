@@ -263,9 +263,36 @@ that release, the three cliques are already apart, and only the MONDO row moves 
 code out of the asthma clique. Commit both replays, and say in the row's comment which of them the
 next build will resemble.
 
-[`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
-[`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
-([monarch-initiative/mondo#10945](https://github.com/monarch-initiative/mondo/issues/10945)) over
-2026jul22, the row splits one 15-member clique into swayback's five identifiers and the ten of
-[`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
+For [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
+([monarch-initiative/mondo#10945](https://github.com/monarch-initiative/mondo/issues/10945)), the
+[replay over 2026jul22](https://github.com/NCATSTranslator/Babel/blob/04b91593/docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv)
+shows the row splitting one 15-member clique into swayback's five identifiers and the ten of
+[`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changing no other
 clique.
+
+### How long a replay stays, and what lasts instead
+
+**A replay is evidence for the pull request that adds the row, and stays only until a build has
+the row.** Commit the replays a reviewer needs to judge the row in
+[`bad-xref-replays/`](bad-xref-replays/), named `<row>.<build>.tsv`. Measuring the same row over a
+newer build replaces its older replay, unless the difference between the two is the argument, as
+for [#1384](https://github.com/NCATSTranslator/Babel/issues/1384)'s rows above. The release built
+from the first build that has the row deletes its replays: the release-note draft adds every replay
+committed at the build's tag to its `git rm` ([releases/README.md](../../../releases/README.md)). By
+then the build's own output shows what the row does, and the pull request's diff still has the
+replay. So the row's comment names the pull request that replayed it (`Replayed over 2026jul22 in
+#1385.`), not this directory, which won't hold the file for long.
+
+**What the row does for good is stated as BabelTests:** `DoesNotResolveWith` for the pair it keeps
+apart, and `ResolvesWith` guards, chosen from the replay's `with_row` cliques, that each side stays
+whole. They go on the Babel issue about the wrong clique, which the pull request closes, so that
+babel-validation runs them against every deployment from then on
+([PullRequests.md](../../PullRequests.md)). Report the upstream error in an issue of its own, on the
+`Upstream` milestone, with no BabelTests: they pass as soon as Babel's row ships, so they would make
+the report look ready to close while upstream still has the error. #1384 and its report,
+[#1386](https://github.com/NCATSTranslator/Babel/issues/1386), are split this way. Only when the
+upstream report is the row's one issue do the BabelTests go in a `long-term` file in
+[`tests/babel_tests/`](../../../tests/babel_tests/), as
+[`1427.yaml`](../../../tests/babel_tests/1427.yaml) does, and each release's draft then has that
+file checked against the build. When upstream fixes the error and the row comes out, move the
+file's BabelTests onto the issue and close it.

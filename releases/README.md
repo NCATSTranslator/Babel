@@ -59,7 +59,14 @@ The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests 
 repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
 `git rm` also names the build's `post-build` files, and each becomes a checklist item to check
 the build against it first, so none is deleted without having been run. Each `no-issue` file
-becomes a checklist item to move its BabelTests onto an issue.
+becomes a checklist item to move its BabelTests onto an issue. Each `long-term` file becomes a
+checklist item to check the build against it too, and stays: nothing else runs those files.
+
+The `git rm` also names every bad-xref replay (`docs/sources/<SOURCE>/bad-xref-replays/`) committed
+at the build's tag. A replay is evidence for the pull request that added its row, and once the build
+has the row, the build's output and the row's BabelTests show what it does
+([`docs/sources/MONDO/README.md`](../docs/sources/MONDO/README.md#how-long-a-replay-stays-and-what-lasts-instead)).
+A replay added or changed after the tag stays, as the other files do.
 
 ## Preparing a release note
 

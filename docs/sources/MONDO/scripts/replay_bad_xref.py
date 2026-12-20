@@ -36,6 +36,10 @@ Usage::
 where ``MONDO`` names the ``diseasephenotype.DEFAULT_BAD_XREFS`` file the row is in. A build's
 ``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
 ``https://stars.renci.org/var/babel/<build>/intermediate/``.
+
+A replay committed to ``bad-xref-replays/`` is evidence for the pull request that adds the row: the
+release built from the first build with the row deletes it, and the row's BabelTests say what it
+does from then on (``docs/sources/MONDO/README.md``, "How long a replay stays, and what lasts instead").
 """
 
 import argparse
