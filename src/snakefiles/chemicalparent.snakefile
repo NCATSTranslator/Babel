@@ -146,9 +146,10 @@ rule chemicalparent_conflated_synonyms:
         config["output_directory"] + "/benchmarks/chemicalparent_conflated_synonyms.tsv"
     resources:
         # mem estimate: conflate_synonyms() holds every synonym record of a conflated clique until it writes the
-        # merged records. ChemicalParent conflates ~2.7M cliques for charge states alone on 2025dec11, against
-        # DrugChemical's far smaller set, which runs in the 16G default. GeneProtein, at ~18M cliques, is given
-        # 512G. Replace this with the first cluster benchmark.
+        # merged records. ChemicalParent conflates ~2.4M cliques into ~1.2M groups for charge states alone on
+        # 2026jul22 (docs/conflation/chemical-parent/2026jul22.md), before salts and hydrates, against DrugChemical's
+        # far smaller set, which runs in the 16G default. GeneProtein, at ~18M cliques, is given 512G. Replace this
+        # with the first cluster benchmark.
         mem="128G",
         # drugchemical_conflated_synonyms reads the same synonym files and took 2.7h on 2026jul22.
         runtime="6h",
