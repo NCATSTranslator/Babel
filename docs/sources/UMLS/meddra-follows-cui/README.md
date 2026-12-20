@@ -100,6 +100,22 @@ A CUI in `input_data/badumls` never follows its HP term, though `write_umls_ids(
 leaves out one, `UMLS:C0205082` "Severe (severity modifier)", which holds `HP:0012828` "Severe"'s
 `PT` atom; `HP:0012828` is in no disease clique, so the replay's counts are the same either way.
 
+## Attached CUIs in other compendia
+
+No other pipeline's ids file claims a `T033`/`T034` CUI, but a concord built from something else
+could still put one in another compendium, and the disease build can't see that.
+`find_attached_cuis_elsewhere.py` writes `UMLS_followers` as the rule does and counts where a
+finished build put each CUI it attaches to an HP term:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/find_attached_cuis_elsewhere.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF \
+    babel_outputs/intermediate/disease/ids/UMLS <build>/duckdb/parquet data/meddra-follows-cui
+```
+
+With UMLS 2026AA and the same disease ids, it attaches 8,655 CUIs. 2026jul22 put 4,592 of them in
+`umls.txt`, 3,954 in `PhenotypicFeature` and 109 in `Disease`, and none in any other compendium.
+
 ## CUIs left out by semantic type
 
 Only an unclaimed CUI whose semantic types are all `T033`/`T034` follows its HP term.

@@ -252,9 +252,14 @@ UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
 
 # The semantic types write_umls_ids() leaves out (A2.2 Finding, A2.2.1 Laboratory or Test Result; see the comment
 # there) whose CUIs may still join the clique of the HP term whose preferred term UMLS files under them
-# (build_disease_umls_followers(), #1493). A CUI qualifies only if these are its only semantic types: no other pipeline
-# claims T033 or T034, so such a CUI can't be in another compendium too. (In UMLS 2026AA no T033 or T034 CUI has any
-# other semantic type.)
+# (build_disease_umls_followers(), #1493). A CUI qualifies only if these are its only semantic types, because no other
+# pipeline's ids file claims T033 or T034. (In UMLS 2026AA no T033 or T034 CUI has any other semantic type.) That
+# doesn't keep such a CUI out of every other compendium: a concord not built from an ids file can still name it
+# (DrugCentral in chemicals, the UMLS_UniProtKB mapping in protein; umls.read_cuis_owned_elsewhere()), and the disease
+# build can't see those. None of the 8,655 CUIs attached with UMLS 2026AA is in another compendium of 2026jul22
+# (docs/sources/UMLS/meddra-follows-cui/, "Attached CUIs in other compendia"); one that appears is listed in
+# reports/duckdb/duplicate_curies.tsv. A Finding that stands for an HP term is most likely misplaced in the other
+# compendium, so look there first.
 UNCLAIMED_FINDING_TUIS = frozenset({"T033", "T034"})
 
 
