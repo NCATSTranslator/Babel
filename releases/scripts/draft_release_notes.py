@@ -332,6 +332,9 @@ KEPT_SHARED = (
 KEPT_CHANGED_TESTS = "changed since the tag: delete the assertions this build was checked against and keep the rest"
 KEPT_FIXED = "unreadable as committed at the tag, so drafted as it is now: check it against the build"
 KEPT_ELSEWHERE = "not in this checkout, so read from the tag: delete it where it is committed"
+KEPT_CHANGED_REPLAY = (
+    "changed since the tag, so re-measured for a row this build may not contain: check before deleting"
+)
 # Every file read when the build isn't a tag here, since any of them may be a later pull request's.
 KEPT_UNTAGGED = "the build is not a tag here: delete it only if its pull request is in the build"
 
@@ -480,12 +483,67 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
     return files, kept
 
 
+# Where a bad-xref row's measurements are kept: `docs/sources/<SOURCE>/bad-xref-replays/`, one TSV per row
+# and build replayed over (docs/sources/MONDO/README.md, "Measuring a row of mondo_badxrefs.txt"). A
+# replay is evidence for the pull request that adds the row; once a build contains the row, the row's
+# BabelTests say what it does, so the release built from it deletes the replay.
+BAD_XREF_REPLAYS_ROOT = "docs/sources"
+BAD_XREF_REPLAYS_DIR_NAME = "bad-xref-replays"
+
+
+def bad_xref_replays_for_release(entry: dict, repo_root: Path) -> tuple[list[str], dict[str, str]]:
+    """The bad-xref replay files (repository-relative) the draft of ``entry`` (the newest release) deletes.
+
+    Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
+    the reason. With the build tagged here, those are the replays committed at the tag: each one's
+    row is in the build, whose output and the row's BabelTests now answer what the replay predicted,
+    and the pull request that added it keeps it in its diff. A replay added after the tag waits for
+    the next release, since its row may not be in this build; one deleted since the tag is left out;
+    one changed since the tag is kept for a person to check. No replay gets a checklist item: the
+    row's BabelTests are its check.
+
+    Without a tag every replay is kept (``KEPT_UNTAGGED``), as the other files are.
+    """
+    build = entry.get("build")
+    if not (build and is_tag(repo_root, build)):
+        replays = sorted(
+            str(path.relative_to(repo_root))
+            for path in (repo_root / BAD_XREF_REPLAYS_ROOT).glob(f"*/{BAD_XREF_REPLAYS_DIR_NAME}/*")
+            if path.is_file()
+        )
+        return replays, dict.fromkeys(replays, KEPT_UNTAGGED)
+    listed = subprocess.run(
+        ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", build, "--", f"{BAD_XREF_REPLAYS_ROOT}/"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    replays, kept = [], {}
+    for relative in sorted(listed):
+        parts = Path(relative).parts
+        # Exactly docs/sources/<SOURCE>/bad-xref-replays/<file>, so a script or README elsewhere is never deleted.
+        if len(parts) != 5 or parts[3] != BAD_XREF_REPLAYS_DIR_NAME:
+            continue
+        path = repo_root / relative
+        if not path.exists():
+            continue
+        replays.append(relative)
+        if path.read_text(encoding="utf-8") != committed_text_at(repo_root, build, relative):
+            kept[relative] = KEPT_CHANGED_REPLAY
+    for relative, reason in kept.items():
+        print(f"{relative} is {reason}.", file=sys.stderr)
+    return replays, kept
+
+
 def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
-    """A checklist item for each ``post-build`` and ``no-issue`` BabelTest file.
+    """A checklist item for each BabelTest file.
 
     A ``post-build`` file is one the draft's ``git rm`` deletes, so its item is what has it checked
     against the build first: a file deleted without one would never be run against any build. A
-    ``no-issue`` file's assertions belong on an issue.
+    ``no-issue`` file's assertions belong on an issue. A ``long-term`` file stays, and its item is
+    the only thing that runs it: babel-validation never reads ``tests/babel_tests/``, so without it a
+    long-term file, such as a bad-xref row's guard kept off its upstream-report issue, would never
+    catch a regression (running them with every build is #916).
     """
     checks = []
     for test_file in babel_test_files:
@@ -499,6 +557,8 @@ def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
                 f"- [ ] {name} has no issue: move its BabelTests onto one, or say why they stay "
                 f"({test_file.justification})"
             )
+        elif test_file.purpose == "long-term":
+            checks.append(f"- [ ] {name} passes on this build, and stays ({test_file.justification})")
     return checks
 
 
@@ -1028,13 +1088,15 @@ def draft(
     unreleased: list[UnreleasedEntry] | None = None,
     babel_test_files: list[BabelTestFile] | None = None,
     kept: dict[str, str] | None = None,
+    replays: list[str] | None = None,
 ) -> str:
     """Assemble the draft note.
 
     ``unreleased`` is what ``releases/unreleased/`` held when the draft was made, and
     ``babel_test_files`` the in-repo BabelTest files; pass them only for the release those files
-    are waiting for, which is the newest one in the manifest. ``kept`` names, with the reason, the
-    files among them that the draft's ``git rm`` must leave for a person to edit.
+    are waiting for, which is the newest one in the manifest, as with ``replays``, the bad-xref
+    replay files whose rows the build contains. ``kept`` names, with the reason, the files among
+    them that the draft's ``git rm`` must leave for a person to edit.
     """
     release_id = entry["id"]
     nodenorm = fetch_status(nodenorm_url) if nodenorm_url else None
@@ -1050,13 +1112,15 @@ def draft(
         for test_file in babel_test_files or []
         if test_file.purpose == "post-build"
     ]
+    done += replays or []
     done = [path for path in done if path not in kept]
     if done or kept:
         comment = [
             f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and checks the build against",
-            f"     these post-build files in {BABEL_TESTS_DIR}/ in the checklist below. Once every check there is",
-            "     ticked, delete them, and only them, in the commit that adds the note; any other file there",
-            "     waits for the next release:",
+            f"     these post-build files in {BABEL_TESTS_DIR}/ in the checklist below. It also deletes the",
+            f"     {BAD_XREF_REPLAYS_DIR_NAME}/ files committed at the build's tag, whose rows the build contains.",
+            "     Once every check there is ticked, delete them, and only them, in the commit that adds the note;",
+            "     any other file there waits for the next release:",
         ]
         if done:
             comment.append(f"     git rm {' '.join(done)}")
@@ -1283,6 +1347,7 @@ def main(argv: list[str] | None = None) -> int:
         unreleased_for_release(entry, manifest_path.parent, repo_root, previous) if newest else ([], {})
     )
     babel_test_files, kept_tests = babel_test_files_for_release(entry, repo_root) if newest else ([], {})
+    replays, kept_replays = bad_xref_replays_for_release(entry, repo_root) if newest else ([], {})
     if args.build_dir and not args.build_dir.is_dir():
         parser.error(f"--build-dir {args.build_dir} is not a directory")
     if not args.build_dir and entry.get("build"):
@@ -1303,7 +1368,8 @@ def main(argv: list[str] | None = None) -> int:
             nameres_url=None if args.offline else args.nameres_status,
             unreleased=unreleased,
             babel_test_files=babel_test_files,
-            kept=kept_unreleased | kept_tests,
+            kept=kept_unreleased | kept_tests | kept_replays,
+            replays=replays,
         ),
         end="",
     )
