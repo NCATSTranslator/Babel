@@ -256,8 +256,9 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     4. DROPPED_MERGED_ALREADY_LINKED: the record already reaches the current taxon directly, so the
        remapped row adds nothing.
     5. DROPPED_MERGED_CONFLICTS_WITH_DIRECT: the record reached a different taxon directly before step 3,
-       whether or not step 3 kept that link. A record whose direct links step 3 dropped as ambiguous is no
-       better known through a merged ID.
+       whether or not step 3 kept that link or the partner row it went through. A record whose direct links
+       step 3 dropped as ambiguous, or that lost its partner to another record, is no better known through
+       a merged ID.
     6. DROPPED_MERGED_INTO_BROADER_TAXON: NCBI lists one of the record's names under the current taxon with a
        class in NCBITAXON_PARTIAL_NAME_CLASSES, i.e. the merge made the record part of a broader taxon --
        unless the record's own label is one of the current taxon's own names.
@@ -367,7 +368,11 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     # 3a. Conflicts between rows linking current IDs, first among each record's own rows: a record linking to
     # several taxa, then a taxon linked to several records of one prefix.
     direct_links = {key: link for key, link in links.items() if link[1] not in merged}
-    # A merged ID is weaker evidence than any direct link, even one dropped here (rule 5).
+    # A merged ID is weaker evidence than any direct link, even one dropped here (rule 5). This is taken before
+    # step 3 cuts any partner rows too, and a cut partner's link still counts: the cut settles which record
+    # joins the partner's taxon, not that the record is something else. A CUI giving way in 3d to another
+    # CUI with NCBI's atom is usually a second CUI for that organism, and its merged ID would move it to a
+    # different taxon its MeSH heading contradicts. Its partners' names stay its own for the same reason.
     _, reached_before_step_3 = reach_maps(direct_links)
 
     def drop_direct(rejected):

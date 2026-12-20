@@ -808,6 +808,38 @@ def test_update_obsolete_ncbitaxon_ids_does_not_remap_for_a_record_whose_direct_
 
 
 @pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_does_not_remap_a_record_that_lost_its_partner_to_another(
+    tmp_path, taxdump, name_files
+):
+    """A merged ID should not place a record whose partner's taxon it lost to another record of its prefix.
+
+    UMLS "Williopsis" cites the merged NCBITaxon:604195 (-> 3713381 "Petasospora"), and its MeSH heading
+    cites NCBITaxon:4962 "Williopsis". Constructed: no second CUI carries NCBI's atom for 4962, so UMLS
+    "Lentinus" stands in for one. That CUI wins 4962 in step 3d, and "Williopsis" loses its row to the
+    MeSH heading. The heading still says what "Williopsis" is, so the merged ID mustn't move it to
+    Petasospora: the cut decided which CUI joins Williopsis, not that this one is something else.
+    """
+    rows, _, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:D055320\txref\tNCBITaxon:4962\n",
+        UMLS="UMLS:C0997376\teq\tNCBITaxon:604195\n"
+        "UMLS:C0997376\teq\tMESH:D055320\n"
+        "UMLS:C0023325\teq\tNCBITaxon:4962\n",
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:D055320", "xref", "NCBITaxon:4962"]],
+        "UMLS": [["UMLS:C0023325", "eq", "NCBITaxon:4962"]],
+    }
+    assert sorted(d["decision"] for d in decisions if d["identifier"] == "UMLS:C0997376") == [
+        "dropped_merged_conflicts_with_direct",
+        "dropped_partner_conflict",
+    ]
+
+
+@pytest.mark.unit
 def test_update_obsolete_ncbitaxon_ids_does_not_remap_to_a_taxon_whose_direct_links_were_ambiguous(
     tmp_path, taxdump, name_files
 ):
