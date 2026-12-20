@@ -8,6 +8,7 @@ InChIKeys and CURIE pairs come from the 2025dec11 build; each is named where it 
 its two anions) and CHEBI:58975, CHEBI:58976 (p-azobenzenesulfonic acid and its anion).
 """
 
+import gzip
 import json
 from pathlib import Path
 
@@ -19,9 +20,11 @@ from src.createcompendia.chemicalparent import (
     build_conflation,
     group_cliques_by_parent_key,
     load_carbon_free_parent_keys,
+    load_known_parent_keys,
     load_salt_parents,
     order_group,
     parent_key_for_clique,
+    parent_key_hash,
     split_inchikey,
 )
 from src.createcompendia.drugchemical import (
@@ -53,6 +56,29 @@ def write_carbon_free(tmp_path, parent_keys=()):
     path = tmp_path / "carbon_free_parent_keys.tsv"
     path.write_text("".join(f"{key}\n" for key in ["parent_key", *parent_keys]))
     return path
+
+
+def write_inchi_parent_keys(tmp_path, parent_keys=None):
+    """Write a gzipped InChI parent keys file and return its path.
+
+    By default it holds the parent keys of every InChIKey in the two compendium fixtures, as the real file would:
+    each of those structures is in UniChem or PubChem.
+    """
+    if parent_keys is None:
+        parent_keys = FIXTURE_PARENT_KEYS
+    path = tmp_path / "inchi_parent_keys.tsv.gz"
+    with gzip.open(path, "wt") as f:
+        f.write("".join(f"{key}\n" for key in ["parent_key", *parent_keys]))
+    return path
+
+
+# The parent keys of the InChIKeys in FIXTURE and NIFURSTYRENATE_FIXTURE.
+FIXTURE_PARENT_KEYS = [
+    "XQRLCLUYWUNEEH-UHFFFAOYSA",
+    "AJMNDPOSKIBVGX-BUHFOSPRSA",
+    "NWSQQZAVPSDJIB-UTCJRWHESA",
+    "FGNXRHWAZABZSZ-AQPBACSKSA",
+]
 
 
 # Real InChIKeys from 2025dec11 (the INCHIKEY member of each named clique).
@@ -196,6 +222,39 @@ def test_inorganic_charge_states_stay_apart():
 
 
 @pytest.mark.unit
+def test_parent_key_without_known_structure_is_not_grouped():
+    """A shared parent key no source InChI has can't be shown to have carbon, so it is left out and counted.
+
+    Valproic acid and valproate group only when their parent key is known; water and hydroxide never do.
+    """
+    cliques = [(curie, [key]) for curie, key in (WATER, HYDROXIDE, VALPROIC_ACID, VALPROATE)]
+    groups, counts = group_cliques_by_parent_key(cliques, {}, CARBON_FREE_PARENT_KEYS, known_parent_keys=set())
+    assert groups == {}
+    assert counts["carbon_free_groups_skipped"] == 1
+    assert counts["unknown_structure_groups_skipped"] == 1
+    assert counts["cliques_in_unknown_structure_groups_skipped"] == 2
+
+    groups, counts = group_cliques_by_parent_key(
+        cliques, {}, CARBON_FREE_PARENT_KEYS, known_parent_keys={"NIJJYAXOARWZEE-UHFFFAOYSA"}
+    )
+    assert list(groups) == ["NIJJYAXOARWZEE-UHFFFAOYSA"]
+    assert counts["unknown_structure_groups_skipped"] == 0
+
+
+@pytest.mark.unit
+def test_load_known_parent_keys_keeps_only_wanted_hashes(tmp_path):
+    """Only parent keys whose hash pass 1 found shared should be kept; a wrong header raises."""
+    path = write_inchi_parent_keys(tmp_path, ["NIJJYAXOARWZEE-UHFFFAOYSA", "UREBDLICKHMUKA-CXSFZGCWSA"] * 2)
+    wanted = {parent_key_hash("NIJJYAXOARWZEE-UHFFFAOYSA")}
+    assert load_known_parent_keys(str(path), wanted) == {"NIJJYAXOARWZEE-UHFFFAOYSA"}
+    bad = tmp_path / "bad.tsv.gz"
+    with gzip.open(bad, "wt") as f:
+        f.write("NIJJYAXOARWZEE-UHFFFAOYSA\n")
+    with pytest.raises(ValueError, match="expected header"):
+        load_known_parent_keys(str(bad), wanted)
+
+
+@pytest.mark.unit
 def test_load_carbon_free_parent_keys(tmp_path):
     """The file inchi_components.write_inchi_components() writes should load into a set; a wrong header raises."""
     path = write_carbon_free(tmp_path, sorted(CARBON_FREE_PARENT_KEYS))
@@ -260,6 +319,7 @@ def test_build_conflation_from_real_compendium_lines(tmp_path):
         [str(FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
         str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(metadata),
@@ -277,9 +337,12 @@ def test_build_conflation_from_real_compendium_lines(tmp_path):
         "salt_parent_keys": 0,
         "salt_parent_keys_conflicting": 0,
         "carbon_free_parent_keys": 0,
+        "known_parent_keys_shared": 2,
         "candidate_cliques": 5,
         "carbon_free_groups_skipped": 0,
         "cliques_in_carbon_free_groups_skipped": 0,
+        "unknown_structure_groups_skipped": 0,
+        "cliques_in_unknown_structure_groups_skipped": 0,
         "groups": 2,
         "cliques_in_groups": 5,
         "cliques_in_groups_via_salt": 0,
@@ -296,6 +359,7 @@ def test_hash_collisions_do_not_merge_groups(tmp_path, monkeypatch):
         [str(FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
         str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(tmp_path / "ChemicalParent.yaml"),
@@ -315,6 +379,7 @@ def test_build_conflation_skips_carbon_free_groups(tmp_path):
         [str(FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
         str(write_carbon_free(tmp_path, [DIPHOSPHONIC_ACID_PARENT])),
+        str(write_inchi_parent_keys(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(metadata),
@@ -324,6 +389,26 @@ def test_build_conflation_skips_carbon_free_groups(tmp_path):
     assert counts["carbon_free_parent_keys"] == 1
     assert counts["carbon_free_groups_skipped"] == 1
     assert counts["cliques_in_carbon_free_groups_skipped"] == 3
+
+
+@pytest.mark.unit
+def test_build_conflation_skips_groups_with_no_known_structure(tmp_path):
+    """With only the azo acid's parent key known, diphosphonic acid's group is left out and counted."""
+    outfile = tmp_path / "ChemicalParent.txt"
+    metadata = tmp_path / "ChemicalParent.yaml"
+    build_conflation(
+        [str(FIXTURE)],
+        str(write_salt_parents(tmp_path, [])),
+        str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path, ["AJMNDPOSKIBVGX-BUHFOSPRSA"])),
+        PREFIX_ORDER,
+        str(outfile),
+        str(metadata),
+    )
+    assert [json.loads(line) for line in outfile.read_text().splitlines()] == [["CHEBI:58975", "CHEBI:58976"]]
+    counts = yaml.safe_load(metadata.read_text())["counts"]
+    assert counts["unknown_structure_groups_skipped"] == 1
+    assert counts["cliques_in_unknown_structure_groups_skipped"] == 3
 
 
 @pytest.mark.unit
@@ -340,6 +425,7 @@ def test_inchikey_outside_identifiers_fails_the_build(tmp_path):
             [str(compendium)],
             str(write_salt_parents(tmp_path, [])),
             str(write_carbon_free(tmp_path)),
+            str(write_inchi_parent_keys(tmp_path)),
             PREFIX_ORDER,
             str(tmp_path / "out.txt"),
             str(tmp_path / "out.yaml"),
@@ -389,6 +475,7 @@ def test_build_conflation_groups_salt_with_charge_states(tmp_path):
         [str(NIFURSTYRENATE_FIXTURE)],
         str(salt_parents),
         str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(metadata),
@@ -401,6 +488,24 @@ def test_build_conflation_groups_salt_with_charge_states(tmp_path):
 
 
 @pytest.mark.unit
+def test_salt_resolved_parent_key_counts_as_known(tmp_path):
+    """A parent key a salt resolved to has had its carbon checked, so it groups even with no source InChI listed."""
+    outfile = tmp_path / "ChemicalParent.txt"
+    build_conflation(
+        [str(NIFURSTYRENATE_FIXTURE)],
+        str(write_salt_parents(tmp_path, [SODIUM_NIFURSTYRENATE_PARENT])),
+        str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path, [])),
+        PREFIX_ORDER,
+        str(outfile),
+        str(tmp_path / "ChemicalParent.yaml"),
+    )
+    assert [json.loads(line) for line in outfile.read_text().splitlines()] == [
+        ["CHEBI:234121", "CHEBI:234141", "CHEBI:234142"]
+    ]
+
+
+@pytest.mark.unit
 def test_without_salt_parents_the_salt_stays_apart(tmp_path):
     """With no salt-parents row, the salt's own key shares nothing with the acid's, so only the charge states group."""
     outfile = tmp_path / "ChemicalParent.txt"
@@ -408,6 +513,7 @@ def test_without_salt_parents_the_salt_stays_apart(tmp_path):
         [str(NIFURSTYRENATE_FIXTURE)],
         str(write_salt_parents(tmp_path, [])),
         str(write_carbon_free(tmp_path)),
+        str(write_inchi_parent_keys(tmp_path)),
         PREFIX_ORDER,
         str(outfile),
         str(tmp_path / "ChemicalParent.yaml"),

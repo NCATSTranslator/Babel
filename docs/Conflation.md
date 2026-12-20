@@ -44,6 +44,13 @@ never forms a group. `rule chemicalparent_inchi_components` lists those parent k
 groups this leaves out. The salt rule below uses the same test. Carbonic acid, bicarbonate and
 carbonate have carbon, and still group.
 
+The test fails closed. The same rule writes the parent key of every InChI it reads to
+`inchi_parent_keys.tsv.gz`, and a parent key that isn't there (nor one a salt resolved to) has no
+known formula, so it isn't grouped either. The metadata counts these as
+`unknown_structure_groups_skipped`, and `rule chemicalparent_conflation` logs examples. A count
+above zero means a source now gives cliques InChIKeys that the rule doesn't read, and should be
+added to it.
+
 ### Salts and hydrates
 
 A salt or hydrate is one record with several disconnected components (fluoxetine hydrochloride's
@@ -52,20 +59,25 @@ key is instead the parent key of the single component left after dropping counte
 This is rule 3 of #1173.
 
 - `rule chemicalparent_inchi_components` splits every multi-component InChI into components with
-  RDKit. The InChIs come from UniChem's `structure.tsv.gz` and GtoPdb's `ligands.tsv`, the two files
-  clique InChIKeys come from, so every clique key's InChI is present and from the same release.
-  (PubChem's `CID-InChI-Key.gz` lacked 1.6% of 2025dec11's clique keys.) SMILES aren't used: the
-  InChI is the exact string a clique's key hashes, while a source's SMILES may describe a different
-  tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of work
-  runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a crash
-  in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time out,
-  kill their worker or that RDKit can't split are counted in the rule's metadata and keep their own
-  keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
+  RDKit. The InChIs come from UniChem's `structure.tsv.gz`, GtoPdb's `ligands.tsv` and PubChem's
+  `CID-InChI-Key.gz`, the three files clique InChIKeys come from, so every clique key's InChI is
+  present and from the same release. None is enough alone: PubChem's lacked 1.6% of 2025dec11's
+  clique keys, and UniChem's key differs from PubChem's own for 2.47 million CIDs
+  ([#1207](https://github.com/NCATSTranslator/Babel/issues/1207)). A key two files share is split
+  once. A standard InChI whose key isn't a v1 InChIKey is skipped and counted. SMILES aren't used:
+  the InChI is the exact string a clique's key hashes, while a source's SMILES may describe a
+  different tautomer or charge. RDKit's InChI parser has hung on some structures, so each chunk of
+  work runs under a timeout that kills its worker. A chunk that times out, or whose worker dies (a
+  crash in RDKit's C++, or an out-of-memory kill), is re-run one InChI at a time. InChIs that time
+  out, kill their worker or that RDKit can't split are counted in the rule's metadata and keep their
+  own keys. More than 100 dead workers fail the rule, since that means the workers are broken rather
   than a few InChIs.
 - [`input_data/chemical_parent_components.tsv`](../input_data/chemical_parent_components.tsv) is the
   reviewed list of components, each marked `drop` (a counterion or solvent) or `keep`. Anything not
   on the list is kept. Metal centres are `keep`: standard InChI disconnects metals, so cobalamin's
-  cobalt and cisplatin's platinum would otherwise be stripped.
+  cobalt and cisplatin's platinum would otherwise be stripped. So are the cations that are the
+  active part of their salts (lithium, strontium, magnesium): dropping lithium would map lithium
+  salicylate onto salicylic acid, and strontium ranelate onto ranelic acid.
 - `rule chemicalparent_salt_parents` maps a salt to its parent only when exactly one distinct
   component remains *and* it contains carbon. If none remains (a bare counterion, or a salt whose
   every part is on the drop list, such as lysine hydrochloride), several remain (a combination
@@ -114,6 +126,44 @@ on, NodeNorm will:
 For how to turn each conflation on when querying, see the
 [NodeNorm API documentation](https://github.com/NCATSTranslator/NodeNormalization/blob/main/documentation/API.md).
 
+### Adding a conflation
+
+A new file in `conflation/` reaches four places outside Babel, and each needs telling before the
+first build that writes it:
+
+- **NodeNorm Redis** loads each conflation it knows into a Redis database of its own
+  (`gene_protein_db`, `chemical_drug_db`), so a new one is left out until its loader and API are
+  extended
+  ([NCATSTranslator/NodeNormalization#415](https://github.com/NCATSTranslator/NodeNormalization/issues/415)
+  for ChemicalParent).
+- **NodeNorm ES** refuses the whole build: biothings/annotation-hub's `plugins/nodenorm` loader
+  raises on any conflation file not in its `NODENORM_CONFLATION_COLLECTION`. Its API lists the
+  conflations it can apply in `ALLOWED_CONFLATIONS`
+  ([biothings/NodeNormalizationAPI#68](https://github.com/biothings/NodeNormalizationAPI/issues/68)).
+- **babel-validation** needs the new conflation's name first, before NodeNorm can apply it, so that
+  BabelTests can ask for it in `conflations=`. It refuses a name it doesn't know, which stops an
+  issue's whole `babel_tests` block from parsing
+  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)
+  for ChemicalParent). Once it skips an assertion whose target NodeNorm can't apply the conflation
+  yet
+  ([TranslatorSRI/babel-validation#255](https://github.com/TranslatorSRI/babel-validation/issues/255)),
+  adding the name there first lets the new conflation's BabelTests go on its Babel issue from the
+  start. Until then, keep them in `tests/babel_tests/` with `purpose: no-issue`.
+- **NameRes** can't apply a conflation itself, so it only sees one through a synonym file that Babel
+  writes with the conflation already applied, such as `synonyms/DrugChemicalConflated.txt.gz`. Which
+  conflations a NameRes index has is decided when it is loaded, by which synonym files it indexes
+  (`get_all_synonyms_with_drugchemicalconflated()` in `src/snakefiles/util.py` lists today's). So a
+  new conflation needs its own synonym file, and a decision on how NameRes loads it beside the
+  others. That decision is harder when two conflations claim the same cliques, as ChemicalParent and
+  DrugChemical do: `conflate_synonyms()` raises when two groups claim one clique, so it can't write
+  one file with both applied
+  ([#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
+  would remove the need for these files
+  ([NCATSTranslator/NameResolution#224](https://github.com/NCATSTranslator/NameResolution/issues/224)).
+
+Say so in the pull request's `releases/unreleased/` file too, since a consumer that loads the
+directory has to act on it.
+
 ## How are types handled for conflated cliques?
 
 Babel does not assign a type to any conflations. When NodeNorm is called with a particular
@@ -124,3 +174,9 @@ conflation turned on, it determines the types of a conflated clique by:
    determined by the [Biolink Model Toolkit](https://github.com/biolink/biolink-model-toolkit).
 3. Add all the types and ancestors for all the other identifiers in the conflation without
    duplication.
+
+The conflated synonym files (`GeneProteinConflated.txt.gz`, `DrugChemicalConflated.txt.gz`, built by
+`src/synonyms/synonymconflation.py`) merge types the same way: the types of each clique in
+conflation order, without duplication. Conflation doesn't filter them: each record's types were
+chosen when its synonym file was written, which leaves `OntologyClass` out of every synonym file
+alike (see [Types in synonym files](DataFormats.md#types-in-synonym-files)).

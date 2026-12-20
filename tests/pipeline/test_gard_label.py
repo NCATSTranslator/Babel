@@ -44,8 +44,8 @@ def test_gard_label_rows_are_well_formed(gard_label_concord):
     pairs = _pairs(gard_label_concord)
     assert pairs, "GARD_label is empty; either the registry is fully mapped now or the match broke"
 
-    # Compared case-insensitively: disease_gard_label_match_prefixes names ids/labels *directories*
-    # ("Orphanet"), while the CURIEs those files carry use Babel's prefix spelling ("orphanet:").
+    # Compared case-insensitively, as Text.get_prefix_or_none() upper-cases: disease_gard_label_match_prefixes
+    # names ids/labels directories, spelled as the prefix (test_labels_directories_are_spelled_as_prefixes).
     pool = {prefix.upper() for prefix in get_config()["disease_gard_label_match_prefixes"]}
     for subject, predicate, target in pairs:
         assert Text.get_prefix_or_none(subject) == GARD, f"non-GARD subject: {subject}"

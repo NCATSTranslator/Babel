@@ -77,6 +77,12 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
   not contain any UMLS IDs that the protein compendium claimed (semantic type tree A1.4.1.2.1.7,
   Amino Acid/Peptide/Protein).
 
+- **`test_rxnorm.py`** (`pipeline`) — RxNorm-specific tests. The `rxnorm_rrf_files` fixture
+  downloads `config.yaml`'s `rxnorm_version` into `babel_downloads/RxNorm/` (needs `UMLS_API_KEY`
+  unless `RXNCONSO.RRF` is cached), and `rxnorm_pipeline_outputs` writes chemicals'
+  `ids/RXNORM`. One test: every selected RXCUI has an English, unsuppressed `SAB=RXNORM` atom, the
+  RxNorm side of [#70](https://github.com/NCATSTranslator/Babel/issues/70).
+
 - **`test_ec.py`**, **`test_rhea.py`**, **`test_chembl.py`**, **`test_clo.py`**,
   **`test_efo.py`** (`pipeline`) — Output format and content checks for the EC, Rhea,
   ChEMBL, CLO, and EFO data handlers.
@@ -207,9 +213,9 @@ Vocabularies not yet covered (candidates):
   requires writing `write_rhea_ids()` / `write_chembl_ids()` functions first.
   See [issue #749](https://github.com/NCATSTranslator/Babel/issues/749).
 - **ENSEMBL** — appears in protein (`write_ensembl_protein_ids`) and gene
-  (`write_ensembl_gene_ids`). Deferred because the download uses BioMart
-  (`pull_ensembl(ensembl_dir, complete_file, ...)`) which is more complex to invoke
-  outside Snakemake.
+  (`write_ensembl_gene_ids`). Deferred because the download is ~340 GFF3 files
+  (`pull_ensembl()`); a fixture could download just a few genebuilds through the same functions
+  ([#1248](https://github.com/NCATSTranslator/Babel/issues/1248)).
 - **HGNC / other single-source** — vocabularies that appear in only one
   compendium don't need mutual-exclusivity tests, but could still get non-empty checks
   in a per-compendium ETL test (see above). NCBI Gene now has one: `test_ncbigene.py`.

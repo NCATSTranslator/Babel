@@ -26,6 +26,11 @@ and chloride. A query for hydroxide answered with water would be wrong, so a par
 the same structures alone. An organic acid and its conjugate base (valproic acid and valproate) are the forms #1173
 asks to merge; carbonic acid, bicarbonate and carbonate have carbon, and group.
 
+The test fails closed: a parent key is grouped only if some source InChI has it (or a salt resolved to it, which
+the salt rule allows only for a component with carbon). A clique key whose InChI none of the files
+``inchi_components.write_inchi_components()`` reads -- a structure source added to the compendia but not there --
+has no known formula, so its group is left out and counted rather than assumed organic.
+
 The second InChIKey block stays in the parent key, so stereoisomers (dexamethasone/betamethasone) and
 isotope-labelled forms never group. #1173's rule 2 (stereo-unspecified to specified) is not implemented.
 
@@ -35,6 +40,7 @@ otherwise left out and counted, rather than guessing which of its structures it 
 """
 
 import csv
+import gzip
 import json
 import re
 from array import array
@@ -68,6 +74,12 @@ SALT_PARENTS_TSV_HEADER = ["salt_parent_key", "parent_key"]
 
 # Header of the carbon-free parent keys file written by inchi_components.write_inchi_components().
 CARBON_FREE_PARENT_KEYS_TSV_HEADER = ["parent_key"]
+
+# Header of the gzipped file of every source InChI's parent key, also written by write_inchi_components().
+INCHI_PARENT_KEYS_TSV_HEADER = ["parent_key"]
+
+# How many parent keys of groups left out for having no source InChI to log; the count goes in the metadata.
+MAX_UNKNOWN_STRUCTURE_EXAMPLES = 20
 
 
 def split_inchikey(curie):
@@ -138,18 +150,24 @@ def grouping_parents(inchikey_curies, salt_parents):
     return {key[0] for key in keys if key is not None}
 
 
-def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free_parent_keys=frozenset()):
+def group_cliques_by_parent_key(
+    clique_inchikeys, salt_parents=None, carbon_free_parent_keys=frozenset(), known_parent_keys=None
+):
     """Group clique leaders that share a parent key.
 
     :param clique_inchikeys: an iterable of (clique leader, list of the clique's INCHIKEY CURIEs). It may be every
         InChIKey clique or any superset of the cliques that can group (see find_shared_parent_key_hashes()).
     :param salt_parents: salt parent key -> parent key for resolved salts and hydrates (see load_salt_parents()).
     :param carbon_free_parent_keys: parent keys whose structure has no carbon (see load_carbon_free_parent_keys()).
-        Cliques sharing one of these are not grouped; see the module docstring. A parent key with no InChI in the
-        sources isn't in the set, and groups.
+        Cliques sharing one of these are not grouped; see the module docstring.
+    :param known_parent_keys: parent keys whose structure is known, so whose carbon test can be trusted (see
+        load_known_parent_keys()); it may hold only the parent keys that can group. A group whose parent key isn't
+        in it is left out and counted. None skips this check, for a measurement that has only the carbon-free list;
+        build_conflation() always passes it.
     :return: (groups, counts). ``groups`` maps a parent key to the list of (leader, protonation flags, via salt)
         sharing it, for parent keys shared by two or more cliques, in input order. ``counts`` records how many
-        cliques were considered and how many were left out for carrying several structures or having no carbon.
+        cliques were considered and how many were left out for carrying several structures, having no carbon, or
+        having no known structure.
     """
     by_parent = defaultdict(list)
     counts = defaultdict(int)
@@ -171,6 +189,9 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free
     groups = {}
     counts["carbon_free_groups_skipped"] = 0
     counts["cliques_in_carbon_free_groups_skipped"] = 0
+    counts["unknown_structure_groups_skipped"] = 0
+    counts["cliques_in_unknown_structure_groups_skipped"] = 0
+    unknown_examples = []
     for parent, members in by_parent.items():
         if len(members) < 2:
             continue
@@ -178,7 +199,20 @@ def group_cliques_by_parent_key(clique_inchikeys, salt_parents=None, carbon_free
             counts["carbon_free_groups_skipped"] += 1
             counts["cliques_in_carbon_free_groups_skipped"] += len(members)
             continue
+        if known_parent_keys is not None and parent not in known_parent_keys:
+            counts["unknown_structure_groups_skipped"] += 1
+            counts["cliques_in_unknown_structure_groups_skipped"] += len(members)
+            if len(unknown_examples) < MAX_UNKNOWN_STRUCTURE_EXAMPLES:
+                unknown_examples.append(parent)
+            continue
         groups[parent] = members
+    if unknown_examples:
+        logger.warning(
+            f"{counts['unknown_structure_groups_skipped']:,} parent keys shared by two or more cliques have no InChI "
+            f"in the sources inchi_components.write_inchi_components() reads, so whether they have carbon is "
+            f"unknown and they were not grouped. Does a new structure source need adding there? "
+            f"Examples: {unknown_examples}"
+        )
     counts["groups"] = len(groups)
     counts["cliques_in_groups"] = sum(len(members) for members in groups.values())
     counts["cliques_in_groups_via_salt"] = sum(
@@ -201,6 +235,28 @@ def load_carbon_free_parent_keys(filename):
             raise ValueError(f"{filename}: expected header {CARBON_FREE_PARENT_KEYS_TSV_HEADER}, got {header}")
         keys = {row[0] for row in reader}
     logger.info(f"Loaded {len(keys):,} carbon-free parent keys from {filename}")
+    return keys
+
+
+def load_known_parent_keys(filename, wanted_hashes):
+    """Read the parent keys from the gzipped file inchi_components.write_inchi_components() writes, keeping those
+    whose parent_key_hash() is in ``wanted_hashes``.
+
+    The file holds a row for every source InChI, hundreds of millions of them, so only the parent keys that can
+    group (see find_shared_parent_key_hashes()) are kept.
+    """
+    keys = set()
+    rows = 0
+    with gzip.open(filename, "rt", newline="") as inf:
+        header = inf.readline().rstrip("\n").split("\t")
+        if header != INCHI_PARENT_KEYS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {INCHI_PARENT_KEYS_TSV_HEADER}, got {header}")
+        for line in inf:
+            rows += 1
+            key = line.rstrip("\n")
+            if parent_key_hash(key) in wanted_hashes:
+                keys.add(key)
+    logger.info(f"Kept {len(keys):,} of the parent keys in {rows:,} rows of {filename}")
     return keys
 
 
@@ -320,6 +376,7 @@ def build_conflation(
     chemical_compendia,
     salt_parents_filename,
     carbon_free_parent_keys_filename,
+    inchi_parent_keys_filename,
     prefix_sort_order,
     outfilename,
     metadata_yaml,
@@ -328,10 +385,16 @@ def build_conflation(
 
     Reads the chemical compendia twice (see find_shared_parent_key_hashes() for why). Groups are written in
     parent-key order so the file is reproducible.
+
+    A parent key is known (see group_cliques_by_parent_key()) when some source InChI has it, or when a salt
+    resolved to it: inchi_components.resolve_parent() maps a salt only to a component with carbon, whose InChI RDKit
+    wrote, so its carbon test is as good as a source's.
     """
     salt_parents, conflicting_salt_parents = load_salt_parents(salt_parents_filename)
     carbon_free_parent_keys = load_carbon_free_parent_keys(carbon_free_parent_keys_filename)
     shared_hashes, inchikey_clique_count = find_shared_parent_key_hashes(chemical_compendia, salt_parents)
+    known_parent_keys = load_known_parent_keys(inchi_parent_keys_filename, shared_hashes)
+    known_parent_keys.update(parent for parent in salt_parents.values() if parent_key_hash(parent) in shared_hashes)
 
     clique_info = {}
 
@@ -340,12 +403,13 @@ def build_conflation(
             clique_info[leader] = (ic, size)
             yield leader, inchikeys
 
-    groups, counts = group_cliques_by_parent_key(candidates(), salt_parents, carbon_free_parent_keys)
+    groups, counts = group_cliques_by_parent_key(candidates(), salt_parents, carbon_free_parent_keys, known_parent_keys)
     counts = {
         "cliques_with_inchikey": inchikey_clique_count,
         "salt_parent_keys": len(salt_parents),
         "salt_parent_keys_conflicting": len(conflicting_salt_parents),
         "carbon_free_parent_keys": len(carbon_free_parent_keys),
+        "known_parent_keys_shared": len(known_parent_keys),
         **counts,
     }
     logger.info(f"ChemicalParent counts: {counts}")
@@ -369,6 +433,7 @@ def build_conflation(
                 "name": "Carbon-free parent keys",
                 "filenames": [carbon_free_parent_keys_filename],
             },
+            {"type": "Babel", "name": "Source InChI parent keys", "filenames": [inchi_parent_keys_filename]},
         ],
         counts=counts,
     )

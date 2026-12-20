@@ -6,26 +6,36 @@ import shutil
 from snakemake.exceptions import WorkflowError
 
 import src.util
+from src.utils.memory import available_memory_bytes
 
 logger = src.util.LoggingUtil.init_logging(__name__, level="INFO")
 
 
-def duckdb_memory_limit_mb(mem_mb, fraction=0.75):
+def duckdb_memory_limit_mb(mem_mb, fraction=0.75, max_mb=None):
     """Convert a Snakemake `resources.mem_mb` value into a DuckDB memory limit in MB.
 
-    DuckDB otherwise auto-sizes its memory limit to 75% of *total system* RAM, which can far exceed
+    DuckDB otherwise auto-sizes its memory limit to most of the *total system* RAM, which can far exceed
     the SLURM allocation on a multi-tenant HPC node. We give it `fraction` of the allocation so that
     Python and OS overhead don't push total RSS over the job's cgroup limit.
+
+    The allocation is only real on SLURM. A local run doesn't check a rule's `mem` against the machine, so
+    `mem="512G"` arrives here as 512000 on a 32 GB laptop too, and a DuckDB told it has more memory than exists
+    fills RAM instead of spilling to disk. So the limit is `fraction` of the allocation or of the machine's memory,
+    whichever is less.
 
     Use `resources.mem_mb`, not `resources.mem` -- Snakemake round-trips `resources.mem` through
     `humanfriendly.format_size()` for display (e.g. our "512G" rule setting comes back as "512 GB"),
     while `mem_mb` stays a plain int.
 
     :param mem_mb: A `resources.mem_mb` value (int, in MB).
-    :param fraction: The fraction of the allocation to give DuckDB.
+    :param fraction: The fraction of the allocation, or of the machine's memory if that is less, to give DuckDB.
+    :param max_mb: An upper bound on the result in MB, for a rule that needs DuckDB kept below its allocation for
+        another reason; None for no bound.
     :return: The memory limit in MB.
     """
-    return int(int(mem_mb) * fraction)
+    # Snakemake's mem_mb is decimal, and so is DuckDB's "MB", so bytes convert by 10**6, not 1024**2.
+    limit_mb = int(min(int(mem_mb), available_memory_bytes() / 10**6) * fraction)
+    return limit_mb if max_mb is None else min(limit_mb, max_mb)
 
 
 def write_done(filename):
@@ -216,6 +226,32 @@ def get_all_gzipped(file_list):
     :return: List of filenames with '.gz' appended.
     """
     return list(map(lambda x: x + ".gz", file_list))
+
+
+# The config.yaml settings, other than directories, that write_compendium() and the factories it builds read for
+# themselves, so every rule that writes a compendium depends on them. tests/test_config_rerun_params.py runs
+# write_compendium() and fails if this list and what it reads differ.
+WRITE_COMPENDIUM_CONFIG_KEYS = (
+    "biolink_version",  # which prefixes a class keeps, their order, and each clique's ancestor types
+    "common",  # which shared files supply labels, synonyms and descriptions
+    "demote_labels_longer_than",  # preferred labels
+    "preferred_name_boost_prefixes",  # preferred labels
+    "ubergraph_iri_stem_to_prefix_map",  # which information content values are found
+)
+
+
+def get_write_compendium_config(config):
+    """Return the settings write_compendium() reads, for a compendium rule to declare among its ``params:``.
+
+    Snakemake reruns a rule when its params change, but not when a value that its Python reads with get_config() does.
+    So every rule that writes to ``compendia/`` declares ``**util.get_write_compendium_config(config)``, though nothing
+    reads those params: without them, editing one of these settings would leave an existing local compendium unchanged.
+    Unpack it with ``**`` so that each setting is its own param: Snakemake's reason for a rerun then prints only the
+    setting that changed, rather than all of them twice.
+
+    :param config: The Snakemake `config` dictionary.
+    """
+    return {key: config[key] for key in WRITE_COMPENDIUM_CONFIG_KEYS}
 
 
 # Each config.yaml list of identifier prefixes, mapped to the directory (under intermediate_directory) that holds one
