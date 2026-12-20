@@ -10,11 +10,12 @@ Tests are organized along two independent axes:
 | Directory | What lives there |
 |-----------|-----------------|
 | `tests/` (root) | Core utility tests: `glom`, `LabeledID`, `NodeFactory`, `ThrottledRequester`, FTP utilities, UberGraph, and gene-protein conflation |
-| `tests/utils/` | One test file per module in `src/utils/` (`test_duckdb_setup.py`, `test_ftp.py`, `test_memory.py`) |
+| `tests/utils/` | One test file per module in `src/utils/` (`test_download.py`, `test_duckdb_setup.py`, `test_memory.py`) |
 | `tests/datahandlers/` | One test file per module in `src/datahandlers/` |
 | `tests/datahandlers/pyoxigraph/` | Smoke tests for the pyoxigraph API surface itself (bulk_load formats, SPARQL row access). Future subdirectories will follow the same pattern for UberGraph, ENSEMBL, etc. |
 | `tests/pipeline/` | Full pipeline integration tests that call `write_*_ids()` functions and check the resulting intermediate files; source data is auto-downloaded or skipped per vocabulary (see [Pipeline Tests](pipeline/README.md)) |
 | `tests/pipeline/checks/` | Per-compendium regression assertions tied to specific GitHub issues, designed for test-driven development |
+| `tests/meta/` | Tests of the test harness itself: which tests the top-level `conftest.py`'s `--network`, `--pipeline` and `--all` run |
 
 **CI** runs only `unit` tests (`uv run pytest -m unit -q`). Keep unit tests fast, offline, and
 dependency-free so they remain cheap to run on every PR.
@@ -41,10 +42,20 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   [New pipeline tests](pipeline/README.md#new-pipeline-tests) in the pipeline README.
 - **Pipeline behavior specific to one vocabulary** → add `tests/pipeline/test_X_pipeline.py`
   marked `pipeline`.
+- **What a pull request does to a CURIE's clique, type or label in the next build** → BabelTests
+  on the issue it closes, which are not pytest tests: babel-validation runs them against the
+  deployments. Only an exception goes in `tests/babel_tests/<issue>.yaml`, where pytest checks it
+  is well formed. See [Pull requests and Babel's output](../docs/PullRequests.md).
 - **A developer tool under `src/tools/`** → `unit` test in `tests/tools/<tool>/`, mirroring the
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
   → `tests/model/test_glom_diff.py`). See [Developer tools](../docs/tools/README.md).
+- **The test harness itself** — the top-level `conftest.py`'s options, mark skipping and timeouts
+  → `unit` test in `tests/meta/`. pytest's `pytester` fixture runs a sandbox suite against a copy of
+  the hooks; see `tests/meta/test_conftest_hooks.py`.
+- **An analysis script under `docs/`** → usually no test at all; if one is worth having, a `unit`
+  test in a `tests/` directory beside the script, not here. See "Tests for these scripts are
+  optional, and live beside them" in [`docs/sources/AGENTS.md`](../docs/sources/AGENTS.md).
 
 **Touching a data source that has no pipeline test? Consider writing one.** It is more work up
 front, but it pays off three ways and is worth biting the bullet for:
@@ -79,16 +90,17 @@ Tests are tagged with marks to control which subset runs in a given context:
 | Mark       | What it covers                                                           | Network?  | Typical duration | Timeout |
 |------------|--------------------------------------------------------------------------|-----------|------------------|---------|
 | `unit`     | Pure functions, in-memory logic, small fixtures in `tests/data/`         | No        | Seconds          | 30 s    |
-| `network`  | Requires live internet (FTP, SPARQL, BioMart, external APIs)             | Yes       | Seconds–minutes  | 600 s   |
+| `network`  | Requires live internet (FTP, SPARQL, external APIs)                      | Yes       | Seconds–minutes  | 600 s   |
 | `slow`     | Genuinely long-running — a scan of a full 70M-row pipeline output, a multi-GB RDF load | Sometimes | Many minutes–hours | 3600 s |
 | `pipeline` | Calls `write_*_ids()` directly; source data is auto-downloaded or the test skips — no manual setup required for most vocabularies | Sometimes | Minutes          | 900 s   |
 
 A test carrying more than one mark gets the **longest** of their timeouts, so `slow` is how a
 pipeline test that really does need an hour asks for one — the plain `pipeline` budget assumes the
 download is already cached and the test itself finishes well inside 15 minutes. Add `slow` when it
-won't. You can adjust the per-mark timeouts in [conftest.py](conftest.py), and disable the timeout
-entirely for a run with `pytest --timeout=0` (pytest-timeout treats 0 as "no limit"); a single test
-can opt out with `@pytest.mark.timeout(0)`, which conftest leaves alone.
+won't. You can adjust the per-mark timeouts in the top-level [`conftest.py`](../conftest.py), and
+disable the timeout entirely for a run with `pytest --timeout=0` (pytest-timeout treats 0 as "no
+limit"); a single test can opt out with `@pytest.mark.timeout(0)`, which the top-level `conftest.py`
+leaves alone.
 
 There is also a parametrized guard marker, `min_memory_gb(n)`, that combines with the marks
 above rather than replacing them. A test tagged `@pytest.mark.min_memory_gb(n)` is auto-skipped
@@ -128,7 +140,7 @@ uv run pytest -n auto --pipeline --no-cov         # safe: pipeline tests run in 
 **Parallel execution and pipeline tests** — pytest-xdist gives each worker its own Python
 session, so session-scoped fixtures like `Mesh` (which loads `mesh.nt` into an in-memory
 store) are not shared: N workers would each load `mesh.nt` simultaneously and exhaust
-available RAM. To prevent this, the root `conftest.py` automatically assigns
+available RAM. To prevent this, the top-level [`conftest.py`](../conftest.py) automatically assigns
 `xdist_group("pipeline")` to every pipeline-marked test when `-n` is active, ensuring all
 pipeline tests run in a single worker while unit/slow/network tests still parallelize freely.
 
@@ -150,13 +162,21 @@ pipeline tests run in a single worker while unit/slow/network tests still parall
   `build_compendium` with gene and protein compendia plus a concordance file from
   `data/` and verifies output is produced.
 
-- **`test_node_factory.py`** (`network`) — Tests `NodeFactory`, the central class for building
+- **`test_node_factory.py`** (`unit`) — Tests `NodeFactory`, the central class for building
   normalized nodes. Covers ancestor retrieval, prefix ordering, identifier
   normalization (selecting the best CURIE from an equivalence set), label
   application, UMLS filtering, PubChem disambiguation, and deduplication of
-  `LabeledID` objects. Marked `network` because the `node_factory` fixture calls
-  `bmt.Toolkit`, which fetches `biolink-model.yaml` and `predicate_mapping.yaml`
-  from GitHub on first use.
+  `LabeledID` objects. The `node_factory` fixture's bmt Toolkit reads the Biolink Model
+  vendored in `input_data/biolink_model/`, so these run offline. Several assert facts
+  about the configured model version, and are meant to fail on a pull request that
+  changes it.
+
+- **`test_biolink_model_vendoring.py`** (`unit`, three `network`) — Keeps the vendored
+  Biolink Model consistent with `config.yaml` and readable by the installed bmt, offline.
+  The `network` tests check the copy against its GitHub tag, and fail when Biolink or bmt
+  publishes a newer release (see `docs/tools/RefreshBiolinkModel.md`). A test that must stay
+  offline can request the `no_network` fixture from `conftest.py`, which refuses every
+  socket connection.
 
 ### Data Handlers
 
@@ -173,7 +193,7 @@ For handlers that produce label/synonym files, add a module-scoped `*_output` fi
 `tmp_path_factory` that calls the extraction method once and stores the file contents as a dict.
 Individual tests then receive the pre-computed output rather than re-running the extraction.
 
-The **root** `tests/conftest.py` exports format-validation helpers shared by both datahandler and
+`tests/conftest.py` exports format-validation helpers shared by both datahandler and
 pipeline tests: `assert_labels_file_valid`, `assert_synonyms_file_valid`, `assert_ids_file_valid`,
 `assert_concordance_file_valid`, `assert_taxa_file_valid`, and `assert_descriptions_file_valid`.
 Each asserts the file is non-empty and column-shaped correctly and returns the parsed rows. Use
@@ -181,9 +201,14 @@ these (and `read_tsv`) instead of hand-rolling TSV checks; when a handler grows 
 (as ComplexPortal did for taxa and descriptions), add the matching helper here rather than keeping
 a private one in the test file.
 
-- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for `src/datahandlers/mesh.py`.
+- **`datahandlers/test_mesh.py`** (`unit`) — Unit tests for the `src/datahandlers/mesh/` handler.
   Covers `write_ids()` parameter validation, SCR filtering logic (mock-based), and
   `Mesh.get_scr_terms_mapped_to_trees()` using an inline pyoxigraph store.
+
+- **`datahandlers/test_mesh_tree_numbers.py`** (`unit`) — The MeSH tree-number registry
+  (`src/datahandlers/mesh/tree_numbers.py`): each pipeline's spec matches the old hand-written
+  arguments, chemicals excludes exactly what protein owns, and `validate_partition()` rejects the
+  layouts the automatic exclusion can't resolve.
 
 - **`datahandlers/test_complexportal.py`** (`unit`, one `network`) — Unit tests for
   `src/datahandlers/complexportal.py`. Covers HTML directory-listing parsing (only `.tsv`
@@ -195,10 +220,11 @@ a private one in the test file.
   reflected in the fixtures automatically. The single `network` test hits the live EBI listing
   and asserts it returns at least one sorted `.tsv` file.
 
-- **`datahandlers/test_ensembl.py`** (`network`, `xfail`) — Integration test for the Ensembl
-  BioMart data handler. Pulls real data from BioMart, verifies that batched downloads
-  (splitting attribute lists across multiple queries) produce the same results as
-  single-query downloads, and checks TSV output correctness. Uses `tmp_path`.
+- **`datahandlers/test_ensembl.py`** (`unit`, two `network`) — The Ensembl data handler:
+  genebuild selection over verbatim `species.json` entries and the checks that fail a broken one,
+  checksummed downloads from a fake FTP tree of `file://` URLs, the filter that takes only alternate
+  loci from release 116's GFF3s, and GFF3 ID extraction. The `network` tests run the selection
+  against the live `species.json` and check that each pinned MD5 is still needed.
 
 - **`datahandlers/pyoxigraph/test_pyoxigraph_api.py`** (`unit`) — Smoke tests for the
   pyoxigraph API used by all RDF-based handlers: `Store.bulk_load()` for RDF/XML, Turtle,
@@ -219,7 +245,10 @@ and how to add new checks or vocabularies.
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude
   D05 protein subtrees (D05.500, D05.875), D08 protein subtrees (D08.811, D08.622, D08.244),
-  and D12.776 — but must include D08.211 Coenzymes.
+  and D12.776 — but must include D08.211 Coenzymes. It also checks that every tree the MeSH
+  registry (`src/datahandlers/mesh/tree_numbers.py`) expects to be populated still is, and that
+  every tree it leaves unclaimed for being empty (`UNCLAIMED_EMPTY_TREES`, C13 today) still is
+  empty.
 
 - **`pipeline/test_umls.py`** (`pipeline`) — UMLS-specific targeted assertions:
   chemicals must not contain UMLS IDs claimed by the protein compendium.
@@ -247,9 +276,10 @@ and how to add new checks or vocabularies.
   verifying that rate-limiting delays are correctly applied between requests.
   Uses a local HTTP server, so no network access is required.
 
-- **`test_ftp.py`** (`network`) — Tests FTP download utilities (`pull_via_ftp`) against the
-  NCBI FTP server. Covers pulling plain text and gzipped files to memory or disk
-  with optional decompression. Requires `--network` to run.
+- **`test_ftp.py`** (`unit` + `network`) — Tests FTP download utilities (`pull_via_ftp`). The unit
+  tests check, against a stub server on this machine, that a server that stops responding raises
+  `TimeoutError` rather than hanging. The network tests pull plain text and gzipped files from the
+  NCBI FTP server to memory or disk, with optional decompression.
 
 - **`test_docs_links.py`** (`unit`) — Checks the links in every tracked Markdown file and in the
   source that reports URLs to users (snakefiles, `CITATION.cff`, notebooks): relative links and
@@ -275,6 +305,11 @@ and how to add new checks or vocabularies.
   [#714](https://github.com/NCATSTranslator/Babel/issues/714), and
   [#723](https://github.com/NCATSTranslator/Babel/issues/723).
 
+- **`babel_utils/test_pull_via_urllib_timeout.py`** (`unit`) — The HTTP counterpart of
+  `test_ftp.py`'s unit tests: against a stub server on this machine, `pull_via_urllib()` fails
+  when the server stops responding partway through a file, leaving no partial file, and still
+  finishes a download that takes longer than its timeout.
+
 ## Test Data
 
 The `tests/data` directory contains fixture files used by several tests:
@@ -287,17 +322,12 @@ The `tests/data` directory contains fixture files used by several tests:
 
 ### Test infrastructure improvements
 
-- **Bundle the Biolink Model locally** — The `node_factory` fixture calls `bmt.Toolkit`, which
-  fetches `biolink-model.yaml` and `predicate_mapping.yaml` from GitHub on first use. Shipping a
-  pinned copy of those files with the repo (or using VCR cassettes) would let all 13 tests in
-  `test_node_factory.py` run offline and be re-marked `unit`.
 - **`babel_config` conftest fixture** — A session fixture that patches `get_config()` to redirect
   `download_directory` and `output_directory` to `tmp_path`. Tests that exercise `create_node()`
   or other path-dependent code could use this instead of manually setting `common_labels = {}`.
-- **VCR cassettes** — Record real HTTP/FTP responses for BioMart and UberGraph once, commit the
-  cassette files, and replay them in CI. This would let `datahandlers/test_ensembl.py`,
-  `test_chemicals.py`, and `test_uber.py` run offline and be promoted from `network + xfail` to
-  `unit`.
+- **VCR cassettes** — Record real HTTP responses for UberGraph once, commit the cassette files,
+  and replay them in CI. This would let `test_chemicals.py` and `test_uber.py` run offline and be
+  promoted from `network + xfail` to `unit`.
 
 ### New `unit` test files (parsing transforms)
 
@@ -322,8 +352,6 @@ then add offline parsing tests:
 
 - **`tests/compendium/test_chemicals_ids.py`** — `write_umls_ids`, `write_unii_ids`,
   `get_type_from_smiles`
-- **`tests/compendium/test_gene_ids.py`** — `build_gene_ensembl_relationships` with a fixture
-  BioMart TSV
 - **`tests/compendium/test_make_cliques.py`** — `get_conflation_ids` parsing logic
 
 See [`tests/pipeline/README.md`](pipeline/README.md#future-plans) for planned pipeline and ETL

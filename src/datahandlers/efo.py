@@ -3,8 +3,9 @@ import logging
 import pyoxigraph
 
 from src.babel_utils import parse_rdf_literal, pull_via_urllib
+from src.datahandlers.orphanet import is_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
-from src.prefixes import EFO, ORPHANET
+from src.prefixes import EFO
 from src.util import LoggingUtil, Text, curie_format_problem
 
 logger = LoggingUtil.init_logging(__name__, level=logging.WARNING)
@@ -36,14 +37,28 @@ class EFOgraph:
         logger.info(f"EFO loading complete in {end - start}.")
 
     def pull_EFO_labels_and_synonyms(self, lname, sname):
+        """Write every EFO term's labels and synonyms, except those of deprecated terms.
+
+        A term marked ``owl:deprecated true`` supplies neither: EFO renames each one "obsolete_<old name>"
+        (EFO_0003063 "obsolete_polymyositis"), and before this filter 2,378 such names shipped as clique members'
+        labels in 2026jul22 (#1039). The terms arrive as members through other sources' xrefs (MONDO:0019127
+        exactMatch EFO:0003063), and that membership is kept, since a retired EFO id is still a valid identifier
+        for its replacement's clique (#913); only the name goes. The filter is on the flag rather than the
+        "obsolete" text because the flag also covers 16 deprecated measurement terms with ordinary names, and
+        text-matching would also catch real names such as NCIT's "Germ Cell Tumor by Obsolete Classification".
+        EFO_0002302 "obsolete_H720" is not flagged and so keeps its label.
+        """
         with open(lname, "w") as labelfile, open(sname, "w") as synfile:
-            # for labeltype in ['skos:prefLabel','skos:altLabel','rdfs:label']:
             for labeltype in ["skos:prefLabel", "skos:altLabel", "rdfs:label"]:
                 s = f"""   PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+                        PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
                         SELECT DISTINCT ?x ?label
-                        WHERE {{ ?x {labeltype} ?label }}
+                        WHERE {{
+                            ?x {labeltype} ?label .
+                            FILTER NOT EXISTS {{ ?x owl:deprecated true }}
+                        }}
                 """
                 qres = self.m.query(s)
                 for row in list(qres):
@@ -58,9 +73,18 @@ class EFOgraph:
                         labelfile.write(f"{EFO}:{efo_id}\t{label}\n")
 
     def pull_EFO_ids(self, roots, idfname):
+        """Write every EFO class under each ``(root CURIE, Biolink type)`` in ``roots`` to ``idfname``, with its type.
+
+        A root may be an EFO or a MONDO CURIE: EFO files its own disease classes under its copy of MONDO_0000001
+        (see diseasephenotype.write_efo_ids()), and only ``EFO_`` classes are written. A class under several roots is
+        written once, with the type of the first root in ``roots`` that reaches it, as obo.write_obo_ids() does;
+        read_identifier_file() would otherwise keep whichever of its rows came last.
+        """
+        written = set()
         with open(idfname, "w") as idfile:
             for root, rtype in roots:
                 s = f""" PREFIX EFO: <http://www.ebi.ac.uk/efo/EFO_>
+                       PREFIX MONDO: <http://purl.obolibrary.org/obo/MONDO_>
                        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
                        SELECT DISTINCT ?x
@@ -71,15 +95,18 @@ class EFOgraph:
                     iterm = str(row["x"])
                     efoid = iterm[:-1].split("/")[-1]
                     if efoid.startswith("EFO_"):
-                        efo_id = efoid.split("_")[-1]
-                        idfile.write(f"{EFO}:{efo_id}\t{rtype}\n")
+                        curie = f"{EFO}:{efoid.split('_')[-1]}"
+                        if curie in written:
+                            continue
+                        written.add(curie)
+                        idfile.write(f"{curie}\t{rtype}\n")
 
     @staticmethod
     def _upper_prefixes(excluded_target_prefixes):
         """Upper-case a caller's prefix collection once, for comparison against upper-cased CURIE
         prefixes in _is_excluded_target(). Callers do this once per query rather than once per
-        result row, and it lets a caller pass a lower-case constant (e.g. prefixes.ORPHANET, which
-        is "orphanet") without it silently never matching."""
+        result row, and it lets a caller pass a lower-case constant (e.g. prefixes.UNIPROTKB, which
+        is "UniProtKB") without it silently never matching."""
         return {prefix.upper() for prefix in excluded_target_prefixes}
 
     @staticmethod
@@ -96,7 +123,7 @@ class EFOgraph:
         ponytail: prefix compared with a raw split, not Text.get_prefix(), which raises on a
         colonless string -- otherid can be colonless here (see callers).
         """
-        if otherid.upper().startswith(ORPHANET.upper()):
+        if is_orphanet_curie(otherid):
             return True
         return otherid.split(":", 1)[0].upper() in excluded_upper
 
@@ -200,21 +227,33 @@ def make_ids(roots, owlfile, idfname):
     m.pull_EFO_ids(roots, idfname)
 
 
-def make_concords(owlfile, idfilename, outfilename, provenance_metadata=None, excluded_target_prefixes=()):
+def make_concords(
+    owlfile,
+    idfilename,
+    outfilename,
+    provenance_metadata=None,
+    excluded_target_prefixes=(),
+    exact_match_only_types=(),
+):
     """Given a list of identifiers, find out all of the equivalent identifiers from the owl.
 
+    Each EFO id is concorded through its exactMatches, or, if it has none, through its oboInOwl:hasDbXref xrefs.
+
     :param excluded_target_prefixes: xref/exactMatch targets whose CURIE prefix is in this
-        collection are dropped. The disease/phenotype build passes ``[MP]`` here so EFO's
-        (untrusted) direct xrefs to Mammalian Phenotype terms never enter the concord — see
-        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES and docs/sources/MP/disjointness.md.
+        collection are dropped. The disease/phenotype build passes
+        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES here, so that EFO's (untrusted) direct xrefs to
+        Mammalian Phenotype terms and its citations of the papers a term was curated from never enter
+        the concord — see docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/README.md.
+    :param exact_match_only_types: Biolink types (the ids file's second column) whose EFO ids are concorded
+        through exactMatches only, never falling back to xrefs. See diseasephenotype.EFO_EXACT_MATCH_ONLY_TYPES.
     """
     m = EFOgraph(owlfile)
     skipped_malformed_xrefs = 0
     with open(idfilename) as inf, open(outfilename, "w") as concfile:
         for line in inf:
-            efo_id = line.split("\t")[0]
+            efo_id, _, efo_type = line.rstrip("\n").partition("\t")
             nexacts = m.get_exacts(efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes)
-            if nexacts == 0:
+            if nexacts == 0 and efo_type not in exact_match_only_types:
                 skipped_malformed_xrefs += m.get_xrefs(
                     efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes
                 )

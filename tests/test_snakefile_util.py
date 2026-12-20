@@ -5,14 +5,22 @@ than faking the workflow object, so that output matching is Snakemake's own: wil
 """
 
 import json
+import os
 
 import pytest
 from snakemake.api import SnakemakeApi
 from snakemake.exceptions import WorkflowError
 from snakemake.settings.types import ConfigSettings, OutputSettings, ResourceSettings
 
-from src.snakefiles.util import ID_PREFIX_LISTS, duckdb_memory_limit_mb
-from src.util import get_repo_root
+from src.snakefiles.util import (
+    ID_PREFIX_LISTS,
+    duckdb_memory_limit_mb,
+    get_all_synonyms_with_drugchemicalconflated,
+    get_sapbert_training_synonyms,
+    get_shared_synonym_audit_filenames,
+    get_shared_synonym_audit_parquet_files,
+)
+from src.util import get_config, get_repo_root
 
 
 @pytest.mark.unit
@@ -26,14 +34,80 @@ from src.util import get_repo_root
         (1001, 750),  # a non-round allocation truncates rather than rounding up
     ],
 )
-def test_duckdb_memory_limit_mb(mem_mb, expected):
+def test_duckdb_memory_limit_mb(monkeypatch, mem_mb, expected):
     """Should take resources.mem_mb (a plain int) and return `fraction` of it in MB, truncated.
 
     Not resources.mem: Snakemake stores every sized resource as mem_mb internally and re-exposes
     `mem` through humanfriendly formatting for display, so our "512G" rule setting comes back as
     the string "512 GB". mem_mb sidesteps that round-trip entirely.
     """
+    # A node larger than any allocation, so that the result doesn't depend on the machine running the test.
+    monkeypatch.setattr("src.snakefiles.util.available_memory_bytes", lambda: 1_500_000 * 10**6)
     assert duckdb_memory_limit_mb(mem_mb) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "available_bytes,max_mb,expected",
+    [
+        (1_500_000 * 10**6, 64_000, 64_000),  # a cluster node: the cap is the lowest limit
+        (32 * 1024**3, 64_000, 25_769),  # a 32 GiB laptop: 0.75 of its RAM (34,359 MB), not the cap
+        (32 * 1024**3, None, 25_769),  # without a cap, a laptop still isn't given 0.75 of mem="512G"
+    ],
+)
+def test_duckdb_memory_limit_mb_fits_the_machine(monkeypatch, available_bytes, max_mb, expected):
+    """Should never exceed `max_mb`, nor `fraction` of the machine's memory when that is less than the rule's mem."""
+    monkeypatch.setattr("src.snakefiles.util.available_memory_bytes", lambda: available_bytes)
+    assert duckdb_memory_limit_mb(512000, max_mb=max_mb) == expected
+
+
+@pytest.mark.unit
+def test_get_shared_synonym_audit_filenames():
+    """Should expand an audit group's config output lists into extensionless synonym file names."""
+    config = {
+        "shared_synonym_audit_groups": {"disease": ["disease_outputs"], "both": ["disease_outputs", "other_outputs"]},
+        "disease_outputs": ["Disease.txt", "PhenotypicFeature.txt"],
+        "other_outputs": ["DrugChemicalConflated.txt"],
+    }
+    assert get_shared_synonym_audit_filenames(config, "disease") == ["Disease", "PhenotypicFeature"]
+    assert get_shared_synonym_audit_filenames(config, "both") == [
+        "Disease",
+        "PhenotypicFeature",
+        "DrugChemicalConflated",
+    ]
+
+
+@pytest.mark.unit
+def test_get_shared_synonym_audit_parquet_files():
+    """Should read published synonym files in place and keep pre-conflation chemicals out of duckdb/parquet/."""
+    from src.util import get_config
+
+    config = get_config()
+    od = config["output_directory"]
+    assert get_shared_synonym_audit_parquet_files(config, "drugchemicalconflated") == [
+        f"{od}/duckdb/parquet/filename=DrugChemicalConflated/Synonyms.parquet"
+    ]
+    assert f"{od}/duckdb/parquet/filename=Disease/Synonyms.parquet" in get_shared_synonym_audit_parquet_files(
+        config, "disease"
+    )
+    chemical = get_shared_synonym_audit_parquet_files(config, "chemical")
+    assert f"{od}/duckdb/audit_parquet/filename=Drug/Synonyms.parquet" in chemical
+    assert not [path for path in chemical if "/duckdb/parquet/" in path]
+
+
+@pytest.mark.unit
+def test_shared_synonym_audit_groups_in_config():
+    """Should cover disease, pre- and post-conflation chemicals, each resolving to files the build writes."""
+    from src.util import get_config
+
+    config = get_config()
+    assert set(config["shared_synonym_audit_groups"]) == {"disease", "chemical", "drugchemicalconflated"}
+    assert get_shared_synonym_audit_filenames(config, "drugchemicalconflated") == ["DrugChemicalConflated"]
+    # Every pre-conflation chemical output, Food included, so the audit sees every file DrugChemicalConflated merges.
+    chemical = get_shared_synonym_audit_filenames(config, "chemical")
+    assert chemical == [os.path.splitext(filename)[0] for filename in config["chemical_outputs"]]
+    assert {"Drug", "SmallMolecule", "Food"} <= set(chemical)
+    assert "Disease" in get_shared_synonym_audit_filenames(config, "disease")
 
 
 def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
@@ -54,6 +128,7 @@ def load_snakefile(tmp_path, monkeypatch, snakefile_text, config):
 
 FIND_MISSING_SNAKEFILE = """
 import json
+import os
 from src.snakefiles.util import find_missing_id_prefixes
 
 rule literal_hgnc:
@@ -174,3 +249,53 @@ def test_top_level_snakefile_runs_check_after_every_rule():
         if line.strip() and not line.lstrip().startswith("#")
     ]
     assert code_lines[-1] == "check_id_prefix_rules(workflow, config)"
+
+
+@pytest.mark.unit
+def test_labels_directories_are_spelled_as_prefixes():
+    """Every labels/synonyms directory a pipeline lists should be spelled exactly as a prefix in src/prefixes.py.
+
+    NodeFactory and SynonymFactory read <download_directory>/<prefix>/labels with the prefix as written in the
+    CURIE, so a directory spelled any other way loses every label on a case-sensitive filesystem while a macOS
+    build, which ignores case, still finds them. Orphanet's directory was "Orphanet" for the prefix "orphanet",
+    and the cluster builds shipped its ~10,700 identifiers unlabelled.
+    """
+    import src.prefixes
+    from src.util import get_config
+
+    prefixes = {v for k, v in vars(src.prefixes).items() if k.isupper() and isinstance(v, str)}
+    config = get_config()
+    lists = [k for k, v in config.items() if isinstance(v, list) and k.endswith(("_labels", "_synonyms"))]
+    lists.append("disease_labelsandsynonyms")
+    misspelled = {k: [d for d in config[k] if d not in prefixes] for k in lists}
+    assert not {k: v for k, v in misspelled.items() if v}
+
+
+# SAPBERT EXPORT FILE LIST
+
+
+@pytest.mark.unit
+def test_sapbert_export_leaves_out_geneproteinconflated():
+    """With config.yaml as shipped, the SAPBERT export should write Gene, Protein and DrugChemicalConflated
+    but not GeneProteinConflated, and should otherwise match the full synonym list in its order."""
+    config = get_config()
+    files = get_sapbert_training_synonyms(config)
+    assert "GeneProteinConflated.txt" not in files
+    assert {"Gene.txt", "Protein.txt", "DrugChemicalConflated.txt"} <= set(files)
+    all_files = get_all_synonyms_with_drugchemicalconflated(config)
+    assert files == [filename for filename in all_files if filename != "GeneProteinConflated.txt"]
+
+
+@pytest.mark.unit
+def test_sapbert_export_writes_every_file_when_nothing_is_excluded():
+    """Emptying sapbert_excluded_synonym_outputs should bring GeneProteinConflated back into the export."""
+    config = {**get_config(), "sapbert_excluded_synonym_outputs": []}
+    assert get_sapbert_training_synonyms(config) == get_all_synonyms_with_drugchemicalconflated(config)
+
+
+@pytest.mark.unit
+def test_sapbert_export_rejects_an_exclusion_that_matches_no_file():
+    """A misspelled exclusion should raise rather than export the file it was meant to leave out."""
+    config = {**get_config(), "sapbert_excluded_synonym_outputs": ["GeneProteinConflated.txt.gz"]}
+    with pytest.raises(ValueError, match="GeneProteinConflated.txt.gz"):
+        get_sapbert_training_synonyms(config)
