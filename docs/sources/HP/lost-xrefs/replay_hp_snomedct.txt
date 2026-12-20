@@ -1,17 +1,17 @@
 # 1. HP_SNOMEDCT rows
-rows	4530
-  oboInOwl:hasDbXref	4233
+rows	4516
+  oboInOwl:hasDbXref	4219
   skos:exactMatch	297
-HP terms	3440
-SNOMED CT codes	4309
-codes two or more HP terms are mapped to	204
+HP terms	3431
+SNOMED CT codes	4311
+codes two or more HP terms are mapped to	190
 HP terms the curated set covers	438, 298 of them with an exactMatch
 HP 2026-06-23 xrefs on those terms	311, of which an exactMatch agrees with 231
 
 # 2. What happens to HP_SNOMEDCT's SNOMED CT codes
-3034	already in its HP term's clique through another concord
-803	added to its HP term's clique, and in no clique without the concord
-443	left in the clique another concord put it in
+3026	already in its HP term's clique through another concord
+805	added to its HP term's clique, and in no clique without the concord
+451	left in the clique another concord put it in
 29	in no clique: dropped by HP's bad xrefs or overuse filter
 
 # 3. Cliques joined whole to another, or split
@@ -24,16 +24,16 @@ split	0
 HP:0008780 SNOMEDCT:10155006	same clique
 HP:0000016 SNOMEDCT:267064002	same clique
 
-# 5. Codes left in another concord's clique: 443
-of which the earlier build had in their HP term's clique	340
-Every 44th; left_elsewhere.csv has them all:
+# 5. Codes left in another concord's clique: 451
+of which the earlier build had in their HP term's clique	339
+Every 45th; left_elsewhere.csv has them all:
 SNOMEDCT:10291008	mapped to HP:0005600 "Congenital giant melanocytic nevus"	is with MONDO:0044792 "large congenital melanocytic nevus"
-SNOMEDCT:128919000	mapped to HP:0003005 "Ganglioneuroma"	is with MONDO:0016730 "gangliocytoma"
-SNOMEDCT:205043005	mapped to HP:0003468 "Abnormal vertebral morphology"	is with UMLS:C0158775 "Congenital anomaly of spine"
-SNOMEDCT:239112008	mapped to HP:0010815 "Nevus sebaceous", HP:0010817 "Linear nevus sebaceous"	is with MONDO:0018115 "epidermal nevus syndrome"
-SNOMEDCT:275437005	mapped to HP:0003118 "Increased circulating cortisol level"	is with MONDO:0006640 "adrenal gland hyperfunction"
-SNOMEDCT:363677007	mapped to HP:0001097 "Keratoconjunctivitis sicca"	is with MONDO:0000948 "xerophthalmia"
+SNOMEDCT:128936008	mapped to HP:0100658 "Cellulitis"	is with MONDO:0024295 "skin disease caused by bacterial infection"
+SNOMEDCT:205798005	mapped to HP:0009914 "Cyclopia"	is with MONDO:0009349 "holoprosencephaly 1"
+SNOMEDCT:239873007	mapped to HP:0005086 "Knee osteoarthritis"	is with MONDO:0012894 "osteoarthritis susceptibility 6"
+SNOMEDCT:27837003	mapped to HP:0100255 "Metaphyseal dysplasia"	is with MONDO:0009943 "Pyle disease"
+SNOMEDCT:363481002	mapped to HP:0006780 "Parathyroid carcinoma"	is with MONDO:0021311 "malignant tumor of parathyroid gland"
 SNOMEDCT:416286003	mapped to HP:0002282 "Gray matter heterotopia"	is with UMLS:C1562630 "Congenital ectopia"
-SNOMEDCT:54627004	mapped to HP:0010934 "Xanthinuria"	is with MONDO:0018106 "hereditary xanthinuria"
+SNOMEDCT:54137008	mapped to HP:0100513 "Decreased circulating vitamin E concentration"	is with MESH:D014811 "Vitamin E Deficiency"
 SNOMEDCT:702732007	mapped to HP:0000753 "Autism with high cognitive abilities"	is with UMLS:C3840214 "High-functioning autism"
-SNOMEDCT:79353000	mapped to HP:0010890 "Morbus Osgood-Schlatter"	is with MONDO:0017194 "Blount disease"
+SNOMEDCT:79519003	mapped to HP:0001262 "Excessive daytime somnolence", HP:0002329 "Drowsiness"	is with MESH:D000077260 "Sleepiness"

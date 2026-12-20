@@ -61,7 +61,13 @@ a concord puts it there, since the disease pipeline has no SNOMED CT ids file. S
    one of its exactMatches. [`HP:0000122`](http://purl.obolibrary.org/obo/HP_0000122) "Unilateral
    renal agenesis" is one that doesn't: the curators mapped it only as a broadMatch, noting that
    SNOMED CT has separate concepts for each side.
-2. **HP 2026-06-23** for every other HP term.
+2. **HP 2026-06-23** for every other HP term, read under both of its spellings of SNOMED CT
+   (`SNOMEDCT_US:`, and `SNOMED_CT:` on two terms). An xref naming a code the curated set gives
+   another HP term as an exactMatch is left out (16 xrefs, to 15 codes): kept, it would have two
+   HP terms claim the code, and the overuse filter would drop the curated mapping along with it.
+   [`HP:0008736`](http://purl.obolibrary.org/obo/HP_0008736) "Hypoplasia of penis" is one: its
+   xref names the code curated for [`HP:0000054`](http://purl.obolibrary.org/obo/HP_0000054)
+   "Micropenis".
 
 Only HP terms in today's `ids/HP` get rows.
 
@@ -90,19 +96,19 @@ production `compute_cliques_for_impact_report()` without the concord and with it
 ([`replay_hp_snomedct.txt`](replay_hp_snomedct.txt)) or with `--glom`
 ([`replay_hp_snomedct_glommed.txt`](replay_hp_snomedct_glommed.txt)):
 
-| the concord's 4,309 SNOMED CT codes | attached | glommed |
+| the concord's 4,311 SNOMED CT codes | attached | glommed |
 | --- | ---: | ---: |
-| put in their HP term's clique, and in no clique without the concord | 803 | 803 |
-| in their HP term's clique already, through UMLS | 3,034 | 3,026 |
-| moved from another concord's clique to their HP term's | 0 | 366 |
-| left in the clique another concord put them in | 443 | 85 |
+| put in their HP term's clique, and in no clique without the concord | 805 | 805 |
+| in their HP term's clique already, through UMLS | 3,026 | 3,018 |
+| moved from another concord's clique to their HP term's | 0 | 375 |
+| left in the clique another concord put them in | 451 | 84 |
 | dropped by HP's bad xrefs or overuse filter | 29 | 29 |
 | **cliques joined whole to another** | **0** | **160** (121 in 2026jul22) |
-| **cliques split** | **0** | **165** (80 in 2026jul22) |
+| **cliques split** | **0** | **174** (82 in 2026jul22) |
 
-Attaching gives up the 443 codes in the fourth row, which another concord, usually UMLS, has put
-with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 340 of them with their HP term.
-[`left_elsewhere.csv`](left_elsewhere.csv) lists all 443, with where each is now. SNOMED CT codes
+Attaching gives up the 451 codes in the fourth row, which another concord, usually UMLS, has put
+with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 339 of them with their HP term.
+[`left_elsewhere.csv`](left_elsewhere.csv) lists all 451, with where each is now. SNOMED CT codes
 are listed without their names, since whether Babel may publish those is
 [#1353](https://github.com/NCATSTranslator/Babel/issues/1353)'s question.
 

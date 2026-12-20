@@ -252,10 +252,10 @@ UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
 
 # HP_SNOMEDCT (build_hp_snomedct_concord()) pairs HP terms with the SNOMED CT codes HP's releases no longer carry. It is
 # recognised by name and attached like UMLS_followers (attach_hp_snomedct()), never glommed. Glommed, as HP's own xrefs
-# were until HP 2026-09-01, its rows joined 160 cliques and split 165 more over the 2026-12-02 disease inputs. The
+# were until HP 2026-09-01, its rows joined 160 cliques and split 174 more over the 2026-12-02 disease inputs. The
 # splits come from order: glom() skips any row that would put two HP terms in one clique, and these rows, read right
 # after concords/HP, tie each code to an HP term before MONDO and UMLS are read, so a later row that would have joined a
-# clique's members to their usual HP term is the one skipped, and they gather around another. 124 of those 325 changes
+# clique's members to their usual HP term is the one skipped, and they gather around another. 131 of those 334 changes
 # were not in 2026jul22, among them HP:0100503 "Decreased circulating vitamin B1 concentration" joining MONDO:0006676
 # "beriberi". Attached, a code joins its HP term's clique only where no other concord has placed it, which keeps every
 # code that would otherwise be in no clique and changes no clique beyond that. docs/sources/HP/lost-xrefs/README.md has

@@ -84,7 +84,7 @@ SNOMEDCT:203045001,HP:0005679,Dupuytren contracture,MONDO:0006345,palmar fibroma
 SNOMEDCT:20307000,HP:0100504,Decreased circulating vitamin B2 concentration,MONDO:0004573,ariboflavinosis,True
 SNOMEDCT:203923004,HP:0030716,Acrania,MONDO:0019795,acalvaria,True
 SNOMEDCT:204113001,HP:0001087,Developmental glaucoma,MONDO:0020366,congenital glaucoma,True
-SNOMEDCT:204245004,HP:0000384 HP:0030024,Preauricular skin tag | Pretragal ectopia,HP:0011270,Duplicated tragus,True
+SNOMEDCT:204245004,HP:0000384,Preauricular skin tag,HP:0011270,Duplicated tragus,False
 SNOMEDCT:204521002,HP:0011803,Bifid nose,MONDO:0015414,paramedian nasal cleft,False
 SNOMEDCT:204949001,HP:0000110,Renal dysplasia,MONDO:0019638,renal dysplasia,True
 SNOMEDCT:205043005,HP:0003468,Abnormal vertebral morphology,UMLS:C0158775,Congenital anomaly of spine,True
@@ -144,6 +144,7 @@ SNOMEDCT:250037002,HP:0002025,Anal stenosis,UMLS:C5234851,Acquired anal stenosis
 SNOMEDCT:25081006,HP:0002667,Nephroblastoma,MONDO:0006058,Wilms tumor,True
 SNOMEDCT:25094008,HP:0010527,Astereognosis,MONDO:0000680,astereognosia,True
 SNOMEDCT:251293001,HP:0011094,Increased overbite,MESH:D057887,Overbite,True
+SNOMEDCT:25136009,HP:0002136,Broad-based gait,HP:0002066,Gait ataxia,False
 SNOMEDCT:253029009,HP:0002668,Paraganglioma,MONDO:0000448,paraganglioma,True
 SNOMEDCT:253103006,HP:0007330,Frontoethmoidal encephalocele,MONDO:0016020,frontal encephalocele,True
 SNOMEDCT:253175003,HP:0002335,Agenesis of cerebellar vermis,UMLS:C0431399,Familial aplasia of the vermis,True
@@ -181,6 +182,7 @@ SNOMEDCT:2776000,HP:0006846,Acute encephalopathy,MONDO:0045057,delirium,False
 SNOMEDCT:27837003,HP:0100255,Metaphyseal dysplasia,MONDO:0009943,Pyle disease,True
 SNOMEDCT:279333002,HP:0000989,Pruritus,NCIT:C35101,Pruritic Disorder,True
 SNOMEDCT:282834007,HP:0012309,Cutaneous amyloidosis,MONDO:0015301,primary cutaneous amyloidosis,False
+SNOMEDCT:2829000,HP:0004762,Hypoplasia of right ventricle,MONDO:0018084,Uhl anomaly,False
 SNOMEDCT:28307001,HP:0100620,Germinoma,MONDO:0005040,germ cell tumor,True
 SNOMEDCT:29139005,HP:0011160,Focal sensory seizure with gustatory features,HP:5200201,Gustatory hallucination,True
 SNOMEDCT:29260007,HP:0002720,Decreased circulating IgA concentration,MONDO:0001341,selective IgA deficiency disease,True
@@ -194,6 +196,7 @@ SNOMEDCT:302227002,HP:0000978,Bruising susceptibility,HP:0031364,Ecchymosis,True
 SNOMEDCT:302820008,HP:0100009,Intracranial meningioma,MONDO:0016642,meningioma,True
 SNOMEDCT:302833002,HP:0002668,Paraganglioma,MONDO:0000448,paraganglioma,True
 SNOMEDCT:30699005,HP:0030074,Chemodectoma,MONDO:0021053,carotid body paraganglioma,True
+SNOMEDCT:30721006,HP:0002080,Intention tremor,HP:0002345,Action tremor,False
 SNOMEDCT:307576001,HP:0002669,Osteosarcoma,MONDO:0002629,bone osteosarcoma,True
 SNOMEDCT:30800001,HP:0030683,Recurrent bacterial vaginosis,MONDO:0002234,vaginitis,True
 SNOMEDCT:30811009,HP:0004791,Esophageal ulceration,MONDO:0003749,esophageal disorder,True
@@ -202,6 +205,7 @@ SNOMEDCT:312944002,HP:0007958,Optic atrophy from cranial nerve compression,UMLS:
 SNOMEDCT:312999006,HP:0001103,Abnormal macular morphology,UMLS:C0730362,Disorder of macula of retina,True
 SNOMEDCT:313307000,HP:0001250,Seizure,UMLS:C4317109,Epileptic Seizures,True
 SNOMEDCT:31387002,HP:0012652,Exercise-induced asthma,MONDO:0004979,asthma,True
+SNOMEDCT:31401003,HP:0000136,Bifid uterus,MONDO:0015842,bicornuate uterus,False
 SNOMEDCT:318761000119105,HP:0003034 HP:0100252,Diaphyseal sclerosis | Diaphyseal dysplasia,MONDO:0007542,Camurati-Engelmann disease,False
 SNOMEDCT:32798002,HP:0001300,Parkinsonism,MONDO:0006966,secondary Parkinson disease,True
 SNOMEDCT:32942005,HP:0001872 HP:0001975,Abnormality of thrombocytes | Decreased platelet glycoprotein IIb-IIIa,MONDO:0031332,Glanzmann thrombasthenia 1,False
@@ -211,6 +215,8 @@ SNOMEDCT:34000006,HP:0100280,Crohn's disease,MONDO:0009960,inflammatory bowel di
 SNOMEDCT:34643004,HP:0003034 HP:0100252,Diaphyseal sclerosis | Diaphyseal dysplasia,MONDO:0007542,Camurati-Engelmann disease,False
 SNOMEDCT:34713006,HP:0100512,Decreased circulating vitamin D concentration,MONDO:0100471,vitamin D deficiency,True
 SNOMEDCT:34887006,HP:0011457,Loss of eyelashes,UMLS:C0271321,Madarosis of eyelid,True
+SNOMEDCT:34911001,HP:0000054,Micropenis,HP:0008736,Hypoplasia of penis,False
+SNOMEDCT:35055000,HP:0000585,Band keratopathy,MONDO:0009016,band keratopathy,False
 SNOMEDCT:35604006,HP:0011726,Persistent fetal circulation,MONDO:0009934,alveolar capillary dysplasia with misalignment of pulmonary veins,True
 SNOMEDCT:360353005,HP:0008227,Pituitary resistance to thyroid hormone,UMLS:C5886773,Thyrotoxicosis due to pituitary thyroid hormone resistance,True
 SNOMEDCT:360466009,HP:0010889,Morbus Kienboeck,UMLS:C4759858,Avascular necrosis of lunate,True
@@ -283,6 +289,8 @@ SNOMEDCT:45170000,HP:0002383,Infectious encephalitis,MONDO:0019956,encephalitis,
 SNOMEDCT:45227007,HP:0001639,Hypertrophic cardiomyopathy,UMLS:C4551472,Hypertrophic obstructive cardiomyopathy,True
 SNOMEDCT:45352006,HP:0002487,Hyperkinetic movements,MONDO:0043969,nocturnal paroxysmal dystonia,True
 SNOMEDCT:45369008,HP:0000863,Central diabetes insipidus,MONDO:0007450,neurohypophyseal diabetes insipidus,False
+SNOMEDCT:45781009,HP:0003406,Peripheral nerve compression,MONDO:0003615,nerve compression syndrome,False
+SNOMEDCT:46252003,HP:0000590,Progressive external ophthalmoplegia,MONDO:0005181,progressive external ophthalmoplegia,False
 SNOMEDCT:47004009,HP:0001618,Dysphonia,MONDO:0004730,speech disorder,False
 SNOMEDCT:47270006,HP:0003118,Increased circulating cortisol level,MONDO:0006640,adrenal gland hyperfunction,True
 SNOMEDCT:47284001,HP:0100245,Gastrointestinal desmoid tumor,MONDO:0007608,desmoid tumor,True
