@@ -177,7 +177,11 @@ _DISEASE = PipelinePartition(
 #   D25  Biomedical and Dental Materials
 #   D26  Pharmaceutical Preparations
 #   D07, D11, D14–D19, D21–D22 and D24 have no terms in MeSH today, but are covered by the range.
-#   D27 (Chemical Actions and Uses) is left out by the range.
+#   D27 (Chemical Actions and Uses) is left out by the range: its descriptors are roles ("Calcineurin
+#        Inhibitors"), not substances. That keeps them out of every ids/MESH, not out of the build: concords
+#        bring about half of them in, mostly as passengers in ChEBI role-term cliques typed CHEMICAL_ENTITY.
+#        docs/sources/MeSH/d27-coverage/ measures this; whether roles get cliques of their own is
+#        https://github.com/NCATSTranslator/Babel/issues/101.
 #
 # Included as POLYPEPTIDE: D12.125 Amino Acids, D12.644 Peptides.
 # Included as COMPLEX_MOLECULAR_MIXTURE: D20 Complex Mixtures.

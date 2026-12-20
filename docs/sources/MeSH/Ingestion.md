@@ -294,6 +294,24 @@ keep/skip recommendation — is tracked in
 [issue #807](https://github.com/NCATSTranslator/Babel/issues/807). Consult it before adding or
 removing a MeSH branch.
 
+Out of scope means no `ids/MESH` row, not absent from the output: a concord can still bring a
+descriptor into a clique, and for D27 it often does. [`d27-coverage/`](d27-coverage/README.md)
+measures this: in build 2026jul22, 342 of MeSH 2026's 692 D27 descriptors are in some compendium.
+Most of those only in D27 are typed `biolink:ChemicalEntity` in a clique with a ChEBI role term,
+such as [`MESH:D000928`](http://id.nlm.nih.gov/mesh/D000928) "Antidepressive Agents" with
+[`CHEBI:35469`](http://purl.obolibrary.org/obo/CHEBI_35469) "antidepressant". The rest are dropped,
+such as [`MESH:D065095`](http://id.nlm.nih.gov/mesh/D065095) "Calcineurin Inhibitors", whose UMLS
+concept resolves on its own
+([#538](https://github.com/NCATSTranslator/Babel/issues/538)). Eight are in two compendia, which no
+CURIE should be. Four of them, such as [`MESH:D047428`](http://id.nlm.nih.gov/mesh/D047428) "Protein
+Kinase Inhibitors", are in a ChEBI-led chemical clique and also in a protein clique that their UMLS
+concept leads. So whether a D27 descriptor is in Babel, and where, depends on which cross-references
+it happens to have.
+Making that consistent either way is the decision in
+[#101](https://github.com/NCATSTranslator/Babel/issues/101) about whether roles become
+`biolink:ChemicalRole` cliques; [#390](https://github.com/NCATSTranslator/Babel/issues/390) is the
+same question from the UMLS side.
+
 ## Related code and issues
 
 Code:
