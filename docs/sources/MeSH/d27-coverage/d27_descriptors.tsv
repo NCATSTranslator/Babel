@@ -1,0 +1,701 @@
+curie	label	d27_only	other_trees	compendium	clique_leader	biolink_type	clique_size	chebi_members
+MESH:D000019	Abortifacient Agents	yes						
+MESH:D000020	Abortifacient Agents, Nonsteroidal	yes						
+MESH:D000021	Abortifacient Agents, Steroidal	yes		ChemicalEntity	MESH:D000021	biolink:ChemicalEntity	2	
+MESH:D000067397	Nerve Agents	yes		ChemicalEntity	MESH:D000067397	biolink:ChemicalEntity	2	
+MESH:D000067548	Dermal Fillers	yes						
+MESH:D000067856	Poly(ADP-ribose) Polymerase Inhibitors	yes		ChemicalEntity	CHEBI:62913	biolink:ChemicalEntity	2	CHEBI:62913
+MESH:D000067956	Adenylyl Cyclase Inhibitors	yes		ChemicalEntity	CHEBI:90365	biolink:ChemicalEntity	2	CHEBI:90365
+MESH:D000068760	Serotonin and Noradrenaline Reuptake Inhibitors	yes						
+MESH:D000068776	Sleep Aids, Pharmaceutical	yes						
+MESH:D000068796	Orexin Receptor Antagonists	yes		ChemicalEntity	CHEBI:83296	biolink:ChemicalEntity	2	CHEBI:83296
+MESH:D000068937	Cosmeceuticals	no	D26.074	ChemicalEntity	MESH:D000068937	biolink:ChemicalEntity	1	
+MESH:D000072664	Provitamins	no	G07.203.300.681.500.600.500 J02.500.681.500.600.500	ChemicalEntity	CHEBI:50188	biolink:ChemicalEntity	3	CHEBI:50188
+MESH:D000074162	Serine Peptidase Inhibitors, Kazal Type	no	D12.644.822.750 D12.776.815.688	Protein	UMLS:C4505199	biolink:Protein	2	
+MESH:D000074268	Guanylyl Cyclase C Agonists	yes						
+MESH:D000074322	Antineoplastic Agents, Immunological	yes		ChemicalEntity	MESH:D000074322	biolink:ChemicalEntity	2	
+MESH:D000074382	Greenhouse Gases	no	D01.362.311	ChemicalEntity	MESH:D000074382	biolink:ChemicalEntity	2	
+MESH:D000074385	Food Ingredients	no	G07.203.300.514 J02.500.514					
+MESH:D000075162	Abuse-Deterrent Formulations	no	D26.255.075 E02.319.300.127 E05.916.250.500	ChemicalEntity	MESH:D000075162	biolink:ChemicalEntity	1	
+MESH:D000075242	Janus Kinase Inhibitors	yes						
+MESH:D000075528	Aversive Agents	no	D26.650.179	ChemicalEntity	MESH:D000075528	biolink:ChemicalEntity	1	
+MESH:D000075563	Vasopeptidase Inhibitors	yes						
+MESH:D000077203	Sodium-Glucose Transporter 2 Inhibitors	yes		ChemicalEntity	MESH:D000077203	biolink:ChemicalEntity	2	
+MESH:D000077221	Calcitonin Gene-Related Peptide Receptor Antagonists	yes						
+MESH:D000077264	Calcium-Regulating Hormones and Agents	yes		ChemicalEntity	MESH:D000077264	biolink:ChemicalEntity	2	
+MESH:D000077444	Smoking Cessation Agents	yes						
+MESH:D000078604	Secretagogues	yes						
+MESH:D000079282	Vaccine Excipients	no	D26.650.800	ChemicalEntity	MESH:D000079282	biolink:ChemicalEntity	1	
+MESH:D000079424	Tumor Necrosis Factor Inhibitors	yes						
+MESH:D000080066	Contraceptive Agents, Hormonal	yes						
+MESH:D000080743	Shape Memory Alloys	no	D01.552.033.769 D05.937.250 D25.058.664 D25.860.250 J01.637.051.058.664 J01.637.051.860.250	ChemicalEntity	MESH:D000080743	biolink:ChemicalEntity	1	
+MESH:D000080745	Smart Materials	no	D05.937 D25.860 J01.637.051.860	ChemicalEntity	MESH:D000080745	biolink:ChemicalEntity	1	
+MESH:D000080762	Stimuli Responsive Polymers	no	D05.750.950 D05.937.500 D25.720.950 D25.860.500 J01.637.051.720.950 J01.637.051.860.500	ChemicalEntity	MESH:D000080762	biolink:ChemicalEntity	1	
+MESH:D000081082	Phosphoinositide-3 Kinase Inhibitors	yes		ChemicalEntity	CHEBI:50914	biolink:ChemicalEntity	2	CHEBI:50914
+MESH:D000081227	Neurosteroids	no	D04.210.500.625	ChemicalEntity	MESH:D000081227	biolink:ChemicalEntity	2	
+MESH:D000081243	Sphingosine 1 Phosphate Receptor Modulators	yes						
+MESH:D000082082	Immune Checkpoint Inhibitors	yes		ChemicalEntity	MESH:D000082082	biolink:ChemicalEntity	2	
+MESH:D000082142	Mast Cell Stabilizers	yes						
+MESH:D000083462	Persistent Organic Pollutants	yes						
+MESH:D000084762	Viral Protease Inhibitors	yes						
+MESH:D000085683	Coronavirus Protease Inhibitors	yes						
+MESH:D000088802	HCV NS3-4A Protease Inhibitors	yes		Protein	UMLS:C4049839	biolink:Protein	3	
+MESH:D000088902	Interleukin Inhibitors	yes		ChemicalEntity	MESH:D000088902	biolink:ChemicalEntity	2	
+MESH:D000088962	Antifibrotic Agents	yes						
+MESH:D000089162	Genitourinary Agents	yes						
+MESH:D000089322	Senotherapeutics	yes						
+MESH:D000089502	Antiglaucoma Agents	yes						
+MESH:D000089582	Adjuvants, Vaccine	no	D26.650.064.500	ChemicalEntity	MESH:D000089582	biolink:ChemicalEntity	1	
+MESH:D000089964	Anticoagulant Reversal Agents	yes						
+MESH:D000091062	Gamma Secretase Inhibitors and Modulators	yes						
+MESH:D000091083	Decellularized Extracellular Matrix	no	A11.284.295.310.140 D25.130.535 J01.637.051.130.535	CellularComponent	MESH:D000091083	biolink:CellularComponent	1	
+MESH:D000091083	Decellularized Extracellular Matrix	no	A11.284.295.310.140 D25.130.535 J01.637.051.130.535	ChemicalEntity	MESH:D000091083	biolink:ChemicalEntity	1	
+MESH:D000091203	MTOR Inhibitors	yes		ChemicalEntity	CHEBI:68481	biolink:ChemicalEntity	2	CHEBI:68481
+MESH:D000091362	PCSK9 Inhibitors	yes						
+MESH:D000091369	Immunomodulating Agents	yes						
+MESH:D000091463	Deep Eutectic Solvents	yes						
+MESH:D000092004	Tyrosine Kinase Inhibitors	yes						
+MESH:D000092005	Insulin Secretagogues	yes		ChemicalEntity	MESH:D000092005	biolink:ChemicalEntity	2	
+MESH:D000092126	PPAR-gamma Agonists	yes						
+MESH:D000092502	Renin Inhibitors	yes						
+MESH:D000093242	Interleukin-6 Inhibitors	yes		ChemicalEntity	MESH:D000093242	biolink:ChemicalEntity	2	
+MESH:D000093744	Antiglycation Agents	yes						
+MESH:D000094243	Proteolysis Targeting Chimera	yes		ChemicalEntity	MESH:D000094243	biolink:ChemicalEntity	2	
+MESH:D000097082	Bioenhancers	no	D26.650.064.750	ChemicalEntity	MESH:D000097082	biolink:ChemicalEntity	1	
+MESH:D000097770	Puberty Inhibitors	no	D06.347.855	ChemicalEntity	MESH:D000097770	biolink:ChemicalEntity	1	
+MESH:D000097789	Glucagon-Like Peptide-1 Receptor Agonists	yes		ChemicalEntity	CHEBI:71196	biolink:ChemicalEntity	3	CHEBI:71196
+MESH:D000097902	beta Lactam Antibiotics	yes		ChemicalEntity	CHEBI:27933	biolink:ChemicalEntity	3	CHEBI:27933
+MESH:D000097904	First Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097904	biolink:ChemicalEntity	2	
+MESH:D000097909	Second Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097909	biolink:ChemicalEntity	2	
+MESH:D000097911	Third Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097911	biolink:ChemicalEntity	2	
+MESH:D000097912	Toll-Like Receptor Agonists	yes		ChemicalEntity	MESH:D000097912	biolink:ChemicalEntity	2	
+MESH:D000098984	Fluorescent Chemosensor Compounds	yes		ChemicalEntity	MESH:D000098984	biolink:ChemicalEntity	2	
+MESH:D000099077	Biosurfactants	yes						
+MESH:D000099096	Personal Care Products	no	J01.516.627					
+MESH:D000269	Adhesives	no	J01.637.016					
+MESH:D000276	Adjuvants, Immunologic	yes		ChemicalEntity	CHEBI:50847	biolink:ChemicalEntity	3	CHEBI:50847
+MESH:D000277	Adjuvants, Pharmaceutic	no	D26.650.064	ChemicalEntity	MESH:D000277	biolink:ChemicalEntity	1	
+MESH:D000316	Adrenergic alpha-Agonists	yes		ChemicalEntity	CHEBI:35569	biolink:ChemicalEntity	2	CHEBI:35569
+MESH:D000317	Adrenergic alpha-Antagonists	yes						
+MESH:D000318	Adrenergic beta-Agonists	yes						
+MESH:D000319	Adrenergic beta-Antagonists	yes		ChemicalEntity	CHEBI:35530	biolink:ChemicalEntity	2	CHEBI:35530
+MESH:D000322	Adrenergic Agonists	yes		ChemicalEntity	CHEBI:37886	biolink:ChemicalEntity	2	CHEBI:37886
+MESH:D000345	Affinity Labels	yes		ChemicalEntity	CHEBI:60788	biolink:ChemicalEntity	3	CHEBI:60788
+MESH:D000373	Agglutinins	yes		ChemicalEntity	MESH:D000373	biolink:ChemicalEntity	2	
+MESH:D000393	Air Pollutants	yes						
+MESH:D000395	Air Pollutants, Occupational	yes						
+MESH:D000396	Air Pollutants, Radioactive	no	D20.693.101	ComplexMolecularMixture	MESH:D000396	biolink:ComplexMolecularMixture	1	
+MESH:D000427	Alcohol Deterrents	yes						
+MESH:D000451	Mineralocorticoid Receptor Antagonists	no	D06.347.700	ChemicalEntity	MESH:D000451	biolink:ChemicalEntity	1	
+MESH:D000477	Alkylating Agents	yes		ChemicalEntity	CHEBI:22333	biolink:ChemicalEntity	2	CHEBI:22333
+MESH:D000563	Amebicides	yes						
+MESH:D000665	Ampholyte Mixtures	yes		ChemicalEntity	MESH:D000665	biolink:ChemicalEntity	2	
+MESH:D000697	Central Nervous System Stimulants	yes						
+MESH:D000700	Analgesics	yes		ChemicalEntity	CHEBI:35480	biolink:ChemicalEntity	3	CHEBI:35480
+MESH:D000701	Analgesics, Opioid	yes		ChemicalEntity	CHEBI:35482	biolink:ChemicalEntity	3	CHEBI:35482
+MESH:D000726	Androgen Antagonists	no	D06.347.065	ChemicalEntity	CHEBI:35497	biolink:ChemicalEntity	2	CHEBI:35497
+MESH:D000728	Androgens	yes		ChemicalEntity	CHEBI:50113	biolink:ChemicalEntity	3	CHEBI:50113
+MESH:D000759	Adjuvants, Anesthesia	yes						
+MESH:D000777	Anesthetics	yes		ChemicalEntity	CHEBI:38867	biolink:ChemicalEntity	2	CHEBI:38867
+MESH:D000778	Anesthetics, Dissociative	yes						
+MESH:D000779	Anesthetics, Local	yes		ChemicalEntity	CHEBI:36333	biolink:ChemicalEntity	3	CHEBI:36333
+MESH:D000806	Angiotensin-Converting Enzyme Inhibitors	yes		ChemicalEntity	CHEBI:35457	biolink:ChemicalEntity	2	CHEBI:35457
+MESH:D000837	Anion Exchange Resins	yes						
+MESH:D000863	Antacids	yes		ChemicalEntity	CHEBI:65265	biolink:ChemicalEntity	2	CHEBI:65265
+MESH:D000871	Anthelmintics	yes		ChemicalEntity	CHEBI:35443	biolink:ChemicalEntity	2	CHEBI:35443
+MESH:D000889	Anti-Arrhythmia Agents	yes		ChemicalEntity	CHEBI:38070	biolink:ChemicalEntity	2	CHEBI:38070
+MESH:D000890	Anti-Infective Agents	yes		ChemicalEntity	CHEBI:35441	biolink:ChemicalEntity	2	CHEBI:35441
+MESH:D000891	Anti-Infective Agents, Local	yes						
+MESH:D000892	Anti-Infective Agents, Urinary	yes						
+MESH:D000893	Anti-Inflammatory Agents	yes		ChemicalEntity	CHEBI:67079	biolink:ChemicalEntity	2	CHEBI:67079
+MESH:D000894	Anti-Inflammatory Agents, Non-Steroidal	yes		ChemicalEntity	CHEBI:35475	biolink:ChemicalEntity	2	CHEBI:35475
+MESH:D000897	Anti-Ulcer Agents	yes		ChemicalEntity	CHEBI:49201	biolink:ChemicalEntity	2	CHEBI:49201
+MESH:D000900	Anti-Bacterial Agents	yes		ChemicalEntity	CHEBI:36047	biolink:ChemicalEntity	3	CHEBI:36047
+MESH:D000903	Antibiotics, Antineoplastic	yes		ChemicalEntity	MESH:D000903	biolink:ChemicalEntity	2	
+MESH:D000904	Antibiotics, Antitubercular	yes		ChemicalEntity	MESH:D000904	biolink:ChemicalEntity	2	
+MESH:D000922	Immunotoxins	no	D12.776.124.790.651.114.580.450 D12.776.377.715.548.114.580.450	Protein	UMLS:C0021084	biolink:Protein	3	
+MESH:D000923	Anticestodal Agents	yes						
+MESH:D000924	Anticholesteremic Agents	yes		ChemicalEntity	CHEBI:35821	biolink:ChemicalEntity	2	CHEBI:35821
+MESH:D000925	Anticoagulants	yes		ChemicalEntity	CHEBI:50249	biolink:ChemicalEntity	2	CHEBI:50249
+MESH:D000927	Anticonvulsants	yes		ChemicalEntity	CHEBI:35623	biolink:ChemicalEntity	2	CHEBI:35623
+MESH:D000928	Antidepressive Agents	yes		ChemicalEntity	CHEBI:35469	biolink:ChemicalEntity	2	CHEBI:35469
+MESH:D000929	Antidepressive Agents, Tricyclic	yes						
+MESH:D000930	Antidiarrheals	yes						
+MESH:D000931	Antidotes	yes						
+MESH:D000932	Antiemetics	yes		ChemicalEntity	CHEBI:50919	biolink:ChemicalEntity	2	CHEBI:50919
+MESH:D000933	Antifibrinolytic Agents	yes						
+MESH:D000934	Antifoaming Agents	yes						
+MESH:D000935	Antifungal Agents	yes		SmallMolecule	CHEBI:86327	biolink:SmallMolecule	4	CHEBI:86327
+MESH:D000959	Antihypertensive Agents	yes		ChemicalEntity	CHEBI:35674	biolink:ChemicalEntity	2	CHEBI:35674
+MESH:D000960	Hypolipidemic Agents	yes		ChemicalEntity	CHEBI:35679	biolink:ChemicalEntity	3	CHEBI:35679
+MESH:D000962	Antimalarials	yes						
+MESH:D000963	Antimetabolites	yes		ChemicalEntity	CHEBI:35221	biolink:ChemicalEntity	2	CHEBI:35221
+MESH:D000964	Antimetabolites, Antineoplastic	yes						
+MESH:D000969	Antinematodal Agents	yes						
+MESH:D000970	Antineoplastic Agents	yes		ChemicalEntity	CHEBI:35610	biolink:ChemicalEntity	3	CHEBI:35610
+MESH:D000972	Antineoplastic Agents, Phytogenic	yes						
+MESH:D000975	Antioxidants	no	D23.063	ChemicalEntity	CHEBI:22586	biolink:ChemicalEntity	2	CHEBI:22586
+MESH:D000977	Antiparasitic Agents	yes		ChemicalEntity	CHEBI:35442	biolink:ChemicalEntity	2	CHEBI:35442
+MESH:D000978	Antiparkinson Agents	yes						
+MESH:D000980	Antiplatyhelmintic Agents	yes		ChemicalEntity	CHEBI:35684	biolink:ChemicalEntity	2	CHEBI:35684
+MESH:D000981	Antiprotozoal Agents	yes		ChemicalEntity	CHEBI:35820	biolink:ChemicalEntity	2	CHEBI:35820
+MESH:D000982	Antipruritics	yes		ChemicalEntity	CHEBI:59683	biolink:ChemicalEntity	2	CHEBI:59683
+MESH:D000986	Antisickling Agents	yes						
+MESH:D000988	Antispermatogenic Agents	yes						
+MESH:D000991	Antithrombins	yes		Protein	UMLS:C0003440	biolink:Protein	3	
+MESH:D000993	Antitreponemal Agents	yes		ChemicalEntity	CHEBI:36050	biolink:ChemicalEntity	2	CHEBI:36050
+MESH:D000994	Antitrichomonal Agents	yes						
+MESH:D000995	Antitubercular Agents	yes						
+MESH:D000996	Antitussive Agents	yes		ChemicalEntity	CHEBI:51177	biolink:ChemicalEntity	2	CHEBI:51177
+MESH:D000998	Antiviral Agents	yes		ChemicalEntity	CHEBI:22587	biolink:ChemicalEntity	2	CHEBI:22587
+MESH:D001046	Aphrodisiacs	yes						
+MESH:D001067	Appetite Depressants	yes						
+MESH:D001252	Astringents	yes		ChemicalEntity	CHEBI:74783	biolink:ChemicalEntity	2	CHEBI:74783
+MESH:D001337	Autonomic Agents	yes						
+MESH:D001672	Biocompatible Materials	no	D25.130 J01.637.051.130	ChemicalEntity	MESH:D001672	biolink:ChemicalEntity	1	
+MESH:D001697	Biomedical and Dental Materials	no	D25 J01.637.051	ChemicalEntity	MESH:D001697	biolink:ChemicalEntity	1	
+MESH:D001802	Blood Substitutes	no	J01.637.087.249					
+MESH:D001843	Bone Cements	no	D05.750.716.822.300 D25.720.716.822.300 J01.637.051.720.716.822.300	ChemicalEntity	MESH:D001843	biolink:ChemicalEntity	1	
+MESH:D001993	Bronchodilator Agents	yes		ChemicalEntity	CHEBI:35523	biolink:ChemicalEntity	2	CHEBI:35523
+MESH:D002021	Buffers	yes		ChemicalEntity	MESH:D002021	biolink:ChemicalEntity	2	
+MESH:D002120	Calcium Channel Agonists	yes		ChemicalEntity	CHEBI:38807	biolink:ChemicalEntity	2	CHEBI:38807
+MESH:D002121	Calcium Channel Blockers	yes		ChemicalEntity	CHEBI:38215	biolink:ChemicalEntity	2	CHEBI:38215
+MESH:D002257	Carbonic Anhydrase Inhibitors	yes		ChemicalEntity	CHEBI:23018	biolink:ChemicalEntity	2	CHEBI:23018
+MESH:D002273	Carcinogens	yes		ChemicalEntity	CHEBI:50903	biolink:ChemicalEntity	2	CHEBI:50903
+MESH:D002274	Carcinogens, Environmental	yes						
+MESH:D002314	Cardioplegic Solutions	no	D26.776.708.160	ChemicalEntity	MESH:D002314	biolink:ChemicalEntity	1	
+MESH:D002316	Cardiotonic Agents	yes		ChemicalEntity	CHEBI:38147	biolink:ChemicalEntity	2	CHEBI:38147
+MESH:D002317	Cardiovascular Agents	yes						
+MESH:D002326	Cariogenic Agents	no	D25.187 J01.637.051.187	ChemicalEntity	MESH:D002326	biolink:ChemicalEntity	1	
+MESH:D002327	Cariostatic Agents	no	D25.223 J01.637.051.223	ChemicalEntity	MESH:D002327	biolink:ChemicalEntity	1	
+MESH:D002400	Cathartics	yes		ChemicalEntity	CHEBI:75325	biolink:ChemicalEntity	2	CHEBI:75325
+MESH:D002411	Cation Exchange Resins	yes		ChemicalEntity	MESH:D002411	biolink:ChemicalEntity	2	
+MESH:D002424	Caustics	yes		ChemicalEntity	MESH:D002424	biolink:ChemicalEntity	2	
+MESH:D002491	Central Nervous System Agents	yes						
+MESH:D002492	Central Nervous System Depressants	yes		ChemicalEntity	CHEBI:35488	biolink:ChemicalEntity	2	CHEBI:35488
+MESH:D002614	Chelating Agents	yes		ChemicalEntity	CHEBI:38161	biolink:ChemicalEntity	5	CHEBI:38161
+MESH:D002619	Chemical Warfare Agents	no	J01.637.870.900.200					
+MESH:D002629	Chemosterilants	yes						
+MESH:D002756	Cholagogues and Choleretics	yes						
+MESH:D002800	Cholinesterase Inhibitors	yes		ChemicalEntity	MESH:D002800	biolink:ChemicalEntity	2	
+MESH:D002801	Cholinesterase Reactivators	yes		ChemicalEntity	CHEBI:50241	biolink:ChemicalEntity	2	CHEBI:50241
+MESH:D002863	Chromogenic Compounds	yes		ChemicalEntity	CHEBI:75050	biolink:ChemicalEntity	3	CHEBI:75050
+MESH:D003029	Coagulants	yes						
+MESH:D003049	Coccidiostats	yes		ChemicalEntity	CHEBI:35818	biolink:ChemicalEntity	2	CHEBI:35818
+MESH:D003270	Contraceptive Agents	yes						
+MESH:D003271	Contraceptive Agents, Female	yes						
+MESH:D003272	Contraceptive Agents, Male	yes						
+MESH:D003276	Contraceptives, Oral	yes		ChemicalEntity	CHEBI:49325	biolink:ChemicalEntity	2	CHEBI:49325
+MESH:D003277	Contraceptives, Oral, Combined	no	D26.310.360	ChemicalEntity	MESH:D003277	biolink:ChemicalEntity	1	
+MESH:D003278	Contraceptives, Oral, Hormonal	yes						
+MESH:D003279	Contraceptives, Oral, Sequential	yes						
+MESH:D003280	Contraceptives, Oral, Synthetic	yes						
+MESH:D003281	Contraceptives, Postcoital	yes		MolecularMixture	PUBCHEM.COMPOUND:73346591	biolink:MolecularMixture	4	
+MESH:D003282	Contraceptives, Postcoital, Hormonal	yes						
+MESH:D003283	Contraceptives, Postcoital, Synthetic	yes						
+MESH:D003287	Contrast Media	yes		ChemicalEntity	MESH:D003287	biolink:ChemicalEntity	2	
+MESH:D003292	Convulsants	yes						
+MESH:D003358	Cosmetics	no	J01.516.213	ChemicalEntity	CHEBI:64857	biolink:ChemicalEntity	2	CHEBI:64857
+MESH:D003432	Cross-Linking Reagents	yes		ChemicalEntity	CHEBI:50684	biolink:ChemicalEntity	3	CHEBI:50684
+MESH:D003451	Cryoprotective Agents	yes						
+MESH:D003470	Culture Media	no	E07.206	ChemicalEntity	MESH:D003470	biolink:ChemicalEntity	2	
+MESH:D003473	Neuromuscular Nondepolarizing Agents	yes						
+MESH:D003603	Cytotoxins	yes						
+MESH:D003678	Defoliants, Chemical	yes						
+MESH:D003764	Dental Materials	no	D25.339 J01.637.051.339	ChemicalEntity	MESH:D003764	biolink:ChemicalEntity	1	
+MESH:D003802	Dentifrices	no	D25.376 J01.637.051.376	ChemicalEntity	MESH:D003802	biolink:ChemicalEntity	1	
+MESH:D003836	Deodorants	yes						
+MESH:D003879	Dermatologic Agents	yes		ChemicalEntity	CHEBI:50177	biolink:ChemicalEntity	2	CHEBI:50177
+MESH:D003885	Dermotoxins	yes						
+MESH:D003902	Detergents	no	J01.516.381	ChemicalEntity	CHEBI:27780	biolink:ChemicalEntity	3	CHEBI:27780
+MESH:D004202	Disinfectants	yes		ChemicalEntity	CHEBI:48219	biolink:ChemicalEntity	2	CHEBI:48219
+MESH:D004232	Diuretics	yes		ChemicalEntity	CHEBI:35498	biolink:ChemicalEntity	2	CHEBI:35498
+MESH:D004234	Diuretics, Osmotic	yes						
+MESH:D004396	Coloring Agents	yes		ChemicalEntity	MESH:D004396	biolink:ChemicalEntity	2	
+MESH:D004639	Emetics	yes						
+MESH:D004643	Emollients	yes						
+MESH:D004785	Environmental Pollutants	yes						
+MESH:D004786	Toxic Actions	yes						
+MESH:D004791	Enzyme Inhibitors	yes		ChemicalEntity	CHEBI:23924	biolink:ChemicalEntity	2	CHEBI:23924
+MESH:D004793	Enzyme Reactivators	yes		ChemicalEntity	CHEBI:50242	biolink:ChemicalEntity	2	CHEBI:50242
+MESH:D004965	Estrogen Antagonists	no	D06.347.295	ChemicalEntity	MESH:D004965	biolink:ChemicalEntity	1	
+MESH:D004967	Estrogens	yes		ChemicalEntity	CHEBI:50114	biolink:ChemicalEntity	4	CHEBI:50114
+MESH:D004968	Estrogens, Non-Steroidal	yes		ChemicalEntity	MESH:D004968	biolink:ChemicalEntity	2	
+MESH:D005079	Excipients	no	D26.650.700.419	ChemicalEntity	CHEBI:75324	biolink:ChemicalEntity	2	CHEBI:75324
+MESH:D005100	Expectorants	yes		ChemicalEntity	CHEBI:77035	biolink:ChemicalEntity	2	CHEBI:77035
+MESH:D005217	Fat Emulsions, Intravenous	no	D26.255.165.260.270 D26.776.708.733.500	ChemicalEntity	MESH:D005217	biolink:ChemicalEntity	2	
+MESH:D005299	Fertility Agents	yes						
+MESH:D005300	Fertility Agents, Female	yes						
+MESH:D005303	Fertility Agents, Male	yes						
+MESH:D005308	Fertilizers	yes		ChemicalEntity	CHEBI:33287	biolink:ChemicalEntity	2	CHEBI:33287
+MESH:D005343	Fibrinolytic Agents	yes						
+MESH:D005369	Filaricides	yes						
+MESH:D005404	Fixatives	yes		ChemicalEntity	MESH:D005404	biolink:ChemicalEntity	2	
+MESH:D005411	Flame Retardants	yes						
+MESH:D005421	Flavoring Agents	no	D26.650.294 G07.203.300.514.500.400 J02.500.514.500.400	ChemicalEntity	CHEBI:35617	biolink:ChemicalEntity	2	CHEBI:35617
+MESH:D005456	Fluorescent Dyes	yes		ChemicalEntity	MESH:D005456	biolink:ChemicalEntity	2	
+MESH:D005493	Folic Acid Antagonists	yes		ChemicalEntity	CHEBI:50683	biolink:ChemicalEntity	2	CHEBI:50683
+MESH:D005503	Food Additives	no	G07.203.300.514.500 J02.500.514.500					
+MESH:D005505	Food Coloring Agents	yes						
+MESH:D005520	Food Preservatives	no	G07.203.300.514.500.700 J02.500.514.500.700	ChemicalEntity	CHEBI:65255	biolink:ChemicalEntity	2	CHEBI:65255
+MESH:D005659	Fungicides, Industrial	yes						
+MESH:D005730	Ganglionic Blockers	yes						
+MESH:D005731	Ganglionic Stimulants	yes						
+MESH:D005765	Gastrointestinal Agents	yes		ChemicalEntity	CHEBI:55324	biolink:ChemicalEntity	2	CHEBI:55324
+MESH:D005938	Glucocorticoids	no	D06.472.040.543	ChemicalEntity	CHEBI:24261	biolink:ChemicalEntity	3	CHEBI:24261
+MESH:D006074	Gout Suppressants	yes		ChemicalEntity	CHEBI:35845	biolink:ChemicalEntity	2	CHEBI:35845
+MESH:D006131	Growth Inhibitors	yes						
+MESH:D006133	Growth Substances	yes						
+MESH:D006202	Hair Dyes	yes						
+MESH:D006203	Hair Preparations	yes						
+MESH:D006213	Hallucinogens	yes						
+MESH:D006256	Hazardous Waste	no	D20.944.380 N06.850.460.710.380	ComplexMolecularMixture	MESH:D006256	biolink:ComplexMolecularMixture	1	
+MESH:D006388	Hemagglutinins	yes		Protein	UMLS:C0018909	biolink:Protein	2	
+MESH:D006397	Hematinics	yes		ChemicalEntity	MESH:D006397	biolink:ChemicalEntity	2	
+MESH:D006401	Hematologic Agents	yes		ChemicalEntity	CHEBI:50248	biolink:ChemicalEntity	2	CHEBI:50248
+MESH:D006490	Hemostatics	yes						
+MESH:D006494	Heparin Antagonists	yes						
+MESH:D006540	Herbicides	yes		ChemicalEntity	CHEBI:24527	biolink:ChemicalEntity	2	CHEBI:24527
+MESH:D006633	Histamine Antagonists	yes		ChemicalEntity	CHEBI:37956	biolink:ChemicalEntity	3	CHEBI:37956
+MESH:D006634	Histamine H1 Antagonists	yes						
+MESH:D006635	Histamine H2 Antagonists	yes						
+MESH:D006727	Hormone Antagonists	no	D06.347	ChemicalEntity	CHEBI:49020	biolink:ChemicalEntity	2	CHEBI:49020
+MESH:D006728	Hormones	no	D06.472	ChemicalEntity	CHEBI:24621	biolink:ChemicalEntity	3	CHEBI:24621
+MESH:D006730	Hormones, Hormone Substitutes, and Hormone Antagonists	no	D06	ChemicalEntity	MESH:D006730	biolink:ChemicalEntity	1	
+MESH:D006993	Hypnotics and Sedatives	yes						
+MESH:D007004	Hypoglycemic Agents	yes		ChemicalEntity	CHEBI:35526	biolink:ChemicalEntity	2	CHEBI:35526
+MESH:D007155	Immunologic Factors	yes		ChemicalEntity	MESH:D007155	biolink:ChemicalEntity	2	
+MESH:D007164	Immunosorbents	yes		ChemicalEntity	MESH:D007164	biolink:ChemicalEntity	2	
+MESH:D007166	Immunosuppressive Agents	yes		ChemicalEntity	MESH:D007166	biolink:ChemicalEntity	2	
+MESH:D007202	Indicators and Reagents	yes		ChemicalEntity	MESH:D007202	biolink:ChemicalEntity	2	
+MESH:D007302	Insect Repellents	yes		ChemicalEntity	CHEBI:71692	biolink:ChemicalEntity	2	CHEBI:71692
+MESH:D007306	Insecticides	yes		ChemicalEntity	CHEBI:24852	biolink:ChemicalEntity	2	CHEBI:24852
+MESH:D007329	Insulin Antagonists	no	D06.347.420	ChemicalEntity	MESH:D007329	biolink:ChemicalEntity	1	
+MESH:D007364	Intercalating Agents	yes		ChemicalEntity	CHEBI:24853	biolink:ChemicalEntity	3	CHEBI:24853
+MESH:D007369	Interferon Inducers	yes		ChemicalEntity	CHEBI:36710	biolink:ChemicalEntity	3	CHEBI:36710
+MESH:D007475	Ion Exchange Resins	yes						
+MESH:D007476	Ionophores	yes		MolecularMixture	CHEBI:24869	biolink:MolecularMixture	6	CHEBI:24869
+MESH:D007502	Iron Chelating Agents	yes		ChemicalEntity	CHEBI:38157	biolink:ChemicalEntity	3	CHEBI:38157
+MESH:D007509	Irritants	yes						
+MESH:D007641	Keratolytic Agents	yes		ChemicalEntity	CHEBI:50176	biolink:ChemicalEntity	2	CHEBI:50176
+MESH:D007917	Leprostatic Agents	yes		ChemicalEntity	CHEBI:35816	biolink:ChemicalEntity	2	CHEBI:35816
+MESH:D008024	Ligands	yes		ChemicalEntity	CHEBI:52214	biolink:ChemicalEntity	2	CHEBI:52214
+MESH:D008082	Lipotropic Agents	yes						
+MESH:D008186	Luteolytic Agents	yes						
+MESH:D008600	Menstruation-Inducing Agents	yes						
+MESH:D008901	Mineralocorticoids	yes		ChemicalEntity	CHEBI:25354	biolink:ChemicalEntity	3	CHEBI:25354
+MESH:D008916	Miotics	yes		ChemicalEntity	CHEBI:51068	biolink:ChemicalEntity	2	CHEBI:51068
+MESH:D008934	Mitogens	yes		ChemicalEntity	CHEBI:52290	biolink:ChemicalEntity	2	CHEBI:52290
+MESH:D008975	Molluscacides	yes						
+MESH:D008996	Monoamine Oxidase Inhibitors	yes		ChemicalEntity	CHEBI:38623	biolink:ChemicalEntity	3	CHEBI:38623
+MESH:D009067	Mouthwashes	no	D25.583 J01.637.051.583	ChemicalEntity	MESH:D009067	biolink:ChemicalEntity	1	
+MESH:D009125	Muscle Relaxants, Central	yes						
+MESH:D009153	Mutagens	yes		ChemicalEntity	CHEBI:25435	biolink:ChemicalEntity	2	CHEBI:25435
+MESH:D009184	Mydriatics	yes		ChemicalEntity	CHEBI:50513	biolink:ChemicalEntity	2	CHEBI:50513
+MESH:D009292	Narcotic Antagonists	yes		ChemicalEntity	CHEBI:60605	biolink:ChemicalEntity	2	CHEBI:60605
+MESH:D009294	Narcotics	yes						
+MESH:D009465	Neuromuscular Agents	yes						
+MESH:D009466	Neuromuscular Blocking Agents	yes						
+MESH:D009467	Neuromuscular Depolarizing Agents	yes						
+MESH:D009498	Neurotoxins	yes						
+MESH:D009676	Noxae	yes						
+MESH:D009823	Ointment Bases	no	D26.650.523	ChemicalEntity	MESH:D009823	biolink:ChemicalEntity	1	
+MESH:D009883	Ophthalmic Solutions	no	D26.776.708.645	ChemicalEntity	MESH:D009883	biolink:ChemicalEntity	1	
+MESH:D010083	Oxidants, Photochemical	yes						
+MESH:D010120	Oxytocics	yes		ChemicalEntity	CHEBI:36063	biolink:ChemicalEntity	2	CHEBI:36063
+MESH:D010276	Parasympatholytics	yes		ChemicalEntity	CHEBI:50370	biolink:ChemicalEntity	2	CHEBI:50370
+MESH:D010277	Parasympathomimetics	yes						
+MESH:D010476	Perfume	yes		ChemicalEntity	CHEBI:48318	biolink:ChemicalEntity	2	CHEBI:48318
+MESH:D010573	Pesticide Residues	no	N06.850.460.200.700					
+MESH:D010574	Pesticide Synergists	yes		ChemicalEntity	CHEBI:25943	biolink:ChemicalEntity	2	CHEBI:25943
+MESH:D010575	Pesticides	yes		ChemicalEntity	CHEBI:25944	biolink:ChemicalEntity	2	CHEBI:25944
+MESH:D010592	Pharmaceutic Aids	no	D26.650	ChemicalEntity	MESH:D010592	biolink:ChemicalEntity	1	
+MESH:D010726	Phosphodiesterase Inhibitors	yes		ChemicalEntity	CHEBI:50218	biolink:ChemicalEntity	2	CHEBI:50218
+MESH:D010937	Plant Growth Regulators	yes		ChemicalEntity	CHEBI:26155	biolink:ChemicalEntity	2	CHEBI:26155
+MESH:D010937	Plant Growth Regulators	yes		Protein	UMLS:C0032082	biolink:Protein	2	
+MESH:D010952	Plasma Substitutes	yes						
+MESH:D010968	Plasticizers	yes		ChemicalEntity	CHEBI:79056	biolink:ChemicalEntity	2	CHEBI:79056
+MESH:D010975	Platelet Aggregation Inhibitors	yes		ChemicalEntity	CHEBI:50427	biolink:ChemicalEntity	2	CHEBI:50427
+MESH:D011042	Poisons	yes						
+MESH:D011310	Preservatives, Pharmaceutical	no	D26.650.702	ChemicalEntity	MESH:D011310	biolink:ChemicalEntity	1	
+MESH:D011372	Progestins	yes		ChemicalEntity	CHEBI:59826	biolink:ChemicalEntity	3	CHEBI:59826
+MESH:D011448	Prostaglandin Antagonists	no	D06.347.710	ChemicalEntity	CHEBI:49023	biolink:ChemicalEntity	2	CHEBI:49023
+MESH:D011480	Protease Inhibitors	yes		ChemicalEntity	CHEBI:37670	biolink:ChemicalEntity	2	CHEBI:37670
+MESH:D011500	Protein Synthesis Inhibitors	yes						
+MESH:D011619	Psychotropic Drugs	yes		ChemicalEntity	CHEBI:35471	biolink:ChemicalEntity	2	CHEBI:35471
+MESH:D011663	Pulmonary Surfactants	yes		AnatomicalEntity	UBERON:0008826	biolink:AnatomicalEntity	5	
+MESH:D011663	Pulmonary Surfactants	yes		ChemicalEntity	MESH:D011663	biolink:ChemicalEntity	2	
+MESH:D011749	Pyrogens	yes		ChemicalEntity	MESH:D011749	biolink:ChemicalEntity	2	
+MESH:D011837	Radiation-Protective Agents	yes						
+MESH:D011838	Radiation-Sensitizing Agents	yes						
+MESH:D011849	Radioactive Tracers	no	D01.496.749.731	ChemicalEntity	MESH:D011849	biolink:ChemicalEntity	2	
+MESH:D011850	Radioactive Waste	no	D20.693.638 D20.944.380.638 N06.850.460.710.380.638 N06.850.810.485	ComplexMolecularMixture	MESH:D011850	biolink:ComplexMolecularMixture	1	
+MESH:D011933	Reagent Kits, Diagnostic	no	E07.720	ChemicalEntity	MESH:D011933	biolink:ChemicalEntity	2	
+MESH:D011934	Reagent Strips	no	E07.720.720	ChemicalEntity	MESH:D011934	biolink:ChemicalEntity	2	
+MESH:D012076	Renal Agents	yes		ChemicalEntity	CHEBI:35846	biolink:ChemicalEntity	2	CHEBI:35846
+MESH:D012102	Reproductive Control Agents	yes						
+MESH:D012304	Riot Control Agents, Chemical	yes						
+MESH:D012378	Rodenticides	yes		ChemicalEntity	CHEBI:33288	biolink:ChemicalEntity	2	CHEBI:33288
+MESH:D012388	Root Canal Irrigants	no	D25.800 J01.637.051.800	ChemicalEntity	MESH:D012388	biolink:ChemicalEntity	1	
+MESH:D012556	Schistosomicides	yes						
+MESH:D012597	Sclerosing Solutions	no	D26.776.708.822	ChemicalEntity	MESH:D012597	biolink:ChemicalEntity	1	
+MESH:D012702	Serotonin Antagonists	yes						
+MESH:D012915	Soaps	no	J01.516.872					
+MESH:D012989	Soil Pollutants	yes						
+MESH:D012990	Soil Pollutants, Radioactive	no	D20.693.756	ComplexMolecularMixture	MESH:D012990	biolink:ComplexMolecularMixture	1	
+MESH:D012997	Solvents	yes		ChemicalEntity	MESH:D012997	biolink:ChemicalEntity	2	
+MESH:D013078	Sperm Immobilizing Agents	yes						
+MESH:D013089	Spermatocidal Agents	yes						
+MESH:D013092	Spermatogenesis-Blocking Agents	yes						
+MESH:D013439	Sulfhydryl Reagents	yes		ChemicalEntity	MESH:D013439	biolink:ChemicalEntity	2	
+MESH:D013473	Sunscreening Agents	yes						
+MESH:D013501	Surface-Active Agents	yes		ChemicalEntity	CHEBI:35195	biolink:ChemicalEntity	2	CHEBI:35195
+MESH:D013549	Sweetening Agents	no	G07.203.300.514.500.400.700 J02.500.514.500.400.700	ChemicalEntity	CHEBI:50505	biolink:ChemicalEntity	2	CHEBI:50505
+MESH:D013565	Sympatholytics	yes						
+MESH:D013566	Sympathomimetics	yes		ChemicalEntity	CHEBI:35524	biolink:ChemicalEntity	2	CHEBI:35524
+MESH:D013665	Tear Gases	no	J01.637.870.800					
+MESH:D013723	Teratogens	yes		ChemicalEntity	CHEBI:50905	biolink:ChemicalEntity	2	CHEBI:50905
+MESH:D013956	Antithyroid Agents	no	D06.347.100	ChemicalEntity	MESH:D013956	biolink:ChemicalEntity	2	
+MESH:D014014	Tissue Adhesives	no	D25.919 E07.858.690.860 J01.637.051.919	ChemicalEntity	CHEBI:53337	biolink:ChemicalEntity	2	CHEBI:53337
+MESH:D014131	Trace Elements	no	D01.268.811 G07.203.300.681.500.555 J02.500.681.500.555	ChemicalEntity	MESH:D014131	biolink:ChemicalEntity	2	
+MESH:D014149	Tranquilizing Agents	yes		ChemicalEntity	CHEBI:35473	biolink:ChemicalEntity	2	CHEBI:35473
+MESH:D014150	Antipsychotic Agents	yes		ChemicalEntity	CHEBI:35476	biolink:ChemicalEntity	2	CHEBI:35476
+MESH:D014151	Anti-Anxiety Agents	yes		ChemicalEntity	CHEBI:35474	biolink:ChemicalEntity	2	CHEBI:35474
+MESH:D014179	Neurotransmitter Uptake Inhibitors	yes						
+MESH:D014344	Trypanocidal Agents	yes		ChemicalEntity	CHEBI:36335	biolink:ChemicalEntity	2	CHEBI:36335
+MESH:D014361	Trypsin Inhibitors	yes		Protein	UMLS:C0041242	biolink:Protein	2	
+MESH:D014361	Trypsin Inhibitors	yes		SmallMolecule	PUBCHEM.COMPOUND:169492845	biolink:SmallMolecule	5	
+MESH:D014475	Uncoupling Agents	yes						
+MESH:D014528	Uricosuric Agents	yes						
+MESH:D014662	Vasoconstrictor Agents	yes						
+MESH:D014663	Nasal Decongestants	yes						
+MESH:D014665	Vasodilator Agents	yes		ChemicalEntity	CHEBI:35620	biolink:ChemicalEntity	2	CHEBI:35620
+MESH:D014677	Pharmaceutical Vehicles	no	D26.650.700 E02.319.300.754	ChemicalEntity	MESH:D014677	biolink:ChemicalEntity	1	
+MESH:D014803	Vitamin B Complex	yes		ChemicalEntity	CHEBI:75782	biolink:ChemicalEntity	4	CHEBI:75782
+MESH:D014815	Vitamins	no	G07.203.300.681.500.600 J02.500.681.500.600	SmallMolecule	CHEBI:18145	biolink:SmallMolecule	31	CHEBI:10336 CHEBI:12343 CHEBI:18145 CHEBI:33229 CHEBI:33234 CHEBI:46509
+MESH:D014873	Water Pollutants	yes						
+MESH:D014874	Water Pollutants, Chemical	yes						
+MESH:D014875	Water Pollutants, Radioactive	no	D20.693.903	ComplexMolecularMixture	MESH:D014875	biolink:ComplexMolecularMixture	2	
+MESH:D014906	Wetting Agents	yes						
+MESH:D015149	Tocolytic Agents	yes						
+MESH:D015259	Dopamine Agents	yes		ChemicalEntity	CHEBI:48560	biolink:ChemicalEntity	2	CHEBI:48560
+MESH:D015312	Hemodialysis Solutions	no	D26.776.708.322.651	ChemicalEntity	MESH:D015312	biolink:ChemicalEntity	1	
+MESH:D015314	Dialysis Solutions	no	D26.776.708.322	ChemicalEntity	MESH:D015314	biolink:ChemicalEntity	1	
+MESH:D015335	Molecular Probes	yes		ChemicalEntity	MESH:D015335	biolink:ChemicalEntity	2	
+MESH:D015341	Nucleic Acid Probes	no	D13.444.600	ChemicalEntity	MESH:D015341	biolink:ChemicalEntity	2	
+MESH:D015342	DNA Probes	no	D13.444.600.223	ChemicalEntity	MESH:D015342	biolink:ChemicalEntity	2	
+MESH:D015343	DNA Probes, HLA	no	D13.444.600.223.550	ChemicalEntity	MESH:D015343	biolink:ChemicalEntity	2	
+MESH:D015344	DNA Probes, HPV	no	D13.444.600.223.555	ChemicalEntity	MESH:D015344	biolink:ChemicalEntity	2	
+MESH:D015345	Oligonucleotide Probes	no	D13.444.600.601	ChemicalEntity	MESH:D015345	biolink:ChemicalEntity	2	
+MESH:D015347	RNA Probes	no	D13.444.600.723	ChemicalEntity	MESH:D015347	biolink:ChemicalEntity	2	
+MESH:D015386	Hazardous Substances	yes						
+MESH:D015842	Serine Proteinase Inhibitors	yes		ChemicalEntity	CHEBI:48353	biolink:ChemicalEntity	2	CHEBI:48353
+MESH:D015842	Serine Proteinase Inhibitors	yes		Protein	UMLS:C0036733	biolink:Protein	3	
+MESH:D015843	Serpins	no	D12.644.861 D12.776.872	Protein	UMLS:C0036764	biolink:Protein	3	
+MESH:D015853	Cysteine Proteinase Inhibitors	yes						
+MESH:D016085	Bronchoconstrictor Agents	yes						
+MESH:D016166	Free Radical Scavengers	yes		ChemicalEntity	CHEBI:48578	biolink:ChemicalEntity	2	CHEBI:48578
+MESH:D016372	RNA, Antisense	no	D13.150.650 D13.444.600.150.760 D13.444.735.150	ChemicalEntity	MESH:D016372	biolink:ChemicalEntity	2	
+MESH:D016373	DNA, Antisense	no	D13.150.200 D13.444.308.150 D13.444.600.150.200	ChemicalEntity	MESH:D016373	biolink:ChemicalEntity	2	
+MESH:D016375	Antisense Elements (Genetics)	no	D13.150 D13.444.600.150	ChemicalEntity	MESH:D016375	biolink:ChemicalEntity	2	
+MESH:D016376	Oligonucleotides, Antisense	no	D13.150.480 D13.444.600.150.640 D13.695.578.424.480	ChemicalEntity	MESH:D016376	biolink:ChemicalEntity	2	
+MESH:D016573	Agrochemicals	yes						
+MESH:D016587	Antimutagenic Agents	yes						
+MESH:D016588	Anticarcinogenic Agents	yes						
+MESH:D016859	Lipoxygenase Inhibitors	yes						
+MESH:D016861	Cyclooxygenase Inhibitors	yes		ChemicalEntity	CHEBI:35544	biolink:ChemicalEntity	2	CHEBI:35544
+MESH:D016877	Oxidants	yes						
+MESH:D016895	Culture Media, Serum-Free	no	E07.206.255	ChemicalEntity	MESH:D016895	biolink:ChemicalEntity	2	
+MESH:D017077	Culture Media, Conditioned	no	E07.206.250	ChemicalEntity	MESH:D017077	biolink:ChemicalEntity	2	
+MESH:D017262	Siderophores	yes		ChemicalEntity	CHEBI:26672	biolink:ChemicalEntity	3	CHEBI:26672
+MESH:D017319	Photosensitizing Agents	yes						
+MESH:D017320	HIV Protease Inhibitors	yes		ChemicalEntity	CHEBI:35660	biolink:ChemicalEntity	2	CHEBI:35660
+MESH:D017366	Serotonin Receptor Agonists	yes		ChemicalEntity	CHEBI:35941	biolink:ChemicalEntity	2	CHEBI:35941
+MESH:D017367	Selective Serotonin Reuptake Inhibitors	yes		ChemicalEntity	CHEBI:50949	biolink:ChemicalEntity	2	CHEBI:50949
+MESH:D017392	Thiobarbituric Acid Reactive Substances	no	D02.047.700.700	ChemicalEntity	MESH:D017392	biolink:ChemicalEntity	2	
+MESH:D017442	Histamine Agonists	yes		ChemicalEntity	CHEBI:35678	biolink:ChemicalEntity	2	CHEBI:35678
+MESH:D017931	DNA Primers	no	D13.695.578.424.450.275	ChemicalEntity	MESH:D017931	biolink:ChemicalEntity	2	
+MESH:D018075	RNA, Complementary	no	D13.444.600.723.480 D13.444.735.480	ChemicalEntity	MESH:D018075	biolink:ChemicalEntity	2	
+MESH:D018076	DNA, Complementary	no	D13.444.308.497.220 D13.444.600.223.500	ChemicalEntity	MESH:D018076	biolink:ChemicalEntity	2	
+MESH:D018373	Peripheral Nervous System Agents	yes						
+MESH:D018377	Neurotransmitter Agents	yes		ChemicalEntity	CHEBI:35942	biolink:ChemicalEntity	2	CHEBI:35942
+MESH:D018490	Serotonin Agents	yes		ChemicalEntity	CHEBI:48278	biolink:ChemicalEntity	2	CHEBI:48278
+MESH:D018491	Dopamine Agonists	yes						
+MESH:D018492	Dopamine Antagonists	yes		ChemicalEntity	CHEBI:48561	biolink:ChemicalEntity	2	CHEBI:48561
+MESH:D018494	Histamine Agents	yes		ChemicalEntity	CHEBI:37957	biolink:ChemicalEntity	2	CHEBI:37957
+MESH:D018501	Antirheumatic Agents	yes		ChemicalEntity	CHEBI:35842	biolink:ChemicalEntity	2	CHEBI:35842
+MESH:D018639	Contact Lens Solutions	no	D26.776.210	ChemicalEntity	MESH:D018639	biolink:ChemicalEntity	1	
+MESH:D018663	Adrenergic Agents	yes		ChemicalEntity	CHEBI:37962	biolink:ChemicalEntity	2	CHEBI:37962
+MESH:D018674	Adrenergic Antagonists	yes						
+MESH:D018678	Cholinergic Agents	yes		ChemicalEntity	CHEBI:38323	biolink:ChemicalEntity	2	CHEBI:38323
+MESH:D018679	Cholinergic Agonists	yes		ChemicalEntity	CHEBI:38324	biolink:ChemicalEntity	2	CHEBI:38324
+MESH:D018680	Cholinergic Antagonists	yes		ChemicalEntity	CHEBI:48873	biolink:ChemicalEntity	2	CHEBI:48873
+MESH:D018681	Anesthetics, General	yes						
+MESH:D018682	GABA Agents	yes		ChemicalEntity	CHEBI:51374	biolink:ChemicalEntity	2	CHEBI:51374
+MESH:D018683	Excitatory Amino Acid Agents	yes						
+MESH:D018684	Glycine Agents	yes						
+MESH:D018685	Anesthetics, Inhalation	yes						
+MESH:D018686	Anesthetics, Intravenous	yes		ChemicalEntity	CHEBI:38877	biolink:ChemicalEntity	2	CHEBI:38877
+MESH:D018687	Antidepressive Agents, Second-Generation	yes						
+MESH:D018689	Sensory System Agents	yes						
+MESH:D018690	Excitatory Amino Acid Agonists	yes		ChemicalEntity	CHEBI:50103	biolink:ChemicalEntity	2	CHEBI:50103
+MESH:D018691	Excitatory Amino Acid Antagonists	yes						
+MESH:D018692	Antimanic Agents	yes		ChemicalEntity	CHEBI:35477	biolink:ChemicalEntity	2	CHEBI:35477
+MESH:D018696	Neuroprotective Agents	yes		ChemicalEntity	CHEBI:63726	biolink:ChemicalEntity	2	CHEBI:63726
+MESH:D018697	Nootropic Agents	yes		ChemicalEntity	CHEBI:66980	biolink:ChemicalEntity	2	CHEBI:66980
+MESH:D018712	Analgesics, Non-Narcotic	yes						
+MESH:D018721	Muscarinic Agonists	yes		ChemicalEntity	CHEBI:38325	biolink:ChemicalEntity	2	CHEBI:38325
+MESH:D018722	Nicotinic Agonists	yes		ChemicalEntity	CHEBI:47958	biolink:ChemicalEntity	2	CHEBI:47958
+MESH:D018726	Anti-Dyskinesia Agents	yes						
+MESH:D018727	Muscarinic Antagonists	yes		ChemicalEntity	CHEBI:48876	biolink:ChemicalEntity	2	CHEBI:48876
+MESH:D018733	Nicotinic Antagonists	yes		ChemicalEntity	CHEBI:48878	biolink:ChemicalEntity	2	CHEBI:48878
+MESH:D018755	GABA Agonists	yes						
+MESH:D018756	GABA Antagonists	yes		ChemicalEntity	CHEBI:65259	biolink:ChemicalEntity	2	CHEBI:65259
+MESH:D018757	GABA Modulators	yes						
+MESH:D018758	Stimulants, Historical	yes						
+MESH:D018759	Adrenergic Uptake Inhibitors	yes						
+MESH:D018765	Dopamine Uptake Inhibitors	yes		ChemicalEntity	CHEBI:51039	biolink:ChemicalEntity	2	CHEBI:51039
+MESH:D018796	Immunoconjugates	no	D12.776.124.790.651.114.580 D12.776.377.715.548.114.580	ChemicalEntity	MESH:D018796	biolink:ChemicalEntity	2	
+MESH:D018796	Immunoconjugates	no	D12.776.124.790.651.114.580 D12.776.377.715.548.114.580	Protein	MESH:D018796	biolink:Protein	1	
+MESH:D018894	Reverse Transcriptase Inhibitors	yes		ChemicalEntity	CHEBI:59897	biolink:ChemicalEntity	2	CHEBI:59897
+MESH:D018906	Antineoplastic Agents, Alkylating	yes						
+MESH:D018926	Anti-Allergic Agents	yes						
+MESH:D018927	Anti-Asthmatic Agents	yes		ChemicalEntity	CHEBI:65023	biolink:ChemicalEntity	2	CHEBI:65023
+MESH:D018931	Antineoplastic Agents, Hormonal	yes						
+MESH:D018977	Micronutrients	no	G07.203.300.681.500 J02.500.681.500					
+MESH:D019141	Respiratory System Agents	yes						
+MESH:D019161	Hydroxymethylglutaryl-CoA Reductase Inhibitors	yes		ChemicalEntity	CHEBI:87631	biolink:ChemicalEntity	3	CHEBI:87631
+MESH:D019162	Anesthetics, Combined	yes						
+MESH:D019163	Reducing Agents	yes		ChemicalEntity	CHEBI:63247	biolink:ChemicalEntity	3	CHEBI:63247
+MESH:D019167	Appetite Stimulants	yes						
+MESH:D019275	Radiopharmaceuticals	yes		ChemicalEntity	MESH:D019275	biolink:ChemicalEntity	2	
+MESH:D019358	Fat Substitutes	no	G07.203.300.514.500.350 J02.500.514.500.350	ChemicalEntity	MESH:D019358	biolink:ChemicalEntity	2	
+MESH:D019380	Anti-HIV Agents	yes						
+MESH:D019384	Nucleic Acid Synthesis Inhibitors	yes		ChemicalEntity	CHEBI:131699	biolink:ChemicalEntity	2	CHEBI:131699
+MESH:D019422	Dietary Sucrose	no	D09.301.831.250 D09.698.629.305.770.200 D09.947.500.250 D09.947.750.770.200 G07.203.300.362.831.250 G07.203.300.514.500.400.700.750.250 J02.500.362.831.250 J02.500.514.500.400.700.750.250	ChemicalEntity	MESH:D019422	biolink:ChemicalEntity	1	
+MESH:D019428	HIV Integrase Inhibitors	yes		ChemicalEntity	CHEBI:67268	biolink:ChemicalEntity	2	CHEBI:67268
+MESH:D019429	Integrase Inhibitors	yes						
+MESH:D019440	Anti-Obesity Agents	yes						
+MESH:D019551	Dental Disinfectants	yes						
+MESH:D019653	Myeloablative Agonists	yes						
+MESH:D019920	Photoaffinity Labels	yes		ChemicalEntity	MESH:D019920	biolink:ChemicalEntity	2	
+MESH:D019995	Laboratory Chemicals	yes						
+MESH:D019999	Pharmaceutical Solutions	no	D26.776.708	ChemicalEntity	MESH:D019999	biolink:ChemicalEntity	1	
+MESH:D020011	Protective Agents	yes		ChemicalEntity	CHEBI:50267	biolink:ChemicalEntity	2	CHEBI:50267
+MESH:D020024	Leukotriene Antagonists	no	D06.347.565	ChemicalEntity	CHEBI:49159	biolink:ChemicalEntity	3	CHEBI:49159
+MESH:D020025	Peroxisome Proliferators	yes						
+MESH:D020030	Nitric Oxide Donors	yes						
+MESH:D020164	Chemical Actions and Uses	yes						
+MESH:D020228	Pharmacologic Actions	yes						
+MESH:D020313	Specialty Uses of Chemicals	yes						
+MESH:D020319	Oligodeoxyribonucleotides, Antisense	no	D13.150.200.640 D13.150.480.640 D13.444.308.150.640 D13.444.600.150.200.640 D13.444.600.150.640.640 D13.695.578.424.480.640	ChemicalEntity	MESH:D020319	biolink:ChemicalEntity	2	
+MESH:D020320	Oligoribonucleotides, Antisense	no	D13.150.480.645 D13.150.650.640 D13.444.600.150.640.645 D13.444.600.150.760.640 D13.444.735.150.640 D13.695.578.424.480.645	ChemicalEntity	MESH:D020320	biolink:ChemicalEntity	2	
+MESH:D020533	Angiogenesis Inhibitors	yes		ChemicalEntity	CHEBI:48422	biolink:ChemicalEntity	2	CHEBI:48422
+MESH:D020536	Enzyme Activators	yes						
+MESH:D020549	GTP Phosphohydrolase Activators	yes						
+MESH:D020845	Selective Estrogen Receptor Modulators	no	D06.347.360.827	ChemicalEntity	MESH:D020845	biolink:ChemicalEntity	2	
+MESH:D020847	Estrogen Receptor Modulators	no	D06.347.360	ChemicalEntity	MESH:D020847	biolink:ChemicalEntity	1	
+MESH:D023581	HIV Fusion Inhibitors	yes		ChemicalEntity	CHEBI:59886	biolink:ChemicalEntity	2	CHEBI:59886
+MESH:D024422	Aneugens	yes						
+MESH:D026902	Potassium Channel Blockers	yes						
+MESH:D026941	Sodium Channel Blockers	yes		ChemicalEntity	CHEBI:38633	biolink:ChemicalEntity	2	CHEBI:38633
+MESH:D039563	Histamine H1 Antagonists, Non-Sedating	yes						
+MESH:D043924	Angiogenesis Modulating Agents	yes						
+MESH:D043925	Angiogenesis Inducing Agents	yes						
+MESH:D044966	Anti-Retroviral Agents	yes						
+MESH:D045283	Natriuretic Agents	yes		ChemicalEntity	MESH:D045283	biolink:ChemicalEntity	2	
+MESH:D045462	Endothelium-Dependent Relaxing Factors	yes						
+MESH:D045504	Molecular Mechanisms of Pharmacological Action	yes						
+MESH:D045505	Physiological Effects of Drugs	yes						
+MESH:D045506	Therapeutic Uses	yes						
+MESH:D045703	Emulsifying Agents	yes						
+MESH:D045930	Anabolic Agents	yes						
+MESH:D047072	Aromatase Inhibitors	yes		ChemicalEntity	CHEBI:50790	biolink:ChemicalEntity	2	CHEBI:50790
+MESH:D047228	Angiotensin II Type 1 Receptor Blockers	yes						
+MESH:D047428	Protein Kinase Inhibitors	yes		ChemicalEntity	CHEBI:37699	biolink:ChemicalEntity	2	CHEBI:37699
+MESH:D047428	Protein Kinase Inhibitors	yes		Protein	UMLS:C1449702	biolink:Protein	3	
+MESH:D048789	Phytoestrogens	yes		MolecularMixture	CHEBI:76989	biolink:MolecularMixture	5	CHEBI:76989
+MESH:D049408	Luminescent Agents	yes		ChemicalEntity	MESH:D049408	biolink:ChemicalEntity	2	
+MESH:D049990	Membrane Transport Modulators	yes		ChemicalEntity	CHEBI:38632	biolink:ChemicalEntity	2	CHEBI:38632
+MESH:D049993	Sodium Chloride Symporter Inhibitors	yes						
+MESH:D049994	Sodium Potassium Chloride Symporter Inhibitors	yes						
+MESH:D050034	Antidiuretic Agents	yes						
+MESH:D050071	Bone Density Conservation Agents	yes						
+MESH:D050256	Antimitotic Agents	yes		ChemicalEntity	CHEBI:64911	biolink:ChemicalEntity	2	CHEBI:64911
+MESH:D050257	Tubulin Modulators	yes						
+MESH:D050258	Mitosis Modulators	yes						
+MESH:D050299	Fibrin Modulating Agents	yes						
+MESH:D051056	Complement Inactivating Agents	yes		Protein	UMLS:C1564892	biolink:Protein	3	
+MESH:D051520	Antiperspirants	yes						
+MESH:D052244	Endocrine Disruptors	yes						
+MESH:D052246	Cyclooxygenase 2 Inhibitors	yes		ChemicalEntity	CHEBI:50629	biolink:ChemicalEntity	3	CHEBI:50629
+MESH:D052578	Ionic Liquids	yes						
+MESH:D053566	Hygiene Products	no	E07.357					
+MESH:D053834	Explosive Agents	yes						
+MESH:D053878	Hemolytic Agents	yes						
+MESH:D054327	Lubricants	yes						
+MESH:D054328	Proton Pump Inhibitors	yes		ChemicalEntity	CHEBI:49200	biolink:ChemicalEntity	2	CHEBI:49200
+MESH:D054368	Laxatives	yes						
+MESH:D054697	Cytostatic Agents	yes						
+MESH:D054715	Cardiotoxins	yes						
+MESH:D054795	Incretins	yes		Protein	UMLS:C1562292	biolink:Protein	2	
+MESH:D054828	Histamine H3 Antagonists	yes						
+MESH:D054852	Small Molecule Libraries	yes						
+MESH:D054872	Fatty Acid Synthesis Inhibitors	yes		ChemicalEntity	CHEBI:50185	biolink:ChemicalEntity	2	CHEBI:50185
+MESH:D054873	Dipeptidyl-Peptidase IV Inhibitors	yes						
+MESH:D055359	Antistatic Agents	yes						
+MESH:D055675	Viscosupplements	yes						
+MESH:D055682	Viscoelastic Substances	yes						
+MESH:D056325	Neuronal Tract-Tracers	yes						
+MESH:D056572	Histone Deacetylase Inhibitors	yes		ChemicalEntity	CHEBI:61115	biolink:ChemicalEntity	2	CHEBI:61115
+MESH:D056572	Histone Deacetylase Inhibitors	yes		Protein	UMLS:C1512474	biolink:Protein	3	
+MESH:D056669	Galactogogues	yes						
+MESH:D056810	Acaricides	yes		ChemicalEntity	CHEBI:22153	biolink:ChemicalEntity	3	CHEBI:22153
+MESH:D057133	Dentin Desensitizing Agents	yes						
+MESH:D057466	Nonsteroidal Anti-Androgens	no	D06.347.065.500	ChemicalEntity	MESH:D057466	biolink:ChemicalEntity	2	
+MESH:D057786	Peptidomimetics	yes						
+MESH:D057847	Lipid Regulating Agents	yes						
+MESH:D057872	Pulp Capping and Pulpectomy Agents	no	D25.339.788 J01.637.051.339.788	ChemicalEntity	MESH:D057872	biolink:ChemicalEntity	1	
+MESH:D057886	Bleaching Agents	yes						
+MESH:D057911	Angiotensin Receptor Antagonists	yes		ChemicalEntity	CHEBI:61016	biolink:ChemicalEntity	2	CHEBI:61016
+MESH:D057912	Angiotensin II Type 2 Receptor Blockers	yes						
+MESH:D057947	Parenteral Nutrition Solutions	no	D26.776.708.733	ChemicalEntity	MESH:D057947	biolink:ChemicalEntity	1	
+MESH:D057966	Calcimimetic Agents	no	D06.347.230	ChemicalEntity	MESH:D057966	biolink:ChemicalEntity	1	
+MESH:D058113	Cerumenolytic Agents	yes						
+MESH:D058205	Tooth Bleaching Agents	yes						
+MESH:D058206	Hair Bleaching Agents	yes						
+MESH:D058427	Hygroscopic Agents	yes		ChemicalEntity	MESH:D058427	biolink:ChemicalEntity	2	
+MESH:D058567	Photoinitiators, Dental	no	D25.339.574 J01.637.051.339.574	ChemicalEntity	MESH:D058567	biolink:ChemicalEntity	1	
+MESH:D058573	Performance-Enhancing Substances	yes						
+MESH:D058633	Antipyretics	yes		ChemicalEntity	CHEBI:35493	biolink:ChemicalEntity	2	CHEBI:35493
+MESH:D058646	Adrenergic alpha-1 Receptor Agonists	yes						
+MESH:D058647	Adrenergic alpha-2 Receptor Agonists	yes						
+MESH:D058665	Adrenergic beta-1 Receptor Agonists	yes						
+MESH:D058666	Adrenergic beta-2 Receptor Agonists	yes						
+MESH:D058667	Adrenergic beta-3 Receptor Agonists	yes						
+MESH:D058668	Adrenergic alpha-1 Receptor Antagonists	yes						
+MESH:D058669	Adrenergic alpha-2 Receptor Antagonists	yes						
+MESH:D058671	Adrenergic beta-1 Receptor Antagonists	yes						
+MESH:D058672	Adrenergic beta-2 Receptor Antagonists	yes						
+MESH:D058673	Adrenergic beta-3 Receptor Antagonists	yes						
+MESH:D058785	GABA-A Receptor Agonists	yes						
+MESH:D058786	GABA-B Receptor Agonists	yes						
+MESH:D058787	GABA-A Receptor Antagonists	yes						
+MESH:D058788	GABA-B Receptor Antagonists	yes						
+MESH:D058805	GABA Uptake Inhibitors	yes						
+MESH:D058825	Serotonin 5-HT1 Receptor Agonists	yes						
+MESH:D058826	Serotonin 5-HT2 Receptor Agonists	yes						
+MESH:D058827	Serotonin 5-HT3 Receptor Agonists	yes						
+MESH:D058828	Serotonin 5-HT4 Receptor Agonists	yes						
+MESH:D058829	Serotonin 5-HT1 Receptor Antagonists	yes						
+MESH:D058830	Serotonin 5-HT2 Receptor Antagonists	yes						
+MESH:D058831	Serotonin 5-HT3 Receptor Antagonists	yes						
+MESH:D058832	Serotonin 5-HT4 Receptor Antagonists	yes						
+MESH:D058867	Lipoprotein Lipase Activators	yes						
+MESH:D058888	14-alpha Demethylase Inhibitors	yes						
+MESH:D058891	5-alpha Reductase Inhibitors	yes						
+MESH:D058892	Adenosine Deaminase Inhibitors	yes		ChemicalEntity	CHEBI:50445	biolink:ChemicalEntity	2	CHEBI:50445
+MESH:D058905	Purinergic Agents	yes						
+MESH:D058906	Purinergic P1 Receptor Agonists	yes						
+MESH:D058907	Adenosine A1 Receptor Agonists	yes		ChemicalEntity	CHEBI:65057	biolink:ChemicalEntity	2	CHEBI:65057
+MESH:D058908	Adenosine A2 Receptor Agonists	yes						
+MESH:D058909	Adenosine A3 Receptor Agonists	yes						
+MESH:D058910	Purinergic P2 Receptor Agonists	yes						
+MESH:D058911	Purinergic P2X Receptor Agonists	yes						
+MESH:D058912	Purinergic P2Y Receptor Agonists	yes						
+MESH:D058913	Purinergic Agonists	yes						
+MESH:D058914	Purinergic Antagonists	yes						
+MESH:D058915	Purinergic P1 Receptor Antagonists	yes						
+MESH:D058916	Adenosine A1 Receptor Antagonists	yes		ChemicalEntity	CHEBI:63957	biolink:ChemicalEntity	2	CHEBI:63957
+MESH:D058917	Adenosine A2 Receptor Antagonists	yes						
+MESH:D058918	Adenosine A3 Receptor Antagonists	yes		ChemicalEntity	CHEBI:70725	biolink:ChemicalEntity	2	CHEBI:70725
+MESH:D058919	Purinergic P2 Receptor Antagonists	yes						
+MESH:D058920	Purinergic P2X Receptor Antagonists	yes						
+MESH:D058921	Purinergic P2Y Receptor Antagonists	yes						
+MESH:D058946	5-Lipoxygenase-Activating Protein Inhibitors	yes						
+MESH:D058986	Phosphodiesterase 5 Inhibitors	yes						
+MESH:D058987	Phosphodiesterase 3 Inhibitors	yes		ChemicalEntity	MESH:D058987	biolink:ChemicalEntity	2	
+MESH:D058988	Phosphodiesterase 4 Inhibitors	yes		SmallMolecule	UNII:JT7Z77NV2G	biolink:SmallMolecule	8	
+MESH:D059002	Androgen Receptor Antagonists	no	D06.347.065.249	ChemicalEntity	MESH:D059002	biolink:ChemicalEntity	1	
+MESH:D059003	Topoisomerase Inhibitors	yes		ChemicalEntity	CHEBI:70727	biolink:ChemicalEntity	2	CHEBI:70727
+MESH:D059004	Topoisomerase I Inhibitors	yes		ChemicalEntity	CHEBI:50276	biolink:ChemicalEntity	2	CHEBI:50276
+MESH:D059005	Topoisomerase II Inhibitors	yes						
+MESH:D059846	Analgesics, Short-Acting	yes						
+MESH:D061207	Calcium Ionophores	yes		ChemicalEntity	CHEBI:22986	biolink:ChemicalEntity	3	CHEBI:22986
+MESH:D061209	Proton Ionophores	yes						
+MESH:D061210	Sodium Ionophores	yes						
+MESH:D061216	Potassium Ionophores	yes		ChemicalEntity	CHEBI:88227	biolink:ChemicalEntity	2	CHEBI:88227
+MESH:D061567	Voltage-Gated Sodium Channel Blockers	yes						
+MESH:D061585	Voltage-Gated Sodium Channel Agonists	yes						
+MESH:D061945	Caspase Inhibitors	yes						
+MESH:D061965	Matrix Metalloproteinase Inhibitors	yes						
+MESH:D061988	Proteasome Inhibitors	yes		ChemicalEntity	CHEBI:52726	biolink:ChemicalEntity	2	CHEBI:52726
+MESH:D062327	Skin Lightening Preparations	no	J01.516.213.500					
+MESH:D062646	Acid Sensing Ion Channel Blockers	yes						
+MESH:D062686	Epithelial Sodium Channel Blockers	yes						
+MESH:D062687	Sodium Channel Agonists	yes						
+MESH:D062708	Epithelial Sodium Channel Agonists	yes						
+MESH:D062865	Diuretics, Potassium Sparing	yes						
+MESH:D063385	Cannabinoid Receptor Modulators	yes						
+MESH:D063386	Cannabinoid Receptor Agonists	yes		ChemicalEntity	CHEBI:67072	biolink:ChemicalEntity	2	CHEBI:67072
+MESH:D063387	Cannabinoid Receptor Antagonists	yes		ChemicalEntity	CHEBI:73413	biolink:ChemicalEntity	2	CHEBI:73413
+MESH:D064306	Non-Nutritive Sweeteners	no	G07.203.300.514.500.400.700.500 J02.500.514.500.400.700.500					
+MESH:D064426	Gasotransmitters	no	D01.362.282	ChemicalEntity	MESH:D064426	biolink:ChemicalEntity	2	
+MESH:D064427	Nutritive Sweeteners	no	G07.203.300.514.500.400.700.750 J02.500.514.500.400.700.750					
+MESH:D064449	Sequestering Agents	yes						
+MESH:D064548	Hand Sanitizers	yes						
+MESH:D064690	Wakefulness-Promoting Agents	yes						
+MESH:D064729	Neurokinin-1 Receptor Antagonists	yes		SmallMolecule	PUBCHEM.COMPOUND:1122655	biolink:SmallMolecule	6	
+MESH:D064800	Prolyl-Hydroxylase Inhibitors	yes		ChemicalEntity	CHEBI:132365	biolink:ChemicalEntity	2	CHEBI:132365
+MESH:D064801	Phospholipase A2 Inhibitors	yes		ChemicalEntity	CHEBI:50469	biolink:ChemicalEntity	2	CHEBI:50469
+MESH:D064804	Urological Agents	yes						
+MESH:D064907	Diagnostic Uses of Chemicals	yes						
+MESH:D065067	Antihyperkalemic Agents	yes						
+MESH:D065086	Acetaldehyde Dehydrogenase Inhibitors	yes						
+MESH:D065087	Acetylcholine Release Inhibitors	yes						
+MESH:D065088	Steroid Synthesis Inhibitors	yes						
+MESH:D065089	Glycoside Hydrolase Inhibitors	yes		ChemicalEntity	CHEBI:52424	biolink:ChemicalEntity	2	CHEBI:52424
+MESH:D065091	Amylin Receptor Agonists	yes						
+MESH:D065092	Antidiuretic Hormone Receptor Antagonists	yes						
+MESH:D065093	beta-Lactamase Inhibitors	yes		ChemicalEntity	CHEBI:35625	biolink:ChemicalEntity	3	CHEBI:35625
+MESH:D065094	Bradykinin B2 Receptor Antagonists	yes						
+MESH:D065095	Calcineurin Inhibitors	yes						
+MESH:D065096	Calcium Chelating Agents	yes		ChemicalEntity	MESH:D065096	biolink:ChemicalEntity	2	
+MESH:D065097	Carbamoyl Phosphate Synthetase I Activators	yes						
+MESH:D065098	Catechol O-Methyltransferase Inhibitors	yes		ChemicalEntity	CHEBI:48406	biolink:ChemicalEntity	2	CHEBI:48406
+MESH:D065100	CCR5 Receptor Antagonists	yes						
+MESH:D065101	Chloride Channel Agonists	yes						
+MESH:D065104	Cystine Depleting Agents	yes						
+MESH:D065105	Aromatic Amino Acid Decarboxylase Inhibitors	yes						
+MESH:D065106	Demulcents	yes						
+MESH:D065108	Ornithine Decarboxylase Inhibitors	yes		ChemicalEntity	CHEBI:139556	biolink:ChemicalEntity	2	CHEBI:139556
+MESH:D065127	Dopamine D2 Receptor Antagonists	yes						
+MESH:D065128	Endothelin Receptor Antagonists	yes						
+MESH:D065130	Endothelin A Receptor Antagonists	yes						
+MESH:D065131	Endothelin B Receptor Antagonists	yes						
+MESH:D065147	Viral Fusion Protein Inhibitors	yes						
+MESH:D065168	Bradykinin Receptor Antagonists	yes		ChemicalEntity	CHEBI:68557	biolink:ChemicalEntity	2	CHEBI:68557
+MESH:D065169	Bradykinin B1 Receptor Antagonists	yes						
+MESH:D065171	Estrogen Receptor Antagonists	no	D06.347.295.500	ChemicalEntity	CHEBI:50792	biolink:ChemicalEntity	2	CHEBI:50792
+MESH:D065346	Lubricant Eye Drops	no	D26.776.708.645.500	ChemicalEntity	MESH:D065346	biolink:ChemicalEntity	1	
+MESH:D065427	Factor Xa Inhibitors	yes						
+MESH:D065606	Metabolic Side Effects of Drugs and Substances	no	C25.100.812	Disease	UMLS:C3850157	biolink:Disease	2	
+MESH:D065607	Cytochrome P-450 Enzyme Inhibitors	yes						
+MESH:D065609	Cytochrome P-450 CYP1A2 Inhibitors	yes						
+MESH:D065686	Cytochrome P-450 CYP2B6 Inhibitors	yes						
+MESH:D065687	Cytochrome P-450 CYP2C8 Inhibitors	yes						
+MESH:D065688	Cytochrome P-450 CYP2C9 Inhibitors	yes						
+MESH:D065689	Cytochrome P-450 CYP2C19 Inhibitors	yes						
+MESH:D065690	Cytochrome P-450 CYP2D6 Inhibitors	yes						
+MESH:D065691	Cytochrome P-450 CYP2E1 Inhibitors	yes						
+MESH:D065692	Cytochrome P-450 CYP3A Inhibitors	yes						
+MESH:D065693	Cytochrome P-450 Enzyme Inducers	yes						
+MESH:D065694	Cytochrome P-450 CYP1A2 Inducers	yes						
+MESH:D065695	Cytochrome P-450 CYP2B6 Inducers	yes						
+MESH:D065696	Cytochrome P-450 CYP2C8 Inducers	yes						
+MESH:D065697	Cytochrome P-450 CYP2C19 Inducers	yes						
+MESH:D065698	Cytochrome P-450 CYP2C9 Inducers	yes		ChemicalEntity	MESH:D065698	biolink:ChemicalEntity	2	
+MESH:D065699	Cytochrome P-450 CYP2D6 Inducers	yes						
+MESH:D065700	Cytochrome P-450 CYP2E1 Inducers	yes						
+MESH:D065701	Cytochrome P-450 CYP3A Inducers	yes						
+MESH:D066248	High Fructose Corn Syrup	no	D09.301.831.500 D09.947.500.500 G07.203.300.362.831.500 G07.203.300.514.500.400.700.750.500 J02.500.362.831.500 J02.500.514.500.400.700.750.500	ChemicalEntity	MESH:D066248	biolink:ChemicalEntity	1	
