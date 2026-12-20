@@ -6,7 +6,7 @@ pull_request: 1495
 purpose: post-build
 justification: >-
   Check on the next build, before it is deployed, that each unclaimed Finding CUI joins the clique
-  of the HP term whose preferred term it holds (#1495); the UMLS assertions stay on #1493.
+  of the HP term whose preferred term it holds (#1495); the assertions stay on #1493.
 babel_tests:
   ResolvesWith:
     - [HP:0000256, UMLS:C2243051, conflations=none]   # Macrocephaly
