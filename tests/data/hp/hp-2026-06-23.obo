@@ -44,3 +44,11 @@ xref: SNOMEDCT_US:10155006
 xref: UMLS:C0158713
 is_a: HP:0001374 ! Congenital hip dislocation
 
+[Term]
+id: HP:0046507
+name: Bradypnea
+def: "Bradypnea is referring to breathing that is abnormally slow." []
+xref: SNOMED_CT:86684002
+is_a: HP:0002793 ! Abnormal pattern of respiration
+property_value: terms:creator https://orcid.org/0000-0002-5316-1399
+property_value: terms:date "2020-06-05T13:01:51Z" xsd:dateTime

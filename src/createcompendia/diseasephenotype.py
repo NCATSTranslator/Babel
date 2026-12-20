@@ -708,7 +708,7 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
             {"type": "OBO", "name": "HP 2026-06-23", "url": legacy_url},
         ],
         description="HP terms' SNOMED CT concepts: the curated set's exactMatches for the HP terms it covers, and HP "
-        "2026-06-23's SNOMEDCT_US xrefs for the rest, limited to the HP terms in ids/HP",
+        "2026-06-23's SNOMED CT xrefs for the rest, limited to the HP terms in ids/HP",
         concord_filename=outfile,
         counts={
             "hp_terms_covered_by_curated_set": len(covered),

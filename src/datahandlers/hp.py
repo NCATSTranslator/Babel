@@ -21,10 +21,13 @@ from collections import defaultdict
 from src.prefixes import HP, SNOMEDCT
 from src.utils.http_download import download_pinned_url
 
-# How each file spells a SNOMED CT concept. Both files are pinned by SHA-256, so these lists can't go stale: the
-# curated set writes only SCTID:, and HP 2026-06-23 only SNOMEDCT_US: (4,594 xref lines).
+# How each file spells a SNOMED CT concept. Both files are pinned by SHA-256, so these can't go stale: the curated
+# set writes only SCTID:, and HP 2026-06-23 writes SNOMEDCT_US: on 4,594 xref lines and SNOMED_CT: on two
+# (HP:0046507 "Bradypnea" and HP:0046508 "Abnormal cervical spine morphology"). Both spellings are read, as
+# config.yaml: disease_xref_prefixes.HP reads them from UberGraph: neither of those two codes reaches its term any
+# other way.
 CURATED_SNOMED_PREFIX = "SCTID"
-LEGACY_SNOMED_PREFIX = "SNOMEDCT_US"
+LEGACY_SNOMED_PREFIXES = frozenset({"SNOMEDCT_US", "SNOMED_CT"})
 
 # The object the curated set gives when its curators looked for a SNOMED CT concept and found none (40 rows in
 # the 2026-10-04 snapshot, all with the predicate skos:exactMatch). The HP term still counts as covered, so its
@@ -78,8 +81,9 @@ def read_curated_snomed(sssom_path):
     return dict(exact), covered
 
 
-def read_obo_xrefs(obo_path, prefix):
-    """Return the local ids of each non-obsolete term's ``xref: <prefix>:...`` lines in an OBO file.
+def read_obo_xrefs(obo_path, prefixes):
+    """Return ``(prefix, local id)`` of each non-obsolete term's ``xref: <prefix>:...`` lines in an OBO file, for
+    every prefix in ``prefixes``.
 
     A line parser rather than an OBO library, since it needs only three kinds of line. It takes the first token
     after ``xref:``, so a trailing description or ``{source=...}`` qualifier, which HP 2026-06-23's SNOMED CT and
@@ -103,14 +107,15 @@ def read_obo_xrefs(obo_path, prefix):
                 obsolete.add(term)
             elif line.startswith("xref: ") and term:
                 xref_prefix, _, local_id = line[len("xref: ") :].split()[0].partition(":")
-                if xref_prefix == prefix:
-                    xrefs[term].add(local_id)
-    return {term: local_ids for term, local_ids in xrefs.items() if term not in obsolete}
+                if xref_prefix in prefixes:
+                    xrefs[term].add((xref_prefix, local_id))
+    return {term: ids for term, ids in xrefs.items() if term not in obsolete}
 
 
 def read_legacy_snomed(obo_path):
-    """Return each non-obsolete HP term's SNOMEDCT CURIEs, from the SNOMEDCT_US xrefs of an hp.obo."""
+    """Return each non-obsolete HP term's SNOMEDCT CURIEs, from the SNOMED CT xrefs of an hp.obo, under either of
+    LEGACY_SNOMED_PREFIXES."""
     return {
-        term: {_snomed_curie(LEGACY_SNOMED_PREFIX, local_id, obo_path) for local_id in local_ids}
-        for term, local_ids in read_obo_xrefs(obo_path, LEGACY_SNOMED_PREFIX).items()
+        term: {_snomed_curie(prefix, local_id, obo_path) for prefix, local_id in ids}
+        for term, ids in read_obo_xrefs(obo_path, LEGACY_SNOMED_PREFIXES).items()
     }

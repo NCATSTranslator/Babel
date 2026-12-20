@@ -110,7 +110,9 @@ def main(argv=None):
     print()
     report(UMLS_HP_SSSOM["url"], read_umls_hp_sssom(sssom), ttys, pt_cuis)
     legacy_pairs = [
-        (cui, term) for term, cuis in sorted(read_obo_xrefs(legacy, "UMLS").items()) for cui in sorted(cuis)
+        (cui, term)
+        for term, xrefs in sorted(read_obo_xrefs(legacy, {"UMLS"}).items())
+        for _prefix, cui in sorted(xrefs)
     ]
     report(f"UMLS xrefs of {pinned_hp['url']}", legacy_pairs, ttys, pt_cuis)
 
