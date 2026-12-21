@@ -15,6 +15,7 @@ COMPLETENESS_REPORT_PIPELINES = [
     "anatomy",
     "cell_line",
     "chemical",
+    "chemical_role",
     "disease",
     "gene",
     "genefamily",
