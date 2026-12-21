@@ -17,7 +17,8 @@ clique as a concord-only member, which is how roles such as ``CHEBI:35482`` "opi
 
 Wikidata's MeSH<->ChEBI cross-references join a MeSH role to its ChEBI role. Biolink's ChemicalRole lists only
 CHEBI as an id_prefix, so MESH and UMLS are extra prefixes: CHEBI leads a clique that has one, and a clique without
-a ChEBI role is kept, led by its MeSH or UMLS id.
+a ChEBI role is kept, led by its MeSH or UMLS id (config.yaml: chemical_role_extra_prefixes_by_biolink_class, until
+#1546).
 """
 
 from collections import defaultdict
@@ -32,6 +33,7 @@ from src.model.cliques import glom_from_files
 from src.prefixes import CHEBI, MESH, UMLS
 from src.ubergraph import UberGraph
 from src.util import get_logger
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -185,9 +187,10 @@ def build_compendia(
         f"{CHEMICAL_ROLE.split(':')[-1]}.txt",
         CHEMICAL_ROLE,
         {},
-        # Biolink registers only CHEBI for ChemicalRole; without these, write_compendium() would silently drop the
-        # MeSH and UMLS members, and every clique with no ChEBI role along with them.
-        extra_prefixes=[MESH, UMLS],
+        # Biolink registers only CHEBI for ChemicalRole; without MESH and UMLS, write_compendium() would silently drop
+        # those members, and every clique with no ChEBI role along with them. See config.yaml:
+        # chemical_role_extra_prefixes_by_biolink_class.
+        extra_prefixes=extra_prefixes_from_config("chemical_role_extra_prefixes_by_biolink_class")(CHEMICAL_ROLE),
         icrdf_filename=icrdf_filename,
         properties_jsonl_gz_files=properties_jsonl_gz_files,
     )

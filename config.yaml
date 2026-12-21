@@ -357,7 +357,7 @@ disease_efo_label_match_prefixes: [MONDO, DOID, ORDO, MESH, NCIT, UMLS]
 #
 # THIS IS THE RATIONALE FOR EVERY <pipeline>_extra_prefixes_by_biolink_class MAP, not only this one.
 # Each pipeline that needs an exemption keeps its own map beside its other settings: disease (here),
-# process, chemical and protein. tests/test_extra_prefixes.py reads every key ending in
+# process, chemical, protein and chemical role. tests/test_extra_prefixes.py reads every key ending in
 # _extra_prefixes_by_biolink_class, so a new pipeline's map is checked as soon as it exists. No
 # pipeline passes extra_prefixes from Python except leftover UMLS (extra_prefixes=[UMLS] in
 # src/createcompendia/leftover_umls.py), which is not an exemption in this sense: that compendium is
@@ -672,6 +672,17 @@ chemical_role_outputs:  [ChemicalRole.txt]
 # "antidepressant" item carrying a second, narrower ChEBI role, say); the clique keeps whichever the
 # concords name first.
 chemical_role_unique_prefixes: [CHEBI, MESH, UMLS]
+# Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
+# class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
+chemical_role_extra_prefixes_by_biolink_class:
+  biolink:ChemicalRole:
+    # Biolink registers only CHEBI for ChemicalRole. Without these, write_compendium() would drop every
+    # MeSH D27 role descriptor and every UMLS CUI on one, and with them each role clique that has no
+    # ChEBI role, though many D27 descriptors (Food Additives, Detergents, Culture Media) have none.
+    # Retire with https://github.com/NCATSTranslator/Babel/issues/1546, which asks Biolink to
+    # register both.
+    - MESH
+    - UMLS
 
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_ids:     [PANTHER.FAMILY, HGNC.FAMILY]

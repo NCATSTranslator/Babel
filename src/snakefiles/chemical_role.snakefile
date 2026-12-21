@@ -115,6 +115,8 @@ rule chemical_role_compendia:
         **util.get_write_compendium_config(config),
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["chemical_role_unique_prefixes"],
+        # Rerun trigger only: see chemical_role_extra_prefixes_by_biolink_class in config.yaml.
+        extra_prefixes=config["chemical_role_extra_prefixes_by_biolink_class"],
     run:
         chemical_role.build_compendia(
             input.concords,
