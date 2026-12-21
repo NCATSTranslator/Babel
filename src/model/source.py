@@ -12,19 +12,21 @@ collection:
 - multiple biolink types within a pipeline (UBERON declares both
   ``biolink:AnatomicalEntity`` and ``biolink:GrossAnatomicalStructure`` in one ids file)
 - multiple prefixes per ids file (rare but supported)
+
+Prefixes are taken with ``prefix_or_whole()``, not ``Text.get_prefix()``: ids and concord files haven't had their
+CURIEs checked, and a colonless identifier should show up in the report under its own name, not abort it.
 """
 
 from __future__ import annotations
 
 import pathlib
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
-
-def _prefix_of(curie: str) -> str:
-    return curie.split(":", 1)[0]
+from src.model.intermediates import is_metadata_sidecar, read_concords
+from src.utils.curie_prefix import prefix_or_whole
 
 
 def scan_concords_for_curies(
@@ -39,8 +41,8 @@ def scan_concords_for_curies(
     concord file (e.g. EMAPA's own concord is empty, but UBERON's concord carries
     ``UBERON:… xref EMAPA:…`` rows), so this scans every file in the directory tree rather
     than only the source's own concord. Subdirectories are included (e.g.
-    ``chemicals/concords/UNICHEM/UNICHEM_*`` files). Metadata sidecars
-    (``metadata-*`` / ``*.yaml``) are skipped.
+    ``chemicals/concords/UNICHEM/UNICHEM_*`` files). Metadata sidecars are skipped, by the same
+    rule the DuckDB export uses (:func:`src.model.intermediates.is_metadata_sidecar`).
     """
     concords_dir = pathlib.Path(concords_dir)
     source_set = frozenset(source_curies)
@@ -48,17 +50,12 @@ def scan_concords_for_curies(
     if not concords_dir.exists():
         return rows
     for path in sorted(concords_dir.rglob("*")):
-        if not path.is_file() or path.name.startswith("metadata-") or path.name.endswith(".yaml"):
+        if not path.is_file() or is_metadata_sidecar(path.name):
             continue
         asserted_by = str(path.relative_to(concords_dir))
-        with path.open() as f:
-            for line in f:
-                parts = line.rstrip("\n").split("\t")
-                if len(parts) < 3:
-                    continue
-                subject, predicate, obj = parts[0], parts[1], parts[2]
-                if subject in source_set or obj in source_set:
-                    rows.append((subject, predicate, obj, asserted_by))
+        for subject, predicate, obj in read_concords(path):
+            if subject in source_set or obj in source_set:
+                rows.append((subject, predicate, obj, asserted_by))
     return rows
 
 
@@ -103,14 +100,15 @@ class XrefGroup:
 def summarize_xref_groups(
     rows: Iterable[tuple[str, str, str, str]],
     pipeline: str,
-    source_name: str,
+    own_concords: Collection[str],
     examples_per_group: int = XREF_EXAMPLES_PER_GROUP,
 ) -> list[XrefGroup]:
     """Group scanned concord rows into join pathways with counts and example rows.
 
     *rows* are ``(subject, predicate, object, asserted_by)`` tuples as returned by
-    ``scan_concords_for_curies``. ``status`` is ``added`` when the row comes from *source_name*'s own
-    concord file and ``from_other_source`` otherwise — the same test the detail-file writer applies.
+    ``scan_concords_for_curies``. ``status`` is ``added`` when the row comes from one of
+    *own_concords* -- the concord files this source writes, which ``discover_source`` was told
+    about -- and ``from_other_source`` otherwise, the same test the detail-file writer applies.
 
     Returned groups are sorted with the biggest pathway first, so a reader sees the dominant join
     route before the long tail. Identical triples asserted by two different files are deliberately
@@ -118,8 +116,8 @@ def summarize_xref_groups(
     """
     grouped: dict[tuple[str, str, str, str, str], list[tuple[str, str]]] = defaultdict(list)
     for subject, predicate, obj, asserted_by in rows:
-        prefix_1, prefix_2 = sorted((_prefix_of(subject), _prefix_of(obj)))
-        status = "added" if asserted_by == source_name else "from_other_source"
+        prefix_1, prefix_2 = sorted((prefix_or_whole(subject), prefix_or_whole(obj)))
+        status = "added" if asserted_by in own_concords else "from_other_source"
         grouped[(predicate, prefix_1, prefix_2, asserted_by, status)].append((subject, obj))
 
     groups = [
@@ -161,7 +159,7 @@ class PipelineContribution:
 
     pipeline: str
     ids_path: pathlib.Path | None
-    concords_path: pathlib.Path | None
+    concords_paths: list[pathlib.Path]
 
     @cached_property
     def _ids_rows(self) -> list[tuple[str, str | None]]:
@@ -186,7 +184,7 @@ class PipelineContribution:
     def curies_by_prefix(self) -> dict[str, frozenset[str]]:
         buckets: dict[str, set[str]] = defaultdict(set)
         for curie, _ in self._ids_rows:
-            buckets[_prefix_of(curie)].add(curie)
+            buckets[prefix_or_whole(curie)].add(curie)
         return {k: frozenset(v) for k, v in buckets.items()}
 
     @cached_property
@@ -211,15 +209,12 @@ class PipelineContribution:
 
     @cached_property
     def concord_pairs(self) -> list[tuple[str, str, str]]:
-        if self.concords_path is None or not self.concords_path.exists():
-            return []
+        """Every row of every concord file this source contributes, concatenated."""
         triples: list[tuple[str, str, str]] = []
-        with self.concords_path.open() as f:
-            for line in f:
-                parts = line.rstrip("\n").split("\t")
-                if len(parts) < 3:
-                    continue
-                triples.append((parts[0], parts[1], parts[2]))
+        for concords_path in self.concords_paths:
+            if not concords_path.exists():
+                continue
+            triples.extend(read_concords(concords_path))
         return triples
 
     @cached_property
@@ -234,7 +229,7 @@ class PipelineContribution:
         counts: dict[str, int] = defaultdict(int)
         for c1, _, c2 in self.concord_pairs:
             for c in (c1, c2):
-                prefix = _prefix_of(c)
+                prefix = prefix_or_whole(c)
                 if prefix not in own_prefixes:
                     counts[prefix] += 1
         return dict(counts)
@@ -286,32 +281,52 @@ class SourceContribution:
     def total_concord_row_count(self) -> int:
         return sum(len(pc.concord_pairs) for pc in self.by_pipeline.values())
 
+    @property
+    def concord_names(self) -> frozenset[str]:
+        """Basenames of the concord files counted as this source's own (see discover_source)."""
+        return frozenset(path.name for pc in self.by_pipeline.values() for path in pc.concords_paths)
 
-def discover_source(name: str, intermediate_root: pathlib.Path | str) -> SourceContribution:
+
+def discover_source(
+    name: str,
+    intermediate_root: pathlib.Path | str,
+    concord_names: Sequence[str] | None = None,
+) -> SourceContribution:
     """Discover where a named source contributes across the intermediate build outputs.
 
     Walks ``<intermediate_root>/<pipeline>/ids/<name>`` and
-    ``<intermediate_root>/<pipeline>/concords/<name>`` for every pipeline subdirectory
-    and records a PipelineContribution wherever the source has either file. Returns a
+    ``<intermediate_root>/<pipeline>/concords/<concord_name>`` for every pipeline subdirectory
+    and records a PipelineContribution wherever the source has any of those files. Returns a
     SourceContribution; callers can check ``by_pipeline`` to detect a source name that is
     not present anywhere.
+
+    ``concord_names`` defaults to ``[name]``, which is the common case: a source whose concord
+    file is named after it. A source is free to write more than one concord, or to name one
+    something other than its own name -- ``GARD_label`` is GARD's label-match concord -- and no
+    naming rule can reliably tell those apart from another source's concord *about* this one
+    (``MONDO_GARD`` is MONDO's data about GARD, and belongs to MONDO). So the caller names them:
+    ``source-impact-report --source GARD --concord GARD_label``. The concords used are recorded
+    in the report header, so a regeneration that forgets the flag is visible rather than silent.
     """
     intermediate_root = pathlib.Path(intermediate_root)
     if not intermediate_root.exists():
         raise FileNotFoundError(f"Intermediate root does not exist: {intermediate_root}")
+    if concord_names is None:
+        concord_names = [name]
     by_pipeline: dict[str, PipelineContribution] = {}
     for pipeline_dir in sorted(intermediate_root.iterdir()):
         if not pipeline_dir.is_dir():
             continue
         ids_path = pipeline_dir / "ids" / name
-        concords_path = pipeline_dir / "concords" / name
+        concords_paths = [
+            path for path in (pipeline_dir / "concords" / concord for concord in concord_names) if path.exists()
+        ]
         has_ids = ids_path.exists()
-        has_concords = concords_path.exists()
-        if not (has_ids or has_concords):
+        if not (has_ids or concords_paths):
             continue
         by_pipeline[pipeline_dir.name] = PipelineContribution(
             pipeline=pipeline_dir.name,
             ids_path=ids_path if has_ids else None,
-            concords_path=concords_path if has_concords else None,
+            concords_paths=concords_paths,
         )
     return SourceContribution(name=name, by_pipeline=by_pipeline)

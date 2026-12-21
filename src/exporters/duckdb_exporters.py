@@ -3,138 +3,20 @@
 import os.path
 import stat
 import tempfile
-from contextlib import contextmanager
 from pathlib import Path
 
 import duckdb
 
-from src.memory import _bytes_to_gib, cgroup_memory_hard_limit_bytes, log_memory_snapshot
-from src.util import ensure_parent_dir, get_config, get_logger
+from src.model.intermediates import METADATA_DIRECTORY_FILENAME, metadata_subject_filename
+from src.util import ensure_parent_dir, get_logger
+from src.utils.duckdb_setup import connect_duckdb, log_duckdb_settings_on_error
 
 logger = get_logger(__name__)
-
-
-# The DuckDB settings most relevant to diagnosing an out-of-memory or spill failure. Kept short
-# so the on-error log line stays readable; the full set is dumped by setup_duckdb() at connect.
-_DUCKDB_DIAGNOSTIC_SETTINGS = (
-    "memory_limit",
-    "max_memory",
-    "threads",
-    "temp_directory",
-    "max_temp_directory_size",
-    "preserve_insertion_order",
-)
-
-
-@contextmanager
-def log_duckdb_settings_on_error(db, operation):
-    """Log the effective DuckDB memory/spill settings if the wrapped call raises.
-
-    DuckDB's OutOfMemory and IO errors don't say which limits were in force or which step hit
-    them, which makes the bare Snakemake traceback hard to act on. Wrapping a query in this
-    context manager emits one ERROR line naming the `operation` and the relevant settings before
-    re-raising the original exception unchanged.
-    """
-    try:
-        yield
-    except duckdb.Error as exc:
-        try:
-            placeholders = ", ".join("?" for _ in _DUCKDB_DIAGNOSTIC_SETTINGS)
-            rows = db.execute(
-                f"SELECT name, value FROM duckdb_settings() WHERE name IN ({placeholders})",
-                list(_DUCKDB_DIAGNOSTIC_SETTINGS),
-            ).fetchall()
-            settings = ", ".join(f"{name}={value}" for name, value in sorted(rows))
-        except Exception:  # diagnostics must never mask the real error
-            settings = "<could not read duckdb_settings()>"
-        logger.error(
-            "DuckDB operation failed during %s (%s: %s); effective settings: %s",
-            operation,
-            type(exc).__name__,
-            exc,
-            settings,
-        )
-        # Peak/tracked/untracked memory at the point of failure -- the single most useful thing
-        # for distinguishing "needs more headroom" from "untracked allocation / query rewrite".
-        log_memory_snapshot(db, f"at failure of {operation}")
-        raise
 
 
 # Some configuration items for controlling loads.
 MIN_FILE_SIZE_FOR_SPLITTING_LOAD = 44_000_000_000
 CHUNK_LINE_SIZE = 60_000_000
-
-
-def setup_duckdb(duckdb_filename, duckdb_config=None):
-    """
-    Set up a DuckDB instance using the settings in the config.
-
-    :return: The DuckDB instance to be used.
-    """
-    if not duckdb_config:
-        duckdb_config = {}
-
-    # We want to use (1) the global duckdb_config, then (2) the duckdb_config passed to this function.
-    complete_duckdb_config = {**get_config().get("duckdb_config", {}), **duckdb_config}
-
-    # These two keys are Babel conveniences, not DuckDB connect() settings, so pull them out
-    # before handing the rest to duckdb.connect(). They let an individual rule override where
-    # DuckDB spills and how large that spill may grow.
-    temp_directory_override = complete_duckdb_config.pop("temp_directory", None)
-    max_temp_directory_size = complete_duckdb_config.pop("max_temp_directory_size", None)
-
-    db = duckdb.connect(duckdb_filename, config=complete_duckdb_config)
-
-    # Apply some Babel-wide settings to DuckDB.
-    config = get_config()
-
-    # Decide where DuckDB spills larger-than-memory intermediates. Precedence:
-    #   1. an explicit per-call `temp_directory` (a rule that wants a specific scratch area),
-    #   2. the BABEL_DUCKDB_TEMP_DIR environment variable (set per job at submission time),
-    #   3. the global `tmp_directory` from config.yaml.
-    # Hatteras has no large node-local disk we can use: /tmp is a ~16 GB rootfs, /dev/shm is
-    # RAM (charged against the job's cgroup), and /scratch and /projects are both NFS. So the
-    # default stays on the parallel filesystem; see slurm/README.md ("Temporary scratch space").
-    temp_directory = temp_directory_override or os.environ.get("BABEL_DUCKDB_TEMP_DIR") or config.get("tmp_directory")
-    if temp_directory:
-        # Give every job its own spill subdirectory. Multiple report jobs previously shared a
-        # single NFS temp directory, which produced "stale file handle" / "could not read
-        # enough bytes" IO errors when one job's temp files raced against another's; per-job
-        # isolation removes that contention regardless of which filesystem is used.
-        job_id = os.environ.get("SLURM_JOB_ID") or str(os.getpid())
-        temp_directory = os.path.join(temp_directory, f"duckdb-{job_id}")
-        os.makedirs(temp_directory, exist_ok=True)
-        db.execute(f"SET temp_directory = '{temp_directory}'")
-        db.execute(f"SET max_temp_directory_size = '{max_temp_directory_size or '500GB'}'")
-
-    # We need to set local settings after the connection has been opened.
-    db.execute("SET enable_progress_bar=true")
-
-    # Display all the settings.
-    settings = db.sql("SELECT * FROM duckdb_settings()")
-    logger.info("DuckDB connected with the following settings:")
-    for row in settings.fetchall():
-        logger.info(f" - {row[0]}: {row[1]}")
-
-    # Log the memory_limit vs the cgroup hard limit (the SLURM mem= allocation) at connect time.
-    # When threads > 1, a background-thread OOM aborts the process with SIGABRT and no Python
-    # exception, so log_duckdb_settings_on_error never runs -- this connect-time line is then the
-    # only record of how much headroom DuckDB had under the cgroup. A small or negative headroom
-    # here means an untracked allocation can overshoot the cgroup before DuckDB's soft limit
-    # triggers a spill; lower memory_limit (and/or drop to a single thread) to widen it.
-    try:
-        memory_limit_row = db.execute("SELECT value FROM duckdb_settings() WHERE name = 'memory_limit'").fetchone()
-        memory_limit = memory_limit_row[0] if memory_limit_row else "unknown"
-    except Exception:
-        memory_limit = "unknown"
-    cgroup_limit = cgroup_memory_hard_limit_bytes()
-    logger.info(
-        "DuckDB memory headroom: memory_limit=%s, cgroup hard limit (SLURM mem)=%s",
-        memory_limit,
-        _bytes_to_gib(cgroup_limit),
-    )
-
-    return db
 
 
 def _prepare_duckdb_output(duckdb_filename):
@@ -147,7 +29,45 @@ def _prepare_duckdb_output(duckdb_filename):
     ensure_parent_dir(duckdb_filename)
 
 
-def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, edge_parquet_filename, duckdb_filename):
+def _write_sorted_parquet(db, table, sort_column, parquet_filename):
+    """Write ``table`` to a Parquet file sorted by ``sort_column``, the column it is looked up by.
+
+    Parquet records each row group's minimum and maximum for every column, and DuckDB skips a row group whose range
+    can't hold the value a query asks for. Most compendia are ordered by each clique's smallest CURIE, which scatters the
+    clique's other CURIEs (a ``PUBCHEM.COMPOUND:`` CURIE lands wherever its clique's InChIKey sorts), so most ranges
+    are wide and a lookup of one CURIE reads much of the file. Sorted, it reads one or two row groups, which is what
+    makes querying a published build over HTTP practical (#1374). docs/parquet-sort-order/ measures the difference.
+
+    The cost is that listing a clique's identifiers from Edge.parquet by ``clique_leader`` gets slower: its rows are no
+    longer next to each other. A file can be sorted only one way, and "which clique is this CURIE in?" is the question
+    Edge.parquet is mainly for.
+
+    The sort happens here, on the way out, rather than when the table is filled, so the Edge and Clique tables in the
+    .duckdb file keep the compendium's order. Apart from the leader, Edge's row order is the only place these exports
+    record which of a clique's identifiers the Biolink Model prefers. (Node's rows are in no useful order there: the
+    join that unpacks the identifiers shuffles them.) Sorting the tables would also gain little with DuckDB 1.5.6,
+    which keeps only the first 8 bytes of a string's minimum and maximum in its own format, so it can't tell one
+    ``PUBCHEM.COMPOUND:`` CURIE from another. DuckDB 2.0 may well do better there, but the order would still be lost.
+
+    The other exports are left unsorted on purpose:
+
+    - Conflation: row order is the only record of the order of a conflation's members.
+    - Concord: it is looked up by ``subj`` or ``obj``, and a sort can serve only one of them.
+    - Identifier: most ids files hold one prefix each, so a lookup can already skip most of the row groups.
+    - Synonyms: it is looked up by ``label_lc`` or by ``clique_leader``, and it is streamed to Parquet to keep its
+      memory down, which a sort would undo.
+
+    :param db: The DuckDB connection holding the table.
+    :param table: The table to write.
+    :param sort_column: The column to sort by.
+    :param parquet_filename: The Parquet file to write.
+    """
+    db.sql(f"SELECT * FROM {table} ORDER BY {sort_column}").write_parquet(parquet_filename)
+
+
+def export_compendia_to_parquet(
+    compendium_filename, clique_parquet_filename, edge_parquet_filename, duckdb_filename, memory_limit_mb=None
+):
     """
     Export a compendium to a Parquet file via a DuckDB.
 
@@ -155,6 +75,11 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
     :param clique_parquet_filename: The filename for the Clique.parquet file.
     :param edge_parquet_filename: The filename for the Edge.parquet file.
     :param duckdb_filename: The DuckDB filename to write.
+    :param memory_limit_mb: DuckDB memory limit in MB, beyond which the sorts spill to disk. When set, overrides
+        DuckDB's default (most of the system's RAM), which can exceed the SLURM allocation on shared HPC nodes.
+
+    Node.parquet and Edge.parquet are sorted by curie and Clique.parquet by clique_leader, while the Edge and Clique
+    tables in the DuckDB file keep the compendium's order: see _write_sorted_parquet().
 
     The Node.parquet file is written alongside clique_parquet_filename (same directory); the
     Clique and Edge Parquet paths are passed explicitly so the Snakemake rule and this function
@@ -170,8 +95,12 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
     ensure_parent_dir(edge_parquet_filename)
     node_parquet_filename = os.path.join(parquet_dir, "Node.parquet")
 
+    duckdb_config = {}
+    if memory_limit_mb is not None:
+        duckdb_config["memory_limit"] = f"{memory_limit_mb}MB"
+
     compendium_basename = os.path.basename(compendium_filename)
-    with setup_duckdb(duckdb_filename) as db:
+    with connect_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
         # Step 1. Create a Nodes table with all the nodes from compendium_filename.
         db.sql(
             """CREATE TABLE Node (curie STRING, curie_prefix STRING, label STRING, label_lc STRING, description STRING[], taxa STRING[])"""
@@ -265,12 +194,12 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
         with log_duckdb_settings_on_error(
             db, f"export_compendia_to_parquet: write Node Parquet for {compendium_basename}"
         ):
-            db.table("Node").write_parquet(node_parquet_filename)
+            _write_sorted_parquet(db, "Node", "curie", node_parquet_filename)
 
         # Step 2. Create a Cliques table with all the cliques from this file.
         db.sql("""CREATE TABLE Clique
                 (clique_leader STRING, preferred_name STRING, clique_identifier_count INT, biolink_type STRING,
-                information_content FLOAT)""")
+                information_content FLOAT, taxa STRING[])""")
         with log_duckdb_settings_on_error(
             db, f"export_compendia_to_parquet: build and write Clique table for {compendium_basename}"
         ):
@@ -280,11 +209,17 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                             preferred_name,
                             len(identifiers) AS clique_identifier_count,
                             type AS biolink_type,
-                            ic AS information_content
+                            ic AS information_content,
+                            -- The clique's taxa: write_compendium() writes the union of its identifiers' taxa,
+                            -- an empty list if none, so a question about a clique's taxa needs no Edge-Node join.
+                            -- Extracted as strings rather than cast, because read_json infers the type from the first
+                            -- records: if none of those has a taxon it is JSON[], and a cast to STRING[] would keep
+                            -- each CURIE's JSON quotes.
+                            json_extract_string(to_json(taxa), '$[*]') AS taxa
                         FROM read_json(?, format='newline_delimited')""",
                 [compendium_filename],
             )
-            db.table("Clique").write_parquet(clique_parquet_filename)
+            _write_sorted_parquet(db, "Clique", "clique_leader", clique_parquet_filename)
 
         # Step 2. Create an Edge table with all the clique/CURIE relationships from this file.
         #
@@ -321,7 +256,7 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                     FROM unnested""",
                 [compendium_filename],
             )
-            db.table("Edge").write_parquet(edge_parquet_filename)
+            _write_sorted_parquet(db, "Edge", "curie", edge_parquet_filename)
 
 
 def export_conflation_to_parquet(conflation_filename, conflation_type, duckdb_filename, parquet_filename):
@@ -339,7 +274,7 @@ def export_conflation_to_parquet(conflation_filename, conflation_type, duckdb_fi
     _prepare_duckdb_output(duckdb_filename)
     ensure_parent_dir(parquet_filename)
 
-    with setup_duckdb(duckdb_filename) as db:
+    with connect_duckdb(duckdb_filename) as db:
         db.sql(
             "CREATE TABLE Conflation (conflation_type STRING, conflation_leader STRING, curie STRING, curie_prefix STRING)"
         )
@@ -389,7 +324,7 @@ def export_synonyms_to_parquet(synonyms_filename_gz, duckdb_filename, synonyms_p
     if memory_limit_mb is not None:
         duckdb_config["memory_limit"] = f"{memory_limit_mb}MB"
 
-    with setup_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
+    with connect_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
         synonyms_jsonl = db.read_json(synonyms_filename_gz, format="newline_delimited")
 
         # We can't execute the following query unless we have at least one row in the input data.
@@ -421,28 +356,6 @@ def export_synonyms_to_parquet(synonyms_filename_gz, duckdb_filename, synonyms_p
         synonyms_jsonl.close()
 
 
-# Intermediate metadata sidecar files are named `metadata-<subject>.yaml` (describing a sibling
-# file) or a bare `metadata.yaml` (describing the directory it lives in).
-METADATA_FILENAME_PREFIX = "metadata-"
-METADATA_FILENAME_SUFFIX = ".yaml"
-METADATA_DIRECTORY_FILENAME = "metadata.yaml"
-
-
-def _metadata_subject_filename(filename):
-    """Return the name of the file a metadata sidecar describes, or None if `filename` is not a
-    metadata file.
-
-    `metadata-<subject>.yaml` describes the sibling file `<subject>`; a bare `metadata.yaml`
-    describes the directory it lives in, so its own name is returned unchanged.
-    """
-    lower_filename = filename.lower()
-    if lower_filename.startswith(METADATA_FILENAME_PREFIX) and lower_filename.endswith(METADATA_FILENAME_SUFFIX):
-        return filename[len(METADATA_FILENAME_PREFIX) : -len(METADATA_FILENAME_SUFFIX)]
-    if lower_filename == METADATA_DIRECTORY_FILENAME:
-        return filename
-    return None
-
-
 def _insert_metadata(db, path, subject_filename):
     """Insert one metadata sidecar file into the Metadata table, recording the subject it
     describes and the full path to that subject.
@@ -466,7 +379,7 @@ def _iter_loadable_files(root, kind):
     ('concords' or 'ids') under `root`.
 
     Directories and empty files are skipped. `subject_filename` is the metadata subject for a
-    metadata sidecar file (see `_metadata_subject_filename`) and `None` for a data file the caller
+    metadata sidecar file (see `metadata_subject_filename()` in `src/model/intermediates.py`) and `None` for a data file the caller
     should bulk-load; the caller routes on it. The generator has no side effects so partial
     consumption can't silently drop metadata.
     """
@@ -480,7 +393,7 @@ def _iter_loadable_files(root, kind):
             logger.warning(f"Skipping empty {kind} file {path}")
             continue
 
-        yield path, _metadata_subject_filename(path.name)
+        yield path, metadata_subject_filename(path.name)
 
 
 def export_intermediates_to_parquet(
@@ -518,7 +431,7 @@ def export_intermediates_to_parquet(
     if memory_limit_mb is not None:
         duckdb_config["memory_limit"] = f"{memory_limit_mb}MB"
 
-    with setup_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
+    with connect_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
         # We don't include labels here: the Node-writing code currently emits only nulls for them,
         # so there is nothing useful to join against.
         db.sql("""CREATE TABLE Concord (filename STRING, subj STRING, pred STRING, obj STRING)""")
@@ -532,44 +445,30 @@ def export_intermediates_to_parquet(
         # intermediate directory in relative to the run directory.
         intermediate_path = Path(intermediate_directory).resolve()
 
-        # Load concord files. A concord line that is not exactly three tab-separated columns is
-        # skipped rather than aborting the whole export: this matches write_concord_metadata() in
-        # src/metadata/provenance.py, which warns-and-skips such lines instead of failing, so the
-        # export must not be stricter than the format the rest of the pipeline enforces.
-        # ignore_errors drops the bad line; store_rejects routes it to DuckDB's reject_errors
-        # table so we can log each one (with file, line, and reason) after the load.
-        loaded_any_concord = False
+        # Load concord files. A line that isn't three tab-separated columns fails the export, just as
+        # it fails every other concord reader (src/model/intermediates.py:parse_concord_line). This load
+        # used to skip such lines (ignore_errors + store_rejects, logged as warnings) on the grounds
+        # that write_concord_metadata() also skipped them; it no longer does, and an export that
+        # quietly drops rows the build would have rejected publishes a Concord table that disagrees
+        # with the compendia. read_csv's strict mode is a backstop, not a second copy of the parser:
+        # it checks the column count but accepts a trailing tab, and doesn't look for the empty or
+        # padded columns parse_concord_line() rejects (tests/test_duckdb_exporters.py pins this).
+        # Every concord a compendium reads has already been through that parser by the time this
+        # export runs, so re-scanning ~15 GB of concords in Python here would buy nothing.
         for concord_path, subject_filename in _iter_loadable_files(intermediate_path, "concords"):
             if subject_filename is not None:
                 _insert_metadata(db, concord_path, subject_filename)
                 continue
             logger.info(f"Loading concords from {concord_path}")
-            loaded_any_concord = True
-            db.execute(
-                "INSERT INTO Concord SELECT $1 AS filename, subj, pred, obj "
-                "FROM read_csv($1, delim='\\t', header=false, quote='', "
-                "ignore_errors=true, store_rejects=true, "
-                "columns={'subj': 'VARCHAR', 'pred': 'VARCHAR', 'obj': 'VARCHAR'})",
-                [str(concord_path)],
-            )
-
-        # DuckDB only creates the reject_errors/reject_scans tables once a store_rejects read has
-        # run, so guard the lookup on having loaded at least one concord file. Each rejected line
-        # is a concord line that wasn't three columns; warn once per line and once with the total.
-        if loaded_any_concord:
-            rejected_concord_lines = db.execute(
-                "SELECT s.file_path, e.line, e.csv_line, e.error_message "
-                "FROM reject_errors e JOIN reject_scans s USING (scan_id, file_id) "
-                "ORDER BY s.file_path, e.line"
-            ).fetchall()
-            for file_path, line_number, csv_line, error_message in rejected_concord_lines:
-                logger.warning(
-                    f"Skipping malformed concord line {file_path}:{line_number} ({error_message}): {csv_line!r}"
+            try:
+                db.execute(
+                    "INSERT INTO Concord SELECT $1 AS filename, subj, pred, obj "
+                    "FROM read_csv($1, delim='\\t', header=false, quote='', "
+                    "columns={'subj': 'VARCHAR', 'pred': 'VARCHAR', 'obj': 'VARCHAR'})",
+                    [str(concord_path)],
                 )
-            if rejected_concord_lines:
-                logger.warning(
-                    f"Skipped {len(rejected_concord_lines)} malformed concord line(s) during intermediate export."
-                )
+            except duckdb.InvalidInputException as err:
+                raise RuntimeError(f"Malformed concord file {concord_path}: {err}") from err
 
         # Load identifier files.
         for ids_path, subject_filename in _iter_loadable_files(intermediate_path, "ids"):

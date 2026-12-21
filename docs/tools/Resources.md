@@ -73,7 +73,7 @@ A run records a job's duration three times, over three different spans:
 |--------|--------|-------|
 | benchmark `s` | Snakemake, from inside the job | the rule's execution |
 | `Elapsed_sec` | sacct, via the efficiency report | job start → end |
-| `babel-slurm-errors`' duration | the aggregate sbatch `.err` log | submit → finish (but see below) |
+| `babel-slurm-errors`' duration | the aggregate sbatch `.err` log | submit → finish |
 
 They are not interchangeable. [`babel-slurm-errors`](Errors.md) subtracts the Snakemake *submit*
 timestamp, so its figure includes time the job spent **pending in the queue**; sacct's `Elapsed`
@@ -82,14 +82,10 @@ submit→finish exceeded `Elapsed_sec` by a median of 35s and a maximum of 306s 
 57 rules) — small only because that cluster was mostly free. Do not read a long duration in the
 errors report as a slow rule without checking whether the job was waiting.
 
-**For a *failed* attempt, submit → finish is what that row should say and not yet what the tool
-prints.** `parse_job_events()` moves an attempt's finish timestamp on every `Error in rule` line it
-matches, and Snakemake emits that line twice: once when the job dies, and again in the end-of-run
-summary. So a failed job is timed to when the *run* gave up, not when it died. In the babel-1.18
-run, `process_ec_ids` was submitted at 04:56:58 and failed 39s later at 04:57:37; the summary
-repeated the line 23 hours on, and the tool reports "failed after 23h24m". Until
-[#1020](https://github.com/NCATSTranslator/Babel/issues/1020) lands, treat a failed attempt's
-duration as an upper bound on the whole run, not a measurement of the job.
+That holds for a *failed* attempt too — it is timed from the moment it died, not from when the run
+gave up hours later. Getting that right needed a fix, because Snakemake reports each failure twice;
+see "A failed job is timed from when it died" under
+[`Errors.md`'s design notes](Errors.md#design-notes).
 
 `--time` polices `Elapsed`, which was ≥ the benchmark's `s` for **57 of 57** rules on that run, by
 a median of 5s: the gap is job startup and teardown around the benchmarked body. So sizing from
@@ -176,10 +172,12 @@ For each rule with a benchmark, it joins actual usage against the requested reso
 
 - a per-rule listing sorted by peak RSS — actual RSS, requested mem, percent of the request used,
   cores used, wall time, and the recommended `mem`/`cpus`;
+
 - a **recommended `mem`** — the observed peak times a safety factor (`--safety`, default 1.5),
   rounded up to a bucket (8/16/24/32/48/64 GB…), floored at `--floor-gb` (default 8). A safety
   factor is used because an OOM is a hard kill that wastes the whole job and one benchmark captures
   only a single run's peak (source data grows between runs);
+
 - a **"rules needing an explicit override before lowering the default"** list — rules whose
   recommendation exceeds the proposed new cluster default (`--new-default-mem-gb`, default 16, and
   `--new-default-cpus`, default 1). This is the safety gate: lowering the cluster-wide default
@@ -254,7 +252,7 @@ it, and those two can describe different worlds.
   (`git worktree add ../babel-2026jul22 2026jul22`) whenever the declarations have moved since,
   which is exactly the case when comparing two sizing passes. A path holding no `*.snakefile` is a
   hard error rather than an empty result: silently reading nothing would make every rule inherit the
-  cluster default, so `generate_pubmed_concords` (`runtime="24h"`) would read as a 1000% overrun and
+  cluster default, so a rule with a 24h `runtime` would read as a 1000% overrun and
   every genuinely trimmable rule would vanish from the report.
 - **A `mem=lambda wildcards: ...` rule is summarised by its largest branch.** The report is per
   rule (see "One row per rule" above), and a rule whose request *varies* per wildcard has no single
@@ -267,8 +265,10 @@ it, and those two can describe different worlds.
 ## Workflow
 
 1. Run the pipeline; let it write `benchmarks/`, `logs/`, and `reports/slurm/`.
+
 2. If the run stalls, use [`babel-slurm-errors`](Errors.md) to find which rules failed (often
    transient HTTP errors from data sources) and re-run them.
+
 3. After a complete run, run `babel-slurm-resources <run-dir>` and, for each rule in the override
    list marked `ran on default = yes`, add a `resources:` block. Bias the numbers
    **down**: pick the smallest bucket comfortably above the observed peak (~10-15% headroom is fine)
@@ -277,15 +277,29 @@ it, and those two can describe different worlds.
    whole cluster's reservation upward, which is exactly the over-provisioning we lowered the default
    to escape. The known heavy rules and the current defaults are documented in
    [`slurm/README.md`](../../slurm/README.md).
+
+   That bias is for limits sized from a measurement. A rule sized from an *estimate* before its
+   first run is rounded **up** instead, because an estimate that runs out of memory leaves no
+   benchmark to size the retry from (see
+   [Turning an estimate into a rule's `mem=`](Memory.md#turning-an-estimate-into-a-rules-mem)).
+   Such a rule already has a `resources:` block, so the override list reports it as
+   `ran on default = no` and never asks you to revisit it. Find those rules by their marker
+   instead: `grep -rn "mem estimate" src/snakefiles/`. For each one the run benchmarked, replace
+   the estimate with a measured limit as above and delete the marker. A rule with no benchmark
+   (it failed, or didn't run) keeps its estimate until a run measures it.
+
 4. Work the **Runtime fit** section the same way: give every `at-risk` rule an explicit `runtime`
    (or raise the one it has), and trim the `over` rules that declare their own. Check each against a
    second run's benchmarks first — see the two traps above.
+
 5. Re-run the analyzer to confirm the override list is empty (modulo rules that already carry a
    block) and that every rule left `at-risk` on either axis is one you *decided* to leave. A
-   deliberate exception is fine — `generate_pubmed_concords` sits at 83% of its 24h limit because
-   that limit is known to work and the real fix is to make the rule cheaper — but it belongs in
+   deliberate exception is fine — `generate_pubmed_concords` sat at 83% of its 24h limit in
+   2026jul22 because that limit was known to work and the real fix was to make the rule cheaper —
+   but it belongs in
    [`slurm/README.md`](../../slurm/README.md) with the reasoning, or the next sizing pass will
    "fix" it by reserving wall time nobody needed.
+
 6. On later runs, re-check the *existing* override rules against the "req mem" vs "actual RSS"
    columns and trim any that have grown over-provisioned. There is no CI guard for this (it would
    require committing benchmark data); it's a periodic manual pass on the files a run leaves behind.

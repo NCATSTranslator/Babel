@@ -6,9 +6,22 @@ The [`../kubernetes`](../kubernetes) directory contains Kubernetes manifest file
 that can be used to set up a Pod to run Babel in. They'll give you an idea of the disk
 space and memory requirements needed to run this pipeline.
 
-Before running, read through `config.yaml` and make sure that the settings look correct.
-You will need to update the version numbers of some databases that need to be downloaded,
-or change the download and output directories.
+Before running, read through `config.yaml` and make sure that the settings look correct. You will
+need to update the version numbers of some databases that need to be downloaded, or change the
+download and output directories. Keep `mesh_year` in step with `umls_version` (UMLS 2026AA goes with
+MeSH 2026); the build fails early if they are far apart, and
+`babel_outputs/reports/umls_mesh_skew.json` shows by how much (see
+[`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md), "Source data").
+
+**Every network test must pass before a build starts.** Run them with
+`uv run pytest --network -m network --no-cov -q`, and fix whatever fails first. These tests check
+the live sources the build downloads from: that each pinned download still resolves, and, where a
+source says which release is current, that the pin is still the current one. A stale pin does not
+always make a build fail. For example, `gard_download_url` names one uploaded version of the GARD
+list, which can keep downloading long after NCATS has replaced it with a newer upload, so a build on
+it succeeds and ingests the old list (see [`sources/GARD/README.md`](sources/GARD/README.md),
+"Download"). The weekly `network-tests` job in `.github/workflows/test.yml` runs the same tests on
+GitHub Actions. `gh workflow run test.yml --ref <branch>` runs it on a branch.
 
 A UMLS API key is required in order to download UMLS and RxNorm databases. You will need
 to set the `UMLS_API_KEY` environmental variable to a UMLS API key, which you can obtain
@@ -77,66 +90,113 @@ to work on it: `anatomy`, `disease`, `process`, `taxon`, `genefamily`, `publicat
 intermediate directory and Python module are `diseasephenotype`.)
 
 Concretely, `anatomy` builds end-to-end on a Mac in roughly 25 minutes wall time, with the UMLS
-download dominating the runtime; peak memory is in the low GBs. The other local targets are in
-the same range. A first build is usually dominated by downloads rather than computation, so a
-warm `babel_downloads/` makes a rebuild dramatically faster.
+download dominating the runtime; peak memory is in the low GBs. The other local targets are in the
+same range. Every MeSH-owning target (`anatomy`, `chemical`, `disease`, `protein`, `taxon`) also
+builds all five of those pipelines' `ids/MESH`, and gene's and process's `ids/UMLS`, because
+`rule umls_mesh_ownership` needs them to decide which pipeline a CUI belongs to
+([`sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)); `gene` and `process` do not
+depend on it. That adds the `mesh.nt`
+download and about two minutes and 6 GB per `*_mesh_ids` rule (the 2026jul22 benchmarks), so roughly
+eight more minutes on one core. A first build is usually dominated by downloads rather than
+computation, so a warm `babel_downloads/` makes a rebuild dramatically faster.
+
+Exporting a finished compendium to DuckDB and Parquet (`rule export_compendia_to_duckdb`) needs far
+less than its `mem="512G"` suggests. 2025dec11's 16 GB `Gene.txt` exported on a 32 GB laptop in 25
+minutes, with DuckDB 1.5.6. Expect the machine to be slow meanwhile: DuckDB's memory limit is kept
+to 75% of RAM (`duckdb_memory_limit_mb()`), but swap use still reached about 31 GB, so leave at
+least that much disk free as well as room for the output. Protein and SmallMolecule, the slowest
+exports, have not been tried on a laptop.
 
 If you only need the intermediates for a single semantic type (for example, to generate a
 source-impact report — see [AddingNewSources.md](./AddingNewSources.md)), building just that
 target is much cheaper than `snakemake --cores N` with no target.
 
-### Preloading PubMed downloads
+### Reusing another checkout's downloads
 
-PubMed is the largest download in the pipeline (~1,500 gzipped XML files across `baseline/` and
-`updatefiles/`), and almost all of it is unchanged between runs. You can carry it forward into a
-new run's download directory:
+A second checkout or git worktree can build from an existing `babel_downloads/` without copying it,
+as long as none of the linked downloads is rebuilt. Symlink each *file*, not each directory, then
+give each link its target's timestamp, because Snakemake compares the links' own timestamps, and
+links created together make outputs look older than their inputs:
 
 ```shell
-mkdir -p <new-run>/babel_downloads/PubMed
-mv <old-run>/babel_downloads/PubMed/baseline    <new-run>/babel_downloads/PubMed/
-mv <old-run>/babel_downloads/PubMed/updatefiles <new-run>/babel_downloads/PubMed/
-rm -f <new-run>/babel_downloads/PubMed/baseline/*.md5 \
-      <new-run>/babel_downloads/PubMed/updatefiles/*.md5
+src=/path/to/other/checkout/babel_downloads
+(cd "$src" && find . -path ./tmp -prune -o -type f -print) | while read -r f; do
+  mkdir -p "babel_downloads/$(dirname "$f")"
+  ln -s "$src/${f#./}" "babel_downloads/$f" && touch -h -r "$src/${f#./}" "babel_downloads/$f"
+done
 ```
 
-Two things make this work, and each is easy to break:
+Then dry-run the target (`-n`) and copy, rather than link, the download directory of every rule it
+would rerun. Snakemake deletes a rule's *declared* outputs before running it, so those links are
+replaced by local files, but many download rules also write files they don't declare, and `open()`
+follows a symlink into the other checkout. `get_unii`, for one, declares only the two
+`Latest_UNII_*.txt` files but rewrites `UNIIs.zip` and `UNII_Data.zip` and extracts both, so
+rerunning it over links overwrites the other checkout's UNII download. To swap a directory's links
+for copies:
 
-* **Do not copy the `downloaded` or `verified` marker files.** Those are what Snakemake tracks; if
-  they are present it skips the download and verification rules entirely, and you never pick up the
-  new updatefiles.
-* **Preserve modification times.** `mv` (or `cp -p` / `rsync -a`) preserves them; a plain `cp` does
-  not. `download_pubmed` runs `wget --timestamping`, which re-downloads a file only when the
-  server's copy is newer than the local one or the sizes differ. With mtimes intact, a file PubMed
-  has since revised is correctly re-fetched.
+```shell
+rm -r babel_downloads/UNII && cp -Rp "$src/UNII" babel_downloads/
+```
 
-Deleting the `.md5` files, as above, isn't strictly necessary: PubMed republishes a file's `.md5`
-whenever it revises the `.gz`, so with mtimes intact `--timestamping` re-fetches the checksum along
-with the file, and a stale-but-self-consistent `.gz`/`.md5` pair can't survive the download. It is
-cheap insurance against a preload that lost its mtimes — the `.md5` files are a few kilobytes each —
-so drop them and let `verify_pubmed` check every carried-over `.gz` against a checksum fetched in
-*this* run.
+Do the same for anything the change under test regenerates, then dry-run again to check that only
+the rules you expect will run.
 
-`verify_pubmed` then MD5s every `.gz` in both directories — the carried-over files included — and
-re-downloads any that fail, so a corrupt or truncated file from the previous run heals itself.
-Checksumming the full corpus takes a few minutes; it happens on every run regardless.
+### Preloading PubMed downloads
 
-A recursive download is always timestamped and never resumed: `pull_via_wget()` raises if a caller
-asks for `--continue` alongside recursion, or for recursion without `--timestamping`. wget resumes
-by *appending* the bytes it thinks are missing to whatever local file it finds, which silently
-corrupts a file whose content changed upstream rather than merely being truncated. Any file that
-disagrees with the server on size or mtime is therefore re-fetched in full, at the cost of
-restarting — rather than resuming — a large file whose download was interrupted.
+PubMed arrives as the pubmed2db NDJSON export pinned by `config.yaml: pubmed2db_version` (~17 GB of
+`pubmed_metadata_*.ndjson.gz` shards; see
+[`docs/sources/PubMed/README.md`](sources/PubMed/README.md)), downloaded into
+`babel_downloads/PubMed2DB/<version>/`. A published export never changes, so the whole directory can
+be carried forward into a new run:
 
-The `baseline/` and `updatefiles/` directories are deliberately *not* declared as `directory()`
-outputs of `download_pubmed`. Snakemake recursively deletes existing `directory()` outputs before
-running a job, which would delete anything preloaded into them.
+```shell
+mkdir -p <new-run>/babel_downloads
+mv <old-run>/babel_downloads/PubMed2DB <new-run>/babel_downloads/
+```
+
+The `downloaded` marker can come along too. Each export has its own directory, so if
+`pubmed2db_version` still names the same export the marker is right and the download is skipped; if
+it names a newer one, every path changes, Snakemake sees the new marker missing, and the new export
+is downloaded beside the old. Delete old `PubMed2DB/<version>/` directories once you no longer need
+them, but keep `PubMed2DB/doi_lookups/`: it is not an export but the doi.org and Crossref answers
+cached by `docs/sources/PubMed/dois/characterize_dois.py`, which every export reuses, and rebuilding
+it takes about 40 minutes of lookups.
+
+`download_pubmed2db` fetches each shard with `wget --continue`. That is safe only because an
+export's files never change: a shard left half-downloaded by an interrupted run is a true prefix of
+the server's copy, so appending the rest is correct. (`pull_via_wget()` refuses `--continue` for a
+*recursive* download, where a preloaded file can have changed upstream; see its comments.) A
+truncated shard that slips through anyway fails the build, because each shard is a single gzip
+stream and a cut-off one fails decompression.
+
+What `wget --continue` cannot see is a complete shard that belongs to a different export, which it
+leaves alone. So `download_pubmed2db` hashes every shard against the SHA-256 in the export's
+`metadata.json` before it writes the `downloaded` marker, and fails naming any that differ: delete
+those and re-run. `generate_pubmed_concords` does not re-hash, but it does check that the export is
+in a pubmed2db data model Babel reads, and checks every shard against the record count in the
+export's validation report. A directory carried forward from a build that predates these checks has
+no `metadata.json`; delete its `downloaded` marker and the rule fetches it, verifies the shards
+already there, and downloads nothing else.
+
+`PubMed2DB/<version>/` is deliberately *not* declared as a `directory()` output of
+`download_pubmed2db`. Snakemake recursively deletes existing `directory()` outputs before running a
+job, which would delete anything preloaded into it.
 
 ### Common build issues
+
+* **`Error in rule assert_no_unexpected_duplicate_clique_leaders`.** A CURIE leads a clique in
+  two compendia and is not on `input_data/known_duplicate_clique_leaders.tsv`; the error names the
+  compendia pairs and the first rows, and `reports/duckdb/duplicate_clique_leaders.tsv` has the full
+  list. This is the control working, not a flake: find the ids file or concord that put the CURIE in
+  the second compendium (`docs/sources/UMLS/CuiFollowsMesh.md` lists the known mechanisms and the
+  replay script), fix it, and rerun from the affected pipeline. Only a duplicate that an open issue
+  accepts goes on the allowlist, with that issue. See "Build controls" in `docs/Architecture.md`.
 
 * **Stale Snakemake lock.** If a previous run was killed (Ctrl-C, OOM, power loss) Snakemake
   may refuse to start with `LockException: Directory cannot be locked`. Clear it with
   `uv run snakemake --unlock` and retry. **Check first that no Snakemake process is actually
   still running** (`pgrep -fl snakemake`) — see the next bullet for why.
+
 * **Never run two Snakemake invocations against the same working directory.** The directory
   lock is the only thing preventing this, so `--unlock` while a build is still alive lets a
   second run start on top of the first. When a rule fails, Snakemake keeps executing unrelated
@@ -158,6 +218,37 @@ running a job, which would delete anything preloaded into them.
   compendium must be parseable JSON. `write_compendium()` does not write atomically, which is
   what makes this possible; tracked in
   [#910](https://github.com/NCATSTranslator/Babel/issues/910).
+
+* **Put targets *before* any option that takes a list.** `--forcerun` (`-R`) is the one that bites
+  most, but `--until`, `--omit-from`, `--allowed-rules` and Snakemake's other list-valued options
+  behave the same way: each consumes every following word up to the next option. `--forcerun`,
+  `--until` and `--omit-from` accept files as well as rules, so a target path written after one of
+  them is silently taken as another value of that option — with `--forcerun`, as a file to force
+  rerun. That leaves no target, and Snakemake falls back to building the **default target**, the
+  entire pipeline. The tell is a job list far larger than expected, then a failure in a rule you
+  were not building (an unrelated download, typically). `--rerun-incomplete` makes it worse: it
+  pulls every incomplete file from *any* previous run into that DAG.
+  `snakemake -c 4 babel_outputs/compendia/Disease.txt --forcerun get_disease_doid_relationships`
+  is right; the same words with the path last is not. Two forms are right whatever the order,
+  because they end the list explicitly: `--forcerun=get_disease_doid_relationships` (one value per
+  `=`), or `--` before the targets. A dry run only shows the trap if `-n` is the first or last
+  word. In the middle, `--forcerun rule -n path` ends the rule list at `-n`, so the dry run shows
+  the one job you meant, and then the real run, without `-n`, builds everything.
+
+* **`OSError: [Errno 86] Bad CPU type in executable: .../pulp/.../cbc`** on Apple Silicon.
+  Snakemake's default ILP scheduler runs the `cbc` solver bundled with `pulp`, which is an x86-64
+  binary. Without Rosetta, any run that schedules jobs (not `-n`) fails with this error before
+  doing anything; it is an `OSError`, not a solver error, so Snakemake does not fall back to its
+  greedy scheduler on its own. Fixes, most durable first:
+  * Install Rosetta once (`softwareupdate --install-rosetta`) and the bundled binary runs as is.
+  * Use a native solver: `brew install cbc`, then pass `--scheduler-ilp-solver COIN_CMD`, which
+    finds `cbc` on `PATH`. `--scheduler-ilp-solver-path` alone does not help, because `pulp`'s
+    default `PULP_CBC_CMD` always runs its bundled binary.
+  * Add `--scheduler greedy` to the command. The greedy scheduler gives up the ILP scheduler's
+    temp-file and resource optimisation, which matters little for a local run. To avoid retyping
+    it, put `scheduler: greedy` in a personal profile (`~/.config/snakemake/<name>/config.yaml`)
+    and `export SNAKEMAKE_PROFILE=<name>`.
+
 * **UberGraph transient failures.** Rules that fetch from UberGraph (anatomy's UBERON, GO, CL,
   EMAPA rules; similar elsewhere) sometimes time out, 5xx, or return truncated JSON. They carry
   `retries: 3` and the underlying `TripleStore` adds bounded retry/backoff, so most transient
@@ -166,13 +257,16 @@ running a job, which would delete anything preloaded into them.
   truncated response to an oversized query, not malformed data; see "Oversized UberGraph
   queries" below. Running two heavy UberGraph rules in parallel (`-c all` will happily schedule
   `get_icrdf` alongside `get_anatomy_obo_relationships`) makes it markedly more likely.
+
 * **UMLS_API_KEY not set.** The UMLS download rule fails fast with a clear error if this is
   missing. Set it in your shell before invoking Snakemake, not just inline (`UMLS_API_KEY=… uv
   run snakemake …` works only for the parent process and may not propagate into all subjobs
   depending on scheduler).
+
 * **Partial/incomplete state from a prior aborted run.** Add `--rerun-incomplete` to force
   Snakemake to regenerate any outputs it considers possibly-stale, which is the safest
   default after a kill.
+
 * **A stale target sentinel silently skips a rebuild.** Deleting intermediates to force a
   rebuild is *not* enough. Each pipeline target's own output is a sentinel file —
   `babel_outputs/reports/<pipeline>_done` — and Snakemake only asks whether the requested
@@ -287,6 +381,8 @@ profile in [`slurm/`](../slurm/). See [`slurm/README.md`](../slurm/README.md) fo
 * Per-rule memory and runtime allocations, including which rules need a largemem node.
 * DuckDB memory tuning: `memory_limit` caps, single-threaded query settings, per-job spill
   subdirectories, and `write_buffer_row_group_count`.
+* Where a finished run is stored on Hatteras and on RENCI Stars, and the retention policy for how
+  long past runs are kept.
 * Known issues and their mitigations — notably the `vm.max_map_count` mmap-count limit that causes
   `bad allocation` failures with plenty of free RAM, what was investigated (`MALLOC_ARENA_MAX=2`,
   disabling the external file cache) and ruled out, and the `memory_limit` cap that keeps the rules
@@ -362,6 +458,9 @@ cluster. You need to create three resources:
     5. Once the generation completes, all output files should be in the `babel_outputs` directory.
 
 ## Releasing a new Babel version
+
+Before starting a build, go through
+[`checklists/StartingNewBuild.md`](checklists/StartingNewBuild.md).
 
 A full production run happens on an HPC system over many hours, and it almost always
 surfaces problems that aren't visible from a local dry run: wrong memory settings,
@@ -471,11 +570,14 @@ baseline to compare against:
    release's comparison, so a wrong value propagates forward. The 2026jul22 build shipped with
    `"name": "2026jul15"` for exactly this reason, which is why the check is no longer left to a
    human. If it fires, work out which release the value names before correcting it.
+
 2. Link the archive from the release's `releases/<build>/README.md` note — `draft_release_notes.py`
    emits those three links, now relative, since the note sits beside the archive.
+
 3. Commit. This copy becomes the reviewed baseline for the next release. Leave `config.yaml` alone
    here: `release_name` still names the build you just archived, and `previous_release` still names
    the baseline it was compared against.
+
 4. When the *next* build is planned, move both pins in one commit: `previous_release` to the release
    just archived, `release_name` to the new build. They always move together, and they must never be
    equal — a run whose `release_name` matches its `previous_release` diffs its own baseline and

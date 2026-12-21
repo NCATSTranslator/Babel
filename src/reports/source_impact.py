@@ -15,6 +15,8 @@ bare CURIEs into linked, labelled lines: a Biolink CURIE→IRI converter for the
 a per-prefix CURIE→label map sourced from ``babel_downloads/<PREFIX>/labels``, and a
 ``clique_classifier`` that picks each clique's biolink type so the renderer can apply the
 right prefix-priority list when marking the preferred identifier.
+
+Prefixes are taken with ``prefix_or_whole()``, not ``Text.get_prefix()``, for the reason in ``src.model.source``.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from dataclasses import dataclass, field
 from src.model.glom_diff import ExpandedClique, SourceImpactDiff
 from src.model.source import SourceContribution, XrefGroup
 from src.util import get_logger
+from src.utils.curie_prefix import prefix_or_whole
 
 logger = get_logger(__name__)
 
@@ -93,10 +96,6 @@ def clique_leader(clique: frozenset[str]) -> str:
     return sorted(clique)[0]
 
 
-def prefix_of(curie: str) -> str:
-    return curie.split(":", 1)[0]
-
-
 def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str | None:
     if expander is None:
         return None
@@ -108,7 +107,7 @@ def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str 
 
 
 def curie_label(curie: str, labels_by_prefix: dict[str, dict[str, str]]) -> str | None:
-    prefix = prefix_of(curie)
+    prefix = prefix_or_whole(curie)
     return labels_by_prefix.get(prefix, {}).get(curie)
 
 
@@ -121,7 +120,7 @@ def _render_curie_entry(
 ) -> str:
     """Render one CURIE as a bullet line with OBO PURL + preferred label, if available.
 
-    Mirrors the documentation convention from CLAUDE.md:
+    Mirrors the documentation convention from AGENTS.md:
     ``[`PREFIX:NNN`](http://purl.obolibrary.org/obo/PREFIX_NNN) "preferred label"``.
     Falls back gracefully when the expander or label is missing so the renderer doesn't
     break for prefixes that aren't in the Biolink prefix map or for terms that have no
@@ -160,7 +159,7 @@ def sort_clique_for_display(
     tail = len(priority_index)
 
     def sort_key(curie: str) -> tuple[int, str]:
-        return (priority_index.get(prefix_of(curie).upper(), tail), curie)
+        return (priority_index.get(prefix_or_whole(curie).upper(), tail), curie)
 
     return sorted(curies, key=sort_key)
 
@@ -210,7 +209,7 @@ def prefix_survives(
     if priority is None:
         return None, False
     allowed = {p.upper() for p in priority}
-    survives = prefix_of(curie).upper() in allowed
+    survives = prefix_or_whole(curie).upper() in allowed
     return survives, not survives
 
 
@@ -219,7 +218,7 @@ def biolink_registration_note(curie: str, biolink_type: str | None) -> str:
     if not biolink_type:
         return ""
     return (
-        f"prefix {prefix_of(curie)} not in id_prefixes for {biolink_type} — "
+        f"prefix {prefix_or_whole(curie)} not in id_prefixes for {biolink_type} — "
         "register in the Biolink Model before Babel can emit this identifier"
     )
 
@@ -292,7 +291,7 @@ def _render_join_pathways(name: str, xref_groups: list[XrefGroup] | None) -> lis
         lines.extend(["- (no cross-reference rows touch a source identifier)", ""])
         return lines
     lines.append(
-        f"`status` is `added` when {name}'s own concord file asserts the pathway and "
+        f"`status` is `added` when one of {name}'s own concord files asserts the pathway and "
         "`from_other_source` when another source's does — the latter may predate this addition. "
         "The prefix pair is sorted, so `asserted_by` is what tells you which side declared it."
     )
@@ -306,11 +305,27 @@ def _render_join_pathways(name: str, xref_groups: list[XrefGroup] | None) -> lis
     return lines
 
 
+# The detail files the repository commits. Everything else the report writes beside them is
+# excluded by `.gitignore` (`docs/sources/*/impact-report/`) as megabytes nobody reads, so a
+# *link* to one of those resolves on the machine that generated the report and nowhere else --
+# which tests/test_docs_links.py fails on, correctly. Name those files instead of linking them.
+COMMITTED_DETAIL_FILES = frozenset({"new-cliques-top-100.csv", "new-xrefs-summary.csv"})
+
+
 def _detail_link(details_dirname: str | None, filename: str, text: str) -> str | None:
-    """Render a bullet linking to one of the full detail files, or None if not emitted."""
+    """Render a bullet for one of the detail files, or None if not emitted.
+
+    A committed file gets a relative link; an uncommitted one is named in a code span and says how
+    to produce it, because a link to a file no checkout has is worse than no link.
+    """
     if not details_dirname:
         return None
-    return f"- {text}: [`{details_dirname}/{filename}`]({details_dirname}/{filename})"
+    if filename in COMMITTED_DETAIL_FILES:
+        return f"- {text}: [`{details_dirname}/{filename}`]({details_dirname}/{filename})"
+    return (
+        f"- {text}: `{details_dirname}/{filename}` -- not committed (see `.gitignore`); "
+        f"regenerate it with `uv run source-impact-report`"
+    )
 
 
 def _reg_marker(curie: str, biolink_type: str | None, prefix_priority_by_type: dict[str, list[str]]) -> str:
@@ -575,6 +590,10 @@ def render_markdown(
     lines.append(f"- Babel commit: {babel_commit}")
     lines.append(f"- Source pipelines: {', '.join(sorted(contribution.pipelines)) or '(none discovered)'}")
     lines.append(f"- Source prefixes: {', '.join(sorted(contribution.prefixes)) or '(none discovered)'}")
+    # Which concord files were counted as this source's own. Recorded because it is a CLI choice
+    # (`--concord`), not something the report can derive: a regeneration that forgets the flag would
+    # otherwise silently report zero cross-references. See discover_source().
+    lines.append(f"- Source concords: {', '.join(sorted(contribution.concord_names)) or '(none discovered)'}")
     mode_label = mode if not remote_url else f"{mode} (vs {remote_url})"
     lines.append(f"- Comparison mode: {mode_label}")
     lines.append("")
@@ -653,7 +672,7 @@ def render_markdown(
     lines.append("## 3. Cross-references added")
     lines.append("")
     total_concords = contribution.total_concord_row_count
-    n_concord_files = sum(1 for stc in contribution.by_pipeline.values() if stc.concords_path is not None)
+    n_concord_files = sum(len(stc.concords_paths) for stc in contribution.by_pipeline.values())
     lines.append(f"Totals: {_fmt(total_concords)} cross-reference rows across {n_concord_files} concord file(s).")
     lines.append("")
     lines.append("### By pipeline")
@@ -715,7 +734,7 @@ def render_json(
     for st, stc in contribution.by_pipeline.items():
         by_pipeline[st] = {
             "ids_path": str(stc.ids_path) if stc.ids_path else None,
-            "concords_path": str(stc.concords_path) if stc.concords_path else None,
+            "concords_paths": [str(path) for path in stc.concords_paths],
             "curies_by_prefix": {p: len(cs) for p, cs in stc.curies_by_prefix.items()},
             "declared_type_counts": stc.declared_type_counts,
             "concord_row_count": len(stc.concord_pairs),
