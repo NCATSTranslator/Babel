@@ -270,3 +270,6 @@ up:
 - **An interim reply is worth sending.** The linked issues and PRs change colour as they close and
   merge, which shows progress before there is time for a final report.
 - **Write each paragraph on one line.** Don't hard-wrap GitHub text; AGENTS.md covers this.
+- **Correct a wrong reply with a new comment, not an edit.** GitHub notifies no one of an edited
+  comment, so a correction made that way is easy to miss. Reopen the issue if it is closed and add
+  a comment saying what was wrong, or open a new issue for it.

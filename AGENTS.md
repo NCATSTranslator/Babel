@@ -404,7 +404,9 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
   one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/http_download.py` for
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers (for a CURIE's prefix, `Text.get_prefix()`,
+  which raises on a colonless one, or `src/utils/curie_prefix.py`'s `prefix_or_whole()` for
+  unchecked input; its docstring says which), and `src/utils/http_download.py` for
   downloading over HTTP(S) with retries (written for `ftp.ebi.ac.uk`'s bursts of refused
   connections). `src/babel_utils.py` holds the pipeline-level ones (`glom()`, `write_compendium()`,
   `pull_via_wget()`, `make_local_name()`). When you *do* hand-roll one, grep for the pattern first:
@@ -550,6 +552,13 @@ per paragraph and per list item, and let the browser wrap it. Write the body to 
 with `gh pr edit --body-file` / `gh issue create --body-file` rather than inlining it, so quoting
 and newlines survive.
 
+**A pull request's title becomes its line in the release note.** The release-note drafter lists
+every merged pull request by its squash-merge subject, which is the title as it stood at the
+merge, and whoever writes the note works from that list and may not open each description. So the
+title says what the change does, and its effect on the output, in the imperative: not the stage of
+work. Don't start a title that changes anything with "Bump", "Increment version" or "Merge branch":
+the drafter files those as routine (`ROUTINE_TITLE_PATTERNS`) and folds them out of sight.
+
 A description is for what shipped and why, not how the branch got there. Keep it to the final
 methods chosen and the decisions a reviewer has to check; a PR is read again when the *next* release
 is reviewed, so anything meant to last belongs in the code, the docs, or the report it describes —
@@ -565,21 +574,48 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. For an issue you can't edit, file a sub-issue that
-carries the block and close that sub-issue with its parent (`docs/Triage.md`, "Adding automated
-tests to issues"). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`,
-`HasLabel`, …), plus `Resolves` guards for what the fix must not break. Leave out an interim state
-that the final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the
-fix lands it fails, and the issue never reads as closeable. An open issue is one strict expected
-failure, so pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red
-result means the issue can be closed, not that the block is broken, so don't weaken its assertions
-to make it go away. A closed issue's assertions become regression tests, whatever it was closed as,
-so move them into the issue that stays open, or delete them, before closing one as a duplicate or
-not planned. Check a new block with
+editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a
+block copied there (below) is corrected in both places. For an issue you
+can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
+(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
+(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
+break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
+of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
+open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
+*every* assertion passes. That red result means the issue can be closed, not that the block is
+broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
+regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
+them, before closing one as a duplicate or not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**When a pull request will change Babel's output, record the effect.** A pull request is tested
+alone, and the pipeline only runs whole at a full build, so a claim about the output stays
+unverified for months. Nothing checks for these, so it is on you to add them:
+
+- **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
+  to check on the next build, when the change is big enough for a line of its own in the release
+  note: many identifiers or a whole class of them, or something a consumer has to act on. A fix to
+  one clique or a few needs none, since the note's list of merged pull requests names it by its
+  title. The release note is drafted from these files, not from
+  descriptions: a release takes the files committed at its build's tag, so a pull request that
+  never merges adds nothing, a release tagged from a branch other than `main` gets exactly its own
+  entries, and since each release deletes the files it used, what is left is what no note covers.
+- **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
+  reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
+  and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
+  sub-issue as above; with no issue at all, suggest one to the maintainer.
+- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
+  build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
+  on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
+  with a `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
+  intricate the block.
+
+A change BabelTests can't express (a benchmark, a report count, a file format) needs the
+`releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file
+formats and what happens after the merge.
 
 **Suggest a reply when a fix closes an issue from someone outside the project.** A reporter who has
 never contributed code to Babel won't read the pull request, and the closing event tells them

@@ -42,6 +42,10 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   [New pipeline tests](pipeline/README.md#new-pipeline-tests) in the pipeline README.
 - **Pipeline behavior specific to one vocabulary** → add `tests/pipeline/test_X_pipeline.py`
   marked `pipeline`.
+- **What a pull request does to a CURIE's clique, type or label in the next build** → BabelTests
+  on the issue it closes, which are not pytest tests: babel-validation runs them against the
+  deployments. Only an exception goes in `tests/babel_tests/<issue>.yaml`, where pytest checks it
+  is well formed. See [Pull requests and Babel's output](../docs/PullRequests.md).
 - **A developer tool under `src/tools/`** → `unit` test in `tests/tools/<tool>/`, mirroring the
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
@@ -313,6 +317,11 @@ and how to add new checks or vocabularies.
   [#711](https://github.com/NCATSTranslator/Babel/issues/711),
   [#714](https://github.com/NCATSTranslator/Babel/issues/714), and
   [#723](https://github.com/NCATSTranslator/Babel/issues/723).
+
+- **`babel_utils/test_pull_via_urllib_timeout.py`** (`unit`) — The HTTP counterpart of
+  `test_ftp.py`'s unit tests: against a stub server on this machine, `pull_via_urllib()` fails
+  when the server stops responding partway through a file, leaving no partial file, and still
+  finishes a download that takes longer than its timeout.
 
 ## Test Data
 
