@@ -545,6 +545,26 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
     )
 
 
+def write_mondo_concord(filename, set_type, **build_sets_kwargs):
+    """Write one of MONDO's concords by walking every root in MONDO_ROOTS, with each row written once.
+
+    About 260 terms, "tuberous sclerosis" among them, are under both roots, so each walk returns them.
+    Written twice, every mapping they have would be dropped: remove_overused_xrefs() counts rows, and
+    reads a doubled one as a target that two MONDO terms claim (#1054). Rows keep the order they are
+    first seen in, which build_sets() makes the same in every build.
+
+    :param filename: the concord file to write.
+    :param set_type: what build_sets() should read: "exact", "close" or "xref".
+    :param build_sets_kwargs: passed to build_sets() for every root.
+    """
+    buffer = io.StringIO()
+    for root in MONDO_ROOTS:
+        build_sets(root, {MONDO: buffer}, set_type=set_type, **build_sets_kwargs)
+    buffer.seek(0)
+    with open(filename, "w") as outfile:
+        outfile.writelines(dict.fromkeys(buffer))
+
+
 def build_disease_obo_relationships(outdir, metadata_yamls):
     # Create the equivalence pairs
     with open(f"{outdir}/{HP}", "w") as outfile:
@@ -567,9 +587,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     )
 
     mondo_prefixes = get_xref_prefix_map(MONDO)
-    with open(f"{outdir}/{MONDO}", "w") as outfile:
-        for root in MONDO_ROOTS:
-            build_sets(root, {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
+    write_mondo_concord(f"{outdir}/{MONDO}", "exact", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO"],
@@ -579,9 +597,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         concord_filename=f"{outdir}/{MONDO}",
     )
 
-    with open(f"{outdir}/{MONDO}_close", "w") as outfile:
-        build_sets("MONDO:0000001", {MONDO: outfile}, set_type="close", other_prefixes=mondo_prefixes)
-        build_sets("MONDO:0042489", {MONDO: outfile}, set_type="close", other_prefixes=mondo_prefixes)
+    write_mondo_concord(f"{outdir}/{MONDO}_close", "close", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO_close"],
@@ -612,14 +628,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     # the GARD -> normalize_gard_curie rename that strips it (LOCAL_ID_DEPENDENT_RENAMES), without
     # which these would not join DOID's unpadded xrefs or GARD's own ids file. See
     # docs/sources/MONDO/README.md.
-    #
-    # Terms under both roots would be written once per root; the rows are deduplicated because
-    # remove_overused_xrefs counts rows, and a doubled pair would read as a GARD id claimed twice.
-    buffer = io.StringIO()
-    for mondo_root in ("MONDO:0000001", "MONDO:0042489"):
-        build_sets(mondo_root, {MONDO: buffer}, set_type="xref", other_prefixes=mondo_prefixes, allowed_prefixes={GARD})
-    with open(f"{outdir}/{MONDO}_{GARD}", "w") as outfile:
-        outfile.writelines(sorted(set(buffer.getvalue().splitlines(keepends=True))))
+    write_mondo_concord(f"{outdir}/{MONDO}_{GARD}", "xref", other_prefixes=mondo_prefixes, allowed_prefixes={GARD})
 
     write_concord_metadata(
         metadata_yamls[f"{MONDO}_{GARD}"],

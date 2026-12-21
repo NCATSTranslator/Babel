@@ -7,7 +7,8 @@ this.
 Babel currently generates three conflations:
 
 1. GeneProtein conflates gene with the protein transcribed from it.
-   The gene identifier will always be returned.
+   The gene identifier will always be returned. A protein that UniProtKB maps to more than one
+   gene is left out; see [GeneProtein](#geneprotein) below.
 2. DrugChemical conflates drugs with their active ingredients as a chemical. For each conflation,
    the identifiers are arranged in order of (1) preferred prefix order for the
    [ChemicalEntity Biolink type](https://biolink.github.io/biolink-model/ChemicalEntity/#valid-id-prefixes),
@@ -18,6 +19,34 @@ Babel currently generates three conflations:
 3. ChemicalParent conflates chemicals that are one parent compound in different forms: charge
    (protonation) states, such as valproic acid and valproate, and salts and hydrates, such as
    fluoxetine hydrochloride. See [ChemicalParent](#chemicalparent) below.
+
+## GeneProtein
+
+GeneProtein joins an `NCBIGene:` gene clique to the `UniProtKB:` protein cliques that UniProtKB
+says it encodes. The pairs come from the `GeneID` rows of UniProtKB's `idmapping.dat`
+(`build_uniprotkb_ncbigene_relationships()` in `src/createcompendia/geneprotein.py`). Each
+conflation is one gene and any number of proteins: a gene with a Swiss-Prot entry often has several
+TrEMBL entries as well, and all of them join it. The gene's preferred identifier leads the
+conflation, which is why the gene identifier is always the one returned.
+
+A protein that UniProtKB maps to more than one gene is not conflated with any of them. Its genes
+still conflate with the proteins that map to them alone. UniProtKB can describe identical or
+near-identical products of several genes in one entry
+([UniProt: Redundancy](https://www.uniprot.org/help/redundancy)), which breaks Babel's model of one
+gene to many proteins. There were three ways to handle that:
+
+1. Conflate the protein with every gene it maps to. That would also merge those genes, and their
+   other proteins, into one conflation, which made large and confusing gene–protein groups.
+2. Leave the protein out, which is what Babel does.
+3. Work out which gene is the right match. No rule for that is in place yet;
+   [#1532](https://github.com/NCATSTranslator/Babel/issues/1532) proposes using HGNC's UniProt
+   mappings to choose one for human genes.
+
+[`UniProtKB:P13236`](http://purl.uniprot.org/uniprot/P13236) "C-C motif chemokine 4" is an
+example. UniProtKB maps it to both [`NCBIGene:6351`](https://bioregistry.io/ncbigene:6351) "CCL4"
+and [`NCBIGene:388372`](https://bioregistry.io/ncbigene:388372) "CCL4L1". So it is left out, and
+normalizing `NCBIGene:6351` with GeneProtein conflation on doesn't return it. The reasoning comes
+from [#514](https://github.com/NCATSTranslator/Babel/issues/514), where that case was reported.
 
 ## ChemicalParent
 
@@ -122,6 +151,44 @@ on, NodeNorm will:
 
 For how to turn each conflation on when querying, see the
 [NodeNorm API documentation](https://github.com/NCATSTranslator/NodeNormalization/blob/main/documentation/API.md).
+
+### Adding a conflation
+
+A new file in `conflation/` reaches four places outside Babel, and each needs telling before the
+first build that writes it:
+
+- **NodeNorm Redis** loads each conflation it knows into a Redis database of its own
+  (`gene_protein_db`, `chemical_drug_db`), so a new one is left out until its loader and API are
+  extended
+  ([NCATSTranslator/NodeNormalization#415](https://github.com/NCATSTranslator/NodeNormalization/issues/415)
+  for ChemicalParent).
+- **NodeNorm ES** refuses the whole build: biothings/annotation-hub's `plugins/nodenorm` loader
+  raises on any conflation file not in its `NODENORM_CONFLATION_COLLECTION`. Its API lists the
+  conflations it can apply in `ALLOWED_CONFLATIONS`
+  ([biothings/NodeNormalizationAPI#68](https://github.com/biothings/NodeNormalizationAPI/issues/68)).
+- **babel-validation** needs the new conflation's name first, before NodeNorm can apply it, so that
+  BabelTests can ask for it in `conflations=`. It refuses a name it doesn't know, which stops an
+  issue's whole `babel_tests` block from parsing
+  ([TranslatorSRI/babel-validation#254](https://github.com/TranslatorSRI/babel-validation/issues/254)
+  for ChemicalParent). Once it skips an assertion whose target NodeNorm can't apply the conflation
+  yet
+  ([TranslatorSRI/babel-validation#255](https://github.com/TranslatorSRI/babel-validation/issues/255)),
+  adding the name there first lets the new conflation's BabelTests go on its Babel issue from the
+  start. Until then, keep them in `tests/babel_tests/` with `purpose: no-issue`.
+- **NameRes** can't apply a conflation itself, so it only sees one through a synonym file that Babel
+  writes with the conflation already applied, such as `synonyms/DrugChemicalConflated.txt.gz`. Which
+  conflations a NameRes index has is decided when it is loaded, by which synonym files it indexes
+  (`get_all_synonyms_with_drugchemicalconflated()` in `src/snakefiles/util.py` lists today's). So a
+  new conflation needs its own synonym file, and a decision on how NameRes loads it beside the
+  others. That decision is harder when two conflations claim the same cliques, as ChemicalParent and
+  DrugChemical do: `conflate_synonyms()` raises when two groups claim one clique, so it can't write
+  one file with both applied
+  ([#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
+  would remove the need for these files
+  ([NCATSTranslator/NameResolution#224](https://github.com/NCATSTranslator/NameResolution/issues/224)).
+
+Say so in the pull request's `releases/unreleased/` file too, since a consumer that loads the
+directory has to act on it.
 
 ## How are types handled for conflated cliques?
 

@@ -8,15 +8,20 @@ from src.categories import GENE
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import read_concord_pairs, read_concords
 from src.prefixes import NCBIGENE, UNIPROTKB
-from src.util import LoggingUtil
+from src.util import LoggingUtil, Text
 
 logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
 
 def build_uniprotkb_ncbigene_relationships(infile, outfile, metadata_yaml):
-    # The trick is that the uniprot mapping file can have more than one gene per protein.
-    # Our model is 1 gene, many proteins, so this causes trouble.
-    # For the moment, we will not include that have more than one gene per protein
+    """Write a UniProtKB -> NCBIGene concord from the GeneID rows of UniProtKB's idmapping file.
+
+    GeneProtein conflation models one gene with many proteins, but the mapping file can give a protein
+    more than one gene. Such a protein is left out of the concord altogether, rather than linked to
+    every gene, which would merge those genes and their proteins into one large conflation (#514).
+    Picking the right gene instead would need a rule that isn't written yet (#1532 proposes HGNC's
+    UniProt mappings for human genes). docs/Conflation.md ("GeneProtein") has the reasoning and an example.
+    """
     mappings = defaultdict(list)
     with open(infile) as inf:
         for line in inf:
@@ -67,7 +72,7 @@ kl = {"NCBIGene": 0, "UniProtKB": 1}
 
 def gpkey(curie):
     """There are only NCBIGene and UniProtKB.  I want all the NCBI first and UniProt second, and after that, lexically sorted"""
-    pref = curie.split(":")[0]
+    pref = Text.get_prefix(curie)
     return (kl[pref], curie)
 
 

@@ -404,7 +404,9 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
   one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/http_download.py` for
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers (for a CURIE's prefix, `Text.get_prefix()`,
+  which raises on a colonless one, or `src/utils/curie_prefix.py`'s `prefix_or_whole()` for
+  unchecked input; its docstring says which), and `src/utils/http_download.py` for
   downloading over HTTP(S) with retries (written for `ftp.ebi.ac.uk`'s bursts of refused
   connections). `src/babel_utils.py` holds the pipeline-level ones (`glom()`, `write_compendium()`,
   `pull_via_wget()`, `make_local_name()`). When you *do* hand-roll one, grep for the pattern first:
