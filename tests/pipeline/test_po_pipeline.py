@@ -13,19 +13,6 @@ from tests.pipeline.conftest import _intermediate_concord_path
 
 CURATION_DIR = get_repo_root() / "docs" / "sources" / "PO" / "curation"
 
-# Pairs the name rule writes that the curator decided differently. Each is a judgement the rule cannot
-# make from a name; docs/sources/PO/mappings.md discusses them. A pair appearing here that the rule no
-# longer writes, or a new disagreement, fails the test: review it and update this list.
-KNOWN_DISAGREEMENTS = {
-    # NCIt "Blade" is the leaf blade; the curator chose PO:0020039 "leaf lamina" over the generic lamina.
-    ("NCIT:C79619", "PO:0025060"),
-    # NCIt "Stalk" is "Caulis Principalis", the main stem; the curator chose no mapping.
-    ("NCIT:C79690", "PO:0025066"),
-    # NCIt "Fiber" has no definition; the curator left it out of anatomy as a product (dietary fiber), but
-    # the plant-part rule takes it and PO:0025407 "plant fiber cell" has "fiber" as an exact synonym.
-    ("NCIT:C1502", "PO:0025407"),
-}
-
 
 def _curated(filename, key):
     with open(CURATION_DIR / filename, newline="") as inf:
@@ -49,8 +36,8 @@ def test_po_ids_are_plant_structures_and_cells(po_pipeline_outputs):
 
 @pytest.mark.pipeline
 def test_po_concord_agrees_with_the_curated_mappings(po_pipeline_outputs):
-    """The name-match concord should be one-to-one within each vocabulary and should not contradict the
-    curated PO mappings, apart from KNOWN_DISAGREEMENTS.
+    """The name-match concord should be one-to-one within each vocabulary, should not contradict the
+    curated PO mappings, and should hold none of anatomy.PO_LABEL_MATCH_REJECTED_PAIRS.
 
     The curation is the rule's validation set, not its input: a curated pair the rule misses is fine (the
     names differ), but a pair it writes for a curated term must be the curated one. The lower bounds
@@ -72,7 +59,8 @@ def test_po_concord_agrees_with_the_curated_mappings(po_pipeline_outputs):
     agreements = {(other, po) for other, po in written.items() if curated.get(other) == po}
     disagreements = {(other, po) for other, po in written.items() if other in curated and curated[other] != po}
 
-    assert disagreements == KNOWN_DISAGREEMENTS
+    assert disagreements == set()
+    assert not set(written.items()) & anatomy.PO_LABEL_MATCH_REJECTED_PAIRS
     assert sum(other.startswith("MESH:") for other, _ in agreements) >= 28
     assert sum(other.startswith("NCIT:") for other, _ in agreements) >= 35
 

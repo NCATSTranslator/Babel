@@ -13,7 +13,7 @@ from src.createcompendia.anatomy import (
     normalize_plant_part_name,
     read_plant_structure_ids,
 )
-from src.prefixes import CL, UMLS, WIKIDATA
+from src.prefixes import CL, PO, UMLS, WIKIDATA
 from src.ubergraph import ANNOTATION_EXACT_SYNONYM, ANNOTATION_LABEL
 
 # WIKIDATA CELL RELATIONSHIPS
@@ -81,6 +81,26 @@ def test_match_plant_part_names_drops_ambiguous_matches_both_ways():
     vocabulary_names = {"NCIT:A": "Blade", "NCIT:B": "Stem", "NCIT:C": "Stems"}
 
     assert match_plant_part_names(po_names, vocabulary_names) == {}
+
+
+@pytest.mark.unit
+def test_match_plant_part_names_skips_a_rejected_pair_before_counting_claims():
+    """A rejected pair should not be written, and should not stop another vocabulary term from claiming
+    the same PO term. The names are made up to force the case."""
+    po_names = {"PO:1": {"fiber"}}
+    vocabulary_names = {"NCIT:A": "Fiber", "NCIT:B": "Fibers"}
+
+    assert match_plant_part_names(po_names, vocabulary_names) == {}
+    assert match_plant_part_names(po_names, vocabulary_names, rejected={("NCIT:A", "PO:1")}) == {"NCIT:B": "PO:1"}
+
+
+@pytest.mark.unit
+def test_rejected_pairs_name_an_ncit_or_mesh_term_then_a_po_term():
+    """Every PO_LABEL_MATCH_REJECTED_PAIRS entry should be (vocabulary CURIE, PO CURIE), the order
+    match_plant_part_names() looks pairs up in; the other order would silently reject nothing."""
+    for curie, po_curie in anatomy.PO_LABEL_MATCH_REJECTED_PAIRS:
+        assert curie.split(":")[0] in {"MESH", "NCIT"}, curie
+        assert po_curie.startswith(f"{PO}:"), po_curie
 
 
 class _FakeAnnotationUberGraph:

@@ -13,8 +13,9 @@ development stages. Babel takes its anatomy branch into the anatomy pipeline, re
 - **71 NCIt plant parts**, added to the anatomy `ids/NCIT` as `biolink:AnatomicalEntity`. NCIt
   keeps them in a branch Babel did not read before; "Which NCIt terms are plant anatomy" below
   says how they are chosen.
-- **75 name-match pairs** in `concords/PO`, joining PO to 31 MeSH descriptors and 44 NCIt plant
-  parts. [`mappings.md`](./mappings.md) explains why a name match and what it was checked against.
+- **72 name-match pairs** in `concords/PO`, joining PO to 31 MeSH descriptors and 41 NCIt plant
+  parts. [`mappings.md`](./mappings.md) explains why a name match, what it was checked against,
+  and the three matches it rejects.
 
 In a local build, 62 PO terms join a clique that already existed and the other 1,250 become
 single-identifier cliques. That is expected rather than a sign of a missed mapping: nothing else

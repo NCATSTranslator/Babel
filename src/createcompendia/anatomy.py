@@ -440,6 +440,26 @@ ANIMAL_ANATOMY_PREFIXES = frozenset({UBERON, EMAPA})
 
 # The predicate written to concords/PO, so the provenance metadata says how each pair was found.
 PO_LABEL_MATCH_PREDICATE = "label_match"
+
+# Name matches that are not equivalences, as ``(MeSH or NCIt CURIE, PO CURIE)``. match_plant_part_names()
+# skips them, so build_po_label_relationships() leaves them out of concords/PO. Each one is a pair the
+# curation in docs/sources/PO/curation/ decided differently, and a name alone cannot tell it apart;
+# docs/sources/PO/mappings.md discusses them. They are blocked here, beside the rule that finds them,
+# rather than in input_data/anatomy_badxrefs.txt, which is for an ontology's own wrong xrefs: blocked
+# here, concords/PO itself agrees with the curation.
+PO_LABEL_MATCH_REJECTED_PAIRS = frozenset(
+    {
+        # NCIt "Fiber" has no definition, and the curator left it out of anatomy as a product (dietary
+        # fiber). PO:0025407 "plant fiber cell" has "fiber" as an exact synonym, so the pair would type
+        # dietary fiber as a plant cell.
+        (f"{NCIT}:C1502", f"{PO}:0025407"),
+        # NCIt "Stalk" is "Caulis Principalis", the main stem; the curator chose no PO term for it.
+        (f"{NCIT}:C79690", f"{PO}:0025066"),  # PO "stalk"
+        # NCIt "Blade" is the leaf blade. The curator chose PO:0020039 "leaf lamina" over this generic
+        # "lamina"; leaf lamina has a different name, so the rule cannot find it.
+        (f"{NCIT}:C79619", f"{PO}:0025060"),  # PO "lamina"
+    }
+)
 # The MeSH tree whose descriptor names are matched against PO.
 MESH_PLANT_STRUCTURES_TREE = "A18"  # "Plant Structures"
 
@@ -462,16 +482,18 @@ def normalize_plant_part_name(name):
     return " ".join(words)
 
 
-def match_plant_part_names(po_names, vocabulary_names):
+def match_plant_part_names(po_names, vocabulary_names, rejected=frozenset()):
     """Pair terms of one plant-part vocabulary with Plant Ontology terms of the same name.
 
     :param po_names: ``{PO CURIE: iterable of names}``, each term's label and exact synonyms
     :param vocabulary_names: ``{CURIE: preferred name}`` for one vocabulary (MeSH A18, or NCIt plant parts)
+    :param rejected: ``(vocabulary CURIE, PO CURIE)`` pairs never to write (PO_LABEL_MATCH_REJECTED_PAIRS)
     :returns: ``{vocabulary CURIE: PO CURIE}``, one-to-one
 
     Names are compared after normalize_plant_part_name(). A pair is kept only when it is unambiguous
     both ways: a vocabulary term whose name fits two PO terms is left unmatched, and so is every
-    vocabulary term claiming a PO term that another one claims too. Nothing picks a winner.
+    vocabulary term claiming a PO term that another one claims too. Nothing picks a winner. A rejected
+    pair is removed before that count, so it does not stop another term from claiming the PO term.
 
     Only a vocabulary's preferred name is used, never its entry terms or synonyms: MeSH lists parts as
     entry terms of the whole ("Anther, Plant" and "Petal, Plant" under "Flowers"), so matching them
@@ -491,7 +513,9 @@ def match_plant_part_names(po_names, vocabulary_names):
     for curie, name in vocabulary_names.items():
         matches = po_by_name.get(normalize_plant_part_name(name), ())
         if len(matches) == 1:
-            candidates[curie] = next(iter(matches))
+            (po_curie,) = matches
+            if (curie, po_curie) not in rejected:
+                candidates[curie] = po_curie
     claims = Counter(candidates.values())
     return {curie: po_curie for curie, po_curie in candidates.items() if claims[po_curie] == 1}
 
@@ -564,8 +588,8 @@ def build_po_label_relationships(
     and "Bark" instead of joining them. match_plant_part_names() is the rule and says why it is safe.
 
     Each side is limited to what the anatomy ids files hold (``po_ids``, ``mesh_ids``, ``ncit_ids``), so
-    the concord cannot bring in a term another rule left out: a PO branch excluded in
-    ANATOMY_OBO_SOURCES, or a MeSH record taxon owns.
+    the concord cannot bring in a term another rule left out, such as a MeSH record taxon owns. The
+    pairs in PO_LABEL_MATCH_REJECTED_PAIRS are left out too.
 
     Also writes ``mesh_plant_structures``, the anatomy MeSH descriptors in the Plant Structures tree
     (``CURIE<tab>name``), for read_plant_structure_ids(). It is written here because this is the one
@@ -587,7 +611,8 @@ def build_po_label_relationships(
     ncit_names = {curie: name for curie, name in fetch_ncit_plant_parts().items() if curie in anatomy_ncit}
     pairs = []
     for vocabulary_names in (mesh_names, ncit_names):
-        pairs += [(po_curie, curie) for curie, po_curie in match_plant_part_names(po_names, vocabulary_names).items()]
+        matches = match_plant_part_names(po_names, vocabulary_names, rejected=PO_LABEL_MATCH_REJECTED_PAIRS)
+        pairs += [(po_curie, curie) for curie, po_curie in matches.items()]
     with open(outfile, "w") as outf:
         for po_curie, curie in sorted(pairs):
             outf.write(f"{po_curie}\t{PO_LABEL_MATCH_PREDICATE}\t{curie}\n")

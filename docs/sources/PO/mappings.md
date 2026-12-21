@@ -46,6 +46,9 @@ Three properties make it safe:
   "Plant Roots". Matching entry terms would map each whole to its parts.
 - **One-to-one, with no winner picked.** A name that fits two PO terms is left unmatched, and so
   is every term claiming a PO term that another term in the same vocabulary also claims.
+- **A match the curation contradicts is rejected.** Three names match a PO term that is not the
+  same thing (below). They are listed in `PO_LABEL_MATCH_REJECTED_PAIRS`, beside the rule, and
+  never written.
 
 ## Validation against a curated set
 
@@ -59,34 +62,39 @@ In a local build:
 
 | | MeSH A18 | NCIt plant parts |
 |---|---|---|
-| Pairs the rule writes | 31 | 44 |
+| Pairs the rule writes | 31 | 41 |
 | Same as the curation | 31 | 40 |
-| Differ from the curation | 0 | 3 |
+| Differ from the curation | 0 | 0 |
 | On a term the curation did not cover | 0 | 1 |
-| Curated pairs the rule does not find | 3 | 7 |
+| Curated pairs the rule does not find | 3 | 8 |
 
-The three that differ, pinned as `KNOWN_DISAGREEMENTS` in the test:
+Three name matches differ from the curation, so `PO_LABEL_MATCH_REJECTED_PAIRS` rejects them and
+the test fails if one is written:
 
-- `NCIT:C79619` "Blade" is paired with
+- `NCIT:C79619` "Blade" matches
   [`PO:0025060`](http://purl.obolibrary.org/obo/PO_0025060) "lamina". The curator chose
   [`PO:0020039`](http://purl.obolibrary.org/obo/PO_0020039) "leaf lamina", reading NCIt's Latin
   synonym as the leaf blade.
-- `NCIT:C79690` "Stalk" is paired with
+- `NCIT:C79690` "Stalk" matches
   [`PO:0025066`](http://purl.obolibrary.org/obo/PO_0025066) "stalk". The curator chose none: NCIt
   means "Caulis Principalis", the main stem.
-- `NCIT:C1502` "Fiber" is paired with
+- `NCIT:C1502` "Fiber" matches
   [`PO:0025407`](http://purl.obolibrary.org/obo/PO_0025407) "plant fiber cell", which has "fiber"
-  as an exact synonym. The curator left "Fiber" out of anatomy as a product (dietary fiber).
+  as an exact synonym. The curator left "Fiber" out of anatomy as a product (dietary fiber); joined,
+  dietary fiber would be served as a plant cell.
+
+None of the three joins its PO term. A rejection is a judgement a name cannot make, so it is listed
+by pair rather than by a rule; add a pair there when a new match turns out to be a homonym.
 
 The uncovered term is `NCIT:C73861` "Berry", paired with
 [`PO:0030108`](http://purl.obolibrary.org/obo/PO_0030108) "berry fruit".
 
-The ten curated pairs the rule does not find are left unjoined, not joined wrongly:
+The eleven curated pairs the rule does not find are left unjoined, not joined wrongly:
 
 - Different names: MeSH "Plant Cone" (PO "strobilus"), "Plant Stomata" ("stomatal complex"),
-  "Germ Cells, Plant" ("plant gamete"); NCIt "Leaf Bud" ("vegetative bud"), "Branch Stem"
-  ("branch"), "Node" ("shoot axis node"), and "Plant Part" itself, which the NCIt rule does not
-  take.
+  "Germ Cells, Plant" ("plant gamete"); NCIt "Blade" ("leaf lamina"), "Leaf Bud" ("vegetative
+  bud"), "Branch Stem" ("branch"), "Node" ("shoot axis node"), and "Plant Part" itself, which the
+  NCIt rule does not take.
 - NCIt "Cuticle", "Resin" and "Sap", whose PO terms are in a branch excluded until the Biolink
   change lands (README, "What is left out").
 
