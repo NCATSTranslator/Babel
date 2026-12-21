@@ -356,4 +356,18 @@ uv run babel-clique-diff --before $replays/sctid/compendia --after $replays/join
 
 `umls_join_review.py` does not regenerate `umls-join-review.csv`; it lists the flagged xrefs the CSV
 does not cover, to be judged (see "Reviewing the joins"). The per-row clique-diff CSVs
-(2–3 MB each) are not committed; regenerate them with the `babel-clique-diff` commands.
+(2–3 MB each) are not committed; regenerate them with the `babel-clique-diff` commands. Run the
+block in bash: zsh does not split `$files` into four file names.
+
+To replay over an older build's intermediates rather than a fresh `uv run snakemake anatomy`, first
+rebuild any ids file whose selection has changed since that build, or the counts are that build's
+rather than the current code's. `ids/UMLS` is the one that has: rebuild it from the same build's
+UMLS downloads with the current `write_umls_ids()`. If the intermediates are linked in from another
+checkout, replace the link with a file first, so the other checkout's copy is left alone:
+
+```bash
+uv run python -c 'from src.createcompendia import anatomy; anatomy.write_umls_ids(
+    "babel_downloads/UMLS/MRSTY.RRF", "babel_outputs/intermediate/anatomy/ids/UMLS",
+    umls_labels="babel_downloads/UMLS/labels",
+    mesh_ownership="babel_outputs/intermediate/umls/mesh_ownership.tsv")'
+```
