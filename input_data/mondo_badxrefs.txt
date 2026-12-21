@@ -59,3 +59,9 @@ MONDO:0007681 SNOMEDCT:267369002
 # MESH:D002921 as well, but EFO has since made that class obsolete.
 # Remove once UberGraph serves a MONDO release from 2026-11-03 on.
 MONDO:0005594 MESH:D002921
+#https://github.com/NCATSTranslator/Babel/issues/1045 (not yet reported upstream to MONDO)
+# MONDO:0006973 "skin appendage carcinoma" has a hasDbXref to MEDDRA:10040798 "Skin appendage
+# conditions", a MedDRA High Level Group Term for every disorder of hair, nails and glands, not a
+# carcinoma. Read through the MONDO_MEDDRA concord, it would put that grouping term in the carcinoma's
+# clique. Remove once MONDO drops the mapping.
+MONDO:0006973 MEDDRA:10040798

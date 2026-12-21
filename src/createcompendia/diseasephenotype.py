@@ -1,5 +1,6 @@
 import functools
 import io
+import re
 from collections import defaultdict
 from os import path
 
@@ -212,6 +213,16 @@ DOID_ICD_XREF_PREFIXES = [ICD10, ICD9, ICD0, ICD11]
 # its clique only through DOID, or stays a single-identifier clique -- instead of a silent wrong
 # merge. The file is deduplicated when written (build_disease_obo_relationships), which matters
 # here: the filter counts rows, so a pair written once per MONDO root would count as overused.
+#
+# MONDO_MEDDRA is MONDO's hasDbXref mapping to MedDRA (#1045), and unlike MONDO_GARD it is not 1:1:
+# of the 1,441 MedDRA codes MONDO maps (as UberGraph served MONDO on 2026-12-21), 26 are claimed by
+# two or three MONDO terms. Most of the 26 are a MedDRA code naming a disease together with subtypes
+# MedDRA doesn't split -- MEDDRA:10001843 "Alport's syndrome" is claimed by MONDO:0018965 "Alport
+# syndrome", MONDO:0008762 "autosomal recessive Alport syndrome" and MONDO:0010520 "X-linked Alport
+# syndrome" -- so the code belongs to none of them alone, and the filter drops all 54 rows. Such a
+# code can still reach a clique through UMLS. Scoped to MEDDRA so it can never drop another prefix.
+# docs/sources/MONDO/meddra/collisions.csv lists the 26; docs/sources/MONDO/meddra/README.md says how
+# to regenerate it.
 OVERUSE_FILTERED_CONCORDS = {
     "MONDO": None,
     "HP": None,
@@ -219,7 +230,17 @@ OVERUSE_FILTERED_CONCORDS = {
     "MP": None,
     "DOID": DOID_ICD_XREF_PREFIXES + [GARD],
     f"{MONDO}_{GARD}": [GARD],
+    f"{MONDO}_{MEDDRA}": [MEDDRA],
 }
+
+# A MedDRA code is eight digits: all 120,796 MDR codes in UMLS 2026AA are, LLTs, PTs and the grouping
+# terms alike. MONDO's MedDRA hasDbXrefs carry two typos that aren't (MEDDRA:1008095 on MONDO:0006694
+# "cerebral atherosclerosis", a digit short of MEDDRA:10008095 "Cerebral atherosclerosis", and the
+# nine-digit MEDDRA:100233350 on MONDO:0006733 "dry eye syndrome"). Neither names anything, so each
+# would be an identifier of its own in the clique, which no client could ever look up usefully.
+# build_disease_obo_relationships() leaves out a row whose code doesn't match, and records the rows it
+# left out in metadata-MONDO_MEDDRA.yaml. Guessing which code was meant is MONDO's call, not Babel's.
+MEDDRA_CODE_PATTERN = re.compile(r"[0-9]{8}")
 
 # Per-source bad-xref files used when build_compendium is called without explicit
 # badxrefs (e.g. by the source-impact report CLI). The Snakemake call site still
@@ -234,6 +255,9 @@ DEFAULT_BAD_XREFS = {
     "EFO": str(get_repo_root() / "input_data/efo_badxrefs.txt"),
     "HP": str(get_repo_root() / "input_data/badHPx.txt"),
     "MONDO": str(get_repo_root() / "input_data/mondo_badxrefs.txt"),
+    # MONDO's wrong mappings live in one file whichever property asserts them; a MONDO -> MEDDRA row
+    # can only ever match this concord.
+    f"{MONDO}_{MEDDRA}": str(get_repo_root() / "input_data/mondo_badxrefs.txt"),
     "MP": str(get_repo_root() / "input_data/mp_badxrefs.txt"),
     "UMLS": str(get_repo_root() / "input_data/umls_badxrefs.txt"),
 }
@@ -560,7 +584,7 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
     )
 
 
-def write_mondo_concord(filename, set_type, **build_sets_kwargs):
+def write_mondo_concord(filename, set_type, target_local_id_pattern=None, **build_sets_kwargs):
     """Write one of MONDO's concords by walking every root in MONDO_ROOTS, with each row written once.
 
     About 260 terms, "tuberous sclerosis" among them, are under both roots, so each walk returns them.
@@ -570,14 +594,26 @@ def write_mondo_concord(filename, set_type, **build_sets_kwargs):
 
     :param filename: the concord file to write.
     :param set_type: what build_sets() should read: "exact", "close" or "xref".
+    :param target_local_id_pattern: if given, a compiled regex that every target's local id must match
+        in full; a row whose target doesn't is left out and returned, rather than putting an
+        identifier that can't exist into a clique (see MEDDRA_CODE_PATTERN).
     :param build_sets_kwargs: passed to build_sets() for every root.
+    :returns: the rows left out by `target_local_id_pattern`, as ``(subject, target)`` pairs.
     """
     buffer = io.StringIO()
     for root in MONDO_ROOTS:
         build_sets(root, {MONDO: buffer}, set_type=set_type, **build_sets_kwargs)
     buffer.seek(0)
+    rows, malformed = [], []
+    for row in dict.fromkeys(buffer):
+        subject, _predicate, target = row.rstrip("\n").split("\t")
+        if target_local_id_pattern is None or target_local_id_pattern.fullmatch(Text.un_curie(target)):
+            rows.append(row)
+        else:
+            malformed.append((subject, target))
     with open(filename, "w") as outfile:
-        outfile.writelines(dict.fromkeys(buffer))
+        outfile.writelines(rows)
+    return malformed
 
 
 def build_disease_obo_relationships(outdir, metadata_yamls):
@@ -622,7 +658,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         concord_filename=f"{outdir}/{MONDO}_close",
     )
 
-    # MONDO's GARD mappings are the one hasDbXref exception in this build. MONDO asserts all
+    # MONDO's GARD mappings are one of the two hasDbXref exceptions in this build. MONDO asserts all
     # ~15,930 of them as oboInOwl:hasDbXref and *none* as skos:exactMatch/closeMatch, so the two
     # concords above see none of them -- and GARD, being a registry rather than an ontology,
     # asserts no mappings of its own. Without this file 98% of GARD lands in single-identifier
@@ -631,9 +667,9 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     # existing clique").
     #
     # It gets its own concord rather than being folded into MONDO's, and the allowlist is
-    # fail-closed at exactly one prefix, because MONDO's *other* hasDbXref targets are emphatically
-    # not equivalences -- an unrestricted pass would merge on ICD/MEDDRA family codes the way
-    # DOID's did (#1031). Keeping it separate puts the exception in `disease_concords` where a
+    # fail-closed at exactly one prefix, because most of MONDO's *other* hasDbXref targets are
+    # emphatically not equivalences -- an unrestricted pass would merge on ICD family codes the way
+    # DOID's did (#1031). (MedDRA, the one other namespace taken, has a concord of its own below.) Keeping it separate puts the exception in `disease_concords` where a
     # reviewer sees it, and lets it be filtered or dropped without touching MONDO's exact matches.
     # The mapping is 1:1 in both directions today (tests/pipeline/test_mondo_gard.py checks the
     # real concord); OVERUSE_FILTERED_CONCORDS drops any GARD id a future MONDO release maps
@@ -659,6 +695,45 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         ),
         url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/MONDO/README.md",
         concord_filename=f"{outdir}/{MONDO}_{GARD}",
+    )
+
+    # MONDO's MedDRA mappings are the other hasDbXref exception (#1045): MONDO asserts ~1,470 of them
+    # as hasDbXref and only 3 as skos:exactMatch, so the concords above see none of them. Most reach
+    # their MONDO term anyway, through the CUI UMLS files the code under; this file adds the codes UMLS
+    # doesn't place and the UMLS concepts no MONDO term claims. The allowlist is again fail-closed at
+    # one prefix, and MEDDRA is not widened into MONDO_GARD's,
+    # because the two need different treatment: GARD's mappings are 1:1, while 26 MedDRA codes are
+    # claimed by more than one MONDO term, which OVERUSE_FILTERED_CONCORDS drops. MEDDRA_CODE_PATTERN
+    # leaves out codes that can't exist. It comes after UMLS, DOID, EFO and Manual in disease_concords,
+    # because where UMLS files a MedDRA code under another MONDO term's CUI, UMLS is more often right and
+    # MONDO's mapping is the broader term Orphanet chose (see the comment there).
+    # docs/sources/MONDO/meddra/README.md.
+    malformed_meddra = write_mondo_concord(
+        f"{outdir}/{MONDO}_{MEDDRA}",
+        "xref",
+        target_local_id_pattern=MEDDRA_CODE_PATTERN,
+        other_prefixes=mondo_prefixes,
+        allowed_prefixes={MEDDRA},
+    )
+    if malformed_meddra:
+        logger.info(
+            "Left out %d MONDO -> MEDDRA rows with malformed codes: %s", len(malformed_meddra), malformed_meddra
+        )
+
+    write_concord_metadata(
+        metadata_yamls[f"{MONDO}_{MEDDRA}"],
+        name="build_disease_obo_relationships()",
+        sources=[{"type": "UberGraph", "name": "MONDO"}],
+        description=(
+            f"ubergraph.build_sets() (oboInOwl:hasDbXref) of {' and '.join(MONDO_ROOTS)}, restricted to "
+            f"target prefix {MEDDRA}. MONDO asserts its MedDRA mappings as hasDbXref, almost never as "
+            "skos:exactMatch, so they are invisible to the MONDO/MONDO_close concords. Left out "
+            f"{len(malformed_meddra)} rows whose code is not eight digits: "
+            f"{', '.join(f'{subject} -> {target}' for subject, target in malformed_meddra) or 'none'}. "
+            "Rationale: docs/sources/MONDO/meddra/README.md"
+        ),
+        url="https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/MONDO/meddra/README.md",
+        concord_filename=f"{outdir}/{MONDO}_{MEDDRA}",
     )
 
     # MP cross-references. Standard subClassOf walk from the MP root. Most of MP's declared

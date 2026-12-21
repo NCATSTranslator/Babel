@@ -66,12 +66,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from src.babel_utils import VERSION_STAMPED_PREFIX, norm  # noqa: E402
 from src.createcompendia import diseasephenotype  # noqa: E402
-from src.prefixes import GARD, MONDO  # noqa: E402
+from src.prefixes import GARD, MEDDRA, MONDO  # noqa: E402
 from src.util import Text, get_config  # noqa: E402
 
 # The concords diseasephenotype.write_mondo_concord() writes, each row once. An older build's copies can repeat rows
 # (#1054), which copy_concords() drops. Every other concord is copied with its repeats, as the next build writes them.
-DEDUPLICATED_CONCORDS = {MONDO, diseasephenotype.MONDO_CLOSE_BASENAME, f"{MONDO}_{GARD}"}
+DEDUPLICATED_CONCORDS = {MONDO, diseasephenotype.MONDO_CLOSE_BASENAME, f"{MONDO}_{GARD}", f"{MONDO}_{MEDDRA}"}
 
 
 def renormalize(curie, prefix_map):
