@@ -51,7 +51,11 @@ ANATOMY_BAD_XREFS = str(get_repo_root() / "input_data/anatomy_badxrefs.txt")
 # "root" is the traversal root: the term whose descendants define the source's contribution, and
 # the type every term below it gets by default. "subtype_roots" names the subtrees that override
 # that default — UBERON's dedicated gross-anatomy branch, EMAPA's organ and tissue branches. A term
-# at or below a subtype root takes the subtype's type; the subtype root itself is included.
+# at or below a subtype root takes the subtype's type; the subtype root itself is included. That
+# holds only for a subtype more specific than the root's type: every term is also under the root,
+# and write_obo_ids() gives a term under several roots the type that comes first in its order
+# (CellularComponent, Cell, GrossAnatomicalStructure, AnatomicalEntity). So the root takes the
+# least specific type a source needs, as PO's AnatomicalEntity root does.
 #
 # This is meant to be the one place to look for "which parts of this ontology does anatomy take,
 # and as what". MESH and UMLS are not here: they span many Biolink types and are keyed by tree

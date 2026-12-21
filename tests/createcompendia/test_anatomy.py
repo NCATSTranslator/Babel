@@ -2,6 +2,7 @@
 
 import pytest
 
+import src.datahandlers.obo as obo
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
 from src.createcompendia import anatomy
 from src.createcompendia.anatomy import (
@@ -33,6 +34,62 @@ def test_build_wikidata_cell_relationships(tmp_path):
         assert umls_curie.startswith(f"{UMLS}:")
         assert relation == "eq"
         assert cl_curie.startswith(f"{CL}:")
+
+
+# ONTOLOGY ROOTS AND TYPES
+
+
+class _FakeSubclassUberGraph:
+    """Stand-in for src.ubergraph.UberGraph returning a fixed subclass closure per root (each including the
+    root itself, as UberGraph's does)."""
+
+    def __init__(self, closures):
+        self._closures = closures
+
+    def get_subclasses_of(self, iri):
+        return [{"descendent": curie} for curie in self._closures.get(iri, [])]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("prefix", sorted(anatomy.ANATOMY_OBO_SOURCES))
+def test_each_subtype_root_gets_its_type(prefix, tmp_path, monkeypatch):
+    """Every subtype root in ANATOMY_OBO_SOURCES should be written with its own type, though it is also under
+    the source's root. write_obo_ids() keeps whichever of a term's types comes first in its order, so a
+    subtype less specific than its root's type would silently lose to it."""
+    source = anatomy.ANATOMY_OBO_SOURCES[prefix]
+    root, subtype_roots = source["root"], source["subtype_roots"]
+    closures = {root: [root, *subtype_roots]} | {subtype_root: [subtype_root] for subtype_root in subtype_roots}
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "ids"
+
+    anatomy.write_obo_ids(anatomy._obo_id_roots(prefix), str(outfile))
+
+    assert dict(line.split("\t") for line in outfile.read_text().splitlines()) == {
+        root: source["type"],
+        **subtype_roots,
+    }
+
+
+@pytest.mark.unit
+def test_write_po_ids_types_spaces_and_substances_as_anatomical_entity(tmp_path, monkeypatch):
+    """A PO space or substance (under the root but not under "plant structure") should be AnatomicalEntity,
+    a plant structure GrossAnatomicalStructure and a plant cell Cell. The closures are a hand-made stand-in
+    for UberGraph's, using real PO terms: PO:0025538 "plant sap", PO:0025034 "leaf", PO:0004006 "mesophyll
+    cell"."""
+    closures = {
+        "PO:0025131": ["PO:0025131", "PO:0025538", "PO:0009011", "PO:0025034", "PO:0009002", "PO:0004006"],
+        "PO:0009011": ["PO:0009011", "PO:0025034", "PO:0009002", "PO:0004006"],
+        "PO:0009002": ["PO:0009002", "PO:0004006"],
+    }
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "PO"
+
+    anatomy.write_po_ids(str(outfile))
+
+    types = dict(line.split("\t") for line in outfile.read_text().splitlines())
+    assert types["PO:0025538"] == ANATOMICAL_ENTITY
+    assert types["PO:0025034"] == GROSS_ANATOMICAL_STRUCTURE
+    assert types["PO:0004006"] == CELL
 
 
 # PLANT PART NAME MATCHING
