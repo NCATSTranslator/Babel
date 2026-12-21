@@ -43,9 +43,9 @@ answers a missing file with a redirect to an HTML error page that returns 200, n
 `_open_mesh_url()` raises `MeshFileMissing` for any response not served from the URL asked for,
 including an HTTP error from the error page itself. It checks the request that downloads the file,
 so an error page is never saved in its place. A check that a file exists without downloading it
-(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request,
-which NLM redirects the same way. Every request times out after `MESH_HTTP_TIMEOUT` seconds, so a
-stalled one fails and Snakemake retries it.
+(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request, which
+NLM redirects the same way. Every request times out after `HTTP_TIMEOUT_SECS`
+(`src/utils/download.py`) seconds, so a stalled one fails and Snakemake retries it.
 
 - **RDF**: `rdf/{mesh_year}/mesh{mesh_year}.nt.gz`, checked against NLM's `.sha1` and
   decompressed to `babel_downloads/MESH/mesh.nt` (a few GB) by `fetch_mesh_nt()`, which hashes the
@@ -212,10 +212,11 @@ section lists those subtrees. `tree_numbers.ceded_trees()` finds every tree one 
 another's, and `pipeline_spec()` marks each one `EXCLUDE` for the outer pipeline and, for chemicals,
 also leaves out the SCRs mapped to it (`scr_exclude_trees`). Protein takes only the SCRs mapped to
 its own trees (`scr_include_trees`). So moving a D subtree between chemicals and protein is a
-one-line change to protein's section, and the two can't drift (#735).
-`validate_partition()` rejects the two layouts this can't resolve: the same tree in two sections,
-and a pipeline owning a tree inside a tree it cedes (three levels of nesting, such as chemicals
-claiming `D12.776.100` inside protein's `D12.776`), whose terms would be excluded from both.
+one-line change to protein's section, and the two can't drift
+([#735](https://github.com/NCATSTranslator/Babel/issues/735)). `validate_partition()` rejects the
+two layouts this can't resolve: the same tree in two sections, and a pipeline owning a tree inside a
+tree it cedes (three levels of nesting, such as chemicals claiming `D12.776.100` inside protein's
+`D12.776`), whose terms would be excluded from both.
 
 To change the split:
 

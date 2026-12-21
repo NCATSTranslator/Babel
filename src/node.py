@@ -392,10 +392,12 @@ class InformationContentFactory:
 def _load_information_content(ic_file):
     """Read `ic_file` (icRDF.tsv, ``<IRI>\t<information content>``) into a ``{CURIE: IC}`` dict.
 
-    Rows whose IRI neither the Biolink prefix map nor ``config.yaml: ubergraph_iri_stem_to_prefix_map``
-    can compress to a CURIE are skipped (and listed in the log by host). About 250,000 rows are like
-    this -- e.g. COB and VBO terms -- and no compendium identifier can ever be looked up against
-    them, since a compendium only holds CURIEs. They used to be stored under a ``None`` key, each
+    Rows whose IRI neither the Biolink prefix map nor ``config.yaml:
+    ubergraph_iri_stem_to_prefix_map`` can compress to a CURIE are skipped (and listed in the log by
+    host). About 40,000 rows are like this, nearly all from vocabularies Babel doesn't ingest (e.g.
+    VBO terms). A skipped row of one it does ingest is a missing entry in that config map, and costs
+    the term its information content; ``releases/scripts/compare_biolink_versions.py --icrdf``
+    counts the skipped rows by IRI stem. They used to be stored under a ``None`` key, each
     overwriting the last, behind an ``assert None not in ...`` that compared ``None`` against
     ``(prefix, count)`` tuples and so could never fire.
 
@@ -430,7 +432,7 @@ def _load_information_content(ic_file):
                 continue
 
             ic[node_id] = float(x[1])
-            count_by_prefix[node_id.split(":")[0]] += 1
+            count_by_prefix[Text.get_prefix(node_id)] += 1
 
     # Sort the dictionary items by value in descending order
     sorted_by_prefix = sorted(count_by_prefix.items(), key=lambda item: item[1], reverse=True)

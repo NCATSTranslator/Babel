@@ -438,12 +438,32 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     def p(compendium):
         return _intermediate_id_path(compendium, "UMLS")
 
+    # rule get_umls_labels_and_synonyms: write_umls_ids() keeps only CUIs with a label here.
+    labels = make_local_name("labels", subpath="UMLS")
+    _maybe_run(
+        [
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ],
+        lambda: umls.pull_umls(
+            mrconso,
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ),
+        regenerate,
+        inputs=[mrconso],
+    )
+
     _maybe_run(p("gene"), lambda: gene.write_umls_ids(mrconso, mrsty, p("gene")), regenerate, inputs=[mrconso, mrsty])
     _maybe_run(
         p("processactivitypathway"),
-        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway")),
+        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway"), umls_labels=labels),
         regenerate,
-        inputs=[mrsty],
+        inputs=[mrsty, labels],
     )
 
     # The same arguments rule umls_mesh_ownership passes, keyed by the config's pipeline (directory) names.
@@ -486,21 +506,59 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
         "chemicals": lambda: chemicals.write_umls_ids(
             mrsty,
             p("chemicals"),
+            umls_labels=labels,
             mesh_ownership=ownership,
             mrconso=mrconso,
             chemical_role_mesh_ids=mesh_pipeline_outputs["chemical_role"],
         ),
-        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), mesh_ownership=ownership),
-        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), mesh_ownership=ownership),
+        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), umls_labels=labels, mesh_ownership=ownership),
+        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), umls_labels=labels, mesh_ownership=ownership),
         "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
-            mrsty, p("diseasephenotype"), badumlsfile, mesh_ownership=ownership
+            mrsty, p("diseasephenotype"), badumlsfile, umls_labels=labels, mesh_ownership=ownership
         ),
-        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), mesh_ownership=ownership),
+        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), umls_labels=labels, mesh_ownership=ownership),
     }
     for name, write in writers.items():
-        _maybe_run(p(name), write, regenerate, inputs=[mrsty, ownership])
+        _maybe_run(p(name), write, regenerate, inputs=[mrsty, labels, ownership])
 
     return {name: p(name) for name in [*writers, "chemical_role", "gene", "processactivitypathway"]}
+
+
+# ---------------------------------------------------------------------------
+# RxNorm download + processing fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def rxnorm_rrf_files():
+    """Ensure RXNCONSO.RRF is present, downloading config.yaml's rxnorm_version as rule download_rxnorm does.
+
+    Like UMLS, the download needs UMLS_API_KEY; skip if it is unset and the file is not cached.
+    """
+    rxnconso = make_local_name("RXNCONSO.RRF", subpath="RxNorm")
+    if not os.path.exists(rxnconso):
+        if not os.environ.get("UMLS_API_KEY"):
+            pytest.skip("UMLS_API_KEY not set and RxNorm files not cached; cannot download RxNorm")
+        try:
+            from src.datahandlers import (
+                umls as umls_handler,  # deferred: same rationale as umls_rrf_files
+            )
+            from src.util import get_config  # deferred: same rationale as _snakemake_dir
+
+            cfg = get_config()
+            umls_handler.download_rxnorm(cfg["rxnorm_version"], cfg["download_directory"] + "/RxNorm")
+        except Exception as e:
+            pytest.skip(f"Could not download RxNorm: {e}")
+    return {"rxnconso": rxnconso}
+
+
+@pytest.fixture(scope="session")
+def rxnorm_pipeline_outputs(rxnorm_rrf_files, regenerate):
+    """Run chemicals.write_rxnorm_ids() (rule chemical_rxnorm_ids); returns {"chemicals": path}."""
+    rxnconso = rxnorm_rrf_files["rxnconso"]
+    out = _intermediate_id_path("chemicals", "RXNORM")
+    _maybe_run(out, lambda: chemicals.write_rxnorm_ids(rxnconso, out), regenerate, inputs=[rxnconso])
+    return {"chemicals": out}
 
 
 # ---------------------------------------------------------------------------
@@ -924,6 +982,44 @@ def chembl_pipeline_outputs(chembl_ttl_files, regenerate):
     _maybe_run(smiles, lambda: ChemblRDF(molecule_file, cco_file).pull_smiles(smiles), regenerate)
 
     return {"labels": labels, "smiles": smiles}
+
+
+# ---------------------------------------------------------------------------
+# Orphanet download + processing fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def orphanet_pack():
+    """Download babel_downloads/ORDO/Orphanet_Nomenclature_Pack_EN.zip, or fail if unavailable."""
+    from src.datahandlers.orphanet import pull_orphanet  # deferred
+
+    return _download_or_fail(
+        "Orphanet nomenclature pack",
+        pull_orphanet,
+        make_local_name("Orphanet_Nomenclature_Pack_EN.zip", subpath="ORDO"),
+    )
+
+
+@pytest.fixture(scope="session")
+def orphanet_pipeline_outputs(orphanet_pack, regenerate):
+    """Run pull_orphanet_labels_and_synonyms on the pack; returns {pack, labels, synonyms, metadata} paths.
+
+    Output files go to babel_downloads/ORDO/, where get_orphanet_labels_and_synonyms writes them.
+    Reused unless --regenerate is passed or the pack is newer.
+    """
+    from src.datahandlers.orphanet import pull_orphanet_labels_and_synonyms  # deferred
+
+    labels = make_local_name("labels", subpath="ORDO")
+    synonyms = make_local_name("synonyms", subpath="ORDO")
+    metadata = make_local_name("metadata.yaml", subpath="ORDO")
+    _maybe_run(
+        [labels, synonyms, metadata],
+        lambda: pull_orphanet_labels_and_synonyms(orphanet_pack, labels, synonyms, metadata),
+        regenerate,
+        inputs=[orphanet_pack],
+    )
+    return {"pack": orphanet_pack, "labels": labels, "synonyms": synonyms, "metadata": metadata}
 
 
 # ---------------------------------------------------------------------------

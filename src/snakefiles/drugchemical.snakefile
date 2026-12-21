@@ -77,6 +77,9 @@ rule drugchemical_conflation:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["drugchemical_unique_prefixes"],
+        # Rerun triggers only: build_conflation() reads both, the second through InformationContentFactory.
+        biolink_version=config["biolink_version"],
+        ubergraph_iri_stem_to_prefix_map=config["ubergraph_iri_stem_to_prefix_map"],
     run:
         drugchemical.build_conflation(
             input.drugchemical_manual_concord,

@@ -16,7 +16,7 @@ from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, ORGANISM
 from src.datahandlers.mesh import tree_numbers
 from src.prefixes import MESH
 from src.util import ensure_parent_dir, get_logger
-from src.utils.download import atomic_hashed_write
+from src.utils.download import HTTP_TIMEOUT_SECS, atomic_hashed_write
 
 logger = get_logger(__name__)
 
@@ -73,12 +73,6 @@ MESH_XML_FILES = [
 ]
 
 
-# How long, in seconds, a MeSH download waits to connect, or for the next read, before it fails and Snakemake's
-# retries take over. Without a limit, a stalled connection blocks the job until its walltime. 300 s matches the read
-# timeout pull_via_wget() uses.
-MESH_HTTP_TIMEOUT = 300
-
-
 class MeshFileMissing(RuntimeError):
     """NLM does not serve the requested URL (see _open_mesh_url())."""
 
@@ -100,7 +94,7 @@ def _open_mesh_url(url, method="GET"):
     """
     request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()}, method=method)
     try:
-        response = urllib.request.urlopen(request, timeout=MESH_HTTP_TIMEOUT)
+        response = urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECS)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise MeshFileMissing(f"NLM does not serve {url} (404).") from e

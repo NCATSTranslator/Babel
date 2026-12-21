@@ -57,6 +57,8 @@ from src.util import (
     get_repo_root,
     open_maybe_gzipped,
 )
+from src.utils.download import HTTP_TIMEOUT_SECS
+from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
 
@@ -228,7 +230,7 @@ def get_type_from_smiles(smiles):
         return SMALL_MOLECULE
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None, mrconso=None, chemical_role_mesh_ids=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None, mrconso=None, chemical_role_mesh_ids=None):
     """Select the UMLS CUIs the chemical pipeline claims by semantic type.
 
     Given ``mrconso`` and ``chemical_role_mesh_ids`` (chemical role's ids/MESH), a CUI whose MeSH atoms all point
@@ -276,6 +278,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None, mrconso=None, chemica
         outfile,
         blocklist_umls_ids=role_mapped_cuis,
         blocklist_umls_semantic_type_tree=exclude_umls_sty_trees,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="chemicals",
     )
@@ -657,8 +660,8 @@ def combine_unichem(concordances, output):
     """Glom the structure concords (identifier -> INCHIKEY) into the partial every chemical clique grows from.
 
     :param concordances: the UNICHEM_* concords, plus the concords in config.yaml's
-        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (GtoPdb,
-        #1206). Each file must have a single prefix in its first column.
+        chemical_structure_concords: sources whose own InChIKeys are used instead of UniChem's (PubChem
+        #1207, GtoPdb #1206). Each file must have a single prefix in its first column.
     :param output: the JSONL partial, one list of CURIEs per line.
 
     INCHIKEY is a unique prefix, so one clique holds one structure, and two identifiers given the same
@@ -679,7 +682,7 @@ def combine_unichem(concordances, output):
         # We will want to only remove overused xrefs for specific prefixes.
         # UniChem files should only have a single prefix in the first column,
         # but out of paranoia we'll double-check that. The prefix is parsed from the first row only,
-        # and every later row is checked with a startswith() against it: UNICHEM_PUBCHEM.COMPOUND has
+        # and every later row is checked with a startswith() against it: PUBCHEM_INCHIKEY has
         # over 100 million rows, and splitting and hashing every subject just to confirm one fact
         # about the whole file was a measurable share of reading it.
         prefix_to_check = None
@@ -824,6 +827,27 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
         description=f"Build xrefs from DrugCentral ({infile}) to {DRUGCENTRAL} using the prefix map {prefixmap}.",
         concord_filename=outfile,
     )
+
+
+def make_pubchem_inchikey_concord(infile, outfile):
+    """Write PubChem's own CID -> InChIKey table as a structure concord.
+
+    :param infile: PubChem's CID-InChI-Key.gz: one line per CID, tab-separated CID, InChI, InChIKey.
+    :param outfile: the concord, one `PUBCHEM.COMPOUND:<cid> oio:equivalent INCHIKEY:<key>` row per CID.
+
+    Babel read these keys from UniChem until UniChem's stopped matching PubChem's (#1207). The file
+    is streamed, since it holds some 125 million rows. A line that is not three columns, or whose key
+    is not the 27 characters of an InChIKey, raises: a reshaped file must not become a concord that
+    quietly gives every CID the wrong structure, or none.
+    """
+    with gzip.open(infile, "rt") as inf, open(outfile, "w") as outf:
+        for line_number, line in enumerate(inf, start=1):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) != 3 or not parts[0].isdigit() or len(parts[2]) != 27:
+                raise ValueError(
+                    f"{infile} line {line_number}: expected a CID, an InChI and a 27-character InChIKey, got {line!r}"
+                )
+            outf.write(f"{PUBCHEMCOMPOUND}:{parts[0]}\toio:equivalent\t{INCHIKEY}:{parts[2]}\n")
 
 
 def make_gtopdb_relations(infile, outfile, metadata_yaml):
@@ -1141,7 +1165,7 @@ def fetch_wikidata_mesh_chebi_pairs():
     are left out. Raises on an HTTP error rather than parsing an error page.
     """
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
-    response = requests.get(url, headers={"User-Agent": get_user_agent()})
+    response = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS)
     response.raise_for_status()
     return [
         (f"{MESH}:{r['mesh']['value']}", f"{CHEBI}:{r['chebi']['value']}")
@@ -1332,12 +1356,13 @@ def build_compendia(
         f"Created {len(typed_sets)} typed sets from {len(untyped_sets)} untyped sets: {get_memory_usage_summary()}"
     )
 
-    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load.
+    # One compendium per config.yaml: chemical_outputs entry, all sharing one icRDF.tsv load. RXCUI is kept for every
+    # class but Drug (the only one Biolink registers it for); see config.yaml: chemical_extra_prefixes_by_biolink_class.
     write_typed_compendia(
         metadata_yamls,
         typed_sets,
         icrdf_filename,
-        extra_prefixes_for=lambda biotype: [MESH, UNII] if biotype == DRUG else [RXCUI],
+        extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
         properties_jsonl_gz_files=properties_jsonl_gz_files,
     )
 

@@ -1,0 +1,51 @@
+run	clique	clique_size	curie	label
+without_row	1	14	DOID:3068	glioblastoma
+without_row	1	14	EFO:0000519	obsolete_glioblastoma multiforme
+without_row	1	14	GARD:2491	
+without_row	1	14	MEDDRA:10018336	
+without_row	1	14	MEDGEN:42228	
+without_row	1	14	MESH:D005909	Glioblastoma
+without_row	1	14	MONDO:0018177	glioblastoma
+without_row	1	14	NCIT:C129295	Glioblastoma, Not Otherwise Specified
+without_row	1	14	NCIT:C3058	Glioblastoma
+without_row	1	14	ORDO:Orphanet_360	
+without_row	1	14	SNOMEDCT:393563007	
+without_row	1	14	SNOMEDCT:63634009	
+without_row	1	14	UMLS:C0017636	Glioblastoma
+without_row	1	14	orphanet:360	
+without_row	2	11	GARD:27917	
+without_row	2	11	HP:0012174	Glioblastoma multiforme
+without_row	2	11	MEDDRA:10018337	
+without_row	2	11	MEDGEN:413414	
+without_row	2	11	MESH:C564230	Glioma of Brain, Familial
+without_row	2	11	MONDO:0024498	glioma susceptibility 1
+without_row	2	11	OMIM:137800	
+without_row	2	11	SNOMEDCT:1163375002	
+without_row	2	11	UMLS:C1621958	Glioblastoma Multiforme
+without_row	2	11	UMLS:C1842010	Glioma of Brain, Familial
+without_row	2	11	UMLS:C2750850	GLIOMA SUSCEPTIBILITY 1
+with_row	1	18	DOID:3068	glioblastoma
+with_row	1	18	EFO:0000519	obsolete_glioblastoma multiforme
+with_row	1	18	GARD:2491	
+with_row	1	18	HP:0012174	Glioblastoma multiforme
+with_row	1	18	MEDDRA:10018336	
+with_row	1	18	MEDDRA:10018337	
+with_row	1	18	MEDGEN:42228	
+with_row	1	18	MESH:D005909	Glioblastoma
+with_row	1	18	MONDO:0018177	glioblastoma
+with_row	1	18	NCIT:C129295	Glioblastoma, Not Otherwise Specified
+with_row	1	18	NCIT:C3058	Glioblastoma
+with_row	1	18	ORDO:Orphanet_360	
+with_row	1	18	SNOMEDCT:1163375002	
+with_row	1	18	SNOMEDCT:393563007	
+with_row	1	18	SNOMEDCT:63634009	
+with_row	1	18	UMLS:C0017636	Glioblastoma
+with_row	1	18	UMLS:C1621958	Glioblastoma Multiforme
+with_row	1	18	orphanet:360	
+with_row	2	7	GARD:27917	
+with_row	2	7	MEDGEN:413414	
+with_row	2	7	MESH:C564230	Glioma of Brain, Familial
+with_row	2	7	MONDO:0024498	glioma susceptibility 1
+with_row	2	7	OMIM:137800	
+with_row	2	7	UMLS:C1842010	Glioma of Brain, Familial
+with_row	2	7	UMLS:C2750850	GLIOMA SUSCEPTIBILITY 1
