@@ -58,9 +58,12 @@ _SAMPLE_LIMIT = 5
 # docs/sources/UMLS/Leftover.md.
 #
 # Reach: this rule (leftover_umls) runs last and only sees CUIs no other compendium already claimed,
-# so an override here never fires for a CUI another pipeline typed first. E.g. diseasephenotype claims
-# T033/T034/T184 CUIs before this rule runs, so overrides for those TUIs are effectively dead for most
-# concepts -- check `tracker` membership (below) before assuming an override is live.
+# so an override here never fires for a CUI another pipeline typed first -- check `tracker` membership
+# (below) before assuming an override is live. The disease pipeline leaves T033 "Finding" and T034
+# "Laboratory or Test Result" CUIs unclaimed on purpose (see the comment above its write_umls_ids()
+# call in diseasephenotype.py), so those two overrides type most of their CUIs. A Finding CUI still
+# reaches another compendium when it is the concept of a MeSH descriptor that pipeline owns, or when an
+# ontology xrefs it into a disease or phenotype clique.
 STY_OVERRIDES: dict[str, str | None] = {
     # https://github.com/NCATSTranslator/Babel/issues/569
     # "Finding" is too broad to be a PhenotypicFeature; treat it as a Phenomenon.
