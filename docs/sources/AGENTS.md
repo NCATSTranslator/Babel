@@ -73,7 +73,7 @@ like a working filter (HP's build has exactly this).
 
 A source not built through `build_sets()` needs the filter threaded into its own handler; follow
 `excluded_target_prefixes` on `efo.make_concords()` / `doid.build_xrefs()`. Apply it **after**
-`norm()` so it names post-rename prefixes (`ICD10`, not `ICD10CM`).
+`norm()` so it names post-rename prefixes (`ICD9`, not `ICD9CM`).
 
 ### A missing prefix rename is the same bug, spelled differently
 

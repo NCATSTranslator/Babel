@@ -32,6 +32,7 @@ from src.prefixes import (
     ICD0,
     ICD9,
     ICD10,
+    ICD10CM,
     ICD11,
     MEDDRA,
     MESH,
@@ -176,7 +177,9 @@ MP_XREF_ALLOWED_PREFIXES = [HP, MGI, "MPATH", UMLS]
 # DOID's ICD target prefixes. An ICD code names a disease *family*, never one disease: DOID:2476
 # "hereditary spastic paraplegia" carries ICD10:G11.4, and so does every one of its 60 subtypes, so
 # glom() fused 61 mutually exclusive diseases into one 223-identifier clique. These are the
-# post-norm() spellings (ICD10, not ICD10CM); DOID emits 5 ICD11 rows.
+# post-norm() spellings: DOID's ICD10CM keeps its own (config.yaml: disease_xref_prefixes says why),
+# ICD9CM becomes ICD9 and ICDO becomes ICD0. ICD10 stays listed although DOID writes none today, so a
+# DOID release that starts citing WHO ICD-10 codes is filtered from the start; DOID emits 5 ICD11 rows.
 #
 # They are NOT excluded categorically. Of 6,425 ICD rows only 1,584 sit on a target claimed by 2+
 # DOID terms; the other 4,841 are 1:1 and many are plainly right (ICD10:A01.0 "Typhoid fever" ->
@@ -186,7 +189,7 @@ MP_XREF_ALLOWED_PREFIXES = [HP, MGI, "MPATH", UMLS]
 # with 58) and the 1:1 rows stay. The objection that a 1:1 code today could fuse a subtype DOID adds
 # tomorrow is handled by construction -- the filter recounts every build, so the row goes the day a
 # second subtype cites it. See docs/sources/DOID/mappings.md.
-DOID_ICD_XREF_PREFIXES = [ICD10, ICD9, ICD0, ICD11]
+DOID_ICD_XREF_PREFIXES = [ICD10CM, ICD10, ICD9, ICD0, ICD11]
 
 # Concord file basenames whose pair stream is filtered through remove_overused_xrefs before glom,
 # mapped to the target prefixes the filter may drop (None = every namespace, the original

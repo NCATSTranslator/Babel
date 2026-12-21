@@ -3,11 +3,11 @@
 Two fixtures, both copied verbatim from `babel_downloads/DOID/doid.json`:
 
 - `doid_icd_xref_sample.json` holds [`DOID:2476`](http://purl.obolibrary.org/obo/DOID_2476)
-  "hereditary spastic paraplegia", the grouping term whose `ICD10:G11.4` xref -- shared with all 60
-  of its subtypes -- fused 61 mutually exclusive diseases into one 223-identifier clique. Its eight
-  xrefs cover both halves of the exclusion in a single record: two ICD targets, and six non-ICD
-  targets, five of which (`NCI:`, `UMLS_CUI:`, `ICD10CM:`, `MIM:`, `SNOMEDCT_US_2025_09_01:`) are
-  renamed by `norm()` first.
+  "hereditary spastic paraplegia", the grouping term whose `ICD10CM:G11.4` xref -- shared with all
+  60 of its subtypes -- fused 61 mutually exclusive diseases into one 223-identifier clique. Its
+  eight xrefs cover both halves of the exclusion in a single record: two ICD targets, one of which
+  (`ICD9CM:`) `norm()` renames and one of which (`ICD10CM:`) it must leave alone, and six non-ICD
+  targets, four of which (`NCI:`, `UMLS_CUI:`, `MIM:`, `SNOMEDCT_US_2025_09_01:`) it renames.
 - `doid_gard_xref_sample.json` holds two nodes covering the two forms DOID mixes for GARD:
   [`DOID:0050012`](http://purl.obolibrary.org/obo/DOID_0050012) "chikungunya", already unpadded
   (`GARD:6038`), and [`DOID:0080774`](http://purl.obolibrary.org/obo/DOID_0080774) "thalassemia
@@ -25,7 +25,7 @@ import pytest
 
 from src.createcompendia.diseasephenotype import get_xref_prefix_map
 from src.datahandlers.doid import build_xrefs
-from src.prefixes import DOID, ICD9, ICD10
+from src.prefixes import DOID, ICD9, ICD10CM
 from tests.conftest import REPO_ROOT, assert_concordance_file_valid
 
 _DATA = REPO_ROOT / "tests" / "data"
@@ -48,7 +48,9 @@ _NON_ICD_TARGETS = {
     "SNOMEDCT:267692008",
     "UMLS:C0037773",
 }
-_ICD_TARGETS = {"ICD10:G11.4", "ICD9:334.1"}
+# `ICD10CM:G11.4` keeps DOID's spelling: ICD-10-CM is registered by Biolink as its own vocabulary,
+# and renaming it to WHO ICD-10's `ICD10:` would keep it from meeting MONDO's `ICD10CM:` xrefs (#1033).
+_ICD_TARGETS = {"ICD10CM:G11.4", "ICD9:334.1"}
 
 
 def _targets(outfile):
@@ -85,11 +87,12 @@ def test_build_xrefs_unpads_gard_ids(tmp_path):
 def test_build_xrefs_drops_excluded_icd_prefixes(tmp_path):
     """ICD targets are dropped and every other target survives.
 
-    This is also the post-`norm()` ordering guard: the exclusion names `ICD10`/`ICD9` while the
-    source file says `ICD10CM`/`ICD9CM`, so moving the check above `norm()` resurrects both rows.
+    This is also the post-`norm()` ordering guard: the exclusion names `ICD9` while the source file
+    says `ICD9CM`, so moving the check above `norm()` resurrects that row. (`ICD10CM` is not renamed,
+    so it can't show the ordering.)
     """
     outfile = tmp_path / "DOID"
-    build_xrefs(str(ICD_FIXTURE), str(outfile), other_prefixes=OTHER_PREFIXES, excluded_target_prefixes=[ICD10, ICD9])
+    build_xrefs(str(ICD_FIXTURE), str(outfile), other_prefixes=OTHER_PREFIXES, excluded_target_prefixes=[ICD10CM, ICD9])
 
     assert _targets(outfile) == _NON_ICD_TARGETS
 
@@ -111,7 +114,7 @@ def test_build_xrefs_matches_excluded_prefixes_case_insensitively(tmp_path):
     the failure mode ubergraph.build_sets() guards with an explicit upper-case assertion."""
     outfile = tmp_path / "DOID"
     build_xrefs(
-        str(ICD_FIXTURE), str(outfile), other_prefixes=OTHER_PREFIXES, excluded_target_prefixes=["icd10", "icd9"]
+        str(ICD_FIXTURE), str(outfile), other_prefixes=OTHER_PREFIXES, excluded_target_prefixes=["icd10cm", "icd9"]
     )
 
     assert _targets(outfile) == _NON_ICD_TARGETS

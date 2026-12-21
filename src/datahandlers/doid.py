@@ -37,10 +37,10 @@ def pull_doid_labels_and_synonyms(infile, labelfile, synonymfile):
 def build_xrefs(infile, xreffile, other_prefixes={}, excluded_target_prefixes=()):
     """Write DOID's hasDbXref rows to a concord as ``DOID:x<TAB>xref<TAB>target``.
 
-    :param other_prefixes: source-prefix renames handed to ``norm()`` (e.g. ICD10CM -> ICD10).
+    :param other_prefixes: source-prefix renames handed to ``norm()`` (e.g. ICD9CM -> ICD9).
     :param excluded_target_prefixes: targets whose CURIE prefix is in this collection are dropped
-        outright. Matched **after** ``norm()``, i.e. against the renamed prefix (``ICD10``, not
-        ``ICD10CM``), case-insensitively, using a raw split rather than ``Text.get_prefix()``
+        outright. Matched **after** ``norm()``, i.e. against the renamed prefix (``ICD9``, not
+        ``ICD9CM``), case-insensitively, using a raw split rather than ``Text.get_prefix()``
         because a DOID xref value can be colonless.
 
         The disease build passes nothing here. Its ICD problem -- an ICD code names a disease
