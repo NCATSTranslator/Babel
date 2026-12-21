@@ -5,19 +5,26 @@ development stages. Babel takes its anatomy branch into the anatomy pipeline, re
 
 ## What comes in
 
-- **1,312 PO terms**, everything under
-  [`PO:0025131`](http://purl.obolibrary.org/obo/PO_0025131) "plant anatomical entity" except the
-  two branches below. The 206 under
-  [`PO:0009002`](http://purl.obolibrary.org/obo/PO_0009002) "plant cell" are typed `biolink:Cell`
-  and the other 1,106 `biolink:GrossAnatomicalStructure`.
+- **1,363 PO terms**, everything under
+  [`PO:0025131`](http://purl.obolibrary.org/obo/PO_0025131) "plant anatomical entity". The 206
+  under [`PO:0009002`](http://purl.obolibrary.org/obo/PO_0009002) "plant cell" are typed
+  `biolink:Cell`, and the other 1,105 under
+  [`PO:0009011`](http://purl.obolibrary.org/obo/PO_0009011) "plant structure"
+  `biolink:GrossAnatomicalStructure`. The remaining 52 are neither, so they take the root's
+  `biolink:AnatomicalEntity`: [`PO:0025117`](http://purl.obolibrary.org/obo/PO_0025117) "plant
+  anatomical space" (35 terms), [`PO:0025161`](http://purl.obolibrary.org/obo/PO_0025161)
+  "portion of plant substance" (16 terms: sap, resin, cuticle) and the root itself. Biolink
+  registers PO for `AnatomicalEntity` from 4.6.0
+  ([biolink-model#1862](https://github.com/biolink/biolink-model/pull/1862)); with an older pin,
+  `check_po_curies_are_kept()` fails the build rather than let `write_compendium()` drop them.
 - **71 NCIt plant parts**, added to the anatomy `ids/NCIT` as `biolink:AnatomicalEntity`. NCIt
   keeps them in a branch Babel did not read before; "Which NCIt terms are plant anatomy" below
   says how they are chosen.
-- **72 name-match pairs** in `concords/PO`, joining PO to 31 MeSH descriptors and 41 NCIt plant
+- **75 name-match pairs** in `concords/PO`, joining PO to 31 MeSH descriptors and 44 NCIt plant
   parts. [`mappings.md`](./mappings.md) explains why a name match, what it was checked against,
   and the three matches it rejects.
 
-In a local build, 62 PO terms join a clique that already existed and the other 1,250 become
+In a local build, 62 PO terms join a clique that already existed and the other 1,301 become
 single-identifier cliques. That is expected rather than a sign of a missed mapping: nothing else
 Babel reads describes plant anatomy at this level of detail (`mappings.md` has the search).
 
@@ -27,16 +34,6 @@ Babel reads describes plant anatomy at this level of detail (`mappings.md` has t
   [`PO:0009012`](http://purl.obolibrary.org/obo/PO_0009012) "plant structure development stage"
   (296 terms) is not anatomy. Babel has no life-stage pipeline, and Biolink's `LifeStage` does not
   register PO.
-- **Spaces and substances, for now.**
-  [`PO:0025117`](http://purl.obolibrary.org/obo/PO_0025117) "plant anatomical space" (35 terms)
-  and [`PO:0025161`](http://purl.obolibrary.org/obo/PO_0025161) "portion of plant substance" (16
-  terms: sap, resin, cuticle) are neither gross structures nor cells. Their correct type is
-  `biolink:AnatomicalEntity`, which Biolink 4.4.3 does not register PO for, so
-  `write_compendium()` would drop them. They are excluded in `ANATOMY_OBO_SOURCES` until
-  [biolink-model#1862](https://github.com/biolink/biolink-model/pull/1862) is in the Biolink
-  version `config.yaml` pins. Then move them from `exclude_roots` to `subtype_roots` as
-  `ANATOMICAL_ENTITY`; three more curated NCIt pairs (Cuticle, Resin, Sap) start matching when
-  that happens.
 - **PO's own cross-references.** There is no xref concord. PO's roughly 1,200 `hasDbXref` values are
   image links, tracker tickets (`PO_GIT`), species databases (`PLANTS`, `MANSFELD`, `FNA`) and
   citations. The only ones naming a vocabulary Babel reads are 13 to GO, which point at
@@ -47,8 +44,8 @@ Babel reads describes plant anatomy at this level of detail (`mappings.md` has t
 
 A clique that holds a PO term takes PO's type (`classify_anatomy_clique()` trusts PO after GO, CL,
 UBERON and EMAPA). Without that, a clique of one PO term, one MeSH descriptor and one UMLS CUI is
-typed `biolink:AnatomicalEntity` by majority, and the PO term is dropped because Biolink does not
-register PO for that class.
+typed `biolink:AnatomicalEntity` by majority, rather than the gross structure or cell that PO says
+it is.
 
 The effect on existing cliques is that 28 MeSH plant-structure cliques move from
 `AnatomicalEntity.txt` to `GrossAnatomicalStructure.txt`, and "Trichomes" moves there from

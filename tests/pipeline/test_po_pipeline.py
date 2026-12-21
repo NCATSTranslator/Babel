@@ -5,7 +5,7 @@ import csv
 
 import pytest
 
-from src.categories import CELL, GROSS_ANATOMICAL_STRUCTURE
+from src.categories import ANATOMICAL_ENTITY, CELL, GROSS_ANATOMICAL_STRUCTURE
 from src.createcompendia import anatomy
 from src.model.intermediates import read_concords
 from src.util import get_repo_root
@@ -20,18 +20,20 @@ def _curated(filename, key):
 
 
 @pytest.mark.pipeline
-def test_po_ids_are_plant_structures_and_cells(po_pipeline_outputs):
-    """ids/PO should hold only PO terms, typed GrossAnatomicalStructure or Cell (the two classes Biolink
-    registers PO for), and none from the two branches ANATOMY_OBO_SOURCES leaves out."""
+def test_po_ids_are_typed_by_branch(po_pipeline_outputs):
+    """ids/PO should hold only PO terms, typed GrossAnatomicalStructure, Cell or AnatomicalEntity, with the
+    spaces and substances (neither structures nor cells) typed AnatomicalEntity."""
     with open(po_pipeline_outputs["anatomy"]) as inf:
         rows = [line.rstrip("\n").split("\t") for line in inf]
 
     assert len(rows) > 1000, f"expected over a thousand PO anatomy terms, got {len(rows)}"
     assert all(curie.startswith("PO:") for curie, _ in rows)
-    assert {biolink_type for _, biolink_type in rows} == {GROSS_ANATOMICAL_STRUCTURE, CELL}
-    curies = {curie for curie, _ in rows}
-    assert "PO:0025538" not in curies  # "plant sap", under PO:0025161 "portion of plant substance"
-    assert "PO:0025117" not in curies  # "plant anatomical space"
+    assert {biolink_type for _, biolink_type in rows} == {GROSS_ANATOMICAL_STRUCTURE, CELL, ANATOMICAL_ENTITY}
+    types = dict(rows)
+    assert types["PO:0025538"] == ANATOMICAL_ENTITY  # "plant sap", under PO:0025161 "portion of plant substance"
+    assert types["PO:0025117"] == ANATOMICAL_ENTITY  # "plant anatomical space"
+    assert types["PO:0025034"] == GROSS_ANATOMICAL_STRUCTURE  # "leaf"
+    assert types["PO:0009002"] == CELL  # "plant cell"
 
 
 @pytest.mark.pipeline

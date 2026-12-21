@@ -52,7 +52,6 @@ ANATOMY_BAD_XREFS = str(get_repo_root() / "input_data/anatomy_badxrefs.txt")
 # the type every term below it gets by default. "subtype_roots" names the subtrees that override
 # that default — UBERON's dedicated gross-anatomy branch, EMAPA's organ and tissue branches. A term
 # at or below a subtype root takes the subtype's type; the subtype root itself is included.
-# "exclude_roots" (optional) names subtrees left out altogether, each with the reason.
 #
 # This is meant to be the one place to look for "which parts of this ontology does anatomy take,
 # and as what". MESH and UMLS are not here: they span many Biolink types and are keyed by tree
@@ -75,22 +74,20 @@ ANATOMY_OBO_SOURCES = {
         },
     },
     # The Plant Ontology's anatomy branch. Its other branch, PO:0009012 "plant structure development
-    # stage", is not anatomy and is not taken. The default type is GrossAnatomicalStructure rather than
-    # AnatomicalEntity because 1,311 of the root's 1,363 terms sit under PO:0009011 "plant structure"
-    # (tissues, organs, whole plants), and because Biolink does not yet register PO for
-    # AnatomicalEntity.
+    # stage", is not anatomy and is not taken. Typed like UBERON: 1,311 of the root's 1,363 terms sit
+    # under PO:0009011 "plant structure" (tissues, organs, whole plants) and are gross structures or
+    # cells. The rest are neither: PO:0025117 "plant anatomical space" (35 terms), PO:0025161 "portion
+    # of plant substance" (16: sap, resin, cuticle) and the root, so they take the root's
+    # AnatomicalEntity. Biolink registers PO for AnatomicalEntity from 4.6.0
+    # (https://github.com/biolink/biolink-model/pull/1862); check_po_curies_are_kept() fails the build
+    # if an older pin would drop them.
     PO: {
         "root": f"{PO}:0025131",  # "plant anatomical entity"
-        "type": GROSS_ANATOMICAL_STRUCTURE,
-        "subtype_roots": {f"{PO}:0009002": CELL},  # "plant cell"
-        # Spaces and substances are neither gross structures nor cells, so their only correct type is
-        # AnatomicalEntity, which Biolink does not register PO for: write_compendium() would drop
-        # them. Left out until https://github.com/biolink/biolink-model/pull/1862 is in the Biolink
-        # version config.yaml pins; then type them AnatomicalEntity through subtype_roots instead.
-        "exclude_roots": [
-            f"{PO}:0025117",  # "plant anatomical space" (35 terms)
-            f"{PO}:0025161",  # "portion of plant substance" (16 terms)
-        ],
+        "type": ANATOMICAL_ENTITY,
+        "subtype_roots": {
+            f"{PO}:0009011": GROSS_ANATOMICAL_STRUCTURE,  # "plant structure"
+            f"{PO}:0009002": CELL,  # "plant cell"
+        },
     },
 }
 
@@ -220,9 +217,10 @@ def fetch_ncit_plant_parts():
 
 
 def write_po_ids(outfile):
-    """Write the Plant Ontology's anatomy terms: plant cells as biolink:Cell, every other plant structure
-    as biolink:GrossAnatomicalStructure. ANATOMY_OBO_SOURCES says which branches are left out and why."""
-    write_obo_ids(_obo_id_roots(PO), outfile, exclude=ANATOMY_OBO_SOURCES[PO]["exclude_roots"])
+    """Write the Plant Ontology's anatomy terms: plant cells as biolink:Cell, other plant structures as
+    biolink:GrossAnatomicalStructure, and spaces and substances as biolink:AnatomicalEntity
+    (ANATOMY_OBO_SOURCES)."""
+    write_obo_ids(_obo_id_roots(PO), outfile)
 
 
 def write_uberon_ids(outfile):

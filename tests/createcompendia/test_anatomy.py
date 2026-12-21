@@ -140,9 +140,8 @@ def test_fetch_po_names_raises_for_a_term_ubergraph_no_longer_has(monkeypatch):
 
 @pytest.mark.unit
 def test_classify_anatomy_clique_trusts_po_over_a_majority():
-    """A clique holding a PO term should take PO's type even when MeSH and UMLS outvote it. Otherwise the
-    xylem clique would be typed biolink:AnatomicalEntity, which Biolink does not register PO for, and
-    write_compendium() would drop the PO term."""
+    """A clique holding a PO term should take PO's type even when MeSH and UMLS outvote it, so the xylem
+    clique is typed biolink:GrossAnatomicalStructure, as PO says, rather than biolink:AnatomicalEntity."""
     clique = frozenset({"PO:0005352", "MESH:D052584", "UMLS:C1720877"})
     types = {
         "PO:0005352": GROSS_ANATOMICAL_STRUCTURE,

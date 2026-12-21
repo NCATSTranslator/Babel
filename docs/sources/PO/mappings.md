@@ -62,11 +62,11 @@ In a local build:
 
 | | MeSH A18 | NCIt plant parts |
 |---|---|---|
-| Pairs the rule writes | 31 | 41 |
-| Same as the curation | 31 | 40 |
+| Pairs the rule writes | 31 | 44 |
+| Same as the curation | 31 | 43 |
 | Differ from the curation | 0 | 0 |
 | On a term the curation did not cover | 0 | 1 |
-| Curated pairs the rule does not find | 3 | 8 |
+| Curated pairs the rule does not find | 3 | 5 |
 
 Three name matches differ from the curation, so `PO_LABEL_MATCH_REJECTED_PAIRS` rejects them and
 the test fails if one is written:
@@ -89,14 +89,11 @@ by pair rather than by a rule; add a pair there when a new match turns out to be
 The uncovered term is `NCIT:C73861` "Berry", paired with
 [`PO:0030108`](http://purl.obolibrary.org/obo/PO_0030108) "berry fruit".
 
-The eleven curated pairs the rule does not find are left unjoined, not joined wrongly:
-
-- Different names: MeSH "Plant Cone" (PO "strobilus"), "Plant Stomata" ("stomatal complex"),
-  "Germ Cells, Plant" ("plant gamete"); NCIt "Blade" ("leaf lamina"), "Leaf Bud" ("vegetative
-  bud"), "Branch Stem" ("branch"), "Node" ("shoot axis node"), and "Plant Part" itself, which the
-  NCIt rule does not take.
-- NCIt "Cuticle", "Resin" and "Sap", whose PO terms are in a branch excluded until the Biolink
-  change lands (README, "What is left out").
+The eight curated pairs the rule does not find are left unjoined, not joined wrongly. Each has a
+different name on the two sides: MeSH "Plant Cone" (PO "strobilus"), "Plant Stomata" ("stomatal
+complex"), "Germ Cells, Plant" ("plant gamete"); NCIt "Blade" ("leaf lamina"), "Leaf Bud"
+("vegetative bud"), "Branch Stem" ("branch"), "Node" ("shoot axis node"), and "Plant Part" itself,
+which the NCIt rule does not take.
 
 ## Output
 
