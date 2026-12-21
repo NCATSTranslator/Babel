@@ -865,6 +865,24 @@ def test_an_outright_cui_row_is_dropped_by_every_other_pipeline(rrf):
     assert "UMLS:C0000608" in umls.read_cuis_owned_elsewhere(path, "anatomy")
 
 
+@pytest.mark.unit
+def test_ownership_raises_when_gene_or_process_selects_an_outright_cui(rrf):
+    """Gene and process never apply ownership, so a CUI chemical role owns outright that one of them also selects
+    would be in two compendia. No such CUI is in UMLS 2026AA; this one is constructed."""
+    process_ids = rrf / "process_UMLS"
+    process_ids.write_text("UMLS:C0000608\tbiolink:BiologicalProcess\n")
+    with pytest.raises(ValueError, match="also in gene's or process's ids/UMLS.*UMLS:C0000608"):
+        umls.write_mesh_ownership(
+            str(rrf / "MRCONSO.RRF"),
+            {"chemicals": mesh_ids(rrf, "chemicals", [])},
+            str(rrf / "mesh_ownership.tsv"),
+            non_mesh_umls_ids_files=[str(process_ids)],
+            owned_ids_files_by_pipeline={
+                "chemical_role": [mesh_ids(rrf, "outright", [("UMLS:C0000608", CHEMICAL_ROLE)])]
+            },
+        )
+
+
 # CUIS MESH PUTS ON CHEMICAL ROLE DESCRIPTORS
 
 

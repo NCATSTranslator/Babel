@@ -302,11 +302,12 @@ def write_mesh_ownership(
         ``write_umls_ids`` applies, i.e. ``{"disease": "input_data/badumls"}``; compute_mesh_owners()'s
         ``never_add``.
     :param non_mesh_umls_ids_files: The ``ids/UMLS`` files of the pipelines that write no ``ids/MESH`` (gene,
-        process); their CUIs are compute_mesh_owners()'s ``unownable``.
+        process); their CUIs are compute_mesh_owners()'s ``unownable``, and none may be owned outright.
     :param mesh_registry: rule get_mesh_registry's TSV, for mesh_records_owned_by_taxon(). Rule
         umls_mesh_ownership always passes it; None writes CUI rows only.
     :param owned_ids_files_by_pipeline: pipeline -> ids files whose every identifier that pipeline owns outright
-        (ids_owned_outright()); rule umls_mesh_ownership passes chemical role's ids/MESH and ids/CHEBI.
+        (ids_owned_outright()); rule umls_mesh_ownership passes chemical role's ids/MESH, ids/CHEBI and ids/UMLS,
+        and the ChEBI secondary IDs of its roles (chemical_role.write_secondary_chebi_ids()).
     """
     never_add = {
         pipeline: {f"{UMLS}:{cui}" for cui in read_cui_blocklist(path)}
@@ -328,6 +329,15 @@ def write_mesh_ownership(
     collisions = sorted((mesh_rows.keys() | owners.keys()) & outright_rows.keys())
     if collisions:
         raise ValueError(f"Identifiers both owned outright and owned by another rule: {collisions[:10]}")
+    # Gene and process never apply ownership (they write no ids/MESH), so they would keep a CUI owned outright and
+    # it would be in two compendia. None is in UMLS 2026AA: chemical role's 887 CUIs are all substance-typed, and
+    # gene and process select by other semantic types.
+    unownable_owned = sorted(unownable & outright_rows.keys())
+    if unownable_owned:
+        raise ValueError(
+            f"{len(unownable_owned)} CUIs owned outright are also in gene's or process's ids/UMLS, which don't apply "
+            f"ownership, so they would be in two compendia: {unownable_owned[:10]}"
+        )
     rows = owners | mesh_rows | outright_rows
     with open(outfile, "w") as outf:
         for curie in sorted(rows):
