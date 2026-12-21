@@ -21,13 +21,13 @@ Three steps outside ``glom()`` also have to be modelled for the fates above to h
   ``remove_overused_xrefs`` (every untyped-stage concord, and the UniChem files of
   ``chemicals.UNICHEM_OVERUSED_XREF_PREFIXES``), from the CUI-follows-MeSH rule onward skipping pairs that name
   a UMLS CUI another pipeline owns, and from ``input_data/chemical_badxrefs.txt`` onward skipping its pairs. A
-  concord in ``config.yaml: chemical_structure_concords`` is glommed with the UniChem files, unfiltered, before the
-  untyped stage reads it again (GtoPdb since #1206), so its edges are modelled as UniChem edges; see
-  :func:`classify_chemical_glom_edges` for how a build from before that is told apart;
+  concord in ``config.yaml: chemical_structure_concords`` is glommed with the UniChem files, unfiltered (PubChem since
+  #1207; GtoPdb since #1206, which the untyped stage then reads again), so its edges are modelled as UniChem edges;
+  see :func:`classify_chemical_glom_edges` for how a build from before that is told apart;
 * the post-glom split in ``chemicals.create_typed_sets()`` (Babel #83), which moves every ``MolecularMixture``-typed
   member of a clique whose PubChem CIDs disagree on type into a clique of their own, leaving the key with the rest.
   Each keyless split-off clique is rejoined to its parent: the single keyed clique its members' own keys sit in
-  (UniChem or GtoPdb record->key edges), or, when no member has a key edge, the single keyed SmallMolecule clique an
+  (UniChem, PubChem or GtoPdb record->key edges), or, when no member has a key edge, the single keyed SmallMolecule clique an
   unfiltered xref joins it to (the split-off half is typed MolecularMixture). The key edges come first because an
   xref from the split-off half to a *second* keyed clique was refused by the guard, and would otherwise make the
   parent look ambiguous. These rejoined groups are the **pre-split sets**: the sets ``glom()`` actually built.
@@ -38,7 +38,7 @@ Three steps outside ``glom()`` also have to be modelled for the fates above to h
   been refused this way;
 * ``write_compendium()`` dropping the InChIKey from the output types whose Biolink class does not register the
   ``INCHIKEY`` prefix (``KEY_DROPPING_TYPES``: Drug and Food). Such a clique did hold its key when ``glom()`` ran, so
-  an unfiltered record->key edge (UniChem or GtoPdb) whose record sits in one of these cliques and whose key is in no
+  an unfiltered record->key edge (UniChem, PubChem or GtoPdb) whose record sits in one of these cliques and whose key is in no
   output was applied: it is reported as applied, with the key counted in the record's set. Outside these types a key
   missing from every output means something else (``glom()`` refused the pair, or the overused filter removed every
   link to it, and the key never reached a typed clique), so the inference is not made there.
@@ -119,9 +119,11 @@ def classify_chemical_glom_edges(
     :param bad_pairs: The bad xref pairs the build applied (``chemicals.read_applied_badxrefs()`` of its
         ``partials/applied_badxrefs.txt``), matched in either direction; empty for builds made before the file existed.
     :param structure_concords: ``config.yaml: chemical_structure_concords`` -- concords ``combine_unichem()`` gloms
-        with the UniChem files, so they skip the overused and bad-xref filters (their second, untyped-stage read
-        changes nothing). Each source joined that list when its UniChem copy was dropped (GtoPdb, #1206), so one whose
-        ``UNICHEM_<name>`` file is still in the build predates the move, and is modelled as untyped-stage only.
+        with the UniChem files, so they skip the overused and bad-xref filters. One that is also in
+        ``chemical_concords`` (GtoPdb's) is read again at the untyped stage, which changes nothing; one that is not
+        (PubChem's) is read only here. GtoPdb's was an untyped-stage concord before its UniChem copy was dropped
+        (#1206), so a concord whose ``UNICHEM_<name>`` file is still in the build predates the move, and is modelled
+        as untyped-stage only. PubChem's file did not exist before its move (#1207), so needs no such check.
         Required, with no default, because leaving it out mislabels those edges without raising.
     :param one_per_clique_concords: ``chemicals.CONCORDS_JOINING_ONE_PER_CLIQUE`` -- concord file name -> the prefix
         glom_without_joining_two() keeps to one set per join. Empty for builds before that guard.
@@ -215,7 +217,8 @@ def classify_chemical_glom_edges(
                       AS owned_elsewhere,
                    NOT structure_stage AND (subj, obj) IN (SELECT (a, b) FROM bad_pair) AS badxref
             FROM raw
-            WHERE is_unichem OR list_contains({untyped}, base)
+            -- Not just is_unichem: PUBCHEM_INCHIKEY is neither a UniChem file nor in chemical_concords.
+            WHERE structure_stage OR list_contains({untyped}, base)
         )
         SELECT base, is_unichem, subj, obj, owned_elsewhere, badxref,
                -- remove_overused_xrefs(): drop every row whose object appears in 2+ rows of the same file. The
@@ -230,15 +233,19 @@ def classify_chemical_glom_edges(
         SELECT DISTINCT regexp_extract(filename, '[^/]+$') FROM read_parquet({concords})
         WHERE filename LIKE '%/chemicals/concords/%' AND filename NOT LIKE {unichem_dir}
           AND NOT list_contains({untyped}, regexp_extract(filename, '[^/]+$'))
+          AND NOT list_contains({structure}, regexp_extract(filename, '[^/]+$'))
     """).fetchall()
     if unknown_files:
-        logger.info("chemical concord files not fed to glom() (not in chemical_concords): %s", unknown_files)
+        logger.info(
+            "chemical concord files not fed to glom() (not in chemical_concords or chemical_structure_concords): %s",
+            unknown_files,
+        )
 
     con.sql(f"""
         CREATE OR REPLACE TABLE glom_edge_mapped AS
         SELECT r.*, ns.c AS sc, no.c AS oc,
                coalesce(ns.ambiguous, false) OR coalesce(no.ambiguous, false) AS ambiguous,
-               -- An unfiltered record->key edge (UniChem or GtoPdb; a key is always the object) into a Drug/Food
+               -- An unfiltered record->key edge (UniChem, PubChem or GtoPdb; a key is always the object) into a Drug/Food
                -- clique whose key is in no output: write_compendium() dropped the key, so glom() applied the edge
                -- (see KEY_DROPPING_TYPES).
                NOT r.overused AND NOT r.badxref AND NOT r.owned_elsewhere AND no.h IS NULL AND r.obj LIKE 'INCHIKEY:%'

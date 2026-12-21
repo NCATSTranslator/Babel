@@ -72,7 +72,9 @@ def write_mini_compendia(build_url, types, conflation_path, workdir):
     (transitively) with one that does, in the compendium's own order. Returns every CURIE in those cliques.
 
     The Edge tables are copied into a DuckDB file in `workdir` once (GeneProtein's are too big for memory);
-    `file_row_number` keeps each compendium's own order, which the old step 1.1 depended on."""
+    `file_row_number` keeps each compendium's own order, which the old step 1.1 depended on. That needs a build up to
+    2026jul22: later ones sort `Edge.parquet` by curie (#1374), and only the `Edge` table in each `compendium.duckdb`
+    still has the compendium's order."""
     listed_path = os.path.join(workdir, "listed.tsv")
     with open(listed_path, "w") as out:
         out.write("curie\n")

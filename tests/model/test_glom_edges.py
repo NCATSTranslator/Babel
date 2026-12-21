@@ -322,7 +322,7 @@ def test_a_drug_cliques_dropped_gtopdb_key_edge_is_applied(tmp_path):
     assert rows[("DrugCentral", "DrugCentral:1", "PUBCHEM.COMPOUND:2")] == (REFUSED_INCHIKEY, False)
 
 
-# STRUCTURE CONCORDS (GtoPdb, #1206)
+# STRUCTURE CONCORDS (GtoPdb, #1206; PubChem, #1207)
 
 
 @pytest.mark.unit
@@ -354,6 +354,25 @@ def test_gtopdb_ligands_sharing_a_key_are_overused_in_a_build_that_still_has_uni
 
     assert verdicts[("GTOPDB", "GTOPDB:1204", KEY_A)] == FILTERED_OVERUSED
     assert verdicts[("UNICHEM_GTOPDB", "GTOPDB:1204", KEY_A)] == APPLIED
+
+
+@pytest.mark.unit
+def test_pubchem_structure_edges_are_classified_though_not_in_chemical_concords(tmp_path):
+    """PUBCHEM_INCHIKEY (#1207) is a structure concord that is in neither the UniChem directory nor chemical_concords,
+    and every CID's link to its key is in it. Its edges should be classified, unfiltered, like any other structure
+    edge: leaving them out would make every CID look structure-less to the audit without raising anything."""
+    concords = [
+        (concord("PUBCHEM_INCHIKEY"), "PUBCHEM.COMPOUND:1", KEY_A),
+        (concord("PUBCHEM_INCHIKEY"), "PUBCHEM.COMPOUND:2", KEY_A),
+    ]
+    cliques = {"PUBCHEM.COMPOUND:1": ("SmallMolecule", ["PUBCHEM.COMPOUND:1", "PUBCHEM.COMPOUND:2", KEY_A])}
+
+    verdicts = classify(write_build(tmp_path, concords, cliques))
+
+    assert verdicts == {
+        ("PUBCHEM_INCHIKEY", "PUBCHEM.COMPOUND:1", KEY_A): APPLIED,
+        ("PUBCHEM_INCHIKEY", "PUBCHEM.COMPOUND:2", KEY_A): APPLIED,
+    }
 
 
 # OVERUSE BEFORE OUTPUT MEMBERSHIP

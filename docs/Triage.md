@@ -52,6 +52,21 @@ sub-issue that carries it, and close the sub-issue when you close its parent: th
 the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
 is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
 
+The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
+babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the
+Babel issue it points to. NodeNorm tests run with GeneProtein and DrugChemical conflation both on,
+whatever the deployment's default, so a `ResolvesWith` passes for two cliques that a conflation
+joins. To test the cliques themselves, add `conflations=none` to the test's parameters
+([Choosing Conflations](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md#choosing-conflations)).
+For the full workflow of answering a normalization report, including writing and checking these
+tests, see [docs/issues/AGENTS.md](./issues/AGENTS.md).
+
+The issue's description is where a BabelTest lives. A pull request may also copy one into
+`tests/babel_tests/<issue>.yaml`, for a reason it states there, such as checking the build before
+it is deployed ([PullRequests.md](PullRequests.md)). babel-validation never reads that copy, so
+correct a test in the issue's description, which is the copy that runs, and in the file as well if
+one exists.
+
 #### Wiki syntax (single assertion)
 
 ```text

@@ -1,8 +1,12 @@
 # Babel Downloads
 
-Babel downloads are available at <https://stars.renci.org/var/babel_outputs/> with subdirectories
-for each release. Significant releases are documented in the
-[Releases directory](../releases/README.md).
+Babel downloads are available at <https://stars.renci.org/var/babel/>, with a subdirectory for
+each build published there. `latest/` holds the most recently *published* build, which is not
+always the most recent release: its `VERSION.txt` names the build it holds. Significant releases
+are documented in the [Releases directory](../releases/README.md), whose notes name the build each
+release was made from. Older builds are deleted to save space after a time, under the retention
+policy in [`slurm/README.md`](../slurm/README.md#storage-and-archiving-on-hatteras); a release note
+whose build has been deleted says so.
 
 There are several different Babel outputs that we make available for download:
 

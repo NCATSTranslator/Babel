@@ -1,0 +1,37 @@
+run	clique	clique_size	curie	label
+without_row	1	18	DOID:2377	multiple sclerosis
+without_row	1	18	EFO:0803536	multiple sclerosis symptom measurement
+without_row	1	18	GARD:10255	
+without_row	1	18	ICD10:G35	
+without_row	1	18	ICD10CM:G35	
+without_row	1	18	ICD9:340	
+without_row	1	18	MEDGEN:10123	
+without_row	1	18	MESH:D009103	Multiple Sclerosis
+without_row	1	18	MIM:612594	
+without_row	1	18	MIM:612595	
+without_row	1	18	MIM:612596	
+without_row	1	18	MONDO:0005301	multiple sclerosis
+without_row	1	18	NCIT:C3243	Multiple Sclerosis
+without_row	1	18	SNOMEDCT:155023009	
+without_row	1	18	SNOMEDCT:24700007	
+without_row	1	18	UMLS:C0026769	Multiple Sclerosis
+without_row	1	18	http://id.who.int/icd/entity/1298865187	
+without_row	1	18	https://icd.who.int/browse10/2019/en#/G35	
+with_row	1	17	DOID:2377	multiple sclerosis
+with_row	1	17	GARD:10255	
+with_row	1	17	ICD10:G35	
+with_row	1	17	ICD10CM:G35	
+with_row	1	17	ICD9:340	
+with_row	1	17	MEDGEN:10123	
+with_row	1	17	MESH:D009103	Multiple Sclerosis
+with_row	1	17	MIM:612594	
+with_row	1	17	MIM:612595	
+with_row	1	17	MIM:612596	
+with_row	1	17	MONDO:0005301	multiple sclerosis
+with_row	1	17	NCIT:C3243	Multiple Sclerosis
+with_row	1	17	SNOMEDCT:155023009	
+with_row	1	17	SNOMEDCT:24700007	
+with_row	1	17	UMLS:C0026769	Multiple Sclerosis
+with_row	1	17	http://id.who.int/icd/entity/1298865187	
+with_row	1	17	https://icd.who.int/browse10/2019/en#/G35	
+with_row	2	1	EFO:0803536	multiple sclerosis symptom measurement

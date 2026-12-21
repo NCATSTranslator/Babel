@@ -68,6 +68,7 @@ rule drugchemical_conflation:
     output:
         outfile=config["output_directory"] + "/conflation/DrugChemical.txt",
         metadata_yaml=config["output_directory"] + "/metadata/DrugChemical.yaml",
+        exclusions=config["output_directory"] + "/reports/drugchemical/excluded_pairs.tsv.gz",
     benchmark:
         config["output_directory"] + "/benchmarks/drugchemical_conflation.tsv"
     resources:
@@ -77,6 +78,9 @@ rule drugchemical_conflation:
     params:
         # Rerun trigger only: see anatomy_unique_prefixes in config.yaml.
         unique_prefixes=config["drugchemical_unique_prefixes"],
+        # Rerun triggers only: build_conflation() reads both, the second through InformationContentFactory.
+        biolink_version=config["biolink_version"],
+        ubergraph_iri_stem_to_prefix_map=config["ubergraph_iri_stem_to_prefix_map"],
     run:
         drugchemical.build_conflation(
             input.drugchemical_manual_concord,
@@ -89,6 +93,7 @@ rule drugchemical_conflation:
             output.outfile,
             input_metadata_yamls=[input.rxnorm_metadata, input.umls_metadata, input.pubchem_metadata],
             output_metadata_yaml=output.metadata_yaml,
+            exclusions_outfilename=output.exclusions,
         )
 
 

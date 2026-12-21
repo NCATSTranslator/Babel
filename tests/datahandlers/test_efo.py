@@ -5,7 +5,7 @@ import io
 import pyoxigraph
 import pytest
 
-from src.categories import DISEASE
+from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.efo import EFOgraph
 from src.prefixes import EFO, MP
 from tests.datahandlers.conftest import RDFS_NS, SKOS_NS, lit, make_graph_from_store, nn, quad
@@ -111,6 +111,66 @@ def test_pull_EFO_labels_skips_non_efo_prefix(efo_output):
     assert "Something else" not in efo_output["labels"]
 
 
+# Two classes copied verbatim from EFO 3.95.0's efo.owl: EFO_0003063 "obsolete_polymyositis", deprecated in
+# EFO 3.88.0 and replaced by MONDO_0019127, and EFO_0000409 "disease free survival", a live term. The real file's
+# owl:deprecated is an xsd:boolean literal, which the label query's `owl:deprecated true` has to match.
+_DEPRECATED_AND_LIVE_RDF_XML = """<?xml version="1.0"?>
+<rdf:RDF xmlns:efo="http://www.ebi.ac.uk/efo/"
+     xmlns:obo="http://purl.obolibrary.org/obo/"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     xmlns:oboInOwl="http://www.geneontology.org/formats/oboInOwl#">
+    <owl:Class rdf:about="http://www.ebi.ac.uk/efo/EFO_0003063">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <obo:IAO_0000115>Polymyositis (PM)(&quot;inflammation of many muscles&quot;) is a type of chronic inflammation of the muscles (inflammatory myopathy) related to dermatomyositis and inclusion body myositis.</obo:IAO_0000115>
+        <obo:IAO_0000117>Gautier Koscielny</obo:IAO_0000117>
+        <obo:IAO_0000117>Sirarat Sarntivijai</obo:IAO_0000117>
+        <obo:IAO_0000117>Tomasz Adamusiak</obo:IAO_0000117>
+        <obo:IAO_0100001>http://purl.obolibrary.org/obo/MONDO_0019127</obo:IAO_0100001>
+        <efo:gwas_trait rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</efo:gwas_trait>
+        <efo:obsoleted_in_version>3.88.0</efo:obsoleted_in_version>
+        <efo:reason_for_obsolescence>Replaced by Mondo term MONDO_0019127, with which this term was previously merged. Use: http://purl.obolibrary.org/obo/MONDO_0019127</efo:reason_for_obsolescence>
+        <oboInOwl:hasDbXref>ICD9:710.4</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>MESH:D017285</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>MedDRA:10036102</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>NCIt:C26925</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>SNOMEDCT:31384009</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>UMLS:C0085655</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>Wikipedia:Polymyositis</oboInOwl:hasDbXref>
+        <oboInOwl:hasExactSynonym>Myositis, Multiple</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis (disorder)</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis Ossificans</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis, Idiopathic</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>multiple myositis</oboInOwl:hasExactSynonym>
+        <rdfs:label>obsolete_polymyositis</rdfs:label>
+        <owl:deprecated rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</owl:deprecated>
+    </owl:Class>
+    <owl:Class rdf:about="http://www.ebi.ac.uk/efo/EFO_0000409">
+        <rdfs:subClassOf rdf:resource="http://www.ebi.ac.uk/efo/EFO_0000482"/>
+        <obo:IAO_0000115>A temporal measurement of the period after successful treatment in which there is no appearance of the symptoms or effects of the disease.</obo:IAO_0000115>
+        <obo:IAO_0000117>James Malone</obo:IAO_0000117>
+        <efo:gwas_trait rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</efo:gwas_trait>
+        <oboInOwl:hasDbXref>MESH:D018572</oboInOwl:hasDbXref>
+        <oboInOwl:hasExactSynonym>Disease-Free Survival</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>morbidity-free survival</oboInOwl:hasExactSynonym>
+        <rdfs:label>disease free survival</rdfs:label>
+    </owl:Class>
+</rdf:RDF>
+"""
+
+
+@pytest.mark.unit
+def test_pull_EFO_labels_skips_deprecated_terms(tmp_path):
+    """A deprecated term supplies no label or synonym (#1039); a live one still does."""
+    store = pyoxigraph.Store()
+    store.load(input=io.BytesIO(_DEPRECATED_AND_LIVE_RDF_XML.encode()), format=pyoxigraph.RdfFormat.RDF_XML)
+    labels, synonyms = tmp_path / "labels", tmp_path / "synonyms"
+    make_graph_from_store(EFOgraph, store).pull_EFO_labels_and_synonyms(str(labels), str(synonyms))
+    assert labels.read_text() == f"{EFO}:0000409\tdisease free survival\n"
+    assert synonyms.read_text() == f"{EFO}:0000409\trdfs:label\tdisease free survival\n"
+
+
 # ---------------------------------------------------------------------------
 # pull_EFO_ids
 # ---------------------------------------------------------------------------
@@ -123,6 +183,35 @@ def test_pull_EFO_ids_writes_descendants(efograph, tmp_path):
     curies = [line.split("\t")[0] for line in (tmp_path / "ids.tsv").read_text().splitlines()]
     assert f"{EFO}:0000001" in curies
     assert f"{EFO}:0001234" in curies
+
+
+@pytest.mark.unit
+def test_pull_EFO_ids_walks_mondo_roots_and_types_each_class_once(tmp_path):
+    """EFO files its disease classes under its copy of MONDO:0000001, so that root has to be walkable, and a class
+    under a phenotype and a disease root is written once, typed by the first root, as write_efo_ids() orders them.
+
+    The subClassOf links of EFO_0009714 "chronic disease" and EFO_0003895 "epistaxis" are copied from EFO 3.95.0's
+    efo.owl. EFO_0003895's parents are MONDO_0005385 and MP_0001914; their own chains up to MONDO_0000001 and
+    EFO_0000651 are cut to one link each here.
+    """
+    mondo, efo = "http://purl.obolibrary.org/obo/MONDO_", _EFO_NS
+    sub = nn(f"{RDFS_NS}subClassOf")
+    store = pyoxigraph.Store()
+    store.add(quad(nn(f"{efo}0009714"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn(f"{mondo}0005385")))
+    store.add(quad(nn(f"{efo}0003895"), sub, nn("http://purl.obolibrary.org/obo/MP_0001914")))
+    store.add(quad(nn(f"{mondo}0005385"), sub, nn(f"{mondo}0000001")))
+    store.add(quad(nn("http://purl.obolibrary.org/obo/MP_0001914"), sub, nn(f"{efo}0000651")))
+
+    out = tmp_path / "ids.tsv"
+    roots = [("EFO:0000651", PHENOTYPIC_FEATURE), ("MONDO:0000001", DISEASE)]
+    make_graph_from_store(EFOgraph, store).pull_EFO_ids(roots, str(out))
+    rows = sorted(line.split("\t") for line in out.read_text().splitlines())
+    assert rows == [
+        [f"{EFO}:0000651", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0003895", PHENOTYPIC_FEATURE],
+        [f"{EFO}:0009714", DISEASE],
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -257,3 +346,30 @@ def test_get_xrefs_default_keeps_mp(efograph):
     out = io.StringIO()
     efograph.get_xrefs("EFO:0000001", out)
     assert f"EFO:0000001\toboInOwl:hasDbXref\t{MP}:0001625" in out.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# make_concords
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_make_concords_exact_match_only_types_skip_the_xref_fallback(efograph, tmp_path, monkeypatch):
+    """An id whose type is in exact_match_only_types is concorded through exactMatches only. EFO:0011048 has no
+    exactMatch, only an xref, so typed Disease it gets no rows, and typed PhenotypicFeature it gets its xref; EFO:0000001
+    has exactMatches, so it gets them either way."""
+    from src.datahandlers import efo as efo_module
+
+    monkeypatch.setattr(efo_module, "EFOgraph", lambda owlfile: efograph)
+    ids = tmp_path / "ids"
+    ids.write_text(
+        f"{EFO}:0011048\t{DISEASE}\n{EFO}:0000001\t{DISEASE}\n"
+        f"{EFO}:0011048\t{PHENOTYPIC_FEATURE}\n"  # the same id again, as a phenotype
+    )
+    out = tmp_path / "concord"
+    efo_module.make_concords("unused.owl", str(ids), str(out), exact_match_only_types=[DISEASE])
+    rows = [line.split("\t") for line in out.read_text().splitlines()]
+    assert [row for row in rows if row[0] == f"{EFO}:0011048"] == [
+        [f"{EFO}:0011048", "oboInOwl:hasDbXref", "MEDDRA:10059516"]
+    ]
+    assert {row[1] for row in rows if row[0] == f"{EFO}:0000001"} == {"skos:exactMatch"}

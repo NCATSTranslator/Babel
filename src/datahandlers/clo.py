@@ -4,8 +4,9 @@ import pyoxigraph
 
 from src.babel_utils import parse_rdf_literal, pull_via_urllib
 from src.categories import CELL_LINE
+from src.datahandlers.orphanet import is_orphanet_curie
 from src.metadata.provenance import write_download_metadata
-from src.prefixes import CLO, ORPHANET
+from src.prefixes import CLO
 from src.util import LoggingUtil, Text
 
 logger = LoggingUtil.init_logging(__name__, level=logging.WARNING)
@@ -104,7 +105,7 @@ class CLOgraph:
                 print(f"Could not translate {other[1:-1]} into a CURIE, will be used as-is: {verr}")
                 otherid = other[1:-1]
 
-            if otherid.upper().startswith(ORPHANET.upper()):
+            if is_orphanet_curie(otherid):
                 logger.warning(f"Skipping Orphanet xref '{other[1:-1]}' in EFOgraph.get_xrefs({iri})")
                 continue
                 # raise RuntimeError(
@@ -136,7 +137,7 @@ class CLOgraph:
                     + f"EFOgraph.get_xrefs({iri}), skipping: {verr}"
                 )
                 continue
-            if other_id.upper().startswith(ORPHANET.upper()):
+            if is_orphanet_curie(other_id):
                 logger.warning(f"Skipping Orphanet xref '{other_without_brackets}' in EFOgraph.get_xrefs({iri})")
                 continue
                 # raise RuntimeError(
