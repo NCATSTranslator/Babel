@@ -337,6 +337,14 @@ KEPT_CHANGED_REPLAY = (
 )
 # Every file read when the build isn't a tag here, since any of them may be a later pull request's.
 KEPT_UNTAGGED = "the build is not a tag here: delete it only if its pull request is in the build"
+# Why a ``long-term`` BabelTest file may fail on a build with nothing wrong in it. These files are never deleted, so
+# the reason goes in the file's checklist item rather than beside the `git rm`.
+LONG_TERM_CHANGED = (
+    "changed since the tag, so check the copy committed there: this build may not contain what a later assertion needs"
+)
+LONG_TERM_UNTAGGED = (
+    "the build is not a tag here, so an assertion that fails may need a pull request it doesn't contain"
+)
 
 
 def unreleased_for_release(
@@ -432,7 +440,8 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
     """The ``tests/babel_tests/`` files the draft of ``entry`` (the newest release) acts on.
 
     Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
-    the reason. Chosen like the unreleased-changes files (``unreleased_for_release()``): those
+    the reason. A ``long-term`` file is never in the ``git rm``; it is among them when it may assert
+    something this build doesn't contain, and ``babel_test_checks()`` puts the reason in its item. Chosen like the unreleased-changes files (``unreleased_for_release()``): those
     committed at the build's tag when it is tagged here; every file otherwise, each ``post-build``
     one kept out of the ``git rm`` (``KEPT_UNTAGGED``), since it may be a later pull request's that
     no build has run yet. A ``post-build`` file has done its job once this build has been checked, so
@@ -446,11 +455,12 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
     build = entry.get("build")
     if not (build and is_tag(repo_root, build)):
         files = [load_babel_test_file(path) for path in find_babel_test_files(repo_root)]
-        kept = {f"{BABEL_TESTS_DIR}/{f.path.name}": KEPT_UNTAGGED for f in files if f.purpose == "post-build"}
+        reasons = {"post-build": KEPT_UNTAGGED, "long-term": LONG_TERM_UNTAGGED}
+        kept = {f"{BABEL_TESTS_DIR}/{f.path.name}": reasons[f.purpose] for f in files if f.purpose in reasons}
         if kept:
             print(
-                f"{build or entry['id']} is not a git tag here, so the draft checks every post-build file in "
-                f"{BABEL_TESTS_DIR}/, including any whose pull request merged after the build, and deletes "
+                f"{build or entry['id']} is not a git tag here, so the draft checks every post-build file "
+                f"and long-term file in {BABEL_TESTS_DIR}/, including any whose pull request merged after the build, and deletes "
                 "none of them. Leave those for the next release.",
                 file=sys.stderr,
             )
@@ -476,6 +486,8 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
         files.append(at_tag)
         if at_tag.purpose == "post-build":
             kept[relative] = reason
+        elif at_tag.purpose == "long-term":
+            kept[relative] = LONG_TERM_CHANGED if reason == KEPT_CHANGED_TESTS else reason
     if gone:
         print(f"Left out BabelTest files committed at {build} but deleted since: {', '.join(gone)}.", file=sys.stderr)
     for relative, reason in kept.items():
@@ -535,7 +547,7 @@ def bad_xref_replays_for_release(entry: dict, repo_root: Path) -> tuple[list[str
     return replays, kept
 
 
-def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
+def babel_test_checks(babel_test_files: list[BabelTestFile], kept: dict[str, str] | None = None) -> list[str]:
     """A checklist item for each BabelTest file.
 
     A ``post-build`` file is one the draft's ``git rm`` deletes, so its item is what has it checked
@@ -543,8 +555,11 @@ def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
     ``no-issue`` file's assertions belong on an issue. A ``long-term`` file stays, and its item is
     the only thing that runs it: babel-validation never reads ``tests/babel_tests/``, so without it a
     long-term file, such as a bad-xref row's guard kept off its upstream-report issue, would never
-    catch a regression (running them with every build is #916).
+    catch a regression (running them with every build is #916). If ``kept`` has a reason why a
+    long-term file may assert something this build doesn't contain, its item says so: a failure is
+    otherwise read as a bug in the build, and the file deleted.
     """
+    kept = kept or {}
     checks = []
     for test_file in babel_test_files:
         name = f"`{BABEL_TESTS_DIR}/{test_file.path.name}`"
@@ -558,7 +573,11 @@ def babel_test_checks(babel_test_files: list[BabelTestFile]) -> list[str]:
                 f"({test_file.justification})"
             )
         elif test_file.purpose == "long-term":
-            checks.append(f"- [ ] {name} passes on this build, and stays ({test_file.justification})")
+            caveat = kept.get(f"{BABEL_TESTS_DIR}/{test_file.path.name}")
+            checks.append(
+                f"- [ ] {name} passes on this build, and stays ({test_file.justification})"
+                + (f" Note: {caveat}." if caveat else "")
+            )
     return checks
 
 
@@ -1136,7 +1155,9 @@ def draft(
     ]
     done += replays or []
     done = [path for path in done if path not in kept]
-    if done or kept:
+    long_term = {f"{BABEL_TESTS_DIR}/{f.path.name}" for f in babel_test_files or [] if f.purpose == "long-term"}
+    kept_by_hand = {path: reason for path, reason in kept.items() if path not in long_term}
+    if done or kept_by_hand:
         comment = [
             f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and checks the build against",
             f"     these post-build files in {BABEL_TESTS_DIR}/ in the checklist below. It also deletes the",
@@ -1146,16 +1167,16 @@ def draft(
         ]
         if done:
             comment.append(f"     git rm {' '.join(done)}")
-        if kept:
+        if kept_by_hand:
             comment.append("     Edit these by hand instead:")
-            comment += [f"     - {path}: {reason}" for path, reason in kept.items()]
+            comment += [f"     - {path}: {reason}" for path, reason in kept_by_hand.items()]
         comment[-1] += " -->"
         lines += ["", *comment]
 
     # Above everything else, because it is scaffolding with a deadline: each line is something a
     # merged pull request could not verify without this build. The note is not finished while any
     # is unticked, and the section is deleted before it is published.
-    checks = unreleased_checks(unreleased or []) + babel_test_checks(babel_test_files or [])
+    checks = unreleased_checks(unreleased or []) + babel_test_checks(babel_test_files or [], kept)
     if checks:
         lines += [
             "",

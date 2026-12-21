@@ -60,7 +60,9 @@ repository rather than only on an issue. Each file there says why in its `purpos
 `git rm` also names the build's `post-build` files, and each becomes a checklist item to check
 the build against it first, so none is deleted without having been run. Each `no-issue` file
 becomes a checklist item to move its BabelTests onto an issue. Each `long-term` file becomes a
-checklist item to check the build against it too, and stays: nothing else runs those files.
+checklist item to check the build against it too, and stays: nothing else runs those files. The item
+says so when the file changed after the build's tag, or the build has no tag here, since the build
+may then lack what the file asserts.
 
 The `git rm` also names every bad-xref replay (`docs/sources/<SOURCE>/bad-xref-replays/`) committed
 at the build's tag. A replay is evidence for the pull request that added its row, and once the build

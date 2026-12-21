@@ -1042,6 +1042,44 @@ def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(ta
     assert "deleted since: tests/babel_tests/1110.yaml" in captured.err
 
 
+@pytest.mark.unit
+def test_a_long_term_file_changed_since_the_tag_says_so_in_its_check(tagged_build_repo, capsys):
+    """Should say to check the tagged copy of a long-term file that gained an assertion after the tag.
+
+    The build may not satisfy the new assertion, and without the note its failure reads as a bug in the
+    build. The file stays whatever happens, so it isn't among those to edit by hand; an unchanged one
+    gets no note.
+    """
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _babel_test_file(tagged_build_repo, 1301, "long-term")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path = tagged_build_repo / "tests" / "babel_tests" / "1300.yaml"
+    path.write_text(path.read_text() + "    - MONDO:0005015\n")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    stays = "passes on this build, and stays"
+    assert f"`tests/babel_tests/1300.yaml` {stays} (Why 1300 is here.) Note: {drn.LONG_TERM_CHANGED}.\n" in captured.out
+    assert f"`tests/babel_tests/1301.yaml` {stays} (Why 1301 is here.)\n" in captured.out
+    assert f"tests/babel_tests/1300.yaml is {drn.LONG_TERM_CHANGED}" in captured.err
+    assert "Edit these by hand" not in captured.out
+
+
+@pytest.mark.unit
+def test_an_untagged_builds_long_term_check_says_a_failure_may_not_be_the_builds(tagged_build_repo, capsys):
+    """Should note on a long-term file's check that, with no tag, it may assert something the build doesn't contain."""
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert f"and stays (Why 1300 is here.) Note: {drn.LONG_TERM_UNTAGGED}.\n" in captured.out
+    assert "- tests/babel_tests/1300.yaml:" not in captured.out
+    assert "every post-build file and long-term file in tests/babel_tests/" in captured.err
+
+
 def _replay(repo, source, name, text="run\tclique\tclique_size\tcurie\tlabel\n"):
     directory = repo / "docs" / "sources" / source / "bad-xref-replays"
     directory.mkdir(parents=True, exist_ok=True)
