@@ -76,7 +76,7 @@ that 8 of 293 `Food.txt` cliques would leave — 5 to `SmallMolecule`, 2 to `Mol
 dropped. The real build moved **8 cliques and 102 members**, into exactly those types, with each
 clique's leader and label unchanged and `dropped_member_count` zero. Same cliques, same counts.
 
-That is worth recording beyond this PR: `docs/sources/CLAUDE.md` recommends replaying a pipeline
+That is worth recording beyond this PR: `docs/sources/AGENTS.md` recommends replaying a pipeline
 function over a finished build's `intermediate/` instead of rebuilding, and this is the first time
 that technique's prediction has been checked against a real build. It matched member-for-member.
 

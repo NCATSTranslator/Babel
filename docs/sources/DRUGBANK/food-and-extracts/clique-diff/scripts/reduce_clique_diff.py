@@ -3,7 +3,7 @@
 
 A whole-pipeline clique diff is too big to commit: the PR #948 run over all eight
 ``chemical_outputs`` produced 31,567 rows / 9.2 MB, of which 27,290 were near-identical
-PubChem leader flips. ``docs/sources/CLAUDE.md`` ("Commit a ranked sample, not a huge derived
+PubChem leader flips. ``docs/sources/AGENTS.md`` ("Commit a ranked sample, not a huge derived
 table" and "Aggregate when rows are not the unit of interest") says what to keep instead, and
 this script is that reduction, kept so the slices can be re-derived and so the *next* big diff
 can be reduced the same way::
@@ -37,7 +37,7 @@ rows the artifact exists to surface. So:
   descending, then by CURIE.
 
 This is documentation, not production code: it is meant to be rewritten by whoever next needs
-it, and per ``docs/sources/CLAUDE.md`` it deliberately has no unit tests.
+it, and per ``docs/sources/AGENTS.md`` it deliberately has no unit tests.
 """
 
 import argparse
