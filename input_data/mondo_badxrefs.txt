@@ -36,7 +36,7 @@ MONDO:0018756 DOID:0081120
 # MONDO:0008283 is "Cronkhite-Canada syndrome", but MESH:D044483 is the general "Intestinal Polyposis". MeSH covered the
 # syndrome there until 2025, when it added MESH:D000098858 "Cronkhite-Canada Syndrome", which reaches this clique
 # through UMLS. Without this mapping, MESH:D044483 goes with UMLS:C1257915 "Intestinal Polyposis" to MONDO:0024292
-# "gastrointestinal polyp". docs/sources/MONDO/bad-xref-replays/ has the replay.
+# "gastrointestinal polyp". Replayed over a local 2026-12-02 build in #1466.
 # Remove once MONDO maps the syndrome to MESH:D000098858 instead.
 MONDO:0008283 MESH:D044483
 #https://github.com/NCATSTranslator/Babel/issues/1527 (report to MONDO drafted in https://github.com/NCATSTranslator/Babel/issues/1467, not yet sent)
@@ -44,8 +44,8 @@ MONDO:0008283 MESH:D044483
 # goiter" and "simple goiter" as broad synonyms, but has exactMatches to both. UMLS:C0302859 "Euthyroid Goiter" is the
 # phenotype of HP:0009798, which UMLS files under it with MNG1's OMIM and MeSH records; two rows in umls_badxrefs.txt
 # cut those, and replay with the first row here. SNOMEDCT:267369002 "Simple goiter" stays with UMLS:C0018022 "Endemic
-# goiter", which holds its preferred term, in MONDO:0006742 "endemic goiter". docs/sources/MONDO/bad-xref-replays/
-# has a replay of each. Remove once MONDO drops the mappings, or makes them broader than exact.
+# goiter", which holds its preferred term, in MONDO:0006742 "endemic goiter". Each replayed over a local 2026-12-02
+# build in #1466. Remove once MONDO drops the mappings, or makes them broader than exact.
 MONDO:0007681 UMLS:C0302859
 MONDO:0007681 SNOMEDCT:267369002
 #https://github.com/monarch-initiative/mondo/issues/10612 (fixed in MONDO 2026-11-03; https://github.com/NCATSTranslator/Babel/issues/1152)
