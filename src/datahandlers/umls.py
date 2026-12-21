@@ -605,6 +605,9 @@ def write_rxnorm_ids(
 #   mistakes and logical impossibilities such as cyclical subclasses.
 # - DRUGBANK: DrugBank IDs are for active ingredients, so only take the ingredient term types. Otherwise the same
 #   DrugBank ID maps loosely to several CUIs.
+# OMIM is not restricted yet, though it should be (#1545): its ET atoms are an entry's included titles, other
+# conditions the entry covers, which UMLS files under those conditions' own CUIs ("Glioblastoma multiforme", code
+# 137800, is under C1621958, not under "Glioma susceptibility 1"'s C2750850). Its alternative titles are ETAL atoms.
 # Read-only (a mappingproxy of frozensets) because build_sets() uses it as its default: a caller that changed it in
 # place would change every later build_sets() call in the process. Build a variant with {**DEFAULT_ACCEPTABLE_TTYS, ...}.
 DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
