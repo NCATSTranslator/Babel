@@ -1,6 +1,6 @@
 # CHEBI
 
-ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
+ChEBI is ingested from UberGraph and from four files pulled by `src/datahandlers/chebi.py`:
 
 - `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for secondary
   identifiers and KEGG COMPOUND / PubChem Compound cross-references. (Labels come from the OBO
@@ -10,6 +10,14 @@ ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
   `source_id` and `status_id` into a database name and a curation state.
+
+Which ChEBI terms exist, and which are chemicals or roles, comes from UberGraph: both `ids/CHEBI`
+files (chemicals' and chemical role's), the labels and the synonyms. UberGraph's copy can be older
+than the files above, and nothing checks. A chemical it lacks has no ids row or label, and a role it
+lacks isn't recognized as one, so a cross-reference can put it in a chemical clique.
+[#1557](https://github.com/NCATSTranslator/Babel/issues/1557) plans to read both ids files from
+ChEBI's own ontology file, and has a script that lists what UberGraph is missing. Move both ids
+files together: a term ChEBI has reclassified could otherwise be in both, or in neither.
 
 ## Roles
 
