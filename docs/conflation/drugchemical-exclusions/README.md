@@ -39,7 +39,8 @@ and each can drop one:
   sides in the same RxCUI-to-clique maps. The object is never an RxCUI, so every row is dropped
   with "object not in any Drug or chemical clique", and this concord adds no pairs. The later checks
   on this path (no preferred CURIE, both sides in one clique, a non-chemical type) can't be reached
-  until that lookup changes.
+  until that lookup changes. In 2026jul22 that splits about 1,600 salts and hydrates from their
+  parent drug's set ([#1533](https://github.com/NCATSTranslator/Babel/issues/1533)).
 - **The manual concord file** (`input_data/manual_concords/drugchemical.tsv`). A row is dropped if
   either CURIE is in no chemical compendium, or if both are in the same clique.
 - **After `glom()`**, a merged set that normalizes to a single clique is dropped, since it would

@@ -668,6 +668,8 @@ def build_conflation(
                 detail="object not in any Drug or chemical clique",
             )
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
+            # Every PUBCHEM_RXNORM row ends here: its object is a PUBCHEM.COMPOUND, never an RxCUI, so
+            # this concord adds no pairs and the checks below are never reached (#1533).
             continue
 
         # Normalize both the subject and object, otherwise skip them.
