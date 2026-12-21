@@ -24,7 +24,7 @@ from src.categories import (
 from src.datahandlers import umls
 from src.node import NodeFactory
 from src.prefixes import UMLS
-from src.util import get_biolink_model_toolkit, get_logger
+from src.util import Text, get_biolink_model_toolkit, get_logger
 
 logger = get_logger(__name__)
 
@@ -163,7 +163,7 @@ def curies_with_prefixes(clusters, prefixes, found):
     for cluster in clusters:
         for identifier in cluster["identifiers"]:
             curie = identifier["i"]
-            if curie.partition(":")[0] in prefixes:
+            if Text.get_prefix(curie) in prefixes:
                 found.add(curie)
         yield cluster
 
