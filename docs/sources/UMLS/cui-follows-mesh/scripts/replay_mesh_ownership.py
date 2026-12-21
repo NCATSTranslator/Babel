@@ -1,9 +1,9 @@
 """Replay "a CUI follows its MeSH descriptor" (umls.compute_mesh_owners) over a published build's ids files.
 
-It runs gene's and process's production ``write_umls_ids`` (which MeSH ownership never changes), writes the
-umls_mesh_ownership rule's file from those and the build's ``ids/MESH`` files and a local UMLS download, then
+It runs gene's, process's and chemical role's production ``write_umls_ids`` (which MeSH ownership never changes),
+writes the umls_mesh_ownership rule's file from those and the build's ``ids/MESH`` files and a local UMLS download, then
 runs every MeSH-owning pipeline's ``write_umls_ids`` twice -- by semantic type alone, and with MeSH ownership --
-and reports what the rule drops and adds, and that every dropped CUI lands in exactly one other pipeline. It
+and reports what the rule drops and adds, and which other pipeline, if any, each dropped CUI lands in. It
 counts the CUIs another pipeline owns that a pipeline's other concords still name, which its compendium build
 now skips (umls.read_cuis_owned_elsewhere). It then predicts which of the build's duplicate clique leaders the
 rule resolves: a MESH leader is resolved when no CUI that a ``<pipeline>/concords/UMLS`` concord links to it
@@ -12,8 +12,10 @@ prediction; confirm it with babel-clique-diff after a build.
 
 Inputs: the build's ids files (``<ids-dir>/<pipeline>/{MESH,UMLS}``) and its ``duplicate_clique_leaders.tsv``
 and ``duplicate_curies.tsv``, all of which ``fetch_build_inputs.py`` (beside this script) exports from a
-published build; its Concord.parquet (path or https URL); and a local UMLS download. Example (about a minute,
-mostly the two MRCONSO passes; ``<build-url>`` is the published build's root, e.g. ``.../var/babel/<build>``):
+published build; its Concord.parquet (path or https URL); and a local UMLS download. A build from before the
+ChemicalRole compendium has no ``<ids-dir>/chemical_role/MESH``; it is then written from the local MeSH download
+(``mesh.nt`` and rule get_mesh_registry's ``registry.tsv``). Example (about three minutes, mostly the MRCONSO passes;
+``<build-url>`` is the published build's root, e.g. ``.../var/babel/<build>``):
 
     uv run python docs/sources/UMLS/cui-follows-mesh/scripts/fetch_build_inputs.py \\
         --build-url <build-url> --output-dir data/duplicate-curies
@@ -35,6 +37,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from src.createcompendia import (  # noqa: E402
     anatomy,
+    chemical_role,
     chemicals,
     diseasephenotype,
     gene,
@@ -77,9 +80,9 @@ def read_stn(mrsty):
     return stn
 
 
-def run_writer(pipeline, umls_dir, tmpdir, mesh_ownership):
+def run_writer(pipeline, umls_dir, tmpdir, mesh_ownership, role_mesh_ids=None):
     """Run one pipeline's write_umls_ids into tmpdir (with MeSH ownership if mesh_ownership is given) and return
-    its output as a dict."""
+    the path of its output. ``role_mesh_ids`` is chemical role's ids/MESH, which chemicals' writer also reads."""
     out = os.path.join(tmpdir, f"{pipeline}_{'mesh' if mesh_ownership else 'sty'}")
     mrconso = os.path.join(umls_dir, "MRCONSO.RRF")
     args = [os.path.join(umls_dir, "MRSTY.RRF"), out]
@@ -91,6 +94,8 @@ def run_writer(pipeline, umls_dir, tmpdir, mesh_ownership):
     if pipeline != "gene":
         # pull_umls()'s labels file (rule get_umls_labels_and_synonyms); gene reads MRCONSO for the same check.
         kwargs["umls_labels"] = os.path.join(umls_dir, "labels")
+    if pipeline == "chemicals" and role_mesh_ids:
+        kwargs |= {"mrconso": mrconso, "chemical_role_mesh_ids": role_mesh_ids}
     WRITERS[pipeline](*args, **kwargs)
     return out
 
@@ -163,7 +168,7 @@ def main():
     args = ap.parse_args()
 
     owners = get_config()["umls_mesh_owning_pipelines"]
-    pipelines = owners + ["gene", "process"]
+    pipelines = owners + ["gene", "process", "chemical_role"]
     stn = read_stn(os.path.join(args.umls_dir, "MRSTY.RRF"))
     mesh_owner = defaultdict(set)
     for p in owners:
@@ -183,7 +188,22 @@ def main():
     added_all = {}
     with tempfile.TemporaryDirectory() as tmpdir:
         non_mesh = {p: run_writer(p, args.umls_dir, tmpdir, None) for p in ["gene", "process"]}
-        # The same call rule umls_mesh_ownership makes, less mesh_registry: its MeSH-record rows change no ids/UMLS.
+        role_mesh = os.path.join(args.ids_dir, "chemical_role", "MESH")
+        if not os.path.exists(role_mesh):
+            role_mesh = os.path.join(tmpdir, "chemical_role_MESH")
+            chemical_role.write_mesh_ids(
+                role_mesh, os.path.join(get_config()["download_directory"], "MESH", "registry.tsv")
+            )
+        for curie in read_ids(role_mesh):
+            mesh_owner[curie].add("chemical_role")
+        role_umls = os.path.join(tmpdir, "chemical_role_UMLS")
+        chemical_role.write_umls_ids(
+            os.path.join(args.umls_dir, "MRCONSO.RRF"), os.path.join(args.umls_dir, "MRSTY.RRF"), role_mesh, role_umls
+        )
+        # Pipelines whose ids/UMLS MeSH ownership doesn't change.
+        fixed = non_mesh | {"chemical_role": role_umls}
+        # The same call rule umls_mesh_ownership makes, less mesh_registry and chemical role's MeSH and ChEBI ids:
+        # those only add rows keyed by MeSH and ChEBI ids, which change no ids/UMLS.
         ownership = os.path.join(tmpdir, "mesh_ownership.tsv")
         umls.write_mesh_ownership(
             os.path.join(args.umls_dir, "MRCONSO.RRF"),
@@ -191,15 +211,17 @@ def main():
             ownership,
             blocklist_files_by_pipeline={"disease": os.path.join(get_config()["input_directory"], "badumls")},
             non_mesh_umls_ids_files=list(non_mesh.values()),
+            owned_ids_files_by_pipeline={"chemical_role": [role_umls]},
         )
         mesh_owners = umls.read_mesh_ownership(ownership)
         for p in pipelines:
-            build_ids = read_ids(os.path.join(args.ids_dir, p, "UMLS"))
-            if p in non_mesh:
-                sty = mesh = read_ids(non_mesh[p])
+            build_umls = os.path.join(args.ids_dir, p, "UMLS")
+            build_ids = read_ids(build_umls) if os.path.exists(build_umls) else {}
+            if p in fixed:
+                sty = mesh = read_ids(fixed[p])
             else:
                 sty = read_ids(run_writer(p, args.umls_dir, tmpdir, None))
-                mesh = read_ids(run_writer(p, args.umls_dir, tmpdir, ownership))
+                mesh = read_ids(run_writer(p, args.umls_dir, tmpdir, ownership, role_mesh))
             after[p] = mesh
             dropped_all[p] = {c: sty[c] for c in sty if c not in mesh}
             added_all[p] = {c: mesh[c] for c in mesh if c not in sty}
@@ -209,7 +231,9 @@ def main():
     lines += [
         "",
         "Dropped CUIs go to the pipeline that owns their descriptor; the table below says which. A dropped CUI "
-        "that no pipeline claims afterwards would be listed as going to (nobody); there should be none.",
+        "that no pipeline claims afterwards is listed as going to (nobody), which means leftover UMLS. The only "
+        "ones expected are chemicals' drug products that MeSH files as entry terms of a chemical role descriptor "
+        "(chemicals.write_umls_ids()).",
         "",
     ]
     lines.append("| from | to (descriptor owner) | CUIs | most common semantic types |")

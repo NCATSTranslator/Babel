@@ -45,11 +45,11 @@ them (Wikidata pairs `MESH:D000928` "Antidepressive Agents" with `CHEBI:35469` "
 and without the row they would enter chemical cliques as concord-only members
 ([`CHEBI/README.md`](../CHEBI/README.md#roles)).
 Chemical role is not in that list: it chooses its CUIs itself, as those whose MeSH atoms, entry
-terms included, are all on its descriptors and whose semantic types are a substance's and not a
-protein's (`chemical_role.write_umls_ids()`), and the outright rows make every other pipeline drop
-them. The five listed pipelines read the ownership file twice. `umls.apply_mesh_ownership()` runs
-inside `write_umls_ids()` after the semantic-type blocklist, and the compendium build filters its
-concords:
+terms included, are all on its descriptors and whose semantic types are a substance's, leaving
+protein-typed entry terms to protein (`chemical_role.write_umls_ids()`), and the outright rows make
+every other pipeline drop them. The five listed pipelines read the ownership file twice.
+`umls.apply_mesh_ownership()` runs inside `write_umls_ids()` after the semantic-type blocklist, and
+the compendium build filters its concords:
 
 1. A CUI is **owned** by a pipeline when that pipeline's `ids/MESH` is the only one that claims any
    of the CUI's descriptors, the pipeline does not refuse the CUI (disease's `badumls`), and
@@ -135,14 +135,15 @@ In short:
 | pipeline  | dropped | added  | net     |
 |-----------|--------:|-------:|--------:|
 | anatomy   |      25 |    138 |    +113 |
-| chemicals |     963 | 20,682 | +19,719 |
+| chemicals |   1,106 | 20,682 | +19,576 |
 | disease   |      14 |    178 |    +164 |
-| protein   |  15,748 |  1,098 | -14,650 |
+| protein   |  15,756 |  1,098 | -14,658 |
 | taxon     |      53 |     15 |     -38 |
 
-Gene and process are unchanged. Rule 4 keeps 254 protein-owned CUIs out of chemicals' DrugCentral
-concord, 73 chemical-owned CUIs out of protein's `UMLS_UniProtKB`, and a dozen or so out of
-disease's MONDO, HP and DOID xrefs.
+Gene and process are unchanged. Of the dropped CUIs, 141 of chemicals' and 8 of protein's go to
+chemical role, and 2 of chemicals' (drug products such as "Sleeping Pills") to leftover UMLS. Rule 4
+keeps 254 protein-owned CUIs out of chemicals' DrugCentral concord, 73 chemical-owned CUIs out of
+protein's `UMLS_UniProtKB`, and a dozen or so out of disease's MONDO, HP and DOID xrefs.
 
 Of the 969 MeSH descriptors that led a clique in two compendia, the rule resolves 949. The other
 20 are descriptors cross-listed in two trees (rule 3), which no UMLS rule can decide; they are the
@@ -165,7 +166,7 @@ The replay needs the build's `ids/MESH` and `ids/UMLS` files and its duplicate r
 `scripts/fetch_build_inputs.py` exports from a published build's `Identifier.parquet` and
 `reports/duckdb/` in under a minute; its `Concord.parquet`, read over https (see "Querying a
 published build without downloading it" in [`docs/DataFormats.md`](../../DataFormats.md)); and a
-local UMLS download. The replay itself takes about a minute. Read `VERSION.txt` before assuming
+local UMLS download. The replay itself takes about three minutes. Read `VERSION.txt` before assuming
 `var/babel/latest/` is the build you want.
 
 ## What it does not fix
