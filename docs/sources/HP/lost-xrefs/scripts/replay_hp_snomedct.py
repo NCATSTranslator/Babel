@@ -16,7 +16,9 @@ reports:
   5. a sample of the codes left in another concord's clique.
 
 All of those codes are written to ``left_elsewhere.csv`` in ``--csv-dir``, with the labels of everything but the
-SNOMED CT codes: whether Babel may publish SNOMED CT names is #1353's question, so this report doesn't. With
+SNOMED CT codes: whether Babel may publish SNOMED CT names is #1353's question, so this report doesn't. Each row
+also says where its mappings are asserted: ``hp_sources`` gives, for each HP term, which pinned file maps it to the
+code, and ``placed_by`` lists every row of another concord that names the code (concord_rows_naming()). With
 ``--compare-build``, an earlier build's ``duckdb/`` directory, each says whether that build had the code in its HP
 term's clique: one made before HP 2026-09-01 had HP's xrefs, so those are the links attaching gives up.
 
@@ -99,6 +101,27 @@ def read_labels(downloads, curies):
     return labels
 
 
+# What each HP_SNOMEDCT predicate says about where the mapping is asserted (build_hp_snomedct_concord()).
+HP_SOURCE_OF_PREDICATE = {"skos:exactMatch": "curated exactMatch", "oboInOwl:hasDbXref": "HP 2026-06-23 xref"}
+
+
+def concord_rows_naming(concords_dir, concord_names, codes):
+    """Every row of the named concords that names one of ``codes``, in either column, as ``{code: ["<concord>:
+    <other CURIE>", ...]}``.
+
+    These are the rows as the concord files assert them, before bad xrefs, MeSH ownership and the overuse filter
+    are applied, so they say which sources put a code near the clique it is in, not which row glom() used.
+    """
+    named = defaultdict(list)
+    for name in concord_names:
+        for subject, _predicate, obj in read_concords(str(concords_dir / name)):
+            if obj in codes:
+                named[obj].append(f"{name}: {subject}")
+            if subject in codes:
+                named[subject].append(f"{name}: {obj}")
+    return named
+
+
 def read_build_leaders(duckdb_dir, curies):
     """Each CURIE's clique leader in an earlier build's Disease and PhenotypicFeature compendia."""
     edges = [str(duckdb_dir / "parquet" / f"filename={n}" / "Edge.parquet") for n in ("Disease", "PhenotypicFeature")]
@@ -171,6 +194,7 @@ def main(argv=None):
         )
 
     rows = list(read_concords(str(concords_dir / CONCORD)))
+    predicate_of = {(term, code): predicate for term, predicate, code in rows}
     hp_terms_of = defaultdict(set)
     for term, _predicate, code in rows:
         hp_terms_of[code].add(term)
@@ -287,12 +311,17 @@ def main(argv=None):
     if args.csv_dir:
         with open(args.csv_dir / "left_elsewhere.csv", "w", newline="") as outf:
             writer = csv.writer(outf, lineterminator="\n")
-            columns = ["snomedct", "hp_terms", "hp_labels", "clique_representative", "clique_label"]
+            columns = ["snomedct", "hp_terms", "hp_labels", "hp_sources"]
+            columns += ["clique_representative", "clique_label", "placed_by"]
+            # Every concord the replay reads, except this one.
+            placing = [n for n in concord_names if n not in (CONCORD, GLOMMED)] + ["MONDO_close"]
+            placed_by = concord_rows_naming(concords_dir, placing, {code for code, _ts in left_elsewhere})
             writer.writerow(columns + (["earlier_build_had_it_with_hp_term"] if earlier is not None else []))
             for code, terms in left_elsewhere:
                 rep = representative(after[after_of[code]])
                 row = [code, " ".join(terms), " | ".join(labels.get(t, "") for t in terms)]
-                row += [rep, labels.get(rep, "")]
+                row.append(" | ".join(HP_SOURCE_OF_PREDICATE[predicate_of[(t, code)]] for t in terms))
+                row += [rep, labels.get(rep, ""), " | ".join(placed_by[code])]
                 if earlier is not None:
                     row.append(code in earlier and any(earlier.get(t) == earlier[code] for t in terms))
                 writer.writerow(row)
