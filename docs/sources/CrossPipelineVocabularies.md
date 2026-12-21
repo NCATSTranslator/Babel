@@ -147,17 +147,13 @@ In rough order of preference:
    across compendia.
 
    These identifiers still reach a second pipeline through a concord alone, with no filter yet
-   ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three,
-   [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27 and
+   ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three and
    [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for UMLS; all are tracked under
    [#276](https://github.com/NCATSTranslator/Babel/issues/276)):
    - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
    - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
      UMLS concord (above).
    - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.
-   - **`MESH`** descriptors only in tree D27 (role descriptors such as "Protein Kinase
-     Inhibitors") are in no `ids/MESH`, since no pipeline claims D27. Chemicals' Wikipedia and
-     PubChem MeSH concords and protein's UMLS concord both reach some of them.
    - **`UMLS`** CUIs that process or gene claim reach anatomy and disease through the UMLS xrefs
      of UBERON, CL, HP and MONDO.
 
@@ -196,14 +192,15 @@ In rough order of preference:
     | sort | uniq -c | sort -rn
   ```
 
-  Nothing fails on it, and it isn't archived with a release
+  Nothing fails on it, except that the DuckDB check `chemical_role_curies_in_one_compendium` fails
+  the build if a chemical role is in any other compendium. It isn't archived with a release
   ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288) proposes a ratchet). The 2026jul22
   build had 26,288 CURIEs in it. The fixes named below came after that build and haven't been
   measured on one yet ([#1158](https://github.com/NCATSTranslator/Babel/issues/1158)).
 
   | Prefix     | CURIEs | Largest pair of compendia                  | Since 2026jul22                                                                         |
   |------------|-------:|--------------------------------------------|-----------------------------------------------------------------------------------------|
-  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); cross-listed descriptors (#730, #1123) and D27 (#1534) remain |
+  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); chemical role owns D27 roles (#1534); cross-listed descriptors (#730, #1123) remain |
   | `ENSEMBL`  |  6,600 | Gene + Protein (6,600)                     | Protein skips yeast protein IDs that equal the gene ID                                  |
   | `DRUGBANK` |  1,145 | ChemicalEntity + Protein (678)             | They followed their CUIs (#1124); protein drugs remain (#308)                           |
   | `UMLS`     |    577 | Protein + SmallMolecule (268)              | #1124; the process and gene CUIs remain (#1287)                                         |
