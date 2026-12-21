@@ -237,7 +237,10 @@ def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None, mrconso=
     at a chemical role descriptor is left out, whatever its semantic types: semantic types don't separate chemicals
     from roles ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator), and MeSH does. Chemical role
     takes the substance-typed ones (chemical_role.write_umls_ids()); the rest go wherever another pipeline's
-    semantic types put them, or to leftover UMLS. Pass both or neither.
+    semantic types put them, or to leftover UMLS. Pass both or neither. A CUI that is also an RxNorm ingredient is no
+    exception: "Estrogens" and "Vitamin B Complex" (UMLS:C0014939 and UMLS:C0042849, the only two in UMLS 2026AA) are
+    class terms, so they are roles, and RXCUI:4100 and RXCUI:11251 stay in chemicals without them. Keeping them here
+    would mean giving back their MeSH descriptors too, which chemical role owns outright.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
     (umls.apply_mesh_ownership): a CUI another pipeline owns is dropped here and a CUI this pipeline owns is added.

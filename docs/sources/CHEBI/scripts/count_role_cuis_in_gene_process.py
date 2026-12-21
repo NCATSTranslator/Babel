@@ -3,7 +3,8 @@
 Gene and process write no ids/MESH and never apply MeSH ownership, so they keep every CUI their semantic types
 select. A CUI chemical role owns outright (chemical_role.write_umls_ids()) that either of them also selects would be in
 two compendia, and umls.write_mesh_ownership() raises if one does. This script says whether a UMLS release has any,
-before a build finds out.
+before a build finds out. It also lists the protein-typed CUIs chemical role takes because each is a descriptor's main
+heading, so that a new release's can be read against chemical_role.PROTEIN_CLASS_CUIS.
 
 It runs the pipelines' own writers rather than restating their rules (docs/sources/AGENTS.md):
 chemical_role.write_mesh_ids() and write_umls_ids(), gene.write_umls_ids() and processactivitypathway.write_umls_ids().
@@ -16,7 +17,8 @@ it from a checkout whose babel_downloads/ has MeSH. About a minute:
         --umls-dir babel_downloads/UMLS --mesh-registry babel_downloads/MESH/registry.tsv \\
         --output-dir data/chebi-role-unownable
 
-With UMLS 2026AA and MeSH 2026 (2026-12-21): chemical role 887 CUIs, gene 47,236, process 60,204, and none shared.
+With UMLS 2026AA and MeSH 2026 (2026-12-21): chemical role 895 CUIs (8 protein-typed), gene 47,236, process
+60,204, and none shared.
 """
 
 import argparse
@@ -48,6 +50,10 @@ def main():
 
     role = umls.read_umls_ids(out("chemical_role_UMLS"))
     print(f"chemical role: {len(role):,} CUIs owned outright")
+    with open(mrsty) as inf:
+        rows = (line.split("|") for line in inf)
+        protein_typed = {x[0] for x in rows if x[2] in chemical_role.UMLS_PROTEIN_TREES and f"UMLS:{x[0]}" in role}
+    print(f"  of which protein-typed main headings: {len(protein_typed)} {sorted(protein_typed)}")
     for name in ["gene", "process"]:
         selected = umls.read_umls_ids(out(f"{name}_UMLS"))
         shared = sorted(role & selected)

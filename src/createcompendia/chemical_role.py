@@ -7,8 +7,9 @@ Each vocabulary draws its own line between the two, and this compendium takes th
 - MeSH: descriptors in D27 (Chemical Actions and Uses) and in no tree another pipeline owns; chemical role's
   section of src/datahandlers/mesh/tree_numbers.py says why.
 - UMLS: the CUIs whose MeSH atoms, entry terms included, all point at those descriptors, if UMLS types them as a
-  substance and not as a protein (write_umls_ids()). Semantic types alone don't separate chemicals from roles
-  ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator); MeSH does.
+  substance, and not as a protein unless the CUI is a descriptor's main heading (write_umls_ids()). Semantic types
+  alone don't separate chemicals from roles ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator);
+  MeSH does.
 
 All three are owned outright (umls.ids_owned_outright()): every other MeSH-owning pipeline drops these CUIs from its
 ids/UMLS, and its compendium build skips a concord pair naming any of these ids. So a role can't reach a chemical
@@ -108,14 +109,29 @@ def write_mesh_ids(outfile, mesh_registry):
 # UMLS semantic type tree numbers (MRSTY's STN column). A CUI on a role descriptor is only a ChemicalRole if UMLS
 # calls it a substance (A1.4): the others are effects ("Serotonin Effect", Physiologic Function), findings or
 # products that MeSH files as entry terms under an agent class, and stay wherever their semantic types put them
-# (process, leftover UMLS). Protein's semantic types stay with protein: an "Amino Acid, Peptide, or Protein",
-# Receptor or Enzyme CUI on a role descriptor is a protein class, not a role.
+# (process, leftover UMLS). An "Amino Acid, Peptide, or Protein", Receptor or Enzyme CUI that is only an entry term of
+# a role descriptor stays with protein ("Hemotoxins", "Antineoplastics, Monoclonal Antibodies"). One that is the
+# descriptor's main heading is the descriptor's own concept, so it is a role whatever UMLS types it: UMLS calls
+# "Protein Kinase Inhibitors" a protein, though most are small molecules, and leaving it with protein would split it
+# from its descriptor, which chemical role owns (#1534).
 UMLS_SUBSTANCE_TREE = "A1.4"
 UMLS_PROTEIN_TREES = {
     "A1.4.1.2.1.7",  # Amino Acid, Peptide, or Protein
     "A1.4.1.1.3.6",  # Receptor
     "A1.4.1.1.3.3",  # Enzyme
 }
+
+# The main-heading CUIs that stay with protein anyway, because MeSH's scope note describes a class of proteins or
+# peptides rather than an action any substance could have. Their descriptors are still roles, so each of these CUIs is
+# in a different clique from its descriptor. Chosen by reading the scope notes (MeSH 2026) of all ten protein-typed
+# main-heading CUIs in UMLS 2026AA; the other eight are inhibitors, hormones and agents of any structure. A new release
+# may add more: docs/sources/CHEBI/scripts/count_role_cuis_in_gene_process.py lists the protein-typed CUIs taken.
+PROTEIN_CLASS_CUIS = frozenset(
+    {
+        "C0018909",  # Hemagglutinins (MESH:D006388): antibodies, lectins and other agglutinins
+        "C1562292",  # Incretins (MESH:D054795): "Peptides which stimulate INSULIN release"
+    }
+)
 
 
 def get_role_mapped_cuis(mrconso, mesh_ids_file):
@@ -128,12 +144,17 @@ def get_role_mapped_cuis(mrconso, mesh_ids_file):
 
 
 def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
-    """Write the substance-typed, non-protein CUIs whose MeSH atoms all point at this pipeline's MeSH ids.
+    """Write the substance-typed CUIs whose MeSH atoms all point at this pipeline's MeSH ids.
+
+    A protein-typed one is written only if it is a descriptor's main heading, i.e. build_umls_relationships() would
+    concord it to that descriptor, and is not in PROTEIN_CLASS_CUIS.
 
     These are not chosen by MeSH ownership: rule umls_mesh_ownership reads this file and records every CUI in it as
     owned outright by chemical role (umls.ids_owned_outright()), so every other MeSH-owning pipeline drops them.
     """
     mesh_role_cuis = get_role_mapped_cuis(mrconso, mesh_ids_file)
+    # Every MeSH atom of a CUI in mesh_role_cuis is on a role descriptor, so its main heading, if any, is one too.
+    main_heading_cuis = {curie.split(":", 1)[1] for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
     semantic_type_trees = defaultdict(set)
     with open(mrsty) as inf:
         for line in inf:
@@ -144,7 +165,10 @@ def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
         cui
         for cui in mesh_role_cuis
         if any(t.startswith(UMLS_SUBSTANCE_TREE) for t in semantic_type_trees[cui])
-        and not semantic_type_trees[cui] & UMLS_PROTEIN_TREES
+        and (
+            not semantic_type_trees[cui] & UMLS_PROTEIN_TREES
+            or (cui in main_heading_cuis and cui not in PROTEIN_CLASS_CUIS)
+        )
     }
     if not role_cuis:
         raise RuntimeError(f"No UMLS CUI maps only to the chemical role MeSH ids in {mesh_ids_file}")

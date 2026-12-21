@@ -330,7 +330,7 @@ def write_mesh_ownership(
     if collisions:
         raise ValueError(f"Identifiers both owned outright and owned by another rule: {collisions[:10]}")
     # Gene and process never apply ownership (they write no ids/MESH), so they would keep a CUI owned outright and
-    # it would be in two compendia. None is in UMLS 2026AA: chemical role's 887 CUIs are all substance-typed, and
+    # it would be in two compendia. None is in UMLS 2026AA: chemical role's 895 CUIs are all substance-typed, and
     # gene and process select by other semantic types.
     unownable_owned = sorted(unownable & outright_rows.keys())
     if unownable_owned:

@@ -924,9 +924,9 @@ def test_get_cuis_mapped_only_to_mesh(tmp_path):
 
 
 @pytest.mark.unit
-def test_chemical_role_takes_substance_typed_non_protein_cuis_on_its_descriptors(tmp_path):
-    """Chemical role's UMLS ids should be the substance-typed, non-protein CUIs whose MSH atoms are all on its
-    MeSH ids; chemicals should leave out every CUI whose MSH atoms are all on them, whatever its semantic type."""
+def test_chemical_role_takes_substance_typed_cuis_on_its_descriptors(tmp_path):
+    """Chemical role's UMLS ids should be the substance-typed CUIs whose MSH atoms are all on its MeSH ids, with a
+    protein-typed one only if it is a main heading and not in PROTEIN_CLASS_CUIS; chemicals should leave out every CUI whose MSH atoms are all on them, whatever its semantic type."""
     mesh_ids = tmp_path / "MESH"
     mesh_ids.write_text(f"MESH:D000001\t{CHEMICAL_ROLE}\n")
     mrconso = tmp_path / "MRCONSO.RRF"
@@ -935,7 +935,9 @@ def test_chemical_role_takes_substance_typed_non_protein_cuis_on_its_descriptors
         + _mrconso_row("C9000002", "ENG", "MSH", "D000001")  # also on a non-role descriptor -> not a role
         + _mrconso_row("C9000002", "ENG", "MSH", "D000002")
         + _mrconso_row("C9000003", "ENG", "MSH", "D000001")  # role, but a Physiologic Function -> not a role
-        + _mrconso_row("C9000004", "ENG", "MSH", "D000001")  # role, but also a protein -> not a role
+        + _mrconso_row("C9000004", "ENG", "MSH", "D000001", tty="ET")  # also a protein, entry term -> not a role
+        + _mrconso_row("C9000006", "ENG", "MSH", "D000001")  # also a protein, but the main heading -> kept
+        + _mrconso_row("C0018909", "ENG", "MSH", "D000001")  # main heading in PROTEIN_CLASS_CUIS -> not a role
         + _mrconso_row("C9000005", "ENG", "MSH", "D000001", tty="ET")  # entry term only, Organic Chemical -> kept
     )
     # Synthetic MRSTY.RRF rows (CUI|TUI|STN|STY|ATUI|CVF|) using the real semantic type tree numbers.
@@ -947,10 +949,13 @@ def test_chemical_role_takes_substance_typed_non_protein_cuis_on_its_descriptors
         "C9000004|T121|A1.4.1.1.1|Pharmacologic Substance|AT4|256|\n"
         "C9000004|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT5|256|\n"
         "C9000005|T109|A1.4.1.2.1|Organic Chemical|AT6|256|\n"
+        "C9000006|T121|A1.4.1.1.1|Pharmacologic Substance|AT7|256|\n"
+        "C9000006|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT8|256|\n"
+        "C0018909|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT9|256|\n"
     )
     outfile = tmp_path / "role_UMLS"
     chemical_role.write_umls_ids(str(mrconso), str(mrsty), str(mesh_ids), str(outfile))
-    assert read_ids(outfile) == {"UMLS:C9000001": CHEMICAL_ROLE, "UMLS:C9000005": CHEMICAL_ROLE}
+    assert read_ids(outfile) == {f"UMLS:C900000{n}": CHEMICAL_ROLE for n in (1, 5, 6)}
 
     chem_out = tmp_path / "chem_UMLS"
     labels = write_labels(tmp_path, ["UMLS:C9000005"])

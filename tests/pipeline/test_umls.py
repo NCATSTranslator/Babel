@@ -71,6 +71,9 @@ def test_role_cuis_go_to_chemical_role_and_effects_stay_put(umls_pipeline_output
     - UMLS:C0001046 "Acetylcholinesterase Inhibitors" (Pharmacologic Substance), only entry terms of D27-only
       MESH:D002800 "Cholinesterase Inhibitors".
     - UMLS:C1516011 "Antiemetic Effect" (Physiologic Function) stays in process.
+    - UMLS:C1449702 "Protein Kinase Inhibitors" is protein-typed, but the main heading of D27-only MESH:D047428, so it
+      leaves protein; UMLS:C0018909 "Hemagglutinins" is a protein class (chemical_role.PROTEIN_CLASS_CUIS) and
+      UMLS:C0019124 "Hemotoxins" only an entry term, so both stay there.
     """
     role_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemical_role"])
     chem_ids = get_curies_from_ids_file(umls_pipeline_outputs["chemicals"])
@@ -78,3 +81,7 @@ def test_role_cuis_go_to_chemical_role_and_effects_stay_put(umls_pipeline_output
     for cui in ("UMLS:C0003289", "UMLS:C0001046"):
         assert cui in role_ids and cui not in chem_ids
     assert "UMLS:C1516011" in process_ids and "UMLS:C1516011" not in role_ids
+    protein_ids = get_curies_from_ids_file(umls_pipeline_outputs["protein"])
+    assert "UMLS:C1449702" in role_ids and "UMLS:C1449702" not in protein_ids
+    for cui in ("UMLS:C0018909", "UMLS:C0019124"):
+        assert cui in protein_ids and cui not in role_ids

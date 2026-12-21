@@ -30,11 +30,16 @@ and 6 of those shared a clique with a specific compound's identifiers
 ([#101](https://github.com/NCATSTranslator/Babel/issues/101),
 [#390](https://github.com/NCATSTranslator/Babel/issues/390)). Chemical role also takes the UMLS CUIs
 whose MeSH atoms, entry terms included, are all on its MeSH descriptors and whose semantic types are
-a substance's and not a protein's (`chemical_role.write_umls_ids()`); chemicals leaves out every CUI
-whose MeSH atoms are all on them. Chemical role owns its ChEBI, MeSH and UMLS ids outright
-(`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair naming one, and
-`chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the UniChem partial
-lists one. It owns its roles' ChEBI secondary IDs the same way
+a substance's (`chemical_role.write_umls_ids()`). Of the protein-typed ones it takes only a
+descriptor's own main heading, such as
+[`UMLS:C1449702`](https://uts.nlm.nih.gov/uts/umls/concept/C1449702) "Protein Kinase Inhibitors",
+and not the two that name a class of proteins or peptides (`PROTEIN_CLASS_CUIS`: Hemagglutinins and
+Incretins), which stay in Protein apart from their descriptors. Chemicals leaves out every CUI whose
+MeSH atoms are all on role descriptors, RxNorm ingredients included: "Estrogens" and "Vitamin B
+Complex" are roles, and `RXCUI:4100` and `RXCUI:11251` stay in chemicals without them. Chemical role
+owns its ChEBI, MeSH and UMLS ids outright (`umls.ids_owned_outright()`), so chemicals' clique build
+skips every concord pair naming one, and `chemicals.check_no_ids_owned_elsewhere()` fails the build
+if an ids file or the UniChem partial lists one. It owns its roles' ChEBI secondary IDs the same way
 (`chemical_role.write_secondary_chebi_ids()`), since `rule chemical_role_compendia` writes each one
 after its role. Gene and process don't apply ownership, so `umls.write_mesh_ownership()` fails the
 build if either selects a CUI chemical role owns; none does in UMLS 2026AA
