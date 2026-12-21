@@ -935,11 +935,14 @@ def test_chemical_role_takes_substance_typed_non_protein_cuis_on_its_descriptors
     assert read_ids(outfile) == {"UMLS:C9000001": CHEMICAL_ROLE, "UMLS:C9000005": CHEMICAL_ROLE}
 
     chem_out = tmp_path / "chem_UMLS"
-    chemicals.write_umls_ids(str(mrsty), str(chem_out), mrconso=str(mrconso), chemical_role_mesh_ids=str(mesh_ids))
+    labels = write_labels(tmp_path, ["UMLS:C9000005"])
+    chemicals.write_umls_ids(
+        str(mrsty), str(chem_out), umls_labels=labels, mrconso=str(mrconso), chemical_role_mesh_ids=str(mesh_ids)
+    )
     # Chemicals' semantic types select only C9000005 (Organic Chemical), and its MeSH atoms are all on the role
     # descriptor, so it is left out; without the role descriptors it is kept.
     assert read_ids(chem_out) == {}
-    chemicals.write_umls_ids(str(mrsty), str(chem_out))
+    chemicals.write_umls_ids(str(mrsty), str(chem_out), umls_labels=labels)
     assert read_ids(chem_out) == {"UMLS:C9000005": CHEMICAL_ENTITY}
 
 
