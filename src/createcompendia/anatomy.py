@@ -27,6 +27,7 @@ from src.ubergraph import (
     build_sets,
 )
 from src.util import Text, get_logger, get_repo_root
+from src.utils.curie_prefix import prefix_or_whole
 from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
@@ -536,7 +537,7 @@ def joins_animal_anatomy_to_plant_structure(subject, obj, plant_structure_ids):
     """True for a concord pair linking an ANIMAL_ANATOMY_PREFIXES term to a plant structure, which the
     anatomy build skips; see the comment on ANIMAL_ANATOMY_PREFIXES."""
     for curie, other in ((subject, obj), (obj, subject)):
-        if other in plant_structure_ids and curie.split(":")[0] in ANIMAL_ANATOMY_PREFIXES:
+        if other in plant_structure_ids and prefix_or_whole(curie) in ANIMAL_ANATOMY_PREFIXES:
             return True
     return False
 
