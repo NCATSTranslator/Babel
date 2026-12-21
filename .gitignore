@@ -12,8 +12,12 @@ build/
 dist/
 .venv/
 .pytest_cache/
-babel_downloads/
-babel_outputs/
+# No trailing slash, because either may be a symlink (e.g. one git worktree sharing another's
+# downloads and outputs), and a pattern ending in / matches only a real directory, so it would
+# leave those symlinks untracked. The leading / anchors each to the repository root, so a file or
+# fixture with the same name deeper down (say under tests/data/) is still tracked.
+/babel_downloads
+/babel_outputs
 .snakemake/
 .env
 .idea

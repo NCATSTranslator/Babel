@@ -441,6 +441,145 @@ class UberGraph:
             superclasses[Text.opt_to_curie(row["child"])].append((Text.opt_to_curie(row["parent"]), row["parentLabel"]))
         return superclasses
 
+    def get_subclasses_and_taxa(self, iri, asserted_only=False):
+        """Return the ``RO:0002162`` "in taxon" taxa of every subclass of ``iri``, as {CURIE -> {taxon CURIE}}.
+
+        By default this reads the *redundant* graph, so a term inherits the taxon asserted on any of its
+        superclasses ("neuronal ceroid lipofuscinosis 8" is in_taxon human because "human disease" is). The
+        price is that the reasoner also closes the taxon side: a term in_taxon ``NCBITaxon:9796`` comes back
+        in_taxon every ancestor of it up to ``NCBITaxon:1`` as well. Callers that want the specific taxon
+        must reduce each set with get_taxon_ancestors(); see diseasephenotype.most_specific_taxa().
+
+        With ``asserted_only``, the taxa come from the *non-redundant* graph instead: only those the
+        ontology states on the term itself, with nothing inherited. diseasephenotype.write_mondo_taxa()
+        uses these to let a term's own taxon override one inherited through a wrong ``is_a``.
+
+        Only numeric ``NCBITaxon_<n>`` objects are kept. The redundant graph also gives some terms
+        BFO, CARO and UBERON classes and ``NCBITaxon_Union_*`` grouping classes as in_taxon objects
+        -- reasoner by-products, not taxa -- and a taxa file must hold NCBITaxon CURIEs only.
+
+        The redundant result is large (about 820,000 rows under ``MONDO:0000001`` in November 2026,
+        because every human disease comes back with every ancestor of human), so it is fetched in
+        pages of QUERY_BATCH_SIZE like get_all_labels(). Filtering to the most specific taxon inside
+        the SPARQL query (``FILTER NOT EXISTS`` on a narrower taxon of the same term) would shrink it,
+        but UberGraph times that query out after two minutes. The rows fetched are checked against a
+        count query, so a page UberGraph cuts short raises instead of leaving terms untaxed.
+
+        Terms with no taxon are not returned.
+        """
+        graph = "nonredundant" if asserted_only else "redundant"
+        where = f"""
+        where {{
+            graph <http://reasoner.renci.org/redundant> {{
+                ?descendent rdfs:subClassOf $sourcedefclass .
+            }}
+            graph <http://reasoner.renci.org/{graph}> {{
+                ?descendent RO:0002162 ?taxon .
+            }}
+            FILTER(REGEX(STR(?taxon), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
+        }}
+        """
+        prefixes = """
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        prefix RO: <http://purl.obolibrary.org/obo/RO_>
+        """
+        inputs = {"sourcedefclass": Text.curie_to_obo(iri)}
+        count_rows = self.triplestore.query_template(
+            inputs=inputs,
+            outputs=["count"],
+            template_text=prefixes
+            + "select (count(*) as ?count) from <http://reasoner.renci.org/ontology> "
+            + "{ select distinct ?descendent ?taxon "
+            + where
+            + " }",
+        )
+        if len(count_rows) != 1:
+            raise RuntimeError(f"get_subclasses_and_taxa({iri}) count returned {len(count_rows)} rows, not 1")
+        total_count = int(count_rows[0]["count"])
+
+        taxa = defaultdict(set)
+        fetched = 0
+        for start in range(0, total_count, UberGraph.QUERY_BATCH_SIZE):
+            if start:
+                sleep(SLEEP_BETWEEN_UBERGRAPH_QUERIES)
+            rr = self.triplestore.query_template(
+                inputs=inputs,
+                outputs=["descendent", "taxon"],
+                template_text=prefixes
+                + "select distinct ?descendent ?taxon from <http://reasoner.renci.org/ontology> "
+                + where
+                + f" order by ?descendent ?taxon offset {start} limit {UberGraph.QUERY_BATCH_SIZE}",
+            )
+            fetched += len(rr)
+            for row in rr:
+                taxa[Text.opt_to_curie(row["descendent"])].add(Text.opt_to_curie(row["taxon"]))
+        if fetched != total_count:
+            raise RuntimeError(
+                f"get_subclasses_and_taxa({iri}, asserted_only={asserted_only}) fetched {fetched:,} rows "
+                f"but UberGraph counted {total_count:,}; a page was cut short."
+            )
+        return dict(taxa)
+
+    def get_taxon_ancestors(self, taxa):
+        """Return {taxon CURIE -> {ancestor taxon CURIEs}} for each NCBITaxon CURIE in ``taxa``.
+
+        Ancestors come from the redundant (transitively closed) rdfs:subClassOf graph and exclude the
+        taxon itself. Only numeric NCBITaxon ancestors are kept, for the same reason as in
+        get_subclasses_and_taxa(). A taxon with no ancestors maps to an empty set.
+
+        The rows fetched are checked against a count query, so a short answer raises: a caller can't tell a
+        missing ancestor from one the taxon doesn't have.
+        """
+        taxa = sorted(set(taxa))
+        if not taxa:
+            return {}
+        values = " ".join(Text.curie_to_obo(taxon) for taxon in taxa)
+        prefix = "prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
+        ontology = "from <http://reasoner.renci.org/ontology>\n"
+        where = """
+        where {
+            values ?taxon { $values }
+            graph <http://reasoner.renci.org/redundant> {
+                ?taxon rdfs:subClassOf ?ancestor .
+            }
+            FILTER(REGEX(STR(?ancestor), "^http://purl.obolibrary.org/obo/NCBITaxon_[0-9]+$$"))
+        }
+        """
+        # POST because the VALUES clause makes these queries too long for a GET URI.
+        count_rows = self.triplestore.query_template(
+            inputs={"values": values},
+            outputs=["count"],
+            template_text=prefix
+            + "select (count(*) as ?count) "
+            + ontology
+            + "{ select distinct ?taxon ?ancestor "
+            + where
+            + " }",
+            post=True,
+        )
+        if len(count_rows) != 1:
+            raise RuntimeError(f"get_taxon_ancestors() count returned {len(count_rows)} rows, not 1")
+        total_count = int(count_rows[0]["count"])
+        rows = self.triplestore.query_template(
+            inputs={"values": values},
+            outputs=["taxon", "ancestor"],
+            template_text=prefix + "select distinct ?taxon ?ancestor " + ontology + where,
+            post=True,
+        )
+        if len(rows) != total_count:
+            raise RuntimeError(
+                f"get_taxon_ancestors() for {len(taxa):,} taxa fetched {len(rows):,} rows but UberGraph counted "
+                f"{total_count:,}; the answer was cut short."
+            )
+
+        ancestors = {taxon: set() for taxon in taxa}
+        for row in rows:
+            taxon = Text.opt_to_curie(row["taxon"])
+            ancestor = Text.opt_to_curie(row["ancestor"])
+            if ancestor != taxon:
+                ancestors[taxon].add(ancestor)
+        return ancestors
+
     def get_subclasses_and_smiles(self, iri):
         text = """
         prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -701,7 +840,7 @@ def _assert_upper_case_prefixes(argument_name, prefixes):
     upper-cases, so an entry that isn't already upper-case silently never matches. That failure is
     invisible for `ignore_list` (it fails open: the junk it was supposed to block is written), and
     it is easy to write, because 13 of the canonical prefix constants in `src/prefixes.py` are not
-    upper-case (`orphanet`, `UniProtKB`, `NCBIGene`, ...). Fail loudly at the call instead.
+    upper-case (`UniProtKB`, `NCBIGene`, `icd11`, ...). Fail loudly at the call instead.
 
     See https://github.com/NCATSTranslator/Babel/issues/907 for the general fix.
     """
@@ -710,7 +849,7 @@ def _assert_upper_case_prefixes(argument_name, prefixes):
         raise ValueError(
             f"build_sets({argument_name}=...) entries are matched against Text.get_prefix_or_none(), "
             f"which upper-cases its result, so these entries can never match: {not_upper}. "
-            f'Use the upper-case spelling (e.g. "ORPHANET", not prefixes.ORPHANET which is "orphanet").'
+            f'Use the upper-case spelling (e.g. "UNIPROTKB", not prefixes.UNIPROTKB which is "UniProtKB").'
         )
 
 

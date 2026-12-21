@@ -13,32 +13,19 @@ logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the taxon ids/MESH: MeSH trees B01-B05, the SCR_Organism records, and every record with an NCBI
-    Taxon registry number in mesh_registry (rule get_mesh_registry's TSV).
+    """Write the taxon ids/MESH: MeSH trees B01-B05, the SCR_Organism records (both declared in taxon's section
+    of src/datahandlers/mesh/tree_numbers.py), and every record with an NCBI Taxon registry number in
+    mesh_registry (rule get_mesh_registry's TSV).
 
     NLM gives a handful of virus SCRs the record class SCR_Chemical but also an NCBI Taxon registry number,
     e.g. MESH:C000626778 "maize chlorotic mottle virus" (txid12138). The registry number is the more specific
     statement, so mesh.write_ids() adds them here and leaves them out of every other pipeline's ids/MESH; with
     their MeSH ID here, rule umls_mesh_ownership gives their UMLS CUIs to taxon as well (#1240).
     """
-    # Get the B tree,
-    # B01	Eukaryota
-    # B02	Archaea
-    # B03	Bacteria
-    # B04	Viruses
-    # B05	Organism Forms
-    meshmap = {f"B{str(i).zfill(2)}": ORGANISM_TAXON for i in range(1, 6)}
-    mesh.write_ids(
-        meshmap,
-        outfile,
-        order=[ORGANISM_TAXON],
-        extra_vocab={"SCR_Organism": ORGANISM_TAXON},
-        pipeline="taxon",
-        mesh_registry=mesh_registry,
-    )
+    mesh.write_pipeline_ids("taxon", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the taxon pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -89,6 +76,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="taxon",
     )
@@ -157,6 +145,4 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, m
         )
     gene_sets = set([frozenset(x) for x in dicts.values()])
     baretype = ORGANISM_TAXON.split(":")[-1]
-    # We need to use extra_prefixes since UMLS is not listed as an identifier prefix at
-    # https://biolink.github.io/biolink-model/docs/OrganismTaxon.html
     write_compendium(metadata_yamls, gene_sets, f"{baretype}.txt", ORGANISM_TAXON, {}, icrdf_filename=icrdf_filename)

@@ -1,0 +1,41 @@
+# The ChemicalParent conflation (#1214) groups chemical cliques that are one parent compound in different charge
+# states, salts or hydrates; each stays its own clique.
+#
+# Every CURIE was checked against dev NodeNorm on 2026-12-19, which showed each in a clique of its own; a letter in
+# a comment is the last character of that clique's InChIKey. The salts were split with inchi_components.py's
+# split_inchi() and resolve_parent(), from the InChIs in PubChem's CID-InChI-Key.gz (downloaded 2026-11-16):
+# input_data/chemical_parent_components.tsv drops HCl and Na+.
+issue: 1173
+pull_request: 1214
+purpose: no-issue
+justification: >-
+  These can't go on #1173 yet: babel-validation refuses `conflations=ChemicalParent` as an unknown conflation
+  (TranslatorSRI/babel-validation#254), which would stop the issue's whole block from parsing, and neither NodeNorm
+  can apply ChemicalParent until NCATSTranslator/NodeNormalization#415 and biothings/NodeNormalizationAPI#68. Move
+  them to #1173 once babel-validation accepts the parameter and a build with ChemicalParent.txt is deployed.
+babel_tests:
+  ResolvesWith:
+    # Charge states: the same InChIKey up to its last character.
+    - ["CHEBI:39867", "CHEBI:60654", "conflations=ChemicalParent"]  # valproic acid (-N), valproate (-M)
+    - ["CHEBI:27470", "CHEBI:62501", "conflations=ChemicalParent"]  # folic acid (-N), folate(2-) (-L)
+    - ["CHEBI:28748", "CHEBI:64816", "conflations=ChemicalParent"]  # doxorubicin (-N), doxorubicin(1+) (-O)
+    # Salts: the one component left after dropping the counterion is the parent.
+    - ["CHEBI:5118", "PUBCHEM.COMPOUND:62857", "conflations=ChemicalParent"]  # fluoxetine, fluoxetine HCl (CID 62857)
+    - ["PUBCHEM.COMPOUND:4058", "PUBCHEM.COMPOUND:5750", "conflations=ChemicalParent"]  # pethidine, pethidine HCl
+    # A salt of a charged form joins the whole group: sodium valproate (CID 16760703) splits to valproate (-M).
+    - ["CHEBI:39867", "CHEBI:9925", "conflations=ChemicalParent"]  # valproic acid, sodium valproate
+  DoesNotResolveWith:
+    # Each pair above is two cliques, so ChemicalParent is what joins it.
+    - ["CHEBI:39867", "CHEBI:60654", "conflations=none"]
+    - ["CHEBI:27470", "CHEBI:62501", "conflations=none"]
+    - ["CHEBI:28748", "CHEBI:64816", "conflations=none"]
+    - ["CHEBI:5118", "PUBCHEM.COMPOUND:62857", "conflations=none"]
+    - ["PUBCHEM.COMPOUND:4058", "PUBCHEM.COMPOUND:5750", "conflations=none"]
+    - ["CHEBI:39867", "CHEBI:9925", "conflations=none"]
+    # Charge states of a structure without carbon are never grouped.
+    - ["CHEBI:15377", "CHEBI:16234", "conflations=ChemicalParent"]  # water, hydroxide
+    - ["CHEBI:16134", "CHEBI:28938", "conflations=ChemicalParent"]  # ammonia, ammonium
+    # A salt whose remaining component has no carbon keeps its own key: magnesium sulfate isn't Mg2+.
+    - ["CHEBI:32599", "CHEBI:18420", "conflations=ChemicalParent"]  # magnesium sulfate, magnesium cation
+    # Stereoisomers never group: dexamethasone and betamethasone differ only in the stereo block.
+    - ["CHEBI:41879", "CHEBI:3077", "conflations=ChemicalParent"]

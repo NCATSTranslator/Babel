@@ -27,6 +27,7 @@ from src.ubergraph import (
     build_sets,
 )
 from src.util import Text, get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -134,29 +135,50 @@ def write_obo_ids(irisandtypes, outfile, exclude=()):
     obo.write_obo_ids(irisandtypes, outfile, order, exclude=exclude)
 
 
+# The NCIT anatomy roots write_ncit_ids() walks, and the type each one's subclasses get.
+NCIT_ANATOMY_ROOTS = [
+    (f"{NCIT}:C12219", ANATOMICAL_ENTITY),  # "Anatomic Structure, System, or Substance"
+    (f"{NCIT}:C12508", CELL),  # "Cell"
+    (f"{NCIT}:C34070", CELLULAR_COMPONENT),  # "Cell Part"
+]
+
+# Branches under NCIT_ANATOMY_ROOTS that are not anatomy, so write_ncit_ids() leaves each one (with
+# every subclass) out of ids/NCIT. NCIT files them under "Anatomic Structure, System, or Substance",
+# so without this they ship as AnatomicalEntity or CellularComponent. No Biolink class that registers
+# the NCIT prefix fits them either (ProteinDomain and GenomicEntity register none), so leaving them
+# out is better than re-homing them. Two entries sit inside another one: C13432 is under C13377 and
+# C122638 is under C13717. They are listed anyway so they stay excluded if NCIT moves them.
+NCIT_ANATOMY_EXCLUDED_BRANCHES = {
+    # Genomic coordinates, e.g. NCIT:C41631 "7: 86987215-86777599".
+    f"{NCIT}:C64389": "Genomic Feature Physical Location",
+    # Chromosome arms and bands, loci, and gene features such as exons, promoters and enhancers.
+    f"{NCIT}:C13377": "Chromosome Structure",
+    f"{NCIT}:C13432": "Chromosome Band",
+    # Protein domains and motifs, DNA and RNA sequences, glycans and chemical groups. Also
+    # NCIT:C13202 "Chromosome", i.e. the human chromosomes, but those keep their CellularComponent
+    # cliques through MeSH (see write_ncit_ids()).
+    f"{NCIT}:C14134": "Macromolecular Structure",
+    # Where a procedure or finding happens (injection site, biopsy site, primary tumor site), not a
+    # structure. The real anatomy in this branch has UMLS partners, so it keeps its cliques.
+    f"{NCIT}:C13717": "Anatomic Site",
+    f"{NCIT}:C122638": "Ostomy Site",
+}
+
+
 def write_ncit_ids(outfile):
-    # For NCIT, there are some branches of the subhiearrchy that we don't want, like this one for genomic locus
-    anatomy_id = f"{NCIT}:C12219"
-    cell_id = f"{NCIT}:C12508"
-    component_id = f"{NCIT}:C34070"
-    genomic_location_id = f"{NCIT}:C64389"
-    chromosome_band_id = f"{NCIT}:C13432"
-    macromolecular_structure_id = f"{NCIT}:C14134"  # protein domains
-    ostomy_site_id = f"{NCIT}:C122638"
-    chromosome_structure_id = f"{NCIT}:C13377"
-    anatomic_site_id = f"{NCIT}:C13717"  # the site of procedures like injections etc
-    write_obo_ids(
-        [(anatomy_id, ANATOMICAL_ENTITY), (cell_id, CELL), (component_id, CELLULAR_COMPONENT)],
-        outfile,
-        exclude=[
-            genomic_location_id,
-            chromosome_band_id,
-            macromolecular_structure_id,
-            ostomy_site_id,
-            chromosome_structure_id,
-            anatomic_site_id,
-        ],
-    )
+    """Write ids/NCIT: every subclass of NCIT_ANATOMY_ROOTS except NCIT_ANATOMY_EXCLUDED_BRANCHES.
+
+    The exclusion only shapes ids/NCIT. An excluded CURIE that a concord pairs with a kept
+    identifier still joins that identifier's clique, because glom() adds both sides of a pair and
+    NCIT is not in ``anatomy_unique_prefixes``. In 2026jul22 that kept 1,144 of the 2,577 excluded
+    CURIEs. Most are chromosome bands that UMLS itself gives the semantic type T026 "Cell
+    Component", e.g. NCIT:C13590 "20q13.1" with UMLS:C1521062. Dropping those concord pairs too was
+    considered and rejected: the UMLS or MeSH identifier would keep the clique and its type, so the
+    only effect would be to lose the NCIT identifier. The other 1,433 were single-identifier
+    cliques, and this exclusion removes them. The replay that measured this is in
+    docs/sources/NCIT/anatomy-exclusions/.
+    """
+    write_obo_ids(NCIT_ANATOMY_ROOTS, outfile, exclude=list(NCIT_ANATOMY_EXCLUDED_BRANCHES))
 
     # Plant parts are a separate branch, selected by annotation rather than by subtree. They are typed
     # AnatomicalEntity, like the rest of NCIt's anatomy: a term that joins a PO clique takes PO's
@@ -268,16 +290,14 @@ def write_go_ids(outfile):
 
 
 def write_mesh_ids(outfile, mesh_registry):
-    """Write the anatomy ids/MESH. Records with an NCBI Taxon registry number in mesh_registry (rule
+    """Write the anatomy ids/MESH. Which trees anatomy takes is declared in its section of
+    src/datahandlers/mesh/tree_numbers.py. Records with an NCBI Taxon registry number in mesh_registry (rule
     get_mesh_registry's TSV) are left to taxon, whatever tree they are in; mesh.write_ids() decides that (#1240).
     """
-    meshmap = {f"A{str(i).zfill(2)}": ANATOMICAL_ENTITY for i in range(1, 21)}
-    meshmap["A11"] = CELL
-    meshmap["A11.284"] = CELLULAR_COMPONENT
-    mesh.write_ids(meshmap, outfile, pipeline="anatomy", mesh_registry=mesh_registry)
+    mesh.write_pipeline_ids("anatomy", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the anatomy pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -303,6 +323,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="anatomy",
     )
@@ -584,7 +605,7 @@ def build_wikidata_cell_relationships(outdir, metadata_yaml):
           ?wd wdt:P2892 ?umls .
         }"""
     frink_wikidata_url = "https://apps.okn.us/federation/sparql"
-    response = requests.post(frink_wikidata_url, data={"query": sparql})
+    response = requests.post(frink_wikidata_url, data={"query": sparql}, timeout=HTTP_TIMEOUT_SECS)
     if not response.ok:
         raise RuntimeError(f"Could not query {frink_wikidata_url}: {response.status_code} {response.reason}")
     try:
@@ -634,7 +655,9 @@ def build_anatomy_umls_relationships(mrconso, idfile, outfile, umls_metadata):
     )
 
 
-def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), plant_structure_ids=frozenset()):
+def _make_anatomy_concord_pair_filter(
+    bad_pairs, owned_elsewhere=frozenset(), plant_structure_ids=frozenset(), dropped=None
+):
     """Build the ``(parts, infile, dicts) -> bool`` hook glom_from_files applies to every pair.
 
     ``bad_pairs`` is a set of frozensets, so a listed pair is dropped whichever way round the
@@ -643,18 +666,30 @@ def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), pl
     umls.read_cuis_owned_elsewhere(): a pair naming one of those CUIs is dropped too.
     ``plant_structure_ids`` is read_plant_structure_ids(): a pair linking one of those to an
     animal-only ontology is dropped (joins_animal_anatomy_to_plant_structure()).
+
+    ``dropped``, if given, is a Counter the hook adds each dropped pair to, keyed by
+    ``(infile, reason)``. compute_cliques_for_impact_report() logs it once the cliques are built,
+    as the process pipeline does, so how many pairs each gate drops from each concord is in the
+    rule's log without a line per pair.
     """
 
-    def _filter(parts, infile, dicts):
+    def _drop_reason(parts, infile, dicts):
         if umls.names_cui_owned_elsewhere(parts[0], parts[2], owned_elsewhere):
-            return False
+            return "names an identifier another pipeline owns"
         if joins_animal_anatomy_to_plant_structure(parts[0], parts[2], plant_structure_ids):
-            logger.info("Skipping %s from %s: an animal anatomy term cannot be a plant structure", parts, infile)
-            return False
+            return "links an animal anatomy term to a plant structure"
         if frozenset((parts[0], parts[2])) in bad_pairs:
             logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, ANATOMY_BAD_XREFS)
-            return False
-        return _anatomy_concord_pair_filter(parts, infile, dicts)
+            return "listed in the bad-xrefs file"
+        if not _anatomy_concord_pair_filter(parts, infile, dicts):
+            return "UMLS-GO pair naming a CURIE not already in a clique"
+        return None
+
+    def _filter(parts, infile, dicts):
+        reason = _drop_reason(parts, infile, dicts)
+        if reason is not None and dropped is not None:
+            dropped[(infile, reason)] += 1
+        return reason is None
 
     return _filter
 
@@ -713,7 +748,8 @@ def compute_cliques_for_impact_report(
         badxrefs = ANATOMY_BAD_XREFS
     bad_pairs = {frozenset(pair) for pair in read_badxrefs(badxrefs)} if badxrefs else set()
     logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs or "(disabled)")
-    return glom_from_files(
+    dropped = Counter()
+    result = glom_from_files(
         concordances,
         identifiers,
         unique_prefixes=unique_prefixes_from_config("anatomy_unique_prefixes"),
@@ -721,10 +757,14 @@ def compute_cliques_for_impact_report(
             bad_pairs,
             umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy"),
             read_plant_structure_ids(mesh_plant_structures, mesh_ownership),
+            dropped,
         ),
         overused_xref_remover=lambda pairs, infile: remove_overused_xrefs(pairs),
         excluded_sources=excluded_sources,
     )
+    for (infile, reason), count in sorted(dropped.items()):
+        logger.info("dropped %d concord pairs from %s: %s", count, infile, reason)
+    return result
 
 
 def build_compendia(

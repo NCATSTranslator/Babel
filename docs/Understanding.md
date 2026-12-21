@@ -18,7 +18,8 @@ determined by the Biolink Model. For example, for a
 [biolink:SmallMolecule](https://biolink.github.io/biolink-model/SmallMolecule/#valid-id-prefixes),
 any CHEBI identifiers will appear first, followed by any UNII identifiers, and
 so on. The first identifier in this list is the preferred identifier for the
-clique.
+clique. An identifier whose prefix isn't on the Biolink Model's list for that type
+is usually left out: see [How Babel uses the Biolink Model](./BiolinkModel.md).
 
 [Conflations](./Conflation.md) are lists of identifiers that are merged in
 that order when that conflation is applied. The preferred identifier for the

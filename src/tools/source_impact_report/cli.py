@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import logging
 import pathlib
 import subprocess
@@ -25,12 +26,17 @@ from collections.abc import Callable, Iterator
 
 import src.createcompendia.anatomy as anatomy
 import src.createcompendia.diseasephenotype as diseasephenotype
+import src.createcompendia.processactivitypathway as processactivitypathway
 from src.categories import (
     ANATOMICAL_ENTITY,
+    BIOLOGICAL_PROCESS,
     CELL,
     CELLULAR_COMPONENT,
+    CLINICAL_FINDING,
     DISEASE,
     GROSS_ANATOMICAL_STRUCTURE,
+    MOLECULAR_ACTIVITY,
+    PATHWAY,
     PHENOTYPIC_FEATURE,
 )
 from src.model.compendium_diff import load_compendium
@@ -78,8 +84,17 @@ ComputeCliquesFn = Callable[..., tuple[dict, dict]]
 # - ``clique_classifier``: callable that picks a biolink type for one clique given the
 #   types map. Used by the renderer to apply the right prefix-priority list when picking
 #   the preferred CURIE for a sample.
-# - ``biolink_types``: biolink types whose ``id_prefixes`` we look up to determine the
-#   preferred CURIE per clique.
+# - ``make_clique_classifier``: used instead of ``clique_classifier`` by a pipeline whose
+#   classifier needs the Biolink Model. Called with the ``{biolink type: id_prefixes}`` map
+#   looked up for ``biolink_types`` (empty under --no-biolink-lookup), it returns the
+#   classifier, so the classifier never fetches the model itself.
+# - ``biolink_types``: every biolink type the classifier can return, whose ``id_prefixes`` we
+#   look up to determine the preferred CURIE per clique. It can hold more types than
+#   ``compendium_files`` names, when the build writes some type's cliques into another type's file.
+# - ``config_key``: the ``<config_key>_ids`` / ``<config_key>_concords`` lists in config.yaml,
+#   whose order is the order the pipeline's compendium rule passes those files in. The
+#   replay must use the same order, since glom() keeps the first CURIE of a unique prefix it
+#   sees and a later ids file's type overrides an earlier one's.
 # - ``extra_inputs`` (optional): ``{compute_fn keyword: path under the intermediate root}`` for
 #   files the pipeline's build reads besides its ids and concords. A file that is missing is passed
 #   as None, as an intermediate directory from before the file existed would have it.
@@ -93,6 +108,22 @@ _ANATOMY_BIOLINK_TYPES = [ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANA
 # names (``Disease.txt``, ``PhenotypicFeature.txt``) are derived from these so they can't drift,
 # and the same test pins them to config.yaml's ``disease_outputs``.
 _DISEASE_BIOLINK_TYPES = [DISEASE, PHENOTYPIC_FEATURE]
+# The biolink types process/activity/pathway cliques can carry, pinned to config.yaml's
+# ``process_outputs`` by the same test.
+_PROCESS_BIOLINK_TYPES = [PATHWAY, BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY]
+
+
+def _make_disease_clique_classifier(prefix_priority_by_type: dict[str, list[str]]) -> Callable:
+    """Return classify_disease_clique() bound to the prefixes the Biolink Model registers for ClinicalFinding.
+
+    classify_disease_clique() asks the Biolink Model for those prefixes when it isn't given them, which would
+    make --no-biolink-lookup fetch the model anyway, and crash the report offline. With no ClinicalFinding
+    entry in ``prefix_priority_by_type`` (--no-biolink-lookup, or a failed lookup), the set is empty, so a clique
+    the build would type ClinicalFinding is reported as a PhenotypicFeature, the file the build writes it into.
+    """
+    registered = frozenset(prefix_priority_by_type.get(CLINICAL_FINDING, ()))
+    return functools.partial(diseasephenotype.classify_disease_clique, registered_clinical_finding_prefixes=registered)
+
 
 PIPELINE_CONFIG: dict[str, dict] = {
     "anatomy": {
@@ -101,23 +132,43 @@ PIPELINE_CONFIG: dict[str, dict] = {
         "compendium_prefixes": get_config()["anatomy_prefixes"],
         "clique_classifier": anatomy.classify_anatomy_clique,
         "biolink_types": _ANATOMY_BIOLINK_TYPES,
+        "config_key": "anatomy",
         "extra_inputs": {"mesh_plant_structures": "anatomy/mesh_plant_structures.tsv"},
     },
     "disease": {
         "compute_fn": diseasephenotype.compute_cliques_for_impact_report,
         "compendium_files": [f"{bt.split(':')[-1]}.txt" for bt in _DISEASE_BIOLINK_TYPES],
         "compendium_prefixes": get_config()["disease_labelsandsynonyms"],
-        "clique_classifier": diseasephenotype.classify_disease_clique,
-        "biolink_types": _DISEASE_BIOLINK_TYPES,
+        "make_clique_classifier": _make_disease_clique_classifier,
+        # classify_disease_clique() types an EFO measurement clique ClinicalFinding, which the build writes into
+        # PhenotypicFeature.txt (fold_clinical_findings_into_phenotypic_features()), so ClinicalFinding has no
+        # compendium file but needs its id_prefixes: they decide such a clique's preferred CURIE and survival.
+        "biolink_types": [*_DISEASE_BIOLINK_TYPES, CLINICAL_FINDING],
+        "config_key": "disease",
+    },
+    "process": {
+        "compute_fn": processactivitypathway.compute_cliques_for_impact_report,
+        "compendium_files": [f"{bt.split(':')[-1]}.txt" for bt in _PROCESS_BIOLINK_TYPES],
+        "compendium_prefixes": get_config()["process_labels"],
+        "clique_classifier": processactivitypathway.classify_process_clique,
+        "biolink_types": _PROCESS_BIOLINK_TYPES,
+        "config_key": "process",
     },
 }
 
 
-def _list_source_files(directory: pathlib.Path) -> list[pathlib.Path]:
-    """Return the non-metadata files in a `concords/` or `ids/` directory (see `is_metadata_sidecar()`)."""
+def _list_source_files(directory: pathlib.Path, config_order: list[str]) -> list[pathlib.Path]:
+    """Return the non-metadata files in a `concords/` or `ids/` directory (see `is_metadata_sidecar()`).
+
+    Files named in ``config_order`` (a config.yaml ``*_ids`` or ``*_concords`` list) come first, in that order, which
+    is the order the compendium rule passes them in; any others follow alphabetically. Those others are files the
+    pipeline's compute function handles by name (disease's ``MONDO_close``) or files from an older build.
+    """
     if not directory.exists():
         return []
-    return sorted(p for p in directory.iterdir() if p.is_file() and not is_metadata_sidecar(p.name))
+    rank = {name: i for i, name in enumerate(config_order)}
+    files = [p for p in directory.iterdir() if p.is_file() and not is_metadata_sidecar(p.name)]
+    return sorted(files, key=lambda p: (rank.get(p.name, len(rank)), p.name))
 
 
 def _compute_synthetic_diff(
@@ -136,8 +187,9 @@ def _compute_synthetic_diff(
 
     ids_dir = intermediate_root / pipeline / "ids"
     concords_dir = intermediate_root / pipeline / "concords"
-    identifiers = [str(p) for p in _list_source_files(ids_dir)]
-    concordances = [str(p) for p in _list_source_files(concords_dir)]
+    config = get_config()
+    identifiers = [str(p) for p in _list_source_files(ids_dir, config[f"{cfg['config_key']}_ids"])]
+    concordances = [str(p) for p in _list_source_files(concords_dir, config[f"{cfg['config_key']}_concords"])]
 
     logger.info("synthetic diff for %s: %d ids files, %d concord files", pipeline, len(identifiers), len(concordances))
 
@@ -338,15 +390,12 @@ def _build_lookup_context(
     don't need OBO PURLs or preferred-identifier annotations.
     """
     all_prefixes: set[str] = set()
-    classifiers: dict[str, Callable] = {}
     biolink_types_needed: set[str] = set()
     for st in pipelines:
         cfg = PIPELINE_CONFIG.get(st)
         if cfg is None:
             continue
         all_prefixes.update(cfg.get("compendium_prefixes", []))
-        if "clique_classifier" in cfg:
-            classifiers[st] = cfg["clique_classifier"]
         biolink_types_needed.update(cfg.get("biolink_types", []))
 
     labels = load_labels_for_prefixes(sorted(all_prefixes), downloads_root, needed_curies)
@@ -378,6 +427,15 @@ def _build_lookup_context(
                 prefix_priority_by_type[bt] = list(dict.fromkeys(prefs))
         except Exception as exc:
             logger.warning("could not load Biolink toolkit prefix orders: %s", exc)
+
+    # After the lookup above, since make_clique_classifier is handed its result.
+    classifiers: dict[str, Callable] = {}
+    for st in pipelines:
+        cfg = PIPELINE_CONFIG.get(st, {})
+        if "make_clique_classifier" in cfg:
+            classifiers[st] = cfg["make_clique_classifier"](prefix_priority_by_type)
+        elif "clique_classifier" in cfg:
+            classifiers[st] = cfg["clique_classifier"]
 
     return LookupContext(
         types_by_pipeline=types_by_pipeline,

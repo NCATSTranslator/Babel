@@ -1,0 +1,86 @@
+# 1. EFO concord targets by prefix
+predicate	prefix	rows	targets	named by one row	named by another concord
+oboInOwl:hasDbXref	PMID	6104	408	279	0
+oboInOwl:hasDbXref	uniprot	2560	2558	2556	0
+oboInOwl:hasDbXref	NCIT	269	268	267	60
+oboInOwl:hasDbXref	SNOMEDCT	155	155	155	56
+oboInOwl:hasDbXref	MEDDRA	152	152	152	105
+oboInOwl:hasDbXref	MESH	107	107	107	70
+oboInOwl:hasDbXref	HMDB	90	90	90	0
+oboInOwl:hasDbXref	ICD10	42	42	42	3
+oboInOwl:hasDbXref	UMLS	34	34	34	5
+oboInOwl:hasDbXref	Wikipedia	26	25	24	0
+oboInOwl:hasDbXref	PubChem	24	24	24	0
+oboInOwl:hasDbXref	DOID	23	23	23	21
+oboInOwl:hasDbXref	https	21	19	18	0
+oboInOwl:hasDbXref	CAS	20	20	20	0
+oboInOwl:hasDbXref	CMO	19	18	17	0
+oboInOwl:hasDbXref	ICD9	17	17	17	3
+skos:exactMatch	NCIT	14	14	14	11
+oboInOwl:hasDbXref	HP	10	9	8	4
+oboInOwl:hasDbXref	T3DB	9	9	9	0
+oboInOwl:hasDbXref	MO	7	7	7	0
+oboInOwl:hasDbXref	OMIM	7	7	7	5
+skos:exactMatch	DOID	7	7	7	6
+oboInOwl:hasDbXref	http	6	4	3	0
+skos:exactMatch	UMLS	6	6	6	5
+oboInOwl:hasDbXref	ORCID	5	2	1	0
+skos:exactMatch	MESH	5	5	5	5
+skos:exactMatch	SNOMEDCT	5	5	5	5
+oboInOwl:hasDbXref	NIFSTD	4	4	4	0
+oboInOwl:hasDbXref	SCTID	3	3	3	0
+oboInOwl:hasDbXref	MONDO	2	2	2	2
+oboInOwl:hasDbXref	OMIT	2	2	2	0
+oboInOwl:hasDbXref	SYMP	2	2	2	0
+skos:exactMatch	MEDDRA	2	2	2	2
+oboInOwl:hasDbXref	ADO	1	1	1	0
+oboInOwl:hasDbXref	CHEBI	1	1	1	0
+oboInOwl:hasDbXref	EFO	1	1	1	0
+oboInOwl:hasDbXref	GO	1	1	1	0
+oboInOwl:hasDbXref	MEDGEN	1	1	1	0
+oboInOwl:hasDbXref	MPATH	1	1	1	0
+oboInOwl:hasDbXref	PR	1	1	1	0
+oboInOwl:hasDbXref	SCDO	1	1	1	0
+oboInOwl:hasDbXref	doi	1	1	1	0
+skos:exactMatch	OMIM	1	1	1	1
+
+# 2. EFO publication xrefs (PMID, PMC, PMCID, doi)
+rows	6105
+distinct publications	409
+publications named by one EFO row (survive the overuse filter)	280
+publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)	129
+
+rows naming it	publications	rows
+1	280	280
+2-9	95	328
+10-99	25	650
+100+	9	4847
+
+publication	rows	first EFO class
+PMID:29875488	1956	EFO:0010232
+PMID:35347128	1069	EFO:0800002
+PMID:28240269	587	EFO:0005197
+PMID:24816252	435	EFO:0020999
+PMID:33634981	227	EFO:0021542
+PMID:23823483	206	EFO:0010340
+PMID:35995766	134	EFO:0801093
+PMID:36168886	133	EFO:0021904
+PMID:26068415	100	EFO:0801231
+
+# 4. EFO publications that another disease concord also names
+shared	0
+
+# 3. Cliques changed by dropping EFO's publication rows (publication members ignored)
+publication members of cliques before	280
+publication members of cliques after	0
+cliques before	444785
+cliques after	444785
+only before	0
+only after	0
+
+# 5. Measurement classes in a clique with a disease identifier
+EFO:0003965	UMLS:C0282667
+EFO:0009172	OMIM:300932
+EFO:0020902	OMIM:616754
+EFO:0020980	UMLS:C0015333
+EFO:0803536	DOID:2377	MESH:D009103	MONDO:0005301	NCIT:C3243	UMLS:C0026769
