@@ -114,6 +114,13 @@ kept by row order: neither MeSH "Rhodococcus equi" nor "Rhodococcus hoagii" is n
 Prescottella) equi", so both rows are dropped, and no MeSH record can join it through a merged ID
 either. The taxon is still reached by UMLS "Rhodococcus hoagii", which cites it directly.
 
+This errs toward splitting on purpose. NCBI lists both names as synonyms of 43767, but MeSH keeps
+two records, and a clique holds at most one MeSH identifier, so one of them has to stay out. With no
+name to choose by, either choice would be row order's. More generally, records of one source that
+compete for a taxon may be synonyms, or may be taxa whose relationship is still unsettled. Joining
+them would lump what a source keeps apart, and a downstream consumer can't split a clique. A split
+costs less: a knowledge graph can still say that one is a synonym of the other.
+
 ### Conflicts across a partner row
 
 `glom()` follows a UMLS → MeSH row like any other, so two records that each link to one taxon can
