@@ -110,9 +110,12 @@ production `compute_cliques_for_impact_report()` without the concord and with it
 
 Attaching gives up the 451 codes in the fourth row, which another concord, usually UMLS, has put
 with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 339 of them with their HP term.
-[`left_elsewhere.csv`](left_elsewhere.csv) lists all 451, with where each is now. SNOMED CT codes
-are listed without their names, since whether Babel may publish those is
-[#1353](https://github.com/NCATSTranslator/Babel/issues/1353)'s question.
+[`left_elsewhere.csv`](left_elsewhere.csv) lists all 451, with where each is now and where each
+mapping is asserted: `hp_sources` says which pinned file maps each HP term to the code, and
+`placed_by` lists every row of another concord that names it (UMLS alone for 220 codes, MONDO and
+UMLS for 129). SNOMED CT codes are listed without their names, since whether Babel may publish
+those is [#1353](https://github.com/NCATSTranslator/Babel/issues/1353)'s question. Gaurav Vaidya
+reviewed the list on 2026-12-21 and accepted attaching on that basis.
 
 ### Reproducing the replay
 
