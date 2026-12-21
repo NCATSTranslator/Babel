@@ -31,12 +31,13 @@ UMLS:C0029221 SNOMEDCT:2776000
 # SNOMEDCT:31387002 in mondo_badxrefs.txt.
 # Remove once disease concords take only HPO's PT atoms (#1446), which leaves this pair out.
 UMLS:C3714497 HP:0002099
-# https://github.com/NCATSTranslator/Babel/issues/1054
-# UMLS:C1621958 "Glioblastoma Multiforme" is the tumour, but UMLS files an OMIM:137800 atom under it, from an
-# alternative title on OMIM's entry for "glioma susceptibility 1". MONDO:0024498 "glioma susceptibility 1" maps to that
-# OMIM entry, so this pair put HP:0012174 "Glioblastoma multiforme" in its clique instead of with MONDO:0018177
+# https://github.com/NCATSTranslator/Babel/issues/1054 (https://github.com/NCATSTranslator/Babel/issues/1545)
+# UMLS:C1621958 "Glioblastoma Multiforme" is the tumour. OMIM's entry for "glioma susceptibility 1" lists
+# "Glioblastoma multiforme" as an included title, another condition the entry covers, and UMLS rightly files that atom,
+# with OMIM:137800 as its code, under the tumour's CUI. MONDO:0024498 "glioma susceptibility 1" maps to that OMIM
+# entry, so this pair put HP:0012174 "Glioblastoma multiforme" in its clique instead of with MONDO:0018177
 # "glioblastoma". Replayed over a local 2026-12-02 build in #1466: cutting it changes only those two cliques.
-# Remove once UMLS no longer files an OMIM:137800 atom under C1621958.
+# Remove once the disease UMLS concord stops taking OMIM's included titles (#1545).
 UMLS:C1621958 OMIM:137800
 # https://github.com/NCATSTranslator/Babel/issues/1507
 # UMLS files each of these HP phenotypes' codes under a disease's CUI, and MONDO maps the disease to that CUI, so once
