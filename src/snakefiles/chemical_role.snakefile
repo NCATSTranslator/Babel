@@ -99,6 +99,9 @@ rule chemical_role_compendia:
         ),
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        # ChEBI secondary IDs, written by the chemicals pipeline's get_chebi_concord for every ChEBI entry,
+        # roles included; without it, a ChEBI role's secondary IDs stop normalizing once it moves here.
+        properties_jsonl_gz=[config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz"],
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["chemical_role_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["chemical_role_outputs"])),
@@ -117,6 +120,7 @@ rule chemical_role_compendia:
             input.idlists,
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
+            properties_jsonl_gz_files=input.properties_jsonl_gz,
         )
 
 

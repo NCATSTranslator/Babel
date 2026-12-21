@@ -167,8 +167,15 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
     )
 
 
-def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership):
-    """Build ChemicalRole.txt from the id lists and concords."""
+def build_compendia(
+    concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership, properties_jsonl_gz_files=None
+):
+    """Build ChemicalRole.txt from the id lists and concords.
+
+    properties_jsonl_gz_files carries the ChEBI secondary IDs (the chemicals pipeline's get_chebi_concord property
+    file); write_compendium() adds each one after its primary CURIE. ChEBI roles have no structure, so their secondary
+    IDs come only from ChEBI's secondary_ids.tsv, which make_chebi_relations() reads since #1535.
+    """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
     logger.info("Writing %d chemical role cliques", len(idsets))
@@ -182,4 +189,5 @@ def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, *
         # MeSH and UMLS members, and every clique with no ChEBI role along with them.
         extra_prefixes=[MESH, UMLS],
         icrdf_filename=icrdf_filename,
+        properties_jsonl_gz_files=properties_jsonl_gz_files,
     )

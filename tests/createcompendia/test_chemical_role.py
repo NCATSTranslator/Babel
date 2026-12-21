@@ -54,3 +54,24 @@ def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp
         frozenset({"MESH:D007004"}),
     }
     assert set(types.values()) == {CHEMICAL_ROLE}
+
+
+@pytest.mark.unit
+def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path, monkeypatch):
+    """The ChEBI property file should reach write_compendium(), or a ChEBI role's secondary IDs stop normalizing
+    once the role moves out of the chemical compendia (see #1535)."""
+    (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "concord").write_text("")
+    writes = []
+    monkeypatch.setattr(chemical_role, "write_compendium", lambda *args, **kwargs: writes.append(kwargs))
+
+    chemical_role.build_compendia(
+        [str(tmp_path / "concord")],
+        [],
+        [str(tmp_path / "CHEBI")],
+        "icRDF.tsv",
+        mesh_ownership=None,
+        properties_jsonl_gz_files=["get_chebi_concord.jsonl.gz"],
+    )
+
+    assert [kwargs["properties_jsonl_gz_files"] for kwargs in writes] == [["get_chebi_concord.jsonl.gz"]]
