@@ -610,9 +610,11 @@ alone, and the pipeline only runs whole at a full build, so a claim about the ou
 unverified for months. Nothing checks for these, so it is on you to add them:
 
 - **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
-  to check on the next build, when the change is big enough for a line of its own in the release
-  note: many identifiers or a whole class of them, or something a consumer has to act on. A fix to
-  one clique or a few needs none, since the note's list of merged pull requests names it by its
+  to check on the next build, whenever either is worth recording: a line the release note should
+  carry (many identifiers or a whole class of them, or something a consumer has to act on), or
+  something whoever makes the next run should do or check, during it or in the validation period
+  after it (a new report to read, a rule's memory). A fix to one clique or a few, or a routine bug
+  or performance fix, needs none, since the note's list of merged pull requests names it by its
   title. The release note is drafted from these files, not from
   descriptions: a release takes the files committed at its build's tag, so a pull request that
   never merges adds nothing, a release tagged from a branch other than `main` gets exactly its own
