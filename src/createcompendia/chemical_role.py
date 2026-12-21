@@ -124,8 +124,18 @@ UMLS_PROTEIN_TREES = {
 # The main-heading CUIs that stay with protein anyway, because MeSH's scope note describes a class of proteins or
 # peptides rather than an action any substance could have. Their descriptors are still roles, so each of these CUIs is
 # in a different clique from its descriptor. Chosen by reading the scope notes (MeSH 2026) of all ten protein-typed
-# main-heading CUIs in UMLS 2026AA; the other eight are inhibitors, hormones and agents of any structure. A new release
-# may add more: docs/sources/CHEBI/scripts/count_role_cuis_in_gene_process.py lists the protein-typed CUIs taken.
+# main-heading CUIs in UMLS 2026AA. The other eight are inhibitors, hormones and agents of any structure, so they are
+# roles:
+#   C0003440 Antithrombins (MESH:D000991)
+#   C0032082 Plant Growth Regulators (MESH:D010937)
+#   C0036733 Serine Proteinase Inhibitors (MESH:D015842)
+#   C0041242 Trypsin Inhibitors (MESH:D014361)
+#   C1449702 Protein Kinase Inhibitors (MESH:D047428)
+#   C1512474 Histone Deacetylase Inhibitors (MESH:D056572)
+#   C1564892 Complement Inactivating Agents (MESH:D051056)
+#   C4049839 HCV NS3-4A Protease Inhibitors (MESH:D000088802)
+# A new release may add more: docs/sources/CHEBI/scripts/count_role_cuis_in_gene_process.py lists the protein-typed CUIs
+# taken. Read the scope note of any that is not above, then add it to this list or to the constant.
 PROTEIN_CLASS_CUIS = frozenset(
     {
         "C0018909",  # Hemagglutinins (MESH:D006388): antibodies, lectins and other agglutinins
