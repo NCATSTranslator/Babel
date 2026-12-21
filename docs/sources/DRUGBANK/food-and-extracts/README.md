@@ -162,8 +162,8 @@ Snapshot below) — they are how you decide what the *next* veto root should be.
   as `ChemicalEntity`). The most preferred of the voted type and this evidence wins, ranked by
   `config.yaml: chemical_type_order` — where `biolink:Food` sits below every structure-bearing type,
   the mixture types included, and above only the uninformative `ChemicalEntity` it exists to improve
-  on. So a clique that votes nothing but `ChemicalEntity` becomes `Food`, and one that votes
-  `SmallMolecule` stays a `SmallMolecule`.
+  on and `Drug` (last, for the reasons below). So a clique that votes nothing but `ChemicalEntity`
+  becomes `Food`, and one that votes `SmallMolecule` stays a `SmallMolecule`.
 
   This started out as a clique-level *override* that skipped the vote entirely, on the assumption
   that a food clique never also contains a genuine chemical. That assumption was derived from the
