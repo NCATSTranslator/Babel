@@ -359,7 +359,9 @@ def test_provenance_block_records_the_deployed_service_versions():
     entry, previous = drn.find_release(manifest, "2026jul22")
     block = "\n".join(drn.provenance_block(entry, previous))
 
-    assert "https://stars.renci.org/var/babel_outputs/2026jul22/" in block
+    # 2026jul22 is a Translator-only release, so its build is named without a link.
+    assert "- Babel: 2026jul22, a Translator-only build (" in block
+    assert "stars.renci.org" not in block
     assert "branch `babel-1.18.1`" in block
     assert "Biolink Model v4.4.3" in block
     # Both NodeNorm versions deployed against this build are listed, not just the latest.
@@ -408,9 +410,22 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked: the drafter links every build, and a
-    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
-    assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
+    # And the build itself isn't linked either: it is a Translator-only release.
+    assert "- Babel: 2024aug18, a Translator-only build (" in block
+
+
+@pytest.mark.unit
+def test_provenance_links_only_a_public_build_to_the_public_download_directory():
+    """A Translator-only release's outputs go to Translator teams alone, so only `public: true` links.
+
+    No release in releases.yaml is public yet (#1365), so this marks a copy of 2026jul22's entry.
+    """
+    manifest = drn.load_manifest(get_repo_root() / "releases" / "releases.yaml")
+    entry, previous = drn.find_release(manifest, "2026jul22")
+    block = "\n".join(drn.provenance_block({**entry, "public": True}, previous))
+
+    assert "- Babel: [2026jul22](https://stars.renci.org/var/babel/2026jul22/) (" in block
+    assert "Translator-only" not in block
 
 
 @pytest.mark.unit
