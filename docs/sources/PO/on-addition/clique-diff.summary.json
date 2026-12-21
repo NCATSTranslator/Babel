@@ -1,7 +1,7 @@
 {
   "about": {
     "after": "the same intermediates with the Plant Ontology ingest",
-    "before": "local anatomy build of this branch's intermediates without PO: no ids/PO, no concords/PO, no NCIt plant parts in ids/NCIT, no animal-vs-plant rule",
+    "before": "anatomy built by main (4fec6122) from local intermediates: no ids/PO, no concords/PO, no NCIt plant parts in ids/NCIT, no animal-vs-plant rule",
     "files": [
       "AnatomicalEntity.txt",
       "Cell.txt",
@@ -14,10 +14,10 @@
     "AnatomicalEntity.txt": {
       "changed_before_cliques": 28,
       "clique_count": {
-        "after": 146205,
-        "before": 146207,
-        "diff": -2,
-        "diff_percent": -0.0
+        "after": 144922,
+        "before": 144872,
+        "diff": 50,
+        "diff_percent": 0.03
       },
       "cliques_with_dropped_members": 0,
       "dropped_member_count": 0,
@@ -30,8 +30,8 @@
     "Cell.txt": {
       "changed_before_cliques": 1,
       "clique_count": {
-        "after": 9397,
-        "before": 9192,
+        "after": 9391,
+        "before": 9186,
         "diff": 205,
         "diff_percent": 2.23
       },
@@ -46,8 +46,8 @@
     "CellularComponent.txt": {
       "changed_before_cliques": 1,
       "clique_count": {
-        "after": 9355,
-        "before": 9356,
+        "after": 8964,
+        "before": 8965,
         "diff": -1,
         "diff_percent": -0.01
       },
@@ -62,9 +62,9 @@
     "GrossAnatomicalStructure.txt": {
       "changed_before_cliques": 1,
       "clique_count": {
-        "after": 13799,
+        "after": 13798,
         "before": 12693,
-        "diff": 1106,
+        "diff": 1105,
         "diff_percent": 8.71
       },
       "cliques_with_dropped_members": 0,
@@ -73,7 +73,7 @@
       "moved_in_clique_count": 29,
       "moved_in_member_count": 68,
       "moved_member_count": 0,
-      "regrouped_member_count": 2
+      "regrouped_member_count": 3
     }
   }
 }
