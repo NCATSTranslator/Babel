@@ -1558,6 +1558,31 @@ def test_xref_prefix_map_targets_are_registered_prefixes(source):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("source", ["DOID", "HP", "MONDO"])
+def test_xref_prefix_map_never_renames_away_from_a_registered_prefix(source):
+    """A source prefix the Biolink Model registers for a disease or phenotype class must keep its name.
+
+    Renaming it puts its identifiers under another vocabulary's prefix. DOID's ICD10CM -> ICD10 did
+    that once Biolink 4.6.0 registered ICD10CM: ICD-10-CM codes such as D47.01 shipped under WHO
+    ICD-10's prefix, apart from MONDO's ICD10CM: xrefs for the same codes (#1033). A key may still
+    map to itself (ORDO -> ORDO), which is a local-id rename. This fails on the Biolink upgrade that
+    registers a key, which is where the rename has to be reconsidered."""
+    from src.node import get_biolink_model_toolkit
+
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    registered = {
+        prefix.upper(): prefix
+        for cls in (DISEASE, PHENOTYPIC_FEATURE)
+        for prefix in toolkit.get_element(cls).id_prefixes
+    }
+    mapping = get_config()["disease_xref_prefixes"][source]
+    renamed_away = {key: value for key, value in mapping.items() if key.upper() in registered and value != key}
+    assert renamed_away == {}, (
+        f"config.yaml: disease_xref_prefixes[{source}] renames registered Biolink prefixes {renamed_away}"
+    )
+
+
+@pytest.mark.unit
 def test_xref_prefix_map_raises_on_an_unregistered_target(monkeypatch):
     """An unknown target prefix should fail loudly at load, naming the offender."""
     monkeypatch.setattr(
