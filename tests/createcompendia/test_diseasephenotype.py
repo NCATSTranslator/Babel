@@ -13,6 +13,8 @@ Sections:
   checks that excluding MONDO also skips its own MONDO_close close-match data.
 - ``# --- UMLS_followers: a MedDRA code follows its CUI (#1169) ---`` checks that a MedDRA code
   joins the disease clique its unclaimed CUI reached, and never makes or merges a clique.
+- ``# --- UMLS_followers: an unclaimed Finding CUI follows its HP term (#1493) ---`` checks that
+  such a CUI joins its HP term's clique, its MedDRA codes after it, and nothing else moves.
 - ``# --- classify_disease_clique ---`` checks the per-clique biolink typing used
   by both the real build and the source-impact report.
 - ``# --- ClinicalFinding (EFO measurement classes) ---`` checks when a clique holding an EFO
@@ -370,6 +372,113 @@ def test_attach_followers_counts_only_what_it_adds():
     assert dicts["HP:1"] == {"HP:1", "UMLS:C1", "MEDDRA:1"}
     assert dicts["MEDDRA:1"] is clique
     assert "MEDDRA:9" not in dicts and "UMLS:C9" not in dicts
+
+
+# --- UMLS_followers: an unclaimed Finding CUI follows its HP term (#1493) ---
+
+# HP:0002527 "Falls" with no concord linking it to UMLS:C0085639, as in a build with HP's 2026-09-01 release (#1203).
+# The CUI holds HP:0002527's PT atom in UMLS 2026AA, and MEDDRA:10016173 is on it (tests/datahandlers/test_umls.py).
+HP_FOLLOWER_ROWS = [
+    "HP:0002527\teq\tUMLS:C0085639",
+    "UMLS:C0085639\teq\tMEDDRA:10016173",
+]
+
+
+@pytest.mark.unit
+def test_cui_follows_its_hp_term_and_its_codes_follow_it(tmp_path):
+    """An unclaimed CUI should join the clique of the HP term whose PT atom it holds, and its MedDRA code should then
+    join it there, though no other concord names the CUI."""
+    ids = _write_lines(tmp_path / "HP_ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}"])
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, HP_FOLLOWER_ROWS)
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report([], [ids], badxrefs={}, followers=followers)
+    assert dicts["HP:0002527"] == {"HP:0002527", "UMLS:C0085639", "MEDDRA:10016173"}
+
+
+@pytest.mark.unit
+def test_cui_another_concord_placed_does_not_follow_its_hp_term(tmp_path):
+    """A CUI another concord already put in a clique should stay there rather than pull the HP term's clique in."""
+    ids = _write_lines(tmp_path / "ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}", f"MONDO:0000001\t{DISEASE}"])
+    mondo = _write_lines(tmp_path / "MONDO", ["MONDO:0000001\toio:exactMatch\tUMLS:C0085639"])
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, HP_FOLLOWER_ROWS)
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report([mondo], [ids], badxrefs={}, followers=followers)
+    assert dicts["HP:0002527"] == {"HP:0002527"}
+    assert dicts["MONDO:0000001"] == {"MONDO:0000001", "UMLS:C0085639", "MEDDRA:10016173"}
+
+
+@pytest.mark.unit
+def test_hp_bad_xrefs_apply_to_followers(tmp_path):
+    """An HP -> UMLS pair in the HP bad-xrefs file should not be attached, as HP's own xref would not have been."""
+    ids = _write_lines(tmp_path / "HP_ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}"])
+    hp = _write_lines(tmp_path / "HP", [])
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, HP_FOLLOWER_ROWS)
+    badhpx = _write_lines(tmp_path / "badHPx.txt", ["HP:0002527 UMLS:C0085639"])
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [hp], [ids], badxrefs={"HP": badhpx}, followers=followers
+    )
+    assert dicts["HP:0002527"] == {"HP:0002527"}
+
+
+@pytest.mark.unit
+def test_umls_bad_xrefs_apply_to_hp_followers_written_cui_first(tmp_path):
+    """A UMLS -> HP pair in the UMLS bad-xrefs file should stop the HP -> CUI follower row it names, though the two
+    name the pair in opposite orders: umls_badxrefs.txt lists CUI-first pairs (UMLS:C0015306 HP:0002762), while
+    UMLS_followers writes the HP term first."""
+    ids = _write_lines(tmp_path / "HP_ids", [f"HP:0002527\t{PHENOTYPIC_FEATURE}"])
+    umls_concord = _write_lines(tmp_path / "UMLS", [])
+    followers = _write_lines(tmp_path / diseasephenotype.UMLS_FOLLOWERS_BASENAME, HP_FOLLOWER_ROWS)
+    badxrefs = _write_lines(tmp_path / "umls_badxrefs.txt", ["UMLS:C0085639 HP:0002527"])
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        [umls_concord], [ids], badxrefs={"UMLS": badxrefs}, followers=followers
+    )
+    assert dicts["HP:0002527"] == {"HP:0002527"}
+
+
+@pytest.mark.unit
+def test_build_disease_umls_followers_attaches_only_unclaimed_finding_cuis(tmp_path):
+    """build_disease_umls_followers() should pair an HP term with the CUI holding its PT atom only when the CUI is a
+    Finding the pipeline doesn't claim: UMLS:C0085639 (T033) gets an HP row; the same CUI, once claimed, gets none.
+    MRCONSO and MRSTY rows are verbatim UMLS 2026AA."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        "C0085639|ENG|P|L0085163|PF|S0005838|N|A24668641|||HP:0002527|HPO|PT|HP:0002527|Falls|0|N||\n"
+        "C0085639|ENG|P|L0085163|VO|S0001737|N|A0004512|||10016173|MDR|PT|10016173|Fall|3|N||\n"
+    )
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text("C0085639|T033|A2.2|Finding|AT45587757|2048|\n")
+    unclaimed = _write_lines(tmp_path / "UMLS_unclaimed", [])
+    claimed = _write_lines(tmp_path / "UMLS_claimed", [f"UMLS:C0085639\t{PHENOTYPIC_FEATURE}"])
+    no_badumls = _write_lines(tmp_path / "badumls_empty", [])
+
+    out = tmp_path / "unclaimed_followers"
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, no_badumls, str(out), None)
+    assert out.read_text().splitlines() == HP_FOLLOWER_ROWS
+
+    out = tmp_path / "claimed_followers"
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), claimed, no_badumls, str(out), None)
+    assert out.read_text() == ""
+
+
+@pytest.mark.unit
+def test_build_disease_umls_followers_skips_blocklisted_cuis(tmp_path):
+    """A CUI in input_data/badumls is one the disease pipeline refuses on purpose, so build_disease_umls_followers()
+    should not put it in its HP term's clique either, even though write_umls_ids() leaving it out makes it look
+    unclaimed. UMLS:C0205082 "Severe (severity modifier)" (in badumls) holds HP:0012828 "Severe"'s PT atom. MRCONSO and
+    MRSTY rows are verbatim UMLS 2026AA."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text("C0205082|ENG|S|L0248738|PF|S0324502|N|A24672390|||HP:0012828|HPO|PT|HP:0012828|Severe|0|N||\n")
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text("C0205082|T033|A2.2|Finding|AT233778672|8192|\n")
+    unclaimed = _write_lines(tmp_path / "UMLS_unclaimed", [])
+
+    out = tmp_path / "followers_without_blocklist"
+    no_badumls = _write_lines(tmp_path / "badumls_empty", [])
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, no_badumls, str(out), None)
+    assert out.read_text().splitlines() == ["HP:0012828\teq\tUMLS:C0205082"]
+
+    out = tmp_path / "followers_with_blocklist"
+    badumls = _write_lines(tmp_path / "badumls", ["C0205082        Severe (severity modifier)"])
+    diseasephenotype.build_disease_umls_followers(str(mrconso), str(mrsty), unclaimed, badumls, str(out), None)
+    assert out.read_text() == ""
 
 
 # --- classify_disease_clique ---

@@ -71,7 +71,70 @@ that wrote MRCONSO partners. A code whose CUI another pipeline holds (a `Biologi
 `OrganismTaxon`) stays out, since only the disease pipeline and leftover UMLS apply the rule.
 
 The split between the disease compendia and `umls.txt` depends on which CUIs reach a disease
-clique, and the next build will put far fewer there. HP's 2026-09-01 release dropped its UMLS
-xrefs ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), and the UMLS concord doesn't
-cover `T033` CUIs, so `UMLS:C0085639` "Falls" no longer joins `HP:0002527` "Falls", and
-`MEDDRA:10016173` follows the CUI into `umls.txt` instead. Either way the code normalizes again.
+clique. HP's 2026-09-01 release dropped its UMLS xrefs
+([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), and the UMLS concord doesn't cover
+`T033` CUIs, so in the next build no HP xref puts `UMLS:C0085639` "Falls" in `HP:0002527` "Falls"'s
+clique. `UMLS_followers` does instead: an unclaimed `T033`/`T034` CUI holding an HP term's `PT` atom
+joins that term's clique first, and its MedDRA codes follow it there
+([#1493](https://github.com/NCATSTranslator/Babel/issues/1493)).
+
+## Replaying the disease cliques
+
+`replay_disease_followers.py` writes `UMLS_followers` and runs the disease clique computation over a
+build's `intermediate/disease/` without and with it:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/replay_disease_followers.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF babel_outputs/intermediate \
+    data/meddra-follows-cui --show HP:0002527 HP:0000256
+```
+
+Over a disease build of `main` from 2026-12-02 (its HP concord already without UMLS xrefs, as the
+next build's will be) with UMLS 2026AA, it adds 8,155 CUIs to 8,155 cliques holding an HP term, and
+1,464 MedDRA codes, 1,377 of them following one of those CUIs. `HP:0002527` "Falls" gains
+`UMLS:C0085639` and its three MedDRA codes; `HP:0000256` "Macrocephaly" gains `UMLS:C2243051`. Those
+CUIs and codes would otherwise be in `umls.txt`.
+
+A CUI in `input_data/badumls` never follows its HP term, though `write_umls_ids()` leaving it out of
+`ids/UMLS` makes it look unclaimed: the disease pipeline refuses it on purpose. In UMLS 2026AA that
+leaves out one, `UMLS:C0205082` "Severe (severity modifier)", which holds `HP:0012828` "Severe"'s
+`PT` atom; `HP:0012828` is in no disease clique, so the replay's counts are the same either way.
+
+## Attached CUIs in other compendia
+
+No other pipeline's ids file claims a `T033`/`T034` CUI, but a concord built from something else
+could still put one in another compendium, and the disease build can't see that.
+`find_attached_cuis_elsewhere.py` writes `UMLS_followers` as the rule does and counts where a
+finished build put each CUI it attaches to an HP term:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/find_attached_cuis_elsewhere.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF \
+    babel_outputs/intermediate/disease/ids/UMLS <build>/duckdb/parquet data/meddra-follows-cui
+```
+
+With UMLS 2026AA and the same disease ids, it attaches 8,655 CUIs. 2026jul22 put 4,592 of them in
+`umls.txt`, 3,954 in `PhenotypicFeature` and 109 in `Disease`, and none in any other compendium.
+
+## CUIs left out by semantic type
+
+Only an unclaimed CUI whose semantic types are all `T033`/`T034` follows its HP term.
+`count_other_hp_cuis.py` counts the other unclaimed CUIs that hold an HP term's `PT` atom, and with
+`--edge-parquet` says where a finished build put each CUI and its HP term:
+
+```bash
+uv run python docs/sources/UMLS/meddra-follows-cui/scripts/count_other_hp_cuis.py \
+    babel_downloads/UMLS/MRCONSO.RRF babel_downloads/UMLS/MRSTY.RRF \
+    babel_outputs/intermediate/disease/ids/UMLS --edge-parquet <build>/duckdb/parquet
+```
+
+With UMLS 2026AA and the same disease ids, there are 276, mostly `T082` "Spatial Concept" (79) and
+`T080` "Qualitative Concept" (64). Where 2026jul22 put them:
+
+| HP terms | HP term | its CUI |
+|---|---|---|
+| 209 | in no compendium: none is under `HP:0000118` "Phenotypic abnormality", the only part of HP the disease pipeline reads | `umls.txt` or `BiologicalProcess` |
+| 33 | `PhenotypicFeature` | `umls.txt` |
+| 12 | in the same clique as its CUI | |
+| 5 | in the same clique as its CUI | also in a `CellularComponent` clique |
+| 17 | `PhenotypicFeature` | only another pipeline's compendium (`CellularComponent`, `BiologicalProcess`, `Cell`, `OrganismTaxon`, `AnatomicalEntity`, `Protein`) |
