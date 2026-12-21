@@ -49,7 +49,7 @@ from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, uniq
 from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
-from src.model.intermediates import MalformedConcordRowError
+from src.model.intermediates import MalformedConcordRowError, read_concord_pairs
 from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
 from src.ubergraph import build_sets
 from src.util import Text, get_config
@@ -1376,6 +1376,40 @@ def test_mondo_gard_concord_keeps_only_unpadded_gard_targets(tmp_path):
 
     rows = (outdir / f"{MONDO}_{GARD}").read_text().splitlines()
     assert rows == [f"{MONDO}:0018660\txref\t{GARD}:10418"]
+
+
+@pytest.mark.unit
+def test_mondo_mappings_of_a_term_under_both_roots_survive_the_overuse_filter(tmp_path):
+    """build_disease_obo_relationships must write a term under both MONDO_ROOTS once (#1054).
+
+    remove_overused_xrefs() counts rows, so a doubled row reads as a target two MONDO terms claim and
+    is dropped. MONDO:0008280 "Peutz-Jeghers syndrome" is under both roots; these are three of its
+    mappings, and with every one of them doubled it lost them all and shipped as a clique of its own.
+    MONDO_close is not filtered, but it is written by the same walk.
+    """
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs.return_value = {}
+    fake_uber.get_subclasses_and_exacts.return_value = {
+        "MONDO:0008280": {"DOID:3852", "MESH:D010580", "UMLS:C0031269"},
+    }
+    fake_uber.get_subclasses_and_close.return_value = {"MONDO:0008280": {"MEDDRA:10034764"}}
+
+    outdir = tmp_path / "concords"
+    outdir.mkdir()
+    metadata_yamls = {
+        name: str(tmp_path / f"metadata-{name}.yaml") for name in ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MP")
+    }
+    with patch("src.ubergraph.UberGraph", return_value=fake_uber):
+        diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
+
+    pairs = list(read_concord_pairs(outdir / MONDO))
+    assert pairs == [
+        ("MONDO:0008280", "DOID:3852"),
+        ("MONDO:0008280", "MESH:D010580"),
+        ("MONDO:0008280", "UMLS:C0031269"),
+    ]
+    assert remove_overused_xrefs(pairs, target_prefixes=diseasephenotype.OVERUSE_FILTERED_CONCORDS[MONDO]) == pairs
+    assert (outdir / "MONDO_close").read_text().splitlines() == ["MONDO:0008280\toio:closeMatch\tMEDDRA:10034764"]
 
 
 # --- HP publication xrefs ---

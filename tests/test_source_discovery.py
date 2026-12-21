@@ -98,6 +98,15 @@ def test_summarize_xref_groups_canonicalizes_the_prefix_pair():
 
 
 @pytest.mark.unit
+def test_summarize_xref_groups_reports_a_colonless_curie_under_its_own_name():
+    """A colonless identifier in a concord should show up in the report as its own prefix, not abort it:
+    the report exists to surface bad input, and nothing has checked a concord's CURIEs yet."""
+    rows = [("EMAPA1", "xref", "UBERON:1", "UBERON")]
+    (group,) = summarize_xref_groups(rows, "anatomy", "EMAPA")
+    assert (group.prefix_1, group.prefix_2) == ("EMAPA1", "UBERON")
+
+
+@pytest.mark.unit
 def test_summarize_xref_groups_keeps_the_two_assertion_directions_apart():
     """A pathway asserted by the new source must stay separate from the same pair asserted elsewhere.
 
