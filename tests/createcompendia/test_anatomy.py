@@ -3,15 +3,18 @@
 import pytest
 
 from src.categories import ANATOMICAL_ENTITY, GROSS_ANATOMICAL_STRUCTURE
+from src.createcompendia import anatomy
 from src.createcompendia.anatomy import (
     build_wikidata_cell_relationships,
     classify_anatomy_clique,
+    fetch_po_names,
     joins_animal_anatomy_to_plant_structure,
     match_plant_part_names,
     normalize_plant_part_name,
     read_plant_structure_ids,
 )
 from src.prefixes import CL, UMLS, WIKIDATA
+from src.ubergraph import ANNOTATION_EXACT_SYNONYM, ANNOTATION_LABEL
 
 # WIKIDATA CELL RELATIONSHIPS
 
@@ -78,6 +81,41 @@ def test_match_plant_part_names_drops_ambiguous_matches_both_ways():
     vocabulary_names = {"NCIT:A": "Blade", "NCIT:B": "Stem", "NCIT:C": "Stems"}
 
     assert match_plant_part_names(po_names, vocabulary_names) == {}
+
+
+class _FakeAnnotationUberGraph:
+    """Stand-in for src.ubergraph.UberGraph whose get_subclass_annotations() returns a fixed dict."""
+
+    def __init__(self, annotations):
+        self._annotations = annotations
+
+    def get_subclass_annotations(self, root, properties):
+        return self._annotations
+
+
+@pytest.mark.unit
+def test_fetch_po_names_cleans_synonyms(monkeypatch):
+    """fetch_po_names() should return each term's label plus its English exact synonyms, untagged."""
+    annotations = {
+        "PO:0005848": {
+            ANNOTATION_LABEL: {"secondary xylem"},
+            ANNOTATION_EXACT_SYNONYM: {"wood (exact)", "xilema secundario (Spanish, exact)"},
+        }
+    }
+    monkeypatch.setattr(anatomy, "UberGraph", lambda: _FakeAnnotationUberGraph(annotations))
+
+    assert fetch_po_names({"PO:0005848"}) == {"PO:0005848": {"secondary xylem", "wood"}}
+
+
+@pytest.mark.unit
+def test_fetch_po_names_raises_for_a_term_ubergraph_no_longer_has(monkeypatch):
+    """A CURIE from a stale ids/PO that UberGraph no longer has under the PO root should raise a
+    RuntimeError naming the rule to rerun, not a bare KeyError."""
+    annotations = {"PO:0005848": {ANNOTATION_LABEL: {"secondary xylem"}, ANNOTATION_EXACT_SYNONYM: set()}}
+    monkeypatch.setattr(anatomy, "UberGraph", lambda: _FakeAnnotationUberGraph(annotations))
+
+    with pytest.raises(RuntimeError, match="anatomy_po_ids"):
+        fetch_po_names({"PO:0005848", "PO:9999999"})
 
 
 @pytest.mark.unit

@@ -497,10 +497,21 @@ def match_plant_part_names(po_names, vocabulary_names):
 
 
 def fetch_po_names(po_curies):
-    """Return ``{PO CURIE: set of names}`` (label plus English exact synonyms) for ``po_curies``, from UberGraph."""
+    """Return ``{PO CURIE: set of names}`` (label plus English exact synonyms) for ``po_curies``, from UberGraph.
+
+    Raises RuntimeError if UberGraph no longer has one of ``po_curies`` under the PO root. ``po_curies``
+    comes from ids/PO, which rule anatomy_po_ids writes from UberGraph separately, and a local run reuses
+    an ids file from an earlier run, so a term PO has since obsoleted or moved can be in it.
+    """
     annotations = UberGraph().get_subclass_annotations(
         ANATOMY_OBO_SOURCES[PO]["root"], [ANNOTATION_LABEL, ANNOTATION_EXACT_SYNONYM]
     )
+    missing = sorted(set(po_curies) - set(annotations))
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} PO terms in ids/PO are no longer under {ANATOMY_OBO_SOURCES[PO]['root']} in UberGraph "
+            f"(first: {missing[:5]}). ids/PO is older than UberGraph's PO: rerun rule anatomy_po_ids."
+        )
     po_names = {}
     for curie in po_curies:
         synonyms = {obo.clean_po_synonym(synonym) for synonym in annotations[curie][ANNOTATION_EXACT_SYNONYM]}
