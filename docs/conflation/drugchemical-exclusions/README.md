@@ -9,8 +9,7 @@ conflation output itself.
 
 ## The worked example: Carbidopa (#754)
 
-Read from `https://stars.renci.org/var/babel_outputs/<build>/conflation/DrugChemical.txt` in June
-2026:
+Read from each build's complete `conflation/DrugChemical.txt` in June 2026:
 
 - **2024oct24**: one conflation led by `CHEBI:3395`:
   `["CHEBI:3395", "CHEBI:39585", "PUBCHEM.COMPOUND:146037278", RXCUI:…×27, "UMLS:C1881339"]`.
