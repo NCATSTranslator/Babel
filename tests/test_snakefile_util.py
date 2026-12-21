@@ -276,13 +276,14 @@ def test_labels_directories_are_spelled_as_prefixes():
 
 
 @pytest.mark.unit
-def test_chemicalparentconflated_is_built_but_not_loaded_into_nameres():
-    """ChemicalParentConflated.txt is built from the same per-type chemical files as DrugChemicalConflated.txt, so it
-    must be among the files the build checks for, but not among those NameRes loads (or SAPBERT exports) until
-    NameRes can use it without indexing every chemical twice."""
+def test_drugchemicalparentconflated_is_built_but_not_loaded_into_nameres_by_default():
+    """DrugChemicalParentConflated.txt is built from the same per-type chemical files as DrugChemicalConflated.txt, so
+    it must be among the files the build checks for, but not among those NameRes loads by default or the Parquet and
+    SAPBERT exports read, each of which already has every chemical once through DrugChemicalConflated.txt."""
     config = get_config()
-    assert "ChemicalParentConflated.txt" in get_all_synonyms(config)
-    assert "ChemicalParentConflated.txt" not in get_all_synonyms_with_drugchemicalconflated(config)
+    assert "DrugChemicalParentConflated.txt" in get_all_synonyms(config)
+    assert "DrugChemicalParentConflated.txt" not in get_all_synonyms_with_drugchemicalconflated(config)
+    assert "DrugChemicalConflated.txt" in get_all_synonyms_with_drugchemicalconflated(config)
 
 
 # SAPBERT EXPORT FILE LIST

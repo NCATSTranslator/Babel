@@ -126,30 +126,50 @@ rule chemicalparent_conflation:
         )
 
 
-# The chemical synonym files with ChemicalParent applied: one record per group, as DrugChemicalConflated is for
-# DrugChemical. Built from the per-type chemical synonym files, not from DrugChemicalConflated, so it applies
-# ChemicalParent alone (see chemicalparentconflated_synonym_outputs in config.yaml).
-rule chemicalparent_conflated_synonyms:
+# DrugChemical and ChemicalParent merged into one conflation, for drugchemicalparent_conflated_synonyms alone:
+# merge_conflation_groups() joins each ChemicalParent group to any DrugChemical group it shares a clique with, behind
+# DrugChemical's leader. Written to intermediate/, not conflation/: check_conflation_files asserts conflation/'s exact
+# contents, and NodeNorm's loaders would have to accept a new file there (docs/Conflation.md, "Adding a conflation").
+rule drugchemicalparent_conflation:
     input:
-        chemicalparent_conflation=[config["output_directory"] + "/conflation/ChemicalParent.txt"],
+        drugchemical_conflation=config["output_directory"] + "/conflation/DrugChemical.txt",
+        chemicalparent_conflation=config["output_directory"] + "/conflation/ChemicalParent.txt",
+    output:
+        merged_conflation=config["intermediate_directory"] + "/chemicalparent/DrugChemicalParent.txt",
+    benchmark:
+        config["output_directory"] + "/benchmarks/drugchemicalparent_conflation.tsv"
+    run:
+        synonymconflation.merge_conflation_groups(
+            # DrugChemical first, so its leader leads a merged group.
+            [input.drugchemical_conflation, input.chemicalparent_conflation],
+            output.merged_conflation,
+        )
+
+
+# The chemical synonym files with DrugChemical and ChemicalParent both applied, so NameRes can try ChemicalParent
+# beside DrugChemical (see drugchemicalparentconflated_synonym_outputs in config.yaml). A stopgap until NameRes
+# conflates at query time (NCATSTranslator/NameResolution#224).
+rule drugchemicalparent_conflated_synonyms:
+    input:
+        merged_conflation=[config["intermediate_directory"] + "/chemicalparent/DrugChemicalParent.txt"],
         chemical_compendia=expand("{do}/compendia/{co}", do=config["output_directory"], co=config["chemical_outputs"]),
         chemical_synonyms_gz=expand(
             "{do}/synonyms/{co}.gz", do=config["output_directory"], co=config["chemical_outputs"]
         ),
     output:
-        chemicalparent_conflated_gz=expand(
+        drugchemicalparent_conflated_gz=expand(
             "{do}/synonyms/{fn}.gz",
             do=config["output_directory"],
-            fn=config["chemicalparentconflated_synonym_outputs"],
+            fn=config["drugchemicalparentconflated_synonym_outputs"],
         ),
     benchmark:
-        config["output_directory"] + "/benchmarks/chemicalparent_conflated_synonyms.tsv"
+        config["output_directory"] + "/benchmarks/drugchemicalparent_conflated_synonyms.tsv"
     resources:
         # mem estimate: conflate_synonyms() holds every synonym record of a conflated clique until it writes the
         # merged records. ChemicalParent conflates ~2.4M cliques into ~1.2M groups for charge states alone on
-        # 2026jul22 (docs/conflation/chemical-parent/2026jul22.md), before salts and hydrates, against DrugChemical's
-        # far smaller set, which runs in the 16G default. GeneProtein, at ~18M cliques, is given 512G. Replace this
-        # with the first cluster benchmark.
+        # 2026jul22 (docs/conflation/chemical-parent/2026jul22.md), before salts and hydrates, on top of
+        # DrugChemical's far smaller set, which runs in the 16G default. GeneProtein, at ~18M cliques, is given 512G.
+        # Replace this with the first cluster benchmark.
         mem="128G",
         # drugchemical_conflated_synonyms reads the same synonym files and took 2.7h on 2026jul22.
         runtime="6h",
@@ -157,8 +177,8 @@ rule chemicalparent_conflated_synonyms:
         synonymconflation.conflate_synonyms(
             input.chemical_synonyms_gz,
             input.chemical_compendia,
-            input.chemicalparent_conflation,
-            output.chemicalparent_conflated_gz[0],
+            input.merged_conflation,
+            output.drugchemicalparent_conflated_gz[0],
         )
 
 
@@ -168,7 +188,7 @@ rule chemicalparent:
         expand(
             "{do}/synonyms/{fn}.gz",
             do=config["output_directory"],
-            fn=config["chemicalparentconflated_synonym_outputs"],
+            fn=config["drugchemicalparentconflated_synonym_outputs"],
         ),
     output:
         done=config["output_directory"] + "/reports/chemicalparent_done",
