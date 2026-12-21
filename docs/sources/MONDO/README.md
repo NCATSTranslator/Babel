@@ -272,49 +272,12 @@ shows the row splitting one 15-member clique into swayback's five identifiers an
 [`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changing no other
 clique.
 
-Nine rows were added with the fix for
-[#1054](https://github.com/NCATSTranslator/Babel/issues/1054), because it gave MONDO terms back
-mappings that would have made a bad merge. Their replays, marked `2026dec02`, are over a local
-disease build of 2026-12-02, brought up to the code of that fix by
-`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`. `replay_bad_xref.py` then drops
-the rows that build repeated in MONDO's concords, as the fix writes them, so the same two commands
-measure these rows again over any disease build made before the fix that has a `MONDO_GARD` concord,
-which the assembler copies (2026jul22 has none). Each row, or set of rows, splits one clique or
-moves identifiers between two, and changes no other:
-
-- [`MONDO:0008283`](http://purl.obolibrary.org/obo/MONDO_0008283) "Cronkhite-Canada syndrome"
-  ([#1467](https://github.com/NCATSTranslator/Babel/issues/1467)): `MESH:D044483` "Intestinal
-  Polyposis" goes to [`MONDO:0024292`](http://purl.obolibrary.org/obo/MONDO_0024292)
-  "gastrointestinal polyp".
-- `UMLS:C1621958` "Glioblastoma Multiforme", in `umls_badxrefs.txt`: it and
-  [`HP:0012174`](http://purl.obolibrary.org/obo/HP_0012174) "Glioblastoma multiforme" go from
-  [`MONDO:0024498`](http://purl.obolibrary.org/obo/MONDO_0024498) "glioma susceptibility 1" to
-  [`MONDO:0018177`](http://purl.obolibrary.org/obo/MONDO_0018177) "glioblastoma".
-- [`MONDO:0007681`](http://purl.obolibrary.org/obo/MONDO_0007681) "goiter, multinodular 1, with or
-  without Sertoli-Leydig cell tumors" (MNG1), with two rows in `umls_badxrefs.txt` that cut
-  `UMLS:C0302859` "Euthyroid Goiter" from `OMIM:138800` and `MESH:C562732`, MNG1's OMIM and MeSH
-  records. The CUI, [`HP:0009798`](http://purl.obolibrary.org/obo/HP_0009798) "Euthyroid goiter"
-  and two MedDRA codes of that name leave MNG1's clique as a clique of their own. Each of the three
-  links joins them on its own, so the replay takes all three out at once.
-- MNG1 again, for its mapping to `SNOMEDCT:267369002` "Simple goiter"
-  ([#1527](https://github.com/NCATSTranslator/Babel/issues/1527)): the SNOMED CT code stays in
-  [`MONDO:0006742`](http://purl.obolibrary.org/obo/MONDO_0006742) "endemic goiter", with
-  `UMLS:C0018022` "Endemic goiter", which holds its preferred term.
-- Three rows in `umls_badxrefs.txt`
-  ([#1507](https://github.com/NCATSTranslator/Babel/issues/1507)), each of which keeps an HP
-  phenotype out of a disease's clique. UMLS files the HP code under a CUI that MONDO maps the
-  disease to, and nothing else links the two. Each HP term leaves the clique, with any CUI of its
-  own:
-  - [`HP:0007437`](http://purl.obolibrary.org/obo/HP_0007437) "Multiple cutaneous leiomyomas",
-    from [`MONDO:0007888`](http://purl.obolibrary.org/obo/MONDO_0007888) "hereditary
-    leiomyomatosis and renal cell cancer";
-  - [`HP:0007524`](http://purl.obolibrary.org/obo/HP_0007524) "Atypical neurofibromatosis", from
-    [`MONDO:0008081`](http://purl.obolibrary.org/obo/MONDO_0008081) "neurofibromatosis, type IV,
-    of Riccardi";
-  - [`HP:0032222`](http://purl.obolibrary.org/obo/HP_0032222) "Serrated intestinal polyps", with
-    `UMLS:C5139207` "Serrated intestinal polyps", from
-    [`MONDO:0015524`](http://purl.obolibrary.org/obo/MONDO_0015524) "hyperplastic polyposis
-    syndrome".
+The rows added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054)
+were replayed over a local disease build of 2026-12-02, brought up to that fix's code by
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`, and `replay_bad_xref.py` drops
+the rows that such a build repeated in MONDO's concords, as the fix writes them. The two together
+measure a row again over any disease build made before the fix that has a `MONDO_GARD` concord,
+which the assembler copies (2026jul22 has none).
 
 ### How long a replay stays, and what lasts instead
 
