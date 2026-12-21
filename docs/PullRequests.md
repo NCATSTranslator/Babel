@@ -83,8 +83,9 @@ babel_tests:
   judge. A file without `purpose` and `justification` fails the unit tests.
 - **The file is named for its issue**, so two pull requests for one issue meet in one file. When a
   later pull request adds to it, `pull_request` becomes a list (`[1213, 1300]`). A file for a
-  sub-issue is named for the sub-issue, which is the one carrying the block. A file with no issue
-  at all takes its pull request's number as both `issue` and `pull_request`.
+  sub-issue is named for the sub-issue, which is the one carrying the block. A file with no issue at
+  all takes its pull request's number as both `issue` and `pull_request`. Only a file for an issue
+  that was closed by hand, with no pull request to name, leaves `pull_request` out.
 - **babel-validation never reads these files.** A `post-build` copy of an issue's block is checked
   against the build; the block on the issue is what runs against the deployments, so correct a
   test in both places.
@@ -96,19 +97,20 @@ babel_tests:
 - **`Needed` is not allowed.** It is the placeholder for an open issue with no assertion yet, and
   every file here has to pass.
 
-`tests/model/test_babel_test_files.py` checks every file's structure in the unit tests.
-`src/model/babel_test_files.py` is the reader. Whether an assertion name exists and has the right
-number of parameters is defined by
+`uv run babel-tests check` checks every file: its structure, and, through
 [babel-validation](https://github.com/TranslatorSRI/babel-validation/blob/main/src/babel_validation/assertions/README.md),
-so check a new block there before committing it:
+that each assertion exists and has the right number of parameters. The unit tests run the same
+checks. To write the file from the issue, and to see what a deployment says about it:
 
 ```shell
-# from a babel-validation checkout; GITHUB_TOKEN=$(gh auth token) if it isn't set
-uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#1109'
+GITHUB_TOKEN=$(gh auth token) uv run babel-tests import --issue 1109 --pr 1110 --justification "..."
+uv run babel-tests run 1109 --nodenorm https://nodenormalization-sri.renci.org/
 ```
 
 An open issue whose fix hasn't been built is expected to fail there, which is the point: the
-assertions describe the output after the change, not before it. Running every issue's BabelTests
+assertions describe the output after the change, not before it.
+[`docs/tools/BabelTests.md`](tools/BabelTests.md) has the rest of the command. Running every
+issue's BabelTests
 against a build's own output, to report what the build will fix before it is deployed, is
 [#916](https://github.com/NCATSTranslator/Babel/issues/916).
 
@@ -165,16 +167,24 @@ one place, and `tests/test_draft_release_notes.py` checks that every file parses
    issue failing, which is how it reports a regression. The issue's "To check on the next build"
    item in the pull request's `releases/unreleased/` file is what says this one is expected; for
    a fix too small for a file, that the issue closed after the last build's tag says the same.
-2. **Build.** Check the build against the `post-build` files in `tests/babel_tests/`. Once it is
-   on Exp, run the assertions for every issue named under "To check on the next build" (the command
-   above, with `--target exp`) and tick off the ones that pass. Then look on the dashboard for any
-   other issue closed since the last build that still fails on Exp.
-3. **A failure means the change didn't do what it said.** Reopen the issue with a comment naming
-   the build and the assertion that failed. If it has a file in `tests/babel_tests/`, delete it in
-   the same commit that records the failure: every file there is a claim that the code in that
-   commit satisfies it, and this one has just been shown not to. The pull request that fixes it
-   adds the file back.
-4. **Release.** The entries move from `releases/unreleased/` into the note of the first release
+2. **Build.** `rule run_babel_tests` runs every file in `tests/babel_tests/` against the build's
+   own Parquet exports and writes `reports/duckdb/babel_tests.tsv`, one row per result.
+   `rule assert_babel_tests_pass` then fails the build if any assertion is false. It fails late:
+   every other output is complete and the report is there to read, and only
+   `reports/duckdb/done`, and so `rule all`, is withheld.
+3. **A failure means the change didn't do what it said**, or the build is wrong. Never edit an
+   assertion until it passes. If the build is wrong, fix it. Otherwise reopen the issue with a
+   comment naming the build and the assertion that failed, and delete its file from
+   `tests/babel_tests/` in a commit on the release branch: every file there is a claim that the
+   code in that commit satisfies it, and this one has just been shown not to. Re-running the rule
+   then passes, and the pull request that fixes the issue adds the file back.
+4. **Deploy.** Once the build is on Exp, run the assertions for every issue named under "To check
+   on the next build" (the command above, with `--target exp`) and tick off the ones that pass.
+   Then look on the dashboard for any other issue closed since the last build that still fails on
+   Exp. One whose file in `tests/babel_tests/` passed the build's own check is a difference between
+   the build and what was loaded, or one of the known differences in
+   [`docs/tools/BabelTests.md`](tools/BabelTests.md).
+5. **Release.** The entries move from `releases/unreleased/` into the note of the first release
    whose build contains the pull request, and the build's `post-build` BabelTest files are deleted
    with them ([`releases/README.md`](../releases/README.md)). The BabelTests on the issues stay,
    as regression tests for every later deployment.

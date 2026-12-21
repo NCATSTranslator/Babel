@@ -1,0 +1,72 @@
+# UniChem now strips stereochemistry from GtoPdb ligands, putting 5,728 GTOPDB identifiers in the stereo-less clique instead of the drug's
+issue: 1206
+pull_request: 1212
+babel_tests:
+  ResolvesWith:
+  - - GTOPDB:5688
+    - CHEBI:66919
+  - - GTOPDB:6912
+    - CHEBI:76612
+  - - GTOPDB:5936
+    - CHEBI:85164
+  - - GTOPDB:9861
+    - UNII:AG9MHG098Z
+  - - GTOPDB:6391
+    - CHEBI:52717
+  - - GTOPDB:7069
+    - CHEBI:28748
+  - - GTOPDB:6815
+    - CHEBI:4911
+  - - GTOPDB:11090
+    - CHEBI:7496
+  - - GTOPDB:7793
+    - CHEBI:231350
+  - - GTOPDB:7096
+    - CHEBI:8382
+  - - GTOPDB:4716
+    - CHEBI:63635
+  - - GTOPDB:4825
+    - CHEBI:10110
+  - - GTOPDB:6785
+    - CHEBI:28445
+  - - GTOPDB:2955
+    - CHEBI:9150
+  - - GTOPDB:2954
+    - CHEBI:38545
+  - - GTOPDB:6849
+    - CHEBI:63631
+  - - GTOPDB:40
+    - CHEBI:50922
+  - - GTOPDB:4798
+    - CHEBI:9123
+  - - GTOPDB:5484
+    - CHEBI:64356
+  - - GTOPDB:9724
+    - CHEBI:167574
+  - - GTOPDB:5488
+    - CHEBI:50275
+  - - GTOPDB:1204
+    - GTOPDB:1247
+  DoesNotResolveWith:
+  - - CHEBI:66919
+    - CHEBI:91405
+  - - CHEBI:76612
+    - CHEBI:91397
+  - - GTOPDB:7435
+    - GTOPDB:7436
+  - - GTOPDB:721
+    - GTOPDB:4680
+  - - GTOPDB:2844
+    - GTOPDB:4806
+  - - GTOPDB:2147
+    - GTOPDB:2146
+  - - GTOPDB:2635
+    - GTOPDB:6951
+  - - GTOPDB:1214
+    - GTOPDB:1215
+  - - GTOPDB:354
+    - GTOPDB:358
+  Resolves:
+  - - CHEBI:91405
+    - CHEBI:91397
+    - CHEBI:91413

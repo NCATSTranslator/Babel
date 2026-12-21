@@ -1,0 +1,6 @@
+# Identifiers should be merged: "GSK-3965193" UNII:NZZ7UWE8JN, PUBCHEM.COMPOUND:138523931
+issue: 737
+babel_tests:
+  ResolvesWith:
+  - - UNII:NZZ7UWE8JN
+    - PUBCHEM.COMPOUND:138523931

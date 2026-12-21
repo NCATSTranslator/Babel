@@ -1,0 +1,6 @@
+# CHEMBL.COMPOUND:CHEMBL4784370 is missing from 2025sep1 but was present in 2025mar31
+issue: 584
+pull_request: 585
+babel_tests:
+  Resolves:
+  - CHEMBL.COMPOUND:CHEMBL4784370

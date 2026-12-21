@@ -1,0 +1,9 @@
+# Beta Sitosterol is being incompletely mapped
+issue: 532
+babel_tests:
+  ResolvesWith:
+  - - UMLS:C0106127
+    - CHEMBL.COMPOUND:CHEMBL221542
+    - CHEBI:27693
+  - - CHEBI:176889
+    - PUBCHEM.COMPOUND:222284

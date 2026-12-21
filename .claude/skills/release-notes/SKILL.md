@@ -77,6 +77,12 @@ file is listed there instead, since any may be from a pull request merged after 
 fails if you forget the `git rm`: the next draft leaves out every entry committed at this build's
 tag, but the files stay until someone deletes them.
 
+The build's `reports/duckdb/babel_tests.tsv` lists every BabelTest the build was held to, with the
+issue and pull request each came from (`docs/PullRequests.md`). A pull request in this release's
+range that appears there has its effect on the output already stated as assertions the build
+passed: start its `## Bugfixes` or "Improvements" line from them. A `warning` row (a CURIE in two
+compendia) or a `not_checkable` one is worth a look before the note says the issue is fixed.
+
 ## 3. Triage the pull request checklist
 
 Every PR lands as `- [ ]` under `## All changes in this release`, already grouped by repository.

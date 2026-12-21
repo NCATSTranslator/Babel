@@ -1,0 +1,11 @@
+# Repair PubMed DOIs with embedded spaces or appended text instead of dropping them
+issue: 1112
+pull_request: 1190
+babel_tests:
+  ResolvesWith:
+  - - PMID:17124311
+    - doi:10.1126/science.1134405
+  - - PMID:17641715
+    - doi:10.3129/can.j.ophthalmol.i07-089
+  - - PMID:23752222
+    - doi:10.1001/archdermatol.2012.151a

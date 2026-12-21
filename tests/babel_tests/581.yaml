@@ -1,0 +1,6 @@
+# CL merging
+issue: 581
+babel_tests:
+  DoesNotResolveWith:
+  - - CL:0002382
+    - CL:0002383

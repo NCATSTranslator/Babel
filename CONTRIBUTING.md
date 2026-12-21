@@ -63,6 +63,12 @@ due in the upgrade PR itself rather than landing on whichever unrelated PR opens
 When a package refuses to move, `uv lock --upgrade-package 'name==version' --dry-run` prints the
 conflict.
 
+`babel-validation` is the exception: it has no releases, so `[tool.uv.sources]` pins it to a commit
+and neither Dependabot nor `uv lock --upgrade` moves it. To take a newer one, change `rev` there,
+run `uv lock`, then `uv run babel-tests check` and the unit tests: the BabelTest files in
+`tests/babel_tests/` use its assertion names, and the build check
+([docs/tools/BabelTests.md](./docs/tools/BabelTests.md)) uses its handlers.
+
 The `>=` floors are minimums rather than what we test, since every install path uses `uv.lock` —
 `uv sync` locally and in the `Dockerfile`, `uv sync --frozen` in CI. To check a floor is still
 honest, resolve down to it, then put the real lockfile back:

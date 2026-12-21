@@ -204,6 +204,14 @@ dropped every Orphanet CURIE
   raises for any row of `reports/duckdb/duplicate_clique_leaders.tsv` not in
   `input_data/known_duplicate_clique_leaders.tsv` (each row names its issue). Never add a row
   without an issue; fix the source instead (`docs/Architecture.md`, "Build controls").
+- **A false BabelTest fails the build** — `rule run_babel_tests` runs every
+  `tests/babel_tests/<issue>.yaml` against the build's Parquet exports, and
+  `rule assert_babel_tests_pass` raises for any assertion that fails
+  (`reports/duckdb/babel_tests.tsv` has every result). Never edit an assertion to make it pass: fix
+  the build, or reopen the issue and delete its file (`docs/PullRequests.md`, "After the merge").
+  The assertions are babel-validation's handlers over `ParquetNodeNorm`
+  (`src/reports/babel_tests.py`), an emulation of NodeNorm whose known differences are in
+  `docs/tools/BabelTests.md`; `uv run babel-tests compare` measures them against a deployment.
 - **Logging** — always use `get_logger(__name__)` from `src.util`, never `logging.getLogger`
   directly (see its docstring for why and the deferred-import exception). **`get_logger()` defaults
   to `INFO`, so `logger.debug(...)` output is suppressed — but an f-string argument is still
@@ -607,11 +615,13 @@ unverified for months. Nothing checks for these, so it is on you to add them:
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
   and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
   sub-issue as above; with no issue at all, suggest one to the maintainer.
-- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
-  build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
-  on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
-  with a `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
-  intricate the block.
+- **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the build's
+  own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put on an issue
+  (`no-issue`), or another reason to keep it here (`long-term`). Each file says which, with a
+  `justification` a reviewer can judge. A copy of an issue's block is not a reason, however
+  intricate the block. The build runs every file there (`rule run_babel_tests`) and fails on a false
+  assertion; `uv run babel-tests import --issue N --pr M --justification "..."` writes one from the
+  issue's block.
 
 A change BabelTests can't express (a benchmark, a report count, a file format) needs the
 `releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file

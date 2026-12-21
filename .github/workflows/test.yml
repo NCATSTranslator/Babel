@@ -36,6 +36,8 @@ jobs:
       (github.event_name == 'schedule' && github.repository == 'NCATSTranslator/Babel')
     permissions:
       contents: read
+      # tests/tools/babel_tests/test_issue_drift.py compares each BabelTest file with its issue.
+      issues: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,6 +53,8 @@ jobs:
       - run: uv sync --frozen
       - run: uv run pytest --network -m "unit or network or slow" --no-cov -q
         env:
+          # For the issue-drift test above. Read-only, and only this repository's issues.
+          GITHUB_TOKEN: ${{ github.token }}
           # tests/test_biolink_model_vendoring.py looks up Biolink Model releases with `gh api`, which
           # needs a token; unauthenticated, a shared runner address soon hits the 60-an-hour limit.
           GH_TOKEN: ${{ github.token }}

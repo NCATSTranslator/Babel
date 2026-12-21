@@ -1,0 +1,5 @@
+# Why is `NCBITaxon:family` in Babel?
+issue: 298
+babel_tests:
+  DoesNotResolve:
+  - NCBITaxon:family
