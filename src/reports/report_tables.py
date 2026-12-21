@@ -46,7 +46,12 @@ pipeline_descriptions = {
             "ChemicalEntity",
             "ChemicalMixture",
             "Drug",
+            "Food",
         ],
+    },
+    "ChemicalRole": {
+        "description": "What chemicals do rather than what they are, such as antidepressants or enzyme inhibitors",
+        "filenames": ["ChemicalRole"],
     },
     "DiseasePhenotype": {
         "description": "Diseases and phenotypes",
