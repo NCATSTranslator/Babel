@@ -8,8 +8,10 @@ instead. Babel reads HP's xrefs from UberGraph (`concords/HP`), so from that rel
 none of either ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)). The 2026-12-09
 release still has neither, and 2026-06-23 is the last release that had them.
 
-This directory records what Babel does about each, and the measurements behind it. What HPO, or
-UMLS now that it includes HP, may publish instead is
+This directory records what Babel does about each, and the measurements behind it. Where Babel
+should get HP's SNOMED CT mappings for good, if anywhere, is
+[#1541](https://github.com/NCATSTranslator/Babel/issues/1541); what HPO, or UMLS now that it
+includes HP, may publish instead is asked in
 [#1518](https://github.com/NCATSTranslator/Babel/issues/1518).
 
 ## UMLS: no new source
