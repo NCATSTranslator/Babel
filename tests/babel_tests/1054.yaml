@@ -1,0 +1,27 @@
+# A MONDO term under both roots Babel walks had each of its mappings written twice, so the overuse
+# filter dropped them all. In 2026jul22 that left 259 of the 261 such terms as cliques of their own.
+issue: 1054
+pull_request: 1466
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that MONDO terms under both roots get their
+  mappings back without the merges the new bad-xref rows prevent (#1466); the assertions stay on
+  #1054, but for the Cronkhite-Canada guard, which is on #1467.
+babel_tests:
+  ResolvesWith:
+    - ["MONDO:0018975", "OMIM:162200"]  # neurofibromatosis type 1
+    - ["MONDO:0018875", "OMIM:151623"]  # Li-Fraumeni syndrome
+    - ["MONDO:0001734", "MESH:D014402"]  # tuberous sclerosis
+    - ["MONDO:0007947", "OMIM:154700"]  # Marfan syndrome: guard, resolves together today
+    # Guard: glioma susceptibility 1 regains OMIM:137800, which would bring this HP
+    # term into its clique but for a row in input_data/umls_badxrefs.txt.
+    - ["HP:0012174", "MONDO:0018177"]  # glioblastoma
+  DoesNotResolveWith:
+    # Guard, on #1467 rather than #1054: "Cronkhite-Canada syndrome" regains MONDO's outdated mapping to
+    # "Intestinal Polyposis", but for a row in input_data/mondo_badxrefs.txt (#1467).
+    - ["MESH:D044483", "MONDO:0008283"]
+    # Guards: each HP phenotype would join the disease's clique through a UMLS CUI
+    # that MONDO maps to, but for a row in input_data/umls_badxrefs.txt (#1507).
+    - ["HP:0007437", "MONDO:0007888"]  # multiple cutaneous leiomyomas
+    - ["HP:0007524", "MONDO:0008081"]  # atypical neurofibromatosis
+    - ["HP:0032222", "MONDO:0015524"]  # serrated intestinal polyps

@@ -1,0 +1,18 @@
+# MeSH 2026 gives supplementary record C112772 "ginsenoside compound K" the registry number A9RLM212CY,
+# which is FDA's UNII for chlordane, a mixture with no structure. The mesh_unii concord put the UNII in
+# ginsenoside compound K's clique; input_data/chemical_badxrefs.txt drops that pair. The DoesNotResolveWith
+# checks leave conflation on, so that no conflation joins the two either.
+issue: 1368
+pull_request: 1369
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ginsenoside compound K and chlordane are
+  apart (#1369); the assertions stay on #1368.
+babel_tests:
+  DoesNotResolveWith:
+    - ["UNII:A9RLM212CY", "MESH:C112772"]
+    - ["UNII:A9RLM212CY", "UMLS:C0675992"]
+  ResolvesWith:
+    - ["MESH:C112772", "UMLS:C0675992"]
+  Resolves:
+    - "UNII:A9RLM212CY"

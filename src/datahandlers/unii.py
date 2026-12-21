@@ -6,6 +6,7 @@ import requests
 
 from src.prefixes import NCIT, UNII
 from src.util import get_config
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 # Columns in Latest_UNII_Records.txt that, when populated, mark a UNII as a whole organism or
 # crude organism-derived substance (a plant, animal, fungus, etc.) rather than a defined
@@ -72,7 +73,7 @@ def pull_unii():
     ]:
         # Downloads also available from https://precision.fda.gov/uniisearch/archive
         url = f"https://precision.fda.gov/uniisearch/archive/latest/{pullfile}"
-        response = requests.get(url, stream=True)
+        response = requests.get(url, stream=True, timeout=HTTP_TIMEOUT_SECS)
         if not response.ok:
             raise RuntimeError(f"Could not download {url}: {response}")
         local_filename = path.join(get_config()["download_directory"], "UNII", pullfile)
