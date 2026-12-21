@@ -106,8 +106,9 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
     :param compendia_files: The compendia (JSONL) whose cliques expand each conflation ID to its clique's members.
     :param conflation_file: The conflation files to apply (JSONL, one list of IDs per line).
     :param output_gz: The gzipped synonym file to write.
-    :raises RuntimeError: If two groups claim one clique -- its members are listed in two conflation lines, or it
-        shares a CURIE with a conflated clique of another group -- since its records would be split between them.
+    :raises RuntimeError: If two groups claim one clique -- one ID or two of its members are listed in conflation
+        lines with different primary IDs, or it shares a CURIE with a conflated clique of another group -- since its
+        records would be split between them or given to one group alone.
     """
 
     logger.info(f"conflate_synonyms({synonym_files_gz}, {compendia_files}, {conflation_file}, {output_gz})")
@@ -119,6 +120,9 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
     # This is a map of primary IDs to the list of conflation IDs. This allows us to conflate terms in the correct order.
     # Two lines with the same primary ID are concatenated in file order, so step 3 reaches the IDs of both.
     conflations = defaultdict(list)
+
+    # ID -> every primary it is listed under, for each ID listed under more than one.
+    ids_in_two_groups = defaultdict(set)
 
     # Step 1. Load all the conflations. We only need to work on these identifiers, so that simplifies our work.
     for conflation_filename in conflation_file:
@@ -133,10 +137,7 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
                 # Note that we map the primary identifier to itself.
                 for ident in conflation:
                     if ident in conflation_index and conflation_index[ident] != conflation[0]:
-                        logger.error(
-                            f"Secondary ID {ident} is mapped to both {conflation_index[ident]} and "
-                            + f"{conflation[0]}, the latter will be used."
-                        )
+                        ids_in_two_groups[ident].update((conflation_index[ident], conflation[0]))
                     conflation_index[ident] = conflation[0]
                     count_secondary += 1
 
@@ -154,6 +155,19 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
             )
 
     logger.info(f"Loaded all conflation files, found {len(conflation_index):,} identifiers in total.")
+
+    # An ID listed under two primaries would give its clique's records to one group alone, leaving the other group's
+    # record silently without them (#1543), so stop here and name them all. Two groups that are really one should be
+    # merged before this runs, as merge_conflation_groups() does. No ID is listed twice in 2026jul22's DrugChemical or
+    # GeneProtein conflation.
+    if ids_in_two_groups:
+        examples = "; ".join(
+            f"{ident} in {sorted(primaries)}" for ident, primaries in list(ids_in_two_groups.items())[:20]
+        )
+        raise RuntimeError(
+            f"{len(ids_in_two_groups):,} IDs are listed in conflation lines with different primary IDs, so their "
+            f"cliques' synonym records would go to one group alone. First {min(len(ids_in_two_groups), 20)}: {examples}"
+        )
 
     # Step 1.1. What if we have synonyms connected with identifiers that are not primary identifiers? To solve that
     # problem, we further enrich these identifiers with information from the compendia files: every member of a

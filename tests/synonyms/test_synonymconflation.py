@@ -233,6 +233,19 @@ def test_a_clique_in_two_conflations_fails_the_rule(tmp_path):
 
 
 @pytest.mark.unit
+def test_an_id_in_two_conflation_lines_fails_the_rule(tmp_path):
+    """One ID listed in two conflation lines with different primaries would give its clique's records to one group
+    alone, and the other group's record would silently lack them (#1543), so the rule should fail and name the ID."""
+    with pytest.raises(RuntimeError, match=r"UMLS:C1182464 in \['UMLS:C0450491', 'UMLS:C0733999'\]"):
+        run_conflation(
+            tmp_path,
+            [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, UNCONFLATED_SYNONYM],
+            [SCAPULAR_LINE_CLIQUE, THYROCERVICAL_CLIQUE, UNCONFLATED_CLIQUE],
+            [["UMLS:C0733999", "UMLS:C1182464"], ["UMLS:C0450491", "UMLS:C1182464"]],
+        )
+
+
+@pytest.mark.unit
 def test_a_curie_in_two_conflated_cliques_of_different_groups_fails_the_rule(tmp_path):
     """Two conflated cliques of different groups that share a CURIE (a CURIE in two compendia) would
     both claim that CURIE's records, so this fails the rule too."""
@@ -390,8 +403,8 @@ def test_groups_are_merged_transitively(tmp_path):
 
 @pytest.mark.unit
 def test_merged_conflation_lets_conflate_synonyms_apply_two_overlapping_conflations(tmp_path):
-    """Passed both overlapping conflation files, conflate_synonyms() splits the clique they both claim; passed their
-    merge, it writes one record for all three cliques, keyed on the first file's leader."""
+    """Passed both overlapping conflation files, conflate_synonyms() should refuse the ID they both list; passed their
+    merge, it should write one record for all three cliques, keyed on the first file's leader."""
     first = [["UMLS:C0733999", "UMLS:C1182464"]]
     second = [["UMLS:C1182464", "UMLS:C0450491"]]
     synonyms = [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, UNCONFLATED_SYNONYM]
@@ -401,15 +414,8 @@ def test_merged_conflation_lets_conflate_synonyms_apply_two_overlapping_conflati
     compendium = str(write_jsonl(tmp_path / "compendium.txt", cliques))
     first_file = str(write_jsonl(tmp_path / "first.txt", first))
     second_file = str(write_jsonl(tmp_path / "second.txt", second))
-    unmerged_gz = tmp_path / "unmerged.txt.gz"
-    conflate_synonyms([synonyms_gz], [compendium], [first_file, second_file], str(unmerged_gz))
-    with gzip.open(unmerged_gz, "rt", encoding="utf-8") as handle:
-        unmerged = {record["curie"]: record for record in map(json.loads, handle)}
-    # Pins current behaviour: an ID listed in two lines only logs an error, and its clique's records go to the later
-    # line's group alone, so the first group's record silently lacks them. If conflate_synonyms() ever raises on such
-    # an ID instead, invert this to pytest.raises() rather than deleting it.
-    assert sorted(unmerged) == ["UMLS:C0733999", "UMLS:C1182464"]
-    assert "Right thyrocervical artery" not in unmerged["UMLS:C0733999"]["names"]
+    with pytest.raises(RuntimeError, match=r"UMLS:C1182464 in \['UMLS:C0733999', 'UMLS:C1182464'\]"):
+        conflate_synonyms([synonyms_gz], [compendium], [first_file, second_file], str(tmp_path / "unmerged.txt.gz"))
 
     merged, _ = run_merge(tmp_path, first, second)
     assert merged == [["UMLS:C0733999", "UMLS:C1182464", "UMLS:C0450491"]]
