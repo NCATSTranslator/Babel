@@ -9,13 +9,17 @@ purpose: post-build
 justification: >-
   Check on the next build, before it is deployed, that ChEBI roles and the MeSH D27 descriptors and
   UMLS CUIs naming them normalize as biolink:ChemicalRole, apart from the chemicals they used to join
-  (#1307).
+  (#1307); the assertions stay on #101.
 babel_tests:
   ResolvesWithType:
-    - [biolink:ChemicalRole, CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, MESH:D000928]
-    - [biolink:SmallMolecule, CHEBI:18145]
-    - [biolink:ChemicalEntity, MESH:D005938, MESH:D015415]
+    - [biolink:ChemicalRole, CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, MESH:D000928, conflations=none]
+    - [biolink:SmallMolecule, CHEBI:18145, conflations=none]   # vitamin E
+    - [biolink:ChemicalEntity, MESH:D005938, MESH:D015415, conflations=none]   # Glucocorticoids, Biomarkers: also outside D27
   ResolvesWith:
-    - [CHEBI:35469, MESH:D000928]
-    - [CHEBI:35482, MESH:D000701, UMLS:C0002772]
-    - [CHEBI:35475, MESH:D000894]
+    - [CHEBI:35469, MESH:D000928, conflations=none]   # antidepressant
+    - [CHEBI:35482, MESH:D000701, UMLS:C0002772, conflations=none]   # opioid analgesic
+    - [CHEBI:35475, MESH:D000894, conflations=none]   # non-steroidal anti-inflammatory drug
+  DoesNotResolveWith:
+    - [CHEBI:33229, CHEBI:18145]   # vitamin (role) vs. vitamin E
+  Resolves:
+    - [CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, CHEBI:18145, MESH:D000928, MESH:D000701, MESH:D000894, MESH:D005938, MESH:D015415, UMLS:C0002772]
