@@ -741,7 +741,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
     trust the other concords to retrieve decent identifiers. Returns True to keep the pair.
     """
     bs = frozenset([UMLS, GO])
-    prefixes = frozenset(xi.split(":")[0] for xi in parts[0:3:2])  # leave out the predicate
+    prefixes = frozenset(prefix_or_whole(xi) for xi in parts[0:3:2])  # leave out the predicate
     if prefixes != bs:
         return True
     for xi in (parts[0], parts[2]):
