@@ -22,6 +22,10 @@ babel_tests:
     # Guard: "Cronkhite-Canada syndrome" regains MONDO's outdated mapping to "Intestinal Polyposis", but
     # for a row in input_data/mondo_badxrefs.txt (#1467 reports it to MONDO).
     - ["MESH:D044483", "MONDO:0008283"]
+    # Guard: in 2026jul22 "glioma susceptibility 1" (OMIM:137800) normalized to astrocytoma, through an OMIM
+    # included title UMLS files under astrocytoma's CUI (#1545). With its MONDO term's mappings back, it
+    # should no longer.
+    - ["OMIM:137800", "UMLS:C0004114"]
     # Guards: each HP phenotype would join the disease's clique through a UMLS CUI
     # that MONDO maps to, but for a row in input_data/umls_badxrefs.txt (#1507).
     - ["HP:0007437", "MONDO:0007888"]  # multiple cutaneous leiomyomas
