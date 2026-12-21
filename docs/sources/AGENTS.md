@@ -90,6 +90,12 @@ the same way you tabulate them for junk targets.
 `config.yaml: disease_xref_prefixes[<SOURCE>]` is the whole check; DOID had 5,358 SNOMED and 6,483
 OMIM rows falling through it (see [`DOID/mappings.md`](DOID/mappings.md)).
 
+A reader that bypasses `norm()`, reading a source's file directly and keeping the xrefs of one
+prefix, needs the same check, since the spelling it filters on may not be the only one. Tabulate the
+file's xref prefixes first, and read every spelling the source's rename map lists for that
+vocabulary: HP 2026-06-23 spells SNOMED CT both `SNOMEDCT_US:` and `SNOMED_CT:`, so
+`src/datahandlers/hp.py` reads both (`LEGACY_SNOMED_PREFIXES`).
+
 The maps live in `config.yaml`, not beside the code, precisely because the review question is "what
 is missing" — which you cannot ask of a dict you have to go find. This is the deliberate exception
 to AGENTS.md's "source-content cleaning stays a Python constant": an ignore-list says *this source's
