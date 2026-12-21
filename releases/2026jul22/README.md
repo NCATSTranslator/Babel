@@ -78,16 +78,20 @@ different.
   ingested ([Babel #831](https://github.com/NCATSTranslator/Babel/pull/831)).
 - **A new `Food` compendium** (932 CURIEs) from the DrugBank retype
   ([Babel #918](https://github.com/NCATSTranslator/Babel/pull/918)); see the known issue above.
-- **4,269 `Drug` cliques are now `ChemicalEntity`.** Moving the chemical type precedence into
-  `config.yaml: chemical_type_order`
+- **4,269 `Drug` cliques left `Drug`: 4,268 are now `ChemicalEntity`.** Moving the chemical type
+  precedence into `config.yaml: chemical_type_order`
   ([Babel #948](https://github.com/NCATSTranslator/Babel/pull/948)) ranked `biolink:Drug` below
-  `biolink:ChemicalEntity`, which flips every clique whose type vote was tied between the two. All
-  4,269 are two- or three-member RxNorm formulation stubs (`RXCUI`+`UMLS`, occasionally `MESH`) with
-  no structural identifier, so a consumer normalizing one of those RXCUIs now gets
-  `biolink:ChemicalEntity` where 2025sep1 returned `biolink:Drug`. The net `Drug` row in the table
-  below is only -0.7% because other changes added cliques over the same period; the retype itself
-  was measured directly by
-  [the clique diff](../../docs/sources/DRUGBANK/food-and-extracts/clique-diff.md).
+  `biolink:ChemicalEntity`, which flips every clique whose type vote was tied between the two. The
+  one exception, `MESH:D022422` "Diphtheria-Tetanus Vaccine", went to `ComplexMolecularMixture`.
+  All 4,269 are two- or three-member RxNorm formulation stubs with no structural identifier: every
+  one holds a `UMLS` CUI, 4,246 hold an `RXCUI`, and the rest hold a `MESH` term instead. A consumer
+  normalizing one of these identifiers now gets `biolink:ChemicalEntity` where a build made just
+  before #948 (2026jul15) returned `biolink:Drug`. That is what
+  [the clique diff](../../docs/sources/DRUGBANK/food-and-extracts/clique-diff.md) compared, so it
+  says nothing directly about 2025sep1, and an RXCUI added since then was never `Drug` in a
+  release. The `Drug` row in the table below counts CURIEs, not cliques: it is down only 2,466
+  (-0.7%), although these demotions alone moved 8,544 CURIEs out of `Drug`, because other changes
+  added CURIEs over the same period.
 - **ComplexMolecularMixture is up 432.6%** (276 -> 1,470) -- the same DrugBank retype
   ([Babel #828](https://github.com/NCATSTranslator/Babel/pull/828)) moved plant, fruit and animal
   extracts here rather than into `Food`.
