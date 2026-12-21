@@ -66,9 +66,10 @@ both) when sizing a diff you have not run yet. On SLURM, `--mem=256G` covers the
 ~26% headroom; the run above reserved `--mem=1400G`, about seven times more than it needed. Some of
 that peak is avoidable — [#1028](https://github.com/NCATSTranslator/Babel/issues/1028) — so re-check
 this figure once that lands rather than treating it as the floor. Note
-that `/usr/bin/time -v` reports "Maximum resident set size" in **KiB**, so converting its number to
-the decimal GB this repo writes into `resources:` blocks needs ×1.073741824 — see the Units section
-of [`Resources.md`](Resources.md).
+that `/usr/bin/time -v` reports "Maximum resident set size" in **KiB**: multiply by 1,024 and
+divide by 10⁹ to get the decimal GB this repo writes into `resources:` blocks. The ×1.073741824 in
+the table above converts a figure already in GiB — see the Units section of
+[`Resources.md`](Resources.md).
 
 **You cannot cut the peak by splitting `--files` across several runs.** A retype is only visible as
 `moved` when both the before- and after-type's compendium files are passed in the *same* run, and a
