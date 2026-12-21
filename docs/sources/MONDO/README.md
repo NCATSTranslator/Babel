@@ -281,9 +281,12 @@ which the assembler copies (2026jul22 has none).
 
 ### How long a replay stays, and what lasts instead
 
+<!-- Don't link to bad-xref-replays/ or a file in it: a release can delete the last replay, and the
+     directory with it, which would fail the Markdown check on the release's own commit. -->
+
 **A replay is evidence for the pull request that adds the row, and stays only until a build has
 the row.** Commit the replays a reviewer needs to judge the row in
-[`bad-xref-replays/`](bad-xref-replays/), named `<row>.<build>.tsv`. Measuring the same row over a
+`docs/sources/MONDO/bad-xref-replays/`, named `<row>.<build>.tsv`. Measuring the same row over a
 newer build replaces its older replay, unless the difference between the two is the argument, as
 for [#1384](https://github.com/NCATSTranslator/Babel/issues/1384)'s rows above. The release built
 from the first build that has the row deletes its replays: the release-note draft adds every replay
