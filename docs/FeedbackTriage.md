@@ -252,9 +252,8 @@ nothing on its own: check NodeNorm on the target, or the complete build, before 
 
 **The deployed build is often not published there**, since not every build is a public release, and
 `latest/` is then an older build than the one the reporter saw (its `VERSION.txt` says which).
-Compare the two before reading anything. Look under
-`https://stars.renci.org/var/babel_outputs/<build>/` as well: 2026jul22 is there, with its DuckDB
-tables, and not under `var/babel/`. When the deployed build is in neither:
+Compare the two before reading anything. A Translator-only release, such as 2026jul22, is never
+published there. When the deployed build isn't:
 
 - for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build,
   with `conflate=false&drug_chemical_conflate=false` (see below);
