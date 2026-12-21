@@ -16,7 +16,7 @@ also prints every aggregate quoted below:
 
 | file | rows | what it is |
 |---|---|---|
-| `clique-diff.summary.json` | — | the tool's own summary, verbatim |
+| `clique-diff.summary.json` | — | the tool's own summary, verbatim; it predates [#915](https://github.com/NCATSTranslator/Babel/pull/915)'s `moved_in_*` fields, so the arrivals are reconciled by hand below |
 | `food-moves.csv` | 8 of 8 | every clique that left `Food.txt` — complete, no cap |
 | `drug-moves-top-100.csv` | 100 of 4,269 | ranked slice of the `Drug` demotions |
 | `leader-churn-top-100.csv` | 100 of 27,290 | ranked slice of the PubChem leader flips |
