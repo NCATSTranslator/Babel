@@ -112,7 +112,11 @@ NCBI atoms were read, none of these CUIs had an NCBITaxon link. In MeSH it can d
 kept by row order: neither MeSH "Rhodococcus equi" nor "Rhodococcus hoagii" is named after
 [`NCBITaxon:43767`](http://purl.obolibrary.org/obo/NCBITaxon_43767) "Rhodococcus (subgen.
 Prescottella) equi", so both rows are dropped, and no MeSH record can join it through a merged ID
-either. The taxon is still reached by UMLS "Rhodococcus hoagii", which cites it directly.
+either. The taxon still gets one: UMLS
+[`C5201000`](https://uts.nlm.nih.gov/uts/umls/concept/C5201000) "Rhodococcus hoagii" cites it
+directly and brings its MeSH record, "Rhodococcus hoagii", with it. "Rhodococcus equi" stays with
+its own CUI, [`C0010152`](https://uts.nlm.nih.gov/uts/umls/concept/C0010152), in a clique of
+their own.
 
 This errs toward splitting on purpose. NCBI lists both names as synonyms of 43767, but MeSH keeps
 two records, and a clique holds at most one MeSH identifier, so one of them has to stay out. With no
@@ -120,6 +124,12 @@ name to choose by, either choice would be row order's. More generally, records o
 compete for a taxon may be synonyms, or may be taxa whose relationship is still unsettled. Joining
 them would lump what a source keeps apart, and a downstream consumer can't split a clique. A split
 costs less: a knowledge graph can still say that one is a synonym of the other.
+
+Preferring a MeSH descriptor over a supplementary record (here, the descriptor "Rhodococcus equi"
+over "Rhodococcus hoagii", which MeSH maps to it) would look like a better tie-break, but in this
+case it isn't. "Rhodococcus equi" would then win 43767 in step 3d too, against the supplementary
+record reaching it through its CUI. That would cut both CUIs from their own MeSH records, leaving a
+clique of 43767, "Rhodococcus equi" and UMLS "Rhodococcus hoagii", and two singletons.
 
 ### Conflicts across a partner row
 

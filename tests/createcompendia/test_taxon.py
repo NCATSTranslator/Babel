@@ -153,6 +153,8 @@ UMLS_LABELS = {
     "UMLS:C5580414": "Mesomycoplasma molare",
     "UMLS:C0034120": "Pupa",
     "UMLS:C5433605": "Pupa, gastropods",
+    "UMLS:C0010152": "Rhodococcus equi",
+    "UMLS:C5201000": "Rhodococcus hoagii",
 }
 # UMLS synonyms (UMLS/synonyms) for the UMLS records used below: the distinct MRCONSO strings in UMLS 2026AA.
 UMLS_SYNONYMS = {
@@ -171,6 +173,27 @@ UMLS_SYNONYMS = {
     "UMLS:C3672314": ["Cheracebus purinus", "Callicebus purinus", "Callicebus torquatus purinus"],
     "UMLS:C1683638": ["Fomitopsis palustris"],
     "UMLS:C1066610": ["Emex", "Rumex subgen. Emex"],
+    "UMLS:C0010152": ["CORYNEBACT EQUI", "Corynebacterium equi", "Rhodococcus equi"],
+    "UMLS:C5201000": [
+        "Bacillus hoagii",
+        "Corynebacterium (pyogenes) equi roseum",
+        "Corynebacterium equi",
+        "Corynebacterium hoagii",
+        "Corynebacterium magnusson-holth",
+        "Corynebacterium purulentus",
+        "Corynebacterium pyogenes (equi)",
+        "Mycobacterium equi",
+        "Mycobacterium restrictum",
+        "Nocardia restricta",
+        "Prescottella equi",
+        "Prescottia equi",
+        "Proactinomyces restrictus",
+        "Rhodococcus equi",
+        "Rhodococcus equi (Magnusson 1923) Goodfellow and Alderson 1977 (Approved Lists 1980)",
+        "Rhodococcus hoagii",
+        "Rhodococcus hoagii (Morse 1912) Kampfer et al. 2014",
+        "Rhodococcus hoagii (organism)",
+    ],
     "UMLS:C0949892": [
         "Viruses, Ebola",
         "Ebola-like virus",
@@ -862,6 +885,32 @@ def test_update_obsolete_ncbitaxon_ids_does_not_remap_to_a_taxon_whose_direct_li
     assert rows["NCBI_MESH"] == []
     assert counts["NCBI_MESH"]["dropped_current_ambiguous"] == 2
     assert decision_for(decisions, "MESH:D003445") == "dropped_merged_superseded_by_direct"
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_lets_a_cui_settle_competing_mesh_records(tmp_path, taxdump, name_files):
+    """When neither of two MeSH records citing one taxon is named after it, the UMLS row decides which joins it.
+
+    Both MeSH rows are dropped, but UMLS:C5201000 "Rhodococcus hoagii" cites NCBITaxon:43767 directly and
+    brings MeSH "Rhodococcus hoagii" with it, while MeSH "Rhodococcus equi" stays with its own CUI. Preferring
+    the descriptor D016929 would cut both CUIs from their MeSH records instead (docs/sources/NCBITaxon/README.md,
+    "Conflicting current taxon IDs"). Rows from the 2026 MeSH registry and UMLS 2026AA.
+    """
+    umls = "UMLS:C0010152\teq\tMESH:D016929\nUMLS:C5201000\teq\tMESH:C000639876\nUMLS:C5201000\teq\tNCBITaxon:43767\n"
+    rows, _, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        NCBI_MESH="MESH:D016929\txref\tNCBITaxon:43767\nMESH:C000639876\txref\tNCBITaxon:43767\n",
+        UMLS=umls,
+    )
+
+    assert rows["NCBI_MESH"] == []
+    assert rows["UMLS"] == [line.split("\t") for line in umls.splitlines()]
+    assert {d["identifier"]: d["decision"] for d in decisions} == {
+        "MESH:D016929": "dropped_current_ambiguous",
+        "MESH:C000639876": "dropped_current_ambiguous",
+    }
 
 
 # RECORD NAMES
