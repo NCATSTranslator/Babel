@@ -724,6 +724,25 @@ def go_pipeline_outputs(ubergraph_connection, regenerate):
     return {"anatomy": p("anatomy"), "processactivitypathway": p("processactivitypathway")}
 
 
+@pytest.fixture(scope="session")
+def chebi_pipeline_outputs(ubergraph_connection, regenerate):
+    """Run chemicals.write_chebi_ids() and chemical_role.write_chebi_ids() via UberGraph (rules chemical_chebi_ids
+    and chemical_role_chebi_ids): ChEBI's "chemical entity" branch against its "role" branch.
+
+    Output files are written to babel_outputs/intermediate/{type}/ids/CHEBI and reused on subsequent runs unless
+    --regenerate is passed.
+    """
+
+    def p(compendium):
+        return _intermediate_id_path(compendium, "CHEBI")
+
+    _maybe_run(p("chemicals"), lambda: chemicals.write_chebi_ids(p("chemicals")), regenerate)
+    role_metadata = os.path.join(os.path.dirname(os.path.dirname(p("chemical_role"))), "metadata-CHEBI.yaml")
+    _maybe_run(p("chemical_role"), lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata), regenerate)
+
+    return {"chemicals": p("chemicals"), "chemical_role": p("chemical_role")}
+
+
 # ---------------------------------------------------------------------------
 # EMAPA / MP processing fixtures (use UberGraph, no file download)
 # ---------------------------------------------------------------------------
@@ -808,6 +827,7 @@ VOCABULARY_REGISTRY = {
     "OMIM": "omim_pipeline_outputs",
     "NCIT": "ncit_pipeline_outputs",
     "GO": "go_pipeline_outputs",
+    "CHEBI": "chebi_pipeline_outputs",
     "EMAPA": "emapa_pipeline_outputs",
     "MP": "mp_pipeline_outputs",
     "EC": "ec_ids_outputs",
