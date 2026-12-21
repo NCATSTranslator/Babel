@@ -599,6 +599,7 @@ ELAMIPRETIDE_DRUGBANK = ("DRUGBANK:DB11981", CHEMICAL_ENTITY)
 def drugbank_rrf(tmp_path):
     (tmp_path / "MRSTY.RRF").write_text(DRUGBANK_MRSTY)
     (tmp_path / "MRCONSO.RRF").write_text(DRUGBANK_MRCONSO)
+    write_labels(tmp_path, [ELAMIPRETIDE])
     return tmp_path
 
 
