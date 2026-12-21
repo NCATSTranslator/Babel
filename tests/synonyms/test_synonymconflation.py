@@ -19,7 +19,7 @@ import json
 
 import pytest
 
-from src.synonyms.synonymconflation import conflate_synonyms, merge_conflated_group
+from src.synonyms.synonymconflation import conflate_synonyms, merge_conflated_group, merge_conflation_groups
 
 # UMLS:C0733999 "Scapular line" -- the conflation primary. Clique also holds FMA:14613.
 SCAPULAR_LINE_SYNONYM = {
@@ -338,3 +338,88 @@ def test_a_record_the_conflation_order_does_not_reach_fails(tmp_path):
             {"UMLS:C0733999": [SCAPULAR_LINE_SYNONYM], "UMLS:C0450491": [UNCONFLATED_SYNONYM]},
             {},
         )
+
+
+# MERGING CONFLATION FILES
+#
+# merge_conflation_groups() reads conflation files, not records, so most of these use authored CURIEs. The last test
+# runs its output through conflate_synonyms() with the anatomy records above.
+
+
+def run_merge(tmp_path, *files):
+    """Write each list of groups as a conflation file, merge them in that order, and return (groups, counts)."""
+    paths = [str(write_jsonl(tmp_path / f"conflation{n}.txt", groups)) for n, groups in enumerate(files)]
+    output = tmp_path / "merged.txt"
+    counts = merge_conflation_groups(paths, str(output))
+    return [json.loads(line) for line in output.read_text().splitlines()], counts
+
+
+@pytest.mark.unit
+def test_groups_that_share_no_id_are_written_unchanged_in_reading_order(tmp_path):
+    """With no overlap, every group comes out as it went in: the first file's, then the second's."""
+    groups, counts = run_merge(tmp_path, [["DC:1", "DC:2"], ["DC:3", "DC:4"]], [["CP:1", "CP:2"]])
+    assert groups == [["DC:1", "DC:2"], ["DC:3", "DC:4"], ["CP:1", "CP:2"]]
+    assert counts == {"groups_read": 3, "groups_written": 3, "merged_groups": 0, "merged_groups_within_one_file": 0}
+
+
+@pytest.mark.unit
+def test_a_second_file_group_overlapping_a_first_file_group_joins_it_behind_its_leader(tmp_path):
+    """A ChemicalParent group sharing a clique with a DrugChemical group is merged into it: DrugChemical's members
+    first, in its order, so its leader leads, then the ChemicalParent members it lacked."""
+    groups, counts = run_merge(tmp_path, [["DC:drug", "DC:salt"]], [["CP:neutral", "DC:salt", "CP:anion"]])
+    assert groups == [["DC:drug", "DC:salt", "CP:neutral", "CP:anion"]]
+    assert counts["merged_groups"] == 1
+    assert counts["merged_groups_within_one_file"] == 0
+
+
+@pytest.mark.unit
+def test_a_group_spanning_two_first_file_groups_merges_all_three_led_by_the_earlier(tmp_path):
+    """One ChemicalParent group whose members are in two DrugChemical groups (as one is in 2026jul22) joins both
+    into one group, led by whichever DrugChemical group comes first in its file."""
+    groups, counts = run_merge(tmp_path, [["DC:a", "DC:b"], ["DC:c", "DC:d"]], [["DC:d", "CP:e", "DC:b"]])
+    assert groups == [["DC:a", "DC:b", "DC:c", "DC:d", "CP:e"]]
+    assert counts["merged_groups_within_one_file"] == 1
+
+
+@pytest.mark.unit
+def test_groups_are_merged_transitively(tmp_path):
+    """Groups joined only through a third group still end up in one, whichever file the chain passes through."""
+    groups, _ = run_merge(tmp_path, [["DC:a", "DC:b"], ["DC:x", "DC:y"]], [["DC:b", "CP:c"], ["CP:c", "DC:x"]])
+    assert groups == [["DC:a", "DC:b", "DC:x", "DC:y", "CP:c"]]
+
+
+@pytest.mark.unit
+def test_merged_conflation_lets_conflate_synonyms_apply_two_overlapping_conflations(tmp_path):
+    """Passed both overlapping conflation files, conflate_synonyms() splits the clique they both claim; passed their
+    merge, it writes one record for all three cliques, keyed on the first file's leader."""
+    first = [["UMLS:C0733999", "UMLS:C1182464"]]
+    second = [["UMLS:C1182464", "UMLS:C0450491"]]
+    synonyms = [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, UNCONFLATED_SYNONYM]
+    cliques = [SCAPULAR_LINE_CLIQUE, THYROCERVICAL_CLIQUE, UNCONFLATED_CLIQUE]
+
+    synonyms_gz = str(write_jsonl(tmp_path / "synonyms.txt.gz", synonyms, compress=True))
+    compendium = str(write_jsonl(tmp_path / "compendium.txt", cliques))
+    first_file = str(write_jsonl(tmp_path / "first.txt", first))
+    second_file = str(write_jsonl(tmp_path / "second.txt", second))
+    unmerged_gz = tmp_path / "unmerged.txt.gz"
+    conflate_synonyms([synonyms_gz], [compendium], [first_file, second_file], str(unmerged_gz))
+    with gzip.open(unmerged_gz, "rt", encoding="utf-8") as handle:
+        unmerged = {record["curie"]: record for record in map(json.loads, handle)}
+    # Pins current behaviour: an ID listed in two lines only logs an error, and its clique's records go to the later
+    # line's group alone, so the first group's record silently lacks them. If conflate_synonyms() ever raises on such
+    # an ID instead, invert this to pytest.raises() rather than deleting it.
+    assert sorted(unmerged) == ["UMLS:C0733999", "UMLS:C1182464"]
+    assert "Right thyrocervical artery" not in unmerged["UMLS:C0733999"]["names"]
+
+    merged, _ = run_merge(tmp_path, first, second)
+    assert merged == [["UMLS:C0733999", "UMLS:C1182464", "UMLS:C0450491"]]
+    (record,) = run_conflation(tmp_path, synonyms, cliques, merged)
+    assert record["curie"] == "UMLS:C0733999"
+    assert record["names"] == [
+        "Scapular line",
+        "Linea scapularis",
+        "Right thyrocervical artery",
+        "LI15",
+        "LI15 (body structure)",
+    ]
+    assert record["clique_identifier_count"] == 5

@@ -1,7 +1,9 @@
 """
 Conflate synonym files: merge the synonym records of cliques that a conflation file (GeneProtein.txt,
 DrugChemical.txt) says are the same thing into one record per conflated group. Called by the
-`geneprotein_conflated_synonyms` and `drugchemical_conflated_synonyms` rules.
+`geneprotein_conflated_synonyms`, `drugchemical_conflated_synonyms` and
+`drugchemicalparent_conflated_synonyms` rules; the last applies two conflations at once, through
+merge_conflation_groups().
 """
 
 import gzip
@@ -12,6 +14,80 @@ from src import util
 from src.babel_utils import get_numerical_curie_suffix
 
 logger = util.get_logger(__name__)
+
+
+def merge_conflation_groups(conflation_files, output_file):
+    """
+    Write one conflation file whose groups are those of several, with every set of overlapping groups merged into one.
+
+    conflate_synonyms() refuses a clique that two groups claim, which is right within one conflation but stops it
+    applying two that overlap, as DrugChemical and ChemicalParent do (about 1,500 ChemicalParent groups share a clique
+    with a DrugChemical group in 2026jul22). This merges them first: any two groups that share an ID, from the same
+    file or different ones, end up in one group, transitively. A merged group lists its groups' IDs in reading order --
+    every group of the first file, in file order, then the second file's, and so on -- without repeats. So the first
+    file's leader leads: given DrugChemical.txt first, a merged record keeps the CURIE it has in
+    DrugChemicalConflated, which NodeNorm with only DrugChemical conflation turned on agrees with. Of two groups of the
+    first file in one merged group, the earlier in the file leads. Merged groups are written in order of their first
+    group, so the output is as reproducible as the inputs.
+
+    Groups are joined only through IDs they share. Both chemical conflation writers list clique leaders, so two groups
+    that claim one clique share its leader; if a file ever listed another member instead, conflate_synonyms() would
+    still raise on the clique, rather than split its records.
+
+    This is a stopgap for drugchemicalparent_conflated_synonyms: once NameRes conflates at query time
+    (NCATSTranslator/NameResolution#224), no synonym file needs two conflations applied.
+
+    :param conflation_files: The conflation files (JSONL, one list of IDs per line), first file's leaders first.
+    :param output_file: The merged conflation file to write, in the same format.
+    :return: Counts for the log: groups read, groups written, merged groups written, and merged groups holding
+        two or more groups of one file.
+    """
+    # Each group as (index of its file, its IDs).
+    groups = []
+    for file_index, filename in enumerate(conflation_files):
+        with open(filename) as conflationf:
+            for line in conflationf:
+                groups.append((file_index, json.loads(line)))
+
+    # Union-find over group indices. The root of a set is always its smallest index, i.e. its first group in reading
+    # order, so iterating roots in index order writes merged groups in order of their first group.
+    parent = list(range(len(groups)))
+
+    def find(group_index):
+        while parent[group_index] != group_index:
+            parent[group_index] = parent[parent[group_index]]
+            group_index = parent[group_index]
+        return group_index
+
+    first_group_with_id = {}
+    for group_index, (_, ids) in enumerate(groups):
+        for ident in ids:
+            other = first_group_with_id.setdefault(ident, group_index)
+            if other != group_index:
+                root_a, root_b = find(other), find(group_index)
+                if root_a != root_b:
+                    parent[max(root_a, root_b)] = min(root_a, root_b)
+    del first_group_with_id
+
+    # Root -> its groups' indices, in reading order. A root is its own set's smallest index, so it is reached first.
+    merged = defaultdict(list)
+    for group_index in range(len(groups)):
+        merged[find(group_index)].append(group_index)
+
+    counts = {"groups_read": len(groups), "groups_written": 0, "merged_groups": 0, "merged_groups_within_one_file": 0}
+    with open(output_file, "w") as outf:
+        for group_indices in merged.values():
+            ids = list(dict.fromkeys(ident for group_index in group_indices for ident in groups[group_index][1]))
+            outf.write(json.dumps(ids) + "\n")
+            counts["groups_written"] += 1
+            if len(group_indices) > 1:
+                counts["merged_groups"] += 1
+                file_indices = [groups[group_index][0] for group_index in group_indices]
+                if len(set(file_indices)) < len(file_indices):
+                    counts["merged_groups_within_one_file"] += 1
+
+    logger.info(f"merge_conflation_groups({conflation_files}, {output_file}): {counts}")
+    return counts
 
 
 def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output_gz):
