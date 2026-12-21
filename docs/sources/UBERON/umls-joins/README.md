@@ -210,19 +210,24 @@ the concords; it only makes the anatomy build run.
 
 Measured from one anatomy build's intermediates (UMLS 2026AA; UberGraph and Wikidata queried on
 2026-11-18), replayed by `scripts/replay_stage.py` with and without the joins, so both sides share
-their downloads and code (Biolink 4.6.0). The replay without them gives the same clique counts as a
-full build of main at 48070c75 did. The summaries are in [`clique-diff/`](./clique-diff/):
-`main-vs-branch` is the whole change, `main-vs-sctid` isolates the SNOMED rename, and
-`sctid-vs-branch` isolates UBERON's FMA xrefs; the other figures are from
-`scripts/compare_builds.py`.
+their downloads and code (Biolink 4.6.0). Its `ids/UMLS` was rebuilt by the current
+`write_umls_ids()`, which leaves out the 1,732 anatomy CUIs with no unsuppressed English atom
+([#1504](https://github.com/NCATSTranslator/Babel/pull/1504)), so the counts are the ones a build
+gives now. Those CUIs are single-identifier cliques on both sides. With an `ids/UMLS` that keeps
+them, both replays have 1,335 more `AnatomicalEntity.txt` cliques, 6 more in `Cell.txt` and 391 more
+in `CellularComponent.txt`, every other figure in this section is the same, and the replay without
+the joins gives the same clique counts as a full build of main at 48070c75, which predates that
+filter. The summaries are in [`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change,
+`main-vs-sctid` isolates the SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs; the
+other figures are from `scripts/compare_builds.py`.
 
 | | without the joins | with them |
 |---|---|---|
 | UMLS CUIs in UBERON cliques | 3,551 | 10,143 |
-| `AnatomicalEntity.txt` cliques | 146,207 | 139,629 |
+| `AnatomicalEntity.txt` cliques | 144,872 | 138,294 |
 | `GrossAnatomicalStructure.txt` cliques | 12,693 | 12,693 |
-| `Cell.txt` cliques | 9,192 | 9,189 |
-| `CellularComponent.txt` cliques | 9,356 | 9,345 |
+| `Cell.txt` cliques | 9,186 | 9,183 |
+| `CellularComponent.txt` cliques | 8,965 | 8,954 |
 | CURIEs dropped from every anatomy compendium | | 6 |
 
 - **Merges are small.** 4,219 cliques merge two earlier cliques, 1,248 merge three, and 11 merge

@@ -14,10 +14,10 @@
     "AnatomicalEntity.txt": {
       "changed_before_cliques": 4144,
       "clique_count": {
-        "after": 142847,
-        "before": 146207,
+        "after": 141512,
+        "before": 144872,
         "diff": -3360,
-        "diff_percent": -2.3
+        "diff_percent": -2.32
       },
       "cliques_with_dropped_members": 12,
       "dropped_member_count": 12,
@@ -30,8 +30,8 @@
     "Cell.txt": {
       "changed_before_cliques": 4,
       "clique_count": {
-        "after": 9189,
-        "before": 9192,
+        "after": 9183,
+        "before": 9186,
         "diff": -3,
         "diff_percent": -0.03
       },
@@ -46,8 +46,8 @@
     "CellularComponent.txt": {
       "changed_before_cliques": 1,
       "clique_count": {
-        "after": 9356,
-        "before": 9356,
+        "after": 8965,
+        "before": 8965,
         "diff": 0,
         "diff_percent": 0.0
       },
