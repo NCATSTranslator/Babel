@@ -1,25 +1,32 @@
 """Measure which MeSH D27 "Chemical Actions and Uses" descriptors reach a finished build, and where they land.
 
-No pipeline claims D27 (src/datahandlers/mesh/tree_numbers.py), so no D27 descriptor has a row in any
-``ids/MESH``. A concord can still put one into a compendium (glom() takes every CURIE a concord names), so
-"Babel leaves D27 out" describes the ids files, not the output. This counts both halves: which D27 descriptors
-are in the build's DuckDB ``Edge`` table, which are not, and what cliques the ones that are present sit in.
+No pipeline claims D27 (src/datahandlers/mesh/tree_numbers.py), so a descriptor that is only in D27 has no row in
+any ``ids/MESH``. (One that is also in a tree a pipeline claims can have a row, because of that tree.) A concord can
+still put a D27-only descriptor into a compendium (glom() takes every CURIE a concord names), so "Babel leaves D27
+out" describes the ids files, not the output. This counts both halves: which D27 descriptors are in the build's
+DuckDB ``Edge`` table, which are not, and what cliques the ones that are present sit in.
 
-Inputs are the build's own MeSH downloads -- ``mesh.nt`` (rule get_mesh), read for ``meshv:treeNumber``
-triples; ``labels`` (rule get_mesh_labels); ``rdf_source.json`` for the MeSH year -- and a finished build's
-DuckDB Parquet export, which is either a published build's name (read in place from stars.renci.org over
-HTTP), a local build or ``duckdb/parquet/`` directory, or a URL, as ``babel-duckdb-checks`` takes it. A local
-copy is much faster: the script scans every compendium's ``Edge.parquet`` twice. Example (about a minute
-over a local copy, most of it the 2 GB ``mesh.nt`` scan):
+Inputs:
+
+- ``--mesh-year``: the MeSH year the build was made from. With any other year, descriptors NLM added or retired in
+  between count as missing or present for the wrong reason. It is ``mesh_year`` in the build's ``config.yaml``;
+  builds from before that setting, 2026jul22 among them, read NLM's top-level dump, which was MeSH 2024. The year's
+  dump is downloaded into ``--work-dir`` by the build's own fetch_mesh_nt() (about 120 MB compressed, 2 GB
+  decompressed) and reused if already there.
+- ``--build``: a finished build's DuckDB Parquet export, as ``babel-duckdb-checks`` takes it: a local build or
+  ``duckdb/parquet/`` directory, a URL, or the name of a build published under https://stars.renci.org/var/babel/.
+  Every compendium's ``Edge.parquet`` and ``Clique.parquet`` must be there; the other tables aren't read. A local
+  copy is much faster, since the script scans every ``Edge.parquet`` twice. 2026jul22 is not published there, so it
+  has to be read from a local copy.
+
+Example, with 2026jul22 copied to ``data/2026jul22/`` (under a minute once the MeSH dump is downloaded):
 
     uv run python docs/sources/MeSH/d27-coverage/scripts/measure_d27_coverage.py \\
-        --mesh-dir babel_downloads/MESH --build 2026jul22 --output-dir docs/sources/MeSH/d27-coverage
+        --mesh-year 2024 --work-dir data/d27-coverage --build data/2026jul22 --build-name 2026jul22 \\
+        --output-dir docs/sources/MeSH/d27-coverage
 
-With a local copy, pass its directory as ``--build`` and the build's name as ``--build-name``.
-
-Writes ``README.md`` (the summary) and ``d27_descriptors.tsv`` (one row per D27 descriptor) to
-``--output-dir``. The MeSH year should match the build's ``mesh_year``, or descriptors NLM added or retired in
-between count as missing or present for the wrong reason; the README records both.
+Writes ``README.md`` (the summary) and ``d27_descriptors.tsv`` (one row per D27 descriptor and compendium it is in)
+to ``--output-dir``.
 """
 
 import argparse
@@ -31,57 +38,78 @@ import tempfile
 import textwrap
 
 import duckdb
+import pyoxigraph
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..")))
 
-from src.datahandlers.mesh import MESH_IRI_PREFIX  # noqa: E402
-from src.reports.duckdb_checks import find_parquet_files  # noqa: E402
+from src.datahandlers.mesh import MESH_IRI_PREFIX, fetch_mesh_nt  # noqa: E402
+from src.reports.duckdb_checks import find_missing_compendium_tables, find_parquet_files  # noqa: E402
 from src.tools.duckdb_checks.cli import resolve_parquet_root  # noqa: E402
 
 TREE_NUMBER_PREDICATE = "<http://id.nlm.nih.gov/mesh/vocab#treeNumber>"
+LABEL_PREDICATE = "<http://www.w3.org/2000/01/rdf-schema#label>"
 D27 = "D27"
 
 
-def read_descriptor_trees(mesh_nt):
-    """Return {MESH:Dnnn -> sorted tree numbers} for every descriptor in mesh.nt that has a D27 tree number.
+def fetch_mesh(mesh_year, work_dir):
+    """Download the MeSH dump for ``mesh_year`` into work_dir unless it is there. Return its path and its source
+    record ({"mesh_year", "url", "sha1"}), which is written last, so a dump without one is downloaded again."""
+    nt_path = os.path.join(work_dir, f"mesh{mesh_year}.nt")
+    source_path = os.path.join(work_dir, f"mesh{mesh_year}-source.json")
+    if not (os.path.exists(nt_path) and os.path.exists(source_path)):
+        source = fetch_mesh_nt(mesh_year, nt_path)
+        with open(source_path, "w") as outf:
+            json.dump(source, outf, indent=2)
+    with open(source_path) as inf:
+        return nt_path, json.load(inf)
 
-    N-Triples puts one triple on a line, and a treeNumber triple holds only IRIs, so a line split is exact
-    here; it is several times faster than parsing the 2 GB file with pyoxigraph. mesh.nt is the file rule
-    get_mesh normalizes (normalize_mesh_nt), whose IRIs carry no year."""
-    trees = {}
-    with open(mesh_nt) as inf:
+
+def read_d27_descriptors(mesh_nt):
+    """Return ({MESH:Dnnn -> sorted tree numbers}, {MESH:Dnnn -> label}) for every descriptor with a D27 tree number.
+
+    N-Triples puts one triple on a line, and a treeNumber triple holds only IRIs, so a line split is exact for
+    those; it is several times faster than parsing the 2 GB file with pyoxigraph, which reads only the labels
+    wanted. mesh.nt is as normalize_mesh_nt() leaves it, with no year in its IRIs."""
+    trees, label_lines = {}, {}
+    with open(mesh_nt, encoding="utf-8") as inf:
         for line in inf:
-            if TREE_NUMBER_PREDICATE not in line:
+            if TREE_NUMBER_PREDICATE not in line and LABEL_PREDICATE not in line:
                 continue
-            subject, predicate, obj, _dot = line.split(" ", 3)
-            if predicate != TREE_NUMBER_PREDICATE:
-                continue
-            ui = subject[1:-1].removeprefix(MESH_IRI_PREFIX)
-            tree = obj[1:-1].removeprefix(MESH_IRI_PREFIX)
-            trees.setdefault(f"MESH:{ui}", []).append(tree)
-    return {curie: sorted(ts) for curie, ts in trees.items() if any(t.split(".")[0] == D27 for t in ts)}
+            subject, predicate, obj = line.split(" ", 2)
+            curie = f"MESH:{subject[1:-1].removeprefix(MESH_IRI_PREFIX)}"
+            if predicate == TREE_NUMBER_PREDICATE:
+                trees.setdefault(curie, []).append(obj.split(" ")[0][1:-1].removeprefix(MESH_IRI_PREFIX))
+            elif predicate == LABEL_PREDICATE and curie.startswith("MESH:D"):
+                label_lines[curie] = line
+    d27 = {curie: sorted(ts) for curie, ts in trees.items() if any(t.split(".")[0] == D27 for t in ts)}
+    labels = {
+        curie: next(iter(pyoxigraph.parse(label_lines[curie], format=pyoxigraph.RdfFormat.N_TRIPLES))).object.value
+        for curie in d27
+        if curie in label_lines
+    }
+    return d27, labels
 
 
-def read_labels(labels_file, curies):
-    """Return {CURIE -> label} from the MESH/labels file (CURIE<TAB>label) for the CURIEs asked for."""
-    labels = {}
-    with open(labels_file) as inf:
-        for line in inf:
-            curie, _, label = line.rstrip("\n").partition("\t")
-            if curie in curies:
-                labels[curie] = label
-    return labels
+def find_build_files(parquet_root):
+    """Return find_parquet_files(parquet_root), raising if any compendium lacks its Edge or Clique table.
+
+    With one missing, that compendium's descriptors would be reported as not in the build. A compendium with neither
+    table (nor Node) can't be seen from the files, so the README lists the compendia read."""
+    files_by_table = find_parquet_files(parquet_root)
+    missing = {t: c for t, c in find_missing_compendium_tables(files_by_table).items() if t in ("Edge", "Clique")}
+    if missing:
+        raise ValueError(f"{parquet_root} is incomplete; compendia without each table: {missing}")
+    return files_by_table
 
 
 def query_build(files_by_table, descriptors):
-    """Return {CURIE -> [{compendium, clique_leader, biolink_type, clique_size, chebi_members}, ...]} for each D27
-    descriptor the build's Edge table holds: one entry per compendium, since a build can wrongly put a CURIE in
-    two, and this report is where that should show rather than stop it."""
+    """Look the D27 descriptors up in the build. Return the sorted names of the compendia read, and {CURIE ->
+    [{compendium, clique_leader, biolink_type, clique_size, chebi_members}, ...]} for each descriptor the build's
+    Edge table holds: one entry per compendium, since a build can wrongly put a CURIE in two, and this report is
+    where that should show rather than stop it."""
     db = duckdb.connect()
     db.execute("INSTALL httpfs; LOAD httpfs;")
     for table in ("Edge", "Clique"):
-        if not files_by_table[table]:
-            raise ValueError(f"The build has no {table}.parquet")
         file_list = ", ".join("'" + f.replace("'", "''") + "'" for f in files_by_table[table])
         db.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet([{file_list}], hive_partitioning = true)")
     with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as tsv:
@@ -118,7 +146,8 @@ def query_build(files_by_table, descriptors):
                 "chebi_members": chebi or "",
             }
         )
-    return found
+    compendia = sorted(f.rsplit("/", 2)[-2].removeprefix("filename=") for f in files_by_table["Edge"])
+    return compendia, found
 
 
 def wrap_markdown(text, width=100):
@@ -145,7 +174,7 @@ def markdown_table(header, rows):
     return "\n".join(lines)
 
 
-def write_report(output_dir, build, parquet_root, mesh_source, descriptors, labels, found):
+def write_report(output_dir, build, parquet_root, compendia, mesh_source, descriptors, labels, found):
     """Write d27_descriptors.tsv and README.md into output_dir.
 
     The TSV has one row per descriptor and compendium it is in, and one row for a descriptor in none."""
@@ -210,7 +239,6 @@ def write_report(output_dir, build, parquet_root, mesh_source, descriptors, labe
         else "None: every descriptor in the build is in one compendium."
     )
 
-    year = mesh_source.get("mesh_year", "unknown")
     remote = parquet_root.startswith(("http://", "https://"))
     source = f"`{parquet_root}`" if remote else "a local copy of its `duckdb/parquet/`"
     with open(os.path.join(output_dir, "README.md"), "w") as outf:
@@ -218,18 +246,22 @@ def write_report(output_dir, build, parquet_root, mesh_source, descriptors, labe
             wrap_markdown(
                 f"""# MeSH D27 "Chemical Actions and Uses" in build {build}
 
-Generated by [`scripts/measure_d27_coverage.py`](scripts/measure_d27_coverage.py); don't edit by hand. It
-lists every descriptor with a D27 tree number in MeSH {year} (`{mesh_source.get("url", "")}`, SHA-1
-`{mesh_source.get("sha1", "")}`) and looks each one up in the DuckDB `Edge` table of build {build}
-({source}). No pipeline claims D27, so none of these is in an `ids/MESH`: a descriptor is in the build
-only because a concord brought it into some clique. [`../Ingestion.md`](../Ingestion.md) ("Coverage audit")
-says what this means for Babel. [`d27_descriptors.tsv`](d27_descriptors.tsv) has a row per descriptor and
-compendium it is in, and one for each descriptor in none.
+Generated by [`scripts/measure_d27_coverage.py`](scripts/measure_d27_coverage.py), whose docstring has the
+command; don't edit by hand. It lists every descriptor with a D27 tree number in MeSH {mesh_source["mesh_year"]},
+the year the build was made from (`{mesh_source["url"]}`, SHA-1 `{mesh_source["sha1"]}`), and looks each one up in
+the DuckDB `Edge` table of build {build} ({source}). [`../Ingestion.md`](../Ingestion.md) ("Coverage audit") says
+what this means for Babel. [`d27_descriptors.tsv`](d27_descriptors.tsv) has a row per descriptor and compendium it
+is in, and one for each descriptor in none.
+
+The {len(compendia)} compendia read, so that one missing from the copy of the build can be noticed:
+{", ".join(f"`{c}`" for c in compendia)}.
 
 ## Descriptors in the build
 
-A descriptor "only in D27" has no tree number outside it. One also in another tree may be in the build because
-a pipeline claims that other tree.
+A descriptor "only in D27" has no tree number outside it. No pipeline claims D27, so it has no row in any
+`ids/MESH`, and is in the build only because a concord brought it into some clique. One also in another tree may
+instead have an `ids/MESH` row, because a pipeline claims that other tree, so only the first row measures what
+concords bring in.
 
 {markdown_table(["D27 descriptors", "In the build", "Not in the build", "Total"], summary)}
 
@@ -257,9 +289,8 @@ A CURIE should be in one compendium at most. These D27 descriptors, whichever tr
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument(
-        "--mesh-dir", required=True, help="The build's MESH download directory, with mesh.nt, labels, rdf_source.json."
-    )
+    parser.add_argument("--mesh-year", required=True, help="The MeSH year the build was made from, such as 2024.")
+    parser.add_argument("--work-dir", required=True, help="Where to download the MeSH dump, or find it.")
     parser.add_argument(
         "--build", required=True, help="A published build's name, a local build or Parquet dir, or a URL."
     )
@@ -269,16 +300,16 @@ def main(argv=None):
     parser.add_argument("--output-dir", required=True, help="Where to write README.md and d27_descriptors.tsv.")
     args = parser.parse_args(argv)
 
-    with open(os.path.join(args.mesh_dir, "rdf_source.json")) as inf:
-        mesh_source = json.load(inf)
-    descriptors = read_descriptor_trees(os.path.join(args.mesh_dir, "mesh.nt"))
-    if not descriptors:
-        raise ValueError(f"No descriptor in {args.mesh_dir}/mesh.nt has a {D27} tree number")
-    labels = read_labels(os.path.join(args.mesh_dir, "labels"), descriptors.keys())
+    # First, so that an incomplete copy of the build fails before the MeSH download.
     parquet_root = resolve_parquet_root(args.build)
-    found = query_build(find_parquet_files(parquet_root), descriptors)
+    files_by_table = find_build_files(parquet_root)
+    mesh_nt, mesh_source = fetch_mesh(args.mesh_year, args.work_dir)
+    descriptors, labels = read_d27_descriptors(mesh_nt)
+    if not descriptors:
+        raise ValueError(f"No descriptor in {mesh_nt} has a {D27} tree number")
+    compendia, found = query_build(files_by_table, descriptors)
     build_name = args.build_name or args.build
-    write_report(args.output_dir, build_name, parquet_root, mesh_source, descriptors, labels, found)
+    write_report(args.output_dir, build_name, parquet_root, compendia, mesh_source, descriptors, labels, found)
     print(f"{len(descriptors):,} D27 descriptors, {len(found):,} in the build; wrote {args.output_dir}")
 
 

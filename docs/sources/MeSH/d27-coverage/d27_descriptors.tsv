@@ -32,7 +32,7 @@ MESH:D000080743	Shape Memory Alloys	no	D01.552.033.769 D05.937.250 D25.058.664 D
 MESH:D000080745	Smart Materials	no	D05.937 D25.860 J01.637.051.860	ChemicalEntity	MESH:D000080745	biolink:ChemicalEntity	1	
 MESH:D000080762	Stimuli Responsive Polymers	no	D05.750.950 D05.937.500 D25.720.950 D25.860.500 J01.637.051.720.950 J01.637.051.860.500	ChemicalEntity	MESH:D000080762	biolink:ChemicalEntity	1	
 MESH:D000081082	Phosphoinositide-3 Kinase Inhibitors	yes		ChemicalEntity	CHEBI:50914	biolink:ChemicalEntity	2	CHEBI:50914
-MESH:D000081227	Neurosteroids	no	D04.210.500.625	ChemicalEntity	MESH:D000081227	biolink:ChemicalEntity	2	
+MESH:D000081227	Neurosteroids	yes		ChemicalEntity	MESH:D000081227	biolink:ChemicalEntity	2	
 MESH:D000081243	Sphingosine 1 Phosphate Receptor Modulators	yes						
 MESH:D000082082	Immune Checkpoint Inhibitors	yes		ChemicalEntity	MESH:D000082082	biolink:ChemicalEntity	2	
 MESH:D000082142	Mast Cell Stabilizers	yes						
@@ -62,6 +62,7 @@ MESH:D000093242	Interleukin-6 Inhibitors	yes		ChemicalEntity	MESH:D000093242	bio
 MESH:D000093744	Antiglycation Agents	yes						
 MESH:D000094243	Proteolysis Targeting Chimera	yes		ChemicalEntity	MESH:D000094243	biolink:ChemicalEntity	2	
 MESH:D000097082	Bioenhancers	no	D26.650.064.750	ChemicalEntity	MESH:D000097082	biolink:ChemicalEntity	1	
+MESH:D000097602	Cefiderocol	no	D02.065.589.099.249.175 D02.886.665.074.175 D03.633.100.300.249.175	SmallMolecule	CHEBI:140376	biolink:SmallMolecule	14	CHEBI:140376
 MESH:D000097770	Puberty Inhibitors	no	D06.347.855	ChemicalEntity	MESH:D000097770	biolink:ChemicalEntity	1	
 MESH:D000097789	Glucagon-Like Peptide-1 Receptor Agonists	yes		ChemicalEntity	CHEBI:71196	biolink:ChemicalEntity	3	CHEBI:71196
 MESH:D000097902	beta Lactam Antibiotics	yes		ChemicalEntity	CHEBI:27933	biolink:ChemicalEntity	3	CHEBI:27933
@@ -69,9 +70,6 @@ MESH:D000097904	First Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097
 MESH:D000097909	Second Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097909	biolink:ChemicalEntity	2	
 MESH:D000097911	Third Generation Cephalosporins	yes		ChemicalEntity	MESH:D000097911	biolink:ChemicalEntity	2	
 MESH:D000097912	Toll-Like Receptor Agonists	yes		ChemicalEntity	MESH:D000097912	biolink:ChemicalEntity	2	
-MESH:D000098984	Fluorescent Chemosensor Compounds	yes		ChemicalEntity	MESH:D000098984	biolink:ChemicalEntity	2	
-MESH:D000099077	Biosurfactants	yes						
-MESH:D000099096	Personal Care Products	no	J01.516.627					
 MESH:D000269	Adhesives	no	J01.637.016					
 MESH:D000276	Adjuvants, Immunologic	yes		ChemicalEntity	CHEBI:50847	biolink:ChemicalEntity	3	CHEBI:50847
 MESH:D000277	Adjuvants, Pharmaceutic	no	D26.650.064	ChemicalEntity	MESH:D000277	biolink:ChemicalEntity	1	
@@ -530,7 +528,6 @@ MESH:D051520	Antiperspirants	yes
 MESH:D052244	Endocrine Disruptors	yes						
 MESH:D052246	Cyclooxygenase 2 Inhibitors	yes		ChemicalEntity	CHEBI:50629	biolink:ChemicalEntity	3	CHEBI:50629
 MESH:D052578	Ionic Liquids	yes						
-MESH:D053566	Hygiene Products	no	E07.357					
 MESH:D053834	Explosive Agents	yes						
 MESH:D053878	Hemolytic Agents	yes						
 MESH:D054327	Lubricants	yes						
