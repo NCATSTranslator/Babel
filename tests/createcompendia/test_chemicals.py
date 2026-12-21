@@ -36,6 +36,7 @@ from src.createcompendia.chemicals import (
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
     read_chebi_lookup_ids,
+    read_chebi_secondary_ids,
     read_untyped_compendium,
     split_chebi_sdf_values,
     write_unichem_concords,
@@ -331,6 +332,14 @@ STATUS_TSV = "id\tname\n1\tCHECKED\n3\tOK\n9\tSUBMITTED\n"
 # Verbatim from database_accession.tsv; 793 KEGG rows look like this and none are ingested.
 DBX_SUBMITTED_KEGG_ROW = "1071122\t1690\tC05478\tMANUAL_X_REF\t9\t45\n"
 
+# secondary_ids.tsv's header and the rows for two entries, verbatim from
+# https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/secondary_ids.tsv.gz (fetched 2026-12-20).
+# CHEBI:421707 "abacavir" is in the SDF too, which lists the same five secondary IDs; CHEBI:176783
+# "vitamin C" has no structure, so it is not in the SDF, and its CHEBI:21241 is the one #621 reported
+# missing.
+SECONDARY_IDS_HEADER = "compound_id\tsecondary_id\n"
+SECONDARY_IDS_ROWS = "176783\t21241\n421707\t2360\n421707\t193608\n421707\t441792\n421707\t520984\n421707\t525912\n"
+
 
 def _run_make_chebi_relations(
     tmp_path,
@@ -338,6 +347,7 @@ def _run_make_chebi_relations(
     dbx_contents=DBX_HEADER + DBX_KEGG_ROW,
     source_contents=SOURCE_TSV,
     status_contents=STATUS_TSV,
+    secondary_ids_contents=SECONDARY_IDS_HEADER + SECONDARY_IDS_ROWS,
 ):
     """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts)."""
     dbx = tmp_path / "database_accession.tsv"
@@ -346,6 +356,8 @@ def _run_make_chebi_relations(
     dbx_source.write_text(source_contents)
     dbx_status = tmp_path / "status.tsv"
     dbx_status.write_text(status_contents)
+    secondary_ids = tmp_path / "secondary_ids.tsv"
+    secondary_ids.write_text(secondary_ids_contents)
     concord = tmp_path / "CHEBI"
     propfile = tmp_path / "props.jsonl.gz"
 
@@ -354,6 +366,7 @@ def _run_make_chebi_relations(
         str(dbx),
         str(dbx_source),
         str(dbx_status),
+        str(secondary_ids),
         str(concord),
         propfile_gz=str(propfile),
         metadata_yaml=str(tmp_path / "metadata.yaml"),
@@ -366,17 +379,57 @@ def _run_make_chebi_relations(
 
 @pytest.mark.unit
 def test_make_chebi_relations_emits_secondary_chebi_ids(tmp_path):
-    """Every ID in a SECONDARY_ID tag should become a hasAlternativeId property on the primary CURIE.
+    """Every row of secondary_ids.tsv should become a hasAlternativeId property on its primary CURIE.
 
-    ChEBI packs them semicolon-delimited onto one line, so a parser that treats the line as a single
-    value emits one nonsense CURIE instead of five real ones. CHEBI:520984 is the secondary ID that
-    stopped normalizing in babel-1.18 when this ingest broke.
+    CHEBI:520984 is the secondary ID that stopped normalizing in babel-1.18, when the SDF tag holding
+    it was renamed. CHEBI:21241 of CHEBI:176783 "vitamin C" is #621: vitamin C has no structure, so it
+    isn't in the SDF at all, and reading secondary IDs from the SDF never found it.
     """
     _, props = _run_make_chebi_relations(tmp_path)
 
-    secondary_ids = {p["value"] for p in props if p["predicate"] == HAS_ALTERNATIVE_ID}
-    assert secondary_ids == {"CHEBI:193608", "CHEBI:441792", "CHEBI:2360", "CHEBI:525912", "CHEBI:520984"}
-    assert {p["curie"] for p in props} == {"CHEBI:421707"}
+    secondary_ids = {(p["curie"], p["value"]) for p in props if p["predicate"] == HAS_ALTERNATIVE_ID}
+    assert secondary_ids == {
+        ("CHEBI:176783", "CHEBI:21241"),
+        ("CHEBI:421707", "CHEBI:193608"),
+        ("CHEBI:421707", "CHEBI:441792"),
+        ("CHEBI:421707", "CHEBI:2360"),
+        ("CHEBI:421707", "CHEBI:525912"),
+        ("CHEBI:421707", "CHEBI:520984"),
+    }
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_reads_gzipped_secondary_ids(tmp_path):
+    """secondary_ids.tsv may arrive as ChEBI publishes it, gzipped, as well as decompressed."""
+    gzipped = tmp_path / "secondary_ids.tsv.gz"
+    with gzip.open(gzipped, "wt") as outf:
+        outf.write(SECONDARY_IDS_HEADER + SECONDARY_IDS_ROWS)
+
+    assert list(read_chebi_secondary_ids(str(gzipped)))[0] == ("CHEBI:176783", "CHEBI:21241")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "contents,expected_message",
+    [
+        # ChEBI renamed or reordered the columns.
+        ("secondary_id\tcompound_id\n" + SECONDARY_IDS_ROWS, "header"),
+        # A row that isn't two bare ChEBI numbers, e.g. already-prefixed CURIEs.
+        (SECONDARY_IDS_HEADER + "176783\tCHEBI:21241\n", "line 2"),
+        (SECONDARY_IDS_HEADER + "176783\n", "line 2"),
+    ],
+)
+def test_make_chebi_relations_raises_on_reshaped_secondary_ids(tmp_path, contents, expected_message):
+    """A secondary_ids.tsv in a shape the reader doesn't know should fail the build, not drop rows."""
+    with pytest.raises(ValueError, match=expected_message):
+        _run_make_chebi_relations(tmp_path, secondary_ids_contents=contents)
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_secondary_ids_is_empty(tmp_path):
+    """A secondary_ids.tsv with a header and no rows (a truncated download) should fail the build."""
+    with pytest.raises(ValueError, match="secondary_ids.tsv"):
+        _run_make_chebi_relations(tmp_path, secondary_ids_contents=SECONDARY_IDS_HEADER)
 
 
 @pytest.mark.unit
@@ -412,14 +465,13 @@ def test_make_chebi_relations_splits_multivalue_tags(tmp_path):
 @pytest.mark.parametrize(
     "renamed_tag,expected_key",
     [
-        # The rename that actually happened: `Secondary ChEBI ID` became `SECONDARY_ID` in
-        # babel-1.18, every secondary identifier vanished from the release, and nothing complained.
-        ("> <SECONDARY_ID>", "secondary_id"),
         ("> <KEGG COMPOUND Database Links>", "keggcompounddatabaselinks"),
         ("> <PubChem Compound Database Links>", "pubchemcompounddatabaselinks"),
         # The canary keys. make_chebi_relations() reads none of these, but a rename landing on one
         # means ChEBI has reworked the file and the tags we do consume need re-auditing, so the
-        # check must fail the build for them too.
+        # check must fail the build for them too. SECONDARY_ID is the rename that actually happened
+        # (`Secondary ChEBI ID` in babel-1.18); secondary IDs are now read from secondary_ids.tsv.
+        ("> <SECONDARY_ID>", "secondary_id"),
         ("> <ChEBI NAME>", "chebiname"),
         ("> <INCHIKEY>", "inchikey"),
         ("> <SMILES>", "smiles"),
@@ -442,7 +494,6 @@ def test_make_chebi_relations_raises_when_chebi_renames_a_tag(tmp_path, renamed_
 @pytest.mark.parametrize(
     "emptied_value,expected_key",
     [
-        ("CHEBI:193608;CHEBI:441792;CHEBI:2360;CHEBI:525912;CHEBI:520984", "secondary_id"),
         ("> <KEGG COMPOUND Database Links>\nC07624", "keggcompounddatabaselinks"),
         ("> <PubChem Compound Database Links>\n441300", "pubchemcompounddatabaselinks"),
     ],

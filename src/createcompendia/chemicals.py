@@ -117,12 +117,17 @@ def read_applied_badxrefs(path):
 # stopped matching anything. `check_chebi_sdf_keys()` below now fails the build instead.
 #
 # Re-audit these against a new SDF with docs/sources/CHEBI/sdf_tags/audit_sdf_tags.py.
-CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
 CHEBI_SDF_KEY_KEGG = "keggcompounddatabaselinks"
 CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
 
-# Only the three keys above are consumed by make_chebi_relations(). chebiid is what read_sdf() keys
-# its entries by, and chebiname/inchikey/smiles are carried purely as canaries: they cost nothing to
+# The SDF's SECONDARY_ID tag is watched as a canary but no longer read: secondary IDs come from
+# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER), because the SDF lists only ChEBI
+# entries that have a structure. Reading the SDF lost every secondary ID of a structureless entry,
+# such as CHEBI:21241 of CHEBI:176783 "vitamin C" (#621).
+CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
+
+# Only the KEGG and PubChem keys are consumed by make_chebi_relations(). chebiid is what read_sdf()
+# keys its entries by, and secondary_id/chebiname/inchikey/smiles are carried purely as canaries: they cost nothing to
 # watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
 # well before the rename lands on a tag we do consume. check_chebi_sdf_keys() fails the build on any
 # key in this set, canaries included -- that is deliberate. To stop watching one, delete it from here
@@ -174,6 +179,14 @@ CHEBI_DBX_ACCESSION_TYPE = "MANUAL_X_REF"
 # Whether SUBMITTED is in fact reviewed by some other route is issue #957; if it turns out to be
 # trustworthy, adding it here is the whole change.
 CHEBI_DBX_ACCEPTED_STATUSES = frozenset({"CHECKED", "OK"})
+
+# The header of ChEBI's flat_files/secondary_ids.tsv: one row per secondary ID, both columns bare
+# ChEBI numbers (`176783  21241` makes CHEBI:21241 a secondary ID of CHEBI:176783 "vitamin C"). It
+# covers every ChEBI entry, with or without a structure, where the SDF's SECONDARY_ID tag covers only
+# the entries with one: in the 2026-12 release the two agree on every entry in the SDF, and the flat
+# file adds 2,401 secondary IDs on 1,185 structureless entries (#621;
+# docs/sources/CHEBI/scripts/compare_secondary_ids.py recounts this).
+CHEBI_SECONDARY_IDS_HEADER = ["compound_id", "secondary_id"]
 
 
 def write_untyped_compendium(path, cliques):
@@ -965,10 +978,45 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml):
+def read_chebi_secondary_ids(secondary_ids_tsv):
+    """
+    Yield (primary CURIE, secondary CURIE) pairs from ChEBI's secondary_ids.tsv.
+
+    Raises rather than skipping a row it can't read: the file is small (~19,000 rows) and every row in
+    the 2026-12 release is two bare integers, so anything else means ChEBI changed the format, and a
+    skipped row is a secondary ID that silently stops normalizing.
+
+    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
+    :raise ValueError: If the header isn't CHEBI_SECONDARY_IDS_HEADER, or a row isn't two integers.
+    """
+    with open_maybe_gzipped(secondary_ids_tsv) as inf:
+        header = inf.readline().rstrip("\n").split("\t")
+        if header != CHEBI_SECONDARY_IDS_HEADER:
+            raise ValueError(
+                f"ChEBI secondary ID file {secondary_ids_tsv} has header {header}, not "
+                f"{CHEBI_SECONDARY_IDS_HEADER}. ChEBI has probably changed its layout; update "
+                f"read_chebi_secondary_ids() to match."
+            )
+        for line_number, line in enumerate(inf, start=2):
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            columns = line.split("\t")
+            if len(columns) != 2 or not all(column.isdigit() for column in columns):
+                raise ValueError(
+                    f"ChEBI secondary ID file {secondary_ids_tsv} line {line_number} is {line!r}, not "
+                    f"two tab-separated ChEBI numbers."
+                )
+            yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
+
+
+def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, secondary_ids, outfile, propfile_gz, metadata_yaml):
     """CHEBI contains relations both about chemicals with and without inchikeys.  You might think that because
     everything is based on unichem, we could avoid the with structures part, but history has shown that we lose
-    links in that case, so we will use both the structured and unstructured chemical entries."""
+    links in that case, so we will use both the structured and unstructured chemical entries.
+
+    Secondary IDs come from `secondary_ids` (ChEBI's secondary_ids.tsv), not from the SDF, which lists only
+    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER."""
     # THE SDF and XREF stuff are handled in the same function because knowing what we found in the SDF impacts
     # what we want to get out of the xrefs. But the function is quite unwieldy
     # READ SDF
@@ -986,7 +1034,7 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
         dbxdata = inf.read()
     kk = CHEBI_SDF_KEY_KEGG
     pk = CHEBI_SDF_KEY_PUBCHEM
-    secondary_chebi_id = CHEBI_SDF_KEY_SECONDARY_ID
+    secondary_ids_key = "secondary_ids.tsv"
 
     # What if we don't have a propfile directory?
     ensure_parent_dir(propfile_gz)
@@ -1003,21 +1051,18 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
 
     with open(outfile, "w") as outf, gzip.open(propfile_gz, "wt") as propf:
         # Write SDF structured things
+        # Secondary IDs, for every ChEBI entry with or without a structure.
+        for cid, secondary_id in read_chebi_secondary_ids(secondary_ids):
+            propf.write(
+                Property(
+                    curie=cid,
+                    predicate=HAS_ALTERNATIVE_ID,
+                    value=secondary_id,
+                    source=f"Listed as a CHEBI secondary ID in ChEBI's secondary ID file ({secondary_ids})",
+                ).to_json_line()
+            )
+            counts[secondary_ids_key] += 1
         for cid, props in chebi_sdf_dat.items():
-            if secondary_chebi_id in props:
-                # SECONDARY_ID holds already-prefixed CURIEs, semicolon-delimited on one line, e.g.
-                # CHEBI:421707 "abacavir" carries
-                # "CHEBI:193608;CHEBI:441792;CHEBI:2360;CHEBI:525912;CHEBI:520984".
-                for secondary_id in split_chebi_sdf_values(props[secondary_chebi_id]):
-                    propf.write(
-                        Property(
-                            curie=cid,
-                            predicate=HAS_ALTERNATIVE_ID,
-                            value=secondary_id,
-                            source=f"Listed as a CHEBI secondary ID in the ChEBI SDF file ({sdf})",
-                        ).to_json_line()
-                    )
-                    counts[secondary_chebi_id] += 1
             if kk in props:
                 for kegg_id in split_chebi_sdf_values(props[kk]):
                     outf.write(f"{cid}\txref\t{KEGGCOMPOUND}:{kegg_id}\n")
@@ -1069,12 +1114,12 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
     # Both files have already been written and closed by this point, so the empty file exists on
     # disk when we raise; Snakemake deletes a failed job's outputs, but a direct call leaves it
     # behind. Hence "wrote an empty ..." rather than "refusing to write".
-    empty_keys = sorted(key for key in (secondary_chebi_id, kk, pk, dbx_key) if counts[key] == 0)
+    empty_keys = sorted(key for key in (secondary_ids_key, kk, pk, dbx_key) if counts[key] == 0)
     if empty_keys:
         raise ValueError(
-            f"ChEBI ingest from {sdf} and {dbx} produced no rows at all for: {empty_keys}. The SDF "
-            f"tags themselves are present, so this is not a rename -- look for a changed value "
-            f"format, a changed column layout, or a truncated download. Wrote empty output to "
+            f"ChEBI ingest from {sdf}, {dbx} and {secondary_ids} produced no rows at all for: {empty_keys}. "
+            f"The SDF tags and flat-file headers are present, so this is not a rename -- look for a "
+            f"changed value format, a changed column layout, or a truncated download. Wrote empty output to "
             f"{outfile} and {propfile_gz}; delete both and re-run once the cause is fixed."
         )
     logger.info(f"make_chebi_relations() wrote {dict(counts)}.")

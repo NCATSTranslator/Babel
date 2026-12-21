@@ -34,6 +34,15 @@ def pull_chebi():
         decompress_data=True,
         outfilename="CHEBI/status.tsv",
     )
+    # Secondary IDs for every ChEBI entry. The SDF's SECONDARY_ID tag has the same values but only for
+    # entries with a structure, which leaves out roles and classes such as CHEBI:176783 "vitamin C".
+    pull_via_ftp(
+        "ftp.ebi.ac.uk",
+        "/pub/databases/chebi/flat_files",
+        "secondary_ids.tsv.gz",
+        decompress_data=True,
+        outfilename="CHEBI/secondary_ids.tsv",
+    )
 
 
 def x(inputfile, labelfile, synfile):

@@ -375,6 +375,7 @@ rule get_chebi_concord:
         dbx=config["download_directory"] + "/CHEBI/database_accession.tsv",
         dbx_source=config["download_directory"] + "/CHEBI/source.tsv",
         dbx_status=config["download_directory"] + "/CHEBI/status.tsv",
+        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
         propfile=config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz",
@@ -387,6 +388,7 @@ rule get_chebi_concord:
             input.dbx,
             input.dbx_source,
             input.dbx_status,
+            input.secondary_ids,
             output.outfile,
             propfile_gz=output.propfile,
             metadata_yaml=output.metadata_yaml,
