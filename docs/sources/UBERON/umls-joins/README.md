@@ -344,9 +344,9 @@ uv run python $scripts/replay_stage.py --stage sctid --out $replays/sctid
 uv run python $scripts/replay_stage.py --stage joined --out $replays/joined
 uv run python $scripts/missed_umls_links.py --before $replays/unjoined/compendia --after $replays/joined/compendia
 uv run python $scripts/compare_builds.py --before $replays/unjoined/compendia --after $replays/joined/compendia --release-duckdb <release duckdb>
-uv run babel-clique-diff --before $replays/unjoined/compendia --after $replays/joined/compendia --files $files --out-json main-vs-branch.summary.json --out-csv main-vs-branch.csv
-uv run babel-clique-diff --before $replays/unjoined/compendia --after $replays/sctid/compendia --files $files --out-json main-vs-sctid.summary.json --out-csv main-vs-sctid.csv
-uv run babel-clique-diff --before $replays/sctid/compendia --after $replays/joined/compendia --files $files --out-json sctid-vs-branch.summary.json --out-csv sctid-vs-branch.csv
+uv run babel-clique-diff --before $replays/unjoined/compendia --after $replays/joined/compendia --files $files --before-label "replay without the joins (--stage unjoined)" --after-label "replay with the SCTID rename and UBERON's FMA xrefs (--stage joined)" --note "the whole change" --out-json main-vs-branch.summary.json --out-csv main-vs-branch.csv
+uv run babel-clique-diff --before $replays/unjoined/compendia --after $replays/sctid/compendia --files $files --before-label "replay without the joins (--stage unjoined)" --after-label "replay with the SCTID rename only (--stage sctid)" --note "isolates the SCTID to SNOMEDCT rename" --out-json main-vs-sctid.summary.json --out-csv main-vs-sctid.csv
+uv run babel-clique-diff --before $replays/sctid/compendia --after $replays/joined/compendia --files $files --before-label "replay with the SCTID rename only (--stage sctid)" --after-label "replay with the SCTID rename and UBERON's FMA xrefs (--stage joined)" --note "isolates UBERON's FMA xrefs" --out-json sctid-vs-branch.summary.json --out-csv sctid-vs-branch.csv
 ```
 
 `umls_join_review.py` does not regenerate `umls-join-review.csv`; it lists the flagged xrefs the CSV
