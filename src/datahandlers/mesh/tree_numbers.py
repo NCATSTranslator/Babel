@@ -178,8 +178,9 @@ _DISEASE = PipelinePartition(
 #   D26  Pharmaceutical Preparations
 #   D07, D11, D14–D19, D21–D22 and D24 have no terms in MeSH today, but are covered by the range.
 #   D27 (Chemical Actions and Uses) is left out by the range: its descriptors are roles ("Calcineurin
-#        Inhibitors"), not substances. That keeps them out of every ids/MESH, not out of the build: concords
-#        bring about half of them in, mostly as passengers in ChEBI role-term cliques typed CHEMICAL_ENTITY.
+#        Inhibitors"), not substances. That keeps a descriptor that is only in D27 out of every ids/MESH, not
+#        out of the build: concords bring about 40% of those in, mostly as passengers in ChEBI role-term cliques
+#        typed CHEMICAL_ENTITY. One also in a claimed tree still gets a row from that tree.
 #        docs/sources/MeSH/d27-coverage/ measures this; whether roles get cliques of their own is
 #        https://github.com/NCATSTranslator/Babel/issues/101.
 #
