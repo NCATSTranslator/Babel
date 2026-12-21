@@ -1,0 +1,20 @@
+description: >
+  CURIEs in the ChemicalRole compendium that are also in another compendium, counted per
+  compendium and prefix with up to five examples. A role term (a ChEBI role, a MeSH D27 descriptor
+  or a UMLS concept that names one) belongs only in ChemicalRole. Every other pipeline skips concord
+  pairs naming one (umls.ids_owned_outright()), and that skip is all that keeps a role out of their
+  cliques, so a row here means some concord or ids file let a role back in. Find the concord that
+  names it, and filter it there. Issue 1534 lists what that looked like before ChemicalRole existed.
+issue: https://github.com/NCATSTranslator/Babel/issues/101
+sql: |
+  WITH roles AS (
+      SELECT DISTINCT curie FROM Edge WHERE filename = 'ChemicalRole' AND conflation = 'None'
+  )
+  SELECT e.filename, e.curie_prefix, count(DISTINCT e.curie) AS curies,
+         list_sort(list(DISTINCT e.curie))[1:5] AS example_curies
+  FROM Edge e JOIN roles USING (curie)
+  WHERE e.conflation = 'None' AND e.filename <> 'ChemicalRole'
+  GROUP BY e.filename, e.curie_prefix
+  ORDER BY curies DESC, e.filename, e.curie_prefix
+expect:
+  rows: 0

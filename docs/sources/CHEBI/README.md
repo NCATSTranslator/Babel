@@ -38,7 +38,9 @@ lists one. It owns its roles' ChEBI secondary IDs the same way
 (`chemical_role.write_secondary_chebi_ids()`), since `rule chemical_role_compendia` writes each one
 after its role. Gene and process don't apply ownership, so `umls.write_mesh_ownership()` fails the
 build if either selects a CUI chemical role owns; none does in UMLS 2026AA
-(`scripts/count_role_cuis_in_gene_process.py`).
+(`scripts/count_role_cuis_in_gene_process.py`). Skipping concord pairs is all that keeps a role out
+of another pipeline's cliques, so the DuckDB check `chemical_role_curies_in_one_compendium`
+(`src/reports/duckdb_checks/`) fails the build if a role CURIE turns up in any other compendium.
 
 Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are extra prefixes
 (`config.yaml: chemical_role_extra_prefixes_by_biolink_class`, until
