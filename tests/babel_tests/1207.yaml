@@ -3,6 +3,10 @@
 # first two pairs under conflation whether or not this is fixed.
 issue: 1207
 pull_request: 1213
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that PubChem's own InChIKeys are used (#1213);
+  the assertions stay on #1207.
 babel_tests:
   ResolvesWith:
     - ["CHEBI:9168", "PUBCHEM.COMPOUND:5284616", "conflations=none"]  # sirolimus
