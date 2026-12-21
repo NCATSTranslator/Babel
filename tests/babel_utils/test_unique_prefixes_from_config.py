@@ -2,7 +2,8 @@
 
 glom()'s own checks on unique_prefixes are in tests/test_glom.py; these cover only what the config
 reader adds: an empty list and prefixes src/prefixes.py doesn't define are rejected. That each rule
-declares the entry it reads is checked with every other config value, in tests/test_config_rerun_params.py.
+declares the entry it reads is checked with every other config value, and that some rule reads each
+entry, in tests/test_config_rerun_params.py.
 """
 
 import pytest

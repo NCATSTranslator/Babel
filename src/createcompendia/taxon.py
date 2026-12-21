@@ -25,7 +25,7 @@ def write_mesh_ids(outfile, mesh_registry):
     mesh.write_pipeline_ids("taxon", outfile, mesh_registry)
 
 
-def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
+def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
     """Select the UMLS CUIs the taxon pipeline claims by semantic type.
 
     ``mesh_ownership`` (the umls_mesh_ownership rule's output) makes a CUI follow its MeSH descriptor
@@ -76,6 +76,7 @@ def write_umls_ids(mrsty, outfile, *, mesh_ownership=None):
         mrsty,
         umlsmap,
         outfile,
+        umls_labels=umls_labels,
         mesh_ownership=mesh_ownership,
         pipeline="taxon",
     )

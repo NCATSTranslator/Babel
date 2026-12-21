@@ -51,8 +51,11 @@ change on its own, so its commit message becomes its release-note line.
       it with `uv run babel-refresh-biolink-model <new>`, never by hand, since the vendored model
       has to move with it ([`../tools/RefreshBiolinkModel.md`](../tools/RefreshBiolinkModel.md)).
 - [ ] `umls_version` and `rxnorm_version`: the newest UMLS and RxNorm releases from NLM. Keep
-      `mesh_year` in step with `umls_version`: an AB release can carry next year's MeSH
-      ([`../sources/MeSH/Ingestion.md`](../sources/MeSH/Ingestion.md), "Source data").
+      `mesh_year` in step with `umls_version`: a release late in the year can carry the next
+      year's MeSH, so stay on the previous release until NLM publishes that MeSH year's RDF
+      ([`../sources/MeSH/Ingestion.md`](../sources/MeSH/Ingestion.md), "Source data"). The network
+      tests below fail if `umls_version` is behind a release Babel can build on, or if
+      `rxnorm_version` is more than three monthly releases behind.
 - [ ] `drugbank_version`: downloads are disabled upstream
       ([cthoyt/drugbank-downloader#23](https://github.com/cthoyt/drugbank-downloader/issues/23));
       while that's open, keep the version and its `build.workarounds` entry.
@@ -92,6 +95,11 @@ change on its own, so its commit message becomes its release-note line.
 
 ## 6. Prepare the run directory
 
+- [ ] Make room on Hatteras: apply the retention policy in
+      [`../../slurm/README.md`](../../slurm/README.md#storage-and-archiving-on-hatteras) to the past
+      runs under `/projects/babel/runs/`, following its "Housekeeping" steps. The new run needs
+      ~200G for its downloads and up to ~800G for its outputs, and a run deleted there is treated as
+      lost, so this is the time to decide which ones go.
 - [ ] Before emptying anything, size the rules from the previous run's benchmarks:
       `uv run babel-slurm-resources <run-dir>` on the previous build
       ([`../tools/Resources.md`](../tools/Resources.md)). It reads that run's

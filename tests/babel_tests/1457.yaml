@@ -7,6 +7,10 @@
 # A later PANTHER release may renumber SF112 in turn (docs/sources/PANTHER/README.md, "Moving to a new release").
 issue: 1457
 pull_request: 1457
+purpose: no-issue
+justification: >-
+  Pull request #1457 moved to PANTHER 20.0 and had no issue to carry these. Move them onto an
+  issue about the PANTHER release, or delete them once a build has confirmed SF112.
 babel_tests:
   ResolvesWithType:
     - ["biolink:GeneFamily", "PANTHER.FAMILY:PTHR10003:SF112"]

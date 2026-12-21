@@ -1,6 +1,6 @@
 """Reading the HTML directory listings that Apache and nginx serve for a directory without an index page.
 
-Babel reads them in three places: EBI's FTP server over HTTPS (``src/utils/ebi_ftp.py``), and a published build on
+Babel reads them in three places: EBI's FTP server over HTTPS (``src/utils/http_download.py``), and a published build on
 ``stars.renci.org``, whose concords ``babel-check-concords`` scans and whose Parquet tables ``babel-duckdb-checks``
 queries. HTTP has no directory globbing, so a listing is the only way to find out which files a directory holds.
 """

@@ -51,6 +51,7 @@ failure messages say what to update.
   manifest, and every vendored file must match its SHA-256. The installed bmt must also build a
   Toolkit from the vendored files with the network refused. That last test catches a bmt upgrade
   that can't read the vendored model, or a model that the locked bmt can't read.
+
 - **Network tests**, run weekly and before a build:
   - The vendored files must still match the release's tag on GitHub.
   - The vendored release must be the latest Biolink Model release. A vendored commit counts as

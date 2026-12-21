@@ -1,4 +1,5 @@
 import gzip
+import http.client
 import os
 import re
 import sqlite3
@@ -10,7 +11,6 @@ from collections import ChainMap, Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import Enum
-from ftplib import FTP
 from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
@@ -24,8 +24,16 @@ from src.metadata.provenance import write_combined_metadata
 from src.node import DescriptionFactory, InformationContentFactory, NodeFactory, SynonymFactory, TaxonFactory
 from src.properties import HAS_ALTERNATIVE_ID, PropertyList
 from src.synonyms.filter import get_synonym_filter
+from src.synonyms.record_types import synonym_record_types
 from src.util import Text, curie_format_problem, ensure_parent_dir, get_config, get_logger, get_memory_usage_summary
-from src.utils.download import atomic_hashed_write, describe_wget_redirect_failure, retrieve_ftp_file, run_wget
+from src.utils.download import (
+    HTTP_TIMEOUT_SECS,
+    atomic_hashed_write,
+    connect_ftp,
+    describe_wget_redirect_failure,
+    retrieve_ftp_file,
+    run_wget,
+)
 
 # Configuration items
 WRITE_COMPENDIUM_LOG_EVERY_X_CLIQUES = 1_000_000
@@ -165,14 +173,16 @@ class StateDB:
 
 
 # The signature here should be modified to be like pull via urlllib
-def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None):
+def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=None, timeout: float | None = None):
     """Retrieve data via ftp.
     Setting decompress=True will ungzip the data
     If outfilename is None (default) then the data will be returned.
     Otherwise it will be written to the downloads directory, through src.utils.download.retrieve_ftp_file(), so the
     file only ever appears complete: an interrupted transfer or decompression leaves nothing under its name for
-    a later run to mistake for a finished download."""
-    ftp = FTP(ftpsite)
+    a later run to mistake for a finished download.
+    Raises TimeoutError if the server stops responding, at any point, for timeout seconds; None, the default, means
+    src.utils.download.FTP_TIMEOUT_SECS (see connect_ftp())."""
+    ftp = connect_ftp(ftpsite, timeout)
     ftp.login()
     ftp.cwd(ftpdir)
     print("   getting data")
@@ -218,11 +228,15 @@ def pull_via_ftp(ftpsite, ftpdir, ftpfile, decompress_data=False, outfilename=No
 class ThrottledRequester:
     """Make sure that the time from the last call to the current call is greater than or equal to
     a configurable delta.   Wait before making request to ensure this. Used to make sure eutils
-    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not."""
+    doesn't get angry.  Returns the json, as well as a flag whether this call waited or not.
 
-    def __init__(self, delta_ms):
+    timeout is how many seconds each request may wait for the server; None, the default, means HTTP_TIMEOUT_SECS,
+    read on each request rather than here so that a test can shorten it with monkeypatch."""
+
+    def __init__(self, delta_ms, timeout: float | None = None):
         self.last_time = None
         self.delta = timedelta(milliseconds=delta_ms)
+        self.timeout = timeout
 
     def get(self, url):
         now = datetime.now()
@@ -234,7 +248,7 @@ class ThrottledRequester:
                 time.sleep(waittime.total_seconds())
                 throttled = True
         self.last_time = datetime.now()
-        response = requests.get(url)
+        response = requests.get(url, timeout=HTTP_TIMEOUT_SECS if self.timeout is None else self.timeout)
         return response, throttled
 
     def get_json(self, url):
@@ -288,7 +302,9 @@ def raise_if_cloudflare_challenge(download_url: str, local_file_name: str, error
     )
 
 
-def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False):
+def pull_via_urllib(
+    url: str, in_file_name: str, decompress=True, subpath=None, verify_gzip=False, timeout: float | None = None
+):
     """
     Download a file via the given URL, optionally decompress it, and save it
     to the specified local path. Handles HTTP redirects gracefully.
@@ -308,8 +324,15 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     :param verify_gzip: If downloading a Gzip file that isn't being decompressed, verify that the
         file is valid (by reading it). Has no effect if decompress=True.
     :type verify_gzip: bool, optional
+    :param timeout: How many seconds each wait for the server (to connect, and for each read) may last. None, the
+        default, means HTTP_TIMEOUT_SECS, read when the function is called rather than as the parameter's default,
+        which Python fixes when the function is defined, so that monkeypatching the constant still works.
+    :type timeout: float, optional
     :return: The path to the downloaded (and optionally decompressed) file.
     :rtype: str
+    :raises RuntimeError: if the download fails, including when the server stops responding for timeout seconds.
+        MAX_DOWNLOAD_ERROR is 1, so a network failure is not retried here: the partial file is deleted and the
+        error is left to the rule's `retries:`.
     """
     # Everything goes in downloads
     download_dir = get_config()["download_directory"]
@@ -328,6 +351,8 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
     download_url = url + in_file_name
     logger.info(f"Downloading {download_url}")
     user_agent = get_user_agent()
+    if timeout is None:
+        timeout = HTTP_TIMEOUT_SECS
 
     # create the compressed file
     download_verified = False
@@ -345,7 +370,7 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
         # leave us reading from an exhausted handle on the next retry.
         try:
             req = urllib.request.Request(download_url, headers={"User-Agent": user_agent})
-            with opener.open(req) as handle, open(dl_file_name, "wb") as compressed_file:
+            with opener.open(req, timeout=timeout) as handle, open(dl_file_name, "wb") as compressed_file:
                 # while there is data
                 while True:
                     # read a block of data
@@ -357,7 +382,12 @@ def pull_via_urllib(url: str, in_file_name: str, decompress=True, subpath=None, 
 
                     # write out the data to the output file
                     compressed_file.write(data)
-        except urllib.error.URLError as e:
+        # URLError covers a failure to connect, including a connect timeout. Once the body is being read, a server
+        # that goes quiet raises a bare TimeoutError, a dropped connection a ConnectionError, and a cut-off response
+        # http.client.IncompleteRead; all three must come here too, so the partial file is deleted on the next pass.
+        # This is the network subset of src.utils.http_download.is_transient_error(), which can't be imported here:
+        # that module imports this one.
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:
             raise_if_cloudflare_challenge(download_url, dl_file_name, e)
             logger.warning(f"Download attempt {download_attempt} of {download_url} failed with network/HTTP error: {e}")
             time.sleep(5 * download_attempt)
@@ -593,6 +623,8 @@ def sort_identifiers_with_boosted_prefixes(identifiers, prefixes):
     :return: The list of identifiers sorted as described above.
     """
 
+    # Split inline, not with Text.get_prefix(): this runs before write_compendium() checks CURIE
+    # formats, and a colonless CURIE must reach that check, which reports them all at once (#1109).
     # Thanks to JetBrains AI.
     return sorted(
         identifiers,
@@ -637,6 +669,7 @@ def choose_preferred_name(node, types, preferred_name_boost_prefixes, demote_lab
         label = id_entry.get("label", "")
         if not label:
             continue
+        # Inline, not Text.get_prefix(), for the reason in sort_identifiers_with_boosted_prefixes().
         prefix = id_entry["identifier"].split(":", 1)[0]
         if synonym_filter.should_suppress(label, source=f"{prefix} (preferred name)", node_types=types):
             continue
@@ -1026,8 +1059,8 @@ def write_compendium(
                     document = {
                         "curie": curie,
                         "names": synonyms_list,
-                        "types": [t[8:] for t in types],
-                    }  # remove biolink:
+                        "types": synonym_record_types(node["type"], types),
+                    }
 
                     count_synonyms += len(synonyms_list)
 
@@ -1273,8 +1306,12 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             print("esets")
             for eset in existing_sets:
                 print(" ", eset, eset.intersection(group))
+        # Prefixes in glom() are split inline with partition(), not Text.get_prefix(), which raises on
+        # a colonless identifier: one must reach write_compendium(), which reports every malformed
+        # CURIE in a compendium at once (#1109). Inline also takes about 60% of the call's time, per member
+        # of every merge.
         for check_element in newset:
-            prefix = check_element.split(":")[0]
+            prefix = check_element.partition(":")[0]
             if prefix in shit_prefixes:
                 print(prefix)
                 print(check_element)
@@ -1293,7 +1330,7 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             first_with_prefix = {}
             for element in newset:
                 ident = element if isinstance(element, str) else element.identifier
-                prefix = ident.split(":")[0]
+                prefix = ident.partition(":")[0]
                 if prefix in unique_prefixes and first_with_prefix.setdefault(prefix, ident) != ident:
                     bad += 1
                     setok = False
@@ -1348,8 +1385,7 @@ def glom(conc_set, newgroups, *, unique_prefixes, pref="HP", close=None):
             for cpref, closedict in close.items():
                 for pident in idents:
                     # Compares the whole prefix, as the unique_prefixes check does, so close={"MONDO": ...}
-                    # never consults MONDOX:1. partition() rather than split(), which would build a list
-                    # for every member of every merge.
+                    # never consults MONDOX:1.
                     if pident.partition(":")[0] != cpref:
                         continue
                     # .get() rather than closedict[pident], so glom() never adds an entry to a caller's

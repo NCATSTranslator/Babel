@@ -8,13 +8,16 @@ import src.snakefiles.util as util
 rule chemical_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_umls_ids.tsv"
     run:
-        chemicals.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        chemicals.write_umls_ids(
+            input.mrsty, output.outfile, umls_labels=input.umls_labels, mesh_ownership=input.mesh_ownership
+        )
 
 
 rule chemical_rxnorm_ids:

@@ -3,7 +3,15 @@
 Cross-cutting conventions for working with source/cross-reference data, for coding agents.
 Per-source narrative docs (what a source is, how it's ingested) live in `docs/sources/<PREFIX>/` —
 see [`README.md`](README.md) for the index; add there, not here, when you learn something
-non-obvious about one specific source.
+non-obvious about how one specific source behaves.
+
+A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
+in a comment beside it, linking its issue, and put any measurement of it where its source keeps
+them (`MONDO/bad-xref-replays/`). The issue and the pull request hold the rest of the investigation.
+Don't also give the fix a paragraph in the source's README: a page that lists its cases grows with
+every row, and goes on describing a row after the row is removed. The README gains something from a
+case only when the case changes how the next one should be handled, and then it gets the rule, not
+the case.
 
 ## Investigating a source: commit the check, not the conclusion
 
@@ -166,10 +174,9 @@ bad xref back into the compendia with nothing anywhere saying why, and a tab ins
 the easy way to write one.
 See the code comments at `diseasephenotype.DEFAULT_BAD_XREFS` and the `disease_compendia`
 Snakemake rule (`src/snakefiles/diseasephenotype.snakefile`) for the registration gotcha: a key
-must be added in **both** places. `compute_cliques_for_impact_report()` now raises if a key names
-no concord basename (a typo), but a key added to one dict and not the other — or forgotten
-entirely — still fails open, so a unit test asserting a new key exists and its pairs parse remains
-the cheap guard for that.
+must be added in **both** places. `compute_cliques_for_impact_report()` raises if a key names no
+concord basename (a typo), and a unit test fails if the two dicts differ. A file registered in
+neither still fails open, so add a test that one of its pairs is dropped.
 
 `input_data/efo_label_badxrefs.txt` is applied earlier, by `build_efo_label_concord()` as it writes
 the `EFO_label` concord, so it isn't in `DEFAULT_BAD_XREFS`: that function's docstring says why.
@@ -224,6 +231,30 @@ bug seen from two sides. Worked example: `CL:0000166` "chromaffin cell" had been
 structure it sits in — and that clique was also swallowing two EMAPA terms and dropping them. One
 bad xref (`input_data/anatomy_badxrefs.txt`) caused both.
 
+## A deprecated term keeps its membership but loses its name
+
+Sources keep a retired term in their files, usually renamed to say so: EFO's `owl:deprecated`
+classes are called "obsolete_<old name>", Orphanet's obsolete disorders "OBSOLETE: …". Such a term
+must not supply a label or synonym, or that name ships as a clique member's label, and sometimes as
+the clique's preferred name (#1039). Two rules:
+
+- **Filter on the source's own deprecation flag, never on the label text**: `owl:deprecated true`
+  for an OWL source, Orphanet's `<Totalstatus>`. Text matching misses deprecated terms with ordinary
+  names (EFO has 16) and catches real names, such as NCIT's "Germ Cell Tumor by Obsolete
+  Classification".
+- **Where the term arrives through another source's xref, drop the name, not the membership.** A
+  retired identifier is still a valid name for its replacement's clique (`MONDO:0019127`
+  `exactMatch` `EFO:0003063`, which EFO says MONDO replaced), and keeping it as a secondary
+  identifier is #913. A term the source's own ingest would make into a clique of its own is
+  different: leave it out of the ids file, as `orphanet.py` does.
+- **Filter at ingest, not when compendia are written.** Some rules read the labels files directly,
+  never going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names
+  against `<PREFIX>/labels`, and `NodeFactory` falls back to `common/ubergraph/labels`. A flag
+  checked only by `write_compendium()` would leave the obsolete names in both. #913 plans for each
+  source to also record its retired identifiers as a property, for later steps to read (leader
+  choice, secondary identifiers, a flag in the output); that would add to the ingest filter, not
+  replace it.
+
 ## Keeping two prefixes disjoint
 
 `glom()`'s `unique_prefixes` only forbids *duplicate same-prefix* identifiers in a clique; it does
@@ -240,8 +271,8 @@ warning rather than aborting the build.
 ## Leftover UMLS
 
 `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and sweeps up every valid
-UMLS concept in MRCONSO that no other compendium already claimed, writing each as a
-single-identifier clique into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
+UMLS concept in MRCONSO that no other compendium already claimed, writing each as a clique of its
+own, with its MedDRA codes, into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
 `TYPE_COMBO_OVERRIDES` tables at the top of that module — including the "runs last, so an override
 never fires for a CUI another pipeline already typed" reach caveat — are documented in the module
 itself. See [`docs/sources/UMLS/Leftover.md`](UMLS/Leftover.md) for the coverage report and the
