@@ -98,7 +98,7 @@ An entry needs **more than just `compute_fn`**:
 | `make_clique_classifier` | Instead of `clique_classifier`, for a classifier that needs the Biolink Model: called with the `{type: id_prefixes}` map looked up for `biolink_types` (empty under `--no-biolink-lookup`), it returns the classifier, which must not fetch the model itself. Disease uses it to pass the prefixes registered for `ClinicalFinding` to `classify_disease_clique()`. |
 | `biolink_types` | Every type the classifier can return, whose `id_prefixes` order decides the preferred CURIE. It can name more types than `compendium_files`: disease adds `ClinicalFinding`, whose cliques the build writes into `PhenotypicFeature.txt`. |
 | `config_key` | The prefix of the pipeline's `config.yaml` `*_ids` / `*_concords` lists. The replay reads the files in those lists' order, as the compendium rule does, since `glom()` keeps the first CURIE of a unique prefix it sees. |
-| `extra_inputs` | Optional. `{compute_fn keyword: path under the intermediate root}` for files the build reads besides ids and concords (anatomy's `mesh_plant_structures.tsv`). A missing file is passed as `None`. |
+| `extra_inputs` | Optional. `{compute_fn keyword: path under the intermediate root}` for files the build reads besides ids and concords (anatomy's `plant_structures.tsv`). A missing file is passed as `None`. |
 
 Omit the classifier or `biolink_types` and every clique renders with a blank `biolink_type`,
 while `preferred_curie()` silently falls back to the lexicographically-smallest CURIE — a `DOID`

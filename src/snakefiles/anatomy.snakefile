@@ -113,11 +113,12 @@ rule get_anatomy_po_label_relationships:
         mesh_ids=config["intermediate_directory"] + "/anatomy/ids/MESH",
         ncit_ids=config["intermediate_directory"] + "/anatomy/ids/NCIT",
         mesh_nt=config["download_directory"] + "/MESH/mesh.nt",
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
     output:
         po_ids=config["intermediate_directory"] + "/anatomy/ids/PO",
         outfile=config["intermediate_directory"] + "/anatomy/concords/PO",
         po_metadata=config["intermediate_directory"] + "/anatomy/concords/metadata-PO.yaml",
-        mesh_plant_structures=config["intermediate_directory"] + "/anatomy/mesh_plant_structures.tsv",
+        plant_structures=config["intermediate_directory"] + "/anatomy/plant_structures.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/get_anatomy_po_label_relationships.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
@@ -127,9 +128,10 @@ rule get_anatomy_po_label_relationships:
             output.po_ids,
             input.mesh_ids,
             input.ncit_ids,
+            input.mrconso,
             output.outfile,
             output.po_metadata,
-            output.mesh_plant_structures,
+            output.plant_structures,
             mesh_nt=input.mesh_nt,
         )
 
@@ -178,8 +180,8 @@ rule anatomy_compendia:
         badxrefs=anatomy.ANATOMY_BAD_XREFS,
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
-        # MeSH plant structures, which no UBERON or EMAPA term may be merged with.
-        mesh_plant_structures=config["intermediate_directory"] + "/anatomy/mesh_plant_structures.tsv",
+        # Plant structures, which no UBERON or EMAPA term may be merged with.
+        plant_structures=config["intermediate_directory"] + "/anatomy/plant_structures.tsv",
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"])),
@@ -199,7 +201,7 @@ rule anatomy_compendia:
             input.icrdf_filename,
             badxrefs=input.badxrefs,
             mesh_ownership=input.mesh_ownership,
-            mesh_plant_structures=input.mesh_plant_structures,
+            plant_structures=input.plant_structures,
         )
 
 

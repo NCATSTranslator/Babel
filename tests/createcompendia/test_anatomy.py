@@ -15,6 +15,7 @@ from src.createcompendia.anatomy import (
     match_plant_part_names,
     normalize_plant_part_name,
     read_plant_structure_ids,
+    write_plant_structures,
 )
 from src.prefixes import CL, PO, UMLS, WIKIDATA
 from src.ubergraph import ANNOTATION_EXACT_SYNONYM, ANNOTATION_LABEL
@@ -266,12 +267,16 @@ def test_check_po_curies_are_kept_passes_po_in_a_type_that_registers_it():
         ("PO:0020030", "MESH:D018548", False),  # PO is the plant ontology
         ("GO:0090406", "MESH:D053205", False),  # "pollen tube": GO applies to plants
         ("UBERON:0010008", "NCIT:C34135", False),  # an animal term to a non-plant target
+        ("EMAPA:0", "NCIT:C79615", True),  # an NCIt plant part, "Bark" (made-up pair: none exists today)
+        ("UBERON:0010008", "UMLS:C2700441", True),  # the CUI holding NCIT:C79615 (made-up pair)
     ],
 )
 def test_joins_animal_anatomy_to_plant_structure(subject, obj, expected):
-    """A concord pair between a UBERON or EMAPA term and a MeSH plant structure (or its CUI) should be
+    """A concord pair between a UBERON or EMAPA term and a plant structure (or its CUI) should be
     flagged for skipping, whichever way round it is written, and nothing else should be."""
-    plant_structure_ids = frozenset({"MESH:D018548", "UMLS:C0242769", "MESH:D058506", "MESH:D053205"})
+    plant_structure_ids = frozenset(
+        {"MESH:D018548", "UMLS:C0242769", "MESH:D058506", "MESH:D053205", "NCIT:C79615", "UMLS:C2700441"}
+    )
 
     assert joins_animal_anatomy_to_plant_structure(subject, obj, plant_structure_ids) is expected
 
@@ -281,7 +286,7 @@ def test_read_plant_structure_ids_adds_the_cuis_that_follow_a_descriptor(tmp_pat
     """read_plant_structure_ids() should return the listed descriptors plus every CUI mesh_ownership
     gives to one of them, and nothing for a CUI following some other descriptor. The ownership rows are
     copied from a local build's intermediate/umls/mesh_ownership.tsv."""
-    plant_structures = tmp_path / "mesh_plant_structures.tsv"
+    plant_structures = tmp_path / "plant_structures.tsv"
     plant_structures.write_text("MESH:D018548\tCotyledon\n")
     ownership = tmp_path / "mesh_ownership.tsv"
     ownership.write_text(
@@ -291,3 +296,28 @@ def test_read_plant_structure_ids_adds_the_cuis_that_follow_a_descriptor(tmp_pat
 
     assert read_plant_structure_ids(str(plant_structures), str(ownership)) == {"MESH:D018548", "UMLS:C0242769"}
     assert read_plant_structure_ids(None, str(ownership)) == frozenset()
+
+
+@pytest.mark.unit
+def test_write_plant_structures_adds_the_cui_holding_each_ncit_plant_part(tmp_path):
+    """write_plant_structures() should list the MeSH descriptors and NCIt plant parts, and each plant part's
+    CUI under the part's name, so read_plant_structure_ids() returns all three. NCIT:C79615 "Bark" is on
+    UMLS:C2700441 in UMLS 2026AA's MRCONSO (its NCI/PT atom)."""
+    outfile = tmp_path / "plant_structures.tsv"
+
+    write_plant_structures(
+        str(outfile),
+        {"MESH:D018548": "Cotyledon"},
+        {"NCIT:C79615": "Bark", "NCIT:C79617": "Bark, Stem"},
+        {"NCIT:C79615": "UMLS:C2700441", "NCIT:C12345": "UMLS:C0000001"},
+    )
+
+    assert outfile.read_text() == (
+        "MESH:D018548\tCotyledon\nNCIT:C79615\tBark\nNCIT:C79617\tBark, Stem\nUMLS:C2700441\tBark\n"
+    )
+    assert read_plant_structure_ids(str(outfile), None) == {
+        "MESH:D018548",
+        "NCIT:C79615",
+        "NCIT:C79617",
+        "UMLS:C2700441",
+    }

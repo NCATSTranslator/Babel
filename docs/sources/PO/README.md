@@ -94,8 +94,9 @@ hand-kept list, and they correct themselves when NCIt does.
 
 ## An animal anatomy term is not a plant structure
 
-UBERON and EMAPA describe animals only, so a cross-reference from either to a MeSH Plant Structures
-descriptor is a homonym. Two existed, and each merged a plant structure into an animal clique:
+UBERON and EMAPA describe animals only, so a cross-reference from either to a plant structure is a
+homonym. Two such cross-references to MeSH Plant Structures descriptors existed, and each merged a
+plant structure into an animal clique:
 
 - [`UBERON:0010008`](http://purl.obolibrary.org/obo/UBERON_0010008) "placental cotyledon" cites
   `MESH:D018548` "Cotyledon", the seed leaf, and its CUI.
@@ -103,12 +104,14 @@ descriptor is a homonym. Two existed, and each merged a plant structure into an 
   periosteum" cites `MESH:D058506` "Cambium"
   ([#1272](https://github.com/NCATSTranslator/Babel/issues/1272)).
 
-PO made both worse. PO "cotyledon" joined the placental clique, which UBERON types
-`AnatomicalEntity`, and was dropped; PO "cambium" joined the periosteum.
+PO made both worse: PO "cotyledon" joined the placental clique, and PO "cambium" the periosteum.
 
-So the anatomy build skips any concord pair that links a UBERON or EMAPA term to a MeSH descriptor
-in tree A18, or to the CUI that follows one (`joins_animal_anatomy_to_plant_structure()`). Three
-rows are skipped today. GO and CL are not covered:
+So the anatomy build skips any concord pair that links a UBERON or EMAPA term to a plant structure
+(`joins_animal_anatomy_to_plant_structure()`): a MeSH descriptor in tree A18 or the CUI that follows
+one, or an NCIt plant part or the CUI that holds one. `write_plant_structures()` lists them in
+`intermediate/anatomy/plant_structures.tsv`. Three rows are skipped today, all three from UBERON to
+MeSH; no UBERON or EMAPA cross-reference names an NCIt plant part or its CUI, so that half guards
+against a future one. GO and CL are not covered:
 [`GO:0090406`](http://purl.obolibrary.org/obo/GO_0090406) "pollen tube" really is MeSH's "Pollen
 Tube".
 

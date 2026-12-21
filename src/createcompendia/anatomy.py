@@ -433,7 +433,8 @@ _PLANT_WORD = re.compile(r"\bplants?\b")
 _NOT_A_LETTER = re.compile(r"[^a-z]+")
 
 # Anatomy ontologies that describe animals only. Neither has a plant term, so a cross-reference from
-# one of them to a MeSH Plant Structures descriptor is a homonym, not an equivalence: UBERON:0010008
+# one of them to a plant structure (a MeSH Plant Structures descriptor, an NCIt plant part, or the UMLS
+# concept holding either) is a homonym, not an equivalence: UBERON:0010008
 # "placental cotyledon" cites MESH:D018548 "Cotyledon" (the seed leaf), and UBERON:0000312 "inner
 # cambium layer of periosteum" cites MESH:D058506 "Cambium". Those two merged a plant structure into an
 # animal clique, and the PO term for it followed (#1272). GO and CL are not listed: a cellular component
@@ -552,24 +553,24 @@ def _read_id_column(idfile):
         return {line.split("\t")[0] for line in inf if line.strip()}
 
 
-def read_plant_structure_ids(mesh_plant_structures, mesh_ownership):
-    """Return the MeSH Plant Structures descriptors anatomy holds, plus the UMLS CUIs that follow them.
+def read_plant_structure_ids(plant_structures, mesh_ownership):
+    """Return the plant structures anatomy holds, plus the UMLS CUIs that follow its MeSH descriptors.
 
-    :param mesh_plant_structures: the file build_po_label_relationships() writes, or None (an empty set)
+    :param plant_structures: write_plant_structures()'s file, or None (an empty set)
     :param mesh_ownership: the umls_mesh_ownership rule's file, which says which CUI follows which
         descriptor; None adds no CUIs
     """
-    if mesh_plant_structures is None:
+    if plant_structures is None:
         return frozenset()
-    descriptors = _read_id_column(mesh_plant_structures)
+    structures = _read_id_column(plant_structures)
     cuis = set()
     if mesh_ownership is not None:
         cuis = {
             cui
             for cui, (_, descriptor, _) in umls.read_mesh_ownership(mesh_ownership).items()
-            if descriptor in descriptors
+            if descriptor in structures
         }
-    return frozenset(descriptors | cuis)
+    return frozenset(structures | cuis)
 
 
 def joins_animal_anatomy_to_plant_structure(subject, obj, plant_structure_ids):
@@ -581,8 +582,26 @@ def joins_animal_anatomy_to_plant_structure(subject, obj, plant_structure_ids):
     return False
 
 
+def write_plant_structures(outfile, mesh_names, ncit_names, ncit_cuis):
+    """Write the plant structures no ANIMAL_ANATOMY_PREFIXES term may be merged with, as ``CURIE<tab>name``.
+
+    :param mesh_names: ``{CURIE: name}`` for the anatomy MeSH descriptors in the Plant Structures tree
+    :param ncit_names: ``{CURIE: name}`` for the anatomy NCIt plant parts
+    :param ncit_cuis: ``{NCIt CURIE: CUI}``, umls.read_follower_codes() for NCI; each plant part's CUI is
+        written too, under the plant part's name. A CUI that follows a MeSH descriptor needs no row:
+        read_plant_structure_ids() adds those from the MeSH ownership file.
+    """
+    rows = dict(mesh_names) | dict(ncit_names)
+    for curie, name in ncit_names.items():
+        if curie in ncit_cuis:
+            rows.setdefault(ncit_cuis[curie], name)
+    with open(outfile, "w") as outf:
+        for curie, name in sorted(rows.items()):
+            outf.write(f"{curie}\t{name}\n")
+
+
 def build_po_label_relationships(
-    po_ids, mesh_ids, ncit_ids, outfile, metadata_yaml, mesh_plant_structures, mesh_nt=None
+    po_ids, mesh_ids, ncit_ids, mrconso, outfile, metadata_yaml, plant_structures, mesh_nt=None
 ):
     """Write concords/PO: Plant Ontology terms paired by name with MeSH plant structures and NCIt plant parts.
 
@@ -595,10 +614,11 @@ def build_po_label_relationships(
     the concord cannot bring in a term another rule left out, such as a MeSH record taxon owns. The
     pairs in PO_LABEL_MATCH_REJECTED_PAIRS are left out too.
 
-    Also writes ``mesh_plant_structures``, the anatomy MeSH descriptors in the Plant Structures tree
-    (``CURIE<tab>name``), for read_plant_structure_ids(). It is written here because this is the one
-    anatomy rule that already has mesh.nt loaded to ask which descriptors those are.
+    Also writes ``plant_structures`` (write_plant_structures()), for read_plant_structure_ids(): the
+    MeSH descriptors and NCIt plant parts it matches against, and the CUIs that hold those plant parts,
+    read from ``mrconso``. It is written here because this rule already knows which those are.
 
+    :param mrconso: path to MRCONSO.RRF
     :param mesh_nt: path to mesh.nt; None reads babel_downloads/MESH/mesh.nt
     """
     po_names = fetch_po_names(_read_id_column(po_ids))
@@ -609,10 +629,10 @@ def build_po_label_relationships(
         for curie, name in mesh.Mesh(mesh_nt).get_labels_in_tree(MESH_PLANT_STRUCTURES_TREE).items()
         if curie in anatomy_mesh
     }
-    with open(mesh_plant_structures, "w") as outf:
-        for curie, name in sorted(mesh_names.items()):
-            outf.write(f"{curie}\t{name}\n")
     ncit_names = {curie: name for curie, name in fetch_ncit_plant_parts().items() if curie in anatomy_ncit}
+    write_plant_structures(
+        plant_structures, mesh_names, ncit_names, umls.read_follower_codes(mrconso, sources={"NCI": NCIT})
+    )
     pairs = []
     for vocabulary_names in (mesh_names, ncit_names):
         matches = match_plant_part_names(po_names, vocabulary_names, rejected=PO_LABEL_MATCH_REJECTED_PAIRS)
@@ -759,7 +779,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
 
 
 def compute_cliques_for_impact_report(
-    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None, mesh_plant_structures=None
+    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None, plant_structures=None
 ):
     """Load anatomy identifier and concord files and return the union-find clique state
     without writing compendia.
@@ -780,8 +800,8 @@ def compute_cliques_for_impact_report(
         empty string to disable the filter (used by tests).
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
-    :param mesh_plant_structures: build_po_label_relationships()'s list of MeSH plant structures;
-        concord pairs linking one (or its CUI) to an animal-only ontology are skipped. None skips nothing.
+    :param plant_structures: write_plant_structures()'s file; concord pairs linking a plant structure in
+        it (or a CUI that follows one) to an animal-only ontology are skipped. None skips nothing.
     :returns: (dicts, types) where dicts is the glom dict-of-sets and types maps CURIE
         to its declared biolink type
     """
@@ -797,7 +817,7 @@ def compute_cliques_for_impact_report(
         concord_pair_filter=_make_anatomy_concord_pair_filter(
             bad_pairs,
             umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy"),
-            read_plant_structure_ids(mesh_plant_structures, mesh_ownership),
+            read_plant_structure_ids(plant_structures, mesh_ownership),
             dropped,
         ),
         overused_xref_remover=lambda pairs, infile: remove_overused_xrefs(pairs),
@@ -815,19 +835,19 @@ def build_compendia(
     icrdf_filename,
     badxrefs=None,
     mesh_ownership=None,
-    mesh_plant_structures=None,
+    plant_structures=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :badxrefs: path to a bad-xrefs file; defaults to ``ANATOMY_BAD_XREFS``
     :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
-    :mesh_plant_structures: build_po_label_relationships()'s file (see compute_cliques_for_impact_report)"""
+    :plant_structures: write_plant_structures()'s file (see compute_cliques_for_impact_report)"""
     dicts, types = compute_cliques_for_impact_report(
         concordances,
         identifiers,
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
-        mesh_plant_structures=mesh_plant_structures,
+        plant_structures=plant_structures,
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     check_po_curies_are_kept(typed_sets, biolink_types_registering(PO, typed_sets))

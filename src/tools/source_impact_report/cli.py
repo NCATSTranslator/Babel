@@ -133,7 +133,7 @@ PIPELINE_CONFIG: dict[str, dict] = {
         "clique_classifier": anatomy.classify_anatomy_clique,
         "biolink_types": _ANATOMY_BIOLINK_TYPES,
         "config_key": "anatomy",
-        "extra_inputs": {"mesh_plant_structures": "anatomy/mesh_plant_structures.tsv"},
+        "extra_inputs": {"plant_structures": "anatomy/plant_structures.tsv"},
     },
     "disease": {
         "compute_fn": diseasephenotype.compute_cliques_for_impact_report,

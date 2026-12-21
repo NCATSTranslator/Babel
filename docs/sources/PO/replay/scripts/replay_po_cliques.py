@@ -20,7 +20,7 @@ Usage::
         path/to/intermediate docs/sources/PO/replay
 
 The intermediate directory needs ``anatomy/ids/*`` and ``anatomy/concords/*`` for every entry of
-``config.yaml``'s ``anatomy_ids`` and ``anatomy_concords``, ``anatomy/mesh_plant_structures.tsv``
+``config.yaml``'s ``anatomy_ids`` and ``anatomy_concords``, ``anatomy/plant_structures.tsv``
 (written by rule get_anatomy_po_label_relationships) and ``umls/mesh_ownership.tsv``. Files are read
 in the order ``config.yaml`` lists them, as the build reads them.
 """
@@ -52,7 +52,7 @@ def cliques(intermediate, unique_prefixes):
             concords,
             identifiers,
             mesh_ownership=str(intermediate / "umls" / "mesh_ownership.tsv"),
-            mesh_plant_structures=str(anatomy_dir / "mesh_plant_structures.tsv"),
+            plant_structures=str(anatomy_dir / "plant_structures.tsv"),
         )
     finally:
         anatomy.unique_prefixes_from_config = original
