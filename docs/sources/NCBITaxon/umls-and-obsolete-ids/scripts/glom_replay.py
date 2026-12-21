@@ -5,7 +5,7 @@ compendium on both sides takes a full set of upstream ids files. It shows only h
 MeSH, UMLS and NCBITaxon, not the ids files' singletons, labels or types (see docs/sources/AGENTS.md,
 "Replaying a pipeline function beats rebuilding to measure a change").
 
-Two subcommands, run from the repository root:
+Three subcommands, run from the repository root:
 
     # Resolve the raw concords with the update_obsolete_ncbitaxon_ids() on PYTHONPATH. For the "before"
     # side, check the base commit out in a git worktree and put that worktree first on PYTHONPATH.
@@ -15,6 +15,11 @@ Two subcommands, run from the repository root:
     # Compare two resolved sides; writes glom-replay.md and glom-replay.csv to OUTDIR.
     PYTHONPATH=. uv run python docs/sources/NCBITaxon/umls-and-obsolete-ids/scripts/glom_replay.py compare \\
         BEFORE_DIR AFTER_DIR babel_downloads "description of the two sides" OUTDIR
+
+    # Print the NCBITaxon each CURIE joins on one resolved side, with both labels; for example, the
+    # 18 CURIEs listed in #1143.
+    PYTHONPATH=. uv run python docs/sources/NCBITaxon/umls-and-obsolete-ids/scripts/glom_replay.py taxa \\
+        OUT_DIR babel_downloads CURIE [CURIE ...]
 
 `compare` also counts, for each side, the concord components that hold two CURIEs of one prefix: following
 every row would put them in one clique, so glom() refuses a merge and concord row order decides the result.
@@ -156,10 +161,28 @@ def compare(before_dir, after_dir, downloads_dir, description, outdir):
     (outdir / "glom-replay.md").write_text("\n".join(lines) + "\n")
 
 
+def print_taxa(concords_dir, downloads_dir, curies):
+    """Print each CURIE, its label, the NCBITaxon glom() puts it with (empty if none) and that taxon's label."""
+    taxa = glommed_taxon(concords_dir)
+    wanted = set(curies) | {taxon for taxon in taxa.values() if taxon}
+    labels = {}
+    for prefix in ["NCBITaxon", "UMLS", "MESH"]:
+        with open(Path(downloads_dir) / prefix / "labels") as inf:
+            for line in inf:
+                curie, _, label = line.rstrip("\n").partition("\t")
+                if curie in wanted:
+                    labels.setdefault(curie, label)
+    for curie in curies:
+        taxon = taxa.get(curie)
+        print("\t".join([curie, labels.get(curie, ""), taxon or "", labels.get(taxon, "") if taxon else ""]))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "resolve":
         resolve(*sys.argv[2:5])
     elif sys.argv[1] == "compare":
         compare(*sys.argv[2:7])
+    elif sys.argv[1] == "taxa":
+        print_taxa(sys.argv[2], sys.argv[3], sys.argv[4:])
     else:
-        raise ValueError(f"Unknown subcommand {sys.argv[1]!r}: expected resolve or compare")
+        raise ValueError(f"Unknown subcommand {sys.argv[1]!r}: expected resolve, compare or taxa")
