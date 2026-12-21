@@ -26,7 +26,7 @@ from src.ubergraph import (
     UberGraph,
     build_sets,
 )
-from src.util import Text, get_logger, get_repo_root
+from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
 from src.utils.curie_prefix import prefix_or_whole
 from src.utils.download import HTTP_TIMEOUT_SECS
 
@@ -824,7 +824,50 @@ def build_compendia(
         mesh_plant_structures=mesh_plant_structures,
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    check_po_curies_are_kept(typed_sets, biolink_types_registering(PO, typed_sets))
     write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)
+
+
+def biolink_types_registering(prefix, biolink_types):
+    """Return the members of ``biolink_types`` whose ``id_prefixes`` include ``prefix`` in the Biolink Model
+    config.yaml pins (biolink_version)."""
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    return frozenset(t for t in biolink_types if prefix in (toolkit.get_element(t).id_prefixes or []))
+
+
+def check_po_curies_are_kept(typed_sets, po_types):
+    """Raise RuntimeError if a PO CURIE is in a clique whose type does not register PO.
+
+    write_compendium() drops a clique member whose prefix the clique's type does not register, and
+    says so only in one log line per prefix and type. classify_anatomy_clique() trusts GO, CL, UBERON
+    and EMAPA before PO, so a PO term joined to a clique holding a GO term is typed CellularComponent,
+    which does not register PO, and would vanish from the output. PO reaches another ontology's clique
+    only through concords/PO, Babel's own name match, so the fix is to add the pair that brought it in
+    to PO_LABEL_MATCH_REJECTED_PAIRS (or the bad xref that merged the clique to
+    input_data/anatomy_badxrefs.txt). Typing such a clique by PO instead was rejected: it would drop
+    the GO member in place of the PO one, and an ``extra_prefixes`` exemption would serve a plant
+    structure as a cellular component. This also fails a Biolink pin older than 4.6.0, which does not
+    register PO for AnatomicalEntity (ANATOMY_OBO_SOURCES).
+
+    :param typed_sets: create_typed_sets()'s ``{biolink type: cliques}``
+    :param po_types: the types that register PO, from biolink_types_registering()
+    """
+    dropped = sorted(
+        (curie, biolink_type, sorted(clique))
+        for biolink_type, cliques in typed_sets.items()
+        if biolink_type not in po_types
+        for clique in cliques
+        for curie in clique
+        if prefix_or_whole(curie) == PO
+    )
+    if dropped:
+        lines = "\n".join(f"  {curie} in a {biolink_type} clique: {clique}" for curie, biolink_type, clique in dropped)
+        raise RuntimeError(
+            f"{len(dropped)} PO CURIEs are in cliques whose Biolink type does not register PO, so "
+            f"write_compendium() would drop them:\n{lines}\n"
+            "Reject the concords/PO pair that brought each one in (PO_LABEL_MATCH_REJECTED_PAIRS in "
+            "src/createcompendia/anatomy.py); see check_po_curies_are_kept()."
+        )
 
 
 def classify_anatomy_clique(equivalent_ids, types):

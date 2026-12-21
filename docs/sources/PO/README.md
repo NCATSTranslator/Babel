@@ -47,6 +47,13 @@ UBERON and EMAPA). Without that, a clique of one PO term, one MeSH descriptor an
 typed `biolink:AnatomicalEntity` by majority, rather than the gross structure or cell that PO says
 it is.
 
+GO, CL, UBERON and EMAPA still come first. If the name match ever joined a PO term to a clique
+holding a GO term, the clique would be typed `CellularComponent`, which Biolink does not register
+PO for, and `write_compendium()` would drop the PO term with only a log line. So
+`check_po_curies_are_kept()` fails the anatomy build instead, naming the PO CURIE and its clique;
+reject the name match that brought it in (`PO_LABEL_MATCH_REJECTED_PAIRS`). No PO term is in such a
+clique today.
+
 The effect on existing cliques is that 28 MeSH plant-structure cliques move from
 `AnatomicalEntity.txt` to `GrossAnatomicalStructure.txt`, and "Trichomes" moves there from
 `CellularComponent.txt`. No member is lost in the move:

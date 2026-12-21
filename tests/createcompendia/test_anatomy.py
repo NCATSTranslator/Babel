@@ -2,10 +2,12 @@
 
 import pytest
 
-from src.categories import ANATOMICAL_ENTITY, GROSS_ANATOMICAL_STRUCTURE
+from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
 from src.createcompendia import anatomy
 from src.createcompendia.anatomy import (
+    biolink_types_registering,
     build_wikidata_cell_relationships,
+    check_po_curies_are_kept,
     classify_anatomy_clique,
     fetch_po_names,
     joins_animal_anatomy_to_plant_structure,
@@ -150,6 +152,48 @@ def test_classify_anatomy_clique_trusts_po_over_a_majority():
     }
 
     assert classify_anatomy_clique(clique, types) == GROSS_ANATOMICAL_STRUCTURE
+
+
+# PO CURIES AND BIOLINK TYPES
+
+
+@pytest.mark.unit
+def test_biolink_types_registering_po_in_the_pinned_model():
+    """The pinned Biolink Model (config.yaml: biolink_version) should register PO for every anatomy type
+    but CellularComponent. If this fails after a Biolink update, revisit check_po_curies_are_kept()'s
+    docstring and ANATOMY_OBO_SOURCES' PO entry, which rely on it."""
+    anatomy_types = {ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE}
+
+    assert biolink_types_registering(PO, anatomy_types) == {ANATOMICAL_ENTITY, CELL, GROSS_ANATOMICAL_STRUCTURE}
+
+
+@pytest.mark.unit
+def test_check_po_curies_are_kept_raises_for_a_po_curie_its_type_would_drop():
+    """A PO CURIE in a clique typed by a GO member (CellularComponent, which does not register PO) should
+    fail the build, naming the CURIE. The clique is made up: GO:0090406 "pollen tube" with PO:0025195
+    "pollen tube cell", as if a PO synonym had joined them."""
+    po_types = {ANATOMICAL_ENTITY, CELL, GROSS_ANATOMICAL_STRUCTURE}
+    typed_sets = {
+        CELLULAR_COMPONENT: {frozenset({"GO:0090406", "MESH:D053205", "PO:0025195"})},
+        GROSS_ANATOMICAL_STRUCTURE: {frozenset({"PO:0005352", "MESH:D052584"})},
+    }
+
+    with pytest.raises(RuntimeError, match="PO:0025195"):
+        check_po_curies_are_kept(typed_sets, po_types)
+
+
+@pytest.mark.unit
+def test_check_po_curies_are_kept_passes_po_in_a_type_that_registers_it():
+    """PO CURIEs in cliques of types that register PO, and a CellularComponent clique with no PO member,
+    should pass."""
+    po_types = {ANATOMICAL_ENTITY, CELL, GROSS_ANATOMICAL_STRUCTURE}
+    typed_sets = {
+        CELLULAR_COMPONENT: {frozenset({"GO:0090406", "MESH:D053205"})},
+        ANATOMICAL_ENTITY: {frozenset({"PO:0025538"})},
+        GROSS_ANATOMICAL_STRUCTURE: {frozenset({"PO:0005352", "MESH:D052584"})},
+    }
+
+    check_po_curies_are_kept(typed_sets, po_types)
 
 
 # ANIMAL ANATOMY VS PLANT STRUCTURES
