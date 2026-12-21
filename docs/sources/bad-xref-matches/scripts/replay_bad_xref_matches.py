@@ -16,8 +16,11 @@ Each pipeline matches the way its build does:
 * process: the in-code ``processactivitypathway.BAD_CONCORDS`` against every ``process_concords``
   file;
 
-the last three in either direction. A concord the build lacks is named on stderr and skipped; a
-disease file whose concord is missing is left out of the report, since none of its rows could match.
+the last three in either direction. A concord the build lacks is named on stderr, and every row
+matched against it is left out of the report: a disease file whose concord is missing, or a whole
+anatomy, chemicals or process list if any of its pipeline's concords is. Reported anyway, such a row
+would read ``unmatched`` -- removable -- when its match may be in the concord that wasn't read, which
+is the likely case when replaying over a partial download or a single pipeline's ``intermediate/``.
 
 Usage::
 
@@ -42,27 +45,30 @@ from src.utils.manual_overrides import OVERRIDE_REPORT_PIPELINES, BadXrefRows, w
 
 
 def match(tracker, concords):
-    """Feed every row of the `concords` that exist to `tracker`; return how many were missing."""
-    missing = 0
+    """Feed every row of `concords` to `tracker`, if the build has them all.
+
+    Returns the concords the build lacks, naming each on stderr; if there are any, none is read and
+    `tracker`'s rows should be left out of the report, since any of them could match in a missing one.
+    """
+    missing = [concord for concord in concords if not concord.exists()]
+    for concord in missing:
+        print(f"{tracker.source}: no {concord} in this build, so its rows are left out", file=sys.stderr)
+    if missing:
+        return missing
     for concord in concords:
-        if not concord.exists():
-            print(f"{tracker.source}: no {concord} in this build, not read", file=sys.stderr)
-            missing += 1
-            continue
         for subject, _predicate, obj in read_concords(str(concord)):
             tracker.drops(subject, obj)
-    return missing
+    return []
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("intermediate", type=Path, help="a build's intermediate/ directory")
-    parser.add_argument("output", type=Path, help="TSV to write, in the reports/manual_overrides.tsv format")
-    args = parser.parse_args()
-    config = get_config()
+def replay(intermediate, config):
+    """Match every covered bad-xref list against the concords under `intermediate`; return its report rows.
+
+    A list some of whose concords `intermediate` lacks contributes no rows (see the module docstring).
+    """
 
     def concords(pipeline, names):
-        return [args.intermediate / pipeline / "concords" / name for name in names]
+        return [intermediate / pipeline / "concords" / name for name in names]
 
     rows = []
     for key, path in diseasephenotype.DEFAULT_BAD_XREFS.items():
@@ -90,9 +96,17 @@ def main():
     if set(undirected) | {"disease"} != set(OVERRIDE_REPORT_PIPELINES):
         raise RuntimeError(f"OVERRIDE_REPORT_PIPELINES is {OVERRIDE_REPORT_PIPELINES}; teach this script the new one")
     for pipeline, (tracker, directory, concords_key) in undirected.items():
-        match(tracker, concords(directory, config[concords_key]))
-        rows += tracker.report_rows(pipeline)
+        if not match(tracker, concords(directory, config[concords_key])):
+            rows += tracker.report_rows(pipeline)
+    return rows
 
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("intermediate", type=Path, help="a build's intermediate/ directory")
+    parser.add_argument("output", type=Path, help="TSV to write, in the reports/manual_overrides.tsv format")
+    args = parser.parse_args()
+    rows = replay(args.intermediate, get_config())
     write_override_report(args.output, rows)
     unmatched = [row for row in rows if row.status == "unmatched"]
     print(f"{len(unmatched)} of {len(rows)} rows unmatched; written to {args.output}")
