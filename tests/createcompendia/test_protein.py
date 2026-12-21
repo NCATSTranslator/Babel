@@ -117,6 +117,32 @@ def test_ncit_uniprot_rejects_unexpected_header(tmp_path):
         build_ncit_uniprot_relationships(infile, tmp_path / "out", tmp_path / "metadata.yaml")
 
 
+# UMLS-NCIT CONCORD
+
+# Verbatim from UMLS 2026AA's MRCONSO.RRF: NCI's corn silk (C79671), which UMLS files under the silkworm protein's
+# CUI, and an ordinary pair, C0665175/C219323 "Technetium Tc-99m Albumin".
+MRCONSO_NCI_ROWS = (
+    "C0074529|ENG|P|L0074529|PF|S5888110|N|A16753967||C79671||NCI|PT|C79671|Silk|0|N||\n"
+    "C0074529|ENG|S|L8779400|PF|S10901762|Y|A16769792||C79671||NCI|SY|C79671|Stylus Sericeus|0|N||\n"
+    "C0665175|ENG|S|L6532835|VCW|S24149058|Y|A37826880||C219323||NCI|PT|C219323|Technetium Tc-99m Albumin|0|N||\n"
+)
+
+
+@pytest.mark.unit
+def test_umls_ncit_concord_leaves_out_corn_silk(tmp_path):
+    """concords/NCIT_UMLS should not pair the silk protein's CUI with NCIt's corn silk, which anatomy takes, and
+    should still write other pairs."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(MRCONSO_NCI_ROWS)
+    idfile = tmp_path / "UMLS"
+    idfile.write_text("UMLS:C0074529\tbiolink:Protein\nUMLS:C0665175\tbiolink:Protein\n")
+    outfile = tmp_path / "NCIT_UMLS"
+
+    protein.build_umls_ncit_relationships(str(mrconso), str(idfile), str(outfile), str(tmp_path / "metadata.yaml"))
+
+    assert outfile.read_text() == "UMLS:C0665175\teq\tNCIT:C219323\n"
+
+
 # EXTRA PREFIXES
 
 

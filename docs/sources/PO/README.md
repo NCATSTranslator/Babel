@@ -92,6 +92,14 @@ unwanted terms are source errors, a material with no UNII or a fungal structure 
 come in as single-identifier anatomy cliques. They are the accepted cost of a rule over a
 hand-kept list, and they correct themselves when NCIt does.
 
+One term was also in another compendium. [`NCIT:C79671`](http://purl.obolibrary.org/obo/NCIT_C79671)
+"Silk" is corn silk (NCIt's synonym is "Stylus Sericeus"), and joins
+[`PO:0006488`](http://purl.obolibrary.org/obo/PO_0006488) "silk". UMLS 2026AA puts it on
+`UMLS:C0074529`, the silkworm protein, so the protein pipeline's NCIt concord reached it too.
+`PROTEIN_UMLS_NCIT_BAD_MAPPINGS` in `src/createcompendia/protein.py` blocks that pair
+([#1558](https://github.com/NCATSTranslator/Babel/issues/1558)). No other plant part's CUI is one
+the protein pipeline claims.
+
 ## An animal anatomy term is not a plant structure
 
 UBERON and EMAPA describe animals only, so a cross-reference from either to a plant structure is a
