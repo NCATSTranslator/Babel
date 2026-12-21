@@ -18,15 +18,18 @@ scoped overuse filter drops the codes that several DOID terms cite, as it did un
 
 ## What the change does to the cliques
 
-[`replay.txt`](replay.txt) is the output of [`scripts/replay_icd10cm.py`](scripts/replay_icd10cm.py),
-which replays the disease cliques with DOID's codes spelled each way. Its inputs were a local
-`disease` build of 2026-12-02 (DOID 2026-11-30), brought up to the code of 2026-12-19 by
+[`replay.txt`](replay.txt) is the output of
+[`scripts/replay_icd10cm.py`](scripts/replay_icd10cm.py), which replays the disease cliques with
+DOID's codes spelled each way. Its inputs were a local `disease` build of 2026-12-02 (DOID
+2026-11-30), brought up to the code of 2026-12-19 by
 `docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`.
 
 - **No clique merges or splits.** Both sides have 444,789 cliques with the same non-ICD members.
+
 - **1,298 codes are cited by both sources**, out of the 2,236 DOID codes with one claimant. For
   1,232 of them, DOID's term and MONDO's term were already in one clique, which carried the code
   twice, once in each spelling, and now carries it once.
+
 - **For the other 66, DOID and MONDO cite the code from terms in different cliques.** For example,
   `ICD10CM:A27.0` is cited by [`DOID:2297`](http://purl.obolibrary.org/obo/DOID_2297)
   "leptospirosis" and [`MONDO:0043004`](http://purl.obolibrary.org/obo/MONDO_0043004) "Weil's
@@ -34,6 +37,7 @@ which replays the disease cliques with DOID's codes spelled each way. Its inputs
   merge them: it joins the clique `glom()` reaches first (MONDO's for 63 codes, DOID's for 3), and
   the other clique loses it. Before, each of those cliques held the code, one as `ICD10:` and the
   other as `ICD10CM:`, so the same code named two diseases.
+
 - **ICD-10 members of the cliques**:
 
   | | `ICD10` | `ICD10CM` |
