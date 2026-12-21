@@ -34,10 +34,16 @@ a substance's and not a protein's (`chemical_role.write_umls_ids()`); chemicals 
 whose MeSH atoms are all on them. Chemical role owns its ChEBI, MeSH and UMLS ids outright
 (`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair naming one, and
 `chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the UniChem partial
-lists one.
+lists one. It owns its roles' ChEBI secondary IDs the same way
+(`chemical_role.write_secondary_chebi_ids()`), since `rule chemical_role_compendia` writes each one
+after its role. Gene and process don't apply ownership, so `umls.write_mesh_ownership()` fails the
+build if either selects a CUI chemical role owns; none does in UMLS 2026AA
+(`scripts/count_role_cuis_in_gene_process.py`).
 
-Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are `extra_prefixes`: a ChEBI
-role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS id.
+Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are extra prefixes
+(`config.yaml: chemical_role_extra_prefixes_by_biolink_class`, until
+[#1546](https://github.com/NCATSTranslator/Babel/issues/1546)): a ChEBI role leads its clique, and a
+MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS id.
 
 ## Reading `database_accession.tsv`
 

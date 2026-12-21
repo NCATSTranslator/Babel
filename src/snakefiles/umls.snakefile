@@ -31,6 +31,7 @@ rule umls_mesh_ownership:
             config["intermediate_directory"] + "/chemical_role/ids/MESH",
             config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
             config["intermediate_directory"] + "/chemical_role/ids/UMLS",
+            config["intermediate_directory"] + "/chemical_role/secondary_ids/CHEBI",
         ],
         # Not read: a gate. Every MeSH-owning pipeline waits for this rule, so requiring the UMLS/MeSH skew check
         # here stops all six before they build compendia on a MeSH dump that is behind UMLS.

@@ -19,6 +19,20 @@ rule chemical_role_chebi_ids:
         chemical_role.write_chebi_ids(output.outfile, output.metadata_yaml)
 
 
+rule chemical_role_chebi_secondary_ids:
+    # Not an ids file: rule chemical_role_compendia adds these through the property file, after each role. Rule
+    # umls_mesh_ownership gives them to chemical role outright, so no chemical clique can take one as well.
+    input:
+        chebi_ids=config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
+        properties_jsonl_gz=[config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz"],
+    output:
+        outfile=config["intermediate_directory"] + "/chemical_role/secondary_ids/CHEBI",
+    benchmark:
+        config["output_directory"] + "/benchmarks/chemical_role_chebi_secondary_ids.tsv"
+    run:
+        chemical_role.write_secondary_chebi_ids(input.chebi_ids, input.properties_jsonl_gz, output.outfile)
+
+
 rule chemical_role_mesh_ids:
     input:
         infile=config["download_directory"] + "/MESH/mesh.nt",

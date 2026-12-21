@@ -97,10 +97,11 @@ same range. Every MeSH-owning target (`anatomy`, `chemical`, `chemical_role`, `d
 because `rule umls_mesh_ownership` needs them to decide which pipeline a CUI belongs to
 ([`sources/UMLS/CuiFollowsMesh.md`](sources/UMLS/CuiFollowsMesh.md)); `gene` and `process` do not
 depend on it. That adds the `mesh.nt` download and about two minutes and 6 GB per `*_mesh_ids` rule
-(the 2026jul22 benchmarks), so roughly ten more minutes on one core. `chemical_role` also queries
-UberGraph for ChEBI's roles, since the ownership file records them too. A first build is usually
-dominated by downloads rather than computation, so a warm `babel_downloads/` makes a rebuild
-dramatically faster.
+(the 2026jul22 benchmarks), so roughly ten more minutes on one core. Each of them also builds
+chemical role's ids, which queries UberGraph for ChEBI's roles, and runs `rule get_chebi_concord` on
+ChEBI's SDF and flat files for the roles' secondary IDs, since the ownership file records both. A
+first build is usually dominated by downloads rather than computation, so a warm `babel_downloads/`
+makes a rebuild dramatically faster.
 
 Exporting a finished compendium to DuckDB and Parquet (`rule export_compendia_to_duckdb`) needs far
 less than its `mem="512G"` suggests. 2025dec11's 16 GB `Gene.txt` exported on a 32 GB laptop in 25

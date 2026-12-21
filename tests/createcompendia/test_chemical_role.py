@@ -5,10 +5,14 @@ MeSH-owning pipelines in tests/datahandlers/test_umls.py; the MeSH tree split in
 tests/datahandlers/test_mesh_tree_numbers.py.
 """
 
+import gzip
+
 import pytest
 
 from src.categories import CHEMICAL_ROLE
 from src.createcompendia import chemical_role
+from src.predicates import HAS_ALTERNATIVE_ID
+from src.properties import Property
 from tests.conftest import assert_ids_file_valid
 
 
@@ -75,3 +79,50 @@ def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path
     )
 
     assert [kwargs["properties_jsonl_gz_files"] for kwargs in writes] == [["get_chebi_concord.jsonl.gz"]]
+
+
+def _write_alternative_ids(path, pairs):
+    """Write a get_chebi_concord-style property file of (primary, secondary) HAS_ALTERNATIVE_ID pairs."""
+    with gzip.open(path, "wt") as f:
+        for curie, value in pairs:
+            f.write(Property(curie=curie, predicate=HAS_ALTERNATIVE_ID, value=value).to_json_line())
+    return str(path)
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_keeps_only_the_roles_secondaries(tmp_path):
+    """Only the secondary IDs listed under a role should be written, typed ChemicalRole and sorted. The secondary
+    IDs are constructed: ChEBI's SDF lists none for a role, and secondary_ids.tsv isn't read until #1535."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\nCHEBI:33229\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(
+        tmp_path / "props.jsonl.gz",
+        [("CHEBI:35469", "CHEBI:9002"), ("CHEBI:33229", "CHEBI:9001"), ("CHEBI:15377", "CHEBI:9003")],  # water
+    )
+    outfile = tmp_path / "secondary_CHEBI"
+    chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
+    assert outfile.read_text() == f"CHEBI:9001\t{CHEMICAL_ROLE}\nCHEBI:9002\t{CHEMICAL_ROLE}\n"
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_raises_on_a_secondary_shared_with_a_chemical(tmp_path):
+    """A secondary ID listed under both a role and a chemical would be added to both cliques, so it should fail."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(
+        tmp_path / "props.jsonl.gz", [("CHEBI:35469", "CHEBI:9002"), ("CHEBI:15377", "CHEBI:9002")]
+    )
+    with pytest.raises(ValueError, match="CHEBI:9002"):
+        chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(tmp_path / "out"))
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_writes_an_empty_file_without_role_secondaries(tmp_path):
+    """Until #1535, the property file lists no role's secondary IDs; the file should exist and be empty, which
+    ids_owned_outright() reads as owning nothing."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(tmp_path / "props.jsonl.gz", [("CHEBI:15377", "CHEBI:9003")])
+    outfile = tmp_path / "secondary_CHEBI"
+    chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
+    assert outfile.read_text() == ""

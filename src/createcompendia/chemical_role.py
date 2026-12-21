@@ -30,7 +30,9 @@ from src.categories import CHEMICAL_ROLE
 from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
+from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, MESH, UMLS
+from src.properties import PropertyList
 from src.ubergraph import UberGraph
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
@@ -63,6 +65,39 @@ def write_chebi_ids(outfile, metadata_yaml):
         sources=[{"type": "UberGraph", "name": "ChEBI via UberGraph", "url": "https://ubergraph.apps.renci.org/"}],
         counts={"count_ids": len(role_ids)},
     )
+
+
+def write_secondary_chebi_ids(chebi_ids_file, properties_jsonl_gz_files, outfile):
+    """Write the ChEBI secondary IDs of this pipeline's ChEBI roles, so that chemical role owns them outright too.
+
+    build_compendia() writes each one after its role (write_compendium()'s HAS_ALTERNATIVE_ID properties), so a
+    chemical concord naming one would otherwise put it in a chemical clique as well. Rule umls_mesh_ownership reads
+    this file with the ids files, and every other pipeline's clique build then skips a pair naming one.
+
+    Roles have no structure, so ChEBI's SDF lists none of their secondary IDs; they come from secondary_ids.tsv
+    once make_chebi_relations() reads it (#1535). Until then this file is empty.
+
+    :raises ValueError: if a role's secondary ID is also listed under an entry that is not a role, which would put
+        it in a chemical clique through that entry's properties and in a role clique through the role's.
+    """
+    _, role_types = read_identifier_file(chebi_ids_file)
+    properties = PropertyList()
+    for path in properties_jsonl_gz_files:
+        properties.add_properties_jsonl_gz(path)
+    role_secondaries, other_secondaries = set(), set()
+    for prop in properties.properties:
+        if prop.predicate == HAS_ALTERNATIVE_ID and prop.value.startswith(f"{CHEBI}:"):
+            (role_secondaries if prop.curie in role_types else other_secondaries).add(prop.value)
+    shared = sorted(role_secondaries & (other_secondaries | set(role_types)))
+    if shared:
+        raise ValueError(
+            f"{len(shared)} ChEBI secondary IDs of roles are also a role's primary ID or another entry's secondary ID, "
+            f"so they would be in two cliques: {shared[:10]}"
+        )
+    with open(outfile, "w") as idfile:
+        for curie in sorted(role_secondaries):
+            idfile.write(f"{curie}\t{CHEMICAL_ROLE}\n")
+    logger.info("Wrote %d ChEBI secondary IDs of roles to %s", len(role_secondaries), outfile)
 
 
 def write_mesh_ids(outfile, mesh_registry):
@@ -176,7 +211,8 @@ def build_compendia(
 
     properties_jsonl_gz_files carries the ChEBI secondary IDs (the chemicals pipeline's get_chebi_concord property
     file); write_compendium() adds each one after its primary CURIE. ChEBI roles have no structure, so their secondary
-    IDs come only from ChEBI's secondary_ids.tsv, which make_chebi_relations() reads since #1535.
+    IDs come only from ChEBI's secondary_ids.tsv, which make_chebi_relations() reads once #1535 merges. Chemical role
+    owns them outright (write_secondary_chebi_ids()), so no chemical clique can take one too.
     """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
