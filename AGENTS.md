@@ -635,6 +635,11 @@ A change BabelTests can't express (a benchmark, a report count, a file format) n
 `releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file
 formats and what happens after the merge.
 
+Removing an override that no longer does anything (a bad-xref row that matches nothing, a skipped
+manual concord row) changes no output, but still closes an issue that says why it is dead and has
+BabelTests to catch the error coming back: `docs/PullRequests.md`, "Removing an override that no
+longer does anything".
+
 **Suggest a reply when a fix closes an issue from someone outside the project.** A reporter who has
 never contributed code to Babel won't read the pull request, and the closing event tells them
 nothing. So once a PR that closes such an issue merges, suggest a reply on the issue, saying in
