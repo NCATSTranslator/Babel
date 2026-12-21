@@ -64,3 +64,20 @@ def test_rows_whose_concords_are_missing_are_left_out(tmp_path, capsys):
 
     stderr = capsys.readouterr().err
     assert "A2" in stderr and "P1" in stderr and "badHPx.txt" in stderr
+
+
+@pytest.mark.unit
+def test_umls_followers_count_as_matches_for_the_hp_and_umls_lists(tmp_path):
+    """A row its own concord no longer writes, but UMLS_followers does, should be matched in either direction, as the
+    build counts it."""
+    hp_pairs = read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["HP"])
+    umls_pairs = read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS["UMLS"])
+    hp_pair = min(hp_pairs)
+    # Some pairs are in both files, once each way round, and would match a row of each.
+    umls_pair = min(pair for pair in umls_pairs if pair[::-1] not in hp_pairs)
+    for name in ("HP", "UMLS"):
+        _write_concord(tmp_path, "disease", name)
+    _write_concord(tmp_path, "disease", diseasephenotype.UMLS_FOLLOWERS_BASENAME, [hp_pair, tuple(reversed(umls_pair))])
+
+    matched = {row.row for row in replay_module.replay(tmp_path, CONFIG) if row.status == "matched"}
+    assert matched == {" ".join(hp_pair), " ".join(umls_pair)}

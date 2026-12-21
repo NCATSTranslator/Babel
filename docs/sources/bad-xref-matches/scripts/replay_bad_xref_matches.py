@@ -10,7 +10,7 @@ rules wrote it.
 Each pipeline matches the way its build does:
 
 * disease: each ``diseasephenotype.DEFAULT_BAD_XREFS`` file against the concord it is keyed to,
-  directionally;
+  directionally, and the HP and UMLS files against ``UMLS_followers`` too, in either direction;
 * anatomy: ``anatomy.ANATOMY_BAD_XREFS`` against every ``config.yaml: anatomy_concords`` file;
 * chemicals: ``chemicals.CHEMICAL_BAD_XREFS`` against every ``chemical_concords`` file;
 * process: the in-code ``processactivitypathway.BAD_CONCORDS`` against every ``process_concords``
@@ -21,6 +21,10 @@ matched against it is left out of the report: a disease file whose concord is mi
 anatomy, chemicals or process list if any of its pipeline's concords is. Reported anyway, such a row
 would read ``unmatched`` -- removable -- when its match may be in the concord that wasn't read, which
 is the likely case when replaying over a partial download or a single pipeline's ``intermediate/``.
+
+``UMLS_followers`` is the exception. Builds up to 2026jul22 never wrote it, so without it the HP and
+UMLS rows are still reported, with a note on stderr: for a later build, get the file and run this again
+before removing any of them.
 
 Usage::
 
@@ -39,9 +43,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from src.createcompendia import anatomy, chemicals, diseasephenotype, processactivitypathway  # noqa: E402
-from src.model.intermediates import read_concords  # noqa: E402
+from src.prefixes import HP, UMLS  # noqa: E402
 from src.util import get_config  # noqa: E402
 from src.utils.manual_overrides import OVERRIDE_REPORT_PIPELINES, BadXrefRows, write_override_report  # noqa: E402
+
+
+def read_pairs(concord):
+    """Yield each row's ``(subject, object)`` with every column stripped.
+
+    Not ``read_concords()``, which rejects padded columns: builds up to 2026jul22 were written before that rule, and
+    2026jul22's EFO concord has some (``EFO:0010695 oboInOwl:hasDbXref "PMID:25167691 "``).
+    """
+    with open(concord) as inf:
+        for line in inf:
+            subject, _predicate, obj = (column.strip() for column in line.split("\t"))
+            yield subject, obj
 
 
 def match(tracker, concords):
@@ -56,7 +72,7 @@ def match(tracker, concords):
     if missing:
         return missing
     for concord in concords:
-        for subject, _predicate, obj in read_concords(str(concord)):
+        for subject, obj in read_pairs(concord):
             tracker.drops(subject, obj)
     return []
 
@@ -71,10 +87,23 @@ def replay(intermediate, config):
         return [intermediate / pipeline / "concords" / name for name in names]
 
     rows = []
+    [followers] = concords("disease", [diseasephenotype.UMLS_FOLLOWERS_BASENAME])
     for key, path in diseasephenotype.DEFAULT_BAD_XREFS.items():
         tracker = BadXrefRows.from_file(path, directional=True)
-        if not match(tracker, concords("disease", [key])):
-            rows += tracker.report_rows("disease")
+        if match(tracker, concords("disease", [key])):
+            continue
+        if key in (HP, UMLS):
+            if followers.exists():
+                for subject, obj in read_pairs(followers):
+                    tracker.drops(subject, obj)
+                    tracker.drops(obj, subject)
+            else:
+                print(
+                    f"{tracker.source}: no {followers} in this build, so a row only it matches reads unmatched. "
+                    "Expected for 2026jul22 and earlier, which never wrote it.",
+                    file=sys.stderr,
+                )
+        rows += tracker.report_rows("disease")
 
     undirected = {
         "anatomy": (BadXrefRows.from_file(anatomy.ANATOMY_BAD_XREFS, directional=False), "anatomy", "anatomy_concords"),
