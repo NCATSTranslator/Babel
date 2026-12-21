@@ -108,14 +108,27 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 ### `reports/manual_overrides.tsv`
 
 One row per row of each hand-maintained override file the build applies (so far the bad-xref lists:
-`input_data/badHPx.txt`, `mondo_badxrefs.txt`, `mp_badxrefs.txt`, `umls_badxrefs.txt`,
-`anatomy_badxrefs.txt`, `chemical_badxrefs.txt`, and process's in-code `BAD_CONCORDS`), saying
-whether it matched any concord row this build and how many. Written by rule
+`input_data/badHPx.txt`, `efo_badxrefs.txt`, `mondo_badxrefs.txt`, `mp_badxrefs.txt`,
+`umls_badxrefs.txt`, `anatomy_badxrefs.txt`, `chemical_badxrefs.txt`, and process's in-code
+`BAD_CONCORDS`), saying whether it matched any concord row this build and how many. Written by rule
 `manual_overrides_report`, which combines each compendium rule's
 `reports/manual_overrides/<pipeline>.tsv`; the schema is in `src/utils/manual_overrides.py`. An
 `unmatched` row is a candidate for removal and never fails the build; the release process reviews
-them (`README.md`). Archived from 2026jul22's successor on; #1210 tracks the override files it
-doesn't cover yet.
+them (`README.md`). Archived from 2026jul22's successor on;
+[#1210](https://github.com/NCATSTranslator/Babel/issues/1210) tracks the override files it doesn't
+cover yet.
+
+### `reports/completeness_summary.tsv`
+
+The identifiers in each pipeline's ids files that reached none of its compendia, one row per
+pipeline and prefix with a count and a few examples; a pipeline with nothing missing has one row
+with a count of 0. Written by `rule summarize_completeness` → `src/assess_compendia.py` from the
+per-pipeline `reports/<pipeline>_completeness.txt`, which stay in the build directory.
+`draft_release_notes.py` lists each non-zero pipeline under "Known issues and caveats". Nothing in
+the build fails on these counts yet
+([#1289](https://github.com/NCATSTranslator/Babel/issues/1289)), so the release note is where each
+one gets explained. 2026jul22's copy was generated after the fact, from that build's own
+completeness reports. See [`docs/IngestCoverage.md`](../docs/IngestCoverage.md).
 
 ### `reports/duckdb/shared_synonyms/<group>.json`
 
@@ -128,6 +141,17 @@ Comparing the counts between releases shows whether wrong synonyms
 ([#638](https://github.com/NCATSTranslator/Babel/issues/638)) are going up or down. The `largest`
 lists make these the biggest files in an archive. Builds before the audit (2026jul22 and earlier)
 don't have them.
+
+### `reports/duckdb/checks/summary.json`
+
+One entry per declarative check in `src/reports/duckdb_checks/`: its description, issue,
+expectation, row count, whether it passed, and its first 20 rows. Written by `run_duckdb_checks` →
+`src/reports/duckdb_checks.py:run_checks()`; [`docs/DuckDBChecks.md`](../docs/DuckDBChecks.md) has
+the format. A check with a pass/fail expectation fails the build when it misses it, so in an
+archived build every such check passed. The report-only ones, such as `mixed_taxa_cliques`, are the
+ones to compare between releases. Builds before the checks existed don't have it;
+`babel-duckdb-checks` ([`docs/tools/DuckDBChecks.md`](../docs/tools/DuckDBChecks.md)) runs today's
+checks over such a build's Parquet tables, published or local.
 
 ## These files are build output, not repository content
 
@@ -165,12 +189,14 @@ Everything else in a build directory, on purpose:
   must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
   has no unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked`
   summary beside it says so.)
+- `reports/duckdb/checks/<check>.tsv` — each declarative check's full result; `summary.json`
+  beside it keeps the first 20 rows of each.
 - `benchmarks/` and `reports/slurm/` — per-run resource data. Useful while sizing a run with
   [`babel-slurm-resources`](../docs/tools/Resources.md), not afterwards.
 - `logs/` — the control-node logs.
 - `reports/umls/` and the loose `reports/<Type>.txt` / `*_completeness.txt` — build diagnostics
   rather than summaries. `<Type>.txt` is a cluster-size histogram; `*_completeness.txt` should read
-  `Missing identifiers: 0`.
+  `Missing identifiers: 0`, and its counts are archived as `reports/completeness_summary.tsv`.
 
 If you need any of these while writing a note, you need the real build directory.
 [`docs/Downloads.md`](../docs/Downloads.md) describes the full set.

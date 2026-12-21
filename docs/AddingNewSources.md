@@ -33,8 +33,10 @@ A Babel source contributes two kinds of intermediate artefacts under
 file for its pipeline, calls `glom()` to build equivalence cliques, types each clique with
 `create_typed_sets`, and writes one compendium JSONL per Biolink output type.
 
-A source can span multiple pipelines (MESH contributes to anatomy, chemical, disease, and
-more), multiple Biolink types within one pipeline (UBERON's anatomy ids file declares both
+A source can span multiple pipelines (MESH contributes to anatomy, chemical, disease, and more;
+[`sources/CrossPipelineVocabularies.md`](sources/CrossPipelineVocabularies.md) lists them and how
+each is split, and has the checklist to follow before adding a prefix to a second pipeline),
+multiple Biolink types within one pipeline (UBERON's anatomy ids file declares both
 `biolink:AnatomicalEntity` and `biolink:GrossAnatomicalStructure`), and multiple prefixes.
 
 ## Step-by-step: wiring a new source
@@ -53,6 +55,28 @@ ordering inside `NodeFactory`. If *no* Biolink class registers it, first check w
 names entities at all: the Sequence Ontology's terms are what Biolink uses to define its own
 classes, which is why Babel does not ingest it ([`sources/SO/README.md`](sources/SO/README.md)).
 
+Until Biolink registers it, `write_compendium()` drops every identifier with that prefix from a
+clique of that class, silently and after `glom()` has already merged on it
+([`BiolinkModel.md`](BiolinkModel.md#which-identifiers-are-kept)). The stopgap is an entry
+in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.yaml`, keyed by the
+class, with a comment saying why and naming the issue that retires it; the comment above
+`disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
+map with `extra_prefixes_from_config()` (`src/utils/extra_prefixes.py`); never pass a list from
+Python, which `tests/test_extra_prefixes.py` refuses. That file also has a network test that fails
+when a `biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in
+the same change. The maps today:
+
+| Map | Class | Prefix | Why | Retired by |
+| --- | --- | --- | --- | --- |
+| `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
+| `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
+| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
+| `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
+
+The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a
+stopgap: that compendium is UMLS CUIs by definition, typed into classes some of which register no
+prefix at all ([`sources/UMLS/Leftover.md`](sources/UMLS/Leftover.md)).
+
 ### 2. Add a data handler (if needed)
 
 Sources that need a non-trivial download, file parse, or external API call get a module
@@ -66,6 +90,7 @@ shared loader.
 In `src/createcompendia/<pipeline>.py`:
 
 - Add an entry to the per-pipeline registry (e.g. `ANATOMY_OBO_SOURCES` in `anatomy.py`).
+
 - Add a `write_<source>_ids(outfile)` function. **Give every CURIE a presumptive Biolink
   type in column 2** (`CURIE\tbiolink:Type`, no header). Be as specific as the source's
   structure allows — e.g. EMAPA types descendants of
@@ -74,34 +99,36 @@ In `src/createcompendia/<pipeline>.py`:
   `biolink:GrossAnatomicalStructure` and everything else as `biolink:AnatomicalEntity`.
   If the chosen Biolink type's `id_prefixes` does not yet include your prefix, the build
   will drop those identifiers — the impact report flags this via the survival columns.
+
 - Add concord-extraction logic. For OBO sources sharing `build_anatomy_obo_relationships()`,
   this means adding the source to the open-file map and the prefix list. Other sources have
   bespoke extraction functions (`build_anatomy_umls_relationships`, etc.).
+
 - Write only well-formed CURIEs, into both the ids file and the concords. `write_compendium()` fails
   the compendium rule if any CURIE it writes has whitespace, `|` or a control character, or lacks a
   prefix or local ID (`curie_format_problem()` in `src/util.py`). A CURIE can reach a compendium
-  through a concord alone: #1109 shipped `UniProtKB:P0DP24|P0DP23|P0DP25` because NCIt lists
-  several accessions in one field. Parse a multi-valued field, and skip what you can't parse, where
-  the source is read.
-- Add the source's prefix to `config.yaml: <pipeline>_unique_prefixes` if its identifiers must
-  remain pairwise-unique within a clique. Every pipeline whose `glom()` can merge anything keeps
-  its restriction there (#882) and reads it with `unique_prefixes_from_config()`, which rejects
-  anything but a list of prefixes defined in `src/prefixes.py`: `UBERON` rather than `[UBERON]`
-  used to restrict the letters U, B, E, R, O and N instead, without a word
-  (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects an empty list. The rule
-  that runs the builder declares the entry as a `params:` value (`unique_prefixes=config[...]`), so
-  that editing it reruns the rule; a new reader needs one too, and
-  `tests/babel_utils/test_unique_prefixes_from_config.py` fails without it.
-  `glom()` has no default for `unique_prefixes`, so a new pipeline must name its restriction; pass
-  `()` in code only where it cannot matter, such as a builder that loads ids files alone
-  (`cell_line`, `genefamily`, `macromolecular_complex`), or where restricting nothing is the
-  design (the GeneProtein conflation).
+  through a concord alone: [#1109](https://github.com/NCATSTranslator/Babel/issues/1109) shipped
+  `UniProtKB:P0DP24|P0DP23|P0DP25` because NCIt lists several accessions in one field. Parse a
+  multi-valued field, and skip what you can't parse, where the source is read.
 
-  **This can silently delete identifiers, so check what it makes compete.** `glom()` keeps
-  whichever CURIE of a restricted prefix it encounters **first** and refuses the rest. A refused
-  CURIE falls back to its own ids-file row and becomes a singleton clique — but a CURIE that
-  appears only in someone else's concord has no row to fall back on and disappears from the
-  compendia entirely.
+- Add the source's prefix to `config.yaml: <pipeline>_unique_prefixes` if its identifiers must
+  remain pairwise-unique within a clique. Every pipeline whose `glom()` can merge anything keeps its
+  restriction there ([#882](https://github.com/NCATSTranslator/Babel/issues/882)) and reads it with
+  `unique_prefixes_from_config()`, which rejects anything but a list of prefixes defined in
+  `src/prefixes.py`: `UBERON` rather than `[UBERON]` used to restrict the letters U, B, E, R, O and
+  N instead, without a word (`validate_unique_prefixes()` in `src/babel_utils.py`). It also rejects
+  an empty list. The rule that runs the builder declares the entry as a `params:` value
+  (`unique_prefixes=config[...]`), so that editing it reruns the rule; a new reader needs one too,
+  and `tests/test_config_rerun_params.py` fails without it. `glom()` has no
+  default for `unique_prefixes`, so a new pipeline must name its restriction; pass `()` in code only
+  where it cannot matter, such as a builder that loads ids files alone (`cell_line`, `genefamily`,
+  `macromolecular_complex`), or where restricting nothing is the design (the GeneProtein
+  conflation).
+
+  **This can silently delete identifiers, so check what it makes compete.** `glom()` keeps whichever
+  CURIE of a restricted prefix it encounters **first** and refuses the rest. A refused CURIE falls
+  back to its own ids-file row and becomes a singleton clique — but a CURIE that appears only in
+  someone else's concord has no row to fall back on and disappears from the compendia entirely.
 
   EMAPA is the worked example of deciding *not* to restrict a prefix. Adding `EMAPA` to
   `anatomy_unique_prefixes` would have put 263 EMAPA CURIEs into contests over 122 UBERON cliques,
@@ -123,15 +150,14 @@ In `src/createcompendia/<pipeline>.py`:
   Because the winner is "first written", the concord's **row order decides clique membership**.
   `build_sets()` therefore sorts its output; do not reintroduce unordered iteration there (see
   `tests/test_ubergraph_build_sets.py`). Before that sort existed the order came from a set of
-  strings under hash randomization, so the same code and data produced different cliques on each
-  run — one build seated the deprecated, label-less
+  strings under hash randomization, so the same code and data produced different cliques on each run
+  — one build seated the deprecated, label-less
   [`EMAPA:35459`](http://purl.obolibrary.org/obo/EMAPA_35459) in
-  [`UBERON:0005185`](http://purl.obolibrary.org/obo/UBERON_0005185) "renal medulla collecting
-  duct" and stranded the live
-  [`EMAPA:28061`](http://purl.obolibrary.org/obo/EMAPA_28061) "medullary collecting duct" as a
-  singleton; the next build did the reverse. (That specific pairing no longer arises, since EMAPA
-  ended up unrestricted — but UBERON and GO are still restricted, so the ordering guarantee is what
-  makes any such tie-break reproducible.)
+  [`UBERON:0005185`](http://purl.obolibrary.org/obo/UBERON_0005185) "renal medulla collecting duct"
+  and stranded the live [`EMAPA:28061`](http://purl.obolibrary.org/obo/EMAPA_28061) "medullary
+  collecting duct" as a singleton; the next build did the reverse. (That specific pairing no longer
+  arises, since EMAPA ended up unrestricted — but UBERON and GO are still restricted, so the
+  ordering guarantee is what makes any such tie-break reproducible.)
 
 #### Prefer joining an existing clique
 
@@ -185,12 +211,32 @@ In `src/snakefiles/<pipeline>.snakefile`:
   each individual SPARQL call up to 3 times with exponential back-off (configurable via
   `config["sparql"]["max_attempts"]` and `retry_base_delay_seconds`), so a full UberGraph
   rule failure indicates something more persistent than a single-request glitch.
+
 - Add the source's concord output and metadata YAML to the existing concord-building rule.
-- Pass every value a rule's output depends on that is not an input file — a `config.yaml` setting
-  or a Python constant — through `params:`. Snakemake re-runs a rule when its params change, but
-  not when a constant its `run:` block reads does, so a local run that reuses `babel_downloads/`
-  silently keeps the old output. `rule filter_unichem` (its source list) and the MeSH download
-  rules (`mesh_year`) are the examples.
+
+- Put the source's downloads, `labels` and `synonyms` in `babel_downloads/<PREFIX>/`, spelled
+  exactly as its constant in `src/prefixes.py`, not as the source's name. Labels are looked up by
+  the CURIE's prefix as written, so `Orphanet/` for `orphanet:` worked on macOS, which ignores case,
+  and lost every Orphanet label on the cluster. `test_labels_directories_are_spelled_as_prefixes`
+  checks the `config.yaml` labels lists.
+
+- Declare every `config.yaml` value that a rule reads among its `params:`, and any Python constant
+  its output depends on. Snakemake reruns a rule when its params change, but not when a value that
+  its `run:` block, or the Python it calls, looks up does, so a local run that reuses
+  `babel_downloads/` silently keeps the old output.
+  - If the `run:` block uses the value itself, pass it as `params.<name>`, as `rule get_mesh`
+    (`mesh_year`) and `rule filter_unichem` (its source list, a Python constant) do.
+  - If the Python reads it with `get_config()`, declare it all the same, with a "Rerun trigger only"
+    comment, as `rule chemical_compendia` does with `chemical_type_order`. A rule that writes to
+    `compendia/` declares `**util.get_write_compendium_config(config)`, the settings that
+    `write_compendium()` reads.
+  - Directories need no param, because they are part of the rule's input and output paths.
+
+  `tests/test_config_rerun_params.py` follows each rule's code to the config values it reads, and
+  fails for one that isn't declared. It can only follow a key written as a string literal, so write
+  `get_config()["mesh_year"]`, not a key worked out at run time. If a rerun would do harm, list the
+  value in that file's `UNDECLARED_ON_PURPOSE` with the reason. The test doesn't check Python
+  constants.
 
 ### 5. Update `config.yaml`
 
@@ -310,8 +356,11 @@ Caveats:
   still alive (`pgrep -fl snakemake`) and only then clear it with `uv run snakemake --unlock`.
   Never run two Snakemake invocations against the same working directory — they interleave writes
   and corrupt the compendia. See RunningBabel.md → "Common build issues".
+
 - UberGraph-backed rules carry `retries: 3`, but a full UberGraph outage will propagate.
+
 - The full target rebuilds upstream sources, so numbers reflect data fetched at build time.
+
 - **The pipeline target does not build the per-prefix label files.** Section 3's sample tables and
   the xref detail files enrich CURIEs with preferred labels read from
   `babel_downloads/<PREFIX>/labels` (`--downloads-root`). Those files come from the
@@ -411,15 +460,18 @@ The generated Markdown has four sections:
 
 1. **Identifiers added** — totals by prefix and by pipeline. The total should match the
    row count of `ids/<SOURCE>`; unexpected prefixes indicate an extraction bug.
+
 2. **Biolink types** — source-declared types vs. final compendium-assigned types. A large
    mismatch usually means glom is pulling source CURIEs into cliques typed differently than
    declared — may be intentional or a bug. Final compendium-assigned counts are read from
    on-disk compendia and lag until compendia are rebuilt.
+
 3. **Cross-references added** — total concord rows plus partner-prefix breakdown. Unexpected
    prefixes indicate the extraction did not filter the right xref namespaces (compare to
    the `ignore_list` in `build_anatomy_obo_relationships()` or the `allowed_prefixes` in
    `build_disease_obo_relationships()`). See "Auditing a source's xrefs" below — a clean
    section 4 does **not** mean section 3 is clean.
+
 4. **Clique impact** — for each pipeline with a registered compute hook:
    - **new cliques** composed only of source identifiers (with percentage increase over
      the pre-existing count),
@@ -550,8 +602,9 @@ match the sorted `prefix_1`/`prefix_2` order — `asserted_by` is what says whic
   `input_data/anatomy_badxrefs.txt` broke the two offending merges.
 
 `write_compendium(extra_prefixes=[...])` is the escape hatch for that silent drop: a prefix listed
-there is kept even when the clique's Biolink class doesn't register it (the chemical build passes
-`extra_prefixes=[RXCUI]` because RXCUI is in no chemical class's `id_prefixes`). This matters most
+there is kept even when the clique's Biolink class doesn't register it (the chemical build keeps
+`RXCUI` for every class but `biolink:Drug`, the only one that registers it). A pipeline sets it
+through a `config.yaml` map, as step 1 ("Register the prefix") describes. This matters most
 when **retyping** a clique to a different class: members that were valid under the old type but are
 not in the new type's `id_prefixes` silently vanish unless they are covered by `extra_prefixes` — a
 quiet way to lose identifiers. The DrugBank food-and-extract retype

@@ -85,6 +85,10 @@ def test_manifest_takes_optional_files_only_when_present(tmp_path, optional):
     (build / optional).write_text("{}")
     assert optional in abd.resolve_manifest(build)
 
+    assert "reports/completeness_summary.tsv" not in abd.resolve_manifest(build)
+    (build / "reports" / "completeness_summary.tsv").write_text("pipeline\tprefix\tmissing\texamples\n")
+    assert "reports/completeness_summary.tsv" in abd.resolve_manifest(build)
+
 
 @pytest.mark.unit
 def test_manifest_takes_shared_synonym_summaries_but_not_their_dumps(tmp_path):
@@ -100,6 +104,20 @@ def test_manifest_takes_shared_synonym_summaries_but_not_their_dumps(tmp_path):
         (audit_dir / f"{group}.tsv.gz").write_bytes(b"huge")
     shared = [p for p in abd.resolve_manifest(build) if "shared_synonyms" in p]
     assert shared == ["reports/duckdb/shared_synonyms/chemical.json", "reports/duckdb/shared_synonyms/disease.json"]
+
+
+@pytest.mark.unit
+def test_manifest_takes_the_duckdb_checks_summary_but_not_the_check_results(tmp_path):
+    """A build from before the DuckDB checks must still archive; a later one archives their summary.json, but not
+    the full per-check TSVs beside it."""
+    build = _make_build(tmp_path)
+    assert not [p for p in abd.resolve_manifest(build) if "/checks/" in p]
+
+    checks_dir = build / "reports" / "duckdb" / "checks"
+    checks_dir.mkdir(parents=True)
+    (checks_dir / "summary.json").write_text("{}")
+    (checks_dir / "mixed_taxa_cliques.tsv").write_text("huge")
+    assert [p for p in abd.resolve_manifest(build) if "/checks/" in p] == ["reports/duckdb/checks/summary.json"]
 
 
 @pytest.mark.unit

@@ -1,4 +1,5 @@
 import csv
+import gzip
 import json
 import logging
 import sys
@@ -285,11 +286,102 @@ def build_pubchem_relationships(infile, outfile, metadata_yaml):
     )
 
 
+class ConflationExclusionRecorder:
+    """Records every subject/object pair that ``build_conflation()`` drops, and why, to a gzipped TSV.
+
+    Each reason ``build_conflation()`` drops a pair is also a ``logger.warning`` on STDERR, which
+    Snakemake discards once a rule succeeds, so a regression like Babel #754 (the Carbidopa clique
+    fragmenting between runs) left no trace of why. This recorder writes those reasons to a
+    declared, published Snakemake output instead, so a past run can answer "why didn't these
+    conflate?" with one ``zgrep`` (see docs/conflation/drugchemical-exclusions/README.md).
+
+    One row is written per dropped pair, streamed straight to the gzip file rather than buffered,
+    because the RXN/UMLS concords are large and many pairs are dropped. ``subject`` and ``object``
+    are written in whatever form they had at the drop site: a raw RxCUI for a resolution failure,
+    a clique leader for a type or self-pair failure. Where they are raw RxCUIs, ``subject_clique``
+    and ``object_clique`` give the clique leader each one resolved to (empty if it resolved to
+    none), so a search for a clique's leader finds the rows that dropped its RxCUIs.
+
+    With ``outfilename=None`` nothing is written and only ``counts`` is kept, for callers (such as
+    docs/conflation/manual-rows/scripts/replay_manual_rows.py) that don't want the report. Use as a
+    context manager, or call ``close()``.
+    """
+
+    COLUMNS = [
+        "source",
+        "reason",
+        "subject",
+        "object",
+        "subject_clique",
+        "object_clique",
+        "subject_type",
+        "object_type",
+        "detail",
+    ]
+
+    def __init__(self, outfilename=None):
+        self.outfilename = outfilename
+        self._outf = None
+        self._writer = None
+        if outfilename is not None:
+            self._outf = gzip.open(outfilename, "wt", newline="")
+            self._writer = csv.writer(self._outf, dialect=csv.excel_tab)
+            self._writer.writerow(self.COLUMNS)
+        # (source, reason) -> count, for a summary log line and the metadata YAML.
+        self.counts = defaultdict(int)
+
+    def record(
+        self,
+        source,
+        reason,
+        subject,
+        obj,
+        subject_clique="",
+        object_clique="",
+        subject_type="",
+        object_type="",
+        detail="",
+    ):
+        """Record one dropped pair. ``obj`` (not ``object``) avoids shadowing the builtin."""
+        if self._writer is not None:
+            self._writer.writerow(
+                [
+                    source,
+                    reason,
+                    subject,
+                    obj,
+                    subject_clique or "",
+                    object_clique or "",
+                    subject_type or "",
+                    object_type or "",
+                    detail,
+                ]
+            )
+        self.counts[(source, reason)] += 1
+
+    def total(self):
+        return sum(self.counts.values())
+
+    def close(self):
+        if self._outf is not None:
+            self._outf.close()
+            self._outf = None
+            self._writer = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False
+
+
 def _validate_and_apply_manual_concords(
     manual_concords: list[tuple[str, str]],
     preferred_curie_for_curie: dict[str, str],
     pairs: list[tuple[str, str]],
     manual_concord_filename: str,
+    exclusion_recorder: "ConflationExclusionRecorder | None" = None,
 ) -> int:
     """Validate each manual concord pair against the chemical compendia and append passing pairs to *pairs*.
 
@@ -320,6 +412,19 @@ def _validate_and_apply_manual_concords(
                 f"If so, remove it from {manual_concord_filename}."
             )
         if not subject_ok or not object_ok:
+            if exclusion_recorder is not None:
+                missing = []
+                if not subject_ok:
+                    missing.append(f"subject {subject_curie}")
+                if not object_ok:
+                    missing.append(f"object {object_curie}")
+                exclusion_recorder.record(
+                    source="Manual",
+                    reason="manual_concord_not_in_compendium",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    detail=f"{' and '.join(missing)} not in any chemical compendium",
+                )
             skipped += 1
             continue
         norm_subject = preferred_curie_for_curie[subject_curie]
@@ -329,12 +434,44 @@ def _validate_and_apply_manual_concords(
                 f"Manual concord pair ({subject_curie}, {object_curie}) normalizes to the same preferred CURIE "
                 f"({norm_subject}); skipping self-pair."
             )
+            if exclusion_recorder is not None:
+                exclusion_recorder.record(
+                    source="Manual",
+                    reason="manual_concord_self_pair",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    detail=f"both normalize to {norm_subject}",
+                )
             skipped += 1
             continue
         pairs.append((norm_subject, norm_object))
         applied_curies.add(norm_subject)
         applied_curies.add(norm_object)
     return skipped, applied_curies
+
+
+def _get_conflation_prefix_sort_order(biolink_model_toolkit) -> dict[str, int]:
+    """
+    The order in which a conflation's cliques are sorted by the prefix of their preferred identifier.
+
+    This is the order of biolink:ChemicalEntity's id_prefixes in the Biolink Model, with RXCUI, which
+    the model doesn't list for that class, at the bottom.
+
+    :param biolink_model_toolkit: The Toolkit from get_biolink_model_toolkit(). It is left unchanged.
+    :return: A dictionary of each prefix to its position, 0 being the most preferred.
+    :raises RuntimeError: If the Biolink Model lists no prefixes for biolink:ChemicalEntity.
+    """
+    biolink_chemical_entity = biolink_model_toolkit.get_element(CHEMICAL_ENTITY)
+    # A copy, because the Toolkit is cached and shared by the whole process: appending to its own list would
+    # register RXCUI for biolink:ChemicalEntity in every later caller.
+    conflation_prefix_order = list(biolink_chemical_entity["id_prefixes"])
+    if not conflation_prefix_order:
+        raise RuntimeError(f"The Biolink Model doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}")
+
+    # Add RXCUI at the bottom.
+    conflation_prefix_order.append("RXCUI")
+
+    return {prefix: i for i, prefix in enumerate(conflation_prefix_order)}
 
 
 def build_conflation(
@@ -348,15 +485,25 @@ def build_conflation(
     outfilename,
     input_metadata_yamls,
     output_metadata_yaml,
+    exclusions_outfilename=None,
 ):
     """RXN_concord contains relationshps between rxcuis that can be used to conflate
     Now we don't want all of them.  We want the ones that are between drugs and chemicals,
     and the ones between drugs and drugs.
     To determine which those are, we're going to have to dig around in all the compendia.
     We also want to get all the clique leaders as well.  For those, we only need to worry if there are RXCUIs
-    in the clique."""
+    in the clique.
+
+    Every pair dropped along the way is recorded by a ConflationExclusionRecorder, written to
+    ``exclusions_outfilename`` (a gzipped TSV) when one is given; with ``None`` only the counts are
+    kept, in the log and the metadata YAML."""
 
     config = get_config()
+
+    # Records every subject/object pair we drop, and why, to a declared (and published) output so a
+    # missing cross-reference (e.g. Babel #754) can be diagnosed from a past run. See
+    # docs/conflation/drugchemical-exclusions/README.md.
+    exclusion_recorder = ConflationExclusionRecorder(exclusions_outfilename)
 
     logger.info("Loading information content values...")
     ic_factory = InformationContentFactory(icrdf_filename)
@@ -416,8 +563,12 @@ def build_conflation(
         logger.info(f"load {chemical_compendium}: {get_memory_usage_summary()}")
         chemical_rxcui_to_clique.update(load_cliques_containing_rxcui(chemical_compendium))
 
+    def rxcui_clique(curie):
+        """The clique leader an RxCUI belongs to, or "" if it is in no Drug or chemical clique."""
+        return drug_rxcui_to_clique.get(curie) or chemical_rxcui_to_clique.get(curie, "")
+
     pairs = []
-    for concfile in [rxn_concord, umls_concord]:
+    for concfile, source_label in [(rxn_concord, "RXNORM"), (umls_concord, "UMLS")]:
         for subject_curie, _predicate, object_curie in read_concords(concfile):
             # While we do this, we will also normalize all chemicals to their preferred clique IDs.
             if subject_curie in drug_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
@@ -437,10 +588,31 @@ def build_conflation(
                 subject_curie = chemical_rxcui_to_clique[subject_curie]
                 object_curie = chemical_rxcui_to_clique[object_curie]
                 pairs.append((subject_curie, object_curie))
+            else:
+                # At least one endpoint is not a RxCUI that belongs to a Drug or chemical clique, so this
+                # relationship cannot bridge two cliques and is dropped. This silent drop is the most
+                # likely place for a cross-reference (e.g. Babel #754) to vanish when an RxCUI stops
+                # being a member of the expected clique upstream, which is why we record it.
+                subject_in_drug = subject_curie in drug_rxcui_to_clique
+                subject_in_chem = subject_curie in chemical_rxcui_to_clique
+                object_in_drug = object_curie in drug_rxcui_to_clique
+                object_in_chem = object_curie in chemical_rxcui_to_clique
+                exclusion_recorder.record(
+                    source=source_label,
+                    reason="rxcui_not_in_any_clique",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    subject_clique=rxcui_clique(subject_curie),
+                    object_clique=rxcui_clique(object_curie),
+                    detail=(
+                        f"subject in_drug={subject_in_drug} in_chem={subject_in_chem}; "
+                        f"object in_drug={object_in_drug} in_chem={object_in_chem}"
+                    ),
+                )
 
     # Add the manual concords, normalizing CURIEs to their preferred form.
     manual_concords_skipped, manual_concords_applied_curies = _validate_and_apply_manual_concords(
-        manual_concords, preferred_curie_for_curie, pairs, manual_concord_filename
+        manual_concords, preferred_curie_for_curie, pairs, manual_concord_filename, exclusion_recorder
     )
 
     # We've had some issues with non-chemical types getting conflated, so we filter those out here.
@@ -455,6 +627,11 @@ def build_conflation(
     )
     logger.info(f"Filtering RxCUI pairs to those in these Biolink chemical types: {sorted(biolink_chemical_types)}")
     for subject_curie, _predicate, object_curie in read_concords(pubchem_rxn_concord):
+        # Hold on to the raw (pre-normalization) CURIEs so the exclusion report shows what was
+        # actually in the PubChem concord, not a half-normalized value.
+        raw_subject_curie = subject_curie
+        raw_object_curie = object_curie
+
         if subject_curie in drug_rxcui_to_clique:
             subject_curie = drug_rxcui_to_clique[subject_curie]
         elif subject_curie in chemical_rxcui_to_clique:
@@ -462,6 +639,14 @@ def build_conflation(
         else:
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="rxcui_not_in_any_clique",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                object_clique=rxcui_clique(raw_object_curie),
+                detail="subject RxCUI not in any Drug or chemical clique",
             )
             continue
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as subject: {subject_curie}")
@@ -474,13 +659,30 @@ def build_conflation(
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="rxcui_not_in_any_clique",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                subject_clique=subject_curie,
+                detail="object not in any Drug or chemical clique",
+            )
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
+            # Every PUBCHEM_RXNORM row ends here: its object is a PUBCHEM.COMPOUND, never an RxCUI, so
+            # this concord adds no pairs and the checks below are never reached (#1533).
             continue
 
         # Normalize both the subject and object, otherwise skip them.
         if subject_curie not in preferred_curie_for_curie:
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="no_preferred_curie",
+                subject=subject_curie,
+                obj=object_curie,
+                detail="subject clique leader not in preferred_curie_for_curie",
             )
             continue
         subject_curie = preferred_curie_for_curie[subject_curie]
@@ -489,12 +691,28 @@ def build_conflation(
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="no_preferred_curie",
+                subject=subject_curie,
+                obj=object_curie,
+                detail="object clique leader not in preferred_curie_for_curie",
+            )
             continue
         object_curie = preferred_curie_for_curie[object_curie]
 
         if subject_curie == object_curie:
             logger.warning(
                 f"Subject and object in subject-object pair ({subject_curie}, {object_curie}) normalize to the same identifier ({subject_curie}), skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="self_pair",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                subject_clique=subject_curie,
+                object_clique=object_curie,
+                detail=f"both normalize to {subject_curie}",
             )
             continue
 
@@ -505,12 +723,30 @@ def build_conflation(
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) has type {subject_type}, which is is not a chemical type, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="non_chemical_type",
+                subject=subject_curie,
+                obj=object_curie,
+                subject_type=subject_type,
+                object_type=type_for_preferred_curie.get(object_curie, ""),
+                detail="subject type is not a biolink:ChemicalEntity descendant",
+            )
             continue
 
         object_type = type_for_preferred_curie[object_curie]
         if object_type not in biolink_chemical_types:
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) has type {object_type}, which is is not a chemical type, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="non_chemical_type",
+                subject=subject_curie,
+                obj=object_curie,
+                subject_type=subject_type,
+                object_type=object_type,
+                detail="object type is not a biolink:ChemicalEntity descendant",
             )
             continue
 
@@ -532,22 +768,7 @@ def build_conflation(
     #
     # So, instead, I'm going to group them by prefix and then to sort it using the ChemicalEntity
     # prefix sort order.
-    biolink_model_toolkit = get_biolink_model_toolkit(config["biolink_version"])
-    biolink_chemical_entity = biolink_model_toolkit.get_element(CHEMICAL_ENTITY)
-    conflation_prefix_order = biolink_chemical_entity["id_prefixes"]
-    if not conflation_prefix_order:
-        raise RuntimeError(
-            f"Biolink model {config['biolink_version']} doesn't have a ChemicalEntity prefix order: {biolink_chemical_entity}"
-        )
-
-    # Add RXCUI at the bottom.
-    conflation_prefix_order.append("RXCUI")
-
-    # Turn it into a sort order.
-    conflation_prefix_sort_order = {}
-    for i, prefix in enumerate(conflation_prefix_order):
-        conflation_prefix_sort_order[prefix] = i
-
+    conflation_prefix_sort_order = _get_conflation_prefix_sort_order(biolink_model_toolkit)
     logger.info(f"Using prefix sort order: {json.dumps(conflation_prefix_sort_order, indent=2)}")
 
     # Write out all the resulting cliques.
@@ -583,9 +804,7 @@ def build_conflation(
                 continue
             conflation_id_list = list(clique)
 
-            # 2. Group identifiers by Biolink type, preserving the order of the clique members.
-            # conflation_ids_by_type = defaultdict(list)
-            conflation_ids_by_prefix = defaultdict(list)
+            # 2. Normalize every member to its clique leader, dropping duplicates and keeping first-seen order.
             normalized_conflation_id_list = list()
             for iid in conflation_id_list:
                 # Normalization shouldn't be needed here, because they're all clique leaders, but just in case.
@@ -605,20 +824,6 @@ def build_conflation(
                 if preferred_curie not in normalized_conflation_id_list:
                     normalized_conflation_id_list.append(preferred_curie)
 
-                # Add it to the dictionary of types in the order of the clique members.
-                # At the moment, we get these from glomming, so the order should not actually be significant.
-                # But maybe in the future it will be if that changes? And it doesn't cost us much to maintain
-                # insertion order.
-                # preferred_curie_type = type_for_preferred_curie[preferred_curie]
-                # if preferred_curie not in conflation_ids_by_type[preferred_curie_type]:
-                #    # Don't add duplicates!
-                #    conflation_ids_by_type[preferred_curie_type].append(preferred_curie)
-
-                # We will use the preferred CURIE prefix to sort instead.
-                preferred_curie_prefix = Text.get_prefix(preferred_curie)
-                if preferred_curie not in conflation_ids_by_prefix[preferred_curie_prefix]:
-                    conflation_ids_by_prefix[preferred_curie_prefix].append(preferred_curie)
-
             # After all the normalization, it's possible that we'll end up with a conflation that only has a
             # single identifier in it. If so, we don't need to add it to the conflation list, because it won't
             # do anything there.
@@ -626,75 +831,44 @@ def build_conflation(
                 logger.debug(
                     f"Found a DrugChemical conflation with a single identifier, skipping: {normalized_conflation_id_list}."
                 )
+                exclusion_recorder.record(
+                    source="glom",
+                    reason="single_identifier_conflation",
+                    subject=normalized_conflation_id_list[0],
+                    obj="",
+                    detail="clique collapsed to a single identifier after normalization",
+                )
                 continue
 
-            # Within each of those groups, we want to sort by:
-            #   - information_content (lowest to highest, so that more general concepts are front-loaded)
-            #   - clique size (largest to smallest, so that larger cliques are front-loaded)
-            #   - numerical suffix (lowest to highest)
-            # Note that this does NOT include prefix order for the Biolink type. I think mixing that with multiple
-            # Biolink types will just make the output lists more confusing. Most people will only care about the
-            # clique conflation leader.
-            final_conflation_id_list = []
+            # 3. Order the members (see conflation_member_sort_key()). If we want to put a Biolink type order back,
+            # group by type_for_preferred_curie first -- and remember to sort each group in that type's prefix
+            # order, which the previous implementation forgot to do.
             clique_ics = []
-
-            # If we want to put the biolink type order back, you can generate it with:
-            #   grouped_by_conflation_type = sorted(conflation_ids_by_type.items(), key=lambda bt: preferred_conflation_type_order.get(bt[0], 100))
-            # If you do that, please remember to sort these identifiers in the prefix order for that type,
-            # which I forgot to do in the previous implementation!
-
-            for prefix, ids in sorted(
-                conflation_ids_by_prefix.items(), key=lambda bt: conflation_prefix_sort_order.get(bt[0], 100)
-            ):
-                # Is this Biolink type a chemical type? If not, ignore it.
-                # if biolink_type not in biolink_chemical_types:
-                #     logger.warning(f"Skipping Biolink type {biolink_type} because it's not a chemical type, with IDs: {ids}")
-                #     continue
-
-                # To sort the identifiers, we'll need to calculate a tuple for each identifier to sort on.
-                sorted_ids = {}
-                for curie in ids:
-                    clique_for_id = clique_for_preferred_curie[curie]
-
-                    # Criteria 1: the information content of the clique represented by this identifier (lowest -> highest).
-                    clique_ic = ic_factory.get_ic(
-                        {"identifiers": list(map(lambda c: {"identifier": c}, clique_for_id))}
-                    )
-                    clique_ics.append(clique_ic)
-                    if clique_ic is None:
-                        clique_ic = 100.0
-
-                    # Criteria 2: the size of the clique represented by this identifier (highest -> lowest)
-                    clique_size = len(clique_for_id)
-
-                    # Criteria 3: the numerical suffix of the identifier (lowest -> highest)
-                    numerical_suffix = get_numerical_curie_suffix(curie)
-                    if numerical_suffix is None:
-                        numerical_suffix = sys.maxsize
-
-                    # Put all that information into a tuple for sorting.
-                    sorted_ids[curie] = (
-                        clique_ic,  # clique_ic (smallest -> largest)
-                        -clique_size,  # clique_size DESC (largest -> smallest)
-                        numerical_suffix,  # numerical_suffix ASC (smallest -> largest)
-                    )
-
-                sorted_ids = sorted(ids, key=sorted_ids.get)
-                final_conflation_id_list.extend(sorted_ids)
-
-            # The final conflation list won't match the initial list only if some of the Biolink types weren't
-            # chemical types, and so were skipped that way.
-            if set(final_conflation_id_list) != set(normalized_conflation_id_list):
-                logger.warning(
-                    "Final conflation ID list does not match the normalized conflation ID list:\n"
-                    + f" - Final conflation ID list: {sorted(final_conflation_id_list)}\n"
-                    + f" - Normalized conflation ID list: {sorted(normalized_conflation_id_list)}"
+            sort_keys = {}
+            for curie in normalized_conflation_id_list:
+                clique_for_id = clique_for_preferred_curie[curie]
+                clique_ic = ic_factory.get_ic({"identifiers": list(map(lambda c: {"identifier": c}, clique_for_id))})
+                clique_ics.append(clique_ic)
+                sort_keys[curie] = conflation_member_sort_key(
+                    curie, conflation_prefix_sort_order, clique_ic, len(clique_for_id)
                 )
+            final_conflation_id_list = sorted(normalized_conflation_id_list, key=sort_keys.get)
 
             # Write out all the identifiers.
             logger.info(f"Ordered DrugChemical conflation {final_conflation_id_list} with IC values {clique_ics}.")
             outf.write(final_conflation_id_list)
             written.add(fs)
+
+    # Finalize the exclusion report and log a summary of why pairs were dropped.
+    exclusion_recorder.close()
+    if exclusions_outfilename is None:
+        logger.info(f"Dropped {exclusion_recorder.total():,} DrugChemical pairs (no exclusion report requested).")
+    else:
+        logger.info(f"Wrote {exclusion_recorder.total():,} excluded DrugChemical pairs to {exclusions_outfilename}.")
+    exclusion_counts_by_reason = {}
+    for (source, reason), count in sorted(exclusion_recorder.counts.items()):
+        logger.info(f" - {source} / {reason}: {count:,}")
+        exclusion_counts_by_reason[f"{source}/{reason}"] = count
 
     # Write out metadata.yaml
     write_combined_metadata(
@@ -716,8 +890,57 @@ def build_conflation(
                     "predicates": dict(manual_concords_predicate_counts),
                     "prefix_counts": dict(manual_concords_curie_prefix_counts),
                 },
-            }
+            },
+            "Exclusions": {
+                "name": "DrugChemical excluded pairs",
+                "filename": exclusions_outfilename,
+                "counts": {
+                    "count_excluded_pairs": exclusion_recorder.total(),
+                    "count_by_source_and_reason": exclusion_counts_by_reason,
+                },
+            },
         },
+    )
+
+
+def chemical_conflation_prefix_sort_order(biolink_version):
+    """Map each prefix to its rank for ordering chemical conflation members, for a Biolink Model version.
+
+    The order is the Biolink ChemicalEntity ``id_prefixes`` list with RXCUI appended at the bottom (see
+    _get_conflation_prefix_sort_order()); a prefix in neither ranks after all of them (see
+    conflation_member_sort_key()).
+    """
+    return _get_conflation_prefix_sort_order(get_biolink_model_toolkit(biolink_version))
+
+
+# Rank given to a prefix missing from the chemical conflation prefix order, and the IC assumed for a clique that
+# has none: both sort such members after every ranked/scored one.
+UNRANKED_PREFIX_ORDER = 100
+MISSING_CLIQUE_IC = 100.0
+
+
+def conflation_member_sort_key(curie, prefix_sort_order, clique_ic, clique_size):
+    """Sort key for one clique leader in a chemical conflation; the smallest key leads the conflation.
+
+    Members sort by:
+      1. prefix, in ``prefix_sort_order`` (from chemical_conflation_prefix_sort_order()); unranked prefixes come
+         last, alphabetically among themselves;
+      2. the clique's information content, lowest first, so more general concepts lead;
+      3. the clique's size, largest first;
+      4. the CURIE's numerical suffix, smallest first (CURIEs without one last), then the CURIE itself.
+
+    This does NOT order by Biolink type: we identify too many things as ChemicalEntity for a type order to work
+    (see the note in build_conflation()).
+    """
+    prefix = Text.get_prefix(curie)
+    numerical_suffix = get_numerical_curie_suffix(curie)
+    return (
+        prefix_sort_order.get(prefix, UNRANKED_PREFIX_ORDER),
+        prefix,
+        MISSING_CLIQUE_IC if clique_ic is None else float(clique_ic),
+        -clique_size,
+        sys.maxsize if numerical_suffix is None else numerical_suffix,
+        curie,
     )
 
 

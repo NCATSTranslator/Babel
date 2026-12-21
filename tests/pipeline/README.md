@@ -48,10 +48,12 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
 - **`test_vocabulary_partitioning.py`** (`pipeline`) — Generic mutual-exclusivity
   tests parametrized over all registered vocabularies. For each vocabulary, verifies that
   (1) every compendium's `write_X_ids()` produces non-empty output and (2) no identifier
-  appears in more than one compendium. Currently covers five vocabularies: MESH (5
-  compendia), UMLS (7 compendia), OMIM (2 compendia), NCIT (2 compendia via UberGraph),
-  GO (2 compendia via UberGraph). Adding a new vocabulary requires only adding its fixtures
-  to `conftest.py` and one entry in `VOCABULARY_REGISTRY` — this file never changes.
+  appears in more than one compendium. It covers every vocabulary in `VOCABULARY_REGISTRY`
+  (`conftest.py`): the ones several pipelines write (MESH, UMLS, OMIM, NCIT, GO), for which the
+  second check is the point, and some that one pipeline writes. Adding a new vocabulary requires
+  only adding its fixtures to `conftest.py` and one entry in `VOCABULARY_REGISTRY` — this file
+  never changes. `tests/test_shared_prefixes.py`, a unit test, fails when a prefix several
+  pipelines write is missing from the registry (see `docs/sources/CrossPipelineVocabularies.md`).
 
 - **`test_mesh.py`** (`pipeline`) — MeSH-specific targeted tests
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)). Downloads
@@ -77,17 +79,24 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
   not contain any UMLS IDs that the protein compendium claimed (semantic type tree A1.4.1.2.1.7,
   Amino Acid/Peptide/Protein).
 
+- **`test_rxnorm.py`** (`pipeline`) — RxNorm-specific tests. The `rxnorm_rrf_files` fixture
+  downloads `config.yaml`'s `rxnorm_version` into `babel_downloads/RxNorm/` (needs `UMLS_API_KEY`
+  unless `RXNCONSO.RRF` is cached), and `rxnorm_pipeline_outputs` writes chemicals'
+  `ids/RXNORM`. One test: every selected RXCUI has an English, unsuppressed `SAB=RXNORM` atom, the
+  RxNorm side of [#70](https://github.com/NCATSTranslator/Babel/issues/70).
+
 - **`test_ec.py`**, **`test_rhea.py`**, **`test_chembl.py`**, **`test_clo.py`**,
   **`test_efo.py`** (`pipeline`) — Output format and content checks for the EC, Rhea,
   ChEMBL, CLO, and EFO data handlers.
 
 - **`test_ncbigene.py`** (`pipeline` + `slow`) — Output format checks for the NCBIGene
-  labels/synonyms/taxa/descriptions files, plus a real-data regression check for issue #744:
-  no emitted synonym may *start* with `''` (a leading `''` is always a pipe-split fragment of a
-  `''…''`-quoted alias). A *trailing* `''` is deliberately allowed — it is legitimate
-  "double-prime" gene nomenclature (real symbols such as `U2B''` and `ycf1''` end in `''`). The
-  test also asserts the two exact fragment strings from the issue's example row are absent. Marked
-  `slow` because it downloads the full `gene_info.gz` (>1 GB compressed) and processes every row.
+  labels/synonyms/taxa/descriptions files, plus a real-data regression check for issue
+  [#744](https://github.com/NCATSTranslator/Babel/issues/744): no emitted synonym may *start* with
+  `''` (a leading `''` is always a pipe-split fragment of a `''…''`-quoted alias). A *trailing* `''`
+  is deliberately allowed — it is legitimate "double-prime" gene nomenclature (real symbols such as
+  `U2B''` and `ycf1''` end in `''`). The test also asserts the two exact fragment strings from the
+  issue's example row are absent. Marked `slow` because it downloads the full `gene_info.gz` (>1 GB
+  compressed) and processes every row.
 
 - **`checks/`** (`pipeline`) — Per-compendium regression assertions tied to specific GitHub
   issues, designed for test-driven development. See [Pipeline Checks](#pipeline-checks) below.
@@ -206,9 +215,9 @@ Vocabularies not yet covered (candidates):
   requires writing `write_rhea_ids()` / `write_chembl_ids()` functions first.
   See [issue #749](https://github.com/NCATSTranslator/Babel/issues/749).
 - **ENSEMBL** — appears in protein (`write_ensembl_protein_ids`) and gene
-  (`write_ensembl_gene_ids`). Deferred because the download uses BioMart
-  (`pull_ensembl(ensembl_dir, complete_file, ...)`) which is more complex to invoke
-  outside Snakemake.
+  (`write_ensembl_gene_ids`). Deferred because the download is ~340 GFF3 files
+  (`pull_ensembl()`); a fixture could download just a few genebuilds through the same functions
+  ([#1248](https://github.com/NCATSTranslator/Babel/issues/1248)).
 - **HGNC / other single-source** — vocabularies that appear in only one
   compendium don't need mutual-exclusivity tests, but could still get non-empty checks
   in a per-compendium ETL test (see above). NCBI Gene now has one: `test_ncbigene.py`.
