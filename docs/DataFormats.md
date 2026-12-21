@@ -505,6 +505,9 @@ If the edge you expected is absent, the link was never generated upstream (a com
 RxCUI-typing problem); if it is present but the CURIEs still aren't conflated, the pair was dropped
 by a conflation filter — look up the reason in the paired per-run exclusion report
 `babel_outputs/reports/drugchemical/excluded_pairs.tsv.gz` (its `reason` column names the filter).
+The DrugChemical concords link RxCUIs, so search both for the conflation's RxCUIs too, not only a
+CHEBI or PubChem CURIE;
+[`docs/conflation/drugchemical-exclusions/`](conflation/drugchemical-exclusions/) says how.
 
 `Identifier.parquet` — one row per identifier extracted into an `ids/` file:
 
