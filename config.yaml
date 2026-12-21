@@ -217,10 +217,13 @@ common:
 
 # PO is the Plant Ontology's anatomy branch. Its concord is not PO's xrefs (those are citations and
 # image links) but name matches against MeSH's Plant Structures tree and NCIt's plant parts, which no
-# source maps PO to: docs/sources/PO/README.md.
+# source maps PO to: docs/sources/PO/README.md. PO is last in anatomy_concords because PO is also in
+# anatomy_unique_prefixes, and glom() refuses whichever row comes second when two compete. Read after
+# every sourced concord, the row refused is always one of Babel's own name matches. Read before UMLS,
+# it could be UMLS's row, which would take a MeSH or NCIt term out of the clique UMLS put it in.
 anatomy_prefixes:  [UBERON, GO, CL, EMAPA, PO, UMLS, MESH, NCIT, SNOMEDCT]
 anatomy_ids:       [UBERON, GO, CL, EMAPA, PO, UMLS, MESH, NCIT]
-anatomy_concords:  [UBERON, GO, CL, EMAPA, PO, UMLS, WIKIDATA]
+anatomy_concords:  [UBERON, GO, CL, EMAPA, UMLS, WIKIDATA, PO]
 anatomy_outputs:   [AnatomicalEntity.txt, Cell.txt, CellularComponent.txt, GrossAnatomicalStructure.txt]
 # Prefixes whose identifiers are treated as globally unique within a clique: if merging two
 # cliques would produce a clique containing more than one identifier with one of these prefixes,
@@ -233,7 +236,7 @@ anatomy_outputs:   [AnatomicalEntity.txt, Cell.txt, CellularComponent.txt, Gross
 # within MeSH and within NCIt but not across them: a MeSH plant structure and an NCIt plant part that
 # already share a clique through UMLS, but match different PO terms by name, would merge the two PO
 # terms. Every PO term has an ids/PO row, so the PO term that loses such a contest stays as its own
-# clique rather than being dropped. No clique holds two PO terms without the restriction, so it
+# clique rather than being dropped, and nothing else moves because concords/PO is read last. No clique holds two PO terms without the restriction, so it
 # changes nothing today: docs/sources/PO/replay/ has the replay that measured this.
 #
 # EMAPA is deliberately NOT listed, even though it is an anatomy ids source.  122 UBERON terms

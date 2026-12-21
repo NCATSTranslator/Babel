@@ -19,6 +19,7 @@ from src.createcompendia.anatomy import (
 )
 from src.prefixes import CL, PO, UMLS, WIKIDATA
 from src.ubergraph import ANNOTATION_EXACT_SYNONYM, ANNOTATION_LABEL
+from src.util import get_config
 
 # WIKIDATA CELL RELATIONSHIPS
 
@@ -321,3 +322,30 @@ def test_write_plant_structures_adds_the_cui_holding_each_ncit_plant_part(tmp_pa
         "NCIT:C79617",
         "UMLS:C2700441",
     }
+
+
+# CONCORD ORDER
+
+
+@pytest.mark.unit
+def test_a_name_match_never_breaks_a_umls_equivalence(tmp_path):
+    """When UMLS puts a MeSH and an NCIt term on one CUI and their names match different PO terms, the build
+    should refuse one name match and keep UMLS's clique whole. That depends on config.yaml's anatomy_concords
+    listing PO after UMLS: glom() refuses whichever row comes second. The CURIEs are made up, because no real
+    clique has this conflict (docs/sources/PO/replay/)."""
+    rows = {
+        "UMLS": "UMLS:C1\teq\tMESH:D1\nUMLS:C1\teq\tNCIT:C1\n",
+        "PO": "PO:1\tlabel_match\tMESH:D1\nPO:2\tlabel_match\tNCIT:C1\n",
+    }
+    ids = tmp_path / "ids_PO"
+    ids.write_text(f"PO:1\t{GROSS_ANATOMICAL_STRUCTURE}\nPO:2\t{GROSS_ANATOMICAL_STRUCTURE}\n")
+    concords = []
+    for name in get_config()["anatomy_concords"]:
+        path = tmp_path / name
+        path.write_text(rows.get(name, ""))
+        concords.append(str(path))
+
+    dicts, _ = anatomy.compute_cliques_for_impact_report(concords, [str(ids)], badxrefs="")
+
+    assert dicts["UMLS:C1"] == {"UMLS:C1", "MESH:D1", "NCIT:C1", "PO:1"}
+    assert dicts["PO:2"] == {"PO:2"}
