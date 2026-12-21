@@ -193,7 +193,7 @@ def test_fetch_po_names_raises_for_a_term_ubergraph_no_longer_has(monkeypatch):
     annotations = {"PO:0005848": {ANNOTATION_LABEL: {"secondary xylem"}, ANNOTATION_EXACT_SYNONYM: set()}}
     monkeypatch.setattr(anatomy, "UberGraph", lambda: _FakeAnnotationUberGraph(annotations))
 
-    with pytest.raises(RuntimeError, match="anatomy_po_ids"):
+    with pytest.raises(RuntimeError, match="write_po_ids"):
         fetch_po_names({"PO:0005848", "PO:9999999"})
 
 

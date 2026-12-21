@@ -33,16 +33,6 @@ rule anatomy_emapa_ids:
         anatomy.write_emapa_ids(output.outfile)
 
 
-rule anatomy_po_ids:
-    output:
-        outfile=config["intermediate_directory"] + "/anatomy/ids/PO",
-    benchmark:
-        config["output_directory"] + "/benchmarks/anatomy_po_ids.tsv"
-    retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
-    run:
-        anatomy.write_po_ids(output.outfile)
-
-
 rule anatomy_go_ids:
     output:
         outfile=config["intermediate_directory"] + "/anatomy/ids/GO",
@@ -115,13 +105,16 @@ rule get_anatomy_obo_relationships:
         )
 
 
+# Writes ids/PO as well as concords/PO. One rule writes both, so the name match always reads the PO terms
+# UberGraph gave it in the same run: from a separate ids rule, an older ids/PO would fail
+# fetch_po_names(), and Snakemake would retry that failure three times as if it were a network error.
 rule get_anatomy_po_label_relationships:
     input:
-        po_ids=config["intermediate_directory"] + "/anatomy/ids/PO",
         mesh_ids=config["intermediate_directory"] + "/anatomy/ids/MESH",
         ncit_ids=config["intermediate_directory"] + "/anatomy/ids/NCIT",
         mesh_nt=config["download_directory"] + "/MESH/mesh.nt",
     output:
+        po_ids=config["intermediate_directory"] + "/anatomy/ids/PO",
         outfile=config["intermediate_directory"] + "/anatomy/concords/PO",
         po_metadata=config["intermediate_directory"] + "/anatomy/concords/metadata-PO.yaml",
         mesh_plant_structures=config["intermediate_directory"] + "/anatomy/mesh_plant_structures.tsv",
@@ -129,8 +122,9 @@ rule get_anatomy_po_label_relationships:
         config["output_directory"] + "/benchmarks/get_anatomy_po_label_relationships.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
     run:
+        anatomy.write_po_ids(output.po_ids)
         anatomy.build_po_label_relationships(
-            input.po_ids,
+            output.po_ids,
             input.mesh_ids,
             input.ncit_ids,
             output.outfile,

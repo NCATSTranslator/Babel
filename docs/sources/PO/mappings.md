@@ -97,6 +97,7 @@ which the NCIt rule does not take.
 
 ## Output
 
-`babel_outputs/intermediate/anatomy/concords/PO`, with `metadata-PO.yaml` beside it. The same rule
-writes `intermediate/anatomy/mesh_plant_structures.tsv`, the list of MeSH plant structures the
-anatomy build uses to keep animal anatomy terms out of plant cliques.
+`babel_outputs/intermediate/anatomy/concords/PO`, with `metadata-PO.yaml` beside it. The same rule,
+`get_anatomy_po_label_relationships`, writes `ids/PO` just before the match, so the two always come
+from the same UberGraph. It also writes `intermediate/anatomy/mesh_plant_structures.tsv`, the list of
+MeSH plant structures the anatomy build uses to keep animal anatomy terms out of plant cliques.
