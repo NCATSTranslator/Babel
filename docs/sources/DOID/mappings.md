@@ -214,11 +214,12 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   than fixing it. This is the check [`docs/sources/AGENTS.md`](../AGENTS.md) describes under "Where
   an identifier ends up is a claim about it".
 
-- [ ] **EFO and HP emit ICD xrefs too** (62 and 46 rows), as WHO-shaped `ICD10:` codes, while
-      MONDO and DOID write `ICD10CM:`. Tracked in
-      [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033), which also records the 21
-      codes that unifying the spellings would newly merge, and why `diseasephenotype.py`'s HP
-      `ignore_list=["ICD"]` — a latent no-op — must not be "fixed" before that question is settled.
+- [ ] **EFO and HP emit ICD xrefs too** (62 and 46 rows), as WHO-shaped `ICD10:` codes, while MONDO
+      and DOID write `ICD10CM:`. Tracked in
+      [issue #1549](https://github.com/NCATSTranslator/Babel/issues/1549);
+      [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) records the 21 codes that
+      joining them would newly merge, and why `diseasephenotype.py`'s HP `ignore_list=["ICD"]` — a
+      latent no-op — must not be "fixed" before that question is settled.
 
 ## Prefixes DOID spells its own way
 
@@ -252,7 +253,7 @@ DOID's `ICD10CM:` needs no rename. It is ICD-10-CM, which the Biolink Model regi
 `biolink:Disease` separately from WHO ICD-10 (`ICD10`), and MONDO spells it the same way, so the two
 sources' codes meet ([`icd10cm/README.md`](icd10cm/README.md)). EFO and HP write `ICD10:`. Whether
 their codes should meet the `ICD10CM:` ones is
-[issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033): it would newly merge 21 codes
+[issue #1549](https://github.com/NCATSTranslator/Babel/issues/1549): it would newly merge 21 codes
 across MONDO, EFO and HP, and each of those bridges a disease to a phenotype.
 
 ## Regenerating

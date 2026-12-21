@@ -3,8 +3,7 @@
 DOID writes its ICD-10 cross-references as `ICD10CM:` (3,704 of them in the 2026-11-30 release),
 and so does MONDO. `config.yaml: disease_xref_prefixes[DOID]` has no `ICD10CM` entry, so `norm()`
 leaves DOID's spelling as it is, and the two sources' codes meet. The comment on that block says
-why, and [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) is the wider question
-of the ICD spellings.
+why, and [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) records the decision.
 
 The Biolink Model registers both `ICD10` and `ICD10CM` for `biolink:Disease` (since 4.6.0), as two
 vocabularies: `ICD10` expands to the WHO ICD-10 browser, and `ICD10CM` to ICD-10-CM, the United
@@ -46,8 +45,8 @@ DOID's codes spelled each way. Its inputs were a local `disease` build of 2026-1
   | after | 67 | 2,956 |
 
   The 67 `ICD10:` members left come from EFO and HP, which write WHO-shaped codes. Whether those
-  should meet the `ICD10CM:` ones is part of
-  [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033). Before the change, 550 of
+  should meet the `ICD10CM:` ones is
+  [issue #1549](https://github.com/NCATSTranslator/Babel/issues/1549). Before the change, 550 of
   the `ICD10:` members were codes with two or more characters after the dot, which only ICD-10-CM
   has; after it, none are.
 
