@@ -3,13 +3,16 @@
 Its list goes to UBERON's maintainers (obophenotype/uberon#3786), so a wrong proposal would be made wrong upstream.
 """
 
+import csv
 import importlib.util
 
 import pytest
 
+from src.babel_utils import read_badxrefs
 from src.util import get_repo_root
 
-_SCRIPT = get_repo_root() / "docs/sources/UBERON/umls-joins/scripts/sctid_structure_entire.py"
+_JOINS = get_repo_root() / "docs/sources/UBERON/umls-joins"
+_SCRIPT = _JOINS / "scripts/sctid_structure_entire.py"
 
 
 @pytest.fixture(scope="module")
@@ -42,3 +45,17 @@ def test_other_xrefs_keep_their_proposals(propose_change):
     assert propose_change("UBERON:2", "20", {"21"}, xrefs, set()).startswith("remove")
     assert propose_change("UBERON:3", "30", {"31"}, xrefs, set()) == "review: entire code already xrefd by UBERON:4"
     assert propose_change("UBERON:1", "10", {"11", "12"}, xrefs, set()).startswith("ambiguous")
+
+
+@pytest.mark.unit
+def test_committed_list_marks_every_dropped_xref_wrong():
+    """The committed CSV should agree with anatomy_badxrefs.txt, which can gain a line without the script being rerun.
+
+    If this fails, rerun sctid_structure_entire.py, and add the row to the correction for obophenotype/uberon#3786.
+    """
+    dropped = {frozenset(pair) for pair in read_badxrefs(get_repo_root() / "input_data/anatomy_badxrefs.txt")}
+    with open(_JOINS / "sctid-structure-entire.csv", newline="") as inf:
+        rows = list(csv.DictReader(inf))
+    dropped_rows = [r for r in rows if frozenset((r["uberon_id"], f"SNOMEDCT:{r['structure_sctid']}")) in dropped]
+    assert dropped_rows, "no row matches anatomy_badxrefs.txt, so this test checks nothing"
+    assert [r for r in dropped_rows if not r["status"].startswith("wrong")] == []
