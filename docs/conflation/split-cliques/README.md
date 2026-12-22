@@ -12,8 +12,8 @@ from a finished build's conflation files and DuckDB `Edge` Parquet exports, read
 
 A shared CURIE that *leads* one of its cliques is not such a case. Synonym records are keyed on
 clique leaders, so that CURIE's record is its own clique's, and `conflate_synonyms()` gives the
-CURIE to that clique alone. Giving it to every clique that lists it would merge a different thing's
-names into the group and leave its own clique with no record.
+CURIE to that clique alone. Giving it to every clique that lists it would merge a second clique's
+names into the group and leave that clique with no record.
 
 ## 2026jul22
 
@@ -51,6 +51,11 @@ clique:
 | [`CHEBI:165612`](http://purl.obolibrary.org/obo/CHEBI_165612) "2E-Hexadecenoyl-CoA" | [`CHEBI:28935`](http://purl.obolibrary.org/obo/CHEBI_28935) "(E)-hexadec-2-enoyl-CoA" |
 | [`CHEBI:165616`](http://purl.obolibrary.org/obo/CHEBI_165616) "CoA(12:0(3Ke))" | [`CHEBI:27868`](http://purl.obolibrary.org/obo/CHEBI_27868) "3-oxolauroyl-CoA" |
 | [`CHEBI:165617`](http://purl.obolibrary.org/obo/CHEBI_165617) "Dimethylnonanoyl-CoA" | [`CHEBI:63856`](http://purl.obolibrary.org/obo/CHEBI_63856) "4,8-dimethylnonanoyl-CoA" |
+
+All five are IDs that ChEBI has retired in favour of the entry on the right, but that another source
+still gives a clique of its own. `write_compendium()` adds each to its replacement's clique as a
+secondary ID ([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). For the four
+acyl-CoAs, the two cliques' InChIKeys differ in stereochemistry.
 
 `CHEBI:47343`'s own clique has no name, so it has no synonym record to lose, and
 `DrugChemicalConflated` in 2026jul22 is not affected by this. The other four have names, and none is

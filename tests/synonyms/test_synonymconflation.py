@@ -293,7 +293,7 @@ FMA_LED_SYNONYM = dict(UNCONFLATED_SYNONYM, curie="FMA:14613", clique_identifier
 def test_a_clique_led_by_a_conflated_cliques_member_keeps_its_own_record(tmp_path, sharer_first):
     """An unlisted clique whose leader is also a member of a conflated clique should keep its own record, whichever
     the compendia list first. Its record is keyed on the shared CURIE, so claiming records by member CURIE alone
-    would merge another thing's names into the group and leave the clique with no record."""
+    would merge that clique's names into the group and leave it with no record."""
     cliques = [SCAPULAR_LINE_CLIQUE, THYROCERVICAL_CLIQUE]
     cliques = [FMA_LED_CLIQUE, *cliques] if sharer_first else [*cliques, FMA_LED_CLIQUE]
     records = run_conflation(
