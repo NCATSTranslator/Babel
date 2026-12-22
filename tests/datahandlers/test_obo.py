@@ -127,6 +127,9 @@ PO_SYNONYM_CASES = [
     ("xilema secundario (Spanish, exact)", None),  # PO:0005848
     ("二次木部 (Japanese, exact)", None),  # PO:0005848
     ("frucht (exact, German)", None),  # PO:0009001 "fruit"; language second
+    ("cono (Spanish, exact) (related)", None),  # PO:0025083; two tags, the language in the inner one
+    ("葉の葉肉 (Japanese, exact)  (exact)", None),  # PO:0005645
+    ("panzerbeere (broad, German) (broad)", None),  # PO:0030111
     ("PO:0025265", "PO:0025265"),  # PO:0025265; the one PO synonym with no tag at all
 ]
 
@@ -134,17 +137,24 @@ PO_SYNONYM_CASES = [
 @pytest.mark.unit
 @pytest.mark.parametrize(("synonym", "expected"), PO_SYNONYM_CASES)
 def test_clean_po_synonym(synonym, expected):
-    """clean_po_synonym() should strip a scope tag, return None for a translation, and leave an untagged
-    string alone."""
+    """clean_po_synonym() should strip a scope tag, return None for a translation (whichever of its tags names
+    the language), and leave an untagged string alone."""
     assert obo.clean_po_synonym(synonym) == expected
 
 
 @pytest.mark.unit
 def test_clean_po_synonym_keeps_a_parenthetical_that_is_not_a_tag():
     """A trailing parenthetical with any word outside PO's tag vocabulary is part of the name, so it should
-    be kept. PO has no such synonym today (docs/sources/PO/synonyms/tag_counts.json: "unrecognized" is
-    empty), so this string is made up to pin the behaviour for the day one appears."""
-    assert obo.clean_po_synonym("leaf (sensu Poaceae)") == "leaf (sensu Poaceae)"
+    be kept when the tag after it goes. docs/sources/PO/synonyms/tag_counts.json lists all ten such names."""
+    # PO:0007003, verbatim from UberGraph.
+    assert obo.clean_po_synonym("3.4 late vegetative (maize) (narrow)") == "3.4 late vegetative (maize)"
+
+
+@pytest.mark.unit
+def test_clean_po_synonym_strips_every_scope_tag():
+    """Every trailing scope tag should go. All of PO's doubly tagged synonyms are translations, so this string
+    is made up to pin the behaviour for an English one."""
+    assert obo.clean_po_synonym("wood (exact) (related)") == "wood"
 
 
 @pytest.mark.unit
