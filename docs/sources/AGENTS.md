@@ -7,7 +7,11 @@ non-obvious about how one specific source behaves.
 
 A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
 in a comment beside it, linking its issue, and put any measurement of it where its source keeps
-them (`MONDO/bad-xref-replays/`). The issue and the pull request hold the rest of the investigation.
+them (`MONDO/bad-xref-replays/`). A replay stays there only until the release built from the first
+build with the row, whose draft deletes it, so the row's comment names the pull request that
+replayed it rather than the directory; what the row does for good goes in BabelTests on its issue
+(`MONDO/README.md`, "How long a replay stays, and what lasts instead"). The issue and the pull
+request hold the rest of the investigation.
 Don't also give the fix a paragraph in the source's README: a page that lists its cases grows with
 every row, and goes on describing a row after the row is removed. The README gains something from a
 case only when the case changes how the next one should be handled, and then it gets the rule, not
