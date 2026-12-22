@@ -5,14 +5,16 @@ Every agent instruction file in this repository is an `AGENTS.md`, and there are
 directory has no `CLAUDE.md`, so a `CLAUDE.md` added anywhere, by hand or by `/init`, silently hides
 the `AGENTS.md` beside it from Claude Code. The root `AGENTS.md` also lists every directory that has
 its own `AGENTS.md`, and that list is the only way an agent that doesn't load nested files learns
-they exist, so it is checked against the files too.
+they exist, so it is checked against the files too. And since no `CLAUDE.md` is tracked, a path to
+one anywhere in the repository (`docs/sources/CLAUDE.md`) is a dead reference left over from the
+rename to `AGENTS.md`, which no link checker sees when it sits in a code span or a docstring.
 
 Every check asks Git for the tracked files rather than walking the tree, through `tracked_files()`
 in `tests/conftest.py` (its docstring says why).
 """
 
 import re
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -65,6 +67,48 @@ def test_no_claude_md_is_tracked():
         "AGENTS.md only: Claude Code reads a directory's AGENTS.md only when there is no CLAUDE.md "
         "beside it. Merge the file's content into that directory's AGENTS.md (creating one if "
         "needed, and listing it in root AGENTS.md) and delete the CLAUDE.md."
+    )
+
+
+# NO PATH TO A CLAUDE.md
+
+# A path ending in CLAUDE.md or CLAUDE.local.md: at least one path segment and a slash before the
+# name (`docs/sources/CLAUDE.md`, `../CLAUDE.md`), or the bare name as a Markdown link target
+# (`](CLAUDE.md)`, `](./CLAUDE.md#heading)`). A bare `CLAUDE.md` in prose names the file kind, as in
+# "never add a CLAUDE.md", and is not a reference to one. The leading character class excludes `*`,
+# so the glob pathspecs above (`**/CLAUDE.md`) don't count as paths.
+CLAUDE_MD_PATH_RE = re.compile(
+    r"(?P<path>[\w.~-][\w.~/-]*/CLAUDE(?:\.local)?\.md)|\]\((?P<link>(?:\./)?CLAUDE(?:\.local)?\.md)(?:#[^)]*)?\)"
+)
+
+
+def _is_outside_the_repository(path: str) -> bool:
+    """Whether a matched path names a CLAUDE.md that is not one of the repository's own files: one in
+    a user's home directory (`~/.claude/CLAUDE.md`), or the `.claude/CLAUDE.md` file name Claude Code
+    reads, which this file's own comments and `docs/AgentInstructions.md` mention as a kind of file."""
+    return path.startswith("~") or PurePosixPath(path).parent.name == ".claude"
+
+
+def test_no_path_points_at_a_claude_md():
+    """No tracked text file should name a path to a CLAUDE.md. `test_no_claude_md_is_tracked()`
+    guarantees none exists, so every such path is dead, usually one written before a directory's
+    CLAUDE.md became an AGENTS.md (#1239) and merged in after."""
+    dead = []
+    for file in tracked_files():
+        if file == Path(__file__).resolve():
+            continue  # the examples in this file's own comments and docstring
+        try:
+            text = file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue  # a binary file can't hold a reference anyone reads
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            for match in CLAUDE_MD_PATH_RE.finditer(line):
+                path = match["path"] or match["link"]
+                if not _is_outside_the_repository(path):
+                    dead.append(f"{file.relative_to(REPO_ROOT).as_posix()}:{line_number}: {path}")
+    assert not dead, (
+        "These name a CLAUDE.md, but the repository has none: point each at the AGENTS.md that "
+        "replaced it, which holds the same sections.\n" + "\n".join(dead)
     )
 
 

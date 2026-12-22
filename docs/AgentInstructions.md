@@ -13,7 +13,10 @@ only when that directory has no `CLAUDE.md`, so a `CLAUDE.md` added anywhere sil
 `AGENTS.md` beside it from Claude Code
 ([#1238](https://github.com/NCATSTranslator/Babel/issues/1238)). One file name therefore serves
 every agent, and `tests/test_agent_files.py` fails if any `CLAUDE.md` or `CLAUDE.local.md` is
-tracked, in any directory (`.claude/` included) or letter case.
+tracked, in any directory (`.claude/` included) or letter case. It also fails on a path to one,
+written anywhere in a tracked file, because every such path is dead: a branch written before a
+directory's `CLAUDE.md` became an `AGENTS.md` merges in still naming the old file, and the link
+checker in `tests/test_docs_links.py` doesn't see a path in a code span or a docstring.
 
 If `/init` or anything else creates a `CLAUDE.md`, merge what it says into the `AGENTS.md` beside it
 (creating one if needed) and delete it. Don't fall back on a one-line `@AGENTS.md` `CLAUDE.md` shim:
