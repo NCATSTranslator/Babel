@@ -100,6 +100,17 @@ download and about two minutes and 6 GB per `*_mesh_ids` rule (the 2026jul22 ben
 eight more minutes on one core. A first build is usually dominated by downloads rather than
 computation, so a warm `babel_downloads/` makes a rebuild dramatically faster.
 
+Those five `*_mesh_ids` rules declare no `mem=`, so with several cores Snakemake can start all of
+them at once, about 30 GB between them. On a laptop, say what they need and cap the total. With the
+UMLS and MeSH source files already downloaded, this built `anatomy` in 17 minutes on a 32 GB Mac:
+
+```bash
+uv run snakemake --cores 10 --resources mem_mb=24000 --default-resources mem_mb=2500 \
+  --set-resources anatomy_mesh_ids:mem_mb=6500 chemical_mesh_ids:mem_mb=6500 \
+  disease_mesh_ids:mem_mb=6500 protein_mesh_ids:mem_mb=6500 taxon_mesh_ids:mem_mb=6500 \
+  get_mesh_labels:mem_mb=6500 get_mesh_registry:mem_mb=6500 -- anatomy
+```
+
 Exporting a finished compendium to DuckDB and Parquet (`rule export_compendia_to_duckdb`) needs far
 less than its `mem="512G"` suggests. 2025dec11's 16 GB `Gene.txt` exported on a 32 GB laptop in 25
 minutes, with DuckDB 1.5.6. Expect the machine to be slow meanwhile: DuckDB's memory limit is kept
