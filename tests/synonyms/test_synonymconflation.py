@@ -281,6 +281,76 @@ def test_a_clique_sharing_a_curie_with_a_conflated_clique_is_not_pulled_in(tmp_p
     assert records[1]["clique_identifier_count"] == 4
 
 
+# A clique led by FMA:14613, which is also SCAPULAR_LINE_CLIQUE's second member, and its synonym record. Authored, in the
+# shape of 2026jul22's CHEBI:80509 "trans-Geranyl-CoA", which leads a clique and is also a member of CHEBI:747450's
+# (docs/conflation/split-cliques/README.md).
+FMA_LED_CLIQUE = dict(UNCONFLATED_CLIQUE, identifiers=[FMA_14613, *UNCONFLATED_CLIQUE["identifiers"]])
+FMA_LED_SYNONYM = dict(UNCONFLATED_SYNONYM, curie="FMA:14613", clique_identifier_count=2)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("sharer_first", [True, False], ids=["sharer-read-first", "sharer-read-last"])
+def test_a_clique_led_by_a_conflated_cliques_member_keeps_its_own_record(tmp_path, sharer_first):
+    """An unlisted clique whose leader is also a member of a conflated clique should keep its own record, whichever
+    the compendia list first. Its record is keyed on the shared CURIE, so claiming records by member CURIE alone
+    would merge another thing's names into the group and leave the clique with no record."""
+    cliques = [SCAPULAR_LINE_CLIQUE, THYROCERVICAL_CLIQUE]
+    cliques = [FMA_LED_CLIQUE, *cliques] if sharer_first else [*cliques, FMA_LED_CLIQUE]
+    records = run_conflation(
+        tmp_path,
+        [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, FMA_LED_SYNONYM],
+        cliques,
+        [["UMLS:C0733999", "UMLS:C1182464"]],
+    )
+
+    by_curie = {record["curie"]: record for record in records}
+    assert set(by_curie) == {"UMLS:C0733999", "FMA:14613"}
+    assert by_curie["FMA:14613"] == FMA_LED_SYNONYM
+    assert by_curie["UMLS:C0733999"]["names"] == ["Scapular line", "Linea scapularis", "Right thyrocervical artery"]
+    assert by_curie["UMLS:C0733999"]["clique_identifier_count"] == 4
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("sharer_first", [True, False], ids=["sharer-read-first", "sharer-read-last"])
+def test_a_shared_curie_that_leads_a_clique_belongs_to_that_cliques_group(tmp_path, sharer_first):
+    """Two conflated cliques of different groups can share a CURIE that leads one of them: every record still has one
+    group to go to, the shared CURIE's being its own clique's, so nothing is split and the rule should not fail."""
+    cliques = [SCAPULAR_LINE_CLIQUE]
+    cliques = [FMA_LED_CLIQUE, *cliques] if sharer_first else [*cliques, FMA_LED_CLIQUE]
+    records = run_conflation(
+        tmp_path,
+        [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, FMA_LED_SYNONYM],
+        [*cliques, THYROCERVICAL_CLIQUE],
+        [["UMLS:C0733999"], ["FMA:14613", "UMLS:C1182464"]],
+    )
+
+    names = {record["curie"]: record["names"] for record in records}
+    assert names == {
+        "UMLS:C0733999": ["Scapular line", "Linea scapularis"],
+        "FMA:14613": ["LI15", "LI15 (body structure)", "Right thyrocervical artery"],
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("sharer_first", [True, False], ids=["sharer-read-first", "sharer-read-last"])
+def test_a_listed_id_claims_the_clique_it_leads_not_one_it_is_a_member_of(tmp_path, sharer_first):
+    """A listed ID that leads one clique and is a member of another, unlisted one should bring only the clique it
+    leads into the group."""
+    cliques = [SCAPULAR_LINE_CLIQUE]
+    cliques = [FMA_LED_CLIQUE, *cliques] if sharer_first else [*cliques, FMA_LED_CLIQUE]
+    records = run_conflation(
+        tmp_path,
+        [SCAPULAR_LINE_SYNONYM, THYROCERVICAL_SYNONYM, FMA_LED_SYNONYM],
+        [*cliques, THYROCERVICAL_CLIQUE],
+        [["FMA:14613", "UMLS:C1182464"]],
+    )
+
+    by_curie = {record["curie"]: record for record in records}
+    assert set(by_curie) == {"UMLS:C0733999", "FMA:14613"}
+    assert by_curie["UMLS:C0733999"] == SCAPULAR_LINE_SYNONYM
+    assert by_curie["FMA:14613"]["names"] == ["LI15", "LI15 (body structure)", "Right thyrocervical artery"]
+
+
 @pytest.mark.unit
 def test_two_records_for_one_clique_count_its_identifiers_once(tmp_path):
     """A synonym file should hold one record per clique. If a clique has records under both its leader

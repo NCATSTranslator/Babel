@@ -100,6 +100,11 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
     file never names is left alone even if it shares a CURIE with a conflated one. Records no group claims are written
     out unchanged; each group's records are merged by merge_conflated_group(), which describes the merge.
 
+    A CURIE that leads a clique belongs to that clique alone, even if another clique lists it as a member. Synonym
+    records are keyed on clique leaders, so a record under that CURIE is its own clique's: it goes to that clique's
+    group, or is written out unchanged if the clique is in none. Five chemical CURIEs in 2026jul22 are in two cliques,
+    and each leads one of them (docs/conflation/split-cliques/README.md).
+
     Two conflation lines with the same primary ID form one group, their IDs taken in file order.
 
     :param synonym_files_gz: The input synonym files (gzipped JSONL).
@@ -107,8 +112,8 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
     :param conflation_file: The conflation files to apply (JSONL, one list of IDs per line).
     :param output_gz: The gzipped synonym file to write.
     :raises RuntimeError: If two groups claim one clique -- one ID or two of its members are listed in conflation
-        lines with different primary IDs, or it shares a CURIE with a conflated clique of another group -- since its
-        records would be split between them or given to one group alone.
+        lines with different primary IDs, or it shares a CURIE that leads no clique with a conflated clique of another
+        group -- since its records would be split between them or given to one group alone.
     """
 
     logger.info(f"conflate_synonyms({synonym_files_gz}, {compendia_files}, {conflation_file}, {output_gz})")
@@ -175,47 +180,56 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
     # PUBCHEM.COMPOUND:962 when the preferred ID is CHEBI:15377, we will pull in synonyms from CHEBI:15377 as well.
     #
     # A clique joins a group only through an ID the conflation file lists. The members it adds go into
-    # `member_index`, not `conflation_index`, until every compendium has been read: otherwise a clique that merely
-    # shares a CURIE with a conflated clique would be pulled into its group too, but only if it came later in the
-    # compendia, and step 3 (which expands only listed IDs) would never reach its records.
+    # `member_index`, not `conflation_index`: otherwise a clique that merely shares a CURIE with a conflated clique
+    # would be pulled into its group too, and step 3 (which expands only listed IDs) would never reach its records.
     #
-    # Listed ID -> the identifier lists of the cliques it belongs to. Only the identifiers are kept, not the parsed
-    # clique: step 3 reads nothing else, and labels and descriptions would just hold memory.
+    # Read every compendium before assigning any clique, since a clique's listed ID or member may lead a clique that
+    # comes later. Only the identifiers are kept, not the parsed clique: nothing below reads anything else, and
+    # labels and descriptions would just hold memory.
+    listed_cliques = []
+    for compendium_filename in compendia_files:
+        logger.info(f"Reading compendium file {compendium_filename}")
+        with open(compendium_filename) as compendiumf:
+            for line in compendiumf:
+                # A list, not a map(): it is iterated more than once below, and a one-shot iterator would leave the
+                # later passes only what the first one hadn't consumed, dropping the ID the conflation names (#989).
+                ids = [i["i"] for i in json.loads(line).get("identifiers", [])]
+                if any(i in conflation_index for i in ids):
+                    listed_cliques.append(ids)
+
+    # The leaders of those cliques. A listed ID that leads any clique is among them, since that clique lists it.
+    listed_clique_leaders = {ids[0] for ids in listed_cliques}
+
+    # Listed ID -> the identifier lists of the cliques it belongs to, less any member that leads another clique.
     cliques_with_conflations = defaultdict(list)
     member_index = dict()
     # Leader of each clique that two groups claim -> those groups' primary IDs.
     split_cliques = dict()
     count_conflated_cliques = 0
 
-    for compendium_filename in compendia_files:
-        logger.info(f"Reading compendium file {compendium_filename}")
-        with open(compendium_filename) as compendiumf:
-            for line in compendiumf:
-                clique = json.loads(line)
-                # A list, not a map(): it is iterated more than once below, and a one-shot iterator would leave the
-                # later passes only what the first one hadn't consumed, dropping the ID the conflation names (#989).
-                ids = [i["i"] for i in clique.get("identifiers", [])]
+    for ids in listed_cliques:
+        ids = [i for i in ids if i == ids[0] or i not in listed_clique_leaders]
+        listed_ids = [i for i in ids if i in conflation_index]
+        if not listed_ids:
+            # Every ID the conflation file lists here leads another clique, so belongs to that one: leave this alone.
+            continue
 
-                # Is this clique being conflated? If not, we can just ignore it.
-                listed_ids = [i for i in ids if i in conflation_index]
-                if not listed_ids:
-                    continue
+        # The group(s) claiming this clique: through the IDs the conflation file lists, and through members
+        # an earlier clique already gave to a group (a CURIE in two cliques).
+        groups = {conflation_index[i] for i in listed_ids}
+        groups.update(member_index[i] for i in ids if i in member_index)
+        if len(groups) > 1:
+            split_cliques[ids[0]] = sorted(groups)
+            continue
+        (group,) = groups
 
-                # The group(s) claiming this clique: through the IDs the conflation file lists, and through members
-                # an earlier clique already gave to a group (a CURIE in two cliques).
-                groups = {conflation_index[i] for i in listed_ids}
-                groups.update(member_index[i] for i in ids if i in member_index)
-                if len(groups) > 1:
-                    split_cliques[ids[0]] = sorted(groups)
-                    continue
-                (group,) = groups
-
-                count_conflated_cliques += 1
-                for listed_id in listed_ids:
-                    cliques_with_conflations[listed_id].append(ids)
-                for id in ids:
-                    if id not in conflation_index:
-                        member_index[id] = group
+        count_conflated_cliques += 1
+        for listed_id in listed_ids:
+            cliques_with_conflations[listed_id].append(ids)
+        for id in ids:
+            if id not in conflation_index:
+                member_index[id] = group
+    del listed_cliques
 
     # The synonym records of a clique two groups claim would be split between the two conflated records, so neither
     # record would describe the whole clique. That is a fault in the conflation file (or a CURIE in two cliques), so
@@ -228,14 +242,15 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
             f"would be split between conflated records. First {min(len(split_cliques), 20)}: {examples}"
         )
 
-    conflation_index.update(member_index)
     logger.info(f"Added {len(member_index):,} IDs from {count_conflated_cliques:,} cliques involved in conflation.")
-    del member_index
 
     logger.info(f"Writing output to {output_gz}.")
     with gzip.open(output_gz, "wt", encoding="utf8") as outputf:
         # Step 2. Conflate the synonyms.
         synonyms_to_conflate = defaultdict(lambda: defaultdict(list))
+        # Records keyed on a conflated clique's member that isn't its leader. Each is either that clique's (#989) or
+        # belongs to a clique no conflation lists, which the member leads; see below.
+        member_keyed_synonyms = []
         for synonym_filename_gz in synonym_files_gz:
             logger.info(f"Reading synonym file {synonym_filename_gz}")
             with gzip.open(synonym_filename_gz, "rt", encoding="utf-8") as synonymsf:
@@ -244,13 +259,15 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
 
                     # Do we need to conflate this synonym at all?
                     curie = synonym["curie"]
-                    if curie not in conflation_index:
+                    if curie in member_index and curie not in listed_clique_leaders:
+                        member_keyed_synonyms.append(synonym)
+                    elif curie not in conflation_index and curie not in member_index:
                         # No known conflation. We can just write it out.
                         print(json.dumps(synonym), file=outputf)
                         logger.debug("Ignoring synonym %s, no known conflation.", curie)
                     else:
                         # We need to conflate this. Add this to the synonyms_to_conflate list.
-                        preferred_id = conflation_index[curie]
+                        preferred_id = conflation_index.get(curie) or member_index[curie]
                         if curie in synonyms_to_conflate[preferred_id]:
                             logger.warning(
                                 "Duplicate CURIE in conflation: %s appears multiple times in %s; its identifiers "
@@ -260,6 +277,22 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
                             )
                         synonyms_to_conflate[preferred_id][curie].append(synonym)
 
+        # Which of the member-keyed records belong to a clique of their own takes a second read of the compendia (about
+        # two seconds per million cliques): remembering every unlisted clique's leader in step 1.1 would hold over 100
+        # million strings, to settle a handful of records.
+        if member_keyed_synonyms:
+            leaders = find_clique_leaders(compendia_files, {synonym["curie"] for synonym in member_keyed_synonyms})
+            logger.info(
+                f"Of {len(member_keyed_synonyms):,} synonym records keyed on a conflated clique's member, writing those "
+                f"of {len(leaders):,} CURIEs unchanged, since each leads a clique in no conflation: {sorted(leaders)[:20]}"
+            )
+            for synonym in member_keyed_synonyms:
+                curie = synonym["curie"]
+                if curie in leaders:
+                    print(json.dumps(synonym), file=outputf)
+                else:
+                    synonyms_to_conflate[member_index[curie]][curie].append(synonym)
+
         logger.info(f"Identified {len(synonyms_to_conflate)} conflated cliques that need to be synonymized.")
 
         # Step 3. Conflate any synonyms that need conflating.
@@ -268,6 +301,27 @@ def conflate_synonyms(synonym_files_gz, compendia_files, conflation_file, output
                 curie, conflations[curie], synonyms_by_curie, cliques_with_conflations
             )
             print(json.dumps(final_conflation), file=outputf)
+
+
+def find_clique_leaders(compendia_files, curies):
+    """
+    Find which of some CURIEs lead a clique, stopping as soon as every one has been found.
+
+    :param compendia_files: The compendia (JSONL) to read.
+    :param curies: The set of CURIEs to look for.
+    :return: The set of those CURIEs that are the first identifier of a clique.
+    """
+    leaders = set()
+    for compendium_filename in compendia_files:
+        logger.info(f"Looking for cliques led by {len(curies - leaders):,} CURIEs in {compendium_filename}")
+        with open(compendium_filename) as compendiumf:
+            for line in compendiumf:
+                identifiers = json.loads(line).get("identifiers")
+                if identifiers and identifiers[0]["i"] in curies:
+                    leaders.add(identifiers[0]["i"])
+                    if len(leaders) == len(curies):
+                        return leaders
+    return leaders
 
 
 def merge_conflated_group(primary_id, conflation_order, synonyms_by_curie, cliques_with_conflations):
@@ -289,7 +343,8 @@ def merge_conflated_group(primary_id, conflation_order, synonyms_by_curie, cliqu
     :param primary_id: The group's primary ID (the first ID of its conflation line); the merged record's CURIE.
     :param conflation_order: The group's conflation IDs, in conflation-file order.
     :param synonyms_by_curie: CURIE -> the synonym records keyed on it, for every record step 2 gave this group.
-    :param cliques_with_conflations: Listed conflation ID -> the identifier lists of the cliques it belongs to.
+    :param cliques_with_conflations: Listed conflation ID -> the identifier lists of the cliques it belongs to, less
+        any member that leads another clique.
     :return: The merged synonym record.
     :raises RuntimeError: If a record of this group is not reached by expanding `conflation_order`. Step 1.1 only
         gives a group the members of cliques its listed IDs belong to, so this means the two steps disagree.
