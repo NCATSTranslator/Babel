@@ -261,12 +261,12 @@ and `babel-clique-diff` (see [`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff
 `path_disagreements.py` those and its outputs, and `glom_replay.py` the same raw concords resolved
 by each version of `update_obsolete_ncbitaxon_ids()` to compare, which it can do itself.
 `label_decorations.py` needs only the raw concords and the MeSH and UMLS labels.
+
 The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md`, `label-decorations.md`
-and `glom-replay.md`
-select UMLS CUIs without MeSH ownership, so they need no other pipeline's `ids/MESH`. With UMLS,
-MeSH and the taxdump downloaded (`uv run snakemake --cores 1 babel_downloads/NCBITaxon/taxdump.tar`
-and the UMLS and MeSH download rules), this writes them to `RAW`; a later taxdump or UMLS release
-moves the counts:
+and `glom-replay.md` select UMLS CUIs without MeSH ownership, so they need no other pipeline's
+`ids/MESH`. With UMLS, MeSH and the taxdump downloaded
+(`uv run snakemake --cores 1 babel_downloads/NCBITaxon/taxdump.tar` and the UMLS and MeSH download
+rules), this writes them to `RAW`; a later taxdump or UMLS release moves the counts:
 
 ```python
 import src.createcompendia.taxon as t
@@ -278,4 +278,8 @@ t.build_relationships("RAW/NCBI_MESH", mesh_registry="babel_downloads/MESH/regis
 `tests/pipeline/test_taxon.py` checks five invariants over a real build: the UMLS concord links to
 NCBITaxon, every NCBITaxon ID in the taxon concords is current, no record or taxon is linked
 directly more than once, no concord component holds two CURIEs of one prefix, and neither
-"Crustacea" is linked to Pancrustacea.
+"Crustacea" is linked to Pancrustacea. It can also check a replay: have `glom_replay.py resolve`
+write to `babel_outputs/intermediate/taxon/concords`, and build the ids file it reads with
+`uv run snakemake --cores 1 babel_outputs/intermediate/taxon/ids/NCBITaxon`. The unit test
+`test_resolve_obsolete_ncbitaxon_ids_never_leaves_a_choice_to_row_order()` checks the rules
+themselves on random records, links and names.

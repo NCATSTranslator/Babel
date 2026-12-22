@@ -5,7 +5,9 @@ tests/datahandlers/test_umls.py covers the ownership rows that keep other pipeli
 
 import io
 import json
+import random
 import tarfile
+from collections import defaultdict
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -16,6 +18,7 @@ from src.createcompendia import chemicals, taxon
 from src.createcompendia.taxon import (
     build_taxon_umls_relationships,
     read_record_names,
+    resolve_obsolete_ncbitaxon_ids,
     undecorated_label,
     update_obsolete_ncbitaxon_ids,
     write_taxon_concords,
@@ -1017,6 +1020,88 @@ def test_update_obsolete_ncbitaxon_ids_lets_a_cui_settle_competing_mesh_records(
         "MESH:D016929": "dropped_current_ambiguous",
         "MESH:C000639876": "dropped_current_ambiguous",
     }
+
+
+# ROW ORDER
+
+
+def random_taxon_concords(rng, with_merged_ids=True):
+    """Return resolve_obsolete_ncbitaxon_ids()'s arguments for a few records with random links and names.
+
+    Four CUIs and three MeSH records link at random to each other, to three current taxa and, unless
+    `with_merged_ids` is false, to a merged ID of each. Names come from a small pool, so that ties, contradictions and competing links are all common.
+    """
+    current = [f"NCBITaxon:{n}" for n in (1, 2, 3)]
+    merged = {f"NCBITaxon:9{n}": f"NCBITaxon:{n}" for n in (1, 2, 3)}
+    taxon_names = {
+        f"NCBITaxon:{n}": {
+            f"name {n}": {"scientific name"},
+            f"other {n}": {"equivalent name"},
+            f"part {n}": {"includes"},
+        }
+        for n in (1, 2, 3)
+    }
+    pool = [name for names in taxon_names.values() for name in names] + ["genus name 1", "unrelated"]
+    cuis = [f"UMLS:{n}" for n in range(4)]
+    headings = [f"MESH:{n}" for n in range(3)]
+    taxa = current * 3 + (list(merged) if with_merged_ids else [])
+    labels = {record: {rng.choice(pool)} for record in cuis + headings}
+    names = {record: labels[record] | set(rng.sample(pool, rng.randint(0, 2))) for record in labels}
+    umls = {(cui, "eq", rng.choice(taxa)) for cui in cuis + rng.sample(cuis, 2) if rng.random() < 0.8}
+    umls |= {(cui, "eq", rng.choice(headings)) for cui in cuis if rng.random() < 0.7}
+    mesh = {(heading, "xref", rng.choice(taxa)) for heading in headings if rng.random() < 0.8}
+    return {"UMLS": sorted(umls), "NCBI_MESH": sorted(mesh)}, merged, set(), labels, names, taxon_names
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "with_merged_ids",
+    [
+        False,
+        pytest.param(
+            True,
+            marks=pytest.mark.xfail(
+                strict=True,
+                raises=AssertionError,
+                reason="Rule 5 only asks what the record itself reaches. A CUI whose MeSH heading reaches a taxon through "
+                "a second CUI can still have its merged ID remapped to another taxon, so the heading reaches both. No "
+                "MeSH heading has two CUIs in the 2026-12-19 concords.",
+            ),
+        ),
+    ],
+)
+def test_resolve_obsolete_ncbitaxon_ids_never_leaves_a_choice_to_row_order(with_merged_ids):
+    """Whatever the links and names, the rows kept shouldn't depend on row order, or leave glom() a choice to make.
+
+    glom() keeps one identifier of each prefix per clique, whichever it reads first. So no record may reach two
+    taxa, directly or through a partner, and no two records of one prefix may reach the same taxon. The rules
+    interact (3b can undo what 3a chose), which hand-written cases only cover one at a time.
+    """
+    rng = random.Random(1138)
+    for case in range(3000):
+        concords, *rest = random_taxon_concords(rng, with_merged_ids)
+        output, _ = resolve_obsolete_ncbitaxon_ids(concords, *rest)
+
+        shuffled = {name: rng.sample(rows, len(rows)) for name, rows in concords.items()}
+        again, _ = resolve_obsolete_ncbitaxon_ids(shuffled, *rest)
+        context = f"case {case}: {concords}, labels {rest[2]}, names {rest[3]}"
+        assert {k: sorted(v) for k, v in again.items()} == {k: sorted(v) for k, v in output.items()}, context
+
+        taxa_of = defaultdict(set)
+        partners = defaultdict(set)
+        for subject, _, obj in output["UMLS"] + output["NCBI_MESH"]:
+            if obj.startswith("NCBITaxon:"):
+                taxa_of[subject].add(obj)
+            else:
+                partners[subject].add(obj)
+                partners[obj].add(subject)
+        records_of = defaultdict(set)
+        for record in set(taxa_of) | set(partners):
+            reached = set().union(*(taxa_of.get(r, set()) for r in {record} | partners[record]))
+            assert len(reached) <= 1, f"{record} reaches {reached} in {context}"
+            for curie in reached:
+                records_of[(record.split(":")[0], curie)].add(record)
+        assert all(len(records) == 1 for records in records_of.values()), f"{dict(records_of)} in {context}"
 
 
 # RECORD NAMES
