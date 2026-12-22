@@ -130,20 +130,25 @@ def measure(path, deprecated_file):
                 ).fetchall()
             )
         )
+        # Starts from the deprecated members, so each join has a small side: labelling every member first ran out of
+        # memory on SmallMolecule (20 GB). Only a non-empty label can match, since a clique that never had a name
+        # (preferred_name "") has none to lose.
         renamed = db.sql(
-            """WITH members AS (
-                   SELECT e.clique_leader, e.curie, n.label, d.curie IS NOT NULL AS is_deprecated
-                   FROM Edge e JOIN Node n USING (curie) LEFT JOIN deprecated d USING (curie)
+            """WITH candidates AS (
+                   SELECT DISTINCT c.clique_leader, c.preferred_name
+                   FROM deprecated d JOIN Node n USING (curie) JOIN Edge e USING (curie)
+                        JOIN Clique c ON c.clique_leader = e.clique_leader AND c.preferred_name = n.label
+                   WHERE n.label <> ''
+               ), live AS (
+                   SELECT k.clique_leader, count(*) AS labelled, bool_or(n.label = k.preferred_name) AS same_name
+                   FROM candidates k JOIN Edge e USING (clique_leader) JOIN Node n ON n.curie = e.curie
+                        ANTI JOIN deprecated d ON d.curie = e.curie
+                   WHERE n.label <> ''
+                   GROUP BY 1
                )
-               SELECT c.clique_leader, c.preferred_name,
-                      (SELECT count(*) FROM members m WHERE m.clique_leader = c.clique_leader
-                       AND NOT m.is_deprecated AND m.label <> '') AS live_labelled
-               FROM Clique c
-               WHERE c.preferred_name <> ''  -- A clique that never had a name has none to lose.
-                 AND EXISTS (SELECT 1 FROM members m WHERE m.clique_leader = c.clique_leader
-                             AND m.is_deprecated AND m.label = c.preferred_name)
-                 AND NOT EXISTS (SELECT 1 FROM members m WHERE m.clique_leader = c.clique_leader
-                                 AND NOT m.is_deprecated AND m.label = c.preferred_name)
+               SELECT k.clique_leader, k.preferred_name, coalesce(l.labelled, 0)
+               FROM candidates k LEFT JOIN live l USING (clique_leader)
+               WHERE NOT coalesce(l.same_name, false)
                ORDER BY 1"""
         ).fetchall()
     return lost, renamed
