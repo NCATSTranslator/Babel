@@ -141,9 +141,17 @@ The tags were tabulated over the whole ontology, and use only eight words:
 lists the ten names that still end in a parenthetical once their tags are off, all genuine parts of
 a growth-stage name, such as "3.4 late vegetative (maize)".
 
-A translation PO doesn't tag with its language is kept. At least two are:
-[`PO:0025512`](http://purl.obolibrary.org/obo/PO_0025512) "花冠距" and
-[`PO:0025334`](http://purl.obolibrary.org/obo/PO_0025334) "hoja cilíndrica".
+Six translations are kept as if they were English, because the tag in their text says only
+"(exact)", though PO records their language in its synonym-type field: "hoja unifacial"
+([`PO:0025328`](http://purl.obolibrary.org/obo/PO_0025328)), "hoja ensiforme"
+([`PO:0025333`](http://purl.obolibrary.org/obo/PO_0025333)), "hoja cilíndrica"
+([`PO:0025334`](http://purl.obolibrary.org/obo/PO_0025334)), "filodio"
+([`PO:0025335`](http://purl.obolibrary.org/obo/PO_0025335)), "filodio transicional"
+([`PO:0025336`](http://purl.obolibrary.org/obo/PO_0025336)) and "花冠距"
+([`PO:0025512`](http://purl.obolibrary.org/obo/PO_0025512)).
+[#1564](https://github.com/NCATSTranslator/Babel/issues/1564) holds the report to send to PO.
+Reading the synonym-type field instead wouldn't be enough: it is missing from more than 30
+translations whose text does name the language.
 
 ## Not done here
 
