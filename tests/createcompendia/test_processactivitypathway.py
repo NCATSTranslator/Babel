@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.babel_utils import remove_overused_xrefs
 from src.categories import BIOLOGICAL_PROCESS, DISEASE, MOLECULAR_ACTIVITY, PATHWAY
 from src.createcompendia import processactivitypathway
 from src.createcompendia.processactivitypathway import (
@@ -220,3 +221,27 @@ def test_go_concord_drops_wikipedia_xrefs_and_renames_the_rest(tmp_path):
         "GO:0006915\txref\tREACT:R-HSA-109581",
         "GO:0140358\txref\tTCDB:3.A.3",
     ]
+
+
+@pytest.mark.unit
+def test_go_concord_writes_a_term_under_two_roots_once(tmp_path):
+    """A GO term under both "signal transduction" and "biological_process" is returned by both walks, and its xref
+    must be written once: remove_overused_xrefs() counts rows, so a doubled row would be dropped as a target two GO
+    terms claim.
+
+    GO:0002224 "toll-like receptor signaling pathway" has one xref, Reactome:R-HSA-168898, as UberGraph returned it on
+    2026-12-22. 2026jul22's concords/GO holds "GO:0002224\txref\tREACT:R-HSA-168898" twice, and both CURIEs shipped as
+    cliques of their own.
+    """
+    xrefs = {"GO:0002224": {"Reactome:R-HSA-168898"}}
+    by_root = {"GO:0007165": xrefs, "GO:0008150": xrefs}
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs.side_effect = lambda iri, hierarchy_predicate=None: by_root.get(iri, {})
+
+    with patch("src.ubergraph.UberGraph", return_value=fake_uber):
+        processactivitypathway.build_process_obo_relationships(str(tmp_path), str(tmp_path / "metadata-GO.yaml"))
+
+    rows = (tmp_path / "GO").read_text().splitlines()
+    assert rows == ["GO:0002224\txref\tREACT:R-HSA-168898"]
+    pairs = [tuple(row.split("\t")[0::2]) for row in rows]
+    assert remove_overused_xrefs(pairs, bothways=True) == pairs

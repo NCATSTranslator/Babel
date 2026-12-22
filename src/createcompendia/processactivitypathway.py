@@ -11,7 +11,7 @@ from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
 from src.prefixes import GO, REACT, TCDB
-from src.ubergraph import build_sets
+from src.ubergraph import write_concord_from_roots
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
@@ -83,16 +83,20 @@ GO_XREF_PREFIX_RENAMES = {"REACTOME": REACT, "TC": TCDB}
 GO_XREF_IGNORE_PREFIXES = ["WIKIPEDIA"]
 
 
+# The GO terms whose xrefs make concords/GO. "signal transduction" is under "biological_process", so every term under
+# it is returned by two walks; write_concord_from_roots() writes its rows once, or the overuse filter would drop them.
+GO_XREF_ROOTS = (f"{GO}:0007165", f"{GO}:0008150", f"{GO}:0003674")
+
+
 def build_process_obo_relationships(outdir, metadata_yaml):
-    with open(f"{outdir}/{GO}", "w") as outfile:
-        for root in (f"{GO}:0007165", f"{GO}:0008150", f"{GO}:0003674"):
-            build_sets(
-                root,
-                {GO: outfile},
-                set_type="xref",
-                ignore_list=GO_XREF_IGNORE_PREFIXES,
-                other_prefixes=GO_XREF_PREFIX_RENAMES,
-            )
+    write_concord_from_roots(
+        f"{outdir}/{GO}",
+        GO_XREF_ROOTS,
+        GO,
+        "xref",
+        ignore_list=GO_XREF_IGNORE_PREFIXES,
+        other_prefixes=GO_XREF_PREFIX_RENAMES,
+    )
 
     write_concord_metadata(
         metadata_yaml,
