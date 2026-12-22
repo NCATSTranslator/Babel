@@ -823,6 +823,39 @@ def test_update_obsolete_ncbitaxon_ids_keeps_both_links_of_partners_named_after_
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("daboia_first", [True, False])
+@pytest.mark.parametrize("daboia_names_the_species", [True, False])
+def test_update_obsolete_ncbitaxon_ids_gives_a_taxon_to_the_record_left_when_its_rival_joins_another(
+    tmp_path, taxdump, name_files, daboia_names_the_species, daboia_first
+):
+    """A record should keep its taxon when its only rival for it belongs to that rival's partner's taxon instead.
+
+    Constructed: UMLS "Daboia" and UMLS "Williopsis" both cite NCBITaxon:8707 "Daboia russelii", and MeSH
+    "Daboia" cites NCBITaxon:42188 "Daboia". UMLS "Daboia" is named after its heading's taxon and joins that,
+    which leaves "Williopsis" the only CUI citing 8707. It should keep 8707 whether "Daboia" would have won
+    8707 on names (when it has the species as a synonym) or the two would have tied.
+    """
+    label_files, synonym_files = name_files
+    extra = tmp_path / "extra_synonyms"
+    extra.write_text(f"UMLS:C0993566\t{HAS_EXACT_SYNONYM}\tDaboia russelii\n" if daboia_names_the_species else "")
+    daboia = "UMLS:C0993566\teq\tNCBITaxon:8707\n"
+    other = "UMLS:C0997376\teq\tNCBITaxon:8707\n"
+    rows, _, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        (label_files, synonym_files + [str(extra)]),
+        NCBI_MESH="MESH:D017840\txref\tNCBITaxon:42188\n",
+        UMLS="UMLS:C0993566\teq\tMESH:D017840\n" + (daboia + other if daboia_first else other + daboia),
+    )
+
+    assert rows == {
+        "NCBI_MESH": [["MESH:D017840", "xref", "NCBITaxon:42188"]],
+        "UMLS": [["UMLS:C0993566", "eq", "MESH:D017840"], ["UMLS:C0997376", "eq", "NCBITaxon:8707"]],
+    }
+    assert decision_for(decisions, "UMLS:C0993566") == "dropped_current_ambiguous"
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("atom_first", [True, False])
 def test_update_obsolete_ncbitaxon_ids_keeps_the_mesh_txid_when_two_cuis_compete(
     tmp_path, taxdump, name_files, atom_first

@@ -225,6 +225,8 @@ def pick_named(options, matchers):
     """Return the one option that the first matcher to match any of them matches, or None if it matches several.
 
     `matchers` go from the best evidence to the weakest. A tie on better evidence is not broken by weaker evidence.
+    That also means an option that wins keeps winning when other options are taken away, which step 3 of
+    resolve_obsolete_ncbitaxon_ids() relies on when it repeats a choice with fewer records.
     """
     for matches in matchers:
         hits = [option for option in options if matches(option)]
@@ -262,7 +264,8 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
        b. DROPPED_CURRENT_AMBIGUOUS: a record linking directly to one taxon while a partner links directly
           to another loses its own link if it is named after the partner's taxon (named_taxon()), unless
           that partner is losing its own link here too. Two partners each named after the other's taxon
-          are left to step 3c, which keeps both links and cuts the row between them.
+          are left to step 3c, which keeps both links and cuts the row between them. A record that loses its
+          link here doesn't count as a rival for that taxon in 3a, which is decided again without it.
        c. DROPPED_PARTNER_CONFLICT: a record still reaching several taxa that way keeps its own direct
           link, or else the one taxon it is named after, and loses its partner rows to the others.
        d. DROPPED_PARTNER_CONFLICT: a taxon reached by several records of one prefix, some only through
@@ -424,27 +427,67 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     kept_taxon = {identifier: named_taxon(identifier, taxa) for identifier, taxa in taxa_of.items() if len(taxa) > 1}
     drop_direct(lambda identifier, taxon: identifier in kept_taxon and kept_taxon[identifier] != taxon)
 
-    records_of = defaultdict(set)
-    for identifier, taxon in direct_links.values():
-        records_of[(prefix(identifier), taxon)].add(identifier)
-    kept_record = {group: named_record(records, group[1]) for group, records in records_of.items() if len(records) > 1}
-    drop_direct(
-        lambda identifier, taxon: (
-            (prefix(identifier), taxon) in kept_record and kept_record[(prefix(identifier), taxon)] != identifier
-        )
-    )
-    # The (prefix, taxon) pairs step 3 couldn't settle (here or in 3d): no record of that prefix may join the
-    # taxon through a merged ID either (rule 7).
-    unsettled = {group for group, record in kept_record.items() if record is None}
-
-    # Every record now links directly to at most one taxon, and every taxon to at most one record of each
-    # prefix. What remains are conflicts across a partner row, which glom() follows like any other: a record
-    # can reach one taxon directly and another through its partner, or compete for a taxon with a record
-    # that reaches it through a partner. These are settled by cutting the links of the record where the
-    # conflict is, never its partner's: when two UMLS CUIs compete for a taxon that one of them reaches
+    # Every record now links directly to at most one taxon, but several records of one prefix can still link to the
+    # same taxon (the rest of 3a), and conflicts across a partner row remain, which glom() follows like any other:
+    # a record can reach one taxon directly and another through its partner (3b, 3c), or compete for a taxon with
+    # a record that reaches it through a partner (3d). These are settled by cutting the links of the record where
+    # the conflict is, never its partner's: when two UMLS CUIs compete for a taxon that one of them reaches
     # through a MeSH heading, the MeSH txid still links that heading to the taxon.
     def own_taxon():
         return {identifier: taxon for identifier, taxon in direct_links.values()}
+
+    def choose_records(taxon_of):
+        """Choose the record of each prefix that keeps each taxon: {(prefix, taxon): record, or None if unsettled}."""
+        records_of = defaultdict(set)
+        for identifier, taxon in taxon_of.items():
+            records_of[(prefix(identifier), taxon)].add(identifier)
+        return {
+            group: next(iter(records)) if len(records) == 1 else named_record(records, group[1])
+            for group, records in records_of.items()
+        }
+
+    # 3b. A record whose direct link reaches a different taxon from its partner's loses that link if it is
+    # named after the partner's taxon instead: UMLS and MeSH "Daboia" are both named after the genus, which
+    # the CUI's NCBI atom names, so the MeSH heading's txid for the species Daboia russelii is dropped.
+    # A record is only dropped if the taxon it is named after is linked by a partner that is sure to keep that
+    # link, because it won that taxon in 3a and isn't named after another taxon itself. Two partners each named
+    # after the other's taxon would otherwise both lose their links, leaving the row between them joining two
+    # records with no taxon; 3c settles that crossed pair instead, keeping each record's own link and cutting the
+    # row. Deciding a whole round from one pass, rather than dropping one link at a time and looking again, keeps
+    # the result independent of the order the records come in.
+    def named_after_partners_taxon(taxon_of, kept):
+        """The records in `taxon_of` that give up their link, given the links that survive 3a (`kept`)."""
+        named_elsewhere = {}
+        for record, taxon in taxon_of.items():
+            reached = {taxon} | {kept[p] for p in partners[record] if p in kept}
+            named = named_taxon(record, reached) if len(reached) > 1 else None
+            if named not in (None, taxon):
+                named_elsewhere[record] = named
+        return {
+            record
+            for record, named in named_elsewhere.items()
+            if any(kept.get(p) == named and p not in named_elsewhere for p in partners[record])
+        }
+
+    # The rest of 3a and 3b are repeated together until 3b finds nothing more. A record that 3b moves to its
+    # partner's taxon was never a rival for its own, so 3a has to choose again without it: settling 3a once and for
+    # all first would drop the other record that links to the taxon, and leave the taxon with none. That holds for a
+    # record that lost or tied in 3a too, so 3b looks at every record's link and not only at the winners'. Each
+    # round takes at least one record out, so this ends.
+    taxon_of = own_taxon()
+    while True:
+        kept_record = choose_records(taxon_of)
+        kept = {record: taxon for (_, taxon), record in kept_record.items() if record is not None}
+        losing = named_after_partners_taxon(taxon_of, kept)
+        if not losing:
+            break
+        taxon_of = {record: taxon for record, taxon in taxon_of.items() if record not in losing}
+    # After the first part of 3a each record links directly to at most one taxon, so this drops exactly the links
+    # of the records that lost a taxon in 3a or gave it up in 3b.
+    drop_direct(lambda identifier, taxon: identifier not in kept)
+    # The (prefix, taxon) pairs step 3 couldn't settle (here or in 3d): no record of that prefix may join the
+    # taxon through a merged ID either (rule 7).
+    unsettled = {group for group, record in kept_record.items() if record is None}
 
     def cut_partner_rows(cuts):
         """Drop the partner rows between each (record, partner) in `cuts`, recording the taxon they led to."""
@@ -454,30 +497,6 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
                     decide(key, record, "", taxon, DROPPED_PARTNER_CONFLICT, partner=partner)
             partners[record].discard(partner)
             partners[partner].discard(record)
-
-    # 3b. A record whose direct link reaches a different taxon from its partner's loses that link if it is
-    # named after the partner's taxon instead: UMLS and MeSH "Daboia" are both named after the genus, which
-    # the CUI's NCBI atom names, so the MeSH heading's txid for the species Daboia russelii is dropped.
-    # A record is only dropped if the taxon it is named after is linked by a partner that is sure to keep that
-    # link, because it isn't named after another taxon itself. Two partners each named after the other's
-    # taxon would otherwise both lose their links, leaving the row between them joining two records with no
-    # taxon; 3c settles that crossed pair instead, keeping each record's own link and cutting the row.
-    # Deciding from this one pass, rather than dropping one link at a time and looking again, keeps the
-    # result independent of the order the records come in.
-    taxon_of = own_taxon()
-    reached = {record: {taxon_of[c] for c in with_partners(record) if c in taxon_of} for record in taxon_of}
-    named_elsewhere = {}
-    for record, taxon in taxon_of.items():
-        named = named_taxon(record, reached[record]) if len(reached[record]) > 1 else None
-        if named not in (None, taxon):
-            named_elsewhere[record] = named
-    losing = {
-        record
-        for record, named in named_elsewhere.items()
-        if any(taxon_of.get(p) == named and p not in named_elsewhere for p in partners[record])
-    }
-    # After 3a each record links directly to at most one taxon, so this drops exactly that link.
-    drop_direct(lambda identifier, taxon: identifier in losing)
 
     # 3c. A record still reaching several taxa keeps its own direct link, or else the one taxon it is named
     # after, and loses its partner rows to the others; if neither settles it, it loses all of them.
