@@ -217,9 +217,11 @@ gives now. Those CUIs are single-identifier cliques on both sides. With an `ids/
 them, both replays have 1,335 more `AnatomicalEntity.txt` cliques, 6 more in `Cell.txt` and 391 more
 in `CellularComponent.txt`, every other figure in this section is the same, and the replay without
 the joins gives the same clique counts as a full build of main at 48070c75, which predates that
-filter. The summaries are in [`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change,
-`main-vs-sctid` isolates the SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs; the
-other figures are from `scripts/compare_builds.py`.
+filter. A full anatomy build of this change on 2026-12-22, with UberGraph queried afresh, gives the
+"with them" clique counts exactly, and the same 10,143 CUIs. The summaries are in
+[`clique-diff/`](./clique-diff/): `main-vs-branch` is the whole change, `main-vs-sctid` isolates the
+SNOMED rename, and `sctid-vs-branch` isolates UBERON's FMA xrefs; the other figures are from
+`scripts/compare_builds.py`.
 
 | | without the joins | with them |
 |---|---|---|
