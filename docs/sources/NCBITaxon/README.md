@@ -48,9 +48,12 @@ weaker kind:
   [`NCBITaxon:1891747`](http://purl.obolibrary.org/obo/NCBITaxon_1891747) "Gammapolyomavirus avis",
   which lists the other name as an equivalent, so the first keeps it.
 - **A label as it stands comes before the same label without its decoration.** UMLS labels some taxa
-  with a rank ("Genus Eptesicus") or SNOMED CT's tag ("Molossus rufus (organism)"), and
-  `undecorated_label()` removes both. It keeps "Subgenus", since a subgenus can share its genus's
-  name, and NCBI's own "<...>", which tells homonyms apart ("Ctenophora \<Eumetazoa\>").
+  with a rank ("Genus Eptesicus"), SNOMED CT's tag ("Molossus rufus (organism)") or the "<...>" NCBI
+  adds to tell homonyms apart ("Lotus \<Loteae\>"), and `undecorated_label()` removes all three. It
+  keeps "Subgenus" and "\<subgenus\>", since a subgenus can share its genus's name. Two homonyms
+  still tie: `UMLS:C0999736` "Ctenophora \<Eumetazoa\>" has atoms for the comb jellies and for a
+  genus of diatoms, loses both, and reaches the comb jellies through its MeSH heading. Matching
+  NCBI's current unique names instead wouldn't help, as UMLS often keeps an older one.
   [`label-decorations.md`](./umls-and-obsolete-ids/label-decorations.md) counts every decoration in
   the concords' labels.
 
@@ -197,7 +200,7 @@ or a competing ID, in
 [`obsolete-id-decisions.md`](./umls-and-obsolete-ids/obsolete-id-decisions.md), from raw concords
 built locally on 2026-12-19 (UMLS 2026AA; the MeSH 2026 registry; the NCBI taxdump of 2026-12-19).
 There, the UMLS concord replaces 1,034 merged IDs and drops 997 superseded, 48 broader, 25
-competing, 3 conflicting and 265 ambiguous current rows, plus 285 rows to a partner; the MeSH
+competing, 3 conflicting and 263 ambiguous current rows, plus 285 rows to a partner; the MeSH
 concord replaces 54 and drops 683 superseded, 562 already linked, 16 broader, 6 conflicting and 33
 ambiguous current ones.
 

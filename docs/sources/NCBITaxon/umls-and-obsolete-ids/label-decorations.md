@@ -55,35 +55,35 @@ which of these are removed before a label is compared with a taxon's names, and 
 | megalobrama amblycephala x megalobrama terminalis | 2 | 0 | no | `UMLS:C4397430` `(Megalobrama amblycephala x Megalobrama terminalis) x (Megalobrama amblycephala x Megalobrama terminalis)` |
 | megalobrama amblycephala x parabramis pekinensis | 2 | 0 | no | `UMLS:C4397431` `(Megalobrama amblycephala x Parabramis pekinensis) x (Megalobrama amblycephala x Parabramis pekinensis)` |
 | sebastes trivittatus x sebastes schlegelii | 2 | 0 | no | `UMLS:C5804226` `Sebastes schlegelii x (Sebastes trivittatus x Sebastes schlegelii)` |
-| (97 others) | 99 | 0 | no | |
+| (97 others) | 99 | 0 | 0 of them | |
 
 ## Trailing "<...>"
 
 | value | labels | contested | removed | example |
 |---|---:|---:|---|---|
-| eudicots | 471 | 0 | no | `UMLS:C0330390` `Beta <eudicots>` |
-| genus | 139 | 0 | no | `UMLS:C0001692` `Aedes <genus>` |
+| eudicots | 471 | 0 | yes | `UMLS:C0330390` `Beta <eudicots>` |
+| genus | 139 | 0 | yes | `UMLS:C0001692` `Aedes <genus>` |
 | subgenus | 139 | 0 | no | `UMLS:C0322986` `Bironella <subgenus>` |
-| monocots | 132 | 0 | no | `UMLS:C0331575` `Setaria <monocots>` |
-| moths | 122 | 0 | no | `UMLS:C0323247` `Arctiinae <moths>` |
-| gastropods | 101 | 0 | no | `UMLS:C0323929` `Stagnicola <gastropods>` |
-| beetles | 98 | 0 | no | `UMLS:C0040882` `Tribolium <beetles>` |
-| flies | 78 | 0 | no | `UMLS:C0323156` `Hypoderma <flies>` |
-| ascomycete fungi | 59 | 0 | no | `UMLS:C0320054` `Volutella <ascomycete fungi>` |
-| bony fishes | 56 | 0 | no | `UMLS:C1002257` `Rivulinae <bony fishes>` |
-| bugs | 49 | 0 | no | `UMLS:C0998625` `Urostylidae <bugs>` |
-| crustaceans | 44 | 0 | no | `UMLS:C0998329` `Branchiura <crustaceans>` |
-| red algae | 36 | 0 | no | `UMLS:C1002534` `Chondracanthus <red algae>` |
-| basidiomycete fungi | 31 | 0 | no | `UMLS:C0319673` `Lactarius <basidiomycete fungi>` |
-| flatworms | 31 | 0 | no | `UMLS:C0013279` `Dugesia <flatworms>` |
-| mosses | 31 | 0 | no | `UMLS:C1017045` `Bartramia <mosses>` |
-| birds | 29 | 0 | no | `UMLS:C0999312` `Bambusicola <birds>` |
-| wasps, ants & bees | 26 | 0 | no | `UMLS:C1016323` `Urolepis <wasps, ants & bees>` |
-| green algae | 25 | 0 | no | `UMLS:C0996472` `Bryopsis <green algae>` |
-| bivalves | 24 | 0 | no | `UMLS:C1002501` `Lucina <bivalves>` |
-| butterflies | 24 | 0 | no | `UMLS:C0998454` `Pieris <butterflies>` |
-| segmented worms | 22 | 0 | no | `UMLS:C0524675` `Eisenia <segmented worms>` |
-| flowering plants | 21 | 0 | no | `UMLS:C0997110` `Euryale <flowering plants>` |
-| scale insects | 21 | 0 | no | `UMLS:C1470541` `Geococcus <scale insects>` |
-| hydrozoans | 18 | 0 | no | `UMLS:C1006913` `Liriope <hydrozoans>` |
-| (1,122 others) | 1,616 | 3 | no | |
+| monocots | 132 | 0 | yes | `UMLS:C0331575` `Setaria <monocots>` |
+| moths | 122 | 0 | yes | `UMLS:C0323247` `Arctiinae <moths>` |
+| gastropods | 101 | 0 | yes | `UMLS:C0323929` `Stagnicola <gastropods>` |
+| beetles | 98 | 0 | yes | `UMLS:C0040882` `Tribolium <beetles>` |
+| flies | 78 | 0 | yes | `UMLS:C0323156` `Hypoderma <flies>` |
+| ascomycete fungi | 59 | 0 | yes | `UMLS:C0320054` `Volutella <ascomycete fungi>` |
+| bony fishes | 56 | 0 | yes | `UMLS:C1002257` `Rivulinae <bony fishes>` |
+| bugs | 49 | 0 | yes | `UMLS:C0998625` `Urostylidae <bugs>` |
+| crustaceans | 44 | 0 | yes | `UMLS:C0998329` `Branchiura <crustaceans>` |
+| red algae | 36 | 0 | yes | `UMLS:C1002534` `Chondracanthus <red algae>` |
+| basidiomycete fungi | 31 | 0 | yes | `UMLS:C0319673` `Lactarius <basidiomycete fungi>` |
+| flatworms | 31 | 0 | yes | `UMLS:C0013279` `Dugesia <flatworms>` |
+| mosses | 31 | 0 | yes | `UMLS:C1017045` `Bartramia <mosses>` |
+| birds | 29 | 0 | yes | `UMLS:C0999312` `Bambusicola <birds>` |
+| wasps, ants & bees | 26 | 0 | yes | `UMLS:C1016323` `Urolepis <wasps, ants & bees>` |
+| green algae | 25 | 0 | yes | `UMLS:C0996472` `Bryopsis <green algae>` |
+| bivalves | 24 | 0 | yes | `UMLS:C1002501` `Lucina <bivalves>` |
+| butterflies | 24 | 0 | yes | `UMLS:C0998454` `Pieris <butterflies>` |
+| segmented worms | 22 | 0 | yes | `UMLS:C0524675` `Eisenia <segmented worms>` |
+| flowering plants | 21 | 0 | yes | `UMLS:C0997110` `Euryale <flowering plants>` |
+| scale insects | 21 | 0 | yes | `UMLS:C1470541` `Geococcus <scale insects>` |
+| hydrozoans | 18 | 0 | yes | `UMLS:C1006913` `Liriope <hydrozoans>` |
+| (1,122 others) | 1,616 | 3 | 1,117 of them | |

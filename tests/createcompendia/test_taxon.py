@@ -117,6 +117,8 @@ NAMES_DMP_ROWS = [
     "43767\t|\tPrescottella equi\t|\t\t|\tsynonym\t|",
     "4962\t|\tWilliopsis\t|\t\t|\tscientific name\t|",
     "3713381\t|\tPetasospora\t|\t\t|\tscientific name\t|",
+    "3867\t|\tLotus\t|\t\t|\tscientific name\t|",
+    "163747\t|\tLoteae\t|\t\t|\tscientific name\t|",
     "3371007\t|\tEptesicus\t|\t\t|\tscientific name\t|",
     "29077\t|\tCnephaeus\t|\t\t|\tscientific name\t|",
     "1891747\t|\tBudgerigar fledgling disease polyomavirus\t|\t\t|\tequivalent name\t|",
@@ -164,6 +166,7 @@ UMLS_LABELS = {
     "UMLS:C0010152": "Rhodococcus equi",
     "UMLS:C5201000": "Rhodococcus hoagii",
     "UMLS:C1271540": "Genus Eptesicus",
+    "UMLS:C0330839": "Lotus <Loteae>",
     "UMLS:C0999839": "Budgerigar fledgling disease polyomavirus",
     "UMLS:C5703429": "Gammapolyomavirus avis",
 }
@@ -232,6 +235,7 @@ UMLS_SYNONYMS = {
         "Tockus erythrorhynchus",
         "Tockus camurus",
     ],
+    "UMLS:C0330839": ["Loteae", "Lotus", "Lotus (organism)", "Lotus <Loteae>", "Lotus, NOS", "lotus"],
     "UMLS:C1271540": ["Cnephaeus", "Eptesicus", "Genus Eptesicus", "Genus Eptesicus (organism)"],
     "UMLS:C0999839": [
         "Aves polyomavirus 1",
@@ -681,20 +685,30 @@ def test_update_obsolete_ncbitaxon_ids_keeps_the_record_a_taxon_is_named_after(
 
 
 @pytest.mark.unit
-def test_update_obsolete_ncbitaxon_ids_matches_a_label_without_its_rank(tmp_path, taxdump, name_files):
-    """A label that UMLS decorates with a rank should still name its taxon.
+@pytest.mark.parametrize(
+    "cui, named, other",
+    [
+        # "Genus Eptesicus", with atoms for "Eptesicus" and "Cnephaeus".
+        ("UMLS:C1271540", "NCBITaxon:3371007", "NCBITaxon:29077"),
+        # "Lotus <Loteae>", with atoms for the genus "Lotus" and its tribe "Loteae".
+        ("UMLS:C0330839", "NCBITaxon:3867", "NCBITaxon:163747"),
+    ],
+)
+def test_update_obsolete_ncbitaxon_ids_matches_a_label_without_its_decoration(
+    tmp_path, taxdump, name_files, cui, named, other
+):
+    """A label that UMLS decorates should still name its taxon.
 
-    UMLS "Genus Eptesicus" has NCBI atoms for NCBITaxon:3371007 "Eptesicus" and NCBITaxon:29077 "Cnephaeus",
-    and synonyms naming both, so only its label can tell them apart.
+    Each CUI has NCBI atoms for two taxa and synonyms naming both, so only its label can tell them apart.
     """
     rows, counts, _ = update_concords(
         tmp_path,
         taxdump,
         name_files,
-        UMLS="UMLS:C1271540\teq\tNCBITaxon:3371007\nUMLS:C1271540\teq\tNCBITaxon:29077\n",
+        UMLS=f"{cui}\teq\t{other}\n{cui}\teq\t{named}\n",
     )
 
-    assert rows["UMLS"] == [["UMLS:C1271540", "eq", "NCBITaxon:3371007"]]
+    assert rows["UMLS"] == [[cui, "eq", named]]
     assert counts["UMLS"]["dropped_current_ambiguous"] == 1
 
 
@@ -1124,8 +1138,10 @@ def test_resolve_obsolete_ncbitaxon_ids_never_leaves_a_choice_to_row_order(with_
         ("genus eptesicus", "eptesicus"),  # UMLS:C1271540
         ("molossus rufus (organism)", "molossus rufus"),  # UMLS:C1060081
         ("genus cardinalis (organism)", "cardinalis"),  # UMLS:C1320142
-        # NCBI's own way of telling homonyms apart, and ranks below genus, say which taxon is meant.
-        ("ctenophora <eumetazoa>", "ctenophora <eumetazoa>"),  # UMLS:C0999736
+        ("lotus <loteae>", "lotus"),  # UMLS:C0330839
+        # A subgenus can share its genus's name, and "(Vinckeia)" is itself the name of one.
+        ("bironella <subgenus>", "bironella <subgenus>"),  # UMLS:C0322986
+        ("x <flies,subgenus>", "x <flies,subgenus>"),
         ("subgenus osphranter", "subgenus osphranter"),
         ("plasmodium (vinckeia)", "plasmodium (vinckeia)"),
         # Not decorated: a genus whose name ends like a rank, and a rank word with nothing after it.
@@ -1134,7 +1150,7 @@ def test_resolve_obsolete_ncbitaxon_ids_never_leaves_a_choice_to_row_order(with_
     ],
 )
 def test_undecorated_label(label, expected):
-    """Only a leading rank from genus up, and SNOMED CT's "(organism)" tag, should be removed from a label."""
+    """Only a leading rank from genus up, SNOMED CT's "(organism)" and NCBI's "<...>" should be removed."""
     assert undecorated_label(label) == expected
 
 

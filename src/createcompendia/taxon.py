@@ -108,15 +108,21 @@ NCBITAXON_PARTIAL_NAME_CLASSES = {"includes", "in-part"}
 # UMLS and MeSH "Ebolavirus" are also called "Ebola-like viruses", which NCBI files under "includes".
 NCBITAXON_OWN_NAME_CLASSES = {"scientific name", "equivalent name"}
 
-# How UMLS decorates the name of a taxon in a label: a leading rank ("Genus Eptesicus") and SNOMED CT's semantic tag
-# ("Molossus rufus (organism)"), casefolded as labels are here. These are the ranks from genus up among the labels
-# of the taxon concords' records (docs/sources/NCBITaxon/umls-and-obsolete-ids/label-decorations.md). Two other
-# decorations stay, because they say which taxon is meant: "Subgenus" (a subgenus can share its genus's name), and
-# NCBI's own "<...>", which tells homonyms apart ("Ctenophora <Eumetazoa>").
+# How UMLS decorates the name of a taxon in a label: a leading rank ("Genus Eptesicus"), SNOMED CT's semantic tag
+# ("Molossus rufus (organism)") and the "<...>" NCBI adds to tell homonyms apart ("Lotus <Loteae>"), casefolded as
+# labels are here. The ranks are those from genus up among the labels of the taxon concords' records
+# (docs/sources/NCBITaxon/umls-and-obsolete-ids/label-decorations.md). "Subgenus X" and "X <subgenus>" stay as they
+# are, because a subgenus can share its genus's name.
+#
+# Removing "<...>" can't pick the wrong homonym: a record only competes over taxa its source links it to, and if two
+# of those share the name, they tie. The text isn't matched to the "unique name" column of names.dmp instead because
+# UMLS often keeps one that NCBI has since changed ("Ctenophora <Eumetazoa>" is now "Ctenophora <comb jellies>"), and
+# doing so changed no link in the 2026-12-19 concords.
 LABEL_RANK_PREFIX = re.compile(
     r"^(?:(?:sub|super)?family|(?:sub|super|infra)?order|(?:sub|super|infra)?class|(?:sub)?phylum|tribe|genus)\s+(?=\S)"
 )
 LABEL_ORGANISM_TAG = re.compile(r"\s+\(organism\)$")
+LABEL_HOMONYM_TAG = re.compile(r"\s+<(?![^<>]*\bsubgenus\b)[^<>]*>$")
 
 # What update_obsolete_ncbitaxon_ids() decided about each row it changed or dropped (see
 # resolve_obsolete_ncbitaxon_ids() for what each means). These are also the keys of the counts recorded
@@ -217,8 +223,10 @@ def read_record_names(identifiers, label_files, synonym_files):
 
 
 def undecorated_label(label):
-    """Return a casefolded label without its leading rank (genus or above) and SNOMED CT's "(organism)" tag."""
-    return LABEL_RANK_PREFIX.sub("", LABEL_ORGANISM_TAG.sub("", label))
+    """Return a casefolded label without its leading rank (genus or above), SNOMED CT's "(organism)" or NCBI's "<...>"."""
+    for decoration in (LABEL_ORGANISM_TAG, LABEL_HOMONYM_TAG, LABEL_RANK_PREFIX):
+        label = decoration.sub("", label)
+    return label
 
 
 def pick_named(options, matchers):

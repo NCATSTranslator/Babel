@@ -1,8 +1,8 @@
 """Tabulate how UMLS decorates the names in its labels for the records in the taxon concords.
 
 update_obsolete_ncbitaxon_ids() settles conflicting NCBITaxon links by asking which record is named after a taxon,
-and undecorated_label() in src/createcompendia/taxon.py removes a leading rank ("Genus Eptesicus") and SNOMED CT's
-"(organism)" first. This counts every leading rank word, trailing "(...)" and trailing "<...>" among those labels,
+and undecorated_label() in src/createcompendia/taxon.py removes a leading rank ("Genus Eptesicus"), SNOMED CT's
+"(organism)" and NCBI's "<...>" first. This counts every leading rank word, trailing "(...)" and trailing "<...>" among those labels,
 which is what that function's choice of what to remove rests on. A record is "contested" if it links to several
 taxa, or shares a taxon with another record of its prefix: only those labels ever decide anything.
 
@@ -62,6 +62,8 @@ def main(raw_dir, downloads_dir, outdir):
     counts = {decoration: Counter() for decoration in DECORATIONS}
     contested_counts = {decoration: Counter() for decoration in DECORATIONS}
     examples = {}
+    # Whether undecorated_label() removes this value: False until a label with it comes out without it.
+    removed = {decoration: defaultdict(bool) for decoration in DECORATIONS}
     for prefix in ["MESH", "UMLS"]:
         with open(Path(downloads_dir) / prefix / "labels") as inf:
             for line in inf:
@@ -76,6 +78,7 @@ def main(raw_dir, downloads_dir, outdir):
                     counts[decoration][value] += 1
                     contested_counts[decoration][value] += curie in contested
                     examples.setdefault((decoration, value), (curie, label))
+                    removed[decoration][value] |= not pattern.search(undecorated_label(label.casefold()))
 
     lines = [
         "# How UMLS decorates the names in its taxon labels",
@@ -96,14 +99,16 @@ def main(raw_dir, downloads_dir, outdir):
         ranked = sorted(counter.items(), key=lambda item: (-item[1], item[0]))
         for value, n in ranked[:LISTED]:
             curie, label = examples[(decoration, value)]
-            removed = "yes" if undecorated_label(label.casefold()) != label.casefold() else "no"
             contested_n = contested_counts[decoration][value]
-            lines.append(f"| {value} | {n:,} | {contested_n:,} | {removed} | `{curie}` `{label}` |")
+            lines.append(
+                f"| {value} | {n:,} | {contested_n:,} | {'yes' if removed[decoration][value] else 'no'} | `{curie}` `{label}` |"
+            )
         rest = ranked[LISTED:]
         if rest:
             total = sum(n for _, n in rest)
             contested_n = sum(contested_counts[decoration][value] for value, _ in rest)
-            lines.append(f"| ({len(rest):,} others) | {total:,} | {contested_n:,} | no | |")
+            removed_n = sum(removed[decoration][value] for value, _ in rest)
+            lines.append(f"| ({len(rest):,} others) | {total:,} | {contested_n:,} | {removed_n:,} of them | |")
     (Path(outdir) / "label-decorations.md").write_text("\n".join(lines) + "\n")
 
 
