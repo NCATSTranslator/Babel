@@ -347,6 +347,10 @@ rule disease_hp_snomedct_concord:
         curated=config["download_directory"] + "/HP/snomedct/hpo-snomed.sssom.tsv",
         legacy_hp=config["download_directory"] + "/HP/snomedct/hp-legacy.obo",
         hp_ids=config["intermediate_directory"] + "/disease/ids/HP",
+        # A code any of these names stays anatomy's, so it is left out (build_hp_snomedct_concord() says why).
+        anatomy_concords=expand(
+            "{dd}/anatomy/concords/{ap}", dd=config["intermediate_directory"], ap=config["anatomy_concords"]
+        ),
     output:
         outfile=config["intermediate_directory"] + "/disease/concords/HP_SNOMEDCT",
         metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-HP_SNOMEDCT.yaml",
@@ -363,6 +367,7 @@ rule disease_hp_snomedct_concord:
             input.hp_ids,
             output.outfile,
             output.metadata_yaml,
+            anatomy_concords=input.anatomy_concords,
             curated_url=params.curated_url,
             legacy_url=params.legacy_url,
         )

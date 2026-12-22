@@ -32,13 +32,15 @@ Usage: first assemble the inputs today's code would build from an earlier build'
 README beside this script), then::
 
     uv run python docs/sources/HP/lost-xrefs/scripts/replay_hp_snomedct.py data/hp-snomedct/intermediate \\
-        <babel_downloads> data/hp-snomedct --mrconso <babel_downloads>/UMLS/MRCONSO.RRF \\
+        <babel_downloads> data/hp-snomedct --anatomy-concords <anatomy build>/intermediate/anatomy/concords \\
+        --mrconso <babel_downloads>/UMLS/MRCONSO.RRF \\
         --compare-build <2026jul22>/duckdb --csv-dir docs/sources/HP/lost-xrefs \\
         > docs/sources/HP/lost-xrefs/replay_hp_snomedct.txt
 
 ``--mrconso`` rebuilds the UMLS concord with today's code first, since how UMLS links SNOMED CT codes to CUIs
 changed in #1447; it only needs passing once per assembled directory. The pinned files are downloaded into the
-third argument; ``<babel_downloads>`` is only read, for labels.
+third argument; ``<babel_downloads>`` is only read, for labels. ``--anatomy-concords`` is required because the rule
+that builds HP_SNOMEDCT reads them too, so leaving them out would count codes that stay in anatomy.
 """
 
 import argparse
@@ -47,6 +49,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import duckdb
+import yaml
 
 from src.babel_utils import read_badxrefs, remove_overused_xrefs
 from src.createcompendia import diseasephenotype
@@ -162,6 +165,12 @@ def main(argv=None):
     parser.add_argument("intermediate", type=Path, help="An assembled intermediate/; HP_SNOMEDCT is written into it.")
     parser.add_argument("downloads", type=Path, help="The babel_downloads/ directory, read for labels.")
     parser.add_argument("pinned", type=Path, help="Where to download the two pinned files (kept if already there).")
+    parser.add_argument(
+        "--anatomy-concords",
+        type=Path,
+        required=True,
+        help="An anatomy build's intermediate/anatomy/concords/: HP_SNOMEDCT leaves out every SNOMED CT code they name.",
+    )
     parser.add_argument("--mrconso", type=Path, help="Rebuild concords/UMLS from this MRCONSO.RRF first.")
     parser.add_argument("--compare-build", type=Path, help="An earlier build's duckdb/ directory to compare with.")
     parser.add_argument("--csv-dir", type=Path, help="Where to write left_elsewhere.csv (default: not written).")
@@ -180,6 +189,7 @@ def main(argv=None):
         str(ids_dir / HP),
         str(concords_dir / CONCORD),
         str(concords_dir / f"metadata-{CONCORD}.yaml"),
+        anatomy_concords=[str(args.anatomy_concords / name) for name in get_config()["anatomy_concords"]],
         curated_url=config["curated"]["url"],
         legacy_url=config["legacy_hp"]["url"],
     )
@@ -205,6 +215,8 @@ def main(argv=None):
     print(f"HP terms\t{len({row[0] for row in rows})}")
     print(f"SNOMED CT codes\t{len(hp_terms_of)}")
     print(f"codes two or more HP terms are mapped to\t{sum(len(t) > 1 for t in hp_terms_of.values())}")
+    counts = yaml.safe_load((concords_dir / f"metadata-{CONCORD}.yaml").read_text())["counts"]
+    print(f"rows left out for naming a code an anatomy concord names\t{counts['rows_naming_an_anatomy_code']}")
     exact, covered = hp.read_curated_snomed(str(curated))
     legacy_on_covered = [
         (t, c) for t, codes in hp.read_legacy_snomed(str(legacy)).items() if t in covered for c in codes

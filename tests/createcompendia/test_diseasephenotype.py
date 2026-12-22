@@ -44,6 +44,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
 
 from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, unique_prefixes_from_config
 from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
@@ -2215,6 +2216,7 @@ def test_hp_snomedct_concord_takes_curated_terms_from_the_curated_set_and_the_re
         str(ids),
         str(outfile),
         str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        anatomy_concords=[],
         curated_url="https://example.org/hpo-snomed.sssom.tsv",
         legacy_url="https://example.org/hp.obo",
     )
@@ -2235,6 +2237,7 @@ def test_hp_snomedct_concord_leaves_out_hp_terms_not_in_ids_hp(tmp_path):
         str(ids),
         str(outfile),
         str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        anatomy_concords=[],
         curated_url="https://example.org/hpo-snomed.sssom.tsv",
         legacy_url="https://example.org/hp.obo",
     )
@@ -2262,6 +2265,7 @@ def test_hp_snomedct_concord_leaves_out_an_older_xref_to_a_curated_code(tmp_path
             str(ids),
             str(outfile),
             str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+            anatomy_concords=[],
             curated_url="https://example.org/hpo-snomed.sssom.tsv",
             legacy_url="https://example.org/hp.obo",
         )
@@ -2269,6 +2273,37 @@ def test_hp_snomedct_concord_leaves_out_an_older_xref_to_a_curated_code(tmp_path
 
     assert build(["HP:0000016", "HP:0008780"]) == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
     assert build(["HP:0008780"]) == "HP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:267064002\n"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_codes_an_anatomy_concord_names(tmp_path):
+    """A SNOMED CT code that an anatomy concord names should stay anatomy's, or it would be in two compendia.
+
+    HP 2026-06-23 gives HP:0002697 "Parietal foramina" the xrefs SNOMEDCT:11240000 "Structure of parietal foramen"
+    and SNOMEDCT:29307005, and anatomy's concords/UMLS pairs both with UMLS:C0222706. Its two rows below are
+    verbatim from a local anatomy build of 2026-12-22, made from UMLS 2026AA. HP:0008780's code is in no anatomy
+    concord, so it keeps its row. The GO row is verbatim from the same build's anatomy concords/GO and names no
+    SNOMED CT code; it is passed first, to show that every anatomy concord is read, not only the first."""
+    ids = tmp_path / "HP"
+    ids.write_text("HP:0002697\tbiolink:PhenotypicFeature\nHP:0008780\tbiolink:PhenotypicFeature\n")
+    anatomy_umls = tmp_path / "UMLS"
+    anatomy_umls.write_text("UMLS:C0222706\teq\tSNOMEDCT:11240000\nUMLS:C0222706\teq\tSNOMEDCT:29307005\n")
+    anatomy_go = tmp_path / "GO"
+    anatomy_go.write_text("GO:0000145\txref\tWikipedia:Exocyst\n")
+    outfile = tmp_path / "HP_SNOMEDCT"
+    metadata_yaml = tmp_path / "metadata-HP_SNOMEDCT.yaml"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(metadata_yaml),
+        anatomy_concords=[str(anatomy_go), str(anatomy_umls)],
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == "HP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:10155006\n"
+    assert yaml.safe_load(metadata_yaml.read_text())["counts"]["rows_naming_an_anatomy_code"] == 2
 
 
 def _write_hp_snomedct(tmp_path, rows):

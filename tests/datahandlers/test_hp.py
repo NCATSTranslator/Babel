@@ -2,7 +2,7 @@
 
 The fixtures in tests/data/hp/ are copied verbatim from those files: hpo-snomed.sssom.tsv is the 2026-10-04
 snapshot's header and its rows for HP:0000016, HP:0000122 and HP:0000294; hp-2026-06-23.obo is that release's
-first two lines and its stanzas for the same terms, HP:0008780 and HP:0046507.
+first two lines and its stanzas for the same terms, HP:0002697, HP:0008780 and HP:0046507.
 """
 
 import hashlib
@@ -44,6 +44,7 @@ def test_read_legacy_snomed_reads_snomed_xrefs_only():
     assert hp.read_legacy_snomed(LEGACY) == {
         "HP:0000016": {"SNOMEDCT:130951007", "SNOMEDCT:267064002", "SNOMEDCT:449491000124101"},
         "HP:0000122": {"SNOMEDCT:55726006"},
+        "HP:0002697": {"SNOMEDCT:11240000", "SNOMEDCT:29307005"},
         "HP:0008780": {"SNOMEDCT:10155006"},
         "HP:0046507": {"SNOMEDCT:86684002"},
     }

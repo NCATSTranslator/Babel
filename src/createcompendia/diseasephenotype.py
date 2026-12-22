@@ -49,6 +49,7 @@ from src.prefixes import (
 )
 from src.ubergraph import UberGraph, build_sets
 from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
+from src.utils.curie_prefix import prefix_or_whole
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
@@ -253,10 +254,10 @@ UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
 
 # HP_SNOMEDCT (build_hp_snomedct_concord()) pairs HP terms with the SNOMED CT codes HP's releases no longer carry. It is
 # recognised by name and attached like UMLS_followers (attach_hp_snomedct()), never glommed. Glommed, as HP's own xrefs
-# were until HP 2026-09-01, its rows joined 159 cliques and split 174 more over the 2026-12-02 disease inputs. The
+# were until HP 2026-09-01, its rows joined 157 cliques and split 174 more over the 2026-12-02 disease inputs. The
 # splits come from order: glom() skips any row that would put two HP terms in one clique, and these rows, read right
 # after concords/HP, tie each code to an HP term before MONDO and UMLS are read, so a later row that would have joined a
-# clique's members to their usual HP term is the one skipped, and they gather around another. 131 of those 333 changes
+# clique's members to their usual HP term is the one skipped, and they gather around another. 131 of those 331 changes
 # were not in 2026jul22, among them HP:0100503 "Decreased circulating vitamin B1 concentration" joining MONDO:0006676
 # "beriberi". Attached, a code joins its HP term's clique only where no other concord has placed it, which keeps every
 # code that would otherwise be in no clique and changes no clique beyond that. docs/sources/HP/lost-xrefs/README.md has
@@ -692,7 +693,9 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     )
 
 
-def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, metadata_yaml, *, curated_url, legacy_url):
+def build_hp_snomedct_concord(
+    curated_sssom, legacy_obo, hp_idfile, outfile, metadata_yaml, *, anatomy_concords, curated_url, legacy_url
+):
     """Write the HP_SNOMEDCT concord: each HP term's SNOMED CT concepts, which HP's own releases no longer carry.
 
     HP 2026-09-01 removed its SNOMED CT xrefs, so concords/HP, read from UberGraph, has none (#1203). This takes
@@ -711,6 +714,13 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
     Only HP terms in today's ids/HP get rows, so a term HP has obsoleted or moved out of HP:0000118 since then
     doesn't come back. The rows are attached rather than glommed, with HP's bad xrefs and overuse filter
     (attach_hp_snomedct(); HP_SNOMEDCT_BASENAME says why).
+
+    A row naming a SNOMED CT code that any of ``anatomy_concords`` names is left out too, whichever file gave it.
+    SNOMED CT has no ids file in any pipeline, so attach_hp_snomedct() can't tell that anatomy has the code, and
+    attaching it would put one identifier in two compendia (docs/sources/CrossPipelineVocabularies.md). Anatomy
+    keeps the code because these are body structures that HP terms name, as HP 2026-06-23 gives HP:0002697
+    "Parietal foramina" the xref SNOMEDCT:11240000 "Structure of parietal foramen". Every anatomy concord is read,
+    not only its UMLS one, so that a SNOMED CT xref an anatomy ontology contributes counts too.
     """
     curated, covered = hp.read_curated_snomed(curated_sssom)
     legacy = hp.read_legacy_snomed(legacy_obo)
@@ -738,7 +748,8 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
                 curated_elsewhere += 1
             else:
                 rows.add((term, "oboInOwl:hasDbXref", code))
-    kept = sorted(rows)
+    anatomy_codes = read_snomedct_codes(anatomy_concords)
+    kept = sorted(row for row in rows if row[2] not in anatomy_codes)
     with open(outfile, "w") as outf:
         for row in kept:
             outf.write("\t".join(row) + "\n")
@@ -752,14 +763,24 @@ def build_hp_snomedct_concord(curated_sssom, legacy_obo, hp_idfile, outfile, met
         ],
         description="HP terms' SNOMED CT concepts: the curated set's exactMatches for the HP terms it covers, and HP "
         "2026-06-23's SNOMED CT xrefs for the rest, less those naming a code the curated set gives another term, "
-        "limited to the HP terms in ids/HP",
+        "limited to the HP terms in ids/HP and to codes no anatomy concord names",
         concord_filename=outfile,
         counts={
             "hp_terms_covered_by_curated_set": len(covered),
             "rows_not_in_ids_hp": not_in_ids_hp,
             "legacy_rows_naming_a_curated_code": curated_elsewhere,
+            "rows_naming_an_anatomy_code": len(rows) - len(kept),
         },
     )
+
+
+def read_snomedct_codes(concord_paths):
+    """Return every SNOMED CT CURIE named, as subject or object, in any of the given concord files."""
+    codes = set()
+    for concord_path in concord_paths:
+        for subject, _predicate, obj in read_concords(concord_path):
+            codes.update(curie for curie in (subject, obj) if prefix_or_whole(curie) == SNOMEDCT)
+    return codes
 
 
 # EFO's disease classes (the MONDO roots in EFO_ID_ROOTS) are concorded through their exactMatches only, never their
