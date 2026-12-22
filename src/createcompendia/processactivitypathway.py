@@ -10,7 +10,7 @@ from src.categories import BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY, PATHWAY
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
-from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
+from src.prefixes import GO, REACT, TCDB
 from src.ubergraph import build_sets
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
@@ -68,20 +68,37 @@ def build_process_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
     )
 
 
+# Renames norm() applies to GO's hasDbXref targets, keyed on GO's own spelling upper-cased, as norm() matches it:
+# GO writes "Reactome:R-HSA-109581" and "TC:3.A.3". No key may be a prefix the Biolink Model registers for Pathway,
+# BiologicalProcess or MolecularActivity unless it renames to itself, since renaming away from a registered prefix
+# drops identifiers the model would ship; tests/createcompendia/test_processactivitypathway.py checks this against the
+# configured Biolink version.
+GO_XREF_PREFIX_RENAMES = {"REACTOME": REACT, "TC": TCDB}
+
+# GO's hasDbXref targets that are never equivalences, and are not written to the concord. GO links a term to the
+# Wikipedia article about it ("Wikipedia:Apoptosis" on GO:0006915 "apoptotic process"): an article title is neither a
+# process nor a WikiPathways identifier, which is why it is dropped here rather than renamed. Dropping the rows also
+# lets the overuse filter keep the term's other xref, such as its Reactome pathway: docs/sources/GO/xref-renames/.
+# Upper-case, as build_sets() requires.
+GO_XREF_IGNORE_PREFIXES = ["WIKIPEDIA"]
+
+
 def build_process_obo_relationships(outdir, metadata_yaml):
-    # Create the equivalence pairs
-    # op={'MSH':MESH,'SNOMEDCT_US':SNOMEDCT,'SNOMED_CT': SNOMEDCT, 'ORPHANET':ORPHANET, 'ICD-9':ICD9, 'ICD-10':ICD10, 'ICD-0':ICD0, 'ICD-O':ICD0 }
-    op = {"WIKIPEDIA": WIKIPATHWAYS, "REACTOME": REACT, "TC": TCDB}
     with open(f"{outdir}/{GO}", "w") as outfile:
-        build_sets(f"{GO}:0007165", {GO: outfile}, set_type="xref", other_prefixes=op)
-        build_sets(f"{GO}:0008150", {GO: outfile}, set_type="xref", other_prefixes=op)
-        build_sets(f"{GO}:0003674", {GO: outfile}, set_type="xref", other_prefixes=op)
+        for root in (f"{GO}:0007165", f"{GO}:0008150", f"{GO}:0003674"):
+            build_sets(
+                root,
+                {GO: outfile},
+                set_type="xref",
+                ignore_list=GO_XREF_IGNORE_PREFIXES,
+                other_prefixes=GO_XREF_PREFIX_RENAMES,
+            )
 
     write_concord_metadata(
         metadata_yaml,
         name="build_process_obo_relationships()",
-        description=f"Extract GO-GO relationships from UberGraph with get_subclasses_and_xrefs() from {GO}:0007165, {GO}:0008150 and {GO}:0003674,"
-        f"with other_prefixes {op.values()}",
+        description=f"Extract GO-GO relationships from UberGraph with get_subclasses_and_xrefs() from {GO}:0007165, {GO}:0008150 and {GO}:0003674, "
+        f"with other_prefixes {GO_XREF_PREFIX_RENAMES}, ignoring target prefixes {GO_XREF_IGNORE_PREFIXES}",
         sources=[
             {
                 "type": "UberGraph",
