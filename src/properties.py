@@ -13,7 +13,7 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass
 
-from src.predicates import HAS_ALTERNATIVE_ID
+from src.predicates import HAS_ALTERNATIVE_ID, OWL_DEPRECATED
 
 #
 # SUPPORTED PROPERTIES
@@ -23,9 +23,13 @@ from src.predicates import HAS_ALTERNATIVE_ID
 # that should be included in the clique but NOT treated as a clique leader candidate.
 # Used for e.g. ChEBI secondary IDs or other deprecated identifiers.
 
+# OWL_DEPRECATED: imported from src.predicates. Indicates that a CURIE is a deprecated/retired term.
+# The value records the deprecation status and source records where it came from.
+
 # Properties currently supported in the property store in one set for validation.
 supported_predicates = {
     HAS_ALTERNATIVE_ID,
+    OWL_DEPRECATED,
 }
 
 #
