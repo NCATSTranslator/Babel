@@ -9,13 +9,37 @@ from tests.conftest import assert_synonyms_file_valid
 
 
 class _FakeUberGraph:
-    """Stand-in for src.ubergraph.UberGraph returning a fixed synonym set."""
+    """Stand-in for src.ubergraph.UberGraph returning a fixed synonym or label set."""
 
-    def __init__(self, synonyms):
+    def __init__(self, synonyms=(), labels=()):
         self._synonyms = synonyms
+        self._labels = labels
 
     def get_all_synonyms(self):
         return self._synonyms
+
+    def get_all_labels(self):
+        return [{"iri": iri, "label": label} for iri, label in self._labels]
+
+
+# ---------------------------------------------------------------------------
+# pull_uber_labels
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_pull_uber_labels_drops_blank_nodes(tmp_path, monkeypatch):
+    """UberGraph.get_all_labels() passes blank nodes on as they are (t27502167, with no colon), so
+    pull_uber_labels() must take one as its own prefix and drop it, not raise as Text.get_prefix() would."""
+    labels = [("CHEBI:15377", "water"), ("t27502167", "a blank node"), ("ro:0000001", "ignored")]
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(labels=labels))
+    common_file = tmp_path / "labels"
+    chebi_labels_file = tmp_path / "CHEBI" / "labels"
+
+    obo.pull_uber_labels(str(common_file), [str(chebi_labels_file)])
+
+    assert common_file.read_text() == "CHEBI:15377\twater\n"
+    assert chebi_labels_file.read_text() == "CHEBI:15377\twater\n"
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +60,7 @@ def test_pull_uber_synonyms_groups_by_prefix_not_curie(tmp_path, monkeypatch):
         ("MP:0000005", "hasExactSynonym", "increased brown fat"),
         ("GO:0000001", "hasExactSynonym", "mitochondrion inheritance"),
     ]
-    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms))
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms=synonyms))
 
     common_file = tmp_path / "common_synonyms.jsonl"
     mp_synonyms_file = tmp_path / "MP" / "synonyms"
@@ -64,7 +88,7 @@ def test_pull_uber_synonyms_skips_non_ontology_prefixes(tmp_path, monkeypatch):
         ("foo#bar:1", "hasExactSynonym", "ignored"),
         ("no_colon_here", "hasExactSynonym", "ignored"),
     ]
-    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms))
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms=synonyms))
 
     common_file = tmp_path / "common_synonyms.jsonl"
     obo.pull_uber_synonyms(str(common_file), [])
@@ -79,7 +103,7 @@ def test_pull_uber_synonyms_raises_for_missing_prefix(tmp_path, monkeypatch):
     synonyms, so a prefix missing from the UberGraph results means the download or our filtering
     broke. pull_uber_synonyms() should raise (as pull_uber_labels() does) rather than leave an
     empty file behind for the rest of the build to consume."""
-    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph([("GO:0000001", "hasExactSynonym", "foo")]))
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeUberGraph(synonyms=[("GO:0000001", "hasExactSynonym", "foo")]))
 
     common_file = tmp_path / "common_synonyms.jsonl"
     mp_synonyms_file = tmp_path / "MP" / "synonyms"
@@ -140,6 +164,19 @@ def test_write_obo_ids_keeps_every_root_prefix(tmp_path, monkeypatch):
 def test_write_obo_ids_prefix_match_needs_the_colon(tmp_path, monkeypatch):
     """The prefix check used to be a bare startswith(), so an NCIT root also kept an "NCITX:" term."""
     closures = {"NCIT:C12219": ["NCIT:C12219", "NCITX:1"]}
+    monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
+    outfile = tmp_path / "ids"
+
+    obo.write_obo_ids([("NCIT:C12219", "biolink:AnatomicalEntity")], str(outfile), ["biolink:AnatomicalEntity"])
+
+    assert outfile.read_text() == "NCIT:C12219\tbiolink:AnatomicalEntity\n"
+
+
+@pytest.mark.unit
+def test_write_obo_ids_drops_a_descendant_that_is_not_a_curie(tmp_path, monkeypatch):
+    """get_subclasses_of() passes on, as it is, a descendant it can't turn into a CURIE; with no colon,
+    it should fail the root-prefix filter rather than raise."""
+    closures = {"NCIT:C12219": ["NCIT:C12219", "t27502167"]}
     monkeypatch.setattr(obo, "UberGraph", lambda: _FakeSubclassUberGraph(closures))
     outfile = tmp_path / "ids"
 

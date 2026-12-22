@@ -1,0 +1,16 @@
+# The disease pipeline doesn't claim T033 "Finding" CUIs, and HP's 2026-09-01 release dropped the UMLS xrefs that
+# linked many of them to their HP term, so each HP term below was in a different clique from the CUI that holds its
+# preferred term in UMLS 2026AA. UMLS_followers now puts the CUI in the HP term's clique.
+issue: 1493
+pull_request: 1495
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that each unclaimed Finding CUI joins the clique
+  of the HP term whose preferred term it holds (#1495); the assertions stay on #1493.
+babel_tests:
+  ResolvesWith:
+    - [HP:0000256, UMLS:C2243051, conflations=none]   # Macrocephaly
+    - [HP:0001382, UMLS:C1862377, conflations=none]   # Joint hypermobility
+    - [HP:0002119, UMLS:C1531647, conflations=none]   # Ventriculomegaly
+    - [HP:0002527, UMLS:C0085639, conflations=none]   # Falls
+    - [HP:0002527, MEDDRA:10016173, conflations=none]   # Fall, on UMLS:C0085639
