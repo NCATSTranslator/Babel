@@ -1,8 +1,3 @@
-#https://github.com/monarch-initiative/mondo/issues/1395
-MONDO:0008143 UMLS:C0029408
-MONDO:0008143 SNOMEDCT:396275006
-#https://github.com/monarch-initiative/mondo/issues/1654
-MONDO:0045057 UMLS:C0029221
 #https://github.com/NCATSTranslator/Babel/issues/900 (not yet reported upstream to MONDO)
 # MONDO:0003425 "ophthalmoplegia" asserts skos:exactMatch to SNOMEDCT:78097002, which is
 # "Total ophthalmoplegia" -- a subtype, not an exact match. That xref bridges MONDO:0003425 to
@@ -12,3 +7,50 @@ MONDO:0045057 UMLS:C0029221
 # on concord line order rather than on which xref is right. Dropping the bad xref makes
 # HP:0000602 win deterministically. TODO: report upstream to MONDO.
 MONDO:0003425 SNOMEDCT:78097002
+#https://github.com/monarch-initiative/mondo/issues/10945
+# MONDO:0003280 "swayback" is copper-deficiency ataxia of sheep, but its skos:exactMatch
+# SNOMEDCT:61960001 is "Lordosis deformity of spine", where "Swayback" is only an inactive
+# synonym. UMLS:C0024003 "Lordosis" holds that SNOMED code and HP:0003307 "Hyperlordosis", so the
+# xref glommed the sheep disease with human hyperlordosis. This xref is the only link between the
+# two, so dropping it separates them: docs/sources/MONDO/bad-xref-replays/ has the replay over
+# 2026jul22 (docs/sources/MONDO/README.md, "Measuring a row of mondo_badxrefs.txt").
+# Remove once MONDO drops the mapping.
+MONDO:0003280 SNOMEDCT:61960001
+#https://github.com/NCATSTranslator/Babel/issues/1427 (not yet reported upstream to MONDO)
+# MONDO:0018756 is "euthyroid Graves orbitopathy", but DOID:0081120 is "Graves ophthalmopathy" in
+# general (synonym "thyroid eye disease", xref MESH:D049970 "Graves Ophthalmopathy"), which is
+# MONDO:0001509 "endocrine exophthalmos". Without this mapping, DOID's own MeSH xref puts
+# DOID:0081120 in the clique of UMLS:C0339143 "Graves Ophthalmopathy", which since 2026jul22 is
+# MONDO:0001509's (UMLS and MONDO both map it to SNOMEDCT:276177000). EFO:1001466 "Graves
+# ophthalmopathy" follows, since the EFO_label concord matches it to DOID:0081120.
+# docs/sources/MONDO/bad-xref-replays/ has the replay over 2025dec11, whose UMLS concord lacks that
+# SNOMED CT code, so there the general identifiers form a clique without MONDO:0001509.
+# Remove once MONDO drops the mapping.
+MONDO:0018756 DOID:0081120
+#https://github.com/NCATSTranslator/Babel/issues/1467 (not yet reported upstream to MONDO)
+# MONDO:0008283 is "Cronkhite-Canada syndrome", but MESH:D044483 is the general "Intestinal Polyposis". MeSH covered the
+# syndrome there until 2025, when it added MESH:D000098858 "Cronkhite-Canada Syndrome", which reaches this clique
+# through UMLS. Without this mapping, MESH:D044483 goes with UMLS:C1257915 "Intestinal Polyposis" to MONDO:0024292
+# "gastrointestinal polyp". docs/sources/MONDO/bad-xref-replays/ has the replay.
+# Remove once MONDO maps the syndrome to MESH:D000098858 instead.
+MONDO:0008283 MESH:D044483
+#https://github.com/NCATSTranslator/Babel/issues/1527 (report to MONDO drafted in https://github.com/NCATSTranslator/Babel/issues/1467, not yet sent)
+# MONDO:0007681 is "goiter, multinodular 1, with or without Sertoli-Leydig cell tumors" (MNG1), which lists "euthyroid
+# goiter" and "simple goiter" as broad synonyms, but has exactMatches to both. UMLS:C0302859 "Euthyroid Goiter" is the
+# phenotype of HP:0009798, which UMLS files under it with MNG1's OMIM and MeSH records; two rows in umls_badxrefs.txt
+# cut those, and replay with the first row here. SNOMEDCT:267369002 "Simple goiter" stays with UMLS:C0018022 "Endemic
+# goiter", which holds its preferred term, in MONDO:0006742 "endemic goiter". docs/sources/MONDO/bad-xref-replays/
+# has a replay of each. Remove once MONDO drops the mappings, or makes them broader than exact.
+MONDO:0007681 UMLS:C0302859
+MONDO:0007681 SNOMEDCT:267369002
+#https://github.com/monarch-initiative/mondo/issues/10612 (fixed in MONDO 2026-11-03; https://github.com/NCATSTranslator/Babel/issues/1152)
+# MONDO:0005594 "severe cutaneous adverse reaction" (SCAR) has a skos:exactMatch to MESH:D002921
+# "Cicatrix", a slip on the abbreviation. It is the only edge joining the SCAR identifiers
+# (EFO:0006346, UMLS:C5554042) to those of scar (HP:0100699, UMLS:C0008767, NCIT:C34483), so it
+# merges the two. MONDO replaced it with a broadMatch to MESH:D003875 "Drug Eruptions" in its
+# 2026-11-03 release, but Babel reads MONDO through UberGraph, which still served MONDO 2026-09-01
+# on 2026-12-18. docs/sources/MONDO/bad-xref-replays/ has the replay over a local 2026-12-02 build.
+# Over the public 2025dec11 build the row changes nothing, because EFO:0006346 then mapped to
+# MESH:D002921 as well, but EFO has since made that class obsolete.
+# Remove once UberGraph serves a MONDO release from 2026-11-03 on.
+MONDO:0005594 MESH:D002921

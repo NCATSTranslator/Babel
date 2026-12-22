@@ -3,7 +3,15 @@
 Cross-cutting conventions for working with source/cross-reference data, for coding agents.
 Per-source narrative docs (what a source is, how it's ingested) live in `docs/sources/<PREFIX>/` —
 see [`README.md`](README.md) for the index; add there, not here, when you learn something
-non-obvious about one specific source.
+non-obvious about how one specific source behaves.
+
+A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
+in a comment beside it, linking its issue, and put any measurement of it where its source keeps
+them (`MONDO/bad-xref-replays/`). The issue and the pull request hold the rest of the investigation.
+Don't also give the fix a paragraph in the source's README: a page that lists its cases grows with
+every row, and goes on describing a row after the row is removed. The README gains something from a
+case only when the case changes how the next one should be handled, and then it gets the rule, not
+the case.
 
 ## Investigating a source: commit the check, not the conclusion
 
@@ -96,10 +104,11 @@ depends on the local id (OMIM's `PS` phenotypic series) cannot be expressed in Y
 namespace outright. They are not interchangeable, and picking by "which shrinks the cliques more"
 gets it wrong:
 
-(It counts **rows**, not distinct subjects. A concord written by walking two roots -- both MONDO
-concords -- repeats every pair under both, and an overuse filter would read the repeat as a second
-claimant. Deduplicate on write, as `MONDO_GARD` does, before putting such a file in
-`OVERUSE_FILTERED_CONCORDS`.)
+(It counts **rows**, not distinct subjects. A concord written by walking two roots repeats every
+pair of a term under both, and an overuse filter would read the repeat as a second claimant.
+Deduplicate on write, as `diseasephenotype.write_mondo_concord()` does for MONDO's three concords,
+before putting such a file in `OVERUSE_FILTERED_CONCORDS`: #1054 was 261 MONDO terms losing every
+mapping they had.)
 
 - Overuse is a **statistical proxy** — right when a namespace is usually fine but occasionally
   promiscuous. Its blast radius shifts with every upstream release, and it discards a correct
@@ -127,6 +136,21 @@ record before the change lands** — afterwards the rows are gone and cannot be 
 example, including the ~4,800 1:1 rows an overuse filter would have kept:
 `docs/sources/DOID/mappings.md`.
 
+**Give that list to the developer to review before the change lands**, even when you are sure that
+every row is wrong, since the review is what tests that. Committing the file doesn't ask anyone to
+read it:
+
+1. Write it to scratch space (`data/<task>/`), not to `docs/`.
+2. Tell the developer where it is, by full path, and that you are waiting for their review. Until it
+   is done, keep it as an unticked `- [ ]` in the pull request description.
+3. Say what to check: the claim the exclusion rests on ("no EFO class is the same thing as a
+   paper"), what a row that disproves it would look like, and which rows to read first if there are
+   too many to read them all. Those are the rows most likely to be real equivalences, and the ones
+   no other filter would have dropped.
+4. Once they have reviewed it, commit the full list if its rows were judged one by one, so that the
+   judgements can be checked. If the whole namespace was wrong and a script can rebuild the old
+   concord, commit a summary instead, as `docs/sources/EFO/pmid-xrefs/` does for citations.
+
 ## Bad-xref files
 
 `input_data/*_badxrefs.txt` drop individual `subject object` pairs (**space** separated, `#`
@@ -137,10 +161,12 @@ bad xref back into the compendia with nothing anywhere saying why, and a tab ins
 the easy way to write one.
 See the code comments at `diseasephenotype.DEFAULT_BAD_XREFS` and the `disease_compendia`
 Snakemake rule (`src/snakefiles/diseasephenotype.snakefile`) for the registration gotcha: a key
-must be added in **both** places. `compute_cliques_for_impact_report()` now raises if a key names
-no concord basename (a typo), but a key added to one dict and not the other — or forgotten
-entirely — still fails open, so a unit test asserting a new key exists and its pairs parse remains
-the cheap guard for that.
+must be added in **both** places. `compute_cliques_for_impact_report()` raises if a key names no
+concord basename (a typo), and a unit test fails if the two dicts differ. A file registered in
+neither still fails open, so add a test that one of its pairs is dropped.
+
+`input_data/efo_label_badxrefs.txt` is applied earlier, by `build_efo_label_concord()` as it writes
+the `EFO_label` concord, so it isn't in `DEFAULT_BAD_XREFS`: that function's docstring says why.
 
 Anatomy uses a simpler shape worth copying for a new pipeline: one file
 (`input_data/anatomy_badxrefs.txt`, `anatomy.ANATOMY_BAD_XREFS`) applied to **every** concord, with
@@ -171,8 +197,11 @@ clique's type-vote was, and expect the culprit to be a single bad pair rather th
 **Did anything in an `ids` file reach no compendium at all?** `write_compendium()` drops identifiers
 whose prefix is not registered for the clique's Biolink type, silently. That is invisible to
 `babel-clique-diff` — a CURIE that appears on neither side is not a difference — and invisible to
-the source-impact report's clique counts, so the only way to see it is to ask directly. This check
-is worth running for any new source, whatever the pipeline:
+the source-impact report's clique counts, so the only way to see it is to ask directly. A full
+build asks for you: `reports/<pipeline>_completeness.txt` lists every such identifier, and
+`reports/completeness_summary.tsv` counts them per pipeline and prefix
+([`docs/IngestCoverage.md`](../IngestCoverage.md)). Nothing fails on a non-zero count, so read it.
+Without a full build, this check is worth running for any new source, whatever the pipeline:
 
 ```bash
 uv run python -c "
@@ -192,6 +221,30 @@ bug seen from two sides. Worked example: `CL:0000166` "chromaffin cell" had been
 structure it sits in — and that clique was also swallowing two EMAPA terms and dropping them. One
 bad xref (`input_data/anatomy_badxrefs.txt`) caused both.
 
+## A deprecated term keeps its membership but loses its name
+
+Sources keep a retired term in their files, usually renamed to say so: EFO's `owl:deprecated`
+classes are called "obsolete_<old name>", Orphanet's obsolete disorders "OBSOLETE: …". Such a term
+must not supply a label or synonym, or that name ships as a clique member's label, and sometimes as
+the clique's preferred name (#1039). Two rules:
+
+- **Filter on the source's own deprecation flag, never on the label text**: `owl:deprecated true`
+  for an OWL source, Orphanet's `<Totalstatus>`. Text matching misses deprecated terms with ordinary
+  names (EFO has 16) and catches real names, such as NCIT's "Germ Cell Tumor by Obsolete
+  Classification".
+- **Where the term arrives through another source's xref, drop the name, not the membership.** A
+  retired identifier is still a valid name for its replacement's clique (`MONDO:0019127`
+  `exactMatch` `EFO:0003063`, which EFO says MONDO replaced), and keeping it as a secondary
+  identifier is #913. A term the source's own ingest would make into a clique of its own is
+  different: leave it out of the ids file, as `orphanet.py` does.
+- **Filter at ingest, not when compendia are written.** Some rules read the labels files directly,
+  never going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names
+  against `<PREFIX>/labels`, and `NodeFactory` falls back to `common/ubergraph/labels`. A flag
+  checked only by `write_compendium()` would leave the obsolete names in both. #913 plans for each
+  source to also record its retired identifiers as a property, for later steps to read (leader
+  choice, secondary identifiers, a flag in the output); that would add to the ingest filter, not
+  replace it.
+
 ## Keeping two prefixes disjoint
 
 `glom()`'s `unique_prefixes` only forbids *duplicate same-prefix* identifiers in a clique; it does
@@ -208,8 +261,8 @@ warning rather than aborting the build.
 ## Leftover UMLS
 
 `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and sweeps up every valid
-UMLS concept in MRCONSO that no other compendium already claimed, writing each as a
-single-identifier clique into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
+UMLS concept in MRCONSO that no other compendium already claimed, writing each as a clique of its
+own, with its MedDRA codes, into `compendia/umls.txt`. The manual `STY_OVERRIDES` /
 `TYPE_COMBO_OVERRIDES` tables at the top of that module — including the "runs last, so an override
 never fires for a CUI another pipeline already typed" reach caveat — are documented in the module
 itself. See [`docs/sources/UMLS/Leftover.md`](UMLS/Leftover.md) for the coverage report and the
@@ -261,13 +314,24 @@ committed artifact cannot drift from the pipeline. Worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/generate_csvs.py`, which regenerates the two
 DrugBank retype CSVs from the same `classify_food_or_extract` the build uses.
 
-### Do not write unit tests for these scripts
+### Tests for these scripts are optional, and live beside them
 
 They are documentation, not production code. Their job is to show how a committed artifact was
 derived and to be *rewritten* — possibly from scratch, possibly quite differently — by whoever next
-needs to redo that analysis. Tests pinning their internals only make that rewrite more expensive,
-and they are not on any code path a build depends on. This applies to `/wrap` and any other
-coverage sweep: a source script with no tests is the intended state, not a gap.
+needs to redo that analysis, and they are not on any code path a build depends on. So they need no
+tests: for `/wrap` and any other coverage sweep, a source script with no tests is the intended
+state, not a gap.
+
+A test is still welcome where it saves a rerun: a script that spends minutes replaying a pipeline
+before a step that can fail is worth a test of that step. Put it in a `tests/` directory beside the
+script (`docs/sources/MONDO/scripts/tests/test_replay_bad_xref.py`), import the script by path, and
+mark it `unit`; `pyproject.toml` lists `docs` in `testpaths`, so CI runs it. Keep it self-contained:
+`tests/conftest.py`'s pytest fixtures never reach a test under `docs/` (its helpers still import,
+`from tests.conftest import ...`). The `--network`/`--pipeline` options, mark-based skipping and
+per-mark timeouts live in the top-level `conftest.py`, so they apply there as anywhere. Whoever
+rewrites the script can delete its tests along with it. A test that belongs in the top-level
+`tests/` instead, because code outside the script depends on what it checks, is a sign the script
+has become production code: consider moving it into `src/` first.
 
 What *is* worth asserting is the finding itself, where it constrains real output — as a
 `pipeline`-marked test over the full downloaded file (see "Investigating a source" above), not as a
@@ -284,6 +348,23 @@ function and re-running it over those files, rather than paying for a multi-hour
 the production function so the measurement cannot drift from the pipeline, sort the output so
 re-runs diff cleanly, and commit the script with its output — worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/replay_type_vote.py`.
+
+Pass the concord and ids files in the order `config.yaml` lists them (`<pipeline>_concords`,
+`<pipeline>_ids`), as the build does, never in directory order: concord order decides which
+unique-prefix merges win, so the totals move. Over 2026jul22's disease intermediates,
+alphabetical order gave 441,021 cliques and config order 440,963. A replay over an older build
+also feeds today's code inputs that an older handler wrote, so bring them up to what the next
+build will write first; `docs/sources/MONDO/scripts/replay_bad_xref.py` strips padded concord
+columns and renames release-stamped prefixes. That includes `Manual`, which is a copy of
+`input_data/manual_concords/` as it was for that build;
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` rewrites it along with everything
+that depends on EFO.
+
+A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
+has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
+`compendium.duckdb` `Edge` table gives the clique membership. That export is often the only part of
+a published build on hand. `docs/sources/EFO/measurement/scripts/replay_clinical_finding.py` is the
+worked example. It replays `classify_disease_clique()` over 2026jul22 that way in seconds.
 
 This complements `babel-clique-diff`, it does not replace it. A replay only sees the cliques the
 build already produced, so it cannot show cliques that a change *creates, splits, or moves between
