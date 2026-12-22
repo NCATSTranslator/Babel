@@ -121,6 +121,9 @@ rule get_protein_ncit_umls_relationships:
         metadata_yaml=config["intermediate_directory"] + "/protein/concords/metadata-NCIT_UMLS.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_protein_ncit_umls_relationships.tsv"
+    params:
+        # Rerun trigger only: build_umls_ncit_relationships() reads the constant itself.
+        bad_mappings=sorted((cui, sorted(codes)) for cui, codes in protein.PROTEIN_UMLS_NCIT_BAD_MAPPINGS.items()),
     run:
         protein.build_umls_ncit_relationships(input.mrconso, input.infile, output.outfile, output.metadata_yaml)
 

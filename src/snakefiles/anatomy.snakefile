@@ -122,6 +122,10 @@ rule get_anatomy_po_label_relationships:
     benchmark:
         config["output_directory"] + "/benchmarks/get_anatomy_po_label_relationships.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    params:
+        # Rerun trigger only (build_po_label_relationships() reads the constant itself). When
+        # check_po_curies_are_kept() fails a build, the fix is to add a pair here, and that has to rewrite concords/PO.
+        rejected_pairs=sorted(anatomy.PO_LABEL_MATCH_REJECTED_PAIRS),
     run:
         anatomy.write_po_ids(output.po_ids)
         anatomy.build_po_label_relationships(

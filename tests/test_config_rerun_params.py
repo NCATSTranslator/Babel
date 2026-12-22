@@ -18,7 +18,7 @@ import src.util
 from src import node
 from src.babel_utils import unique_prefixes_from_config, write_compendium
 from src.categories import CHEMICAL_ENTITY
-from src.createcompendia import chemicals
+from src.createcompendia import anatomy, chemicals, protein
 from src.snakefiles.util import WRITE_COMPENDIUM_CONFIG_KEYS, get_all_compendia
 from src.util import get_config
 from tests import config_reads
@@ -144,6 +144,28 @@ def test_every_rule_declares_the_config_values_it_reads(workdir, snakefile, trac
         for entry in sorted(UNDECLARED_ON_PURPOSE.keys() - undeclared.keys())
     ]
     assert not messages, "\n" + "\n".join(messages)
+
+
+@pytest.mark.parametrize(
+    ("rule", "module", "constant", "edited"),
+    [
+        (
+            "get_anatomy_po_label_relationships",
+            anatomy,
+            "PO_LABEL_MATCH_REJECTED_PAIRS",
+            anatomy.PO_LABEL_MATCH_REJECTED_PAIRS | {("NCIT:C0", "PO:0")},
+        ),
+        ("get_protein_ncit_umls_relationships", protein, "PROTEIN_UMLS_NCIT_BAD_MAPPINGS", {}),
+    ],
+)
+def test_editing_a_hand_kept_list_of_bad_pairs_reruns_its_rule(
+    workdir, snakefile, monkeypatch, rule, module, constant, edited
+):
+    """Should rerun the rule that filters a concord when a pair is added to, or removed from, the Python constant
+    listing the pairs it leaves out. check_po_curies_are_kept() tells a maintainer to add one, and without a param the
+    next run would reuse the old concord and fail the same way."""
+    monkeypatch.setattr(module, constant, edited)
+    assert load_snakefile(workdir, get_config()).compared(rule) != snakefile.compared(rule)
 
 
 def test_every_config_read_can_be_followed(traces):
