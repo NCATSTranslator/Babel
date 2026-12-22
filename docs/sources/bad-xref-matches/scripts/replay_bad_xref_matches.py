@@ -31,8 +31,8 @@ Usage::
     uv run python docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py \\
         path/to/intermediate docs/sources/bad-xref-matches/2026jul22.tsv
 
-A build's concords can be downloaded from
-``https://stars.renci.org/var/babel_outputs/<build>/intermediate/<pipeline>/concords/``.
+Point it at a complete build's ``intermediate/``: over a partial copy it reports only the lists
+whose concords are all there.
 """
 
 import argparse
