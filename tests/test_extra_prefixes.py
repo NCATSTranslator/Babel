@@ -13,7 +13,7 @@ import re
 import pytest
 
 from src.categories import CHEMICAL_ROLE, DRUG, PROTEIN
-from src.prefixes import DRUGBANK, MESH, RXCUI, UMLS
+from src.prefixes import DRUGBANK, KEGGCOMPOUND, MESH, RXCUI, UMLS
 from src.util import get_biolink_model_toolkit, get_config, get_repo_root
 from src.utils import extra_prefixes
 from src.utils.extra_prefixes import EXTRA_PREFIXES_CONFIG_SUFFIX, extra_prefixes_from_config
@@ -95,9 +95,10 @@ def test_protein_map_keeps_drugbank_only():
 
 
 @pytest.mark.unit
-def test_chemical_role_map_keeps_mesh_and_umls_only():
-    """The chemical role pipeline should exempt MESH and UMLS for ChemicalRole and nothing else."""
-    assert get_config()["chemical_role_extra_prefixes_by_biolink_class"] == {CHEMICAL_ROLE: [MESH, UMLS]}, (
+def test_chemical_role_map_keeps_mesh_umls_and_kegg_only():
+    """The chemical role pipeline should exempt MESH, UMLS and KEGG.COMPOUND for ChemicalRole and nothing else."""
+    expected = {CHEMICAL_ROLE: [MESH, UMLS, KEGGCOMPOUND]}
+    assert get_config()["chemical_role_extra_prefixes_by_biolink_class"] == expected, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
 

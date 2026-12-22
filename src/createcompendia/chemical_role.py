@@ -20,6 +20,11 @@ Wikidata's MeSH<->ChEBI cross-references join a MeSH role to its ChEBI role. Bio
 CHEBI as an id_prefix, so MESH and UMLS are extra prefixes: CHEBI leads a clique that has one, and a clique without
 a ChEBI role is kept, led by its MeSH or UMLS id (config.yaml: chemical_role_extra_prefixes_by_biolink_class, until
 #1546).
+
+Some identifiers are in no ids file and reach the output only through a cross-reference to a role. Every other pipeline
+skips that cross-reference, so this one has to keep it or the identifier stops normalizing: KEGG's compounds for terms
+such as "Acceptor" (build_chebi_relationships()) and two MeSH descriptors (MESH_ROLES_OUTSIDE_D27).
+docs/sources/CHEBI/scripts/find_ids_linked_only_to_roles.py finds them in a finished build.
 """
 
 from collections import defaultdict
@@ -31,8 +36,9 @@ from src.categories import CHEMICAL_ROLE
 from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
+from src.model.intermediates import read_concord_pairs
 from src.predicates import HAS_ALTERNATIVE_ID
-from src.prefixes import CHEBI, MESH, UMLS
+from src.prefixes import CHEBI, KEGGCOMPOUND, MESH, UMLS
 from src.properties import PropertyList
 from src.ubergraph import UberGraph
 from src.util import get_logger
@@ -192,17 +198,73 @@ def build_umls_relationships(mrconso, umls_ids_file, outfile, metadata_yaml):
     umls.build_sets(mrconso, umls_ids_file, outfile, {"MSH": MESH}, provenance_metadata_yaml=metadata_yaml)
 
 
+def build_chebi_relationships(chebi_ids_file, chebi_concord, outfile, metadata_yaml):
+    """Write the ChEBI<->KEGG.COMPOUND cross-references of KEGG compounds that ChEBI lists only under roles.
+
+    KEGG has compounds for generic participants in a reaction, such as ``KEGG.COMPOUND:C00028`` "Acceptor", which ChEBI
+    lists under the role ``CHEBI:15339`` "acceptor". KEGG.COMPOUND has no ids file, so this cross-reference is all that
+    puts such a compound in a compendium, and chemicals skips it because it names a role.
+
+    A KEGG compound that ChEBI also lists under a chemical is left out: chemicals keeps it through that pair, so taking
+    it here would put it in two compendia (``KEGG.COMPOUND:C00701`` is on ``CHEBI:18282`` "nucleobase", a role, and on
+    ``CHEBI:22695``, a chemical). Only KEGG is read because the concord's other prefix, PUBCHEM.COMPOUND, is in
+    chemicals' ids files. If KEGG.COMPOUND returns to config.yaml's chemical_ids, chemicals will have all of these, and
+    this concord has to go.
+
+    :param chebi_concord: the chemicals pipeline's ``concords/CHEBI`` (make_chebi_relations()), which covers every
+        ChEBI entry, roles included.
+    """
+    role_ids = set(read_identifier_file(chebi_ids_file)[1])
+    chebi_ids_by_kegg = defaultdict(set)
+    for chebi_id, other_id in read_concord_pairs(chebi_concord):
+        if other_id.startswith(f"{KEGGCOMPOUND}:"):
+            chebi_ids_by_kegg[other_id].add(chebi_id)
+    pairs = sorted(
+        (chebi_id, kegg_id)
+        for kegg_id, chebi_ids in chebi_ids_by_kegg.items()
+        if chebi_ids <= role_ids
+        for chebi_id in chebi_ids
+    )
+    if not pairs:
+        raise RuntimeError(f"No {KEGGCOMPOUND} cross-reference in {chebi_concord} is only on chemical roles")
+    with open(outfile, "w") as outf:
+        for chebi_id, kegg_id in pairs:
+            outf.write(f"{chebi_id}\txref\t{kegg_id}\n")
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="chemical_role.build_chebi_relationships()",
+        description=f"ChEBI cross-references in {chebi_concord} to {KEGGCOMPOUND} compounds listed only under roles.",
+        concord_filename=outfile,
+    )
+
+
+# MeSH descriptors outside D27 that Wikidata pairs with a ChEBI role and that no pipeline's ids/MESH has. Their only
+# way into a compendium was that pair, in a ChemicalEntity clique with the role, so they stop normalizing unless the
+# pair is kept here. Listed by name, rather than keeping any descriptor in no ids/MESH, because another pipeline's
+# concords can name such a descriptor too, which would put it in two compendia (#1534). No concord in 2026jul22 but
+# Wikidata's names these two. find_ids_linked_only_to_roles.py (module docstring) lists any that a later build adds.
+MESH_ROLES_OUTSIDE_D27 = frozenset(
+    {
+        f"{MESH}:D000078622",  # Nutrients, on CHEBI:33284 "nutrient"
+        f"{MESH}:D019587",  # Dietary Supplements, on CHEBI:50733 "nutraceutical"
+    }
+)
+
+
 def build_wikidata_relationships(chebi_ids_file, mesh_ids_file, outfile, metadata_yaml):
     """Write the Wikidata MeSH<->ChEBI cross-references whose MeSH and ChEBI ids are both chemical roles.
 
-    A pair with one side a role and the other not (a substance's ChEBI id beside its D27 action class, say) is a
-    cross-reference between a chemical and a role, not an equivalence, and is left out.
+    A MeSH id is a role if it is in this pipeline's ids/MESH or in MESH_ROLES_OUTSIDE_D27. A pair with one side a role
+    and the other not (a substance's ChEBI id beside its D27 action class, say) is a cross-reference between a chemical
+    and a role, not an equivalence, and is left out.
     """
-    known_ids = set(read_identifier_file(chebi_ids_file)[1]) | set(read_identifier_file(mesh_ids_file)[1])
+    chebi_roles = set(read_identifier_file(chebi_ids_file)[1])
+    mesh_roles = set(read_identifier_file(mesh_ids_file)[1]) | MESH_ROLES_OUTSIDE_D27
     kept = 0
     with open(outfile, "w") as outf:
         for mesh_id, chebi_id in sorted(fetch_wikidata_mesh_chebi_pairs()):
-            if mesh_id in known_ids and chebi_id in known_ids:
+            if mesh_id in mesh_roles and chebi_id in chebi_roles:
                 outf.write(f"{mesh_id}\txref\t{chebi_id}\n")
                 kept += 1
     if not kept:
@@ -257,7 +319,7 @@ def build_compendia(
         f"{CHEMICAL_ROLE.split(':')[-1]}.txt",
         CHEMICAL_ROLE,
         {},
-        # Biolink registers only CHEBI for ChemicalRole; without MESH and UMLS, write_compendium() would silently drop
+        # Biolink registers only CHEBI for ChemicalRole; without the others, write_compendium() would silently drop
         # those members, and every clique with no ChEBI role along with them. See config.yaml:
         # chemical_role_extra_prefixes_by_biolink_class.
         extra_prefixes=extra_prefixes_from_config("chemical_role_extra_prefixes_by_biolink_class")(CHEMICAL_ROLE),

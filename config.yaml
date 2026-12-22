@@ -664,13 +664,15 @@ cell_line_outputs: [CellLine.txt]
 chemical_role_labels:   [CHEBI, MESH, UMLS]
 chemical_role_synonyms: [CHEBI, UMLS]
 chemical_role_ids:      [CHEBI, MESH, UMLS]
-# wikidata_mesh_chebi joins a MeSH role to its ChEBI role; UMLS joins a CUI to its descriptor.
-chemical_role_concords: [wikidata_mesh_chebi, UMLS]
+# wikidata_mesh_chebi joins a MeSH role to its ChEBI role; UMLS joins a CUI to its descriptor; CHEBI adds
+# the KEGG compounds ChEBI lists only under roles, which no other pipeline would keep.
+chemical_role_concords: [wikidata_mesh_chebi, UMLS, CHEBI]
 chemical_role_outputs:  [ChemicalRole.txt]
 # One id per vocabulary per role clique. Each of these vocabularies has a single term per role, so
 # two from one vocabulary in a clique would mean a Wikidata or UMLS mapping bridged two roles (an
 # "antidepressant" item carrying a second, narrower ChEBI role, say); the clique keeps whichever the
-# concords name first.
+# concords name first. KEGG.COMPOUND is left out: ChEBI lists two KEGG compounds under some roles
+# ("acceptor", "chelator"), and the second would be dropped, since KEGG.COMPOUND has no ids file.
 chemical_role_unique_prefixes: [CHEBI, MESH, UMLS]
 # Prefixes this pipeline ships even though the Biolink Model does not register them for the clique's
 # class, keyed by Biolink class for the reasons given at disease_extra_prefixes_by_biolink_class.
@@ -683,6 +685,10 @@ chemical_role_extra_prefixes_by_biolink_class:
     # register both.
     - MESH
     - UMLS
+    # The KEGG compounds that ChEBI lists only under a role, such as KEGG.COMPOUND:C00028 on CHEBI:15339
+    # "acceptor". They are in no other compendium, so they stop normalizing if dropped here. Issue 1546
+    # doesn't ask Biolink for this one: they are compounds in KEGG, and only ChEBI makes them roles.
+    - KEGG.COMPOUND
 
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
 genefamily_ids:     [PANTHER.FAMILY, HGNC.FAMILY]

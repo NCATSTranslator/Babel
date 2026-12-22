@@ -44,6 +44,73 @@ def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
 
 
 @pytest.mark.unit
+def test_build_wikidata_relationships_keeps_the_listed_mesh_roles_outside_d27(tmp_path, monkeypatch):
+    """A descriptor in MESH_ROLES_OUTSIDE_D27 should keep its pair with a role though no ids/MESH has it, or it stops
+    normalizing. One that is neither listed nor in ids/MESH should not, and nor should a listed one's chemical pair."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:33284\t{CHEMICAL_ROLE}\nCHEBI:35469\t{CHEMICAL_ROLE}\n")
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
+    monkeypatch.setattr(
+        chemical_role,
+        "fetch_wikidata_mesh_chebi_pairs",
+        lambda: [
+            ("MESH:D000928", "CHEBI:35469"),
+            ("MESH:D000078622", "CHEBI:33284"),  # Nutrients, nutrient
+            ("MESH:D000078622", "CHEBI:15377"),  # constructed: a chemical (water)
+            ("MESH:D014867", "CHEBI:33284"),  # constructed: Water, in no role list
+        ],
+    )
+    outfile = tmp_path / "wikidata_mesh_chebi"
+    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    assert outfile.read_text() == "MESH:D000078622\txref\tCHEBI:33284\nMESH:D000928\txref\tCHEBI:35469\n"
+
+
+# Rows of 2026jul22's chemicals/concords/CHEBI. CHEBI:15339 "acceptor" and CHEBI:18282 "nucleobase" are roles;
+# CHEBI:22695 is a chemical that shares KEGG.COMPOUND:C00701 with the second.
+CHEBI_KEGG_ROWS = (
+    "CHEBI:15339\txref\tKEGG.COMPOUND:C16722\n"
+    "CHEBI:15339\txref\tKEGG.COMPOUND:C00028\n"
+    "CHEBI:22695\txref\tKEGG.COMPOUND:C00701\n"
+    "CHEBI:18282\txref\tKEGG.COMPOUND:C00701\n"
+)
+
+
+@pytest.mark.unit
+def test_kegg_compounds_only_on_roles_join_their_role(tmp_path):
+    """A KEGG compound ChEBI lists only under a role should join that role's clique, both of them when it has two. One
+    also on a chemical should be left to chemicals, and a PubChem compound (constructed row) always is: chemicals has
+    an ids file for those."""
+    chebi_ids = tmp_path / "ids_CHEBI"
+    chebi_ids.write_text(f"CHEBI:15339\t{CHEMICAL_ROLE}\nCHEBI:18282\t{CHEMICAL_ROLE}\n")
+    concord = tmp_path / "chemicals_CHEBI"
+    concord.write_text(CHEBI_KEGG_ROWS + "CHEBI:15339\txref\tPUBCHEM.COMPOUND:1\n")
+    outfile = tmp_path / "CHEBI"
+
+    chemical_role.build_chebi_relationships(str(chebi_ids), str(concord), str(outfile), str(tmp_path / "m.yaml"))
+
+    assert outfile.read_text() == ("CHEBI:15339\txref\tKEGG.COMPOUND:C00028\nCHEBI:15339\txref\tKEGG.COMPOUND:C16722\n")
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(outfile)], [str(chebi_ids)])
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"CHEBI:15339", "KEGG.COMPOUND:C00028", "KEGG.COMPOUND:C16722"}),
+        frozenset({"CHEBI:18282"}),
+    }
+
+
+@pytest.mark.unit
+def test_build_chebi_relationships_raises_when_no_kegg_compound_is_only_on_roles(tmp_path):
+    """An empty concord would mean the ChEBI concord or the role list changed shape, so it should fail."""
+    chebi_ids = tmp_path / "ids_CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    concord = tmp_path / "chemicals_CHEBI"
+    concord.write_text(CHEBI_KEGG_ROWS)
+    with pytest.raises(RuntimeError, match="KEGG.COMPOUND"):
+        chemical_role.build_chebi_relationships(
+            str(chebi_ids), str(concord), str(tmp_path / "out"), str(tmp_path / "m.yaml")
+        )
+
+
+@pytest.mark.unit
 def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp_path):
     """A Wikidata pair should join a MeSH role to its ChEBI role, and a MeSH role with no ChEBI partner should
     stay a clique of its own rather than being dropped."""

@@ -93,6 +93,22 @@ rule get_chemical_role_wikidata_relationships:
         )
 
 
+rule get_chemical_role_chebi_relationships:
+    input:
+        chebi_ids=config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
+        # Written by the chemicals pipeline's get_chebi_concord for every ChEBI entry, roles included.
+        chebi_concord=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
+    output:
+        outfile=config["intermediate_directory"] + "/chemical_role/concords/CHEBI",
+        metadata_yaml=config["intermediate_directory"] + "/chemical_role/concords/metadata-CHEBI.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_chemical_role_chebi_relationships.tsv"
+    run:
+        chemical_role.build_chebi_relationships(
+            input.chebi_ids, input.chebi_concord, output.outfile, output.metadata_yaml
+        )
+
+
 rule chemical_role_compendia:
     input:
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["chemical_role_labels"]),
