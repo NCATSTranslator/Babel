@@ -1,5 +1,4 @@
 import functools
-import io
 from collections import defaultdict
 from os import path
 
@@ -46,7 +45,7 @@ from src.prefixes import (
     SNOMEDCT,
     UMLS,
 )
-from src.ubergraph import UberGraph, build_sets
+from src.ubergraph import UberGraph, build_sets, write_concord_from_roots
 from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
@@ -565,19 +564,14 @@ def write_mondo_concord(filename, set_type, **build_sets_kwargs):
 
     About 260 terms, "tuberous sclerosis" among them, are under both roots, so each walk returns them.
     Written twice, every mapping they have would be dropped: remove_overused_xrefs() counts rows, and
-    reads a doubled one as a target that two MONDO terms claim (#1054). Rows keep the order they are
-    first seen in, which build_sets() makes the same in every build.
+    reads a doubled one as a target that two MONDO terms claim (#1054). ubergraph.write_concord_from_roots()
+    writes each row once.
 
     :param filename: the concord file to write.
     :param set_type: what build_sets() should read: "exact", "close" or "xref".
     :param build_sets_kwargs: passed to build_sets() for every root.
     """
-    buffer = io.StringIO()
-    for root in MONDO_ROOTS:
-        build_sets(root, {MONDO: buffer}, set_type=set_type, **build_sets_kwargs)
-    buffer.seek(0)
-    with open(filename, "w") as outfile:
-        outfile.writelines(dict.fromkeys(buffer))
+    write_concord_from_roots(filename, MONDO_ROOTS, MONDO, set_type, **build_sets_kwargs)
 
 
 def build_disease_obo_relationships(outdir, metadata_yamls):

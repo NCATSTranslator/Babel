@@ -17,8 +17,8 @@ decide what each target becomes:
 
 None of those 505 rows reached a compendium, by luck rather than design. `WIKIPATHWAYS` is
 registered only for Pathway, so `write_compendium()` drops it from BiologicalProcess and
-MolecularActivity cliques. Every row naming a Pathway-typed GO term is written twice (below), and
-the overuse filter drops a doubled row.
+MolecularActivity cliques. In 2026jul22 every row naming a Pathway-typed GO term was written twice
+(below), and the overuse filter drops a doubled row.
 
 ## What dropping the Wikipedia rows does
 
@@ -53,13 +53,30 @@ survive the filter that didn't before, and every pair that stops surviving is a 
 - 11 name MetaCyc or UM-BBD pathways. No process class registers those prefixes, so they are dropped
   on output.
 
-## Rows written twice
+## Each row written once
 
-`build_sets()` runs once for each of the three roots, and a term under both
+`build_sets()` runs once for each of the three roots in `GO_XREF_ROOTS`, and a term under both
 [`GO:0007165`](http://purl.obolibrary.org/obo/GO_0007165) "signal transduction" and
-[`GO:0008150`](http://purl.obolibrary.org/obo/GO_0008150) "biological_process" is written by both
-runs. The overuse filter counts rows, so it takes a doubled row for a target that two terms claim,
-and drops it: 132 pairs (114 of them Reactome) for 101 GO terms in 2026jul22. The disease
-pipeline's MONDO concord had the same problem, and `write_mondo_concord()` writes each row once
-([#1054](https://github.com/NCATSTranslator/Babel/issues/1054)). The process pipeline still writes
-these rows twice. Section 1 of `replay.txt` counts them.
+[`GO:0008150`](http://purl.obolibrary.org/obo/GO_0008150) "biological_process" is returned by both
+walks. The overuse filter counts rows, so a row written once per walk reads as a target two GO terms
+claim, and is dropped. `ubergraph.write_concord_from_roots()` writes each row once, as it does for
+MONDO's two roots ([#1054](https://github.com/NCATSTranslator/Babel/issues/1054)). A pipeline test,
+`tests/pipeline/test_overuse_filtered_concords.py`, fails on a built concord that repeats a row the
+overuse filter reads.
+
+[`replay_write_once.txt`](replay_write_once.txt) is the output of
+[`scripts/replay_write_once.py`](scripts/replay_write_once.py), which replays the process cliques
+over 2026jul22's `intermediate/process/` with the GO concord written each way, Wikipedia rows left
+out of both:
+
+```bash
+uv run python docs/sources/GO/xref-renames/scripts/replay_write_once.py <build>/intermediate \
+  --labels babel_downloads/GO/labels > replay_write_once.txt
+```
+
+It runs in a couple of seconds. 2026jul22's GO concord repeats 114 of its non-Wikipedia rows, for 90
+GO terms. Written once, they make 75 new cliques, each a Pathway-typed GO term and the Reactome
+pathway it maps to, such as [`GO:0007219`](http://purl.obolibrary.org/obo/GO_0007219) "Notch
+signaling pathway" and `REACT:R-HSA-157118`. 44 of them also hold the GO term's UMLS CUI. Every
+part was a Pathway clique already, so no identifier changes type, and no clique splits. The other
+GO terms with repeated rows have two or more xrefs, which the overuse filter drops either way.

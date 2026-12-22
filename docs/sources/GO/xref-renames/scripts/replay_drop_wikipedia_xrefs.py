@@ -13,9 +13,9 @@ as written, and without the Wikipedia rows -- and reports:
 
   1. the concord's rows, the ``WIKIPATHWAYS:`` targets among them, and how many of those have the ``WP<n>`` shape of a
      real WikiPathways identifier (none, when measured, so every one of them is a Wikipedia article). Also the rows the
-     concord holds more than once: ``build_sets()`` runs once per root, and a term under both ``GO:0007165`` "signal
-     transduction" and ``GO:0008150`` "biological_process" is written twice, which the overuse filter then counts as two
-     claimants (see the README);
+     concord holds more than once: ``build_sets()`` runs once per root, and a build made before
+     ``write_concord_from_roots()`` wrote a term under both ``GO:0007165`` "signal transduction" and ``GO:0008150``
+     "biological_process" twice, which the overuse filter counts as two claimants (see the README);
   2. the pairs that survive the filter only once the Wikipedia rows are gone: the new merges this change makes. With
      ``--parquet-dir``, each member's label and the clique it was in, from that build's DuckDB export;
   3. the pairs that survive only as written, which must all be Wikipedia rows.

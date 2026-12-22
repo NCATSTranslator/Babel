@@ -1,3 +1,4 @@
+import io
 from collections import defaultdict
 from time import sleep
 
@@ -858,6 +859,28 @@ def build_sets(
             p = Text.get_prefix_or_none(k)
             if p in concordfiles:
                 concordfiles[p].write(f"{k}\t{types2relations[set_type]}\t{x}\n")
+
+
+def write_concord_from_roots(filename, roots, prefix, set_type, **build_sets_kwargs):
+    """Write one concord by running build_sets() under each of several roots, with each row written once.
+
+    A term under two of the roots is returned by both walks: a MONDO term under both MONDO_ROOTS, or a GO term under
+    both "signal transduction" and "biological_process". Written twice, every mapping it has would be dropped:
+    remove_overused_xrefs() counts rows, and reads a doubled one as a target two terms claim (#1054). Rows keep the
+    order they are first seen in, which build_sets() makes the same in every build.
+
+    :param filename: the concord file to write.
+    :param roots: the CURIEs to walk, in order.
+    :param prefix: the subjects' prefix; build_sets() writes only rows whose subject has it.
+    :param set_type: what build_sets() should read: "exact", "close" or "xref".
+    :param build_sets_kwargs: passed to build_sets() for every root.
+    """
+    buffer = io.StringIO()
+    for root in roots:
+        build_sets(root, {prefix: buffer}, set_type=set_type, **build_sets_kwargs)
+    buffer.seek(0)
+    with open(filename, "w") as outfile:
+        outfile.writelines(dict.fromkeys(buffer))
 
 
 if __name__ == "__main__":
