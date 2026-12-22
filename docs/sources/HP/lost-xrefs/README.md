@@ -71,7 +71,15 @@ a concord puts it there, since the disease pipeline has no SNOMED CT ids file. S
    xref names the code curated for [`HP:0000054`](http://purl.obolibrary.org/obo/HP_0000054)
    "Micropenis".
 
-Only HP terms in today's `ids/HP` get rows.
+Only HP terms in today's `ids/HP` get rows, and no code that one of anatomy's concords names gets
+one. SNOMED CT has no ids file in any pipeline, and anatomy's UMLS concord pairs body-structure
+codes with anatomy's CUIs, so an HP xref to one of those codes would put it in both compendia
+([`CrossPipelineVocabularies.md`](../../CrossPipelineVocabularies.md)). Anatomy keeps such a
+code. [`HP:0002697`](http://purl.obolibrary.org/obo/HP_0002697) "Parietal foramina" has xrefs to two
+codes that anatomy's UMLS concord pairs with "Structure of parietal foramen". The replay below
+leaves out 18 rows for this. Anatomy's UMLS concord names 17 of their codes, and the UBERON
+concord of [#1135](https://github.com/NCATSTranslator/Babel/pull/1135)'s branch, which reads
+UBERON's SNOMED CT xrefs, names the other.
 
 ### Attached, not glommed
 
@@ -98,30 +106,32 @@ production `compute_cliques_for_impact_report()` without the concord and with it
 ([`replay_hp_snomedct.txt`](replay_hp_snomedct.txt)) or with `--glom`
 ([`replay_hp_snomedct_glommed.txt`](replay_hp_snomedct_glommed.txt)):
 
-| the concord's 4,311 SNOMED CT codes | attached | glommed |
+| the concord's 4,293 SNOMED CT codes | attached | glommed |
 | --- | ---: | ---: |
-| put in their HP term's clique, and in no clique without the concord | 805 | 805 |
+| put in their HP term's clique, and in no clique without the concord | 790 | 790 |
 | in their HP term's clique already, through UMLS | 3,028 | 3,020 |
-| moved from another concord's clique to their HP term's | 0 | 373 |
-| left in the clique another concord put them in | 449 | 84 |
+| moved from another concord's clique to their HP term's | 0 | 370 |
+| left in the clique another concord put them in | 446 | 84 |
 | dropped by HP's bad xrefs or overuse filter | 29 | 29 |
-| **cliques joined whole to another** | **0** | **159** (120 in 2026jul22) |
+| **cliques joined whole to another** | **0** | **157** (118 in 2026jul22) |
 | **cliques split** | **0** | **174** (82 in 2026jul22) |
 
-Attaching gives up the 449 codes in the fourth row, which another concord, usually UMLS, has put
-with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 337 of them with their HP term.
-[`left_elsewhere.csv`](left_elsewhere.csv) lists all 449, with where each is now and where each
+Attaching gives up the 446 codes in the fourth row, which another concord, usually UMLS, has put
+with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 334 of them with their HP term.
+[`left_elsewhere.csv`](left_elsewhere.csv) lists all 446, with where each is now and where each
 mapping is asserted: `hp_sources` says which pinned file maps each HP term to the code, and
-`placed_by` lists every row of another concord that names it (UMLS alone for 220 codes, MONDO and
+`placed_by` lists every row of another concord that names it (UMLS alone for 219 codes, MONDO and
 UMLS for 128). SNOMED CT codes are listed without their names, since whether Babel may publish
 those is [#1353](https://github.com/NCATSTranslator/Babel/issues/1353)'s question. Gaurav Vaidya
-reviewed the list on 2026-12-21 and accepted attaching on that basis.
+reviewed the list on 2026-12-21 and accepted attaching on that basis. It had 449 codes then; the
+three since left out are codes anatomy's concords name.
 
 ### Reproducing the replay
 
-The input was a local disease build of 2026-12-02, made after HP 2026-09-01, so its `concords/HP`
-has no SNOMED CT rows. First bring it up to what today's code would build, then run the replay. The
-first run takes `--mrconso`, to rebuild the UMLS concord with today's code, since
+The inputs were a local disease build of 2026-12-02, made after HP 2026-09-01, so its `concords/HP`
+has no SNOMED CT rows, and the anatomy concords of a local build of #1135's branch from 2026-12-22.
+First bring the disease build up to what today's code would build, then run the replay. The first
+run takes `--mrconso`, to rebuild the UMLS concord with today's code, since
 [#1447](https://github.com/NCATSTranslator/Babel/pull/1447) changed how it links SNOMED CT codes to
 CUIs:
 
@@ -130,10 +140,12 @@ uv run python docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py \
     <build>/intermediate babel_downloads data/hp-snomedct/intermediate
 uv run python docs/sources/HP/lost-xrefs/scripts/replay_hp_snomedct.py \
     data/hp-snomedct/intermediate babel_downloads data/hp-snomedct \
+    --anatomy-concords <anatomy build>/intermediate/anatomy/concords \
     --mrconso babel_downloads/UMLS/MRCONSO.RRF --compare-build <2026jul22>/duckdb \
     --csv-dir docs/sources/HP/lost-xrefs > docs/sources/HP/lost-xrefs/replay_hp_snomedct.txt
 uv run python docs/sources/HP/lost-xrefs/scripts/replay_hp_snomedct.py \
     data/hp-snomedct/intermediate babel_downloads data/hp-snomedct \
+    --anatomy-concords <anatomy build>/intermediate/anatomy/concords \
     --compare-build <2026jul22>/duckdb --glom > docs/sources/HP/lost-xrefs/replay_hp_snomedct_glommed.txt
 ```
 

@@ -99,7 +99,6 @@ SNOMEDCT:21589007,HP:0030066,Ependymoblastoma,HP 2026-06-23 xref,MONDO:0016700,a
 SNOMEDCT:21590003,HP:0007971,Lamellar cataract,HP 2026-06-23 xref,UMLS:C6022283,Congenital zonular cataract,UMLS: UMLS:C6022283,True
 SNOMEDCT:21719001,HP:0012395,Seasonal allergy,HP 2026-06-23 xref,MONDO:0005324,seasonal allergic rhinitis,UMLS: UMLS:C0018621,True
 SNOMEDCT:218728005,HP:0011611,Interrupted aortic arch,HP 2026-06-23 xref,MONDO:0016581,conotruncal heart malformations,MONDO: MONDO:0016581 | UMLS: UMLS:C0152419,False
-SNOMEDCT:21995002,HP:0000695,Natal tooth,HP 2026-06-23 xref,MONDO:0008532,teeth present at birth,MONDO: MONDO:0008532,True
 SNOMEDCT:22197008,HP:0030080,Burkitt lymphoma,HP 2026-06-23 xref,MONDO:0004947,B-cell acute lymphoblastic leukemia,UMLS: UMLS:C4721444,True
 SNOMEDCT:22257004,HP:0100882,Fibrous hamartoma,HP 2026-06-23 xref,UMLS:C5848055,Fibrous hamartoma,UMLS: UMLS:C5848055,True
 SNOMEDCT:22451001,HP:0001304,Torsion dystonia,HP 2026-06-23 xref,MONDO:0044811,idiopathic torsion dystonia,MONDO: MONDO:0044811 | UMLS: UMLS:C5848258,False
@@ -186,7 +185,6 @@ SNOMEDCT:2829000,HP:0004762,Hypoplasia of right ventricle,curated exactMatch,MON
 SNOMEDCT:28307001,HP:0100620,Germinoma,HP 2026-06-23 xref,MONDO:0005040,germ cell tumor,UMLS: UMLS:C0205851 | UMLS: UMLS:C0206660,True
 SNOMEDCT:29139005,HP:0011160,Focal sensory seizure with gustatory features,HP 2026-06-23 xref,HP:5200201,Gustatory hallucination,UMLS: UMLS:C0233766,True
 SNOMEDCT:29260007,HP:0002720,Decreased circulating IgA concentration,HP 2026-06-23 xref,MONDO:0001341,selective IgA deficiency disease,MONDO: MONDO:0001341 | UMLS: UMLS:C0162538 | DOID: DOID:0060025 | DOID: DOID:11701,True
-SNOMEDCT:29307005,HP:0002697,Parietal foramina,HP 2026-06-23 xref,NCIT:C124518,Craniofenestria,UMLS: UMLS:C0265537,True
 SNOMEDCT:29356006,HP:0000640,Gaze-evoked nystagmus,HP 2026-06-23 xref,UMLS:C0271390,"Nystagmus, End-Position",UMLS: UMLS:C0271390,True
 SNOMEDCT:29504002,HP:0007915,Polymorphous posterior corneal dystrophy,HP 2026-06-23 xref,MONDO:0007378,posterior polymorphous corneal dystrophy 1,MONDO: MONDO:0007378 | UMLS: UMLS:C0339284,True
 SNOMEDCT:297195000,HP:0100746,Macrodactyly of finger,HP 2026-06-23 xref,MONDO:0017474,macrodactyly of fingers,MONDO: MONDO:0017474 | UMLS: UMLS:C0574044,True
@@ -379,7 +377,6 @@ SNOMEDCT:72047008,HP:0010890,Morbus Osgood-Schlatter,HP 2026-06-23 xref,MONDO:00
 SNOMEDCT:72124005,HP:0007686,Abnormal pupillary function,HP 2026-06-23 xref,MONDO:0001303,abnormal pupillary function,MONDO: MONDO:0001303,True
 SNOMEDCT:723454008,HP:0003240,Increased phosphoribosylpyrophosphate synthetase level,curated exactMatch,MONDO:0010395,phosphoribosylpyrophosphate synthetase superactivity,MONDO: MONDO:0010395 | UMLS: UMLS:C1970827 | DOID: DOID:0111260,False
 SNOMEDCT:724442004,HP:0004933,Ascending aortic dissection,curated exactMatch,UMLS:C4510957,Dissection of ascending aorta and aortic arch,UMLS: UMLS:C4510957,False
-SNOMEDCT:72535009,HP:0000891,Cervical ribs,HP 2026-06-23 xref,MONDO:0007303,cervical rib disease,MONDO: MONDO:0007303,True
 SNOMEDCT:72756009,HP:0010885,Avascular necrosis,HP 2026-06-23 xref,UMLS:C0085660,Aseptic necrosis,UMLS: UMLS:C0085660,True
 SNOMEDCT:72779005,HP:0010447,Anal fistula,HP 2026-06-23 xref,MONDO:0000754,anal fistula,MONDO: MONDO:0000754 | UMLS: UMLS:C0149889,True
 SNOMEDCT:72787006,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,UMLS: UMLS:C0030421,True

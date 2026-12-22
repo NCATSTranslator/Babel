@@ -1,17 +1,18 @@
 # 1. HP_SNOMEDCT rows
-rows	4516
-  oboInOwl:hasDbXref	4219
-  skos:exactMatch	297
-HP terms	3431
-SNOMED CT codes	4311
+rows	4498
+  oboInOwl:hasDbXref	4202
+  skos:exactMatch	296
+HP terms	3418
+SNOMED CT codes	4293
 codes two or more HP terms are mapped to	190
+rows left out for naming a code an anatomy concord names	18
 HP terms the curated set covers	438, 298 of them with an exactMatch
 HP 2026-06-23 xrefs on those terms	311, of which an exactMatch agrees with 231
 
 # 2. What happens to HP_SNOMEDCT's SNOMED CT codes
 3028	already in its HP term's clique through another concord
-805	added to its HP term's clique, and in no clique without the concord
-449	left in the clique another concord put it in
+790	added to its HP term's clique, and in no clique without the concord
+446	left in the clique another concord put it in
 29	in no clique: dropped by HP's bad xrefs or overuse filter
 
 # 3. Cliques joined whole to another, or split
@@ -24,16 +25,16 @@ split	0
 HP:0008780 SNOMEDCT:10155006	same clique
 HP:0000016 SNOMEDCT:267064002	same clique
 
-# 5. Codes left in another concord's clique: 449
-of which the earlier build had in their HP term's clique	337
+# 5. Codes left in another concord's clique: 446
+of which the earlier build had in their HP term's clique	334
 Every 44th; left_elsewhere.csv has them all:
 SNOMEDCT:10291008	mapped to HP:0005600 "Congenital giant melanocytic nevus"	is with MONDO:0044792 "large congenital melanocytic nevus"
 SNOMEDCT:128919000	mapped to HP:0003005 "Ganglioneuroma"	is with MONDO:0016730 "gangliocytoma"
 SNOMEDCT:205043005	mapped to HP:0003468 "Abnormal vertebral morphology"	is with UMLS:C0158775 "Congenital anomaly of spine"
-SNOMEDCT:239112008	mapped to HP:0010815 "Nevus sebaceous", HP:0010817 "Linear nevus sebaceous"	is with MONDO:0018115 "epidermal nevus syndrome"
-SNOMEDCT:275344002	mapped to HP:0008081 "Pes valgus"	is with UMLS:C5201121 "Bilateral valgus deformities of feet"
-SNOMEDCT:360466009	mapped to HP:0010889 "Morbus Kienboeck"	is with UMLS:C4759858 "Avascular necrosis of lunate"
-SNOMEDCT:409622000	mapped to HP:0002878 "Respiratory failure"	is with MONDO:0021113 "respiratory failure"
-SNOMEDCT:52675005	mapped to HP:0011892 "Decreased circulating vitamin K concentration"	is with MONDO:0001244 "vitamin K deficiency hemorrhagic disease"
-SNOMEDCT:699028006	mapped to HP:0030065 "Primitive neuroectodermal tumor"	is with MONDO:0005462 "primitive neuroectodermal tumor"
-SNOMEDCT:77121009	mapped to HP:0005523 "Lymphoproliferative disorder"	is with MONDO:0010627 "X-linked lymphoproliferative syndrome"
+SNOMEDCT:239869009	mapped to HP:0006233 "Osteoarthritis of the distal interphalangeal joint"	is with MONDO:0020706 "Heberden's node"
+SNOMEDCT:275437005	mapped to HP:0003118 "Increased circulating cortisol level"	is with MONDO:0006640 "adrenal gland hyperfunction"
+SNOMEDCT:362971004	mapped to HP:0100763 "Abnormality of the lymphatic system"	is with MONDO:0005833 "lymphatic system disorder"
+SNOMEDCT:410500004	mapped to HP:0012413 "Notched primary central incisor"	is with UMLS:C1444627 "Hutchinson sign"
+SNOMEDCT:52967002	mapped to HP:0011974 "Myelofibrosis"	is with MONDO:0009692 "primary myelofibrosis"
+SNOMEDCT:69943009	mapped to HP:0001072 "Thickened skin"	is with UMLS:C0334008 "Pachyderma"
+SNOMEDCT:78311009	mapped to HP:0002927 "Histidinuria"	is with MONDO:0009346 "histidinuria due to a renal tubular defect"

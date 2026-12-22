@@ -1,25 +1,26 @@
 # 1. HP_SNOMEDCT rows
-rows	4516
-  oboInOwl:hasDbXref	4219
-  skos:exactMatch	297
-HP terms	3431
-SNOMED CT codes	4311
+rows	4498
+  oboInOwl:hasDbXref	4202
+  skos:exactMatch	296
+HP terms	3418
+SNOMED CT codes	4293
 codes two or more HP terms are mapped to	190
+rows left out for naming a code an anatomy concord names	18
 HP terms the curated set covers	438, 298 of them with an exactMatch
 HP 2026-06-23 xrefs on those terms	311, of which an exactMatch agrees with 231
 
 # 2. What happens to HP_SNOMEDCT's SNOMED CT codes (glommed)
 3020	already in its HP term's clique through another concord
-805	added to its HP term's clique, and in no clique without the concord
-373	moved from another concord's clique to its HP term's
+790	added to its HP term's clique, and in no clique without the concord
+370	moved from another concord's clique to its HP term's
 84	left in the clique another concord put it in
 29	in no clique: dropped by HP's bad xrefs or overuse filter
 
 # 3. Cliques joined whole to another, or split
 cliques without the concord	444789
-cliques with it	444613
-joined	159
-  of which the earlier build had	120
+cliques with it	444616
+joined	157
+  of which the earlier build had	118
 split	174
   of which the earlier build had	82
 
