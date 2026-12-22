@@ -93,6 +93,9 @@ class UberGraph:
         write it as a plain string, "true" or "TRUE", so the value is compared case-insensitively as a string. A
         deprecated IRI that opt_to_curie() can't convert is kept as the IRI, because get_all_labels(),
         get_all_synonyms() and get_all_descriptions() keep such an IRI as-is too, and the two have to match.
+
+        The rows fetched are checked against a count query, so a page UberGraph cuts short raises: the terms missing
+        from the list would otherwise keep their "obsolete ..." names, with nothing to show it.
         """
         where = """
                   prefix owl: <http://www.w3.org/2002/07/owl#>
@@ -114,6 +117,7 @@ class UberGraph:
         total_count = int(rr[0]["count"])
 
         curies = set()
+        fetched = 0
         for start in tqdm(
             range(0, total_count, UberGraph.QUERY_BATCH_SIZE), desc=f"{self}.get_deprecated_curies()", unit="batch"
         ):
@@ -122,11 +126,18 @@ class UberGraph:
                 select="select distinct ?thing",
                 suffix=f"order by ?thing offset {start} limit {UberGraph.QUERY_BATCH_SIZE}",
             )
-            for row in self.triplestore.query_template(inputs={}, outputs=["thing"], template_text=text):
+            rows = self.triplestore.query_template(inputs={}, outputs=["thing"], template_text=text)
+            fetched += len(rows)
+            for row in rows:
                 try:
                     curies.add(Text.opt_to_curie(row["thing"]))
                 except ValueError:
                     curies.add(row["thing"])
+        if fetched != total_count:
+            raise RuntimeError(
+                f"get_deprecated_curies() fetched {fetched:,} rows but UberGraph counted {total_count:,}; a page was "
+                "cut short."
+            )
         return curies
 
     def get_all_labels(self):

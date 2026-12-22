@@ -13,14 +13,15 @@ pytestmark = [pytest.mark.unit]
 
 
 class _StubTripleStore:
-    """Answers the count query with the number of IRIs, then returns them all as one batch."""
+    """Answers the count query with ``count`` (by default the number of IRIs), then returns the IRIs as one batch."""
 
-    def __init__(self, iris):
+    def __init__(self, iris, count=None):
         self._iris = iris
+        self._count = len(iris) if count is None else count
 
     def query_template(self, inputs, outputs, template_text):
         if outputs == ["count"]:
-            return [{"count": str(len(self._iris))}]
+            return [{"count": str(self._count)}]
         return [{"thing": iri} for iri in self._iris]
 
 
@@ -35,3 +36,13 @@ def test_get_deprecated_curies_keeps_unconvertible_iris(monkeypatch):
     unconvertible = "http://purl.obolibrary.org/obo/noprefix"
     ubergraph.triplestore = _StubTripleStore(["http://purl.obolibrary.org/obo/HP_0007757", unconvertible])
     assert ubergraph.get_deprecated_curies() == {"HP:0007757", unconvertible}
+
+
+def test_get_deprecated_curies_raises_when_a_page_is_cut_short(monkeypatch):
+    """Fewer rows than UberGraph counted should raise. The terms missing from the list would keep their "obsolete ..."
+    labels, and MIN_DEPRECATED_CURIES only notices when most of the list is gone."""
+    monkeypatch.setattr(src.ubergraph, "SLEEP_BETWEEN_UBERGRAPH_QUERIES", 0)
+    ubergraph = UberGraph()
+    ubergraph.triplestore = _StubTripleStore(["http://purl.obolibrary.org/obo/HP_0007757"], count=2)
+    with pytest.raises(RuntimeError, match="cut short"):
+        ubergraph.get_deprecated_curies()
