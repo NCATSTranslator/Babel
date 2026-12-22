@@ -846,3 +846,74 @@ def test_write_follower_concord_covers_only_unclaimed_cuis(tmp_path):
     assert outfile.read_text() == (
         "UMLS:C0085639\teq\tMEDDRA:10016173\nUMLS:C0085639\teq\tMEDDRA:10016177\nUMLS:C0085639\teq\tMEDDRA:10016178\n"
     )
+
+
+# AN UNCLAIMED FINDING CUI FOLLOWS ITS HP TERM (#1493)
+
+# HPO atoms copied verbatim from UMLS 2026AA MRCONSO: C0085639 "Falls" holds HP:0002527's PT atom and an SY atom for
+# the same term; C0029883 holds the PT atoms of two HP terms, HP:0031353 "Otitis media with effusion" and HP:0040262
+# "Glue ear", and an SY atom of the first.
+HPO_MRCONSO = (
+    "C0085639|ENG|P|L0085163|PF|S0005838|N|A24668641|||HP:0002527|HPO|PT|HP:0002527|Falls|0|N||\n"
+    "C0085639|ENG|P|L0085163|PF|S0005838|N|A28254242|||HP:0002527|HPO|SY|HP:0002527|Falls|0|N||\n"
+    "C0029883|ENG|P|L0029883|VC|S0392498|Y|A28681202|||HP:0031353|HPO|PT|HP:0031353|Otitis media with effusion|0|N||\n"
+    "C0029883|ENG|S|L0298426|PF|S0487494|Y|A27329547|||HP:0040262|HPO|PT|HP:0040262|Glue ear|0|N||\n"
+    "C0029883|ENG|S|L0822963|VO|S23637900|Y|A37187764|||HP:0031353|HPO|SY|HP:0031353|Middle ear effusions|0|N||\n"
+)
+
+
+@pytest.mark.unit
+def test_read_hpo_preferred_cuis_takes_only_unambiguous_pt_atoms(tmp_path):
+    """read_hpo_preferred_cuis() should map an HP term to the CUI holding its PT atom, ignore SY atoms, and leave out
+    a CUI holding two HP terms' PT atoms, since attaching it to either would be a guess."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(HPO_MRCONSO)
+    assert umls.read_hpo_preferred_cuis(str(mrconso)) == {"HP:0002527": "UMLS:C0085639"}
+
+
+@pytest.mark.unit
+def test_read_hpo_preferred_cuis_skips_a_term_on_two_cuis(tmp_path):
+    """An HP term whose PT atom is on two CUIs should map to neither. No HP term is filed so in UMLS 2026AA, so the
+    second row is constructed: C0085639's PT atom for HP:0002527, moved to C0000001."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        HPO_MRCONSO + "C0000001|ENG|P|L0085163|PF|S0005838|N|A24668641|||HP:0002527|HPO|PT|HP:0002527|Falls|0|N||\n"
+    )
+    assert umls.read_hpo_preferred_cuis(str(mrconso)) == {}
+
+
+@pytest.mark.unit
+def test_read_cuis_with_only_semantic_types(tmp_path):
+    """read_cuis_with_only_semantic_types() should return a CUI whose every MRSTY type is in the set, and not one with
+    another type as well. C0085639 (T033) and C0029883 (T047) are verbatim UMLS 2026AA rows; no T033 CUI has a second
+    type in 2026AA, so C0000001's two rows are constructed from C0085639's and C0029883's."""
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(
+        "C0085639|T033|A2.2|Finding|AT45587757|2048|\n"
+        "C0029883|T047|B2.2.1.2.1|Disease or Syndrome|AT08567817||\n"
+        "C0000001|T033|A2.2|Finding|AT45587757|2048|\n"
+        "C0000001|T047|B2.2.1.2.1|Disease or Syndrome|AT08567817||\n"
+    )
+    assert umls.read_cuis_with_only_semantic_types(str(mrsty), {"T033", "T034"}) == {"UMLS:C0085639"}
+
+
+@pytest.mark.unit
+def test_write_follower_concord_places_cuis_before_their_codes(tmp_path):
+    """The CUI rows should come first, each block sorted: attach_followers() applies rows in order, so a CUI has to
+    join its HP term's clique before its MedDRA codes can follow it. The made-up XPO anchor sorts after every UMLS
+    row, so sorting the file as a whole would fail this."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    ids = tmp_path / "UMLS"
+    ids.write_text("UMLS:C0852908\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "UMLS_followers"
+    umls.write_follower_concord(
+        str(mrconso), str(ids), str(outfile), cuis_to_attach={"XPO:0000001": "UMLS:C9", "HP:0002527": "UMLS:C0085639"}
+    )
+    assert outfile.read_text().splitlines() == [
+        "HP:0002527\teq\tUMLS:C0085639",
+        "XPO:0000001\teq\tUMLS:C9",
+        "UMLS:C0085639\teq\tMEDDRA:10016173",
+        "UMLS:C0085639\teq\tMEDDRA:10016177",
+        "UMLS:C0085639\teq\tMEDDRA:10016178",
+    ]

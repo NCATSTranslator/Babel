@@ -76,6 +76,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [clique diff](./GARD/clique-diff.md) is the worked example of an ingest that *joins* existing
   cliques instead of duplicating them — 16,214 identifiers for +258 cliques — and of a bug neither
   the impact report nor a main-vs-branch diff can see.
+- **GO** ([GO/coverage/README.md](./GO/coverage/README.md)) — how many GO terms a build ingests
+  (all current ones; the rest are obsolete), with a script that counts "labels minus ids" for any
+  ontology read from UberGraph. The worked example in
+  [`docs/IngestCoverage.md`](../IngestCoverage.md).
 - **GTOPDB** ([GTOPDB/README.md](./GTOPDB/README.md)) — why GtoPdb ligand structures are read from
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison
@@ -169,8 +173,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **Vocabularies that span pipelines**
   ([CrossPipelineVocabularies.md](./CrossPipelineVocabularies.md)) — UMLS, MeSH, GO, NCIT, OMIM
   and ENSEMBL, which several pipelines claim: how each is split so that every identifier lands in
-  one compendium, the mechanisms for keeping a shared vocabulary disjoint, and the checks that
-  catch a leak.
+  one compendium, the mechanisms for keeping a shared vocabulary disjoint, the checks that catch a
+  leak, and a checklist for changing a split.
 
 See the data handlers in `src/datahandlers/` and the compendium builders in
 `src/createcompendia/` for the code behind each source.

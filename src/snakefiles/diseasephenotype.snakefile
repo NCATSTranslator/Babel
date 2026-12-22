@@ -260,12 +260,15 @@ rule get_disease_umls_relationships:
         )
 
 
-# The MedDRA codes of the CUIs disease_umls_ids leaves out. disease_compendia attaches each to the clique its CUI
-# reaches through another concord and never merges cliques with them, so this file is not in disease_concords (#1169).
+# The unclaimed Finding CUIs that hold an HP term's preferred term (#1493), then the MedDRA codes of the CUIs
+# disease_umls_ids leaves out (#1169). disease_compendia attaches each to the clique its anchor reaches through another
+# concord and never merges cliques with them, so this file is not in disease_concords.
 rule get_disease_umls_followers:
     input:
         mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
         infile=config["intermediate_directory"] + "/disease/ids/UMLS",
+        badumls=config["input_directory"] + "/badumls",
     output:
         outfile=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
         metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
@@ -273,7 +276,7 @@ rule get_disease_umls_followers:
         config["output_directory"] + "/benchmarks/get_disease_umls_followers.tsv"
     run:
         diseasephenotype.build_disease_umls_followers(
-            input.mrconso, input.infile, output.outfile, output.metadata_yaml
+            input.mrconso, input.mrsty, input.infile, input.badumls, output.outfile, output.metadata_yaml
         )
 
 
