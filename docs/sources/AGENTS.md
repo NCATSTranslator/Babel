@@ -106,9 +106,9 @@ gets it wrong:
 
 (It counts **rows**, not distinct subjects. A concord written by walking two roots repeats every
 pair of a term under both, and an overuse filter would read the repeat as a second claimant.
-Deduplicate on write, as `diseasephenotype.write_mondo_concord()` does for MONDO's three concords,
-before putting such a file in `OVERUSE_FILTERED_CONCORDS`: #1054 was 261 MONDO terms losing every
-mapping they had.)
+Deduplicate on write with `ubergraph.write_concord_from_roots()`, as MONDO's three concords and GO's
+do, before putting such a file in `OVERUSE_FILTERED_CONCORDS`: #1054 was 261 MONDO terms losing
+every mapping they had.)
 
 - Overuse is a **statistical proxy** — right when a namespace is usually fine but occasionally
   promiscuous. Its blast radius shifts with every upstream release, and it discards a correct
