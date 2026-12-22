@@ -1,11 +1,12 @@
 description: >
   How many identifiers in the compendia have a label of each length, with one example each (the
-  label that sorts first, then its CURIE and compendium). Read it for its extremes. A NULL length
-  counts the identifiers with no label at all. Lengths of 0 or 1 are usually a parsing error. The
-  longest labels are often a definition, a list of synonyms or a whole record read into the label
-  field. The rows run from NULL, then the longest label down, so summary.json's first rows show the
-  extremes; the full distribution is in the check's TSV. Report-only: no length is wrong by itself,
-  so compare a build's distribution with the last one's.
+  label that sorts first, then its CURIE and compendium). Read it for its extremes. Length 0 counts
+  the identifiers with no label, since write_compendium() writes an empty label for them (a NULL
+  row would mean a compendium left the label out altogether). Lengths of 1 or 2 are often a
+  parsing error. The longest labels are often a definition, a list of synonyms or a whole record
+  read into the label field. The rows run from the longest label down, so summary.json's first
+  rows show those; the full distribution is in the check's TSV. Report-only: no length is wrong by
+  itself, so compare a build's distribution with the last one's.
 # One aggregation, grouped by length: each group keeps a single running minimum, so the query is a
 # scan of Node's curie, label and filename columns and doesn't spill. Picking each length's example
 # with ROW_NUMBER() OVER (PARTITION BY length(label) ORDER BY label) instead sorts every identifier
@@ -21,5 +22,5 @@ sql: |
   SELECT label_length, identifiers,
          example[1] AS example_label, example[2] AS example_curie, example[3] AS example_compendium
   FROM by_length
-  ORDER BY label_length DESC NULLS FIRST
+  ORDER BY label_length DESC NULLS LAST
 expect: report

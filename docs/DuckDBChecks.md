@@ -129,7 +129,9 @@ older build's results differ from a current one's for reasons other than the dat
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").
 - `label_length_distribution`, report-only: how many identifiers have a label of each length, with
-  one example each, and how many have no label. Its rows start with the unlabelled count and then
-  run from the longest label down, so `summary.json`'s 20 rows show the outliers. The full
+  one example each; identifiers with no label count as length 0. Its rows run from the longest
+  label down, so `summary.json`'s 20 rows show the longest labels in the build. The full
   distribution is only in its TSV, which isn't archived, so to compare two releases, run
-  `babel-duckdb-checks` over both.
+  `babel-duckdb-checks` over both. It reads every `Node` file's label column: over 2025dec11 read
+  over HTTP that took about 25 minutes, near the 30-minute limit, so download the `Node` files
+  first if a run over HTTP times out.
