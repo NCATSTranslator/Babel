@@ -205,13 +205,15 @@ def read_record_names(identifiers, label_files, synonym_files):
     return labels, names
 
 
-def pick_named(options, label_matches, name_matches):
-    """Return the only option for which label_matches() is true, else the only one for which name_matches() is,
-    else None."""
-    for matches in (label_matches, name_matches):
+def pick_named(options, matchers):
+    """Return the one option that the first matcher to match any of them matches, or None if it matches several.
+
+    `matchers` go from the best evidence to the weakest. A tie on better evidence is not broken by weaker evidence.
+    """
+    for matches in matchers:
         hits = [option for option in options if matches(option)]
-        if len(hits) == 1:
-            return hits[0]
+        if hits:
+            return hits[0] if len(hits) == 1 else None
     return None
 
 
@@ -225,8 +227,9 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
 
     A record's names are its own labels and synonyms and those of its partners (the non-NCBITaxon CURIEs it
     shares a concord row with, even one step 3 cuts): a MeSH record's entry terms are synonyms of its UMLS
-    CUI. A record is "named after" a taxon if its own label is one of the taxon's own names
-    (NCBITAXON_OWN_NAME_CLASSES) or, failing that for every competitor, one of its names is (pick_named()).
+    CUI. A record is "named after" a taxon if its own label is the taxon's scientific name or, failing that for
+    every competitor, another of its own names (NCBITAXON_OWN_NAME_CLASSES) or, failing that, if any of the
+    record's names is one of them (pick_named()).
 
     Rows are checked in this order:
 
@@ -327,17 +330,26 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
             result[taxon_name.strip().casefold()] |= classes
         return result
 
-    def own_names(taxon):
-        return {n for n, classes in name_classes(taxon).items() if classes & NCBITAXON_OWN_NAME_CLASSES}
+    def own_names(taxon, classes=NCBITAXON_OWN_NAME_CLASSES):
+        return {n for n, name_class in name_classes(taxon).items() if name_class & classes}
+
+    # The ways a record can be named after a taxon, best first, as functions of (record, taxon). A scientific name
+    # comes before an equivalent name because NCBI keeps a renamed virus's old name as an equivalent name, and UMLS
+    # has a CUI for each: "Gammapolyomavirus avis" and "Budgerigar fledgling disease polyomavirus".
+    scientific = {"scientific name"}
+    naming_evidence = [
+        lambda record, taxon: labels_of(record) & own_names(taxon, scientific),
+        lambda record, taxon: labels_of(record) & own_names(taxon),
+        lambda record, taxon: names_of(record) & own_names(taxon),
+    ]
 
     def named_taxon(record, taxa):
         """The one taxon in `taxa` named after `record` (pick_named()), or None."""
-        return pick_named(taxa, lambda t: labels_of(record) & own_names(t), lambda t: names_of(record) & own_names(t))
+        return pick_named(taxa, [lambda t, m=matches: m(record, t) for matches in naming_evidence])
 
     def named_record(records, taxon):
         """The one record in `records` named after `taxon` (pick_named()), or None."""
-        wanted = own_names(taxon)
-        return pick_named(records, lambda r: labels_of(r) & wanted, lambda r: names_of(r) & wanted)
+        return pick_named(records, [lambda r, m=matches: m(r, taxon) for matches in naming_evidence])
 
     # 1-2. Deleted and unknown IDs.
     links = {}

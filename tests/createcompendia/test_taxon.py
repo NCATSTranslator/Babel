@@ -113,6 +113,8 @@ NAMES_DMP_ROWS = [
     "43767\t|\tPrescottella equi\t|\t\t|\tsynonym\t|",
     "4962\t|\tWilliopsis\t|\t\t|\tscientific name\t|",
     "3713381\t|\tPetasospora\t|\t\t|\tscientific name\t|",
+    "1891747\t|\tBudgerigar fledgling disease polyomavirus\t|\t\t|\tequivalent name\t|",
+    "1891747\t|\tGammapolyomavirus avis\t|\t\t|\tscientific name\t|",
 ]
 
 # MeSH labels (MESH/labels) for the MeSH records used below, as in the MeSH 2026 supplementary records.
@@ -155,6 +157,8 @@ UMLS_LABELS = {
     "UMLS:C5433605": "Pupa, gastropods",
     "UMLS:C0010152": "Rhodococcus equi",
     "UMLS:C5201000": "Rhodococcus hoagii",
+    "UMLS:C0999839": "Budgerigar fledgling disease polyomavirus",
+    "UMLS:C5703429": "Gammapolyomavirus avis",
 }
 # UMLS synonyms (UMLS/synonyms) for the UMLS records used below: the distinct MRCONSO strings in UMLS 2026AA.
 UMLS_SYNONYMS = {
@@ -221,6 +225,15 @@ UMLS_SYNONYMS = {
         "Tockus erythrorhynchus",
         "Tockus camurus",
     ],
+    "UMLS:C0999839": [
+        "Aves polyomavirus 1",
+        "Avian polyomavirus",
+        "Budgerigar fledgling disease polyomavirus",
+        "Budgerigar fledgling disease virus",
+        "Budgerigar fledgling disease virus (organism)",
+        "Budgerigar fledgling polyomavirus",
+    ],
+    "UMLS:C5703429": ["BFDV", "Gammapolyomavirus avis"],
     # Only the synonyms that matter here, of the 38 in UMLS 2026AA.
     "UMLS:C5203676": ["SARS-CoV-2", "Severe acute respiratory syndrome coronavirus 2", "2019-nCoV"],
 }
@@ -657,6 +670,24 @@ def test_update_obsolete_ncbitaxon_ids_keeps_the_record_a_taxon_is_named_after(
 
     assert rows["NCBI_MESH"] == [["MESH:D000086402", "xref", "NCBITaxon:2697049"]]
     assert counts["NCBI_MESH"]["dropped_current_ambiguous"] == 1
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_prefers_a_scientific_name_to_an_equivalent_name(tmp_path, taxdump, name_files):
+    """A record labelled with the taxon's scientific name should beat one labelled with an equivalent name.
+
+    UMLS "Gammapolyomavirus avis" and "Budgerigar fledgling disease polyomavirus" both have NCBI's atom for
+    NCBITaxon:1891747: the first is its scientific name, the second an equivalent name.
+    """
+    rows, counts, _ = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        UMLS="UMLS:C0999839\teq\tNCBITaxon:1891747\nUMLS:C5703429\teq\tNCBITaxon:1891747\n",
+    )
+
+    assert rows["UMLS"] == [["UMLS:C5703429", "eq", "NCBITaxon:1891747"]]
+    assert counts["UMLS"]["dropped_current_ambiguous"] == 1
 
 
 # CONFLICTS ACROSS A PARTNER ROW
