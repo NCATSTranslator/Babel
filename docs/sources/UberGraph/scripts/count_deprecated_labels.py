@@ -7,7 +7,8 @@ from such a member gets another name. This script measures both against a build 
 rebuilding it.
 
 For each compendium it prints how many members lose a label (by prefix), and how many cliques' preferred name would
-change: those whose preferred name is the label of a deprecated member and of no other member. That second count is
+change: those whose preferred name is the label of a deprecated member and of no other member. A clique left with no
+name at all also leaves the synonym files, since `write_compendium()` writes no record for one. That second count is
 an estimate, since a clique's preferred name is chosen among its labels by `choose_preferred_name()` with
 type-specific boosts, but a name no live member carries is certain to go.
 
@@ -22,7 +23,8 @@ compendium JSONL files, such as a local build's `babel_outputs/compendia`.
 
 Measure against a build whose ids came from the same UberGraph release as the deprecated file. An older build's ids
 include terms UberGraph has deprecated since, which a new build's subclass walks no longer reach; against it, those
-terms show up as cliques left with no label at all, a loss a new build doesn't have.
+terms show up as cliques left with no label at all, a loss a new build doesn't have. The build needs its UMLS labels
+too: without them, a clique whose UMLS member would have supplied a name is counted as left with none.
 """
 
 import argparse
@@ -97,8 +99,11 @@ def measure_jsonl(path, deprecated):
                 if member["i"] in deprecated and member.get("l"):
                     lost[member["i"].split(":", 1)[0]] += 1
             live = [m for m in members if m["i"] not in deprecated and m.get("l")]
-            if any(m["i"] in deprecated and m.get("l") == preferred for m in members) and not any(
-                m["l"] == preferred for m in live
+            # A clique that never had a name has "" as its name and its members' labels, and has none to lose.
+            if (
+                preferred
+                and any(m["i"] in deprecated and m.get("l") == preferred for m in members)
+                and not any(m["l"] == preferred for m in live)
             ):
                 renamed.append((members[0]["i"], preferred, len(live)))
     return lost, renamed
@@ -134,7 +139,8 @@ def measure(path, deprecated_file):
                       (SELECT count(*) FROM members m WHERE m.clique_leader = c.clique_leader
                        AND NOT m.is_deprecated AND m.label <> '') AS live_labelled
                FROM Clique c
-               WHERE EXISTS (SELECT 1 FROM members m WHERE m.clique_leader = c.clique_leader
+               WHERE c.preferred_name <> ''  -- A clique that never had a name has none to lose.
+                 AND EXISTS (SELECT 1 FROM members m WHERE m.clique_leader = c.clique_leader
                              AND m.is_deprecated AND m.label = c.preferred_name)
                  AND NOT EXISTS (SELECT 1 FROM members m WHERE m.clique_leader = c.clique_leader
                                  AND NOT m.is_deprecated AND m.label = c.preferred_name)
