@@ -59,3 +59,58 @@ MONDO:0007681 SNOMEDCT:267369002
 # MESH:D002921 as well, but EFO has since made that class obsolete.
 # Remove once UberGraph serves a MONDO release from 2026-11-03 on.
 MONDO:0005594 MESH:D002921
+#https://github.com/NCATSTranslator/Babel/issues/1045 (not yet reported upstream to MONDO)
+# MONDO:0006973 "skin appendage carcinoma" has a hasDbXref to MEDDRA:10040798 "Skin appendage
+# conditions", a MedDRA High Level Group Term for every disorder of hair, nails and glands, not a
+# carcinoma. Read through the MONDO_MEDDRA concord, it would put that grouping term in the carcinoma's
+# clique. Remove once MONDO drops the mapping.
+MONDO:0006973 MEDDRA:10040798
+#https://github.com/NCATSTranslator/Babel/issues/1045 (MONDO's MedDRA hasDbXrefs, the MONDO_MEDDRA concord)
+# In a replay of the 2026-12-02 disease build, each row below joins two cliques that should stay apart
+# (docs/sources/MONDO/meddra/README.md lists them with the merges kept). MedDRA has no disease/phenotype
+# split, so the first rows would merge an HP phenotype's clique into a narrower MONDO disease's.
+# MONDO:0005077 "pertussis" -> MEDDRA:10047974 "Whooping cough", in HP:0031247's clique
+MONDO:0005077 MEDDRA:10047974
+# MONDO:0006731 "drug-induced akathisia" -> MEDDRA:10001540 "Akathisia", in HP:0031943's clique
+MONDO:0006731 MEDDRA:10001540
+# MONDO:0006732 "drug-induced dyskinesia" -> MEDDRA:10013916 "Dyskinesia", in HP:0100660's clique
+MONDO:0006732 MEDDRA:10013916
+# MONDO:0008006 "Moebius syndrome" -> MEDDRA:10027789 "Mobius II syndrome", in HP:0007188's clique
+MONDO:0008006 MEDDRA:10027789
+# MONDO:0008686 "isolated familial wooly hair disorder" -> MEDDRA:10048017 "Woolly hair", in HP:0002224's clique
+MONDO:0008686 MEDDRA:10048017
+# MONDO:0009331 "isolated hemihyperplasia" -> MEDDRA:10019463 "Hemihypertrophy", in HP:0001528's clique
+MONDO:0009331 MEDDRA:10019463
+# MONDO:0015137 "periodic fever syndrome" -> MEDDRA:10034533 "Periodic fever", in HP:0032323's clique
+MONDO:0015137 MEDDRA:10034533
+# MONDO:0018109 "fulminant viral hepatitis" -> MEDDRA:10019772 "Hepatitis fulminant", in HP:0004787's clique
+MONDO:0018109 MEDDRA:10019772
+# MONDO:0018801 "congenital bilateral absence of vas deferens" -> MEDDRA:10010670 "Congenital vas deferens absence", in HP:0012873's clique
+MONDO:0018801 MEDDRA:10010670
+# MONDO:0018989 "recurrent acute pancreatitis" -> MEDDRA:10033657 "Pancreatitis relapsing", in HP:0100027's clique
+MONDO:0018989 MEDDRA:10033657
+# These would join the clique of a MedDRA code's UMLS concept, which is broader than the MONDO term, into
+# that term's clique.
+# MONDO:0006009 "viral encephalitis" -> MEDDRA:10058805 "Encephalitic infection"
+MONDO:0006009 MEDDRA:10058805
+# MONDO:0006637 "acute kidney tubular necrosis" -> MEDDRA:10023441 "Kidney tubular necrosis"
+MONDO:0006637 MEDDRA:10023441
+# MONDO:0006745 "endometrioid stromal sarcoma" -> MEDDRA:10057649 "Endometrial sarcoma"
+MONDO:0006745 MEDDRA:10057649
+# MONDO:0007407 "Cryoglobulinemic vasculitis" -> MEDDRA:10027756 "Mixed cryoglobulinemia"
+MONDO:0007407 MEDDRA:10027756
+# MONDO:0007839 "Aase-Smith syndrome" -> MEDDRA:10063429 "Aase syndrome"
+MONDO:0007839 MEDDRA:10063429
+# MONDO:0010188 "familial isolated deficiency of vitamin E" -> MEDDRA:10047631 "Vitamin E deficiency"
+MONDO:0010188 MEDDRA:10047631
+# MONDO:0015059 "progressive non-fluent aphasia" -> MEDDRA:10029542 "Non-fluent aphasia"
+MONDO:0015059 MEDDRA:10029542
+# MONDO:0015529 "paroxysmal Hemicrania" -> MEDDRA:10019461 "Hemicrania"
+MONDO:0015529 MEDDRA:10019461
+# MONDO:0016487 "beta-thalassemia intermedia" -> MEDDRA:10062923 "Thalassemia intermedia"
+MONDO:0016487 MEDDRA:10062923
+# MONDO:0018882 "vasculitis" -> MEDDRA:10036023 "Polyangiitis"
+MONDO:0018882 MEDDRA:10036023
+# MONDO:0019473 "enteropathy-associated T-cell lymphoma" -> MEDDRA:10022703 "Intestinal T-cell lymphoma"
+MONDO:0019473 MEDDRA:10022703
+# Remove a row once MONDO drops the mapping, or a replay shows it no longer joins the two cliques.

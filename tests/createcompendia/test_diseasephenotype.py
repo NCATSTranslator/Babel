@@ -50,7 +50,7 @@ from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
 from src.createcompendia import diseasephenotype
 from src.model import compendia
 from src.model.intermediates import MalformedConcordRowError, read_concord_pairs
-from src.prefixes import DOID, GARD, HP, ICD10CM, MONDO
+from src.prefixes import DOID, GARD, HP, ICD10CM, MEDDRA, MONDO, UMLS
 from src.ubergraph import build_sets
 from src.util import Text, get_config
 from tests.conftest import REPO_ROOT, assert_taxa_file_valid, glom_dict_from_cliques
@@ -1084,6 +1084,7 @@ def test_doid_overuse_filter_is_scoped_to_icd_and_gard():
     first."""
     assert diseasephenotype.OVERUSE_FILTERED_CONCORDS["DOID"] == diseasephenotype.DOID_ICD_XREF_PREFIXES + [GARD]
     assert diseasephenotype.OVERUSE_FILTERED_CONCORDS[f"{MONDO}_{GARD}"] == [GARD]
+    assert diseasephenotype.OVERUSE_FILTERED_CONCORDS[f"{MONDO}_{MEDDRA}"] == [MEDDRA]
     assert all(diseasephenotype.OVERUSE_FILTERED_CONCORDS[c] is None for c in ("MONDO", "HP", "EFO", "MP"))
 
 
@@ -1330,6 +1331,10 @@ def test_badxrefs_key_for_excluded_source_does_not_raise(tmp_path):
     assert set(dicts.keys()) == {"HP:0000001"}
 
 
+# The concords build_disease_obo_relationships() writes, each of which needs a metadata YAML path.
+OBO_METADATA_NAMES = ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MONDO_MEDDRA", "MP")
+
+
 # --- MONDO GARD xref exception ---
 
 
@@ -1367,9 +1372,7 @@ def test_mondo_gard_concord_keeps_only_unpadded_gard_targets(tmp_path):
 
     outdir = tmp_path / "concords"
     outdir.mkdir()
-    metadata_yamls = {
-        name: str(tmp_path / f"metadata-{name}.yaml") for name in ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MP")
-    }
+    metadata_yamls = {name: str(tmp_path / f"metadata-{name}.yaml") for name in OBO_METADATA_NAMES}
 
     with patch("src.ubergraph.UberGraph", return_value=fake_uber):
         diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
@@ -1396,9 +1399,7 @@ def test_mondo_mappings_of_a_term_under_both_roots_survive_the_overuse_filter(tm
 
     outdir = tmp_path / "concords"
     outdir.mkdir()
-    metadata_yamls = {
-        name: str(tmp_path / f"metadata-{name}.yaml") for name in ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MP")
-    }
+    metadata_yamls = {name: str(tmp_path / f"metadata-{name}.yaml") for name in OBO_METADATA_NAMES}
     with patch("src.ubergraph.UberGraph", return_value=fake_uber):
         diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
 
@@ -1410,6 +1411,76 @@ def test_mondo_mappings_of_a_term_under_both_roots_survive_the_overuse_filter(tm
     ]
     assert remove_overused_xrefs(pairs, target_prefixes=diseasephenotype.OVERUSE_FILTERED_CONCORDS[MONDO]) == pairs
     assert (outdir / "MONDO_close").read_text().splitlines() == ["MONDO:0008280\toio:closeMatch\tMEDDRA:10034764"]
+
+
+# --- MONDO MedDRA xref exception ---
+
+
+@pytest.mark.unit
+def test_mondo_meddra_concord_keeps_only_well_formed_meddra_targets(tmp_path):
+    """build_disease_obo_relationships must write MONDO's MedDRA hasDbXrefs, only those, and only real codes (#1045).
+
+    `allowed_prefixes={MEDDRA}` keeps MONDO's other hasDbXref targets out, as for MONDO_GARD, and
+    MEDDRA_CODE_PATTERN leaves out a code that isn't eight digits. The two malformed codes are MONDO's
+    own, verbatim: MEDDRA:1008095 on MONDO:0006694 "cerebral atherosclerosis" and MEDDRA:100233350 on
+    MONDO:0006733 "dry eye syndrome". Left in, each would be an identifier naming nothing, so the
+    metadata must record that they were left out. UberGraph returns MONDO's "MedDRA:" upper-cased
+    (Text.opt_to_curie), which is the form given here. See docs/sources/MONDO/meddra/README.md.
+    """
+    xrefs = {
+        "MONDO:0018965": {"MEDDRA:10001843", "GARD:0000418", "ICD9:759.89"},  # "Alport syndrome"
+        "MONDO:0006694": {"MEDDRA:1008095"},  # "cerebral atherosclerosis": a digit short
+        "MONDO:0006733": {"MEDDRA:100233350"},  # "dry eye syndrome": a digit long
+    }
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs.return_value = xrefs
+    fake_uber.get_subclasses_and_exacts.return_value = {}
+    fake_uber.get_subclasses_and_close.return_value = {}
+
+    outdir = tmp_path / "concords"
+    outdir.mkdir()
+    metadata_yamls = {name: str(tmp_path / f"metadata-{name}.yaml") for name in OBO_METADATA_NAMES}
+    with patch("src.ubergraph.UberGraph", return_value=fake_uber):
+        diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
+
+    assert (outdir / f"{MONDO}_{MEDDRA}").read_text().splitlines() == [f"{MONDO}:0018965\txref\t{MEDDRA}:10001843"]
+    metadata = Path(metadata_yamls[f"{MONDO}_{MEDDRA}"]).read_text()
+    assert "MEDDRA:1008095" in metadata
+    assert "MEDDRA:100233350" in metadata
+
+
+@pytest.mark.unit
+def test_overuse_filter_drops_a_meddra_code_two_mondo_terms_claim():
+    """MONDO_MEDDRA's overuse filter must drop a MedDRA code claimed by several MONDO terms, and keep the rest.
+
+    MEDDRA:10001843 "Alport's syndrome" is claimed by MONDO:0018965 "Alport syndrome" and two of its
+    subtypes; glommed, it would fuse the three, and since MONDO is a unique prefix glom() would instead
+    hand the code to whichever row came first. MEDDRA:10021076 is 1:1 in this sample and must stay.
+    A UMLS target claimed twice (synthetic) checks that the filter is scoped to MEDDRA.
+    """
+    pairs = [
+        ("MONDO:0018965", "MEDDRA:10001843"),  # "Alport syndrome"
+        ("MONDO:0008762", "MEDDRA:10001843"),  # "autosomal recessive Alport syndrome"
+        ("MONDO:0010520", "MEDDRA:10001843"),  # "X-linked Alport syndrome"
+        ("MONDO:0004933", "MEDDRA:10021076"),  # "hypoplastic left heart syndrome"
+        ("MONDO:0000001", f"{UMLS}:C0000001"),
+        ("MONDO:0000002", f"{UMLS}:C0000001"),
+    ]
+    kept = remove_overused_xrefs(pairs, target_prefixes=diseasephenotype.OVERUSE_FILTERED_CONCORDS[f"{MONDO}_{MEDDRA}"])
+    assert kept == [pairs[3], pairs[4], pairs[5]]
+
+
+@pytest.mark.unit
+def test_mondo_meddra_reads_mondos_bad_xrefs():
+    """MONDO_MEDDRA must be filtered by input_data/mondo_badxrefs.txt, and that file must hold its one known bad row.
+
+    MONDO:0006973 "skin appendage carcinoma" maps to MEDDRA:10040798 "Skin appendage conditions", a
+    MedDRA grouping term for every disorder of the skin's appendages. A bad-xrefs key is matched to
+    a concord by its basename, so without the MONDO_MEDDRA key the row would be read and never applied.
+    """
+    path = diseasephenotype.DEFAULT_BAD_XREFS[f"{MONDO}_{MEDDRA}"]
+    assert path == diseasephenotype.DEFAULT_BAD_XREFS[MONDO]
+    assert ("MONDO:0006973", "MEDDRA:10040798") in diseasephenotype.read_badxrefs(path)
 
 
 # --- HP publication xrefs ---
@@ -1438,9 +1509,7 @@ def test_hp_concord_drops_publication_xrefs(tmp_path):
 
     outdir = tmp_path / "concords"
     outdir.mkdir()
-    metadata_yamls = {
-        name: str(tmp_path / f"metadata-{name}.yaml") for name in ("HP", "MONDO", "MONDO_close", "MONDO_GARD", "MP")
-    }
+    metadata_yamls = {name: str(tmp_path / f"metadata-{name}.yaml") for name in OBO_METADATA_NAMES}
     with patch("src.ubergraph.UberGraph", return_value=fake_uber):
         diseasephenotype.build_disease_obo_relationships(str(outdir), metadata_yamls)
 
@@ -1739,6 +1808,25 @@ def test_mondo_gard_concord_is_registered_in_disease_concords():
     concords = get_config()["disease_concords"]
     assert f"{MONDO}_{GARD}" in concords
     assert concords.index(f"{MONDO}_{GARD}") < concords.index(DOID), "MONDO_GARD must be glommed before DOID"
+
+
+@pytest.mark.unit
+def test_mondo_meddra_concord_is_registered_after_the_asserted_mappings():
+    """The MONDO_MEDDRA concord must be listed in config.yaml: disease_concords, after UMLS, DOID, EFO and Manual.
+
+    Left out, the file is built on every run and contributes nothing, as for MONDO_GARD. It must come
+    after the concords that assert mappings because where UMLS files a MedDRA code under another MONDO
+    term's CUI, MONDO's mapping is often the broader term Orphanet chose, and MONDO being a unique
+    prefix, the code stays with whichever concord placed it first: listed before UMLS, MONDO_MEDDRA
+    took 106 codes from another MONDO term's clique (#1045). It must also come before the
+    label-match concords, which are last on purpose -- see the comment on disease_concords.
+    """
+    concords = get_config()["disease_concords"]
+    position = concords.index(f"{MONDO}_{MEDDRA}")
+    for earlier in (UMLS, DOID, "EFO", "Manual"):
+        assert concords.index(earlier) < position, f"MONDO_MEDDRA must be glommed after {earlier}"
+    for later in ("EFO_label", "GARD_label"):
+        assert position < concords.index(later), f"MONDO_MEDDRA must be glommed before {later}"
 
 
 @pytest.mark.unit

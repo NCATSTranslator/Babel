@@ -97,8 +97,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
 - **MONDO** ([MONDO/README.md](./MONDO/README.md)) — which of MONDO's mappings the disease pipeline
-  reads: `skos:exactMatch`/`closeMatch` only, plus the one deliberate `oboInOwl:hasDbXref`
-  exception (`MONDO_GARD`) and why it is scoped to a single prefix. Includes an evidence table of
+  reads: `skos:exactMatch`/`closeMatch` only, plus the two deliberate `oboInOwl:hasDbXref`
+  exceptions (`MONDO_GARD`, and `MONDO_MEDDRA` in [MONDO/meddra/](./MONDO/meddra/README.md)) and
+  why each is scoped to a single prefix. Includes an evidence table of
   all 39 `hasDbXref` namespaces MONDO carries, what each would cost to ingest, and which are worth
   revisiting.
 - **MP** ([MP/README.md](./MP/README.md)) — the Mammalian Phenotype Ontology as a
