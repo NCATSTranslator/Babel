@@ -245,9 +245,10 @@ DEFAULT_BAD_XREFS = {
 # name and pull it out of the iterated list.
 MONDO_CLOSE_BASENAME = "MONDO_close"
 
-# UMLS_followers (umls.write_follower_concord()) pairs a CUI the disease pipeline does not claim with its MedDRA codes.
-# It too is recognised by name and kept out of the iterated list: attach_followers() adds its codes to the cliques
-# their CUIs reach through other concords, after every concord has been glommed, rather than glomming its rows.
+# UMLS_followers (umls.write_follower_concord()) pairs each unclaimed Finding CUI with the HP term whose preferred term
+# it holds, then each CUI the disease pipeline does not claim with its MedDRA codes. It too is recognised by name and
+# kept out of the iterated list: attach_followers() adds its CUIs and codes to the cliques their anchors reach through
+# other concords, after every concord has been glommed, rather than glomming its rows.
 UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
 
 # HP_SNOMEDCT (build_hp_snomedct_concord()) pairs HP terms with the SNOMED CT codes HP's releases no longer carry. It is
@@ -261,6 +262,18 @@ UMLS_FOLLOWERS_BASENAME = "UMLS_followers"
 # code that would otherwise be in no clique and changes no clique beyond that. docs/sources/HP/lost-xrefs/README.md has
 # the measurements.
 HP_SNOMEDCT_BASENAME = "HP_SNOMEDCT"
+
+# The semantic types write_umls_ids() leaves out (A2.2 Finding, A2.2.1 Laboratory or Test Result; see the comment
+# there) whose CUIs may still join the clique of the HP term whose preferred term UMLS files under them
+# (build_disease_umls_followers(), #1493). A CUI qualifies only if these are its only semantic types, because no other
+# pipeline's ids file claims T033 or T034. (In UMLS 2026AA no T033 or T034 CUI has any other semantic type.) That
+# doesn't keep such a CUI out of every other compendium: a concord not built from an ids file can still name it
+# (DrugCentral in chemicals, the UMLS_UniProtKB mapping in protein; umls.read_cuis_owned_elsewhere()), and the disease
+# build can't see those. None of the 8,655 CUIs attached with UMLS 2026AA is in another compendium of 2026jul22
+# (docs/sources/UMLS/meddra-follows-cui/, "Attached CUIs in other compendia"); one that appears is listed in
+# reports/duckdb/duplicate_curies.tsv. A Finding that stands for an HP term is most likely misplaced in the other
+# compendium, so look there first.
+UNCLAIMED_FINDING_TUIS = frozenset({"T033", "T034"})
 
 
 def write_obo_ids(irisandtypes, outfile, exclude=()):
@@ -541,6 +554,8 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
     # phenotype clique fall through to the leftover UMLS compendium, where STY_OVERRIDES re-types
     # it (T033 -> biolink:Phenomenon, T034 -> biolink:ClinicalFinding). See
     # src/createcompendia/leftover_umls.py and https://github.com/NCATSTranslator/Babel/issues/569.
+    # One exception: a CUI holding an HP term's preferred term joins that term's clique without being
+    # claimed (UNCLAIMED_FINDING_TUIS, build_disease_umls_followers()).
     #
     # A2.2.2 Sign or Symptom (T184) genuinely is a phenotypic feature, so it stays.
     umlsmap["A2.2.2"] = PHENOTYPIC_FEATURE
@@ -556,6 +571,26 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
         mesh_ownership=mesh_ownership,
         pipeline="disease",
     )
+
+
+def write_mondo_concord(filename, set_type, **build_sets_kwargs):
+    """Write one of MONDO's concords by walking every root in MONDO_ROOTS, with each row written once.
+
+    About 260 terms, "tuberous sclerosis" among them, are under both roots, so each walk returns them.
+    Written twice, every mapping they have would be dropped: remove_overused_xrefs() counts rows, and
+    reads a doubled one as a target that two MONDO terms claim (#1054). Rows keep the order they are
+    first seen in, which build_sets() makes the same in every build.
+
+    :param filename: the concord file to write.
+    :param set_type: what build_sets() should read: "exact", "close" or "xref".
+    :param build_sets_kwargs: passed to build_sets() for every root.
+    """
+    buffer = io.StringIO()
+    for root in MONDO_ROOTS:
+        build_sets(root, {MONDO: buffer}, set_type=set_type, **build_sets_kwargs)
+    buffer.seek(0)
+    with open(filename, "w") as outfile:
+        outfile.writelines(dict.fromkeys(buffer))
 
 
 def build_disease_obo_relationships(outdir, metadata_yamls):
@@ -580,9 +615,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     )
 
     mondo_prefixes = get_xref_prefix_map(MONDO)
-    with open(f"{outdir}/{MONDO}", "w") as outfile:
-        for root in MONDO_ROOTS:
-            build_sets(root, {MONDO: outfile}, set_type="exact", other_prefixes=mondo_prefixes)
+    write_mondo_concord(f"{outdir}/{MONDO}", "exact", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO"],
@@ -592,9 +625,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
         concord_filename=f"{outdir}/{MONDO}",
     )
 
-    with open(f"{outdir}/{MONDO}_close", "w") as outfile:
-        build_sets("MONDO:0000001", {MONDO: outfile}, set_type="close", other_prefixes=mondo_prefixes)
-        build_sets("MONDO:0042489", {MONDO: outfile}, set_type="close", other_prefixes=mondo_prefixes)
+    write_mondo_concord(f"{outdir}/{MONDO}_close", "close", other_prefixes=mondo_prefixes)
 
     write_concord_metadata(
         metadata_yamls["MONDO_close"],
@@ -625,14 +656,7 @@ def build_disease_obo_relationships(outdir, metadata_yamls):
     # the GARD -> normalize_gard_curie rename that strips it (LOCAL_ID_DEPENDENT_RENAMES), without
     # which these would not join DOID's unpadded xrefs or GARD's own ids file. See
     # docs/sources/MONDO/README.md.
-    #
-    # Terms under both roots would be written once per root; the rows are deduplicated because
-    # remove_overused_xrefs counts rows, and a doubled pair would read as a GARD id claimed twice.
-    buffer = io.StringIO()
-    for mondo_root in ("MONDO:0000001", "MONDO:0042489"):
-        build_sets(mondo_root, {MONDO: buffer}, set_type="xref", other_prefixes=mondo_prefixes, allowed_prefixes={GARD})
-    with open(f"{outdir}/{MONDO}_{GARD}", "w") as outfile:
-        outfile.writelines(sorted(set(buffer.getvalue().splitlines(keepends=True))))
+    write_mondo_concord(f"{outdir}/{MONDO}_{GARD}", "xref", other_prefixes=mondo_prefixes, allowed_prefixes={GARD})
 
     write_concord_metadata(
         metadata_yamls[f"{MONDO}_{GARD}"],
@@ -779,15 +803,33 @@ def build_disease_umls_relationships(mrconso, idfile, outfile, omimfile, ncitfil
     )
 
 
-def build_disease_umls_followers(mrconso, idfile, outfile, metadata_yaml):
-    """Write the UMLS_followers concord: the MedDRA codes of every CUI that write_umls_ids() doesn't claim (#1169).
+def build_disease_umls_followers(mrconso, mrsty, idfile, badumlsfile, outfile, metadata_yaml):
+    """Write the UMLS_followers concord, for attach_followers(): first each unclaimed Finding CUI with the HP term whose
+    preferred term it holds (#1493), then the MedDRA codes of every CUI that write_umls_ids() doesn't claim (#1169).
 
-    write_umls_ids() leaves out T033 "Finding" and T034 "Laboratory or Test Result", so the UMLS concord no longer
-    carries those CUIs' MedDRA codes. A T033 CUI can still reach an HP or MONDO clique through that ontology's xref
-    (UMLS:C0085639 "Falls" is in HP:0002527's), and its MedDRA codes should go with it. attach_followers() adds them,
-    but only to a clique the CUI is already in, so a CUI the pipeline leaves out stays out.
+    write_umls_ids() leaves out T033 "Finding" and T034 "Laboratory or Test Result", so the UMLS concord writes none of
+    those CUIs' MRCONSO pairs, and HP's 2026-09-01 release dropped the UMLS xrefs that used to link many of them to
+    their HP term (#1203). UMLS:C0085639 "Falls" holds HP:0002527 "Falls"'s PT atom, and should be in its clique,
+    with its MedDRA codes. attach_followers() adds a CUI only to a clique its HP term is already in, and a code only to
+    a clique its CUI is already in, so neither step pulls in a CUI by any other route or merges two cliques. Only the
+    HPO atom comes back for these CUIs; their SNOMED CT, MeSH and NCIt pairs stay out, which is what #818 was for.
+
+    A CUI missing from ``idfile`` is not always unclaimed: write_umls_ids() also leaves out the CUIs in
+    ``badumlsfile`` (input_data/badumls), which the pipeline refuses on purpose, so those never join an HP term's
+    clique either. In UMLS 2026AA one of them holds an HP term's PT atom: UMLS:C0205082 "Severe (severity
+    modifier)", HP:0012828 "Severe"'s.
     """
-    umls.write_follower_concord(mrconso, idfile, outfile, provenance_metadata_yaml=metadata_yaml)
+    claimed = umls.read_umls_ids(idfile)
+    refused = {f"{UMLS}:{cui}" for cui in umls.read_cui_blocklist(badumlsfile)}
+    findings = umls.read_cuis_with_only_semantic_types(mrsty, UNCLAIMED_FINDING_TUIS)
+    hp_cuis = {
+        term: cui
+        for term, cui in umls.read_hpo_preferred_cuis(mrconso).items()
+        if cui in findings and cui not in claimed and cui not in refused
+    }
+    umls.write_follower_concord(
+        mrconso, idfile, outfile, provenance_metadata_yaml=metadata_yaml, cuis_to_attach=hp_cuis
+    )
 
 
 def build_disease_doid_relationships(idfile, outfile, metadata_yaml):
@@ -1099,9 +1141,12 @@ def compute_cliques_for_impact_report(
     * A concord named ``A_B`` (``MONDO_close``, ``MONDO_GARD``) is excluded when either
       ``A`` or ``B`` is in `excluded_sources`, so ``--source GARD`` and ``--source MONDO``
       both see a "before" state without MONDO's GARD mappings.
-    * `UMLS_followers` is likewise handled by name, as `MONDO_close` is: its rows only add a MedDRA
-      code to a clique its CUI is already in (attach_followers()), after every other concord. It is
-      a UMLS concord, so ``--source UMLS`` leaves it out and the UMLS bad xrefs apply to it.
+    * `UMLS_followers` is likewise handled by name, as `MONDO_close` is: its rows only add an
+      unclaimed CUI to its HP term's clique, or a MedDRA code to a clique its CUI is already in
+      (attach_followers()), after every other concord. It is a UMLS concord, so ``--source UMLS``
+      leaves it out, and both the UMLS and the HP bad xrefs apply to it, matched in either direction.
+      ``--source HP`` needs nothing more: with no HP term in the cliques, its HP rows attach
+      nothing.
     * `HP_SNOMEDCT` is handled the same way (attach_hp_snomedct()): its codes are only added to their HP terms'
       cliques. It is HP's data, so ``--source HP`` leaves it out and HP's bad xrefs apply to it.
     * Per-source bad-xrefs filtering (``DEFAULT_BAD_XREFS`` when `badxrefs` is None) and
@@ -1255,15 +1300,26 @@ def compute_cliques_for_impact_report(
         )
         logger.info("Attached %d of %d HP_SNOMEDCT codes to the cliques of their HP terms", attached, offered)
     if followers is not None:
-        bad_pairs = read_badxrefs(badxrefs[UMLS]) if UMLS in badxrefs else set()
+        # Its HP -> CUI rows are the links HP's own xrefs used to make, so badHPx.txt's HP -> UMLS rows apply too.
+        # A pair is checked in both directions, because the two files name it in opposite orders: an HP -> CUI row
+        # is written HP-first, while umls_badxrefs.txt lists its UMLS-HP pairs CUI-first (UMLS:C0015306 HP:0002762),
+        # so a one-way check would let every such entry pass silently.
+        bad_pairs = set()
+        for prefix in (UMLS, HP):
+            if prefix in badxrefs:
+                bad_pairs |= read_badxrefs(badxrefs[prefix])
         follower_pairs = [
             (subject, obj)
             for subject, _predicate, obj in read_concords(followers)
-            if (subject, obj) not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
+            if (subject, obj) not in bad_pairs
+            and (obj, subject) not in bad_pairs
+            and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
         ]
         attached = attach_followers(dicts, follower_pairs)
         logger.info(
-            "Attached %d of %d UMLS_followers codes to the cliques of their CUIs", attached, len(follower_pairs)
+            "Attached %d of %d UMLS_followers identifiers to the cliques of their anchors",
+            attached,
+            len(follower_pairs),
         )
     return dicts, types
 
@@ -1286,8 +1342,9 @@ def attach_followers(dicts, pairs):
 
     Unlike glom(), this never merges two cliques and never makes a new one: a pair is skipped when its anchor is in
     no clique, and when its follower is already in one (another concord placed it, perhaps somewhere else). That is
-    what lets a MedDRA code follow a CUI the pipeline didn't claim (#1169) without pulling the CUI into a clique, or
-    two cliques together. Returns how many followers were added.
+    what lets a MedDRA code follow a CUI the pipeline didn't claim (#1169), or such a CUI follow its HP term (#1493),
+    without pulling anything else into a clique, or two cliques together. Pairs are applied in order, so a follower
+    one pair places can anchor a later pair. Returns how many followers were added.
     """
     attached = 0
     for anchor, follower in pairs:

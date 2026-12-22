@@ -110,10 +110,11 @@ depends on the local id (OMIM's `PS` phenotypic series) cannot be expressed in Y
 namespace outright. They are not interchangeable, and picking by "which shrinks the cliques more"
 gets it wrong:
 
-(It counts **rows**, not distinct subjects. A concord written by walking two roots -- both MONDO
-concords -- repeats every pair under both, and an overuse filter would read the repeat as a second
-claimant. Deduplicate on write, as `MONDO_GARD` does, before putting such a file in
-`OVERUSE_FILTERED_CONCORDS`.)
+(It counts **rows**, not distinct subjects. A concord written by walking two roots repeats every
+pair of a term under both, and an overuse filter would read the repeat as a second claimant.
+Deduplicate on write, as `diseasephenotype.write_mondo_concord()` does for MONDO's three concords,
+before putting such a file in `OVERUSE_FILTERED_CONCORDS`: #1054 was 261 MONDO terms losing every
+mapping they had.)
 
 - Overuse is a **statistical proxy** — right when a namespace is usually fine but occasionally
   promiscuous. Its blast radius shifts with every upstream release, and it discards a correct
@@ -202,8 +203,11 @@ clique's type-vote was, and expect the culprit to be a single bad pair rather th
 **Did anything in an `ids` file reach no compendium at all?** `write_compendium()` drops identifiers
 whose prefix is not registered for the clique's Biolink type, silently. That is invisible to
 `babel-clique-diff` — a CURIE that appears on neither side is not a difference — and invisible to
-the source-impact report's clique counts, so the only way to see it is to ask directly. This check
-is worth running for any new source, whatever the pipeline:
+the source-impact report's clique counts, so the only way to see it is to ask directly. A full
+build asks for you: `reports/<pipeline>_completeness.txt` lists every such identifier, and
+`reports/completeness_summary.tsv` counts them per pipeline and prefix
+([`docs/IngestCoverage.md`](../IngestCoverage.md)). Nothing fails on a non-zero count, so read it.
+Without a full build, this check is worth running for any new source, whatever the pipeline:
 
 ```bash
 uv run python -c "

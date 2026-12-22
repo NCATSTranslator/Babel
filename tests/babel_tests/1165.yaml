@@ -3,6 +3,10 @@
 # pairs under conflation whether or not this is fixed. #1207 has the same checks for the general fix.
 issue: 1165
 pull_request: 1213
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that these CIDs rejoin their drugs' ChEBI
+  cliques (#1213); the assertions stay on #1165.
 babel_tests:
   ResolvesWith:
     - ["CHEBI:9168", "PUBCHEM.COMPOUND:5284616", "conflations=none"]  # sirolimus

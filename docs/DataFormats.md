@@ -165,9 +165,9 @@ loaded with that conflation turned on.
 
 ## Conflation files
 
-There are only two conflation files: `GeneProtein.txt` and `DrugChemical.txt`, corresponding to the
-two currently supported conflation methods. Both files have the same format: a JSONL file where each
-entry is a list of clique leaders (i.e. the first identifier for a clique in the
+There are three conflation files: `GeneProtein.txt`, `DrugChemical.txt` and `ChemicalParent.txt`,
+corresponding to the three currently supported conflation methods. All have the same format: a JSONL
+file where each entry is a list of clique leaders (i.e. the first identifier for a clique in the
 [Compendia files](#compendia-files)) that should be combined under that conflation. For example, the
 following entry indicates that if either `NCBIGene:2538` or `UniProtKB:P35575` is queried with
 GeneProtein conflation turned on, then a combined clique of both identifiers should be returned.
@@ -449,7 +449,8 @@ the audit has read them.
 
 ### Conflation table (`filename={ConflationName}/Conflation.parquet`)
 
-Derived from the conflation JSONL files (`GeneProtein.txt`, `DrugChemical.txt`). One row per
+Derived from the conflation JSONL files (`GeneProtein.txt`, `DrugChemical.txt`,
+`ChemicalParent.txt`). One row per
 (conflation group, member CURIE):
 
 | Column             | Type   | Meaning                                              |
@@ -504,6 +505,9 @@ If the edge you expected is absent, the link was never generated upstream (a com
 RxCUI-typing problem); if it is present but the CURIEs still aren't conflated, the pair was dropped
 by a conflation filter — look up the reason in the paired per-run exclusion report
 `babel_outputs/reports/drugchemical/excluded_pairs.tsv.gz` (its `reason` column names the filter).
+The DrugChemical concords link RxCUIs, so search both for the conflation's RxCUIs too, not only a
+CHEBI or PubChem CURIE;
+[`docs/conflation/drugchemical-exclusions/`](conflation/drugchemical-exclusions/) says how.
 
 `Identifier.parquet` — one row per identifier extracted into an `ids/` file:
 

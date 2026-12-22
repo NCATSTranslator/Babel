@@ -42,6 +42,10 @@ considering), see [`docs/Testing.md`](../docs/Testing.md).
   [New pipeline tests](pipeline/README.md#new-pipeline-tests) in the pipeline README.
 - **Pipeline behavior specific to one vocabulary** → add `tests/pipeline/test_X_pipeline.py`
   marked `pipeline`.
+- **What a pull request does to a CURIE's clique, type or label in the next build** → BabelTests
+  on the issue it closes, which are not pytest tests: babel-validation runs them against the
+  deployments. Only an exception goes in `tests/babel_tests/<issue>.yaml`, where pytest checks it
+  is well formed. See [Pull requests and Babel's output](../docs/PullRequests.md).
 - **A developer tool under `src/tools/`** → `unit` test in `tests/tools/<tool>/`, mirroring the
   tool's own package name (e.g. `tests/tools/slurm/test_parse.py`). Test only the CLI layer here:
   a tool's reusable logic lives in `src/` and is tested beside it (e.g. `src/model/glom_diff.py`
@@ -234,9 +238,11 @@ See [`tests/pipeline/README.md`](pipeline/README.md) for caching behavior, fixtu
 and how to add new checks or vocabularies.
 
 - **`pipeline/test_vocabulary_partitioning.py`** (`pipeline`) — Parametrized mutual-exclusivity
-  checks for all registered vocabularies: every `write_X_ids()` must produce non-empty output
-  and no identifier may appear in more than one compendium. Currently covers MESH, UMLS, OMIM,
-  NCIT, and GO.
+  checks for all registered vocabularies: every `write_X_ids()` must produce non-empty output and no
+  identifier may appear in more than one compendium. It covers every vocabulary in
+  `VOCABULARY_REGISTRY` (`tests/pipeline/conftest.py`); `tests/test_shared_prefixes.py` checks that
+  every prefix more than one pipeline writes is among them
+  (`docs/sources/CrossPipelineVocabularies.md`).
 
 - **`pipeline/test_mesh.py`** (`pipeline`) — MeSH-specific targeted assertions
   ([issue #675](https://github.com/NCATSTranslator/Babel/issues/675)): chemicals must exclude

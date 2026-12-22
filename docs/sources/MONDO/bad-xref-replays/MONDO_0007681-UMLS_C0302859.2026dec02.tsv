@@ -1,0 +1,23 @@
+run	clique	clique_size	curie	label
+without_row	1	11	GARD:17278	
+without_row	1	11	HP:0009798	Euthyroid goiter
+without_row	1	11	MEDDRA:10059187	
+without_row	1	11	MEDDRA:10059190	
+without_row	1	11	MEDGEN:86230	
+without_row	1	11	MESH:C562732	Euthyroid Goiter
+without_row	1	11	MONDO:0007681	goiter, multinodular 1, with or without Sertoli-Leydig cell tumors
+without_row	1	11	OMIM:138800	
+without_row	1	11	ORDO:Orphanet_276399	
+without_row	1	11	UMLS:C0302859	Euthyroid Goiter
+without_row	1	11	orphanet:276399	
+with_row	1	7	GARD:17278	
+with_row	1	7	MEDGEN:86230	
+with_row	1	7	MESH:C562732	Euthyroid Goiter
+with_row	1	7	MONDO:0007681	goiter, multinodular 1, with or without Sertoli-Leydig cell tumors
+with_row	1	7	OMIM:138800	
+with_row	1	7	ORDO:Orphanet_276399	
+with_row	1	7	orphanet:276399	
+with_row	2	4	HP:0009798	Euthyroid goiter
+with_row	2	4	MEDDRA:10059187	
+with_row	2	4	MEDDRA:10059190	
+with_row	2	4	UMLS:C0302859	Euthyroid Goiter
