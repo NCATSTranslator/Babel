@@ -55,10 +55,36 @@ build if either selects a CUI chemical role owns; none does in UMLS 2026AA
 of another pipeline's cliques, so the DuckDB check `chemical_role_curies_in_one_compendium`
 (`src/reports/duckdb_checks/`) fails the build if a role CURIE turns up in any other compendium.
 
-Biolink registers only `CHEBI` for `ChemicalRole`, so MESH and UMLS are extra prefixes
-(`config.yaml: chemical_role_extra_prefixes_by_biolink_class`, until
-[#1546](https://github.com/NCATSTranslator/Babel/issues/1546)): a ChEBI role leads its clique, and a
-MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS id.
+### Identifiers whose only link is to a role
+
+Skipping those pairs would also lose any identifier that is in no ids file and is cross-referenced
+only to a role, so chemical role keeps such pairs itself. There were twelve in the 2026jul22 build:
+
+- **Ten KEGG compounds**, on eight roles. KEGG has compounds for the generic participants in a
+  reaction, such as `KEGG.COMPOUND:C00028` on
+  [`CHEBI:15339`](http://purl.obolibrary.org/obo/CHEBI_15339) "acceptor".
+  `chemical_role.build_chebi_relationships()` takes every KEGG compound that ChEBI lists *only*
+  under roles. One also listed under a chemical stays with chemicals: `KEGG.COMPOUND:C00701` is on
+  [`CHEBI:18282`](http://purl.obolibrary.org/obo/CHEBI_18282) "nucleobase" and on `CHEBI:22695`,
+  which isn't a role.
+- **Two MeSH descriptors outside D27**, which Wikidata pairs with a role:
+  [`MESH:D000078622`](http://id.nlm.nih.gov/mesh/D000078622) "Nutrients" with
+  [`CHEBI:33284`](http://purl.obolibrary.org/obo/CHEBI_33284) "nutrient", and
+  [`MESH:D019587`](http://id.nlm.nih.gov/mesh/D019587) "Dietary Supplements" with
+  [`CHEBI:50733`](http://purl.obolibrary.org/obo/CHEBI_50733) "nutraceutical".
+  `chemical_role.MESH_ROLES_OUTSIDE_D27` lists them.
+
+The completeness reports can't show a loss like this, because they start from the ids files.
+[`scripts/find_ids_linked_only_to_roles.py`](./scripts/find_ids_linked_only_to_roles.py) lists any
+that a build still loses.
+
+### Extra prefixes
+
+Biolink registers only `CHEBI` for `ChemicalRole`, so MESH, UMLS and KEGG.COMPOUND are extra
+prefixes (`config.yaml: chemical_role_extra_prefixes_by_biolink_class`;
+[#1546](https://github.com/NCATSTranslator/Babel/issues/1546) asks Biolink for the first two): a
+ChEBI role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS
+id.
 
 ## Reading `database_accession.tsv`
 
