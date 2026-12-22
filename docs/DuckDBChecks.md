@@ -128,3 +128,8 @@ older build's results differ from a current one's for reasons other than the dat
 - `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").
+- `label_length_distribution`, report-only: how many identifiers have a label of each length, with
+  one example each, and how many have no label. Its rows start with the unlabelled count and then
+  run from the longest label down, so `summary.json`'s 20 rows show the outliers. The full
+  distribution is only in its TSV, which isn't archived, so to compare two releases, run
+  `babel-duckdb-checks` over both.
