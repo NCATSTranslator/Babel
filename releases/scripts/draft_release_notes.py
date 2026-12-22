@@ -441,11 +441,13 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
 
     Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
     the reason. A ``long-term`` file is never in the ``git rm``; it is among them when it may assert
-    something this build doesn't contain, and ``babel_test_checks()`` puts the reason in its item. Chosen like the unreleased-changes files (``unreleased_for_release()``): those
-    committed at the build's tag when it is tagged here; every file otherwise, each ``post-build``
-    one kept out of the ``git rm`` (``KEPT_UNTAGGED``), since it may be a later pull request's that
-    no build has run yet. A ``post-build`` file has done its job once this build has been checked, so
-    the draft deletes it; a ``no-issue`` file is a reminder to move its BabelTests onto an issue.
+    something this build doesn't contain, and ``babel_test_checks()`` puts the reason in its item.
+
+    Chosen like the unreleased-changes files (``unreleased_for_release()``): those committed at the
+    build's tag when it is tagged here; every file otherwise, each ``post-build`` one kept out of the
+    ``git rm`` (``KEPT_UNTAGGED``), since it may be a later pull request's that no build has run yet.
+    A ``post-build`` file has done its job once this build has been checked, so the draft deletes it;
+    a ``no-issue`` file is a reminder to move its BabelTests onto an issue.
 
     A file that changed since the tag is read as it was at the tag, and a ``post-build`` one is kept
     for a person to trim: a later pull request may have added an assertion this build doesn't
@@ -460,8 +462,8 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
         if kept:
             print(
                 f"{build or entry['id']} is not a git tag here, so the draft checks every post-build file "
-                f"and long-term file in {BABEL_TESTS_DIR}/, including any whose pull request merged after the build, and deletes "
-                "none of them. Leave those for the next release.",
+                f"and long-term file in {BABEL_TESTS_DIR}/, including any whose pull request merged after the "
+                "build, and deletes none of them. Leave those for the next release.",
                 file=sys.stderr,
             )
         return files, kept
