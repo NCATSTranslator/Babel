@@ -408,7 +408,7 @@ disease_extra_prefixes_by_biolink_class:
 # that goes stale on the next DOID release (norm() retries with a trailing _YYYY_MM_DD stripped).
 disease_xref_prefixes:
   DOID:
-    # No ICD10CM entry, on purpose: DOID's 3,704 ICD10CM: xrefs are ICD-10-CM codes, and Biolink 4.6.0
+    # No ICD10CM entry, on purpose: DOID's 3,692 ICD10CM: xrefs are ICD-10-CM codes, and Biolink 4.6.0
     # registers ICD10CM for biolink:Disease as a vocabulary of its own, distinct from WHO ICD-10
     # (ICD10). Renaming them to ICD10 would put CM-only codes such as D47.01 under the WHO prefix, and
     # keep them from meeting MONDO's ICD10CM: xrefs for the same codes. ICD9CM is still unregistered,

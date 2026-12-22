@@ -53,7 +53,11 @@ def build_xrefs(infile, xreffile, other_prefixes={}, excluded_target_prefixes=()
         outright to keep phenotype and disease apart. See docs/sources/DOID/mappings.md.
     """
     excluded_upper = {prefix.upper() for prefix in excluded_target_prefixes}
-    # Everything in DOID is a disease.
+    # Only graphs[0] (doid.owl) and its DOID_ nodes are read. doid.json also carries DOID's imports as
+    # further graphs, with their own xrefs: SYMP's import writes 191 ICD9CM_2005: and 173
+    # UMLS_ICD9CM_2005_AUI: xrefs on symptoms (SYMP:0000178 "weight loss" -> ICD9CM_2005:783.21) in
+    # the 2026-11-30 release. Those are not DOID's mappings, so config.yaml's DOID rename map needs
+    # no entry for either spelling. Everything read here is a disease.
     with open(infile) as inf:
         j = json.load(inf)
     with open(xreffile, "w") as xrefs:
