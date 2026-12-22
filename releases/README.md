@@ -95,9 +95,9 @@ be removed. It can also go unmatched because Babel stopped writing the pair itse
 reads those ([#1556](https://github.com/NCATSTranslator/Babel/issues/1556)). That row can go too,
 though only Babel's own filter now keeps the xref out. Either way, the pull request that removes a
 row closes an issue saying why it is dead, with BabelTests to catch the error coming back
-([`docs/PullRequests.md`](../docs/PullRequests.md)). Before removing one, check that the source
-didn't rename an identifier instead, which brings the xref back under the new name: for chemicals, a
-`babel-inchikey-audit` run on the build shows it
+([`docs/PullRequests.md`](../docs/PullRequests.md#removing-an-override-that-no-longer-does-anything)).
+Before removing one, check that the source didn't rename an identifier instead, which brings the
+xref back under the new name: for chemicals, a `babel-inchikey-audit` run on the build shows it
 ([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). A row kept on purpose, as a guard
 against a source restoring the error, should say so beside it.
 [#1210](https://github.com/NCATSTranslator/Babel/issues/1210) tracks the override files the report
