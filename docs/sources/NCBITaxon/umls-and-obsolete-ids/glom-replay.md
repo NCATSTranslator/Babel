@@ -17,7 +17,7 @@ Records whose NCBITaxon changed (all of them are in `glom-replay.csv`):
 | prefix | gained | lost | changed |
 |---|---|---|---|
 | MESH | 2 | 1 | 28 |
-| UMLS | 189 | 181 | 16 |
+| UMLS | 201 | 181 | 16 |
 
 ## MESH changed
 
@@ -72,20 +72,20 @@ Records whose NCBITaxon changed (all of them are in `glom-replay.csv`):
 
 ## UMLS gained
 
-10 of 189, spread evenly over them in CURIE order:
+10 of 201, spread evenly over them in CURIE order:
 
 | record | before | after |
 |---|---|---|
 | UMLS:C0032098 Plants |   | NCBITaxon:33090 Viridiplantae (green plants) |
-| UMLS:C1621298 Macaca fuscata |   | NCBITaxon:9542 Macaca fuscata (Japanese macaque) |
-| UMLS:C5455886 Neofavolus mikawae |   | NCBITaxon:1260787 Neofavolus mikawae |
-| UMLS:C5456416 Aspergillus stercorarius |   | NCBITaxon:1810892 Aspergillus stercorarius |
-| UMLS:C5457032 Hydnum minus |   | NCBITaxon:2138103 Hydnum minus |
-| UMLS:C5479671 Dactylella panlongana |   | NCBITaxon:384585 Dactylella panlongana |
-| UMLS:C5480231 Mycena rutilantiformis |   | NCBITaxon:71906 Mycena rutilantiformis |
-| UMLS:C5580122 Lasiodiplodia euphorbiaceicola |   | NCBITaxon:1451148 Lasiodiplodia euphorbiaceicola |
-| UMLS:C5581454 Lophiostoma rosae-ecae |   | NCBITaxon:2135272 Lophiostoma rosae-ecae |
-| UMLS:C5664754 Megalodesulfovibrio gigas |   | NCBITaxon:879 Megalodesulfovibrio gigas |
+| UMLS:C1271540 Genus Eptesicus |   | NCBITaxon:3371007 Eptesicus |
+| UMLS:C3587021 Garcinia gummi-gutta |   | NCBITaxon:1220707 Garcinia gummi-gutta |
+| UMLS:C5456254 Clavaria ypsilonidia |   | NCBITaxon:1647958 Clavaria ypsilonidia |
+| UMLS:C5456773 Resupinatus kavinae |   | NCBITaxon:2055174 Resupinatus kavinae |
+| UMLS:C5479659 Rhypophila myriospora |   | NCBITaxon:343504 Rhypophila myriospora |
+| UMLS:C5480237 Orbilia oxyspora |   | NCBITaxon:74496 Orbilia oxyspora |
+| UMLS:C5580254 Phlegmacium xantho-ochraceum |   | NCBITaxon:1586131 Phlegmacium xantho-ochraceum |
+| UMLS:C5582176 Paenirhodobacter huangdaonensis |   | NCBITaxon:2501515 Paenirhodobacter huangdaonensis |
+| UMLS:C5717620 Keratinophyton evolceanui |   | NCBITaxon:147832 Keratinophyton evolceanui |
 
 ## UMLS lost
 

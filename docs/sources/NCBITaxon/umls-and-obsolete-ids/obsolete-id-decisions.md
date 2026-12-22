@@ -16,7 +16,7 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 | dropped_merged_ambiguous | 0 | 25 |
 | dropped_deleted | 3 | 62 |
 | dropped_unknown | 0 | 0 |
-| dropped_current_ambiguous | 33 | 277 |
+| dropped_current_ambiguous | 33 | 265 |
 | dropped_partner_conflict | 0 | 285 |
 
 ## dropped_merged_conflicts_with_direct
@@ -69,7 +69,7 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 
 ## dropped_current_ambiguous
 
-8 of 310, spread evenly over them in order of current taxon (all of them are in
+8 of 298, spread evenly over them in order of current taxon (all of them are in
 `obsolete-id-decisions.csv`):
 
 | identifier | obsolete | current |
@@ -79,9 +79,9 @@ Counts of rows per decision; see `update_obsolete_ncbitaxon_ids()` and
 | UMLS:C0314977 Bifidobacterium longum |  | NCBITaxon:1695 Bifidobacterium longum subsp. suis |
 | UMLS:C1011102 Hazenia basiliensis |  | NCBITaxon:2202519 Hazenia broadyi |
 | MESH:C000729618 Peziza violacea |  | NCBITaxon:2723809 [Peziza] violacea f. terricola |
-| UMLS:C1018810 Bataguridae |  | NCBITaxon:328320 Geoemydidae |
-| MESH:D016929 Rhodococcus equi |  | NCBITaxon:43767 Rhodococcus (subgen. Prescottella) equi |
-| UMLS:C1011949 Family Chirodropidae |  | NCBITaxon:655440 Chirodropida |
+| UMLS:C0020410 Hylobates |  | NCBITaxon:325165 Nomascus |
+| UMLS:C1035538 Apaturinae |  | NCBITaxon:442319 Apaturina |
+| UMLS:C0997438 Penicillium janthinellum |  | NCBITaxon:69488 Penicillium simplicissimum |
 
 ## dropped_partner_conflict
 

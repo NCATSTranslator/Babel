@@ -65,8 +65,11 @@ UMLS:C0317853,lost,NCBITaxon:45362,,Mycoplasma bovoculi,Mesomycoplasma bovoculi,
 UMLS:C0317859,lost,NCBITaxon:171288,,Mycoplasma molare,Mesomycoplasma molare,
 UMLS:C0325230,lost,NCBITaxon:9893,,Giraffes,Giraffa,
 UMLS:C0325553,lost,NCBITaxon:30396,,Hawks (bird),Buteo (hawks),
+UMLS:C0327110,gained,,NCBITaxon:8480,Genus Graptemys,,Graptemys
+UMLS:C0327335,gained,,NCBITaxon:94898,Genus Masticophis,,Masticophis
 UMLS:C0330209,lost,NCBITaxon:2986937,,Magnoliopsida,Oncothecales,
 UMLS:C0330893,gained,,NCBITaxon:13511,Erythroxylum,,Erythroxylum
+UMLS:C0331661,gained,,NCBITaxon:41220,Gloriosa superba (organism),,Gloriosa superba (flame lily)
 UMLS:C0331729,lost,NCBITaxon:241806,,Ferns,Polypodiopsida (ferns),
 UMLS:C0445940,lost,NCBITaxon:143387,,Fusobacterium necrophorum Biovar A,Fusobacterium necrophorum subsp. funduliforme,
 UMLS:C0446062,lost,NCBITaxon:147832,,Chrysosporium evolceanui,Keratinophyton evolceanui,
@@ -80,10 +83,12 @@ UMLS:C0995577,lost,NCBITaxon:1213,,Prochlorophytes,Prochloraceae,
 UMLS:C0995578,gained,,NCBITaxon:1213,Family Prochloraceae (organism),,Prochloraceae
 UMLS:C0997678,gained,,NCBITaxon:5552,Trichosporon <Trichosporonales>,,Trichosporon
 UMLS:C0997845,lost,NCBITaxon:6036,,Pansporablastina,Pansporoblastina,
+UMLS:C0997979,gained,,NCBITaxon:1562942,Family Filariidae,,Filariidae
 UMLS:C1001390,lost,NCBITaxon:51383,,Xanthorrhoeaceae,Asphodelaceae (aloe family),
 UMLS:C1003859,lost,NCBITaxon:31989,,Rhodobacteraceae,Paracoccaceae,
 UMLS:C1004661,lost,NCBITaxon:33698,,Vairimorpha ephistiae,Vairimorpha ephestiae,
 UMLS:C1011190,lost,NCBITaxon:44068,,Blastobotrys capitulata,Blastobotrys capitulatus,
+UMLS:C1011949,gained,,NCBITaxon:45394,Family Chirodropidae,,Chirodropidae
 UMLS:C1013161,lost,NCBITaxon:47235,,Arthrobotrys javanica,Orbilia javanica,
 UMLS:C1013165,lost,NCBITaxon:47242,,Arthrobotrys botryospora,Arthrobotrys botryosporus,
 UMLS:C1013606,lost,NCBITaxon:47869,,Micromonospora melanospora,Micromonospora melanosporea,
@@ -96,8 +101,10 @@ UMLS:C1031468,changed,NCBITaxon:98005,NCBITaxon:75806,Wasabia,Eutrema,Eutrema ja
 UMLS:C1031593,lost,NCBITaxon:76015,,Eryniopsis ptycopterae,Eryniopsis ptychopterae,
 UMLS:C1038826,lost,NCBITaxon:87897,,Brasiliomyces trina,Erysiphe trinae,
 UMLS:C1044773,gained,,NCBITaxon:98005,Eutrema,,Eutrema
+UMLS:C1045774,gained,,NCBITaxon:2498715,Genus Prosthodendrium,,Prosthodendrium
 UMLS:C1049070,lost,NCBITaxon:105645,,Valsella melostoma,Valsella melastoma,
 UMLS:C1051440,lost,NCBITaxon:2719989,,Spironema culicis,Entomospira culicis,
+UMLS:C1060081,gained,,NCBITaxon:124751,Molossus rufus (organism),,Molossus rufus
 UMLS:C1074447,lost,NCBITaxon:155654,,Leptographium abicolens,Leptographium abieticolens,
 UMLS:C1075484,gained,,NCBITaxon:29709,Melinis repens,,Melinis repens
 UMLS:C1084975,changed,NCBITaxon:2654643,NCBITaxon:68764,Geastrum hansagiensis,Geastrum hansagiense,Geastrum
@@ -111,7 +118,9 @@ UMLS:C1210574,gained,,NCBITaxon:186818,Caryophanaceae,,Caryophanaceae
 UMLS:C1224071,lost,NCBITaxon:206331,,Gymnopus pseudo-omphalodes,Collybiopsis pseudomphalodes,
 UMLS:C1257735,lost,NCBITaxon:255893,,Eremophila Plant,Eremophila,
 UMLS:C1270393,gained,,NCBITaxon:9893,Genus Giraffa,,Giraffa
+UMLS:C1271540,gained,,NCBITaxon:3371007,Genus Eptesicus,,Eptesicus
 UMLS:C1301019,gained,,NCBITaxon:30396,Genus Buteo (organism),,Buteo (hawks)
+UMLS:C1320142,gained,,NCBITaxon:56326,Genus Cardinalis (organism),,Cardinalis
 UMLS:C1459906,lost,NCBITaxon:1260787,,Neofavolus mikawai,Neofavolus mikawae,
 UMLS:C1472363,gained,,NCBITaxon:155654,Leptographium abieticolens,,Leptographium abieticolens
 UMLS:C1479306,lost,NCBITaxon:279323,,Trichosporon otae,Apiotrichum otae,
@@ -127,6 +136,7 @@ UMLS:C1634296,gained,,NCBITaxon:33202,Paecilomyces <Thermoascaceae>,,Paecilomyce
 UMLS:C1654408,lost,NCBITaxon:343504,,Podospora myriaspora,Rhypophila myriospora,
 UMLS:C1672732,lost,NCBITaxon:306884,,Readeriella novaezelandiae,Readeriella novae-zelandiae,
 UMLS:C1677120,lost,NCBITaxon:318601,,Cortinarius casimiri,Cortinarius casimirii,
+UMLS:C1828253,gained,,NCBITaxon:357699,Leucosticte arctoa (organism),,Leucosticte arctoa
 UMLS:C1884857,lost,NCBITaxon:333102,,Septoria alnii,Septoria alni,
 UMLS:C1911534,lost,NCBITaxon:438754,,Ampulloclitocybe avellaneoalba,Ampulloclitocybe avellaneialba,
 UMLS:C1928839,lost,NCBITaxon:309015,,Cortinarius caeruleoburneus,Cortinarius caeruleoeburneus,
@@ -138,6 +148,7 @@ UMLS:C2268199,lost,NCBITaxon:287988,,Nephridiophaga blattellae,Nephridiophaga bl
 UMLS:C2279589,lost,NCBITaxon:442451,,Cortinarius comparioides,Thaxterogaster comparoides,
 UMLS:C2287750,lost,NCBITaxon:458655,,Urocystis alstroemeria,Urocystis alstroemeriae,
 UMLS:C2618974,lost,NCBITaxon:460948,,Fusarium sinensis,Fusarium sinense,
+UMLS:C2632067,gained,,NCBITaxon:513040,Family Dioctophymatidae,,Dioctophymatidae
 UMLS:C2632308,lost,NCBITaxon:515351,,Lacticigenium naphtae,Lacticigenium naphthae,
 UMLS:C2652062,lost,NCBITaxon:556744,,Calostoma insignis,Calostoma insigne,
 UMLS:C2659888,lost,NCBITaxon:574794,,Ostreichnion curtisii,Ericboehmia curtisii,
@@ -394,6 +405,7 @@ UMLS:C5664779,gained,,NCBITaxon:980000,Microbotryum heliospermatis,,Microbotryum
 UMLS:C5664780,gained,,NCBITaxon:980728,Pulverulina ulmicola,,Pulverulina ulmicola
 UMLS:C5702932,gained,,NCBITaxon:143387,Fusobacterium necrophorum biovar B,,Fusobacterium necrophorum subsp. funduliforme
 UMLS:C5703383,gained,,NCBITaxon:2170624,Lightfootiella montana,,Lightfootiella montana
+UMLS:C5703429,gained,,NCBITaxon:1891747,Gammapolyomavirus avis,,Gammapolyomavirus avis
 UMLS:C5711011,gained,,NCBITaxon:10678,Punavirus P1,,Punavirus P1
 UMLS:C5717620,gained,,NCBITaxon:147832,Keratinophyton evolceanui,,Keratinophyton evolceanui
 UMLS:C5779705,gained,,NCBITaxon:29547,Campylobacterota,,Campylobacterota (e-proteobacteria)

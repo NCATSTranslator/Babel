@@ -40,6 +40,20 @@ that for every competitor, it is if any of its names is. A record's names are it
 synonyms together with those of its partner in the other concord. MeSH synonyms are not downloaded,
 so a MeSH record's entry terms come from its UMLS CUI.
 
+Among competitors, the best kind of match any of them has decides, and a tie on it isn't broken by a
+weaker kind:
+
+- **A scientific name comes before an `equivalent name`.** `UMLS:C5703429` "Gammapolyomavirus avis"
+  and `UMLS:C0999839` "Budgerigar fledgling disease polyomavirus" both cite
+  [`NCBITaxon:1891747`](http://purl.obolibrary.org/obo/NCBITaxon_1891747) "Gammapolyomavirus avis",
+  which lists the other name as an equivalent, so the first keeps it.
+- **A label as it stands comes before the same label without its decoration.** UMLS labels some taxa
+  with a rank ("Genus Eptesicus") or SNOMED CT's tag ("Molossus rufus (organism)"), and
+  `undecorated_label()` removes both. It keeps "Subgenus", since a subgenus can share its genus's
+  name, and NCBI's own "<...>", which tells homonyms apart ("Ctenophora \<Eumetazoa\>").
+  [`label-decorations.md`](./umls-and-obsolete-ids/label-decorations.md) counts every decoration in
+  the concords' labels.
+
 Rows citing an obsolete or unknown ID get one of these outcomes, checked in this order:
 
 - **Rows with deleted IDs are dropped.** There is no current taxon to point at.
@@ -143,9 +157,12 @@ ended up):
 - **A record named after its partner's taxon loses its own link.** `UMLS:C0993566` "Daboia" has
   NCBI's atom for [`NCBITaxon:42188`](http://purl.obolibrary.org/obo/NCBITaxon_42188) "Daboia",
   while its MeSH heading's txid points at the species
-  [`NCBITaxon:8707`](http://purl.obolibrary.org/obo/NCBITaxon_8707) "Daboia russelii". MeSH
-  "Daboia" is named after the genus too, so its txid is dropped and both records join the genus.
-  Most disagreements end this way (26 with the CUI's taxon, 8 with MeSH's).
+  [`NCBITaxon:8707`](http://purl.obolibrary.org/obo/NCBITaxon_8707) "Daboia russelii". MeSH "Daboia"
+  is named after the genus too, so its txid is dropped and both records join the genus. Most
+  disagreements end this way (26 with the CUI's taxon, 8 with MeSH's). A record that gives up its
+  link like this was never a rival for that taxon, so if another record of its prefix links to the
+  same one, the choice between them is made again without it. Otherwise the taxon could lose both.
+  No taxon needs this in the 2026-12-19 concords.
 - **Otherwise each record keeps its own link, and the row between them is dropped.** UMLS
   "Lentinus" has NCBI's atom for [`NCBITaxon:5357`](http://purl.obolibrary.org/obo/NCBITaxon_5357)
   "Lentinus", while UMLS put MeSH "Lentinula" on the same CUI, and its txid points at
@@ -178,7 +195,7 @@ or a competing ID, in
 [`obsolete-id-decisions.md`](./umls-and-obsolete-ids/obsolete-id-decisions.md), from raw concords
 built locally on 2026-12-19 (UMLS 2026AA; the MeSH 2026 registry; the NCBI taxdump of 2026-12-19).
 There, the UMLS concord replaces 1,034 merged IDs and drops 997 superseded, 48 broader, 25
-competing, 3 conflicting and 277 ambiguous current rows, plus 285 rows to a partner; the MeSH
+competing, 3 conflicting and 265 ambiguous current rows, plus 285 rows to a partner; the MeSH
 concord replaces 54 and drops 683 superseded, 562 already linked, 16 broader, 6 conflicting and 33
 ambiguous current ones.
 
@@ -222,9 +239,10 @@ away from a strain or a synonym NCBI treats as distinct (MeSH "Sphingomonas agre
 "Sphingomonas sp. HV3" to [`NCBITaxon:3080540`](http://purl.obolibrary.org/obo/NCBITaxon_3080540)
 "Sphingomonas agrestis"). A few follow their CUI's NCBI atom and UMLS synonyms to a narrower taxon
 than their txid ("Ducks" from Anatinae to *Anas*, "Wasps" from Vespidae to *Vespa*), like "Geastrum
-hansagiensis" above. UMLS CUIs gain 189 taxa and lose 181, almost all a second CUI for one organism,
+hansagiensis" above. UMLS CUIs gain 201 taxa and lose 181, almost all a second CUI for one organism,
 reaching it through its MeSH heading, giving way to the CUI with NCBI's atom where row order used to
-decide.
+decide. Twelve of the gains are CUIs whose link depends on ranking scientific names first or on
+removing a decoration from a label.
 
 ## Separate-looking pairs
 
@@ -242,7 +260,9 @@ and `babel-clique-diff` (see [`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff
 `obsolete_id_decisions.py` needs only the inputs of rule `taxon_update_obsolete_ncbitaxon_ids`,
 `path_disagreements.py` those and its outputs, and `glom_replay.py` the same raw concords resolved
 by each version of `update_obsolete_ncbitaxon_ids()` to compare, which it can do itself.
-The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md` and `glom-replay.md`
+`label_decorations.py` needs only the raw concords and the MeSH and UMLS labels.
+The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md`, `label-decorations.md`
+and `glom-replay.md`
 select UMLS CUIs without MeSH ownership, so they need no other pipeline's `ids/MESH`. With UMLS,
 MeSH and the taxdump downloaded (`uv run snakemake --cores 1 babel_downloads/NCBITaxon/taxdump.tar`
 and the UMLS and MeSH download rules), this writes them to `RAW`; a later taxdump or UMLS release
