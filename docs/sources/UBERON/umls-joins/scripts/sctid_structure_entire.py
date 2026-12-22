@@ -5,8 +5,10 @@ SNOMED CT models anatomy as Structure/Entire/Part triples: "X structure" means X
 (obophenotype/uberon#3287). This script reads UBERON's SNOMED xrefs from the anatomy UBERON concord
 (after config.yaml: anatomy_xref_prefixes renames SCTID to SNOMEDCT) and uses SNOMED's own
 has_entire_anatomy_structure relationship from UMLS MRREL to say which half of the pair each xref
-points at. For every xref to a structure concept it proposes the entire partner; that list is what
-obophenotype/uberon#3786 asks UBERON to apply.
+points at. For every xref to a structure concept it proposes the entire partner; the "replace" and
+"remove" rows are what obophenotype/uberon#3786 asks UBERON to apply. An xref that
+input_data/anatomy_badxrefs.txt drops names a different structure, so its entire partner is wrong too:
+it gets the status "wrong" and no proposal.
 
 Usage (from the repository root, after `uv run snakemake anatomy`):
 
@@ -23,6 +25,7 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.babel_utils import read_badxrefs
 from src.model.intermediates import read_concords
 from src.prefixes import SNOMEDCT, UBERON
 
@@ -84,12 +87,34 @@ def classify(code, fsn, active, entires, entire_codes):
     return "no structure/entire pair"
 
 
+def propose_change(uberon, structure, entire_codes, xrefs, bad_pairs):
+    """Return the status of one UBERON xref to a SNOMED structure concept: what UBERON should do with it.
+
+    ``entire_codes`` are the structure concept's entire partners, ``xrefs`` is every UBERON term's SNOMED codes, and
+    ``bad_pairs`` holds frozensets, because anatomy_badxrefs.txt is matched in either direction. A dropped pair is
+    "wrong" whatever its partner: replacing the code would point UBERON at the whole of the wrong structure, under a
+    code that the bad-xref line no longer matches.
+    """
+    if frozenset((uberon, f"{SNOMEDCT}:{structure}")) in bad_pairs:
+        return "wrong: names a different structure (anatomy_badxrefs.txt)"
+    if len(entire_codes) != 1:
+        return "ambiguous: several entire codes"
+    (entire,) = entire_codes
+    if entire in xrefs[uberon]:
+        return "remove: term already xrefs the entire code"
+    others = sorted(term for term, codes in xrefs.items() if entire in codes)
+    if others:
+        return "review: entire code already xrefd by " + ",".join(others)
+    return "replace"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--concord", default=REPO / "babel_outputs/intermediate/anatomy/concords/UBERON")
     parser.add_argument("--labels", default=REPO / "babel_downloads/UBERON/labels")
     parser.add_argument("--mrconso", default=REPO / "babel_downloads/UMLS/MRCONSO.RRF")
     parser.add_argument("--mrrel", default=REPO / "babel_downloads/UMLS/MRREL.RRF")
+    parser.add_argument("--badxrefs", default=REPO / "input_data/anatomy_badxrefs.txt")
     parser.add_argument("--out", default=REPO / "docs/sources/UBERON/umls-joins/sctid-structure-entire.csv")
     parser.add_argument("--multi-out", default=REPO / "docs/sources/UBERON/umls-joins/multi-snomed-xrefs.csv")
     args = parser.parse_args()
@@ -98,10 +123,7 @@ def main():
     labels = read_labels(args.labels)
     fsn, active, entires = read_snomed(args.mrconso, args.mrrel)
     entire_codes = {e for es in entires.values() for e in es}
-    code_to_uberons = defaultdict(set)
-    for u, codes in xrefs.items():
-        for c in codes:
-            code_to_uberons[c].add(u)
+    bad_pairs = {frozenset(pair) for pair in read_badxrefs(args.badxrefs)}
 
     kinds = Counter(classify(c, fsn, active, entires, entire_codes) for codes in xrefs.values() for c in codes)
     rows, statuses = [], Counter()
@@ -111,14 +133,7 @@ def main():
                 continue
             es = sorted(entires[s])
             e = ";".join(es)
-            if len(es) != 1:
-                status = "ambiguous: several entire codes"
-            elif es[0] in xrefs[u]:
-                status = "remove: term already xrefs the entire code"
-            elif code_to_uberons[es[0]]:
-                status = "review: entire code already xrefd by " + ",".join(sorted(code_to_uberons[es[0]]))
-            else:
-                status = "replace"
+            status = propose_change(u, s, entires[s], xrefs, bad_pairs)
             statuses[status.split(":")[0]] += 1
             rows.append([u, labels.get(u, ""), s, fsn.get(s, ""), e, "; ".join(fsn.get(x, "") for x in es), status])
 

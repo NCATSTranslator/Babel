@@ -309,11 +309,26 @@ pairs, and was tried and rejected:
 
 Of UBERON's 4,118 SNOMED xrefs, 3,064 point at an Entire concept and 690 at a Structure concept.
 [`sctid-structure-entire.csv`](./sctid-structure-entire.csv), from
-`scripts/sctid_structure_entire.py`, proposes the Entire partner for each of the 690 (675 to
-replace, 6 to remove because the term already xrefs the Entire concept, 9 for a curator). That list
-is filed upstream as
-[obophenotype/uberon#3786](https://github.com/obophenotype/uberon/issues/3786); once applied, the
-SNOMED rename picks it up with no change here.
+`scripts/sctid_structure_entire.py`, says what UBERON should do with each of the 690: replace 664
+with the Entire partner, remove 6 because the term already xrefs the Entire concept, and leave 2 to
+a curator. The other 18 are marked "wrong", with no replacement to make: `anatomy_badxrefs.txt`
+drops them because they name a different structure, so their Entire partner is the whole of the
+wrong one. "Renal vein" may be the exception: it xrefs SNOMED's venous drainage of the kidney, but
+the partner is "Entire vein of kidney".
+
+An earlier version of the list is filed upstream as
+[obophenotype/uberon#3786](https://github.com/obophenotype/uberon/issues/3786). It proposes
+replacing 11 of those 18 and leaves the other 7 to a curator; the correction to send is in
+[#1252](https://github.com/NCATSTranslator/Babel/issues/1252).
+
+When UBERON applies the list, the SNOMED rename joins the new codes, but the judgements here name
+the old ones. Before building with that UBERON release:
+
+- For each of the 18 whose code changed, move its line in `anatomy_badxrefs.txt` to the new code if
+  the xref is still wrong. The review can't be relied on to catch a missed one, because a homonym
+  passes its name check: "conjunctival space" has "subconjunctival space" as an exact synonym.
+- Run `scripts/umls_join_review.py` and judge what it lists. 98 rows of `umls-join-review.csv` are
+  for an xref to a Structure concept, and no longer cover it once its code changes.
 
 Following the 690 Structure xrefs directly does not reopen the rejected equivalence. Each joins one
 UBERON term to the concept holding that one code, not every Entire concept to its Structure partner,
