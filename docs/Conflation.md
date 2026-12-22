@@ -4,10 +4,16 @@ Babel is designed to produce cliques of *identical* identifiers, but our users w
 to combine identifiers that are similar in some other way. Babel generates "conflations" to support
 this.
 
+For "these identifiers used to be conflated and now aren't" in the DrugChemical conflation, see
+[`docs/conflation/drugchemical-exclusions/`](conflation/drugchemical-exclusions/), which also
+describes the exclusion report (`reports/drugchemical/excluded_pairs.tsv.gz`) that records why
+each pair of identifiers was dropped.
+
 Babel currently generates three conflations:
 
 1. GeneProtein conflates gene with the protein transcribed from it.
-   The gene identifier will always be returned.
+   The gene identifier will always be returned. A protein that UniProtKB maps to more than one
+   gene is left out; see [GeneProtein](#geneprotein) below.
 2. DrugChemical conflates drugs with their active ingredients as a chemical. For each conflation,
    the identifiers are arranged in order of (1) preferred prefix order for the
    [ChemicalEntity Biolink type](https://biolink.github.io/biolink-model/ChemicalEntity/#valid-id-prefixes),
@@ -18,6 +24,34 @@ Babel currently generates three conflations:
 3. ChemicalParent conflates chemicals that are one parent compound in different forms: charge
    (protonation) states, such as valproic acid and valproate, and salts and hydrates, such as
    fluoxetine hydrochloride. See [ChemicalParent](#chemicalparent) below.
+
+## GeneProtein
+
+GeneProtein joins an `NCBIGene:` gene clique to the `UniProtKB:` protein cliques that UniProtKB
+says it encodes. The pairs come from the `GeneID` rows of UniProtKB's `idmapping.dat`
+(`build_uniprotkb_ncbigene_relationships()` in `src/createcompendia/geneprotein.py`). Each
+conflation is one gene and any number of proteins: a gene with a Swiss-Prot entry often has several
+TrEMBL entries as well, and all of them join it. The gene's preferred identifier leads the
+conflation, which is why the gene identifier is always the one returned.
+
+A protein that UniProtKB maps to more than one gene is not conflated with any of them. Its genes
+still conflate with the proteins that map to them alone. UniProtKB can describe identical or
+near-identical products of several genes in one entry
+([UniProt: Redundancy](https://www.uniprot.org/help/redundancy)), which breaks Babel's model of one
+gene to many proteins. There were three ways to handle that:
+
+1. Conflate the protein with every gene it maps to. That would also merge those genes, and their
+   other proteins, into one conflation, which made large and confusing gene–protein groups.
+2. Leave the protein out, which is what Babel does.
+3. Work out which gene is the right match. No rule for that is in place yet;
+   [#1532](https://github.com/NCATSTranslator/Babel/issues/1532) proposes using HGNC's UniProt
+   mappings to choose one for human genes.
+
+[`UniProtKB:P13236`](http://purl.uniprot.org/uniprot/P13236) "C-C motif chemokine 4" is an
+example. UniProtKB maps it to both [`NCBIGene:6351`](https://bioregistry.io/ncbigene:6351) "CCL4"
+and [`NCBIGene:388372`](https://bioregistry.io/ncbigene:388372) "CCL4L1". So it is left out, and
+normalizing `NCBIGene:6351` with GeneProtein conflation on doesn't return it. The reasoning comes
+from [#514](https://github.com/NCATSTranslator/Babel/issues/514), where that case was reported.
 
 ## ChemicalParent
 
