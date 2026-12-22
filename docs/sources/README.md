@@ -55,7 +55,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **DRUGBANK** ([DRUGBANK/food-and-extracts/README.md](./DRUGBANK/food-and-extracts/README.md))
   — retyping DrugBank food-and-extract products (foods, pollens, danders) out of
   `biolink:ChemicalEntity`: foods become `biolink:Food` via their UNII's NCIt class, non-food
-  allergens become `biolink:ComplexMolecularMixture`.
+  allergens become `biolink:ComplexMolecularMixture`. The build-vs-build check that the retype
+  became a vote without dropping anything is
+  [DRUGBANK/food-and-extracts/clique-diff.md](./DRUGBANK/food-and-extracts/clique-diff.md).
 - **EFO** ([EFO/pmid-xrefs/README.md](./EFO/pmid-xrefs/README.md)) — why EFO's xrefs to PMID, PMC
   and doi are dropped where the concord is built: EFO cites the paper a term was curated from as a
   plain `hasDbXref`, so 6,105 rows asserted that a measurement or phenotype *is* a publication.
