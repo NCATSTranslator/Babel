@@ -25,10 +25,18 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
   an empty deprecated file would filter nothing and the "obsolete …" names would ship with no error.
   So `pull_uber_deprecated()` raises when UberGraph returns fewer than `MIN_DEPRECATED_CURIES`
   (`src/datahandlers/obo.py`), and the labels, synonyms and descriptions rules refuse an empty file.
+- **So does an incomplete one.** `get_deprecated_curies()` compares the rows it fetched with
+  UberGraph's own count and raises on a mismatch, since each missing term would keep its "obsolete
+  …" name.
+- **A clique left with no name also leaves NameRes.** `write_compendium()` writes no synonym record
+  for a clique without a preferred name, so one whose only label came from a deprecated term still
+  normalizes but can't be found by name. This is accepted: the name it had is one its ontology has
+  withdrawn. A live member with a label of its own keeps its clique findable.
 - **Ids files are not filtered.** A subclass walk rarely reaches a deprecated term, because
   ontologies remove a retired term's `rdfs:subClassOf` axioms. Builds from current downloads have
   one, [`CL:4023083`](http://purl.obolibrary.org/obo/CL_4023083) "chandelier cell", which UberGraph
-  also labels "obsolete chandelier cell". It becomes a clique with no label.
+  also labels "obsolete chandelier cell". It becomes a clique with no label, the only one in local
+  builds of the anatomy and disease compendia.
 - **Both labels files at once.** `NodeFactory` falls back from `<PREFIX>/labels` to
   `common/ubergraph/labels`, and `pull_uber_labels()` writes both from the same filtered list, so
   the fallback can't bring a dropped label back.
@@ -43,4 +51,6 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
 `scripts/count_deprecated_labels.py` measures what this does to a build: how many members lose a
 label, and which cliques' preferred names change. Run it against a build whose ids came from the
 same UberGraph release as the deprecated file, since an older build's ids include terms UberGraph
-has deprecated since.
+has deprecated since. The build also needs its other labels: in one made without
+`babel_downloads/UMLS/labels`, a UMLS member has no name to fall back on, and its clique is wrongly
+counted as left with none.
