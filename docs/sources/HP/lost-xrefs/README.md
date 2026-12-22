@@ -101,19 +101,19 @@ production `compute_cliques_for_impact_report()` without the concord and with it
 | the concord's 4,311 SNOMED CT codes | attached | glommed |
 | --- | ---: | ---: |
 | put in their HP term's clique, and in no clique without the concord | 805 | 805 |
-| in their HP term's clique already, through UMLS | 3,026 | 3,018 |
-| moved from another concord's clique to their HP term's | 0 | 375 |
-| left in the clique another concord put them in | 451 | 84 |
+| in their HP term's clique already, through UMLS | 3,028 | 3,020 |
+| moved from another concord's clique to their HP term's | 0 | 373 |
+| left in the clique another concord put them in | 449 | 84 |
 | dropped by HP's bad xrefs or overuse filter | 29 | 29 |
-| **cliques joined whole to another** | **0** | **160** (121 in 2026jul22) |
+| **cliques joined whole to another** | **0** | **159** (120 in 2026jul22) |
 | **cliques split** | **0** | **174** (82 in 2026jul22) |
 
-Attaching gives up the 451 codes in the fourth row, which another concord, usually UMLS, has put
-with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 339 of them with their HP term.
-[`left_elsewhere.csv`](left_elsewhere.csv) lists all 451, with where each is now and where each
+Attaching gives up the 449 codes in the fourth row, which another concord, usually UMLS, has put
+with a MONDO or UMLS concept instead of the HP term. 2026jul22 had 337 of them with their HP term.
+[`left_elsewhere.csv`](left_elsewhere.csv) lists all 449, with where each is now and where each
 mapping is asserted: `hp_sources` says which pinned file maps each HP term to the code, and
 `placed_by` lists every row of another concord that names it (UMLS alone for 220 codes, MONDO and
-UMLS for 129). SNOMED CT codes are listed without their names, since whether Babel may publish
+UMLS for 128). SNOMED CT codes are listed without their names, since whether Babel may publish
 those is [#1353](https://github.com/NCATSTranslator/Babel/issues/1353)'s question. Gaurav Vaidya
 reviewed the list on 2026-12-21 and accepted attaching on that basis.
 
