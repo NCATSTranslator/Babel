@@ -281,7 +281,8 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     5. DROPPED_MERGED_CONFLICTS_WITH_DIRECT: the record reached a different taxon directly before step 3,
        whether or not step 3 kept that link or the partner row it went through. A record whose direct links
        step 3 dropped as ambiguous, or that lost its partner to another record, is no better known through
-       a merged ID.
+       a merged ID. The same goes if one of its partners reaches a different taxon after step 3, even
+       through a record that isn't the record's own partner: the remapped row would give that partner two.
     6. DROPPED_MERGED_INTO_BROADER_TAXON: NCBI lists one of the record's names under the current taxon with a
        class in NCBITAXON_PARTIAL_NAME_CLASSES, i.e. the merge made the record part of a broader taxon --
        unless the record's own label is one of the current taxon's own names.
@@ -544,9 +545,12 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
         current = merged[obsolete]
         target_names = name_classes(current)
         matched_classes = set().union(*(target_names.get(n, set()) for n in names_of(identifier)))
+        # A partner can reach a taxon that the record doesn't, through another partner of its own: a MeSH heading
+        # two CUIs share, say. Remapping the record would then give the partner two taxa.
+        reached_by_partners = set().union(*(reaches[partner] for partner in partners[identifier]))
         if current in reaches[identifier]:
             decision = DROPPED_MERGED_ALREADY_LINKED
-        elif reached_before_step_3[identifier] - {current}:
+        elif (reached_before_step_3[identifier] | reached_by_partners) - {current}:
             decision = DROPPED_MERGED_CONFLICTS_WITH_DIRECT
         elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES and not (
             undecorated_labels_of(identifier) & own_names(current)

@@ -972,6 +972,31 @@ def test_update_obsolete_ncbitaxon_ids_does_not_remap_a_record_that_lost_its_par
 
 
 @pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_does_not_remap_a_record_whose_partner_reaches_another_taxon(
+    tmp_path, taxdump, name_files
+):
+    """A merged ID should not give a record's partner a second taxon.
+
+    Constructed, as no MeSH heading has two CUIs in UMLS 2026AA: MeSH "Daboia" is the heading of both UMLS "Daboia",
+    which has NCBI's atom for NCBITaxon:42188, and UMLS "Williopsis", which cites only the merged NCBITaxon:604195
+    (-> 3713381 "Petasospora"). Following the merge would leave the heading reaching both taxa.
+    """
+    rows, _, decisions = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        UMLS="UMLS:C0993566\teq\tNCBITaxon:42188\n"
+        "UMLS:C0993566\teq\tMESH:D017840\n"
+        "UMLS:C0997376\teq\tMESH:D017840\n"
+        "UMLS:C0997376\teq\tNCBITaxon:604195\n",
+    )
+
+    assert ["UMLS:C0993566", "eq", "NCBITaxon:42188"] in rows["UMLS"]
+    assert ["UMLS:C0997376", "eq", "NCBITaxon:3713381"] not in rows["UMLS"]
+    assert decision_for(decisions, "UMLS:C0997376") == "dropped_merged_conflicts_with_direct"
+
+
+@pytest.mark.unit
 def test_update_obsolete_ncbitaxon_ids_does_not_remap_to_a_taxon_whose_direct_links_were_ambiguous(
     tmp_path, taxdump, name_files
 ):
@@ -1054,22 +1079,7 @@ def random_taxon_concords(rng, with_merged_ids=True):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "with_merged_ids",
-    [
-        False,
-        pytest.param(
-            True,
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=AssertionError,
-                reason="Rule 5 only asks what the record itself reaches. A CUI whose MeSH heading reaches a taxon through "
-                "a second CUI can still have its merged ID remapped to another taxon, so the heading reaches both. No "
-                "MeSH heading has two CUIs in the 2026-12-19 concords.",
-            ),
-        ),
-    ],
-)
+@pytest.mark.parametrize("with_merged_ids", [False, True])
 def test_resolve_obsolete_ncbitaxon_ids_never_leaves_a_choice_to_row_order(with_merged_ids):
     """Whatever the links and names, the rows kept shouldn't depend on row order, or leave glom() a choice to make.
 

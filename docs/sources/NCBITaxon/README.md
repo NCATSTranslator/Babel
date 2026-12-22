@@ -68,6 +68,8 @@ Rows citing an obsolete or unknown ID get one of these outcomes, checked in this
   while its MeSH heading cites [`NCBITaxon:4962`](http://purl.obolibrary.org/obo/NCBITaxon_4962)
   "Williopsis". This also holds when the record's direct links were all dropped as ambiguous (see
   below): a merged ID would otherwise place a record the direct links couldn't, with no name check.
+  And it holds when only the record's partner reaches a different taxon, as a MeSH heading shared
+  with a second CUI could, though no heading has two CUIs in the 2026-12-19 concords.
 - **A merge into a broader taxon is not followed.** NCBI's `names.dmp` gives every name a class, and
   when it merges a taxon into a broader one it usually keeps the old name under the new taxon as
   `includes` (or `in-part`). If any of the record's names has one of those classes under the merge
