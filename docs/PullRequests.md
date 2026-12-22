@@ -207,6 +207,7 @@ one place, and `tests/test_draft_release_notes.py` checks that every file parses
    commit satisfies it, and this one has just been shown not to. The pull request that fixes it
    adds the file back.
 4. **Release.** The entries move from `releases/unreleased/` into the note of the first release
-   whose build contains the pull request, and the build's `post-build` BabelTest files are deleted
-   with them ([`releases/README.md`](../releases/README.md)). The BabelTests on the issues stay,
-   as regression tests for every later deployment.
+   whose build contains the pull request, and the build's `post-build` BabelTest files and
+   bad-xref replays are deleted with them ([`releases/README.md`](../releases/README.md)). The
+   BabelTests on the issues stay, as regression tests for every later deployment, and so do the
+   `long-term` files, which each release's draft has checked against its build.
