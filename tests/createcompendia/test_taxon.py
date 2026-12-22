@@ -16,6 +16,7 @@ from src.createcompendia import chemicals, taxon
 from src.createcompendia.taxon import (
     build_taxon_umls_relationships,
     read_record_names,
+    undecorated_label,
     update_obsolete_ncbitaxon_ids,
     write_taxon_concords,
 )
@@ -113,6 +114,8 @@ NAMES_DMP_ROWS = [
     "43767\t|\tPrescottella equi\t|\t\t|\tsynonym\t|",
     "4962\t|\tWilliopsis\t|\t\t|\tscientific name\t|",
     "3713381\t|\tPetasospora\t|\t\t|\tscientific name\t|",
+    "3371007\t|\tEptesicus\t|\t\t|\tscientific name\t|",
+    "29077\t|\tCnephaeus\t|\t\t|\tscientific name\t|",
     "1891747\t|\tBudgerigar fledgling disease polyomavirus\t|\t\t|\tequivalent name\t|",
     "1891747\t|\tGammapolyomavirus avis\t|\t\t|\tscientific name\t|",
 ]
@@ -157,6 +160,7 @@ UMLS_LABELS = {
     "UMLS:C5433605": "Pupa, gastropods",
     "UMLS:C0010152": "Rhodococcus equi",
     "UMLS:C5201000": "Rhodococcus hoagii",
+    "UMLS:C1271540": "Genus Eptesicus",
     "UMLS:C0999839": "Budgerigar fledgling disease polyomavirus",
     "UMLS:C5703429": "Gammapolyomavirus avis",
 }
@@ -225,6 +229,7 @@ UMLS_SYNONYMS = {
         "Tockus erythrorhynchus",
         "Tockus camurus",
     ],
+    "UMLS:C1271540": ["Cnephaeus", "Eptesicus", "Genus Eptesicus", "Genus Eptesicus (organism)"],
     "UMLS:C0999839": [
         "Aves polyomavirus 1",
         "Avian polyomavirus",
@@ -673,6 +678,43 @@ def test_update_obsolete_ncbitaxon_ids_keeps_the_record_a_taxon_is_named_after(
 
 
 @pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_matches_a_label_without_its_rank(tmp_path, taxdump, name_files):
+    """A label that UMLS decorates with a rank should still name its taxon.
+
+    UMLS "Genus Eptesicus" has NCBI atoms for NCBITaxon:3371007 "Eptesicus" and NCBITaxon:29077 "Cnephaeus",
+    and synonyms naming both, so only its label can tell them apart.
+    """
+    rows, counts, _ = update_concords(
+        tmp_path,
+        taxdump,
+        name_files,
+        UMLS="UMLS:C1271540\teq\tNCBITaxon:3371007\nUMLS:C1271540\teq\tNCBITaxon:29077\n",
+    )
+
+    assert rows["UMLS"] == [["UMLS:C1271540", "eq", "NCBITaxon:3371007"]]
+    assert counts["UMLS"]["dropped_current_ambiguous"] == 1
+
+
+@pytest.mark.unit
+def test_update_obsolete_ncbitaxon_ids_prefers_an_exact_label_to_an_undecorated_one(tmp_path, taxdump, name_files):
+    """A record labelled exactly as the taxon should beat one that matches only without its rank, not tie with it.
+
+    Constructed: UMLS has no plain "Eptesicus" CUI, so one is added beside UMLS "Genus Eptesicus".
+    """
+    label_files, synonym_files = name_files
+    extra = tmp_path / "extra_labels"
+    extra.write_text("UMLS:C0000001\tEptesicus\n")
+    rows, _, _ = update_concords(
+        tmp_path,
+        taxdump,
+        (label_files + [str(extra)], synonym_files),
+        UMLS="UMLS:C1271540\teq\tNCBITaxon:3371007\nUMLS:C0000001\teq\tNCBITaxon:3371007\n",
+    )
+
+    assert rows["UMLS"] == [["UMLS:C0000001", "eq", "NCBITaxon:3371007"]]
+
+
+@pytest.mark.unit
 def test_update_obsolete_ncbitaxon_ids_prefers_a_scientific_name_to_an_equivalent_name(tmp_path, taxdump, name_files):
     """A record labelled with the taxon's scientific name should beat one labelled with an equivalent name.
 
@@ -945,6 +987,27 @@ def test_update_obsolete_ncbitaxon_ids_lets_a_cui_settle_competing_mesh_records(
 
 
 # RECORD NAMES
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "label, expected",
+    [
+        ("genus eptesicus", "eptesicus"),  # UMLS:C1271540
+        ("molossus rufus (organism)", "molossus rufus"),  # UMLS:C1060081
+        ("genus cardinalis (organism)", "cardinalis"),  # UMLS:C1320142
+        # NCBI's own way of telling homonyms apart, and ranks below genus, say which taxon is meant.
+        ("ctenophora <eumetazoa>", "ctenophora <eumetazoa>"),  # UMLS:C0999736
+        ("subgenus osphranter", "subgenus osphranter"),
+        ("plasmodium (vinckeia)", "plasmodium (vinckeia)"),
+        # Not decorated: a genus whose name ends like a rank, and a rank word with nothing after it.
+        ("chalepogenus caeruleus", "chalepogenus caeruleus"),
+        ("genus", "genus"),
+    ],
+)
+def test_undecorated_label(label, expected):
+    """Only a leading rank from genus up, and SNOMED CT's "(organism)" tag, should be removed from a label."""
+    assert undecorated_label(label) == expected
 
 
 @pytest.mark.unit

@@ -1,3 +1,4 @@
+import re
 from collections import Counter, defaultdict
 
 import src.datahandlers.mesh as mesh
@@ -107,6 +108,16 @@ NCBITAXON_PARTIAL_NAME_CLASSES = {"includes", "in-part"}
 # UMLS and MeSH "Ebolavirus" are also called "Ebola-like viruses", which NCBI files under "includes".
 NCBITAXON_OWN_NAME_CLASSES = {"scientific name", "equivalent name"}
 
+# How UMLS decorates the name of a taxon in a label: a leading rank ("Genus Eptesicus") and SNOMED CT's semantic tag
+# ("Molossus rufus (organism)"), casefolded as labels are here. These are the ranks from genus up among the labels
+# of the taxon concords' records (docs/sources/NCBITaxon/umls-and-obsolete-ids/label-decorations.md). Two other
+# decorations stay, because they say which taxon is meant: "Subgenus" (a subgenus can share its genus's name), and
+# NCBI's own "<...>", which tells homonyms apart ("Ctenophora <Eumetazoa>").
+LABEL_RANK_PREFIX = re.compile(
+    r"^(?:(?:sub|super)?family|(?:sub|super|infra)?order|(?:sub|super|infra)?class|(?:sub)?phylum|tribe|genus)\s+(?=\S)"
+)
+LABEL_ORGANISM_TAG = re.compile(r"\s+\(organism\)$")
+
 # What update_obsolete_ncbitaxon_ids() decided about each row it changed or dropped (see
 # resolve_obsolete_ncbitaxon_ids() for what each means). These are also the keys of the counts recorded
 # under "ncbitaxon_links" in the concord metadata YAMLs.
@@ -205,6 +216,11 @@ def read_record_names(identifiers, label_files, synonym_files):
     return labels, names
 
 
+def undecorated_label(label):
+    """Return a casefolded label without its leading rank (genus or above) and SNOMED CT's "(organism)" tag."""
+    return LABEL_RANK_PREFIX.sub("", LABEL_ORGANISM_TAG.sub("", label))
+
+
 def pick_named(options, matchers):
     """Return the one option that the first matcher to match any of them matches, or None if it matches several.
 
@@ -229,7 +245,8 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     shares a concord row with, even one step 3 cuts): a MeSH record's entry terms are synonyms of its UMLS
     CUI. A record is "named after" a taxon if its own label is the taxon's scientific name or, failing that for
     every competitor, another of its own names (NCBITAXON_OWN_NAME_CLASSES) or, failing that, if any of the
-    record's names is one of them (pick_named()).
+    record's names is one of them (pick_named()). A label counts without its decoration ("Genus Eptesicus") when
+    no competitor's matches as it stands (undecorated_label()).
 
     Rows are checked in this order:
 
@@ -321,8 +338,12 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
     def labels_of(curie):
         return record_labels.get(curie, set())
 
+    def undecorated_labels_of(curie):
+        return {undecorated_label(label) for label in labels_of(curie)}
+
     def names_of(curie):
-        return set().union(*(record_names.get(c, set()) for c in {curie} | name_partners[curie]))
+        names = (record_names.get(c, set()) | undecorated_labels_of(c) for c in {curie} | name_partners[curie])
+        return set().union(*names)
 
     def name_classes(taxon):
         result = defaultdict(set)
@@ -335,11 +356,14 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
 
     # The ways a record can be named after a taxon, best first, as functions of (record, taxon). A scientific name
     # comes before an equivalent name because NCBI keeps a renamed virus's old name as an equivalent name, and UMLS
-    # has a CUI for each: "Gammapolyomavirus avis" and "Budgerigar fledgling disease polyomavirus".
+    # has a CUI for each: "Gammapolyomavirus avis" and "Budgerigar fledgling disease polyomavirus". An exact label
+    # comes before an undecorated one so that "Genus X" can't tie with "X".
     scientific = {"scientific name"}
     naming_evidence = [
         lambda record, taxon: labels_of(record) & own_names(taxon, scientific),
+        lambda record, taxon: undecorated_labels_of(record) & own_names(taxon, scientific),
         lambda record, taxon: labels_of(record) & own_names(taxon),
+        lambda record, taxon: undecorated_labels_of(record) & own_names(taxon),
         lambda record, taxon: names_of(record) & own_names(taxon),
     ]
 
@@ -505,7 +529,9 @@ def resolve_obsolete_ncbitaxon_ids(concords, merged, deleted, record_labels, rec
             decision = DROPPED_MERGED_ALREADY_LINKED
         elif reached_before_step_3[identifier] - {current}:
             decision = DROPPED_MERGED_CONFLICTS_WITH_DIRECT
-        elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES and not labels_of(identifier) & own_names(current):
+        elif matched_classes & NCBITAXON_PARTIAL_NAME_CLASSES and not (
+            undecorated_labels_of(identifier) & own_names(current)
+        ):
             decision = DROPPED_MERGED_INTO_BROADER_TAXON
         elif any(prefix(r) == prefix(d) and r != d for r in with_partners(identifier) for d in direct[current]) or any(
             (prefix(r), current) in unsettled for r in with_partners(identifier)
