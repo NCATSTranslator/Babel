@@ -24,6 +24,15 @@ the other way round, without a problem to fix.
   one.
 - **Where a source offers both, a handler can use both**: list over FTP and download over HTTPS, or
   fall back from one to the other.
+- **Every HTTP request sets a timeout.** Neither `requests` nor `urllib` sets one of its own, so a
+  server that stops responding partway through a file hangs the rule, and its `retries:` never run
+  ([#1478](https://github.com/NCATSTranslator/Babel/issues/1478)). Pass `timeout=HTTP_TIMEOUT_SECS`
+  from `src/utils/download.py`. It limits each wait for the server, not the whole download, so a
+  large file needs no longer one. Ruff's `S113` rule fails a `requests.get()` or `requests.post()`
+  without it, but doesn't check a `requests.Session` call or `urllib`. `pull_via_urllib()`,
+  `pull_via_wget()` and `src/utils/http_download.py` already set one; for a source that needs
+  longer, pass `timeout=` to `pull_via_urllib()` (or `pull_via_ftp()`, whose default is
+  `FTP_TIMEOUT_SECS`) rather than changing the shared constant.
 
 If one host's FTP stops answering, check that host before concluding that FTP is blocked where you
 are: `curl --list-only ftp://ftp.ebi.ac.uk/pub/databases/` tells the two apart. PANTHER is the

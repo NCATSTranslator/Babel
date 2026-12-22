@@ -68,6 +68,12 @@ def test_structure_source_count_counts_distinct_unichem_sources_only():
 
 
 @pytest.mark.unit
+def test_structure_source_count_counts_a_colonless_member_as_no_source():
+    """A colonless member, which nothing upstream rejects in a concord, counts as no source rather than raising."""
+    assert structure_source_count(["CHEMBL.COMPOUND:CHEMBL1", "DRUGBANK1"]) == 1
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
     "n_sources,non_small,expected",
     [(5, False, "A"), (3, True, "A"), (2, False, "B"), (1, True, "B"), (0, True, "T"), (0, False, None)],

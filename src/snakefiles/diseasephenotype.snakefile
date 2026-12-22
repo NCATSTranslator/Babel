@@ -97,6 +97,7 @@ rule disease_umls_ids:
     input:
         badumls=config["input_directory"] + "/badumls",
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/disease/ids/UMLS",
@@ -104,7 +105,11 @@ rule disease_umls_ids:
         config["output_directory"] + "/benchmarks/disease_umls_ids.tsv"
     run:
         diseasephenotype.write_umls_ids(
-            input.mrsty, output.outfile, input.badumls, mesh_ownership=input.mesh_ownership
+            input.mrsty,
+            output.outfile,
+            input.badumls,
+            umls_labels=input.umls_labels,
+            mesh_ownership=input.mesh_ownership,
         )
 
 
@@ -247,6 +252,26 @@ rule get_disease_umls_relationships:
     run:
         diseasephenotype.build_disease_umls_relationships(
             input.mrconso, input.infile, output.outfile, input.omim, input.ncit, output.metadata_yaml
+        )
+
+
+# The unclaimed Finding CUIs that hold an HP term's preferred term (#1493), then the MedDRA codes of the CUIs
+# disease_umls_ids leaves out (#1169). disease_compendia attaches each to the clique its anchor reaches through another
+# concord and never merges cliques with them, so this file is not in disease_concords.
+rule get_disease_umls_followers:
+    input:
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+        mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        infile=config["intermediate_directory"] + "/disease/ids/UMLS",
+        badumls=config["input_directory"] + "/badumls",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
+        metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_disease_umls_followers.tsv"
+    run:
+        diseasephenotype.build_disease_umls_followers(
+            input.mrconso, input.mrsty, input.infile, input.badumls, output.outfile, output.metadata_yaml
         )
 
 
@@ -408,11 +433,14 @@ rule disease_gard_label_concord:
 rule disease_compendia:
     input:
         bad_doid_xrefs="input_data/doid_badxrefs.txt",
+        bad_efo_xrefs="input_data/efo_badxrefs.txt",
         bad_hpo_xrefs="input_data/badHPx.txt",
         bad_mondo_xrefs="input_data/mondo_badxrefs.txt",
         bad_mp_xrefs="input_data/mp_badxrefs.txt",
         bad_umls_xrefs="input_data/umls_badxrefs.txt",
         close_matches=config["intermediate_directory"] + "/disease/concords/MONDO_close",
+        umls_followers=config["intermediate_directory"] + "/disease/concords/UMLS_followers",
+        umls_followers_metadata_yaml=config["intermediate_directory"] + "/disease/concords/metadata-UMLS_followers.yaml",
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         synonyms=expand("{dd}/{ap}/synonyms", dd=config["download_directory"], ap=config["disease_labelsandsynonyms"]),
         concords=expand(
@@ -452,11 +480,12 @@ rule disease_compendia:
         # basename (a typo, or the two dicts drifting) is caught by compute_cliques_for_impact_report().
         diseasephenotype.build_compendium(
             input.concords,
-            [*input.metadata_yamls, input.orphanet_metadata_yaml],
+            [*input.metadata_yamls, input.orphanet_metadata_yaml, input.umls_followers_metadata_yaml],
             input.idlists,
             input.close_matches,
             {
                 "DOID": input.bad_doid_xrefs,
+                "EFO": input.bad_efo_xrefs,
                 "HP": input.bad_hpo_xrefs,
                 "MONDO": input.bad_mondo_xrefs,
                 "MP": input.bad_mp_xrefs,
@@ -464,6 +493,7 @@ rule disease_compendia:
             },
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
+            followers=input.umls_followers,
         )
 
 

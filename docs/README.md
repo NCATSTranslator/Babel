@@ -8,7 +8,7 @@ This folder contains reference documentation for Babel, organized by audience.
 |----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [Understanding.md](./Understanding.md) | How Babel constructs cliques, chooses preferred identifiers and labels, sources descriptions and IC values, and what split/lumped cliques are. Also covers how to report incorrect cliques. |
 | [DataFormats.md](./DataFormats.md)     | Compendium, synonym, and conflation file format specification.                                                                                                                              |
-| [Conflation.md](./Conflation.md)       | What conflations are, how GeneProtein and DrugChemical conflation work, and when to use them.                                                                                               |
+| [Conflation.md](./Conflation.md)       | What conflations are, how GeneProtein, DrugChemical and ChemicalParent conflation work, and when to use them.                                                                                |
 | [Downloads.md](./Downloads.md)         | Where to download published Babel outputs and which formats are available.                                                                                                                  |
 
 ## For pipeline operators — running and deploying
@@ -29,6 +29,7 @@ This folder contains reference documentation for Babel, organized by audience.
 | [Development.md](./Development.md)   | Development workflow, how to obtain prerequisites, how to build individual compendia, known challenges, and ideas for improving the pipeline.                                                                                            |
 | [checklists/StartingNewBuild.md](./checklists/StartingNewBuild.md) | What to check before starting a full build: which pull requests to land first, the per-release pins in `config.yaml`, the network and pipeline tests, a dry run, and the run directory. |
 | [Testing.md](./Testing.md)           | Testing strategy: what to automate, recommended cadence by environment (per-PR, nightly, weekly, pre-release), GitHub Actions vs HPC self-hosted runner trade-offs, and other testing strategies worth considering.                      |
+| [IngestCoverage.md](./IngestCoverage.md) | Where an identifier or a mapping is lost between a source and the compendia, which reports show it, and how to count what a source leaves out, with GO as the worked example. |
 | [DuckDBChecks.md](./DuckDBChecks.md) | Declarative build audits: a YAML file of SQL over the build's Parquet tables plus the result it should have, and how a failing one fails the build. |
 | [AgentInstructions.md](./AgentInstructions.md) | The `AGENTS.md` files for coding agents: why there are no `CLAUDE.md` files, how to add a directory-scoped one, and which Claude Code versions load them. |
 | [NewIssue.md](./NewIssue.md)         | For reporters: how to file a useful issue, which repository it belongs in, how to fill in priority, impact and size, and how to track when it will be addressed.                                                                         |

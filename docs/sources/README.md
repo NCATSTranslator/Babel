@@ -55,7 +55,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **DRUGBANK** ([DRUGBANK/food-and-extracts/README.md](./DRUGBANK/food-and-extracts/README.md))
   — retyping DrugBank food-and-extract products (foods, pollens, danders) out of
   `biolink:ChemicalEntity`: foods become `biolink:Food` via their UNII's NCIt class, non-food
-  allergens become `biolink:ComplexMolecularMixture`.
+  allergens become `biolink:ComplexMolecularMixture`. The build-vs-build check that the retype
+  became a vote without dropping anything is
+  [DRUGBANK/food-and-extracts/clique-diff.md](./DRUGBANK/food-and-extracts/clique-diff.md).
 - **EFO** ([EFO/pmid-xrefs/README.md](./EFO/pmid-xrefs/README.md)) — why EFO's xrefs to PMID, PMC
   and doi are dropped where the concord is built: EFO cites the paper a term was curated from as a
   plain `hasDbXref`, so 6,105 rows asserted that a measurement or phenotype *is* a publication.
@@ -76,6 +78,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [clique diff](./GARD/clique-diff.md) is the worked example of an ingest that *joins* existing
   cliques instead of duplicating them — 16,214 identifiers for +258 cliques — and of a bug neither
   the impact report nor a main-vs-branch diff can see.
+- **GO** ([GO/coverage/README.md](./GO/coverage/README.md)) — how many GO terms a build ingests
+  (all current ones; the rest are obsolete), with a script that counts "labels minus ids" for any
+  ontology read from UberGraph. The worked example in
+  [`docs/IngestCoverage.md`](../IngestCoverage.md).
 - **GTOPDB** ([GTOPDB/README.md](./GTOPDB/README.md)) — why GtoPdb ligand structures are read from
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison
@@ -130,6 +136,14 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [UMLS/CuiFollowsMesh.md](./UMLS/CuiFollowsMesh.md) — how a CUI is assigned to the pipeline that
   claims its MeSH descriptor when its semantic type says otherwise, the replay that measures the
   rule against a published build, and the duplicate-clique-leader control behind it.
+  [UMLS/meddra-follows-cui/](./UMLS/meddra-follows-cui/README.md) — why a MedDRA code follows its
+  CUI into whichever clique the CUI ends up in, and what that adds to a build.
+  [UMLS/unclaimed-finding-cuis/](./UMLS/unclaimed-finding-cuis/README.md) — the `T033`/`T034` CUIs
+  the disease pipeline doesn't claim that UMLS ties to an HP term, and how many of those links the
+  next build loses.
+  [UMLS/cuis-without-usable-atom/](./UMLS/cuis-without-usable-atom/README.md) — the CUIs whose
+  English atoms are all suppressed, which no `ids/UMLS` includes because they have no name, and how
+  many unnamed cliques they made in 2026jul22.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
@@ -162,8 +176,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **Vocabularies that span pipelines**
   ([CrossPipelineVocabularies.md](./CrossPipelineVocabularies.md)) — UMLS, MeSH, GO, NCIT, OMIM
   and ENSEMBL, which several pipelines claim: how each is split so that every identifier lands in
-  one compendium, the mechanisms for keeping a shared vocabulary disjoint, and the checks that
-  catch a leak.
+  one compendium, the mechanisms for keeping a shared vocabulary disjoint, the checks that catch a
+  leak, and a checklist for changing a split.
 
 See the data handlers in `src/datahandlers/` and the compendium builders in
 `src/createcompendia/` for the code behind each source.

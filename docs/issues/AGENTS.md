@@ -86,6 +86,7 @@ The relation the tool prints narrows the cause; confirming it takes the source d
 | No InChIKey, with the same name across GtoPdb, ChEMBL and UNII | A biologic with no structure, unlinked across sources | #1209 |
 | An identifier in two cliques, one typed `biolink:Protein` | A UMLS CUI typed T116 "Amino Acid, Peptide, or Protein", claimed by both Protein and a chemical compendium; NodeNorm serves one copy at random. Only dev and exp show it in both cliques, so compare there. | #308 (fix for CUIs whose MeSH descriptor is in a chemical tree: #1124, merged after 2026jul22) |
 | A UMLS CUI alone in a `biolink:Drug` clique, beside the chemical clique holding the DrugBank ID that MRCONSO gives the CUI (a `DRUGBANK` `IN` atom) | The CUI's only semantic type is T121 "Pharmacologic Substance", which the chemical pipeline does not select, so it falls to leftover UMLS. Check its MRSTY and MRCONSO rows. | #1326, under #302 (fix: #1187) |
+| A UMLS CUI whose clique's label is the CUI itself, or a UMLS CUI that returns `null` | Every English atom of the CUI is suppressed, usually obsolete, so it has no label. Check its MRCONSO `SUPPRESS` column. Since the fix for #70, no `ids/UMLS` includes such a CUI, so it returns `null` unless another source's concord puts them in a clique (`docs/sources/UMLS/cuis-without-usable-atom/`). | #70; naming them from suppressed atoms: #1503 |
 | Two cliques that a row of `drugchemical.tsv` joins, still apart with DrugChemical conflation on | The build skips the row, because one of its CURIEs is now only in the Protein compendium (lactase's `MESH:D043322`). 11 of 2026jul22's 35 rows are skipped, eight of them for this. | #1439, under #131 (redesign: #849) |
 | With DrugChemical conflation on, a drug comes back under another drug's name | The group is led by the wrong clique. RxNorm's `has_form` joins trastuzumab to its conjugate trastuzumab emtansine, and the larger clique leads. | #223; choosing the leader: #322 |
 | `null` from NodeNorm ES with conflation on, though the CURIE resolves with it off and on NodeNorm Redis | Another clique in its conflated group leads cliques in two compendia, and NodeNorm ES answers `null` for the whole group. Not the CURIE's own clique. | biothings/NodeNormalizationAPI#65 |
@@ -176,8 +177,10 @@ the meantime (PR #1211).
 
 - The file has **CRLF line endings**. Edit it in a way that keeps them: Python's text mode
   rewrites every line. Check that `git diff --stat` shows only the rows you meant to change.
-- Every row needs a GitHub issue URL in its `url` column;
-  `tests/createcompendia/test_drugchemical.py` fails without one. A temporary row cites the issue
+- Every row needs a citation in its `url` column: the GitHub issue URL, or a Feedback report as
+  "Translator Feedback report N" (`input_data/manual_concords/README.md`).
+  `tests/createcompendia/test_drugchemical.py` fails on anything else. A stopgap row cites the
+  Babel issue, not the report. A temporary row cites the issue
   whose fix makes it redundant, and says so in its `notes`, so that one `grep` finds the set to
   delete. #1210 asks for a build report that flags redundant rows.
 - Search the issues for a `DoesNotResolveWith` that names the same pair without `conflations=none`,
@@ -202,8 +205,10 @@ AGENTS.md ("GitHub pull requests and issues") gives the basics and the assertion
 up:
 
 - **The harness reads issue bodies only.** A `babel_tests` block in a comment is never run.
+
 - **It scans five repositories:** NCATSTranslator Babel, NodeNormalization and NameResolution, and
   TranslatorSRI babel-validation and babel-explorer.
+
 - **Decide whether the test is about the cliques or about what users see.** A NodeNorm assertion
   runs with GeneProtein and DrugChemical conflation both on, whatever the deployment's default, so
   it sees the "With conflation" column of `babel-compare-resolution`. Add `conflations=none` as the
@@ -226,11 +231,14 @@ up:
   - #1214's ChemicalParent conflation isn't one the option can name, so it can't be tested yet.
   - NameRes assertions and `Needed` don't take the option, and a misspelled one is an error for the
     whole issue.
+
 - **Counting:** a `ResolvesWith` list of three CURIEs counts as three assertions, so "9 failing out
   of 22" is per CURIE, not per list.
+
 - **Assert what the fix should produce**, and add guards: `Resolves` for every CURIE, so that a
   failure can't hide a CURIE that stopped resolving altogether, and `DoesNotResolveWith` for each
   not-duplicate.
+
 - **Run a block before relying on it.** This repository has no command for checking an issue's tests
   or a draft yet (#1234), so run it from a sibling checkout. It needs `GITHUB_TOKEN`:
 
@@ -240,6 +248,7 @@ up:
   ```
 
   An open issue should show as `XFAIL`, listing only the assertions its fix should change.
+
 - **Someone else's issue:** never edit its text. With the maintainer's agreement, tests can be
   appended at the end of the body, below a `---` line, with a sentence naming who added them and
   linking the comment whose statements they check. #559 and #1165 are examples. Otherwise, offer
@@ -261,3 +270,6 @@ up:
 - **An interim reply is worth sending.** The linked issues and PRs change colour as they close and
   merge, which shows progress before there is time for a final report.
 - **Write each paragraph on one line.** Don't hard-wrap GitHub text; AGENTS.md covers this.
+- **Correct a wrong reply with a new comment, not an edit.** GitHub notifies no one of an edited
+  comment, so a correction made that way is easy to miss. Reopen the issue if it is closed and add
+  a comment saying what was wrong, or open a new issue for it.

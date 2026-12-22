@@ -33,3 +33,28 @@ given a build's compendium DuckDBs, it also says where that build put each root'
   disease classes those xrefs merged unrelated cliques. A disease class no concord places is joined
   to an identically labelled identifier by the `EFO_label` concord, if one vocabulary has exactly
   one ([label-matches/](label-matches/README.md)), and is otherwise a clique of its own.
+
+## Xrefs to what a class measures
+
+EFO gives some measurement classes a `hasDbXref` to the thing they measure, which a concord row
+turns into an equivalence. [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536) "multiple sclerosis
+symptom measurement" has only one xref, to
+[`MONDO:0005301`](http://purl.obolibrary.org/obo/MONDO_0005301) "multiple sclerosis", so it
+normalized to the disease. `input_data/efo_badxrefs.txt` drops that row, and the class has a clique
+of its own.
+
+The
+[replay over 2025dec11](https://github.com/NCATSTranslator/Babel/blob/04b91593/docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv)
+has the cliques that the row changes in that build: it takes the class out of the multiple
+sclerosis clique, and changes no other. To measure another row, see
+[MONDO's README](../MONDO/README.md#measuring-a-row-of-mondo_badxrefstxt):
+
+```bash
+uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate \
+    EFO EFO:0803536 MONDO:0005301 \
+    --output docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv
+```
+
+Most xrefs of this kind name a protein or a metabolite, under a prefix no disease or phenotype class
+registers, so they merge nothing today.
+[#1200](https://github.com/NCATSTranslator/Babel/issues/1200) covers those.
