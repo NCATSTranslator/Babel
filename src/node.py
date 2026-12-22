@@ -719,13 +719,21 @@ class NodeFactory:
         return node
 
 
+def _pubchem_cid(curie):
+    """Return a PUBCHEM.COMPOUND CURIE's CID as a number; raises ValueError if it isn't one."""
+    return int(curie.split(":", 1)[1])
+
+
 def pubchemsort(pc_ids, labeled_ids):
     """Figure out the correct ordering of pubchem identifiers.
     pc_ids is a list of tuples of (identifier,json) where json = {"identifier":id, "label":x}
     but may not have a label.
     It is just for the pubchems
     labeled_ids is a list of the other ids.  The entries can be a bare string for stuff w/o a label
-    or a labeled ID for stuff with a label."""
+    or a labeled ID for stuff with a label.
+
+    When several PubChem ids share a label (ignoring case), the one with the lowest CID stands for that label, so
+    the result does not depend on the order of labeled_ids."""
     # For most types / prefixes we're just sorting the allowed id's.  This gives us a consistent ID from run to run
     # But there's a special case: The biolink-preferred identifier for chemicals is PUBCHEM.COMPOUND.
     # Out merging is based on INCHIKEYS.  However, it happens all the time that more than one PC has the same  inchikey
@@ -742,11 +750,17 @@ def pubchemsort(pc_ids, labeled_ids):
     pclabels = {}
     for lid in labeled_ids:
         try:
+            label = lid.label.upper()
             if lid.identifier.startswith(PUBCHEMCOMPOUND):
-                pclabels[lid.label.upper()] = lid.identifier
+                # labeled_ids comes from a frozenset, whose order changes from one Python process to the next, so
+                # keeping the last CID seen for a label gave ~27,000 cliques a new leader on every build (#1027).
+                # Compare CIDs as numbers: as text, PUBCHEM.COMPOUND:1000 sorts before PUBCHEM.COMPOUND:99.
+                if label not in pclabels or _pubchem_cid(lid.identifier) < _pubchem_cid(pclabels[label]):
+                    pclabels[label] = lid.identifier
             else:
-                label_counts[lid.label.upper()] += 1
-        except Exception:
+                label_counts[label] += 1
+        except AttributeError:
+            # A bare string, i.e. an identifier without a label.
             logger.warning(f"No labels found for PubChem ID {lid}")
             pass
     matches = [(label_counts[pclabel], pcident) for pclabel, pcident in pclabels.items()]
