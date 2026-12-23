@@ -28,8 +28,8 @@ before removing any of them.
 
 Usage::
 
-    uv run python docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py \\
-        path/to/intermediate docs/sources/bad-xref-matches/2026jul22.tsv
+    uv run python docs/manual-overrides/bad-xref-matches/scripts/replay_bad_xref_matches.py \\
+        path/to/intermediate docs/manual-overrides/bad-xref-matches/2026jul22.tsv
 
 Point it at a complete build's ``intermediate/``: over a partial copy it reports only the lists
 whose concords are all there.

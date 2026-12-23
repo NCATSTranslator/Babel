@@ -195,9 +195,9 @@ rather than a bare set and write its rows to the pipeline's
 `UMLS_followers`, and a row that matches only there counts as matched. #1210 tracks the other
 override files the report doesn't cover yet, and `efo_label_badxrefs.txt` isn't covered either. For
 a build made before the report existed,
-`docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py` replays every covered pipeline's
-matching over its `intermediate/` and writes the same TSV;
-[`2026jul22.tsv`](bad-xref-matches/2026jul22.tsv) is its output for that build.
+[`docs/manual-overrides/bad-xref-matches/`](../manual-overrides/bad-xref-matches/README.md) has a
+script that replays every covered pipeline's matching over its `intermediate/` and writes the same
+TSV, and its output for 2026jul22.
 
 ## Where an identifier ends up is a claim about it — check that claim
 

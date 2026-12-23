@@ -1,8 +1,10 @@
-"""Tests for ``docs/sources/bad-xref-matches/scripts/replay_bad_xref_matches.py``.
+"""Tests for ``docs/manual-overrides/bad-xref-matches/scripts/replay_bad_xref_matches.py``.
 
 The behaviour worth pinning is what the replay does with a concord the build lacks. Its rows would
 otherwise read ``unmatched``, which the release review takes to mean "can be removed", when their
 match may be in the concord that wasn't read, as happens when replaying over a partial download.
+They sit beside the script rather than in the top-level tests/ (docs/sources/AGENTS.md, "Tests for
+these scripts are optional, and live beside them").
 """
 
 import importlib.util
@@ -14,7 +16,7 @@ from src.babel_utils import read_badxrefs
 from src.createcompendia import chemicals, diseasephenotype
 from src.util import get_repo_root
 
-_SCRIPT = get_repo_root() / "docs" / "sources" / "bad-xref-matches" / "scripts" / "replay_bad_xref_matches.py"
+_SCRIPT = get_repo_root() / "docs" / "manual-overrides" / "bad-xref-matches" / "scripts" / "replay_bad_xref_matches.py"
 
 
 def _load_module():
