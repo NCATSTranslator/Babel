@@ -332,7 +332,7 @@ def write_pubchem_ids(labelfile, smilesfile, outfile):
         flag_file_ended = False
         for labelline in inlabels:
             x = labelline.split("\t")[0]
-            pn = int(x.split(":")[-1])
+            pn = int(Text.un_curie(x))
             while not flag_file_ended and sn < pn:
                 line = insmiles.readline()
                 if line == "":
@@ -752,7 +752,7 @@ def make_pubchem_mesh_concord(pubcheminput, meshlabels, outfile, metadata_yaml):
     with open(meshlabels) as inf:
         for line in inf:
             x = line.strip().split("\t")
-            if x[0].split(":")[-1][0] in ["C", "D"]:
+            if Text.un_curie(x[0])[0] in ["C", "D"]:
                 mesh_label_to_id[x[1]] = x[0]
     # The pubchem - mesh pairs are supposed to be ordered in this file such that the
     # first mapping is the 'best' i.e. the one most frequently reported.

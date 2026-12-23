@@ -15,7 +15,7 @@ from src.babel_utils import get_user_agent, make_local_name
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, ORGANISM_TAXON
 from src.datahandlers.mesh import tree_numbers
 from src.prefixes import MESH
-from src.util import ensure_parent_dir, get_logger
+from src.util import Text, ensure_parent_dir, get_logger
 from src.utils.download import HTTP_TIMEOUT_SECS, atomic_hashed_write
 
 logger = get_logger(__name__)
@@ -424,7 +424,7 @@ class Mesh:
         ["D08.211.589", "D03.633.100.759.646.138.694"] sorted alphabetically.
         Returns an empty list for SCR terms, which have no tree numbers of their own.
         """
-        raw_id = mesh_id.split(":")[-1]
+        raw_id = Text.un_curie(mesh_id)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
@@ -444,7 +444,7 @@ class Mesh:
           - "label":        descriptor rdfs:label, or "" if absent
           - "tree_numbers": sorted list of tree-number strings for that descriptor
         """
-        raw_id = scr_id.split(":")[-1]
+        raw_id = Text.un_curie(scr_id)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
                 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
