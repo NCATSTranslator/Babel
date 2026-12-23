@@ -251,3 +251,21 @@ def test_get_prefix_raises_without_a_colon():
     """Should raise rather than return a colonless string whole as its prefix."""
     with pytest.raises(ValueError, match="no colons found"):
         Text.get_prefix("MONDO0005148")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "curie, local_id",
+    [
+        ("PUBCHEM.COMPOUND:1000", "1000"),
+        ("ex:a:b", "a:b"),  # only the first colon splits
+        ("D009243", "D009243"),  # no colon: already a local ID
+        (":1", "1"),
+        ("MONDO:", ""),
+        (":", ""),
+        ("", ""),
+    ],
+)
+def test_un_curie(curie, local_id):
+    """Should return the text after the first colon, or a colonless string whole rather than raising."""
+    assert Text.un_curie(curie) == local_id

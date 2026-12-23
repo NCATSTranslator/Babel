@@ -243,7 +243,17 @@ class Text:
 
     @staticmethod
     def un_curie(text):
-        return ":".join(text.split(":", 1)[1:]) if ":" in text else text
+        """Return the local ID of a CURIE string: the text after the first colon.
+
+        A string with no colon comes back whole, so a caller can pass a bare local ID (``D009243``) as well as a CURIE
+        (``MESH:D009243``). get_prefix(), the other half of a CURIE, raises instead. Takes a ``str`` only, not a
+        ``LabeledID``.
+
+        Written for speed, since create_node() reaches it through recurie() once per identifier: find() returns -1 when
+        there is no colon, so one slice covers both cases. It takes about half as long as splitting and rejoining the
+        string (Python 3.13, ``timeit``).
+        """
+        return text[text.find(":") + 1 :]
 
     @staticmethod
     def short(obj, limit=80):
