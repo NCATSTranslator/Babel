@@ -280,6 +280,11 @@ the rows that such a build repeated in MONDO's concords, as the fix writes them.
 measure a row again over any disease build made before the fix that has a `MONDO_GARD` concord,
 which the assembler copies (2026jul22 has none).
 
+The replay reads the build's own `Manual` concord, so a bad-xref row that goes with a new row of
+`input_data/manual_concords/disease.txt`, as
+[#1352](https://github.com/NCATSTranslator/Babel/issues/1352)'s do, has to be replayed over inputs
+that the same assembler has written: it rebuilds `Manual` from the repository's file.
+
 ### How long a replay stays, and what lasts instead
 
 <!-- Don't link to bad-xref-replays/ or a file in it: a release can delete the last replay, and the
