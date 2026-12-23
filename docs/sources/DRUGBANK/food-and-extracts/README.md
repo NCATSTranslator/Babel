@@ -62,9 +62,11 @@ chemical). Then:
 
    Anything else — NCBI-only organisms and unflagged rows — is left as `ChemicalEntity` and
    deferred.
+
 2. Among that material, a row whose name/synonyms contain an `extract` marker
    (`config.yaml: drugbank_extract_markers`) is a processed extract →
    **`biolink:ComplexMolecularMixture`** (bark/root/pollen extracts, herbal tinctures).
+
 3. A botanical flag says "plant material", not "food", so on its own it must not overrule an NCIt
    class that says the entry is a **drug**. A row whose NCIt class is under
    `config.yaml: nonfood_ncit_roots` —
@@ -74,6 +76,7 @@ chemical). Then:
    "Ethiodized oil" (an iodinated poppy-seed-oil contrast agent) and
    [`DRUGBANK:DB05051`](https://go.drugbank.com/drugs/DB05051) "BZL101" (an antineoplastic) are
    typed `Food`.
+
 4. Any other food material → **`biolink:Food`** (whole fruits, roots, seeds, herbs, meats).
 
 The `extract` check is applied **after** material identification and takes precedence over Food, so
@@ -144,24 +147,29 @@ Snapshot below) — they are how you decide what the *next* veto root should be.
 
 - `chemical_ncit_food_codes` (rule) queries UberGraph for the NCIt Food/Seed subtrees
   (`config.yaml: food_ncit_roots`) → `ncit/food_codes`.
+
 - `chemical_ncit_nonfood_codes` (rule) does the same for the never-food subtrees
   (`config.yaml: nonfood_ncit_roots`) → `ncit/nonfood_codes`.
+
 - `chemical_drugbank_food_extracts` (rule) reads the DrugBank vocabulary CSV + the UNII
   records + those NCIt codes + `config.yaml: drugbank_extract_markers`, and writes
   `ids/DRUGBANK_food_extracts` (`DRUGBANK:xxx\tbiolink:Type`) —
   `datahandlers/drugbank.py:write_drugbank_food_extract_types`. The plant-flag set comes
   from the same UNII records file (`unii.py:read_unii_flags`), so the rule needs no extra input.
+
 - `chemicals.create_typed_sets` adds that type to the clique's type vote as an extra **candidate**
   (the entries carry no Babel type of their own, so a vote over their members alone would leave them
   as `ChemicalEntity`). The most preferred of the voted type and this evidence wins, ranked by
-  `config.yaml: chemical_type_order` — where `biolink:Food` sits below every structure-bearing type
-  and above `ChemicalMixture`/`ChemicalEntity`. So a clique that votes nothing but `ChemicalEntity`
+  `config.yaml: chemical_type_order` — where `biolink:Food` sits below every structure-bearing type,
+  the mixture types included, and above only the uninformative `ChemicalEntity` it exists to improve
+  on and `Drug` (last, for the reasons below). So a clique that votes nothing but `ChemicalEntity`
   becomes `Food`, and one that votes `SmallMolecule` stays a `SmallMolecule`.
 
   This started out as a clique-level *override* that skipped the vote entirely, on the assumption
   that a food clique never also contains a genuine chemical. That assumption was derived from the
   concords and was wrong: see "The override that had to become a vote" below (issue
   [#935](https://github.com/NCATSTranslator/Babel/issues/935)).
+
 - `Food.txt` and the pre-existing `ComplexMolecularMixture.txt` are both in
   `config.yaml: chemical_outputs`, so **no new output type is needed** for this change. `RXCUI`
   members survive because the chemical build already passes `extra_prefixes=[RXCUI]`. These cliques
@@ -183,6 +191,7 @@ current FDA UNII records.
   `future_biolink_type` is `biolink:ProcessedMaterial` on the extract rows (the
   [#929](https://github.com/NCATSTranslator/Babel/issues/929) target), blank on Food rows; `signal`
   is the evidence that fired — `ncit-food`, `botanical-flag`, or `extract`.
+
 - **`ncbi-only-drugbank-entries.csv`** — the **481** NCBI-only structureless entries left as
   `ChemicalEntity` for now (the review set for
   [#930](https://github.com/NCATSTranslator/Babel/issues/930)). Columns:
@@ -251,6 +260,12 @@ specific stay `Food`, including the ones that *should*: inulin
 ([`CHEBI:15443`](http://purl.obolibrary.org/obo/CHEBI_15443) "inulin") is both a food and a GFR
 diagnostic.
 
+**A real build confirmed the replay exactly**: 8 cliques left `Food.txt`, holding 102 identifiers,
+into those same four types, with nothing dropped. See [clique-diff.md](./clique-diff.md) for the
+build-vs-build diff, which also covers the ~4,269 `biolink:Drug` cliques the reordered
+`chemical_type_order` demotes to `ChemicalEntity` — a much larger effect than the food change, and
+the one to look at when this ships in a release.
+
 Note which direction the ordering runs: `ChemicalMixture` outranks `Food`, so a clique that *voted*
 `ChemicalMixture` would keep it rather than become a food. None of the 293 does — the two
 `ChemicalMixture` members in the set sit in cliques whose majority vote is `ChemicalEntity`, which
@@ -259,7 +274,8 @@ Note which direction the ordering runs: `ChemicalMixture` outranks `Food`, so a 
 The script also reports the one pairing the ordering leaves exposed: `chemical_type_order` ranks
 `biolink:Drug` *last*, below `Food`, so a clique that votes `Drug` and carries food evidence is
 typed `Food`. That is mildly wrong — a drug formulation is not a food — but it is an **accepted
-tradeoff**, not an oversight. No clique does it today (none of the 674 typed members is a `Drug`),
+tradeoff**, not an oversight. No clique does it today (none of the 674 typed members is a `Drug`,
+and in the build-vs-build diff no clique anywhere moves *into* `Food.txt` — `Food` only loses),
 `Drug` is last for its own good reasons, and both a reorder and a special case would cost more than
 the error does. `test_food_evidence_beats_a_drug_vote` pins the behaviour so it cannot change
 silently; invert that assertion rather than deleting it if `Food` ever starts appearing where a drug

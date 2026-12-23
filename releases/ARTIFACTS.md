@@ -52,7 +52,11 @@ This build against the release pinned as `previous_release` when it ran, at thre
 a Markdown summary naming the baseline and flagging notable changes, per-compendium totals, and one
 row per (compendium, clique-leader prefix, CURIE prefix). Written by `generate_prefix_comparison` →
 `src/reports/prefix_comparison.py:generate_prefix_comparison()`. The `_overall.csv` is what the
-release note's compendium-size table is built from.
+release note's compendium-size table is built from. Every per-compendium row in it counts
+**CURIEs**, not cliques: the CSV says so (`Drug CURIEs`), but `draft_release_notes.py` drops that
+suffix from the row labels, so in the note only the "Count of cliques" row counts cliques. Explain a
+row's movement in CURIEs, or say that a clique count from elsewhere (a clique diff, `metadata/`)
+is in different units.
 
 Note the baseline is whatever was pinned at build time, which is not necessarily the previous
 *deployed* release — the Markdown file states which release it actually compared against.
@@ -105,6 +109,18 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
 
+### `reports/completeness_summary.tsv`
+
+The identifiers in each pipeline's ids files that reached none of its compendia, one row per
+pipeline and prefix with a count and a few examples; a pipeline with nothing missing has one row
+with a count of 0. Written by `rule summarize_completeness` → `src/assess_compendia.py` from the
+per-pipeline `reports/<pipeline>_completeness.txt`, which stay in the build directory.
+`draft_release_notes.py` lists each non-zero pipeline under "Known issues and caveats". Nothing in
+the build fails on these counts yet
+([#1289](https://github.com/NCATSTranslator/Babel/issues/1289)), so the release note is where each
+one gets explained. 2026jul22's copy was generated after the fact, from that build's own
+completeness reports. See [`docs/IngestCoverage.md`](../docs/IngestCoverage.md).
+
 ### `reports/duckdb/shared_synonyms/<group>.json`
 
 One summary per audit group in `config.yaml`'s `shared_synonym_audit_groups`: how many strings more
@@ -116,6 +132,17 @@ Comparing the counts between releases shows whether wrong synonyms
 ([#638](https://github.com/NCATSTranslator/Babel/issues/638)) are going up or down. The `largest`
 lists make these the biggest files in an archive. Builds before the audit (2026jul22 and earlier)
 don't have them.
+
+### `reports/duckdb/checks/summary.json`
+
+One entry per declarative check in `src/reports/duckdb_checks/`: its description, issue,
+expectation, row count, whether it passed, and its first 20 rows. Written by `run_duckdb_checks` →
+`src/reports/duckdb_checks.py:run_checks()`; [`docs/DuckDBChecks.md`](../docs/DuckDBChecks.md) has
+the format. A check with a pass/fail expectation fails the build when it misses it, so in an
+archived build every such check passed. The report-only ones, such as `mixed_taxa_cliques`, are the
+ones to compare between releases. Builds before the checks existed don't have it;
+`babel-duckdb-checks` ([`docs/tools/DuckDBChecks.md`](../docs/tools/DuckDBChecks.md)) runs today's
+checks over such a build's Parquet tables, published or local.
 
 ## These files are build output, not repository content
 
@@ -153,12 +180,14 @@ Everything else in a build directory, on purpose:
   must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
   has no unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked`
   summary beside it says so.)
+- `reports/duckdb/checks/<check>.tsv` — each declarative check's full result; `summary.json`
+  beside it keeps the first 20 rows of each.
 - `benchmarks/` and `reports/slurm/` — per-run resource data. Useful while sizing a run with
   [`babel-slurm-resources`](../docs/tools/Resources.md), not afterwards.
 - `logs/` — the control-node logs.
 - `reports/umls/` and the loose `reports/<Type>.txt` / `*_completeness.txt` — build diagnostics
   rather than summaries. `<Type>.txt` is a cluster-size histogram; `*_completeness.txt` should read
-  `Missing identifiers: 0`.
+  `Missing identifiers: 0`, and its counts are archived as `reports/completeness_summary.tsv`.
 
 If you need any of these while writing a note, you need the real build directory.
 [`docs/Downloads.md`](../docs/Downloads.md) describes the full set.

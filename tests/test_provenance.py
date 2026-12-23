@@ -22,6 +22,21 @@ def test_concord_metadata_counts_rows(tmp_path):
 
 
 @pytest.mark.unit
+def test_concord_metadata_counts_a_colonless_curie_under_its_own_name(tmp_path):
+    """Should count a colonless CURIE as its own prefix rather than raise.
+
+    read_concords() doesn't check for a colon, so such a row must get past the metadata step to reach
+    write_compendium(), which reports every malformed CURIE in a compendium at once (#1109).
+    """
+    concord = tmp_path / "concord"
+    concord.write_text("NCITC150023\teq\tUniProtKB:Q9C0C9\n")
+    metadata = tmp_path / "metadata.yaml"
+    write_concord_metadata(metadata, name="test", concord_filename=concord)
+    counts = yaml.safe_load(metadata.read_text())["counts"]["concords"]
+    assert counts["prefix_counts"] == {"eq(NCITC150023, UniProtKB)": 1}
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
     "bad_row",
     [

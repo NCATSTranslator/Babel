@@ -25,9 +25,9 @@ there is one.
 Three settings at the top of `config.yaml`, with the other values rechecked every release, pin the
 export a build reads:
 
-- `pubmed2db_version` — the export directory, e.g. `2026nov08`.
+- `pubmed2db_version` — the export directory, e.g. `2026dec16`.
 - `pubmed2db_validation_report` — the export's validation report, relative to that directory. It
-  can't be derived from the version (2026nov08's is `manifests/validation_report-20261109.json`,
+  can't be derived from the version (2026dec07's was `manifests/validation_report-20261208.json`,
   dated the day it was validated) and has moved before, so look it up each time you move
   `pubmed2db_version`.
 - `pubmed2db_data_model_version` — the data model the export follows, exactly as its
@@ -35,6 +35,12 @@ export a build reads:
 
 The settings that don't change between exports are under `publications:`, further down:
 `pubmed2db_base_url`, where pubmed2db publishes its exports, and the compendium's `outputs`.
+
+When you move the pin, the only part of this README to update with it is "Malformed DOIs": its
+export and check dates, and any counts that change when its table is regenerated. The examples
+above, "Layout" and the warnings under "The validation report" describe the export they name, as a
+snapshot to compare later ones with. Check the new export against them, but edit them only if the
+layout has changed or a new warning affects Babel.
 
 `rule download_pubmed2db` downloads the export's `metadata.json` and the report, then exactly the
 shards they list, into `babel_downloads/PubMed2DB/<version>/`, and checks every shard's SHA-256;
@@ -82,18 +88,20 @@ holds the newest corpus.
 
 ### Layout
 
-As of 2026nov08, an export directory holds:
+For reference, this is what the 2026dec16 export held. It is a snapshot to compare later exports
+with, so don't update it each time the pin moves, only when the layout changes:
 
-- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,371,020
+- `pubmed_metadata_0.ndjson.gz` … `pubmed_metadata_7.ndjson.gz` — 8 shards of ~2.1 GB, 41,564,916
   records in all.
 - `metadata.json` — the export's description of itself: the data model version, the record count,
   the corpus cutoff, the pubmed2db version that made it, and each shard's size and SHA-256.
 - `SHA256SUMS` — the same hashes, for `sha256sum -c`. Babel reads them from `metadata.json`.
-- `manifests/validation_report-20261109.json` — pubmed2db's validation report.
-- `manifests/pmids-20261109.txt.gz`, `logs/` and `source_file.csv` — pubmed2db's own PMID manifest,
-  Slurm logs and list of the PubMed files it loaded. Babel ignores them, which is why it downloads
-  from a list of shards rather than crawling the directory (2026sep26 also held pubmed2db's ~76 GB
-  DuckDB database).
+- `manifests/validation_report-20261216.json` — pubmed2db's validation report.
+- `manifests/pmids-20261216.txt.gz`, `logs/` and `source_file.csv` — pubmed2db's own PMID manifest,
+  Slurm logs and list of the PubMed files it loaded. Some exports also keep its ~84 GB DuckDB
+  database, `pubmed.duckdb`: 2026sep26 and 2026dec07 did, 2026nov08 and 2026dec16 didn't. Babel
+  ignores all of these, which is why it downloads from a list of shards rather than crawling the
+  directory.
 
 The data model version covers the records, not this layout, which has changed before. 2026aug5 had
 16 shards named `pubmed_metadata_00000` … `00015` and a gzipped `validation_report.json.gz` at the
@@ -129,10 +137,26 @@ Babel reads three things from the report, and nothing from its human-readable
 `checks_run[].observed` strings:
 
 - `status` — an export whose validator reported `fail` is refused outright. `warn` is accepted.
-  It is worth reading a new export's warnings anyway. 2026nov08 has one, `invalid_months`, which
-  concerns a field Babel doesn't read; its sample of 240 records compared against Entrez found no
-  identifier or title mismatches. (2026sep26's found one record exported without the DOI Entrez
-  gives it, and titles whose punctuation and whitespace differ from Entrez's.)
+  It is worth reading a new export's warnings anyway. 2026dec16's report is `warn`, with two:
+  - `invalid_months` (221,709 values), as in earlier exports, about `pub_month`, which Babel doesn't
+    read. Babel reads only a record's `id`, `identifiers` and `article_title`.
+  - `deleted_pmid_still_live`: of 10 sampled PMIDs that PubMed's files delete and the export leaves
+    out, Entrez still served one, `PMID:43136847`, when the report was made. It no longer did on
+    2026-12-17, so the export was right to leave it out.
+
+  A clean sample doesn't mean no record lacks an identifier. The report compares 240 records with
+  Entrez, and 2026dec07's sample found two exported without the DOI Entrez gives them,
+  [`PMID:10884319`](https://pubmed.ncbi.nlm.nih.gov/10884319/) (Entrez:
+  `doi:10.1523/JNEUROSCI.20-14-05346.2000`) and
+  [`PMID:32329456`](https://pubmed.ncbi.nlm.nih.gov/32329456/) (`doi:10.31729/jnma.4640`).
+  2026dec16's sample found none, yet both records' `identifiers` still hold only the PMID and a
+  PMCID (`gzip -dc pubmed_metadata_*.ndjson.gz | grep -F '"PMID:10884319"'` in the export directory
+  finds each in seconds), and Babel takes DOIs from nowhere else, so those publications' cliques
+  lack a DOI. pubmed2db isn't dropping them: neither record has a DOI in NCBI's 2026 baseline XML
+  (`pubmed26n0361`, `pubmed26n1030`), in `ArticleIdList` or `ELocationID`. efetch adds one to the
+  same version of each record, a pattern pubmed2db tracks in
+  [TranslatorSRI/pubmed2db#59](https://github.com/TranslatorSRI/pubmed2db/issues/59).
+
 - `checks.structure.records_by_shard` — `{shard filename: record count}`. This is the list of
   shards to download and parse, and `generate_pubmed_concords` raises if any shard parses to a
   different count, naming the shard. A truncated or corrupted shard doesn't need the count: each
@@ -140,6 +164,7 @@ Babel reads three things from the report, and nothing from its human-readable
   count catches is an intact shard from a different export. The checksums catch that too, even
   when the substitute has the same count, but only when the download rule runs; the count is
   checked on every parse.
+
 - `checks.structure.records_total` — must equal the sum of `records_by_shard`.
 
 ### Records
@@ -291,8 +316,9 @@ doubled. `tests/pipeline/test_publications.py` asserts the two-field shape over 
 
 ## Malformed DOIs
 
-2026nov08 has 655 DOIs, of about 37 million, that `curie_format_problem()` rejects: 654 for a space
-and one for a trailing `DEL` character. No PubMed Central id is malformed in that sense. Until
+2026dec16 has 655 DOIs, of about 33 million, that `curie_format_problem()` rejects: 654 for a space
+and one for a trailing `DEL` character. They are the same 655 that 2026nov08 and
+2026dec07 had. No PubMed Central id is malformed in that sense. Until
 [Babel#1112](https://github.com/NCATSTranslator/Babel/issues/1112) all of them were skipped, so
 those PMIDs' cliques had no DOI. Now **436 are repaired and 219 are still skipped**, and both
 numbers are in `intermediate/publications/concords/metadata.yaml` as
@@ -309,7 +335,8 @@ as "delete the spaces", because no rule is reliable.
 malformed DOI a shape, generates what each repair strategy would make of it, asks doi.org's handle
 API whether the result is a registered DOI, and asks Crossref whether each repair names the same
 article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
-[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-11-12 and 2026-11-13:
+[`dois/malformed_dois.csv`](dois/malformed_dois.csv) every candidate). On 2026-12-16, with most
+answers reused from the lookup caches:
 
 | Shape | Example | DOIs | Deleting the whitespace gives a registered DOI | Repaired |
 | --- | --- | ---: | ---: | ---: |
@@ -323,7 +350,7 @@ article ([`dois/counts.json`](dois/counts.json) has the counts and examples,
 | a control character | `10.6002/ect.mesot2016.p112` + `DEL` | 1 | 1 | 1 |
 | **all** | | **655** | **293** | **436** |
 
-For comparison, doi.org knew 163 of 163 well-formed DOIs sampled from the same export. So:
+For comparison, doi.org knew 164 of 164 well-formed DOIs sampled from the same export. So:
 
 - **Deleting the whitespace is right 71% of the time for the most regular shape and 13% for the
   next.** The misses are whole journal issues: 54 from *Acta Biomedica*
@@ -384,8 +411,8 @@ uv run python docs/sources/PubMed/dois/characterize_dois.py
 ```
 
 That takes about a minute for the two passes over the export, plus a second per lookup not yet
-cached in `data/pubmed-dois/` (about 1,500 to doi.org and 450 to Crossref from cold). Read any
-Crossref veto it prints: the title test has been tuned on one export only.
+cached in `babel_downloads/PubMed2DB/doi_lookups/` (about 1,500 to doi.org and 450 to Crossref from
+cold). Read any Crossref veto it prints: the title test has been tuned on one export only.
 `tests/pipeline/test_publications.py` fails when the pinned export's repaired and skipped counts
 differ from `counts.json`, which is the reminder.
 
@@ -403,6 +430,28 @@ what to delete here once a pinned export does.
 DOIs that are well-formed CURIEs but not DOIs (`doi:20026430`), and the PubMed Central ids that are
 publisher article numbers, are a different problem:
 [Babel#1111](https://github.com/NCATSTranslator/Babel/issues/1111).
+
+## What a release changes
+
+A pull request that moves the pin measures from the last pin, which may never have shipped. For the
+release notes, compare the pinned export with the last *release* instead:
+
+```shell
+uv run python docs/sources/PubMed/release_comparison/compare_with_release.py --release 2026jul22
+```
+
+From 2026jul22, the last release built with Babel's own XML parser, to 2026dec16
+([`counts.json`](release_comparison/counts.json)):
+
+| Change | Count |
+| --- | ---: |
+| PMIDs added | 751,526 |
+| PMIDs removed | 6,384 |
+| PMIDs whose label was only the start of the title, and is now longer | 855,403 |
+| PMIDs that had no label, and now have one | 64,102 |
+| Malformed DOIs in the release, which published them as they were | 894 |
+
+The label changes are explained in "Titles" and the DOIs in "Malformed DOIs".
 
 ## `PMC:` versus `PMCID:`
 
