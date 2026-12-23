@@ -1254,6 +1254,46 @@ def test_efo_badxrefs_keep_a_symptom_measurement_out_of_the_disease_it_measures(
 
 
 @pytest.mark.unit
+def test_copper_deficiency_myelopathy_joins_its_umls_concept_and_not_sheep_swayback(tmp_path):
+    """DOID:5112 "copper deficiency myelopathy", a human disease, must leave MONDO:0003280 "swayback", a disease of
+    lambs, for UMLS:C5568667 "Myelopathy due to copper deficiency".
+
+    Runs the production clique building with the shipped bad-xrefs files and the shipped row of
+    input_data/manual_concords/disease.txt. The concord rows are every one that names these identifiers in a disease
+    build of 2026-12-02, bar MONDO's to SNOMEDCT:61960001, which #1344 covers.
+    See https://github.com/NCATSTranslator/Babel/issues/1352.
+    """
+    ids = [
+        _write_lines(tmp_path / "MONDO_ids", [f"MONDO:0003280\t{DISEASE}"]),
+        _write_lines(tmp_path / "DOID_ids", [f"DOID:5112\t{DISEASE}"]),
+        _write_lines(tmp_path / "UMLS_ids", [f"UMLS:C0038981\t{DISEASE}", f"UMLS:C5568667\t{DISEASE}"]),
+    ]
+    mondo = ["MONDO:0003280\toio:exactMatch\tDOID:5112", "MONDO:0003280\toio:exactMatch\tMESH:D013540"]
+    umls = ["UMLS:C0038981\teq\tMESH:D013540", "UMLS:C5568667\teq\tSNOMEDCT:1186884006"]
+    doid = [f"DOID:5112\txref\t{target}" for target in ("MESH:D013540", "SNOMEDCT:78714004", "UMLS:C0038981")]
+    shipped_manual = (REPO_ROOT / "input_data/manual_concords/disease.txt").read_text().splitlines()
+    manual = [row for row in shipped_manual if row.startswith("DOID:5112\t")]
+    concords = [
+        _write_lines(tmp_path / name, rows)
+        for name, rows in (("MONDO", mondo), ("UMLS", umls), ("DOID", doid), ("Manual", manual))
+    ]
+    shipped_badxrefs = {name: diseasephenotype.DEFAULT_BAD_XREFS[name] for name in ("MONDO", "UMLS", "DOID")}
+
+    def cliques(badxrefs):
+        dicts, _types = diseasephenotype.compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
+        return set(dicts["DOID:5112"]), set(dicts["MONDO:0003280"])
+
+    human, sheep = cliques(shipped_badxrefs)
+    assert human == {"DOID:5112", "UMLS:C5568667", "SNOMEDCT:1186884006"}
+    assert sheep == {"MONDO:0003280", "MESH:D013540", "UMLS:C0038981"}
+
+    # Each of these files is needed: without either one's rows, the two diseases are one clique.
+    for name in ("MONDO", "DOID"):
+        human, sheep = cliques({key: path for key, path in shipped_badxrefs.items() if key != name})
+        assert human == sheep, f"the {name} bad-xref rows are no longer needed"
+
+
+@pytest.mark.unit
 def test_disease_compendia_rule_registers_every_default_badxrefs_file():
     """The disease_compendia rule must pass every file in DEFAULT_BAD_XREFS, under the same key.
 
@@ -1755,7 +1795,8 @@ def test_badxrefs_files_are_registered_for_the_concords_they_name():
         f"bad-xrefs keys naming no concord: {sorted(set(diseasephenotype.DEFAULT_BAD_XREFS) - known_concords)}"
     )
     for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items():
-        assert diseasephenotype.read_badxrefs(path) is not None, f"{name} bad-xrefs file failed to parse"
+        # read_badxrefs() raises on a malformed line; a file that parses to nothing has lost its pairs.
+        assert diseasephenotype.read_badxrefs(path), f"{name} bad-xrefs file lists no pairs"
 
 
 # --- GARD_label concord (build_gard_label_concord) ---

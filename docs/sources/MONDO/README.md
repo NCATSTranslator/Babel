@@ -253,8 +253,9 @@ to say what the next one will do, though. If another source has since dropped a 
 between the same identifiers, the row seems to change nothing there. Then replay over a newer local
 build as well and commit that replay, with `-local` after the build's date in its file name, and
 say in the row's comment why the public build was not used. The same script works for a row of the
-EFO, HP, MP or UMLS bad-xref files, and `--also` replays rows that only work together as one. Its
-docstring lists how the replay brings an older build's concords up to what the next build will read.
+DOID, EFO, HP, MP or UMLS bad-xref files, and `--also` replays rows that only work together as one.
+Its docstring lists how the replay brings an older build's concords up to what the next build will
+read.
 
 **Check that the source's current release still has the xref.** A row can also do less in the next
 build than in an older one. HP's 2026-09-01 release dropped nearly all its UMLS and SNOMED xrefs
@@ -278,6 +279,11 @@ were replayed over a local disease build of 2026-12-02, brought up to that fix's
 the rows that such a build repeated in MONDO's concords, as the fix writes them. The two together
 measure a row again over any disease build made before the fix that has a `MONDO_GARD` concord,
 which the assembler copies (2026jul22 has none).
+
+The replay reads the build's own `Manual` concord, so a bad-xref row that goes with a new row of
+`input_data/manual_concords/disease.txt`, as
+[#1352](https://github.com/NCATSTranslator/Babel/issues/1352)'s do, has to be replayed over inputs
+that the same assembler has written: it rebuilds `Manual` from the repository's file.
 
 ### How long a replay stays, and what lasts instead
 
