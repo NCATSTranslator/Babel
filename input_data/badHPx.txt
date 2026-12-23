@@ -330,8 +330,8 @@ HP:0001067 SNOMEDCT:81669005
 # mondo_badxrefs.txt, is needed for three cliques: without HP's UMLS xref, C3714497 joins asthma;
 # without HP's SNOMED xref, SNOMEDCT:991000119106 does; and without the MONDO row, HP:0002099,
 # UMLS:C0004096 and SNOMEDCT:195967001 leave reactive airway disease but form a clique apart from
-# MONDO's asthma. UMLS's own HPO atom makes the same link (UMLS:C3714497 HP:0002099), so
-# umls_badxrefs.txt has that pair too.
+# MONDO's asthma. UMLS's own HPO atom makes the same link (UMLS:C3714497 HP:0002099), but it is an
+# entry term, which the UMLS concord doesn't take (umls.HPO_CONCORD_TTYS), so that needs no row.
 # Replayed over 2026jul22 and a local 2026-12-02 build in #1385.
 # HP 2026-09-01 dropped these with nearly all its UMLS and SNOMED xrefs, so the rows match nothing
 # in a build that reads it. Keep them until #1203 settles where Babel gets those mappings: an older
