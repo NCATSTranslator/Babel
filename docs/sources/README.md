@@ -55,7 +55,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
 - **DRUGBANK** ([DRUGBANK/food-and-extracts/README.md](./DRUGBANK/food-and-extracts/README.md))
   — retyping DrugBank food-and-extract products (foods, pollens, danders) out of
   `biolink:ChemicalEntity`: foods become `biolink:Food` via their UNII's NCIt class, non-food
-  allergens become `biolink:ComplexMolecularMixture`.
+  allergens become `biolink:ComplexMolecularMixture`. The build-vs-build check that the retype
+  became a vote without dropping anything is
+  [DRUGBANK/food-and-extracts/clique-diff.md](./DRUGBANK/food-and-extracts/clique-diff.md).
 - **EFO** ([EFO/pmid-xrefs/README.md](./EFO/pmid-xrefs/README.md)) — why EFO's xrefs to PMID, PMC
   and doi are dropped where the concord is built: EFO cites the paper a term was curated from as a
   plain `hasDbXref`, so 6,105 rows asserted that a measurement or phenotype *is* a publication.
@@ -144,6 +146,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
   finished build.
+- **PUBCHEM.COMPOUND** ([PUBCHEM.COMPOUND/README.md](./PUBCHEM.COMPOUND/README.md)) — how the
+  PubChem CID that leads a clique is chosen when the clique holds several, why a tie goes to the
+  lowest CID, and the script that checks a build's leaders don't depend on member order.
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.

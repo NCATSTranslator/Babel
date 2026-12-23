@@ -140,7 +140,22 @@ ChemicalParent and DrugChemical can overlap. NodeNorm applies each conflation wi
 queried clique and does not follow one conflation into another. So with both turned on, two members
 of a ChemicalParent group may still get different DrugChemical members. How often this happens for
 charge states is measured in [`docs/conflation/chemical-parent/`](conflation/chemical-parent/).
-NameRes has no ChemicalParent-conflated synonym file yet.
+
+NameRes can only see a conflation through a synonym file with it applied, so Babel writes two for
+chemicals, until NameRes can conflate at query time. `synonyms/DrugChemicalConflated.txt.gz` has
+DrugChemical alone, and is the one in `get_all_synonyms_with_drugchemicalconflated()`, the files
+NameRes loads. `synonyms/DrugChemicalParentConflated.txt.gz` has both conflations, so a NameRes
+index can be loaded with it in place of `DrugChemicalConflated` to try ChemicalParent out. There is
+no file with ChemicalParent alone, since DrugChemical stays on in NameRes. Both are built from the
+per-type chemical files, so an index loads one or the other, never both.
+
+To build the second, `rule drugchemicalparent_conflation` merges the two conflation files with
+`merge_conflation_groups()` (`src/synonyms/synonymconflation.py`): a ChemicalParent group that
+shares a clique with a DrugChemical group joins it, transitively, behind DrugChemical's leader. So
+a merged record keeps the CURIE it has in `DrugChemicalConflated`, which NodeNorm with only
+DrugChemical turned on agrees with. About 1,500 charge-state groups share a clique with a
+DrugChemical group in 2026jul22, and one shares cliques with two. The merged conflation goes to
+`intermediate/chemicalparent/DrugChemicalParent.txt`, not `conflation/`, so NodeNorm never sees it.
 
 ## How are conflations generated in Babel and used in NodeNorm?
 
@@ -186,9 +201,9 @@ first build that writes it:
   (`get_all_synonyms_with_drugchemicalconflated()` in `src/snakefiles/util.py` lists today's). So a
   new conflation needs its own synonym file, and a decision on how NameRes loads it beside the
   others. That decision is harder when two conflations claim the same cliques, as ChemicalParent and
-  DrugChemical do: `conflate_synonyms()` raises when two groups claim one clique, so it can't write
-  one file with both applied
-  ([#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
+  DrugChemical do: `conflate_synonyms()` can't apply two overlapping conflation files straight, so
+  their groups have to be merged first ("Overlap with DrugChemical" above,
+  [#1380](https://github.com/NCATSTranslator/Babel/pull/1380)). Conflating at query time in NameRes
   would remove the need for these files
   ([NCATSTranslator/NameResolution#224](https://github.com/NCATSTranslator/NameResolution/issues/224)).
 

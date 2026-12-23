@@ -43,9 +43,11 @@ symptom measurement" has only one xref, to
 normalized to the disease. `input_data/efo_badxrefs.txt` drops that row, and the class has a clique
 of its own.
 
-[`bad-xref-replays/`](bad-xref-replays/) has the cliques that the row changes in the 2025dec11
-build: it takes the class out of the multiple sclerosis clique, and changes no other. To measure
-another row, see [MONDO's README](../MONDO/README.md#measuring-a-row-of-mondo_badxrefstxt):
+The
+[replay over 2025dec11](https://github.com/NCATSTranslator/Babel/blob/04b91593/docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv)
+has the cliques that the row changes in that build: it takes the class out of the multiple
+sclerosis clique, and changes no other. To measure another row, see
+[MONDO's README](../MONDO/README.md#measuring-a-row-of-mondo_badxrefstxt):
 
 ```bash
 uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate \
