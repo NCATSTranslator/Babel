@@ -1,0 +1,152 @@
+code	label	pt_cui	claimed_cuis	followed	other_concords
+HP:0000164	Abnormality of the dentition	UMLS:C0262444	UMLS:C0040427 (ET)	yes	
+HP:0000267	Cranial asymmetry	UMLS:C1860245	UMLS:C4280661 (ET)	yes	
+HP:0000376	Incomplete partition of the cochlea type II	UMLS:C4025857	UMLS:C0395941 (ET)	yes	
+HP:0000411	Protruding ear	UMLS:C1855285	UMLS:C1305420 (SY)	yes	
+HP:0000454	Flared nostrils	UMLS:C4551517	UMLS:C0277873 (SY)	yes	
+HP:0000479	Abnormal retinal morphology	UMLS:C0035300	UMLS:C0035309 (ET)	yes	
+HP:0000481	Abnormal cornea morphology	UMLS:C1855670	UMLS:C4020889 (ET)	yes	
+HP:0000490	Deeply set eye	UMLS:C0423224	UMLS:C0014306 (SY)	yes	
+HP:0000505	Visual impairment	UMLS:C3665347	UMLS:C0042798 (SY)	yes	
+HP:0000551	Color vision defect	UMLS:C0234629	UMLS:C0009398 (ET); UMLS:C0242225 (ET)	yes	
+HP:0000579	Nasolacrimal duct obstruction	UMLS:C1281931	UMLS:C0022906 (SY)	yes	
+HP:0000700	Periapical bone loss	UMLS:C1852169	UMLS:C0031029 (ET); UMLS:C0034543 (ET)	yes	
+HP:0000737	Irritability	UMLS:C2700617	UMLS:C0233472 (ET)	no	
+HP:0000750	Delayed speech and language development	UMLS:C0454644	UMLS:C0241210 (ET,SY)	yes	
+HP:0000794	IgA deposition in the glomerulus	UMLS:C4025827	UMLS:C0017661 (ET)	yes	
+HP:0000820	Abnormality of the thyroid gland	UMLS:C4317107	UMLS:C0040128 (ET)	yes	
+HP:0000879	Short sternum	UMLS:C0575497	UMLS:C4020883 (ET)	yes	
+HP:0001041	Facial erythema	UMLS:C0239488	UMLS:C0005874 (SY); UMLS:C0035854 (ET)	yes	
+HP:0001080	Biliary tract abnormality	UMLS:C0549613	UMLS:C0005424 (ET)	yes	
+HP:0001090	Abnormally large globe	UMLS:C1855852	UMLS:C0431451 (SY)	yes	
+HP:0001367	Abnormal joint morphology	UMLS:C0240083	UMLS:C0022408 (ET)	yes	
+HP:0001382	Joint hypermobility	UMLS:C1862377	UMLS:C0022410 (ET); UMLS:C0158359 (ET)	yes	
+HP:0001392	Abnormality of the liver	UMLS:C4021780	UMLS:C0023895 (ET)	yes	
+HP:0001410	Decreased liver function	UMLS:C0232744	UMLS:C0023895 (ET)	yes	
+HP:0001519	Disproportionate tall stature	UMLS:C1836996	UMLS:C5979962 (SY)	yes	
+HP:0001520	Large for gestational age	UMLS:C1848395	UMLS:C0015938 (SY)	yes	
+HP:0001533	Slender build	UMLS:C1850573	UMLS:C0039870 (SY)	yes	
+HP:0001654	Abnormal heart valve morphology	UMLS:C0241654	UMLS:C0018824 (ET)	yes	
+HP:0001841	Preaxial foot polydactyly	UMLS:C2112942	UMLS:C1866339 (SY)	yes	
+HP:0001871	Abnormality of blood and blood-forming tissues	UMLS:C0850715	UMLS:C0018939 (ET)	yes	
+HP:0001928	Abnormality of coagulation	UMLS:C1846821	UMLS:C0005779 (ET); UMLS:C0019087 (SY)	yes	
+HP:0001929	Reduced factor XI activity	UMLS:C4317093	UMLS:C0015523 (ET)	yes	
+HP:0001975	Decreased platelet glycoprotein IIb-IIIa	UMLS:C4021767	UMLS:C0040015 (ET)	yes	
+HP:0001999	Abnormal facial shape	UMLS:C0424503	UMLS:C0266617 (ET); UMLS:C1385263 (ET)	yes	
+HP:0002002	Deep philtrum	UMLS:C1839797	UMLS:C4020861 (ET)	yes	
+HP:0002020	Gastroesophageal reflux	UMLS:C4317146	UMLS:C0017168 (SY)	yes	
+HP:0002091	Restrictive ventilatory defect	UMLS:C3277226	UMLS:C0085581 (ET)	yes	
+HP:0002267	Exaggerated startle response	UMLS:C1740801	UMLS:C0234166 (ET)	yes	
+HP:0002292	Frontal balding	UMLS:C1864584	UMLS:C4083212 (ET)	yes	
+HP:0002293	Alopecia of scalp	UMLS:C0574769	UMLS:C0002170 (ET)	yes	
+HP:0002307	Drooling	UMLS:C0013132	UMLS:C0037036 (SY)	yes	
+HP:0002448	Progressive encephalopathy	UMLS:C1838578	UMLS:C4280575 (ET)	yes	
+HP:0002574	Episodic abdominal pain	UMLS:C3808022	UMLS:C0262527 (ET)	yes	
+HP:0002677	Small foramen magnum	UMLS:C1861217	UMLS:C1535953 (ET)	yes	
+HP:0002678	Skull asymmetry	UMLS:C0424690	UMLS:C4280562 (ET)	yes	
+HP:0002680	J-shaped sella turcica	UMLS:C1854718	UMLS:C4072842 (ET)	yes	
+HP:0002688	Absent frontal sinuses	UMLS:C1855669	UMLS:C4280559 (ET)	yes	
+HP:0002689	Absent paranasal sinuses	UMLS:C1857131	UMLS:C3804986 (ET)	yes	
+HP:0002835	Aspiration	UMLS:C2712334	UMLS:C1720922 (ET)	yes	
+HP:0003118	Increased circulating cortisol level	UMLS:C4025651	UMLS:C0010481 (SY)	yes	
+HP:0003119	Abnormal circulating lipid concentration	UMLS:C4025650	UMLS:C0242339 (ET)	yes	
+HP:0003125	Reduced factor VIII activity	UMLS:C4025649	UMLS:C3494187 (ET)	yes	
+HP:0003191	Cleft ala nasi	UMLS:C1844537	UMLS:C4476535 (ET)	yes	
+HP:0003233	Decreased HDL cholesterol concentration	UMLS:C0151691	UMLS:C0473527 (SY)	yes	
+HP:0003250	Aplasia of the vagina	UMLS:C1841990	UMLS:C1321884 (SY)	yes	
+HP:0003281	Increased circulating ferritin concentration	UMLS:C0241013	UMLS:C3854388 (SY)	yes	
+HP:0003300	Ovoid vertebral bodies	UMLS:C1855665	UMLS:C4020844 (ET)	yes	
+HP:0003390	Sensory axonal neuropathy	UMLS:C1842587	UMLS:C1970883 (ET)	yes	
+HP:0003534	Reduced xanthine dehydrogenase level	UMLS:C4025600	UMLS:C0268118 (ET)	yes	
+HP:0003654	Reduced dihydropyrimidine dehydrogenase level	UMLS:C4025582	UMLS:C1959620 (ET)	yes	
+HP:0003701	Proximal muscle weakness	UMLS:C0221629	UMLS:C1838869 (ET)	yes	
+HP:0004370	Abnormality of temperature regulation	UMLS:C1832160	UMLS:C0005904 (ET)	yes	
+HP:0004445	Elliptocytosis	UMLS:C0427480	UMLS:C0013902 (ET)	yes	
+HP:0004813	Post-transfusion thrombocytopenia	UMLS:C1868252	UMLS:C0398648 (ET)	yes	
+HP:0004855	Reduced protein S activity	UMLS:C4025284	UMLS:C0242666 (ET)	yes	
+HP:0005458	Premature closure of fontanelles	UMLS:C0277827	UMLS:C0010278 (ET)	yes	
+HP:0005682	Talocalcaneal synostosis	UMLS:C4025155	UMLS:C4255214 (ET)	yes	
+HP:0005982	Reduced phenylalanine hydroxylase level	UMLS:C4025094	UMLS:C0751434 (ET)	yes	
+HP:0006289	Agenesis of central incisor	UMLS:C1855000	UMLS:C4020819 (ET)	yes	
+HP:0006292	Abnormality of dental eruption	UMLS:C1859363	UMLS:C0012767 (ET); UMLS:C3874458 (ET)	yes	
+HP:0006308	Atrophy of alveolar ridges	UMLS:C1855642	UMLS:C0002382 (ET)	yes	
+HP:0006350	Pulp obliteration	UMLS:C4025057	UMLS:C4020817 (ET)	yes	
+HP:0006480	Premature loss of teeth	UMLS:C0232513	UMLS:C0399385 (ET)	yes	
+HP:0006518	Pulmonary venous occlusion	UMLS:C4280802	UMLS:C0034091 (ET)	yes	
+HP:0006579	Prolonged neonatal jaundice	UMLS:C1859236	UMLS:C0022353 (ET)	yes	
+HP:0006784	Paranasal sinus hypoplasia	UMLS:C2749161	UMLS:C4280442 (ET)	yes	
+HP:0007462	Bitot spots of the conjunctiva	UMLS:C4024868	UMLS:C0423178 (ET)	yes	
+HP:0007627	Mandibular condyle aplasia	UMLS:C0399570	UMLS:C4280431 (ET); UMLS:C4280432 (ET)	yes	
+HP:0007677	Vitelliform-like macular lesions	UMLS:C4024817	UMLS:C0339510 (ET)	yes	
+HP:0007994	Peripheral visual field loss	UMLS:C0241688	UMLS:C2937228 (ET)	yes	
+HP:0008070	Sparse hair	UMLS:C5551005	UMLS:C1860844 (ET)	yes	
+HP:0008166	Decreased beta-galactosidase activity	UMLS:C1856559	UMLS:C0085131 (SY)	yes	
+HP:0008169	Reduced factor VII activity	UMLS:C4024722	UMLS:C0015503 (ET)	yes	
+HP:0008314	Decreased activity of mitochondrial complex II	UMLS:C4024705	UMLS:C1855008 (ET)	yes	
+HP:0008321	Reduced factor X activity	UMLS:C4024702	UMLS:C0015519 (ET)	yes	
+HP:0008441	Herniation of intervertebral nuclei	UMLS:C1832597	UMLS:C0021818 (ET)	yes	
+HP:0008496	Multiple rows of eyelashes	UMLS:C3550336	UMLS:C0423848 (ET)	yes	
+HP:0008568	Vestibular areflexia	UMLS:C4015052	UMLS:C0235927 (ET)	yes	
+HP:0008655	Aplasia/Hypoplasia of the fallopian tube	UMLS:C4024646	UMLS:C4020791 (ET)	yes	
+HP:0008669	Abnormal spermatogenesis	UMLS:C0520933	UMLS:C4020789 (ET)	yes	
+HP:0009244	Distal/middle symphalangism of 5th finger	UMLS:C1868573	UMLS:C4020781 (ET)	yes	
+HP:0009901	Crumpled ear	UMLS:C4024166	UMLS:C0158516 (ET)	yes	
+HP:0009924	Aplasia/Hypoplasia involving the nose	UMLS:C4024159	UMLS:C0685684 (ET)	yes	
+HP:0009940	Asymmetry of the mandible	UMLS:C0399518	UMLS:C4082201 (ET,SY)	yes	
+HP:0010038	Short 2nd metacarpal	UMLS:C1969397	UMLS:C4020774 (ET)	yes	
+HP:0010185	Aplasia/Hypoplasia of the distal phalanges of the toes	UMLS:C4021326	UMLS:C4020773 (ET)	yes	
+HP:0010294	Palate fistula	UMLS:C2032780	UMLS:C4280385 (ET)	yes	
+HP:0010524	Disturbed sensory perception	UMLS:C0150075	UMLS:C0001816 (SY)	yes	
+HP:0010702	Increased circulating immunoglobulin concentration	UMLS:C0151669	UMLS:C0020455 (SY)	yes	
+HP:0010719	Abnormality of hair texture	UMLS:C4023722	UMLS:C4072881 (ET); UMLS:C4073290 (ET)	yes	
+HP:0010876	Abnormal circulating protein concentration	UMLS:C4023679	UMLS:C4020764 (ET)	yes	
+HP:0011028	Abnormality of blood circulation	UMLS:C4023585	UMLS:C4020760 (ET)	yes	
+HP:0011065	Conical incisor	UMLS:C1856136	UMLS:C4020759 (ET)	yes	
+HP:0011072	Rootless teeth	UMLS:C4082200	UMLS:C0399379 (ET)	yes	
+HP:0011232	Infra-orbital fold	UMLS:C4023449	UMLS:C1328339 (ET)	yes	
+HP:0011326	Anterior plagiocephaly	UMLS:C4023413	UMLS:C0432124 (ET)	yes	
+HP:0011336	Bitemporal forceps marks	UMLS:C4023409	UMLS:C2936827 (ET)	yes	
+HP:0011424	Increased serum zinc	UMLS:C0856208	UMLS:C0854520 (SY)	yes	
+HP:0011468	Facial tics	UMLS:C0278151	UMLS:C0858722 (SY)	yes	
+HP:0011473	Villous atrophy	UMLS:C0554101	UMLS:C0267456 (SY)	yes	
+HP:0011831	Deviated nasal tip	UMLS:C4021114	UMLS:C4280271 (ET)	yes	
+HP:0012024	Hypergalactosemia	UMLS:C4023071	UMLS:C0016952 (ET)	yes	
+HP:0012184	Increased HDL cholesterol concentration	UMLS:C4551591	UMLS:C0342883 (SY)	yes	
+HP:0012418	Hypoxemia	UMLS:C0700292	UMLS:C0242184 (ET)	yes	
+HP:0012446	Decreased CSF 5-methyltetrahydrofolate concentration	UMLS:C4022901	UMLS:C2751584 (ET)	yes	
+HP:0012520	Dilation of Virchow-Robin spaces	UMLS:C1853618	UMLS:C4020719 (ET)	yes	
+HP:0012534	Dysesthesia	UMLS:C0392699	UMLS:C0020429 (SY)	yes	
+HP:0012576	Glomerular C3 deposition	UMLS:C4476555	UMLS:C4022837 (ET)	yes	
+HP:0012799	Unilateral facial palsy	UMLS:C4022719	UMLS:C0521671 (SY)	yes	
+HP:0020194	IgA heavy chain paraproteinemia	UMLS:C5209276	UMLS:C0021071 (ET)	yes	
+HP:0020195	IgG heavy chain paraproteinemia	UMLS:C5209277	UMLS:C0018854 (ET)	yes	
+HP:0020302	Restrictive eating	UMLS:C5687959	UMLS:C0003125 (ET)	yes	
+HP:0025092	Epidermal acanthosis	UMLS:C0221270	UMLS:C0263641 (ET)	yes	
+HP:0025524	Palmoplantar scaling skin	UMLS:C4476827	UMLS:C4476828 (ET)	yes	
+HP:0025592	Superior oblique muscle weakness	UMLS:C4703403	UMLS:C0271375 (SY)	yes	
+HP:0025819	Palmoplantar peeling	UMLS:C6016375	UMLS:C2242679 (ET); UMLS:C6016376 (ET)	yes	
+HP:0030005	Capillary leak	UMLS:C1382398	UMLS:C0343084 (ET)	yes	
+HP:0030028	Absent nasal cartilage	UMLS:C4022669	UMLS:C4082198 (SY)	yes	
+HP:0030258	Hyperpigmented genitalia	UMLS:C4022554	UMLS:C4020713 (ET)	yes	
+HP:0031179	Nuchal rigidity	UMLS:C1320474	UMLS:C0025287 (ET)	yes	
+HP:0031420	Small yellow foveal lesion with surrounding gray zone	UMLS:C4531134	UMLS:C0152131 (ET); UMLS:C0339484 (ET); UMLS:C2139105 (ET); UMLS:C4531013 (ET); UMLS:C4531014 (ET)	yes	
+HP:0031467	Dysregulated negative emotional state	UMLS:C1262620	UMLS:C6055367 (ET); UMLS:C6055368 (ET); UMLS:C6055524 (ET)	no	
+HP:0031688	Erythroid dysplasia	UMLS:C2987488	UMLS:C0221143 (ET)	yes	
+HP:0031844	Euphoria	UMLS:C0235146	UMLS:C0235151 (ET,SY); UMLS:C0859021 (ET); UMLS:C6055390 (ET)	no	
+HP:0032021	Eosinophilic liver infiltration	UMLS:C4732806	UMLS:C4732919 (ET)	yes	
+HP:0032071	Eosinophilic pneumonia	UMLS:C5552799	UMLS:C0034068 (ET)	yes	
+HP:0032654	Impaired flow-mediated arterial dilatation	UMLS:C5397671	UMLS:C0856169 (ET)	yes	
+HP:0033032	Triggered by an abusive adult	UMLS:C5421561	UMLS:C0085277 (SY)	yes	
+HP:0033046	Michaelis-Gutmann bodies	UMLS:C0333746	UMLS:C0024525 (ET)	yes	
+HP:0033832	Livedo	UMLS:C0332579	UMLS:C5539838 (ET)	yes	
+HP:0040181	Chapped lip	UMLS:C0424489	UMLS:C0263449 (ET)	yes	
+HP:0040261	Increased size of nasopharyngeal adenoids	UMLS:C0455938	UMLS:C0149825 (ET)	yes	
+HP:0100247	Recurrent singultus	UMLS:C0744897	UMLS:C0019521 (ET)	yes	
+HP:0100315	Lewy bodies	UMLS:C0085200	UMLS:C0752347 (ET)	no	
+HP:0100596	Absent nares	UMLS:C4020963	UMLS:C4020707 (ET)	yes	
+HP:0100770	Hyperperistalsis	UMLS:C0232474	UMLS:C0857071 (ET)	yes	
+HP:0100832	Vitreous floaters	UMLS:C0016242	UMLS:C0848666 (SY)	yes	
+HP:0100950	Decreased 3-hydroxyacyl-CoA dehydrogenase level	UMLS:C4477062	UMLS:C0342785 (ET); UMLS:C3711645 (ET)	yes	
+HP:0200039	Pustule	UMLS:C0241157	UMLS:C0542346 (SY)	yes	
+HP:0430028	Hyperplasia of the maxilla	UMLS:C2227090	UMLS:C0266081 (SY)	yes	
+HP:5200234	Flight of ideas	UMLS:C0233657	UMLS:C0233658 (SY)	yes	
