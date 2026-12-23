@@ -39,19 +39,41 @@ every row of a GO term that has two or more rows, and of a target that two or mo
 term with a Wikipedia link and one other xref lost both. Without the Wikipedia rows, 68 pairs
 survive the filter that didn't before, and every pair that stops surviving is a Wikipedia row:
 
-- 55 join a GO term to a Reactome pathway it was apart from, such as `GO:0006915` "apoptotic
-  process" and `REACT:R-HSA-109581` "Apoptosis". Each Reactome identifier was a clique of its own.
-  The clique takes the GO term's type, so 54 of them move from Pathway to BiologicalProcess; the
-  other was already a MolecularActivity. 2026jul22 already had 517 Reactome identifiers in
-  BiologicalProcess cliques. One pair is a looser match than the rest:
-  [`GO:0044238`](http://purl.obolibrary.org/obo/GO_0044238) "primary metabolic process" with the
-  narrower `REACT:R-HSA-71291` "Metabolism of amino acids and derivatives", which is GO's own
-  mapping.
-- 2 join a GO activity to a TCDB family ([`GO:0140358`](http://purl.obolibrary.org/obo/GO_0140358)
-  "P-type transmembrane transporter activity" and `TCDB:3.A.3`). Neither TCDB family is in an
-  ids file, but TCDB is registered for MolecularActivity, so both ship in the GO term's clique.
+- 55 pair a GO term with a Reactome pathway it was apart from. 44 of them are kept, such as
+  `GO:0006915` "apoptotic process" and `REACT:R-HSA-109581` "Apoptosis", and 11 are blocked (below).
+  Each Reactome identifier was a clique of its own. The clique takes the GO term's type, so 43 of
+  the 44 move from Pathway to BiologicalProcess; the other was already a MolecularActivity.
+  2026jul22 already had 517 Reactome identifiers in BiologicalProcess cliques.
+- 2 pair a GO activity with a TCDB family. One is kept:
+  [`GO:0140358`](http://purl.obolibrary.org/obo/GO_0140358) "P-type transmembrane transporter
+  activity" and `TCDB:3.A.3`, the P-type ATPase superfamily. That family is in no ids file, but TCDB
+  is registered for MolecularActivity, so it ships in the GO term's clique. The other is blocked.
 - 11 name MetaCyc or UM-BBD pathways. No process class registers those prefixes, so they are dropped
   on output.
+
+## Pairs that are not equivalent
+
+The Wikipedia rows had also been hiding bad mappings. GO's Reactome xrefs mirror the GO annotation
+that Reactome gives each pathway, and an annotation can be much broader than the pathway: Reactome
+annotates "HIV Infection" with [`GO:0016032`](http://purl.obolibrary.org/obo/GO_0016032) "viral
+process". So the two sources agreeing on a pair doesn't show that it is an equivalence.
+
+[`reviewed_pairs.tsv`](reviewed_pairs.tsv) names both sides of all 57 Reactome and TCDB pairs, with
+a verdict on each and the reason. The 12 marked `block` are in `BAD_CONCORDS`
+(`src/createcompendia/processactivitypathway.py`), which drops them before cliques are built.
+Four of those were close calls, to be checked with the Translator community and then reported to GO
+if they are wrong ([#1568](https://github.com/NCATSTranslator/Babel/issues/1568)).
+[`scripts/review_gained_pairs.py`](scripts/review_gained_pairs.py) refreshes the names, keeps the
+verdicts, and fails if a pair has no verdict or if the blocked pairs differ from `BAD_CONCORDS`:
+
+```bash
+uv run python docs/sources/GO/xref-renames/scripts/review_gained_pairs.py \
+  <build>/intermediate/process/concords/GO --go-labels babel_downloads/GO/labels
+```
+
+GO can add another such xref at any time. To list the pairs a later build adds, run the script on
+its concord with `--baseline` naming 2026jul22's. The Reactome pairs that 2026jul22 already joined
+have not been reviewed this way.
 
 ## Rows written twice
 
