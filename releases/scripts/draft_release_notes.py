@@ -503,10 +503,28 @@ def babel_test_files_for_release(entry: dict, repo_root: Path) -> tuple[list[Bab
 # BabelTests say what it does, so the release built from it deletes the replay.
 BAD_XREF_REPLAYS_ROOT = "docs/sources"
 BAD_XREF_REPLAYS_DIR_NAME = "bad-xref-replays"
+# The same goes for `docs/manual-overrides/bad-xref-matches/<build>.tsv`, a `reports/manual_overrides.tsv`
+# reconstructed for a build made before the compendium rules wrote one: a build tagged with it committed
+# wrote its own, so the release built from it deletes the reconstruction. The script and README beside it stay.
+BAD_XREF_MATCHES_DIR = "docs/manual-overrides/bad-xref-matches"
+
+
+def is_bad_xref_replay(relative: str) -> bool:
+    """Whether the repository-relative path is a file the release built with it deletes (see above).
+
+    Exactly docs/sources/<SOURCE>/bad-xref-replays/<file> or docs/manual-overrides/bad-xref-matches/<file>.tsv,
+    so a script or README elsewhere is never deleted.
+    """
+    path = Path(relative)
+    if path.parent == Path(BAD_XREF_MATCHES_DIR):
+        return path.suffix == ".tsv"
+    return path.parent.parent.parent == Path(BAD_XREF_REPLAYS_ROOT) and path.parent.name == BAD_XREF_REPLAYS_DIR_NAME
 
 
 def bad_xref_replays_for_release(entry: dict, repo_root: Path) -> tuple[list[str], dict[str, str]]:
     """The bad-xref replay files (repository-relative) the draft of ``entry`` (the newest release) deletes.
+
+    Those are the per-row replays and the reconstructed match reports that ``is_bad_xref_replay()`` names.
 
     Returns the files, and those among them that the draft's ``git rm`` must leave alone, each with
     the reason. With the build tagged here, those are the replays committed at the tag: each one's
@@ -520,23 +538,24 @@ def bad_xref_replays_for_release(entry: dict, repo_root: Path) -> tuple[list[str
     """
     build = entry.get("build")
     if not (build and is_tag(repo_root, build)):
-        replays = sorted(
-            str(path.relative_to(repo_root))
-            for path in (repo_root / BAD_XREF_REPLAYS_ROOT).glob(f"*/{BAD_XREF_REPLAYS_DIR_NAME}/*")
-            if path.is_file()
-        )
+        candidates = [
+            *(repo_root / BAD_XREF_REPLAYS_ROOT).glob(f"*/{BAD_XREF_REPLAYS_DIR_NAME}/*"),
+            *(repo_root / BAD_XREF_MATCHES_DIR).glob("*.tsv"),
+        ]
+        replays = sorted(str(path.relative_to(repo_root)) for path in candidates if path.is_file())
         return replays, dict.fromkeys(replays, KEPT_UNTAGGED)
     listed = subprocess.run(
-        ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", build, "--", f"{BAD_XREF_REPLAYS_ROOT}/"],
+        [
+            *("git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", build, "--"),
+            *(f"{BAD_XREF_REPLAYS_ROOT}/", f"{BAD_XREF_MATCHES_DIR}/"),
+        ],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.splitlines()
     replays, kept = [], {}
     for relative in sorted(listed):
-        parts = Path(relative).parts
-        # Exactly docs/sources/<SOURCE>/bad-xref-replays/<file>, so a script or README elsewhere is never deleted.
-        if len(parts) != 5 or parts[3] != BAD_XREF_REPLAYS_DIR_NAME:
+        if not is_bad_xref_replay(relative):
             continue
         path = repo_root / relative
         if not path.exists():
@@ -1190,7 +1209,8 @@ def draft(
         comment = [
             f"<!-- This draft starts from these files in releases/{UNRELEASED_DIR}/, and checks the build against",
             f"     these post-build files in {BABEL_TESTS_DIR}/ in the checklist below. It also deletes the",
-            f"     {BAD_XREF_REPLAYS_DIR_NAME}/ files committed at the build's tag, whose rows the build contains.",
+            f"     {BAD_XREF_REPLAYS_DIR_NAME}/ and {Path(BAD_XREF_MATCHES_DIR).name}/ files committed at the build's",
+            "     tag: the build contains their rows, and wrote its own report of which ones still match.",
             "     Once every check there is ticked, delete them, and only them, in the commit that adds the note;",
             "     any other file there waits for the next release:",
         ]

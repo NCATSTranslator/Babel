@@ -1149,6 +1149,28 @@ def test_the_newest_note_deletes_the_bad_xref_replays_committed_at_its_builds_ta
 
 
 @pytest.mark.unit
+def test_the_newest_note_deletes_the_bad_xref_match_reports_committed_at_its_builds_tag(tagged_build_repo, capsys):
+    """Should add each reconstructed match report committed at the tag to the `git rm`, but not its README or script.
+
+    The report stands in for a `reports/manual_overrides.tsv` an older build never wrote; a build
+    tagged with it committed wrote its own.
+    """
+    directory = tagged_build_repo / "docs" / "manual-overrides" / "bad-xref-matches"
+    (directory / "scripts").mkdir(parents=True)
+    for name in ("2026jul22.tsv", "README.md", "scripts/replay_bad_xref_matches.py"):
+        (directory / name).write_text("override_file\trow\tstatus\tmatched\tpipeline\n")
+    _git(tagged_build_repo, "add", "docs")
+    _git(tagged_build_repo, "commit", "-q", "-m", "match report")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "git rm releases/unreleased/1110.md docs/manual-overrides/bad-xref-matches/2026jul22.tsv -->" in out
+    assert "README.md" not in out
+    assert "replay_bad_xref_matches.py" not in out
+
+
+@pytest.mark.unit
 def test_an_untagged_build_deletes_no_bad_xref_replay(tagged_build_repo, capsys):
     """Should keep every replay out of the `git rm` when there is no tag to say which rows the build has."""
     _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")

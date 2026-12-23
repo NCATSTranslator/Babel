@@ -68,7 +68,10 @@ The `git rm` also names every bad-xref replay (`docs/sources/<SOURCE>/bad-xref-r
 at the build's tag. A replay is evidence for the pull request that added its row, and once the build
 has the row, the build's output and the row's BabelTests show what it does
 ([`docs/sources/MONDO/README.md`](../docs/sources/MONDO/README.md#how-long-a-replay-stays-and-what-lasts-instead)).
-A replay added or changed after the tag stays, as the other files do.
+A replay added or changed after the tag stays, as the other files do. The same goes for a
+`reports/manual_overrides.tsv` reconstructed for an older build
+([`docs/manual-overrides/bad-xref-matches/`](../docs/manual-overrides/bad-xref-matches/README.md)):
+a build tagged with it committed wrote its own.
 
 ## Preparing a release note
 
