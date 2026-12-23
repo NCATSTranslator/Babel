@@ -17,14 +17,21 @@ from src.util import get_config
 
 # CONCORD PAIR FILTER
 
-# GO:0034227/EC:2.8.1.4 is the pair BAD_CONCORDS guards against. No current concord holds it (see the comment on
-# BAD_CONCORDS), so the rows below are reconstructions: the xref GO's concord wrote before GO moved it, in the shape of
-# 2026jul22's real intermediate/process/concords/GO row "GO:0140741\txref\tEC:2.8.1.4" with the GO ID swapped.
+# GO:0016032/REACT:R-HSA-162906 is a real row of 2026jul22's intermediate/process/concords/GO. GO:0034227/EC:2.8.1.4 is
+# a pair BAD_CONCORDS only guards against. No current concord holds it (see the comment on BAD_CONCORDS), so its rows
+# are reconstructions: the xref GO's concord wrote before GO moved it, in the shape of 2026jul22's real intermediate/process/concords/GO row "GO:0140741\txref\tEC:2.8.1.4" with the GO ID swapped.
 # The UMLS rows are copied verbatim from 2026jul22's intermediate/process/concords/UMLS.
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("pair", [("GO:0034227", "EC:2.8.1.4"), ("EC:2.8.1.4", "GO:0034227")])
+@pytest.mark.parametrize(
+    "pair",
+    [
+        ("GO:0034227", "EC:2.8.1.4"),
+        ("EC:2.8.1.4", "GO:0034227"),
+        ("GO:0016032", "REACT:R-HSA-162906"),
+    ],
+)
 def test_concord_pair_filter_drops_bad_concords(pair):
     """A BAD_CONCORDS pair should be dropped whichever way round the concord writes it."""
     assert _process_concord_pair_drop_reason([pair[0], "xref", pair[1]], "concords/GO", {}) == "listed in BAD_CONCORDS"

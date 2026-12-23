@@ -123,7 +123,30 @@ def build_process_rhea_relationships(infile, outfile, metadata_yaml):
 # EC:2.8.1.4 normalizes with RHEA:24176. The entry stays so the merge can't return if GO restores the xref (#1136).
 # Before adding a pair, find it in a current build's intermediate/process/concords/: an entry for a pair no concord
 # writes changes nothing.
-BAD_CONCORDS = {frozenset(["GO:0034227", "EC:2.8.1.4"])}
+#
+# The rest are GO xrefs to something broader, narrower or other than the GO term, such as "HIV Infection" on "viral
+# process". GO's Reactome xrefs mirror the GO annotation Reactome gives each pathway, which need not be an equivalence.
+# Each term's Wikipedia xref used to hide its pair from glom, by way of the overuse filter; GO_XREF_IGNORE_PREFIXES now
+# drops those. The verdict on every pair that change let through, kept or blocked, is in
+# docs/sources/GO/xref-renames/reviewed_pairs.tsv, whose script fails if its blocked pairs and these differ. These pairs
+# are dropped before the overuse filter counts rows, so blocking one can let a term's other xref through: rerun the
+# script after adding one. Four were close calls, to be checked with the Translator community before they are reported to
+# GO (#1568): blood coagulation, RNA splicing, glucuronate metabolic process and methylation.
+BAD_CONCORDS = {
+    frozenset(["GO:0034227", "EC:2.8.1.4"]),
+    frozenset(["GO:0006898", "REACT:R-HSA-2173782"]),  # receptor-mediated endocytosis / ... by Scavenger Receptors
+    frozenset(["GO:0006909", "REACT:R-HSA-9664417"]),  # phagocytosis / Leishmania phagocytosis
+    frozenset(["GO:0006936", "REACT:R-HSA-445355"]),  # muscle contraction / Smooth Muscle Contraction
+    frozenset(["GO:0007596", "REACT:R-HSA-109582"]),  # blood coagulation / Hemostasis
+    frozenset(["GO:0008380", "REACT:R-HSA-72172"]),  # RNA splicing / mRNA Splicing
+    frozenset(["GO:0009062", "REACT:R-HSA-390918"]),  # fatty acid catabolic process / Peroxisomal lipid metabolism
+    frozenset(["GO:0009790", "REACT:R-HSA-5619507"]),  # embryo development / Activation of HOX genes ...
+    frozenset(["GO:0016032", "REACT:R-HSA-162906"]),  # viral process / HIV Infection
+    frozenset(["GO:0019585", "REACT:R-HSA-156588"]),  # glucuronate metabolic process / Glucuronidation
+    frozenset(["GO:0032259", "REACT:R-HSA-156581"]),  # methylation / Methylation (phase II conjugation only)
+    frozenset(["GO:0044238", "REACT:R-HSA-71291"]),  # primary metabolic process / Metabolism of amino acids ...
+    frozenset(["GO:0160039", "TCDB:1.A.9"]),  # serotonin-gated chloride channel activity / the whole LIC family
+}
 
 
 def _process_concord_pair_drop_reason(parts, infile, dicts):
