@@ -94,7 +94,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens". Also
   ([HP/pmid-xrefs/README.md](./HP/pmid-xrefs/README.md)) why HP's class-level citations (32 PMIDs on
   21 terms in hp.owl 2026-09-01) are dropped where its concord is built, with the replay showing
-  they merged no clique.
+  they merged no clique. And ([HP/umls-term-types/README.md](./HP/umls-term-types/README.md)) why
+  the UMLS concord takes only HP's preferred-term atoms from MRCONSO, with a replay of the cliques
+  that splits and joins.
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
@@ -146,6 +148,10 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
   finished build.
+- **UMLS / SNOMED CT** ([UMLS/snomed-term-types/README.md](./UMLS/snomed-term-types/README.md)) —
+  why the disease and anatomy UMLS concords take only SNOMED CT's preferred-term and fully
+  specified-name atoms from MRCONSO, with a replay of the disease cliques that splits and joins,
+  the anatomy codes that gain a link, and the codes that lose their only one.
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.

@@ -374,6 +374,13 @@ This complements `babel-clique-diff`, it does not replace it. A replay only sees
 build already produced, so it cannot show cliques that a change *creates, splits, or moves between
 compendia*. Use it to iterate cheaply, then confirm with a real build-vs-build diff.
 
+A change that only removes links can still *form* cliques: under `unique_prefixes`, cutting one
+edge can lift the conflict that kept a CURIE out of a clique, often while another CURIE of the same
+prefix leaves it. So read each formed clique beside the split that freed it before calling it a new
+merge; in the HP replay ([`HP/umls-term-types/`](HP/umls-term-types/README.md)) most were one HP
+term swapped for another. A replay's committed output also goes stale when the branch takes in
+another change to the same concords, so rerun it after merging one.
+
 ## Writing the PR for a new source
 
 The PR description for a source addition is read by a **subject-matter expert**, not primarily by a

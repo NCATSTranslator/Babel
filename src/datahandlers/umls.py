@@ -599,12 +599,48 @@ def write_rxnorm_ids(
                 outf.write(f"{prefix}:{current_id}\t{DRUG}\n")
 
 
+# The HPO term types build_sets() concords a CUI to: the preferred term (PT) alone. Every HP term has exactly one PT
+# atom in UMLS 2026AA, so this ties each HP term to exactly one CUI. UMLS also files HP's synonyms (SY) and entry
+# terms (ET) under their own CUIs, with the HP term's code, and taking those tied 1,337 HP terms to two or more CUIs:
+# HP:0001250 "Seizure" has its PT on C0036572 "Seizures" but an ET "Epilepsy" on C0014544, which merged seizure into
+# the epilepsy clique; HP:0002099 "Asthma" has an ET "Reactive airway disease" on C3714497 (#1384). Many ET and SY
+# CUIs are a narrower or merely related concept ("Hypomania" under "Mania", "Poor school performance" under
+# "Intellectual disability"). Keeping SY as well was measured and rejected: its splits fixed over-merges ("IgE-mediated
+# dairy allergy", "Urgency of micturition" vs "Overactive bladder") about as often as they lost a real synonym
+# ("Emotionally unstable personality disorder"). Since HP 2026-09-01 dropped its own UMLS xrefs (#1203), these atoms
+# are nearly Babel's only HP-UMLS link. An HP term whose PT CUI the disease pipeline doesn't claim gets no row here; the
+# UMLS_followers concord links nearly all of those to that CUI instead (write_follower_concord()), and 4 lose their link.
+# docs/sources/HP/umls-term-types/README.md has the replay and its numbers.
+HPO_CONCORD_TTYS = frozenset({"PT"})
+
+# The SNOMED CT term types build_sets() concords a CUI to: the preferred term (PT) and fully specified name (FN). In UMLS
+# 2026AA every SNOMEDCT_US code has its PT on exactly one CUI and its FN on the same one, so this ties each code to one
+# CUI ({PT} alone gives the same concord; FN is kept so a code whose PT atom is suppressed in some release still has a
+# name for itself). UMLS files SNOMED CT's synonyms (SY, SYGB) under whichever CUI they mean, still carrying the code,
+# and taking those tied 1,835 codes to two or more CUIs, 673 of them in the disease pipeline: SNOMEDCT:399955009
+# "Diffuse palmoplantar keratoderma of Thost-Unna" has its PT on C4048704 but a synonym "Tylosis" on C0870082
+# "Hyperkeratosis", which merged hyperkeratosis (and HP:0000962) into MONDO:0007758. In a disease replay the
+# restriction splits 461 cliques, mostly a broader or narrower concept removed ("Depressed mood" from depressive
+# disorder, "Scarring" from severe cutaneous adverse reaction); the cost is SNOMED synonyms UMLS gave a CUI of their
+# own ("Nettle rash", "Ametropia"), which become singletons instead of joining. Keeping SY was rejected: every extra CUI
+# comes from a synonym-type atom, so keeping SY would keep every one of these merges.
+# In anatomy it adds links rather than cutting them: remove_overused_xrefs() already dropped a code paired with two
+# CUIs, so the 72 such codes joined nothing, and now each joins its PT CUI's clique ("Rough endoplasmic reticulum").
+# A code whose PT CUI no pipeline claims gets no row even if a synonym's CUI is claimed. 25 codes lose their only UMLS
+# link that way ("Stress", "Drowsiness"), and most stop normalizing, since SNOMED CT has no ids file. Their old link was
+# to another concept's CUI, so it isn't worth keeping; #1500 would put each code with its own.
+# docs/sources/UMLS/snomed-term-types/README.md has the replay and its numbers.
+SNOMEDCT_CONCORD_TTYS = frozenset({"PT", "FN"})
+
+
 # MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
 # too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
 # - MSH: MESH_CONCORD_TTYS, the one "main" name or heading every MeSH entry has. Taking every MeSH atom led to clear
 #   mistakes and logical impossibilities such as cyclical subclasses.
 # - DRUGBANK: DrugBank IDs are for active ingredients, so only take the ingredient term types. Otherwise the same
 #   DrugBank ID maps loosely to several CUIs.
+# - HPO: HPO_CONCORD_TTYS, HP's preferred term only.
+# - SNOMEDCT_US: SNOMEDCT_CONCORD_TTYS, SNOMED CT's preferred term and fully specified name.
 # OMIM is not restricted yet, though it should be (#1545): its ET atoms are an entry's included titles, other
 # conditions the entry covers, which UMLS files under those conditions' own CUIs ("Glioblastoma multiforme", code
 # 137800, is under C1621958, not under "Glioma susceptibility 1"'s C2750850). Its alternative titles are ETAL atoms.
@@ -614,6 +650,8 @@ DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
     {
         "MSH": MESH_CONCORD_TTYS,
         "DRUGBANK": frozenset({"IN", "PIN", "MIN"}),
+        "HPO": HPO_CONCORD_TTYS,
+        "SNOMEDCT_US": SNOMEDCT_CONCORD_TTYS,
     }
 )
 
@@ -741,8 +779,9 @@ def build_sets(
 #
 # Only MedDRA is here because it is safe to follow this way: in UMLS 2026AA, none of MedDRA's 83,476 English,
 # unsuppressed codes is on more than one CUI, so a code can never pull two cliques together. 1,835 SNOMEDCT_US codes
-# are on two or more CUIs, so adding SNOMED CT would need a rule for those first. read_follower_codes() skips any
-# code that ends up on two CUIs, should a later UMLS release add one.
+# are on two or more CUIs, so adding SNOMED CT needs read_follower_codes() to take only its SNOMEDCT_CONCORD_TTYS atoms,
+# which are always on one. That would add about 240,000 codes, and is #1500's to measure. read_follower_codes() skips
+# any code that ends up on two CUIs, should a later UMLS release add one.
 #
 # Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for none of the types its
 # MedDRA-bearing CUIs are given, mostly biolink:Phenomenon and biolink:Procedure (#1510) and biolink:ClinicalFinding
@@ -781,7 +820,7 @@ def read_hpo_preferred_cuis(mrconso, prefix=UMLS):
     """Map each HP term to the one CUI MRCONSO files its preferred term (HPO ``PT`` atom) under.
 
     Only the PT atom: UMLS files an HP term's synonyms and entry terms under whatever concept they mean, often another
-    one, so they would tie one HP term to several CUIs (PR #1446 proposes the same rule for the CUIs a pipeline claims).
+    one, so they would tie one HP term to several CUIs (HPO_CONCORD_TTYS is the same rule for the CUIs a pipeline claims).
     Every HP term has one PT atom, but a CUI can hold the PT atoms of two HP terms (15 in UMLS 2026AA, such as C0029883
     "Otitis media with effusion" and "Glue ear"); such a CUI is left out, and logged, since following one of its HP
     terms would be a guess and following both would merge their cliques. So is an HP term whose PT atom is on two

@@ -1,0 +1,4 @@
+Anatomy CUIs (by semantic type, without MeSH ownership): 156507
+SNOMED CT codes on more than one anatomy CUI (the overuse filter dropped them): 72
+  of which anatomy claims the PT CUI, so they now join its clique: 72
+SNOMED CT codes whose PT CUI anatomy doesn't claim but another of whose CUIs it does: 3

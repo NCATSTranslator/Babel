@@ -4,7 +4,7 @@ Since #818 the disease pipeline doesn't claim T033 "Finding" or T034 "Laboratory
 concord (umls.build_sets()) writes none of their HPO pairs. HP's own UMLS xrefs, the other route into an HP clique,
 went with HP's 2026-09-01 release (#1203). This counts what those two together leave out: unclaimed T033/T034 CUIs
 holding an HPO atom, split by whether the atom is the HP term's preferred term (PT, the only HPO atom the UMLS
-concord takes once #1446 lands) or only a synonym or entry term, and how many MedDRA codes those CUIs hold.
+concord takes) or only a synonym or entry term, and how many MedDRA codes those CUIs hold.
 
 Reads the rows umls.build_sets() reads (check_mrconso_line(): English, unsuppressed). The ids files say what the
 disease pipeline claims and which HP terms it holds; take them from the build being asked about. With --hp-concord

@@ -12,9 +12,9 @@ now puts each such CUI in its HP term's clique instead
 leftover UMLS, with any MedDRA code on it.
 
 `scripts/count_hp_atoms.py` counts these CUIs. It reports the ones holding an HP term's preferred
-term (`PT`) atom separately, because those are the links the UMLS concord would make once
-[#1446](https://github.com/NCATSTranslator/Babel/pull/1446) restricts HPO atoms to `PT`. Run it
-with the disease pipeline's ids files from the build being asked about:
+term (`PT`) atom separately, because `PT` atoms are the only ones the UMLS concord takes from HPO
+([`HP/umls-term-types/`](../../HP/umls-term-types/README.md)). Run it with the disease pipeline's
+ids files from the build being asked about:
 
 ```bash
 mkdir -p data/unclaimed-finding-cuis
