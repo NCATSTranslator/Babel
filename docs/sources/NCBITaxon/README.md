@@ -98,9 +98,13 @@ Rows citing an obsolete or unknown ID get one of these outcomes, checked in this
   ambiguous: a merged ID can't settle what the direct links couldn't.
 - **Competing merged IDs are dropped unless one record is named after the taxon.** When several
   records of one prefix still reach a taxon only through merged IDs, the record named after the
-  taxon keeps its link. If no single record is, none of them do. Most such taxa are several species
-  or genera lumped into one (UMLS "Eucarida" and "Syncarida" into "Stomatocarida"), where no record
-  is the whole taxon. A record whose merged IDs lead to two different taxa is linked to neither.
+  taxon keeps its link. If no single record is, none of them do. NCBI lists them all as synonyms of
+  the taxon, but a clique holds only one CUI. Some are species it now treats as one (UMLS "Thomomys
+  nigricans" and "Thomomys anitae", both now "Megascapheus nigricans"), others older names for one
+  species ("Ernoporus caucasicus" and "Ernoporicus caucasicus", now "Eidophelus caucasicus"). A
+  record whose merged IDs lead to two different taxa is linked to neither.
+  [#1569](https://github.com/NCATSTranslator/Babel/issues/1569) asks whether to choose one, and
+  whether to follow more merges that NCBI files under `includes`.
 - **Otherwise, the merged ID is replaced** with the ID it was merged into
   (`ncbitaxon.read_obsolete_taxa()`, which fails if NCBI ever stops flattening merge chains).
 
