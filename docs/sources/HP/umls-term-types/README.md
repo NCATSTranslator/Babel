@@ -21,8 +21,8 @@ Taking every atom ties each of those terms to two or more CUIs, and so merges th
   "Seizures" and an `ET` "Epilepsy" on C0014544, which put seizure in
   [`MONDO:0005027`](http://purl.obolibrary.org/obo/MONDO_0005027) "epilepsy".
 - [`HP:0002099`](http://purl.obolibrary.org/obo/HP_0002099) "Asthma" has an `ET` "Reactive airway
-  disease" on C3714497, one of the links behind
-  [#1384](https://github.com/NCATSTranslator/Babel/issues/1384).
+  disease" on C3714497, one of the links that merged the two
+  ([#1384](https://github.com/NCATSTranslator/Babel/issues/1384)).
 - [`HP:0100754`](http://purl.obolibrary.org/obo/HP_0100754) "Mania" has "Hypomania" on its own
   CUI, and [`HP:0001249`](http://purl.obolibrary.org/obo/HP_0001249) "Intellectual disability"
   has "Poor school performance".
@@ -39,6 +39,25 @@ personality disorder" from "Borderline personality disorder", "Swollen Lymph Nod
 
 ## Measurement
 
+**These results are out of date, and should be redone before the counts are relied on.** They show
+what kinds of clique split and form, but were measured over inputs that differ from what a build now
+makes:
+
+- the ids files are from before [#818](https://github.com/NCATSTranslator/Babel/pull/818), when the
+  disease pipeline still claimed `T033` "Finding" and `T034` "Laboratory or Test Result" CUIs, so
+  many of the splits are of CUIs it no longer claims;
+- there was no `UMLS_followers` concord, which puts most of those CUIs back in their HP term's
+  clique ([#1493](https://github.com/NCATSTranslator/Babel/issues/1493)), and no MeSH ownership
+  file, so pairs naming a CUI another pipeline owns were counted;
+- they predate the bad-xref rows of
+  [#1385](https://github.com/NCATSTranslator/Babel/pull/1385),
+  [#1461](https://github.com/NCATSTranslator/Babel/pull/1461) and
+  [#1466](https://github.com/NCATSTranslator/Babel/pull/1466), and the MONDO mappings #1466 gave
+  back.
+
+The script now reads a `UMLS_followers` concord and a MeSH ownership file if there are any, so run
+it over a disease build made with the current code (the command is in its docstring).
+
 [`scripts/replay_hpo_term_types.py`](scripts/replay_hpo_term_types.py) regenerates the disease UMLS
 concord twice from MRCONSO, once taking every HPO term type and once with `HPO_CONCORD_TTYS`, gloms
 each with the pipeline's other concords through `compute_cliques_for_impact_report()`, and diffs the
@@ -48,8 +67,8 @@ build, because that order decides which HP term a clique keeps when two compete.
 [`replay_hpo_term_types.txt`](replay_hpo_term_types.txt), with every split clique in
 [`splits.csv`](splits.csv) and every newly formed one in [`merges.csv`](merges.csv).
 
-No finished build carries HP without its UMLS xrefs, so the inputs were assembled to look like the
-next build's:
+When this was measured, no finished build carried HP without its UMLS xrefs, so the inputs were
+assembled to look like the next build's:
 
 - MRCONSO from UMLS 2026AA;
 - HP, MONDO, MONDO_close, MONDO_GARD and MP concords regenerated from UberGraph on 2026-12-17
@@ -58,14 +77,8 @@ next build's:
   [2025dec11 build](https://stars.renci.org/var/babel/2025dec11/intermediate/disease/), the newest
   on `stars.renci.org`, with the padding stripped from three EFO rows.
 
-[`scripts/assemble_inputs.py`](scripts/assemble_inputs.py) builds that directory:
-
-```bash
-uv run python docs/sources/HP/umls-term-types/scripts/assemble_inputs.py data/hp-replay/intermediate/disease
-```
-
-So the counts are close to, not exactly, what the next build will show. The replay over a finished
-build's `intermediate/disease` will give that build's own numbers.
+[`scripts/assemble_inputs.py`](scripts/assemble_inputs.py) builds that directory. It is kept to
+show where these results came from, not for a new measurement.
 
 ### Results
 
@@ -85,8 +98,25 @@ build's `intermediate/disease` will give that build's own numbers.
   exchanges are improvements: sialorrhea takes "Excessive salivation" instead of "Drooling", and
   dyschezia takes "Painful defecation" instead of "Constipation". The other 11 join pieces that
   have no lone HP term.
-- **11 HP terms lose their UMLS link**: their `PT` is on a CUI the disease pipeline doesn't claim,
-  and only an `SY` or `ET` atom was on one it does.
+
+The cost is mostly HP's layperson synonyms. HP adds names such as "Missing all teeth" and "Pinched
+bridge of nose" as `ET` atoms, and UMLS often gives each its own CUI, so those CUIs now become
+single-identifier cliques beside the HP term rather than joining it. A few real synonyms go the same
+way ("Mondini defect" from "Incomplete partition of the cochlea type II", "Broca Aphasia" from
+"Expressive aphasia").
+
+### HP terms that lose their UMLS link
+
+An HP term whose `PT` is on a CUI the disease pipeline doesn't claim, with only an `SY` or `ET` atom
+on one it does, gets no row in the UMLS concord any more. With the ids files of a disease build made
+on 2026-12-02, there are 151. `UMLS_followers` links 147 of them to their `PT` CUI instead, which is
+the better link: "Drooling" was tied to C0037036 "Sialorrhea", and now goes with its own C0013132.
+**4 lose their link:** "Irritability", "Euphoria", "Lewy bodies" and "Dysregulated negative
+emotional state". [`lost_links.tsv`](lost_links.tsv) lists all 151, and
+[`list_lost_links.py`](../../UMLS/snomed-term-types/scripts/list_lost_links.py) makes it. (The
+replay's own count, 11, is from the older ids files.)
+
+### Joins into cliques that were already wrong
 
 Some joins follow a CUI or HP term into a clique that an older, wrong mapping had already
 over-merged. The HP term goes where its `PT` CUI already was, so the error isn't new, but now an HP
@@ -103,15 +133,11 @@ term carries it too:
 | C0011053 "Deafness" | [`MONDO:0044702`](http://purl.obolibrary.org/obo/MONDO_0044702) "X-linked external auditory canal atresia-dilated internal auditory canal-facial dysmorphism syndrome" | [`EFO:0001063`](http://www.ebi.ac.uk/efo/EFO_0001063) "deafness" xrefs OMIM:301018 "Deafness, X-linked 7" ([#1487](https://github.com/NCATSTranslator/Babel/issues/1487)) |
 
 The first three come through OMIM entry-term atoms (`ET`, `ETAL`) in MRCONSO, the pattern that
-`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT; OMIM could be restricted
-to its `PT` the same way. [`scripts/trace_concord_paths.py`](scripts/trace_concord_paths.py) prints
-the chain of concord rows behind each join, over the inputs `assemble_inputs.py` builds.
-
-The cost is mostly HP's layperson synonyms. HP adds names such as "Missing all teeth" and "Pinched
-bridge of nose" as `ET` atoms, and UMLS often gives each its own CUI, so those CUIs now become
-single-identifier cliques beside the HP term rather than joining it. A few real synonyms go the same
-way ("Mondini defect" from "Incomplete partition of the cochlea type II", "Broca Aphasia" from
-"Expressive aphasia").
+`HPO_CONCORD_TTYS` and `SNOMEDCT_CONCORD_TTYS` remove for HP and SNOMED CT.
+[#1545](https://github.com/NCATSTranslator/Babel/issues/1545) is to restrict OMIM's too. Taking `PT`
+alone ([#1491](https://github.com/NCATSTranslator/Babel/pull/1491)) removes all three; also keeping
+`ETAL` removes only the second. [`scripts/trace_concord_paths.py`](scripts/trace_concord_paths.py)
+prints the chain of concord rows behind each join, over the inputs `assemble_inputs.py` builds.
 
 ## Seizure needs two bad xrefs as well
 
@@ -126,7 +152,5 @@ sides, so with them seizure is a clique of its own: `HP:0001250`, C0036572 and `
 
 ## What it doesn't fix
 
-- **Asthma and reactive airway disease stay merged.** The remaining link is MONDO's SNOMED mapping
-  ([#1386](https://github.com/NCATSTranslator/Babel/issues/1386)).
 - **HP's lost SNOMED CT links** ([#1203](https://github.com/NCATSTranslator/Babel/issues/1203))
   are unaffected: no `SY` or `ET` atom carried them.

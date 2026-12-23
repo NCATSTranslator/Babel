@@ -18,15 +18,16 @@ atoms, as `umls.check_mrconso_line()` keeps them):
 - 673 of those codes are on two or more CUIs the disease pipeline claims, and 72 on two or more
   anatomy CUIs.
 
-Taking every atom ties each of those codes to all its CUIs, and so merges the concepts:
+Taking every atom ties each of those codes to all its CUIs. In disease, that merges the concepts:
 
 - [`SNOMEDCT:399955009`](http://snomed.info/id/399955009) "Diffuse palmoplantar keratoderma of
   Thost-Unna" has its `PT` on C4048704 and a synonym "Tylosis" on C0870082 "Hyperkeratosis", which
   put hyperkeratosis and [`HP:0000962`](http://purl.obolibrary.org/obo/HP_0000962)
   "Hyperkeratosis" in [`MONDO:0007758`](http://purl.obolibrary.org/obo/MONDO_0007758)
   "epidermolytic palmoplantar keratoderma, 1".
-- In anatomy, "Rough endoplasmic reticulum" carries "Endoplasmic Reticulum" as a synonym on the
-  whole organelle's CUI, "Cerebral cortex" carries "Gray Matter", and
+- Anatomy's filters drop such a code instead, so it is lost rather than merging anything (see
+  [Anatomy](#anatomy)): "Rough endoplasmic reticulum" carries "Endoplasmic Reticulum" as a synonym
+  on the whole organelle's CUI, "Cerebral cortex" carries "Gray Matter", and
   [`SNOMEDCT:52268002`](http://snomed.info/id/52268002) "Structure of free surface of gingiva" has a
   synonym on C0224527 "Structure of coronal suture of skull".
 
@@ -43,6 +44,12 @@ process pipeline (`GO_PREFERRED_TTYS`, [`../GO.md`](../GO.md)).
 
 ### Disease
 
+**These results are out of date, and should be redone before the counts are relied on.** The inputs
+are the HP replay's, whose
+[README](../../HP/umls-term-types/README.md#measurement) says how they differ from what a build now
+makes. This replay also read the concords in alphabetical order, with UMLS last, rather than in
+`config.yaml`'s. The script now reads them as a build does.
+
 [`scripts/replay_snomed_term_types.py`](scripts/replay_snomed_term_types.py) regenerates the
 disease UMLS concord from MRCONSO twice, once taking every SNOMED CT term type and once with
 `SNOMEDCT_CONCORD_TTYS`. It gloms each with the pipeline's other concords through
@@ -54,8 +61,7 @@ SNOMED CT restriction's. Its output is
 
 The inputs are the ones the HP replay assembled: MRCONSO from UMLS 2026AA; HP, MONDO, MONDO_close,
 MONDO_GARD and MP concords regenerated from UberGraph on 2026-12-16; DOID, EFO and Manual concords
-and every ids file from the January 2026 build on `stars.renci.org`. So the counts are close to,
-not exactly, what the next build will show.
+and every ids file from the 2025dec11 build on `stars.renci.org`.
 
 - **461 cliques split**, into 978 pieces. Of the 517 pieces separated from the larger part, 362 are
   a CUI with its SNOMED CT, MedDRA, NCIt or MeSH codes, 139 a lone CUI, 14 hold an HP term and 2 a
@@ -64,8 +70,6 @@ not exactly, what the next build will show.
   syndactyly, Trichodiscoma, Taussig-Bing anomaly) or a SNOMED CT code joining its `PT` CUI's
   clique (`SNOMEDCT:30721006` with Intention tremor), once the extra CUI that had brought a
   conflicting member is gone.
-- **70 SNOMED CT codes lose their disease UMLS link**: their `PT` is on a CUI the disease pipeline
-  doesn't claim, and only a synonym atom was on one it does.
 
 The separated HP and MONDO pieces are nearly all a broader, narrower or merely related concept that
 the shared code had merged:
@@ -97,31 +101,48 @@ The lost synonyms cost less than the merges they come with. Each is a CUI UMLS c
 from the SNOMED CT concept, and it becomes a singleton clique (a missed join) rather than pulling
 another concept into the wrong clique.
 
+### Codes that lose their UMLS link
+
+A code whose `PT` and `FN` are on a CUI that neither pipeline claims, with only a synonym on one
+that is, gets no row in either UMLS concord any more. With the ids files of a disease build made on
+2026-12-02 and an anatomy build made on 2026-11-18, there are 25, listed in
+[`lost_links.tsv`](lost_links.tsv) by [`scripts/list_lost_links.py`](scripts/list_lost_links.py).
+Two are still reached through another concord (MONDO's or DOID's).
+**The other 23 stop normalizing**, since SNOMED CT has no ids file: "Stress", "Drowsiness", "Serum
+potassium level below reference range".
+
+Their old link was to the wrong concept ("Stress" to C0038443 "Stress, Psychological"), so it isn't
+worth keeping. The fix is to let a SNOMED CT code follow its `PT` CUI wherever Babel puts it, as
+MedDRA codes do ([#1500](https://github.com/NCATSTranslator/Babel/issues/1500)). That isn't done
+here because it reaches far beyond these 25: about 240,000 codes have their `PT` on a CUI that
+neither pipeline claims.
+
 ### Anatomy
 
-No anatomy build's intermediates were at hand, so
-[`scripts/anatomy_snomed_codes.py`](scripts/anatomy_snomed_codes.py) looks one step earlier. It
-lists every SNOMED CT code with atoms on two or more anatomy CUIs, which the restriction stops
-tying together, in [`anatomy_multi_cui.tsv`](anatomy_multi_cui.tsv) (summary in
-[`anatomy_snomed_codes.txt`](anatomy_snomed_codes.txt)). It selects anatomy's CUIs by semantic type
+The restriction does something different in anatomy: it adds links. Anatomy passes every concord
+through `remove_overused_xrefs()`, which drops a code paired with two CUIs, so while every term type
+counted, a code with synonyms on a second anatomy CUI joined nothing. Now it is paired only with its
+`PT` CUI, survives the filter, and joins that CUI's clique.
+
+- **72 codes gain a link**, each to the CUI holding its `PT`:
+  [`SNOMEDCT:52268002`](http://snomed.info/id/52268002) "Structure of free surface of gingiva" had
+  been dropped for a synonym filed under a coronal suture. They are in
+  [`anatomy_multi_cui.tsv`](anatomy_multi_cui.tsv), with the CUIs they are no longer paired with.
+- **3 codes lose their link**, because their `PT` is on a CUI anatomy doesn't claim.
+
+**No two concepts merge.** A SNOMED CT code reaches anatomy only through the UMLS concord, so a code
+paired with one CUI can only be added to that CUI's clique, not join it to another. UBERON has
+SNOMED CT xrefs too, but they are written with the prefix `SCTID`, which matches nothing.
+[#1135](https://github.com/NCATSTranslator/Babel/pull/1135) renames them to `SNOMEDCT`; once it
+lands, a code named by both UBERON and UMLS joins their cliques, so check these 72 codes in its
+replay.
+
+[`scripts/anatomy_snomed_codes.py`](scripts/anatomy_snomed_codes.py) makes the list and counts
+([`anatomy_snomed_codes.txt`](anatomy_snomed_codes.txt)). It selects anatomy's CUIs by semantic type
 without the MeSH ownership file, so a few CUIs may be missed.
-
-72 codes are on more than one anatomy CUI, and 3 lose their anatomy link. They split the same way
-as in disease, more wrong than right:
-
-- wrong merges removed: "Endoplasmic Reticulum" with "Rough endoplasmic reticulum", "Gray Matter"
-  with "Cerebral cortex", "Eye" with "Orbital region", "Cytoplasm" with "Cytoplasmic matrix",
-  "Kinocilium" with "Cilia", an alveolar artery with an alveolar nerve, and gingiva with the
-  coronal suture;
-- synonyms lost: "Hand" and "Hand structure", "Ankle" and "Ankle region", "Hip Bone" and
-  "Innominate Bones".
-
-Anatomy cliques also join through UBERON's and FMA's own xrefs, which may still bring the lost
-synonyms together; only a build will show it.
 
 ## What it doesn't fix
 
 - MONDO's own SNOMED CT mappings are a separate concord (`MONDO`), and are unaffected. A wrong
-  merge they cause, such as asthma and reactive airway disease
-  ([#1386](https://github.com/NCATSTranslator/Babel/issues/1386)), stays.
+  merge they cause stays.
 - Wrong merges from a CUI's other sources (MedDRA, NCIt, OMIM) are unaffected.
