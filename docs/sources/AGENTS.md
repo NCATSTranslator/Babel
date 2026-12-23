@@ -3,7 +3,9 @@
 Cross-cutting conventions for working with source/cross-reference data, for coding agents.
 Per-source narrative docs (what a source is, how it's ingested) live in `docs/sources/<PREFIX>/` —
 see [`README.md`](README.md) for the index; add there, not here, when you learn something
-non-obvious about how one specific source behaves.
+non-obvious about how one specific source behaves. An analysis that spans several sources goes in a
+topic directory under `docs/` instead, such as `docs/conflation/<task>/` or
+`docs/manual-overrides/`.
 
 A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
 in a comment beside it, linking its issue, and put any measurement of it where its source keeps
@@ -184,6 +186,24 @@ applied to every untyped-stage concord in `build_untyped_compendia()`, either di
 come from `babel-inchikey-audit` (`docs/tools/InchikeyAudit.md`): each attaches a structure-less
 record to the clique of a structure it is not. To audit a build that applied the file, pass the
 build's own copy, `intermediate/chemicals/partials/applied_badxrefs.txt`, as `--badxrefs`.
+
+### Knowing when a row can go
+
+Every build reports, for each bad-xref row, whether any concord row matched it, in
+`reports/manual_overrides.tsv` (`src/utils/manual_overrides.py`), and the release process reviews
+the `unmatched` ones (`releases/README.md`). So a row meant to be removed once the source fixes the
+error needs no reminder issue of its own: cite the upstream report beside the row, and the build
+will say when it stops matching. When adding a new bad-xref list, filter through `BadXrefRows`
+rather than a bare set and write its rows to the pipeline's
+`reports/manual_overrides/<pipeline>.tsv`; `OVERRIDE_REPORT_PIPELINES` lists the pipelines that do.
+"Matched" means a concord still writes the pair, not that dropping it changed a clique: a pair
+`glom()` would refuse anyway still counts as matched. The HP and UMLS files also apply to
+`UMLS_followers`, and a row that matches only there counts as matched. #1210 tracks the other
+override files the report doesn't cover yet, and `efo_label_badxrefs.txt` isn't covered either. For
+a build made before the report existed,
+[`docs/manual-overrides/bad-xref-matches/`](../manual-overrides/bad-xref-matches/README.md) has a
+script that replays every covered pipeline's matching over its `intermediate/` and writes the same
+TSV, and its output for 2026jul22.
 
 ## Where an identifier ends up is a claim about it — check that claim
 

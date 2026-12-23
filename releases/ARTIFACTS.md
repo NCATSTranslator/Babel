@@ -23,6 +23,12 @@ uv run python releases/scripts/draft_release_notes.py 2026jul22 --build-dir rele
 That is what keeps an old note re-draftable from the repository alone. Do not reorganise these
 directories by kind; the flattening would buy nothing and cost that property.
 
+A report a build didn't write can be added afterwards only if it is regenerated from that build's
+own files, as 2026jul22's `reports/completeness_summary.tsv` was. One that applies today's lists or
+code to an old build's files describes no build, so it goes with its script under `docs/`, as
+[`docs/manual-overrides/bad-xref-matches/`](../docs/manual-overrides/bad-xref-matches/README.md)
+does.
+
 ## What each file is
 
 ### `reports/tables/prefix_table.csv`
@@ -108,6 +114,19 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `mesh_year` is the year of the dump the build downloaded (`rdf_source.json`), not necessarily
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
+
+### `reports/manual_overrides.tsv`
+
+One row per row of each hand-maintained override file the build applies (so far the bad-xref lists:
+`input_data/badHPx.txt`, `efo_badxrefs.txt`, `mondo_badxrefs.txt`, `mp_badxrefs.txt`,
+`umls_badxrefs.txt`, `anatomy_badxrefs.txt`, `chemical_badxrefs.txt`, and process's in-code
+`BAD_CONCORDS`), saying whether it matched any concord row this build and how many. Written by rule
+`manual_overrides_report`, which combines each compendium rule's
+`reports/manual_overrides/<pipeline>.tsv`; the schema is in `src/utils/manual_overrides.py`. An
+`unmatched` row is a candidate for removal and never fails the build; the release process reviews
+them (`README.md`). Archived from 2026jul22's successor on;
+[#1210](https://github.com/NCATSTranslator/Babel/issues/1210) tracks the override files it doesn't
+cover yet.
 
 ### `reports/completeness_summary.tsv`
 

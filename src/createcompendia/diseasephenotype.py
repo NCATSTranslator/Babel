@@ -49,6 +49,7 @@ from src.prefixes import (
 from src.ubergraph import UberGraph, build_sets
 from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
 from src.utils.extra_prefixes import extra_prefixes_from_config
+from src.utils.manual_overrides import BadXrefRows, write_override_report
 
 logger = get_logger(__name__)
 
@@ -1038,6 +1039,7 @@ def compute_cliques_for_impact_report(
     mondoclose=None,
     badxrefs=None,
     mesh_ownership=None,
+    badxref_rows=None,
     followers=None,
 ):
     """Load disease/phenotype identifier and concord files and return the union-find
@@ -1073,6 +1075,9 @@ def compute_cliques_for_impact_report(
     :param badxrefs: explicit basename->path dict; otherwise DEFAULT_BAD_XREFS
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param badxref_rows: if given, a list this appends one ``BadXrefRows`` to per bad-xrefs file
+        applied, once every concord is read, counting which of its pairs matched a concord row
+        (UMLS_followers' rows included); ``build_compendium`` writes them to the manual-overrides report.
     :param followers: explicit UMLS_followers path; otherwise discovered by basename
     :returns: ``(dicts, types)`` — glom dict-of-sets and the CURIE->biolink-type map
     """
@@ -1171,6 +1176,9 @@ def compute_cliques_for_impact_report(
             # before/after impact analysis rather than riding along with the MP addition.
             close_mondos[subject].add(predicate)
 
+    # The bad-xrefs files applied, by concord basename. Which pairs matched is only known at the end: the HP and UMLS
+    # files are applied twice, to their own concord and to UMLS_followers.
+    applied_badxrefs = {}
     for infile in iterated_concords:
         if is_excluded(infile):
             continue
@@ -1179,14 +1187,17 @@ def compute_cliques_for_impact_report(
         pref = path.basename(infile)
         if pref in badxrefs:
             logger.info("Reading bad xrefs for %s", pref)
-            bad_pairs = read_badxrefs(badxrefs[pref])
+            # Directional: each file lists a pair in the order its concord writes it.
+            bad_pairs = applied_badxrefs[pref] = BadXrefRows.from_file(badxrefs[pref], directional=True)
         else:
             logger.info("No bad xrefs configured for %s", pref)
-            bad_pairs = set()
+            bad_pairs = BadXrefRows([], source=pref, directional=True)
         for subject, _predicate, obj in read_concords(infile):
-            x = (subject, obj)
-            if x not in bad_pairs and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
-                pairs.append(x)
+            # Bad pairs are tested before the owned-elsewhere skip, so a listed pair is counted as
+            # matched even when it also names a CUI another pipeline owns; otherwise the report would
+            # call it unmatched while the concord still writes it.
+            if not bad_pairs.drops(subject, obj) and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
+                pairs.append((subject, obj))
         if pref in OVERUSE_FILTERED_CONCORDS:
             newpairs = remove_overused_xrefs(pairs, target_prefixes=OVERUSE_FILTERED_CONCORDS[pref])
         else:
@@ -1203,17 +1214,24 @@ def compute_cliques_for_impact_report(
         # Its HP -> CUI rows are the links HP's own xrefs used to make, so badHPx.txt's HP -> UMLS rows apply too.
         # A pair is checked in both directions, because the two files name it in opposite orders: an HP -> CUI row
         # is written HP-first, while umls_badxrefs.txt lists its UMLS-HP pairs CUI-first (UMLS:C0015306 HP:0002762),
-        # so a one-way check would let every such entry pass silently.
-        bad_pairs = set()
+        # so a one-way check would let every such entry pass silently. Matches are counted on the same BadXrefRows as
+        # the file's own concord: a row that only a follower still matches is still needed, and reporting it as
+        # unmatched would invite the release review to remove it.
+        follower_badxrefs = []
         for prefix in (UMLS, HP):
             if prefix in badxrefs:
-                bad_pairs |= read_badxrefs(badxrefs[prefix])
+                if prefix not in applied_badxrefs:  # its own concord is excluded
+                    applied_badxrefs[prefix] = BadXrefRows.from_file(badxrefs[prefix], directional=True)
+                follower_badxrefs.append(applied_badxrefs[prefix])
+
+        def is_bad_follower(subject, obj):
+            # Lists, not generators: every file that lists the pair should count the match, not only the first.
+            return any([rows.drops(*pair) for rows in follower_badxrefs for pair in ((subject, obj), (obj, subject))])
+
         follower_pairs = [
             (subject, obj)
             for subject, _predicate, obj in read_concords(followers)
-            if (subject, obj) not in bad_pairs
-            and (obj, subject) not in bad_pairs
-            and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
+            if not is_bad_follower(subject, obj) and not umls.names_cui_owned_elsewhere(subject, obj, owned_elsewhere)
         ]
         attached = attach_followers(dicts, follower_pairs)
         logger.info(
@@ -1221,6 +1239,14 @@ def compute_cliques_for_impact_report(
             attached,
             len(follower_pairs),
         )
+    for bad_pairs in applied_badxrefs.values():
+        unmatched = bad_pairs.unmatched()
+        if unmatched:
+            logger.warning(
+                "%d bad xref pair(s) in %s matched no concord row: %s", len(unmatched), bad_pairs.source, unmatched
+            )
+        if badxref_rows is not None:
+            badxref_rows.append(bad_pairs)
     return dicts, types
 
 
@@ -1320,20 +1346,27 @@ def build_compendium(
     badxrefs,
     icrdf_filename,
     mesh_ownership=None,
+    override_report=None,
     followers=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :override_report: if given, where to write which bad-xref pairs matched a concord row this build
+        (src.utils.manual_overrides)
     :followers: the UMLS_followers concord (see compute_cliques_for_impact_report)"""
+    badxref_rows = []
     dicts, types = compute_cliques_for_impact_report(
         concordances,
         identifiers,
         mondoclose=mondoclose,
         badxrefs=badxrefs,
         mesh_ownership=mesh_ownership,
+        badxref_rows=badxref_rows,
         followers=followers,
     )
+    if override_report is not None:
+        write_override_report(override_report, [row for rows in badxref_rows for row in rows.report_rows("disease")])
     typed_sets = fold_clinical_findings_into_phenotypic_features(
         create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
     )
