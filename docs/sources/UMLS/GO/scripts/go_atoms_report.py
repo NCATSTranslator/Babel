@@ -11,8 +11,9 @@ Replays the process/activity clique build (and the anatomy one, which also joins
 It then counts, for two rules about which GO atoms pull_umls() turns into UMLS synonyms, how many strings each rule
 drops from CUIs that do or do not end up in a clique with a GO term, and which wrong-term strings the shipped rule
 (umls.is_other_go_term_atom()) still keeps. "GO's own names" are GO labels plus the GO synonyms in UberGraph's
-synonyms.jsonl, which is where SynonymFactory gets them. Finally it checks that no CUI takes its UMLS label from an
-atom that the shipped rule skips.
+synonyms.jsonl, which is where SynonymFactory gets them. Both files leave out deprecated terms (#1039), so a string
+that only a deprecated GO term has counts as "not a current GO name". Finally it checks that no CUI takes its UMLS
+label from an atom that the shipped rule skips.
 
 Usage (from the repository root):
 
