@@ -146,6 +146,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
   finished build.
+- **PUBCHEM.COMPOUND** ([PUBCHEM.COMPOUND/README.md](./PUBCHEM.COMPOUND/README.md)) — how the
+  PubChem CID that leads a clique is chosen when the clique holds several, why a tie goes to the
+  lowest CID, and the script that checks a build's leaders don't depend on member order.
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
