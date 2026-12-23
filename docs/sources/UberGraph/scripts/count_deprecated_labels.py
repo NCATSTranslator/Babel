@@ -25,6 +25,10 @@ Measure against a build whose ids came from the same UberGraph release as the de
 include terms UberGraph has deprecated since, which a new build's subclass walks no longer reach; against it, those
 terms show up as cliques left with no label at all, a loss a new build doesn't have. The build needs its UMLS labels
 too: without them, a clique whose UMLS member would have supplied a name is counted as left with none.
+
+It raises, so exits non-zero, when the build directory holds no compendium or the deprecated file is empty, and after
+printing the table when a compendium couldn't be read: a count of 0 is the result a build check hopes for, so it must
+never stand for something that wasn't measured.
 """
 
 import argparse
@@ -34,6 +38,8 @@ from pathlib import Path
 
 import duckdb
 
+from src.datahandlers.obo import read_deprecated
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -42,15 +48,7 @@ def main():
     parser.add_argument("--examples", type=int, default=3, help="example preferred-name changes per compendium")
     args = parser.parse_args()
 
-    with open(args.deprecated) as inf:
-        deprecated = {line.strip() for line in inf if line.strip()}
-
-    total_lost = Counter()
-    total_renamed = 0
-    total_nameless = 0
-    print("| Compendium | Members losing a label | Preferred names changing (left with none) | Examples |")
-    print("|---|---|---|---|")
-    unreadable = []
+    deprecated = read_deprecated(args.deprecated)
     duckdb_paths = sorted(Path(args.build).glob("filename=*/compendium.duckdb"))
     if duckdb_paths:
         compendia = [
@@ -61,6 +59,18 @@ def main():
         compendia = [
             (path.stem, path, lambda p: measure_jsonl(p, deprecated)) for path in sorted(Path(args.build).glob("*.txt"))
         ]
+    if not compendia:
+        raise FileNotFoundError(
+            f"{args.build} holds no compendia to measure: neither filename=*/compendium.duckdb (a build's "
+            "duckdb/duckdbs directory) nor *.txt (a compendia directory, decompressed if it is .txt.gz)."
+        )
+
+    total_lost = Counter()
+    total_renamed = 0
+    total_nameless = 0
+    unreadable = []
+    print("| Compendium | Members losing a label | Preferred names changing (left with none) | Examples |")
+    print("|---|---|---|---|")
     for compendium, path, measure_one in compendia:
         try:
             lost, renamed = measure_one(path)
@@ -79,8 +89,11 @@ def main():
 
     by_prefix = ", ".join(f"{prefix} {n:,}" for prefix, n in total_lost.most_common())
     print(f"| **Total** | {sum(total_lost.values()):,} ({by_prefix}) | {total_renamed:,} ({total_nameless:,}) | |")
-    for line in unreadable:
-        print(f"\nNot measured, unreadable: {line}")
+    if unreadable:
+        raise RuntimeError(
+            f"The Total leaves out {len(unreadable):,} of {len(compendia):,} compendia, which could not be read: "
+            + "; ".join(unreadable)
+        )
 
 
 def measure_jsonl(path, deprecated):

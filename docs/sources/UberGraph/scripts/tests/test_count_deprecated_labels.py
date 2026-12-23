@@ -73,3 +73,59 @@ def test_counts_only_names_that_go(script, tmp_path, measure):
     lost, renamed = measure(script, tmp_path)
     assert lost == Counter({"HP": 1, "NCIT": 1})
     assert [tuple(row) for row in renamed] == [("UMLS:C0000001", "obsolete Hypoplasia of choroid", 0)]
+
+
+def _run_main(script, monkeypatch, deprecated, build):
+    monkeypatch.setattr("sys.argv", ["count_deprecated_labels.py", str(deprecated), str(build)])
+    script.main()
+
+
+@pytest.fixture
+def deprecated_file(tmp_path):
+    path = tmp_path / "deprecated"
+    path.write_text("".join(f"{curie}\n" for curie in _DEPRECATED))
+    return path
+
+
+@pytest.mark.parametrize("filename", [None, "Cell.txt.gz"])
+def test_raises_without_compendia(script, tmp_path, monkeypatch, capsys, deprecated_file, filename):
+    """Should raise, printing no table, when the build directory holds nothing it can measure: a table of zeros reads
+    as a build with no deprecated labels."""
+    build = tmp_path / "compendia"
+    build.mkdir()
+    if filename:
+        (build / filename).write_bytes(b"")
+    with pytest.raises(FileNotFoundError, match="compendia"):
+        _run_main(script, monkeypatch, deprecated_file, build)
+    assert capsys.readouterr().out == ""
+
+
+def test_raises_after_reporting_an_unreadable_compendium(script, tmp_path, monkeypatch, capsys, deprecated_file):
+    """Should still print what it could measure, then raise naming the compendium its Total leaves out."""
+    build = tmp_path / "compendia"
+    build.mkdir()
+    _measure_jsonl(script, build)
+    (build / "Disease.txt").write_text("not JSON\n")
+    with pytest.raises(RuntimeError, match="Disease"):
+        _run_main(script, monkeypatch, deprecated_file, build)
+    assert "| Cell | 2 (" in capsys.readouterr().out
+
+
+def test_raises_on_an_empty_deprecated_file(script, tmp_path, monkeypatch):
+    """Should raise rather than count zero for every compendium against an empty list."""
+    build = tmp_path / "compendia"
+    build.mkdir()
+    _measure_jsonl(script, build)
+    empty = tmp_path / "deprecated"
+    empty.write_text("")
+    with pytest.raises(ValueError, match="no deprecated CURIEs"):
+        _run_main(script, monkeypatch, empty, build)
+
+
+def test_complete_run_succeeds(script, tmp_path, monkeypatch, capsys, deprecated_file):
+    """Should print the totals and return normally when every compendium was measured."""
+    build = tmp_path / "compendia"
+    build.mkdir()
+    _measure_jsonl(script, build)
+    _run_main(script, monkeypatch, deprecated_file, build)
+    assert "| **Total** | 2 (HP 1, NCIT 1) | 1 (1) | |" in capsys.readouterr().out
