@@ -6,6 +6,7 @@ import requests
 from more_itertools import chunked
 
 from src.prefixes import KEGGCOMPOUND
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 ###
 #   KEGG
@@ -39,7 +40,7 @@ def pull_kegg_compound_labels(outfile):
             for compound_chunk in compound_chunks:
                 rid = "+".join([f"C{str(x).zfill(5)}" for x in compound_chunk])
                 url = f"https://rest.kegg.jp/get/cpd:{rid}"
-                raw_results = request_session.get(url)
+                raw_results = request_session.get(url, timeout=HTTP_TIMEOUT_SECS)
                 raw_lines = raw_results.text.split("\n")
                 for idx, line in enumerate(raw_lines):
                     if not line.startswith("ENTRY"):
@@ -65,7 +66,10 @@ def pull_kegg_compound_labels(outfile):
 
 
 def pull_br_file(br):
-    r = requests.get(f"https://www.genome.jp/kegg-bin/download_htext?htext=br{br}.keg&format=json&filedir=")
+    r = requests.get(
+        f"https://www.genome.jp/kegg-bin/download_htext?htext=br{br}.keg&format=json&filedir=",
+        timeout=HTTP_TIMEOUT_SECS,
+    )
     j = r.json()
     identifiersandnames = []
     handle_kegg_list(j["children"], identifiersandnames)
@@ -74,7 +78,10 @@ def pull_br_file(br):
 
 def pull_kegg_sequences():
     kegg_sequences = defaultdict(set)
-    r = requests.get("https://www.genome.jp/kegg-bin/download_htext?htext=br08005.keg&format=json&filedir=")
+    r = requests.get(
+        "https://www.genome.jp/kegg-bin/download_htext?htext=br08005.keg&format=json&filedir=",
+        timeout=HTTP_TIMEOUT_SECS,
+    )
     j = r.json()
     identifiersandnames = []
     handle_kegg_list(j["children"], identifiersandnames)
@@ -124,7 +131,7 @@ def get_sequence(compound_id):
     # phosphoGlutamate?  This matches for
     aamap["Glp"] = "Q"
     url = f"http://rest.kegg.jp/get/cpd:{compound_id}"
-    raw_results = requests.get(url)  # .json()
+    raw_results = requests.get(url, timeout=HTTP_TIMEOUT_SECS)  # .json()
     results = raw_results.text.split("\n")
     mode = "looking"
     x = ""

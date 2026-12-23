@@ -1,0 +1,19 @@
+# MONDO maps DOID's general "Graves ophthalmopathy" to MONDO:0018756 "euthyroid Graves orbitopathy", so it normalized to
+# the euthyroid form. With that mapping suppressed (input_data/mondo_badxrefs.txt), DOID's term and the EFO class the
+# EFO_label concord matches to it join MONDO:0001509 "endocrine exophthalmos", and the euthyroid term stays apart.
+#
+# These are here rather than on #1427 because that issue tracks the report to MONDO: they pass as soon as Babel's
+# workaround ships, which would make the issue look ready to close before MONDO has fixed anything.
+issue: 1427
+pull_request: 1420
+purpose: long-term
+justification: >-
+  Kept off #1427, which tracks the report to MONDO: these pass once Babel's workaround ships,
+  which would make that issue look ready to close before MONDO has fixed anything. Move them to
+  #1427 once MONDO fixes the mapping.
+babel_tests:
+  ResolvesWith:
+    - [DOID:0081120, MONDO:0001509, MESH:D049970, EFO:1001466]
+    - [MONDO:0018756, ORDO:Orphanet_466682]
+  DoesNotResolveWith:
+    - [DOID:0081120, MONDO:0018756]

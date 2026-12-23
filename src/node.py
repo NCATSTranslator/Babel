@@ -392,10 +392,12 @@ class InformationContentFactory:
 def _load_information_content(ic_file):
     """Read `ic_file` (icRDF.tsv, ``<IRI>\t<information content>``) into a ``{CURIE: IC}`` dict.
 
-    Rows whose IRI neither the Biolink prefix map nor ``config.yaml: ubergraph_iri_stem_to_prefix_map``
-    can compress to a CURIE are skipped (and listed in the log by host). About 250,000 rows are like
-    this -- e.g. COB and VBO terms -- and no compendium identifier can ever be looked up against
-    them, since a compendium only holds CURIEs. They used to be stored under a ``None`` key, each
+    Rows whose IRI neither the Biolink prefix map nor ``config.yaml:
+    ubergraph_iri_stem_to_prefix_map`` can compress to a CURIE are skipped (and listed in the log by
+    host). About 40,000 rows are like this, nearly all from vocabularies Babel doesn't ingest (e.g.
+    VBO terms). A skipped row of one it does ingest is a missing entry in that config map, and costs
+    the term its information content; ``releases/scripts/compare_biolink_versions.py --icrdf``
+    counts the skipped rows by IRI stem. They used to be stored under a ``None`` key, each
     overwriting the last, behind an ``assert None not in ...`` that compared ``None`` against
     ``(prefix, count)`` tuples and so could never fire.
 
@@ -430,7 +432,7 @@ def _load_information_content(ic_file):
                 continue
 
             ic[node_id] = float(x[1])
-            count_by_prefix[node_id.split(":")[0]] += 1
+            count_by_prefix[Text.get_prefix(node_id)] += 1
 
     # Sort the dictionary items by value in descending order
     sorted_by_prefix = sorted(count_by_prefix.items(), key=lambda item: item[1], reverse=True)
@@ -717,13 +719,24 @@ class NodeFactory:
         return node
 
 
+def _pubchem_cid(curie):
+    """Return a PUBCHEM.COMPOUND CURIE's CID as a number; raises ValueError if it isn't one.
+
+    The CID is the part after the colon, so this needs Text.un_curie(), not Text.get_prefix(). Speed doesn't matter
+    here: pubchemsort() only calls this when two CIDs share a label."""
+    return int(Text.un_curie(curie))
+
+
 def pubchemsort(pc_ids, labeled_ids):
     """Figure out the correct ordering of pubchem identifiers.
     pc_ids is a list of tuples of (identifier,json) where json = {"identifier":id, "label":x}
     but may not have a label.
     It is just for the pubchems
     labeled_ids is a list of the other ids.  The entries can be a bare string for stuff w/o a label
-    or a labeled ID for stuff with a label."""
+    or a labeled ID for stuff with a label.
+
+    When several PubChem ids share a label (ignoring case), the one with the lowest CID stands for that label, so
+    the result does not depend on the order of labeled_ids."""
     # For most types / prefixes we're just sorting the allowed id's.  This gives us a consistent ID from run to run
     # But there's a special case: The biolink-preferred identifier for chemicals is PUBCHEM.COMPOUND.
     # Out merging is based on INCHIKEYS.  However, it happens all the time that more than one PC has the same  inchikey
@@ -740,11 +753,17 @@ def pubchemsort(pc_ids, labeled_ids):
     pclabels = {}
     for lid in labeled_ids:
         try:
+            label = lid.label.upper()
             if lid.identifier.startswith(PUBCHEMCOMPOUND):
-                pclabels[lid.label.upper()] = lid.identifier
+                # labeled_ids comes from a frozenset, whose order changes from one Python process to the next, so
+                # keeping the last CID seen for a label gave ~27,000 cliques a new leader on every build (#1027).
+                # Compare CIDs as numbers: as text, PUBCHEM.COMPOUND:1000 sorts before PUBCHEM.COMPOUND:99.
+                if label not in pclabels or _pubchem_cid(lid.identifier) < _pubchem_cid(pclabels[label]):
+                    pclabels[label] = lid.identifier
             else:
-                label_counts[lid.label.upper()] += 1
-        except Exception:
+                label_counts[label] += 1
+        except AttributeError:
+            # A bare string, i.e. an identifier without a label.
             logger.warning(f"No labels found for PubChem ID {lid}")
             pass
     matches = [(label_counts[pclabel], pcident) for pclabel, pcident in pclabels.items()]

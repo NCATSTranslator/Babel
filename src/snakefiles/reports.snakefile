@@ -1,3 +1,4 @@
+import src.assess_compendia as assessments
 from src.reports import report_tables
 from src.reports import prefix_comparison
 from src.reports.umls_mesh_skew import check_umls_mesh_skew, generate_umls_mesh_skew_report
@@ -24,7 +25,7 @@ compendia_files = get_all_compendia(config)
 synonyms_files = get_all_synonyms(config)
 
 # Expected conflation files.
-conflation_files = config["geneprotein_outputs"] + config["drugchemical_outputs"]
+conflation_files = config["geneprotein_outputs"] + config["drugchemical_outputs"] + config["chemicalparent_outputs"]
 
 
 # Trivial aggregation rules run locally so they don't consume a SLURM slot.
@@ -41,8 +42,11 @@ rule check_compendia_files:
         donefile=config["output_directory"] + "/reports/check_compendia_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_compendia_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=compendia_files,
     run:
-        assert_files_in_directory(compendia_path, compendia_files, output.donefile)
+        assert_files_in_directory(compendia_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Synonyms files.
@@ -54,8 +58,11 @@ rule check_synonyms_gzipped_files:
         donefile=config["output_directory"] + "/reports/check_synonyms_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_synonyms_gzipped_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=get_all_gzipped(synonyms_files),
     run:
-        assert_files_in_directory(synonyms_path, get_all_gzipped(synonyms_files), output.donefile)
+        assert_files_in_directory(synonyms_path, params.expected_files, output.donefile)
 
 
 # Make sure we have all the expected Conflation files.
@@ -67,8 +74,11 @@ rule check_conflation_files:
         donefile=config["output_directory"] + "/reports/check_conflation_files.done",
     benchmark:
         config["output_directory"] + "/benchmarks/check_conflation_files.tsv"
+    params:
+        # A param, so that adding or removing a file in config.yaml reruns the check.
+        expected_files=conflation_files,
     run:
-        assert_files_in_directory(conflations_path, conflation_files, output.donefile)
+        assert_files_in_directory(conflations_path, params.expected_files, output.donefile)
 
 
 # Generate a report of CURIE prefixes by file.
@@ -232,6 +242,23 @@ rule check_umls_mesh_skew:
         check_umls_mesh_skew(input.report, params.max_missing_codes, output.checked)
 
 
+# One table of the identifiers that are in a pipeline's ids files but in none of its compendia, gathered from every
+# check_<pipeline>_completeness report. Report-only: see docs/IngestCoverage.md.
+rule summarize_completeness:
+    input:
+        reports=expand(
+            config["output_directory"] + "/reports/{pipeline}_completeness.txt",
+            pipeline=assessments.COMPLETENESS_REPORT_PIPELINES,
+        ),
+    output:
+        summary=config["output_directory"] + "/reports/completeness_summary.tsv",
+    localrule: True
+    run:
+        assessments.summarize_completeness(
+            dict(zip(assessments.COMPLETENESS_REPORT_PIPELINES, input.reports)), output.summary
+        )
+
+
 # Optional per-source impact report. Not part of all_reports.
 # Invoke with e.g.:
 #   snakemake babel_outputs/reports/source_impact/EMAPA.md
@@ -276,6 +303,7 @@ rule all_reports:
         config["output_directory"] + "/reports/tables/mapping_sources_table.csv",
         config["output_directory"] + "/reports/tables/prefix_comparison.md",
         config["output_directory"] + "/reports/umls_mesh_skew.checked",
+        config["output_directory"] + "/reports/completeness_summary.tsv",
     output:
         x=config["output_directory"] + "/reports/reports_done",
     shell:
