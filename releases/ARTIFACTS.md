@@ -23,6 +23,12 @@ uv run python releases/scripts/draft_release_notes.py 2026jul22 --build-dir rele
 That is what keeps an old note re-draftable from the repository alone. Do not reorganise these
 directories by kind; the flattening would buy nothing and cost that property.
 
+A report a build didn't write can be added afterwards only if it is regenerated from that build's
+own files, as 2026jul22's `reports/completeness_summary.tsv` was. One that applies today's lists or
+code to an old build's files describes no build, so it goes with its script under `docs/`, as
+[`docs/manual-overrides/bad-xref-matches/`](../docs/manual-overrides/bad-xref-matches/README.md)
+does.
+
 ## What each file is
 
 ### `reports/tables/prefix_table.csv`

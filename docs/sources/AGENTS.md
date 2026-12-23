@@ -3,7 +3,9 @@
 Cross-cutting conventions for working with source/cross-reference data, for coding agents.
 Per-source narrative docs (what a source is, how it's ingested) live in `docs/sources/<PREFIX>/` —
 see [`README.md`](README.md) for the index; add there, not here, when you learn something
-non-obvious about how one specific source behaves.
+non-obvious about how one specific source behaves. An analysis that spans several sources goes in a
+topic directory under `docs/` instead, such as `docs/conflation/<task>/` or
+`docs/manual-overrides/`.
 
 A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
 in a comment beside it, linking its issue, and put any measurement of it where its source keeps
