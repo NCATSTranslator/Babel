@@ -22,8 +22,10 @@ Nothing counts these in general. What exists:
 - **MeSH**: the branches and record classes Babel skips are listed in
   [`sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md#coverage-audit), and an automated count
   is [#807](https://github.com/NCATSTranslator/Babel/issues/807).
-- **An ontology pulled from UberGraph**: its `babel_downloads/<PREFIX>/labels` file covers the
-  whole ontology, obsolete terms included, so "labels minus every ids file" is what was left out.
+- **An ontology pulled from UberGraph**: its `babel_downloads/<PREFIX>/labels` file covers every
+  current term, and `babel_downloads/common/ubergraph/deprecated` lists the deprecated ones, which
+  the labels file leaves out ([`sources/UberGraph/README.md`](sources/UberGraph/README.md)). So
+  "both files minus every ids file" is what was left out.
   [`sources/GO/coverage/scripts/labels_minus_ids.py`](sources/GO/coverage/scripts/labels_minus_ids.py)
   counts it for any such prefix ([GO, below](#worked-example-go)).
 
@@ -85,20 +87,24 @@ Babel reads GO from UberGraph only. Anatomy takes the subclasses of
 [`GO:0008150`](http://purl.obolibrary.org/obo/GO_0008150) "biological_process" and
 [`GO:0003674`](http://purl.obolibrary.org/obo/GO_0003674) "molecular_function".
 [`sources/GO/coverage/go_coverage.json`](sources/GO/coverage/go_coverage.json) counts the result
-for the 2026jul22 intermediates, against GO labels downloaded on 2026-11-18:
+for the 2026jul22 intermediates, against GO labels downloaded on 2026-11-18 and the deprecated terms
+downloaded on 2026-12-22:
 
 | | GO terms |
 | --- | ---: |
-| Labelled in UberGraph | 48,340 |
+| Current in UberGraph | 38,092 |
+| Deprecated in UberGraph, including the alternate IDs of merged terms | 13,894 |
 | In an ids file (process 34,188, anatomy 4,075, both 0) | 38,263 |
 | In the build's compendia | 38,263 |
-| Left out, label starts with "obsolete" | 10,058 |
-| Left out, not labelled obsolete | 19 |
+| Left out, deprecated | 13,704 |
+| Left out, not deprecated | 19 |
 
 So GO is not partly ingested: every current term is in, and stage 2 loses none. The 19 are probably
 terms GO added or reinstated in the four months between the build and the labels download, which
-this comparison can't tell from terms that were really left out. Run the script with labels from
-the build's own download to be sure. A term UberGraph doesn't have at all is invisible to it.
+this comparison can't tell from terms that were really left out. The 190 deprecated terms that are
+in an ids file are the reverse, terms GO has deprecated since. Run the script with the labels and
+deprecated files from the build's own download to be sure. A term UberGraph doesn't have at all is
+invisible to it.
 
 What *is* partial for GO is its mapping to UMLS, a stage 3 loss: 59,071 CUIs have a GO atom and
 35,846 end up in a clique with a GO term. [`sources/UMLS/GO.md`](sources/UMLS/GO.md) accounts for
@@ -108,10 +114,10 @@ the rest.
 
 For a source you are adding or changing:
 
-1. **Stage 1.** If the labels file covers the whole vocabulary, run `labels_minus_ids.py` with the
-   prefix. Otherwise count the source's download against the ids file, in a committed script beside
-   the source's docs (`docs/sources/AGENTS.md`, "Investigating a source"). Say why each bucket is
-   left out.
+1. **Stage 1.** If the source is an ontology pulled from UberGraph, run `labels_minus_ids.py` with
+   the prefix. Otherwise count the source's download against the ids file, in a committed script
+   beside the source's docs (`docs/sources/AGENTS.md`, "Investigating a source"). Say why each
+   bucket is left out.
 2. **Stage 2.** Read the pipeline's rows in `reports/completeness_summary.tsv`. For each prefix
    with a count, find the Biolink type of the cliques that hold the missing identifiers (the
    pipeline's `compute_cliques_for_impact_report()` and its `classify_*_clique()`), and check that
