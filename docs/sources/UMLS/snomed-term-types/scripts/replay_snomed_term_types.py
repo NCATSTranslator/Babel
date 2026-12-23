@@ -16,7 +16,11 @@ both ways from ``--mrconso`` and ``<intermediate>/ids/UMLS``, gloms each with ev
 Every term type of every other source is as DEFAULT_ACCEPTABLE_TTYS has it in both runs, so every difference is the
 SNOMED CT restriction's.
 
-Usage:
+The cliques are built by the HP replay's cliques(), so the two agree on concord order, UMLS_followers and MeSH ownership
+(see its docstring). The committed results predate that: their concords went in alphabetical order, UMLS last, without
+the other two.
+
+Usage, over a disease build made with the checkout's code:
     uv run python docs/sources/UMLS/snomed-term-types/scripts/replay_snomed_term_types.py \\
         --intermediate babel_outputs/intermediate/disease --mrconso babel_downloads/UMLS/MRCONSO.RRF \\
         --labels babel_downloads/{MONDO,HP,SNOMEDCT,UMLS}/labels \\
@@ -26,12 +30,15 @@ Usage:
 import argparse
 import collections
 import csv
+import sys
 import tempfile
 from pathlib import Path
 
-from src.createcompendia import diseasephenotype
 from src.datahandlers import umls
 from src.prefixes import HP, MEDDRA, MESH, NCIT, OMIM, SNOMEDCT
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "HP" / "umls-term-types" / "scripts"))
+from replay_hpo_term_types import cliques  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent
 # The SAB -> prefix map build_disease_umls_relationships() passes to build_sets().
@@ -51,21 +58,6 @@ def snomed_atoms_by_code(mrconso):
             if x[11] == "SNOMEDCT_US":
                 atoms[x[13]][x[0]].add(x[12])
     return atoms
-
-
-def cliques(intermediate, umls_concord):
-    """Glom every concord in ``intermediate`` except its own UMLS concord, with ``umls_concord`` in its place."""
-    concords = [
-        str(p)
-        for p in sorted((intermediate / "concords").iterdir())
-        if p.is_file() and not p.name.startswith("metadata") and p.name != "UMLS"
-    ]
-    concords.append(str(umls_concord))
-    ids = [str(p) for p in sorted((intermediate / "ids").iterdir()) if p.is_file()]
-    present = {Path(c).name for c in concords}
-    badxrefs = {name: path for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items() if name in present}
-    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
-    return {curie: frozenset(clique) for curie, clique in dicts.items()}
 
 
 def pieces_in(state, clique):

@@ -2,10 +2,13 @@
 """List the SNOMED CT codes that MRCONSO places on more than one CUI the anatomy pipeline claims.
 
 The anatomy UMLS concord (build_anatomy_umls_relationships()) also takes SNOMEDCT_US atoms, so SNOMEDCT_CONCORD_TTYS
-changes it too. No anatomy build's intermediates were at hand to replay the cliques, so this looks one step earlier:
-every SNOMED CT code with atoms on two or more anatomy CUIs, which taking every term type ties together and which the
-restriction no longer does. It selects anatomy's CUIs with anatomy.write_umls_ids() from ``--mrsty`` alone, without
-the MeSH ownership file, so a few CUIs that follow their MeSH descriptor in or out are missed.
+changes it too, but not as it changes disease. Anatomy runs every concord through remove_overused_xrefs(), which drops
+a code that two CUIs are paired with, so a code listed here joined nothing while every term type counted. With only
+its PT and FN counted, it is paired with one CUI, survives the filter, and joins that CUI's clique. A code with an atom
+on just one anatomy CUI goes the other way: if its PT is on some other CUI, it loses its pair.
+
+It selects anatomy's CUIs with anatomy.write_umls_ids() from ``--mrsty`` alone, without the MeSH ownership file, so a
+few CUIs that follow their MeSH descriptor in or out are missed.
 
 Writes ``anatomy_multi_cui.tsv`` beside the README (one row per code: the CUI holding its PT, then the other anatomy
 CUIs with the term types of their atoms there) and a summary on stdout.
@@ -52,7 +55,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         ids = Path(tmp) / "UMLS"
-        anatomy.write_umls_ids(args.mrsty, str(ids))
+        anatomy.write_umls_ids(args.mrsty, str(ids), umls_labels=args.labels)
         with open(ids) as inf:
             claimed = {line.split("\t")[0].split(":")[1] for line in inf}
     labels = {}
@@ -83,7 +86,9 @@ def main():
                 ]
             )
     print(f"Anatomy CUIs (by semantic type, without MeSH ownership): {len(claimed)}")
-    print(f"SNOMED CT codes on more than one anatomy CUI: {len(multi)}")
+    gain = sum(1 for cuis in multi.values() if any("PT" in ts and cui in claimed for cui, ts in cuis.items()))
+    print(f"SNOMED CT codes on more than one anatomy CUI (the overuse filter dropped them): {len(multi)}")
+    print(f"  of which anatomy claims the PT CUI, so they now join its clique: {gain}")
     print(f"SNOMED CT codes whose PT CUI anatomy doesn't claim but another of whose CUIs it does: {lose}")
 
 

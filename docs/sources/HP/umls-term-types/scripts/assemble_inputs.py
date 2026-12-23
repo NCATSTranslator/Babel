@@ -1,7 +1,13 @@
 #!/usr/bin/env python
-"""Assemble the disease intermediates replay_hpo_term_types.py reads: what the next build's would look like.
+"""Assemble the disease intermediates behind the committed results of replay_hpo_term_types.py.
 
-No finished build carries HP without its UMLS xrefs (HP 2026-09-01 dropped them), so this puts together:
+Don't use it for a new measurement. Its ``ids/UMLS`` is from 2025dec11, when the disease pipeline still claimed the
+T033 "Finding" and T034 "Laboratory or Test Result" CUIs that #818 stopped it claiming, and it makes neither a
+UMLS_followers concord nor a MeSH ownership file. Replay over a disease build made with the current code instead: any
+build that reads HP 2026-09-01 or later has HP without its UMLS xrefs, which is what this was written to imitate.
+#1524 is to make one tool that prepares replay inputs.
+
+It puts together:
 
 - ``concords/HP``, ``MP``, ``MONDO``, ``MONDO_close`` and ``MONDO_GARD``, regenerated from UberGraph today with the
   production ``diseasephenotype.build_disease_obo_relationships()``;

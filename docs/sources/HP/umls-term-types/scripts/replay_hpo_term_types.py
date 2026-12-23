@@ -15,9 +15,14 @@ compute_cliques_for_impact_report(), and writes, beside the README:
 
 Only the UMLS concord differs between the two runs, so every difference is the restriction's.
 
-Usage, over the inputs assemble_inputs.py builds and the UMLS release in config.yaml:
+Two inputs are used if ``--intermediate`` has them, and named on stderr if not, because the build uses both:
+``concords/UMLS_followers`` (the unclaimed CUIs and MedDRA codes attached after every other concord), and
+``../umls/mesh_ownership.tsv`` (the CUIs another pipeline owns, whose pairs are skipped). A disease build has both; the
+committed results come from inputs that had neither.
+
+Usage, over a disease build made with the checkout's code and the UMLS release in config.yaml:
     uv run python docs/sources/HP/umls-term-types/scripts/replay_hpo_term_types.py \\
-        --intermediate data/hp-replay/intermediate/disease --mrconso babel_downloads/UMLS/MRCONSO.RRF \\
+        --intermediate babel_outputs/intermediate/disease --mrconso babel_downloads/UMLS/MRCONSO.RRF \\
         --labels babel_downloads/MONDO/labels babel_downloads/HP/labels babel_downloads/UMLS/labels \\
         > docs/sources/HP/umls-term-types/replay_hpo_term_types.txt
 """
@@ -25,6 +30,7 @@ Usage, over the inputs assemble_inputs.py builds and the UMLS release in config.
 import argparse
 import collections
 import csv
+import sys
 import tempfile
 from pathlib import Path
 
@@ -57,22 +63,34 @@ def cliques(intermediate, umls_concord):
     """Glom the concords in ``intermediate``, with ``umls_concord`` in place of its own UMLS concord.
 
     Concords and ids files go in config.yaml's order, as the build passes them: concord order decides which HP term a
-    clique keeps when two compete under disease_unique_prefixes. A concord the directory lacks is skipped. MONDO_close is
-    added so compute_cliques_for_impact_report() can pick it out as the close-match map.
+    clique keeps when two compete under disease_unique_prefixes. A concord the directory lacks is skipped, and named on
+    stderr. MONDO_close and UMLS_followers are added so compute_cliques_for_impact_report() can pick them out by name.
     """
     config = get_config()
-    concords = [
-        str(umls_concord) if name == "UMLS" else str(intermediate / "concords" / name)
-        for name in [*config["disease_concords"], "MONDO_close"]
-        if name == "UMLS" or (intermediate / "concords" / name).is_file()
-    ]
+    concords = []
+    for name in [
+        *config["disease_concords"],
+        diseasephenotype.MONDO_CLOSE_BASENAME,
+        diseasephenotype.UMLS_FOLLOWERS_BASENAME,
+    ]:
+        if name == "UMLS":
+            concords.append(str(umls_concord))
+        elif (intermediate / "concords" / name).is_file():
+            concords.append(str(intermediate / "concords" / name))
+        else:
+            print(f"skipping {name}: not in {intermediate}/concords", file=sys.stderr)
+    mesh_ownership = intermediate.parent / "umls" / "mesh_ownership.tsv"
+    if not mesh_ownership.is_file():
+        print(f"replaying without MeSH ownership: no {mesh_ownership}", file=sys.stderr)
     # An older build's ids files may not match config's names (Orphanet before ORDO); keep them, after the rest.
     names = [n for n in config["disease_ids"] if (intermediate / "ids" / n).is_file()]
     names += sorted(p.name for p in (intermediate / "ids").iterdir() if p.is_file() and p.name not in names)
     ids = [str(intermediate / "ids" / n) for n in names]
     present = {Path(c).name for c in concords}
     badxrefs = {name: path for name, path in diseasephenotype.DEFAULT_BAD_XREFS.items() if name in present}
-    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
+    dicts, _ = diseasephenotype.compute_cliques_for_impact_report(
+        concords, ids, badxrefs=badxrefs, mesh_ownership=str(mesh_ownership) if mesh_ownership.is_file() else None
+    )
     return {curie: frozenset(clique) for curie, clique in dicts.items()}
 
 
