@@ -688,6 +688,8 @@ chemical_role_extra_prefixes_by_biolink_class:
     # The KEGG compounds that ChEBI lists only under a role, such as KEGG.COMPOUND:C00028 on CHEBI:15339
     # "acceptor". They are in no other compendium, so they stop normalizing if dropped here. Issue 1546
     # doesn't ask Biolink for this one: they are compounds in KEGG, and only ChEBI makes them roles.
+    # Whether to ask, or to move them back to chemicals and retire this, is
+    # https://github.com/NCATSTranslator/Babel/issues/1585.
     - KEGG.COMPOUND
 
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]

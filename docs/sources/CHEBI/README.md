@@ -91,7 +91,8 @@ and [#1573](https://github.com/NCATSTranslator/Babel/issues/1573) is about joini
 
 Biolink registers only `CHEBI` for `ChemicalRole`, so MESH, UMLS and KEGG.COMPOUND are extra
 prefixes (`config.yaml: chemical_role_extra_prefixes_by_biolink_class`;
-[#1546](https://github.com/NCATSTranslator/Babel/issues/1546) asks Biolink for the first two): a
+[#1546](https://github.com/NCATSTranslator/Babel/issues/1546) asks Biolink for the first two, and
+[#1585](https://github.com/NCATSTranslator/Babel/issues/1585) is about the third): a
 ChEBI role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS
 id.
 
