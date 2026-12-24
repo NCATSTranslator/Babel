@@ -255,6 +255,17 @@ and routes them by gating their mapped descriptors against a tree list:
 The two options are mutually exclusive. `get_scr_terms_mapped_to_trees()` does the
 descriptor → tree lookup.
 
+One mapped descriptor in protein's trees is enough to send a record to protein, which is wrong for
+an RNA or DNA that MeSH also maps to a protein:
+[`MESH:C115990`](https://meshb.nlm.nih.gov/record/ui?ui=C115990) "7SL RNA" is mapped to both "Signal
+Recognition Particle" and "RNA, Small Cytoplasmic"
+([#567](https://github.com/NCATSTranslator/Babel/issues/567)). In MeSH 2026, 61 `SCR_Chemical`
+records are mapped to both a protein tree and D13.444 Nucleic Acids. The 40 that name a nucleic
+acid, mostly ribozymes and DNAzymes, are listed in `tree_numbers.NUCLEIC_ACID_SCRS`, which sends
+them to chemicals. The other 21 are proteins, peptides, complexes or mixtures and stay with protein.
+`tests/pipeline/test_mesh.py` fails when a new MeSH release adds a record nobody has judged. The
+list goes away with [#1497](https://github.com/NCATSTranslator/Babel/issues/1497).
+
 Because SCRs are typed by class and not by tree, **a "MeSH X is missing" bug is frequently an
 unconsumed SCR class rather than a typing error** — the record is dropped before any type is
 assigned.
