@@ -133,6 +133,23 @@ def read_concords(concord_path: pathlib.Path | str) -> Iterator[tuple[str, str, 
             yield parse_concord_line(line, concord_path, line_number)
 
 
+def write_manual_concord(manual_file: pathlib.Path | str, outfile: pathlib.Path | str) -> list[tuple[str, str, str]]:
+    """Copy a hand-curated concord (``input_data/manual_concords/*.txt``) to ``outfile`` and return its rows.
+
+    Blank lines and ``#`` comments, which only the hand-curated files have, are left out. Every other line must be a
+    valid concord row by the rule every concord reader applies, so a curation mistake raises
+    :class:`MalformedConcordRowError` against the curated file and its line number, not against the copy.
+    """
+    rows = []
+    with open(manual_file, encoding=CONCORD_ENCODING) as inf:
+        for line_number, line in enumerate(inf, start=1):
+            if line.strip() and not line.lstrip().startswith("#"):
+                rows.append(parse_concord_line(line, manual_file, line_number))
+    with open(outfile, "w", encoding=CONCORD_ENCODING) as outf:
+        outf.writelines("\t".join(row) + "\n" for row in rows)
+    return rows
+
+
 def read_concord_pairs(concord_path: pathlib.Path | str) -> Iterator[tuple[str, str]]:
     """Yield every row of a concord file as a ``(subject, object)`` pair, in file order.
 
