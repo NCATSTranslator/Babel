@@ -249,10 +249,12 @@ up:
 
   An open issue should show as `XFAIL`, listing only the assertions its fix should change.
 
-- **Someone else's issue:** never edit its text. With the maintainer's agreement, tests can be
-  appended at the end of the body, below a `---` line, with a sentence naming who added them and
-  linking the comment whose statements they check. #559 and #1165 are examples. Otherwise, offer
-  the block in a comment for the author to add; #1215 is an example.
+- **Someone else's issue:** never edit its text, but do append tests at the end of the body, below
+  a `---` line. Open with the line given in `docs/Triage.md` ("Tests added to someone else's
+  issue"), which links reporters to an explanation, then say what the tests expect and link the
+  comment whose statements they check. #559, #1165 and #530 are examples. Only if you can't edit
+  the issue, file a sub-issue carrying the block, or offer it in a comment for the author to add;
+  #1215 is an example.
 
 ## 7. Reply to the reporter
 
