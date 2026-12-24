@@ -168,7 +168,9 @@ against a build's own output, to report what the build will fix before it is dep
   doesn't honour `merge=union`, which git does.
 - **A title line, `# Pull request N` or `# Issue N`, then either or both sections, each a flat
   list.** Nothing else: the release-note drafter reads these files, and a paragraph under a heading
-  would be lost. A check is a checkbox.
+  would be lost. A check is a checkbox. The drafter joins an item's lines with spaces, so give a
+  command as inline code with no `\` at a line break, not as a fenced block: after joining, a `\`
+  escapes the space, and the command can fail while still printing the number that means it passed.
 - **Write each entry for someone who was not there**: what changed, for how many identifiers, and
   what a consumer would see. For a check, say what to look at and what value means it passed.
 - **A file is for anything the next build or its release note will need**: a line the note should

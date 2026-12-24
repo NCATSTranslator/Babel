@@ -11,8 +11,9 @@ Replays the process/activity clique build (and the anatomy one, which also joins
 It then counts, for two rules about which GO atoms pull_umls() turns into UMLS synonyms, how many strings each rule
 drops from CUIs that do or do not end up in a clique with a GO term, and which wrong-term strings the shipped rule
 (umls.is_other_go_term_atom()) still keeps. "GO's own names" are GO labels plus the GO synonyms in UberGraph's
-synonyms.jsonl, which is where SynonymFactory gets them. Finally it checks that no CUI takes its UMLS label from an
-atom that the shipped rule skips.
+synonyms.jsonl, which is where SynonymFactory gets them. Both files leave out deprecated terms (#1039), so a string
+that only a deprecated GO term has counts as "not a current GO name". Finally it checks that no CUI takes its UMLS
+label from an atom that the shipped rule skips.
 
 Usage (from the repository root):
 
@@ -23,6 +24,9 @@ Usage (from the repository root):
 
 --fallback-joins writes every join the rejected fallback would make (the report shows ten), one row per
 (CUI, GO term): the GO term's label and the CUI's atoms for it, so each can be judged.
+
+--deprecated babel_downloads/common/ubergraph/deprecated leaves those terms' names out of GO's own names. Only labels
+and synonyms files from before the downloads did that themselves need it, such as the ones the committed report read.
 """
 
 import argparse
@@ -36,6 +40,7 @@ import tempfile
 from collections import defaultdict
 
 from src.createcompendia import anatomy, processactivitypathway
+from src.datahandlers.obo import read_deprecated
 from src.datahandlers.umls import (
     DEFAULT_ACCEPTABLE_TTYS,
     GO_PREFERRED_TTYS,
@@ -135,6 +140,7 @@ def main():
     parser.add_argument("--intermediate", required=True, help="A finished build's intermediate/ directory")
     parser.add_argument("--go-labels", required=True)
     parser.add_argument("--ubergraph-synonyms", required=True)
+    parser.add_argument("--deprecated", help="Leave the CURIEs in this file out of GO's own names")
     parser.add_argument("--fallback-joins", help="Write every join the fallback would make to this TSV")
     args = parser.parse_args()
     inter = args.intermediate
@@ -229,6 +235,9 @@ def main():
             if '"GO:' in line:
                 row = json.loads(line)
                 go_names[row["curie"]].add(row["synonym"].lower())
+    if args.deprecated:
+        for curie in read_deprecated(args.deprecated):
+            go_names.pop(curie, None)
     is_go_name = defaultdict(bool)
     for names in go_names.values():
         for name in names:
