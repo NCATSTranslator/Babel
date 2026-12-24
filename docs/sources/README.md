@@ -82,6 +82,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   (all current ones; the rest are obsolete), with a script that counts "labels minus ids" for any
   ontology read from UberGraph. The worked example in
   [`docs/IngestCoverage.md`](../IngestCoverage.md).
+  [GO/xref-renames/README.md](./GO/xref-renames/README.md) covers how GO's cross-references
+  become `concords/GO`: which prefixes are renamed, why Wikipedia links are dropped rather than
+  written as WikiPathways IDs, and the rows written twice for terms under two roots.
 - **GTOPDB** ([GTOPDB/README.md](./GTOPDB/README.md)) — why GtoPdb ligand structures are read from
   GtoPdb's own `ligands.tsv` and not from UniChem, which began stripping their stereochemistry in
   2026 and put 5,728 ligands in the clique of the stereo-unspecified record; with the comparison

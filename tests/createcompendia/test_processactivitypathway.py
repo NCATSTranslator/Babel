@@ -1,12 +1,15 @@
 """Unit tests for src/createcompendia/processactivitypathway.py."""
 
-from unittest.mock import patch
+import csv
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from src.categories import BIOLOGICAL_PROCESS, DISEASE, MOLECULAR_ACTIVITY, PATHWAY
 from src.createcompendia import processactivitypathway
 from src.createcompendia.processactivitypathway import (
+    BAD_CONCORDS,
     _process_concord_pair_drop_reason,
     classify_process_clique,
     compute_cliques_for_impact_report,
@@ -15,19 +18,38 @@ from src.model import compendia
 from src.prefixes import UMLS
 from src.util import get_config
 
+REVIEWED_PAIRS = Path(__file__).parents[2] / "docs" / "sources" / "GO" / "xref-renames" / "reviewed_pairs.tsv"
+
 # CONCORD PAIR FILTER
 
-# GO:0034227/EC:2.8.1.4 is the pair BAD_CONCORDS guards against. No current concord holds it (see the comment on
-# BAD_CONCORDS), so the rows below are reconstructions: the xref GO's concord wrote before GO moved it, in the shape of
-# 2026jul22's real intermediate/process/concords/GO row "GO:0140741\txref\tEC:2.8.1.4" with the GO ID swapped.
+# GO:0016032/REACT:R-HSA-162906 is a real row of 2026jul22's intermediate/process/concords/GO. GO:0034227/EC:2.8.1.4 is
+# a pair BAD_CONCORDS only guards against. No current concord holds it (see the comment on BAD_CONCORDS), so its rows
+# are reconstructions: the xref GO's concord wrote before GO moved it, in the shape of 2026jul22's real intermediate/process/concords/GO row "GO:0140741\txref\tEC:2.8.1.4" with the GO ID swapped.
 # The UMLS rows are copied verbatim from 2026jul22's intermediate/process/concords/UMLS.
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("pair", [("GO:0034227", "EC:2.8.1.4"), ("EC:2.8.1.4", "GO:0034227")])
+@pytest.mark.parametrize(
+    "pair",
+    [
+        ("GO:0034227", "EC:2.8.1.4"),
+        ("EC:2.8.1.4", "GO:0034227"),
+        ("GO:0016032", "REACT:R-HSA-162906"),
+    ],
+)
 def test_concord_pair_filter_drops_bad_concords(pair):
     """A BAD_CONCORDS pair should be dropped whichever way round the concord writes it."""
     assert _process_concord_pair_drop_reason([pair[0], "xref", pair[1]], "concords/GO", {}) == "listed in BAD_CONCORDS"
+
+
+@pytest.mark.unit
+def test_bad_concords_match_the_reviewed_pairs():
+    """BAD_CONCORDS should hold every pair reviewed_pairs.tsv blocks and none it keeps, so that changing a verdict in
+    one place (#1568 may) can't leave the other behind. BAD_CONCORDS may hold other pairs too."""
+    with open(REVIEWED_PAIRS, newline="") as inf:
+        verdicts = {frozenset([r["GO term"], r["target"]]): r["verdict"] for r in csv.DictReader(inf, delimiter="\t")}
+    assert set(verdicts.values()) == {"keep", "block"}
+    assert {pair for pair, verdict in verdicts.items() if verdict == "block"} == BAD_CONCORDS & set(verdicts)
 
 
 @pytest.mark.unit
@@ -169,3 +191,54 @@ def test_pathway_clique_keeps_its_cui_only_with_the_extra_prefix(node_factory):
 
     node = node_factory.create_node(clique, PATHWAY)
     assert [i["identifier"] for i in node["identifiers"]] == ["GO:0019722"]
+
+
+# GO XREF CONCORD
+#
+# The xrefs below are GO's own spellings, as UberGraph's oboInOwl:hasDbXref returned them on 2026-12-22 for
+# GO:0006915 "apoptotic process" (Reactome:R-HSA-109581, Wikipedia:Apoptosis) and GO:0140358 "P-type transmembrane
+# transporter activity" (TC:3.A.3, Wikipedia:P-type_ATPase). 2026jul22's concords/GO holds them renamed:
+# "GO:0006915\txref\tREACT:R-HSA-109581" and "GO:0006915\txref\tWIKIPATHWAYS:Apoptosis".
+
+
+@pytest.mark.unit
+def test_go_xref_renames_never_rename_away_from_a_registered_prefix():
+    """No GO_XREF_PREFIX_RENAMES key may be a prefix the Biolink Model registers for a process class, unless it
+    renames to itself: the rename would turn identifiers the model ships into ones it doesn't."""
+    from src.node import get_biolink_model_toolkit
+
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    registered = {
+        prefix.upper()
+        for cls in (PATHWAY, BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY)
+        for prefix in toolkit.get_element(cls).id_prefixes
+    }
+    renamed_away = {
+        key: value
+        for key, value in processactivitypathway.GO_XREF_PREFIX_RENAMES.items()
+        if key.upper() in registered and value.upper() != key.upper()
+    }
+    assert renamed_away == {}, (
+        f"GO_XREF_PREFIX_RENAMES renames {renamed_away}, but the Biolink Model registers the source prefix for a "
+        "process class: keep GO's spelling, or say why the rename is still right"
+    )
+
+
+@pytest.mark.unit
+def test_go_concord_drops_wikipedia_xrefs_and_renames_the_rest(tmp_path):
+    """build_process_obo_relationships should write a GO term's Reactome and TCDB xrefs under Babel's prefixes, and
+    drop its Wikipedia article rather than writing it as a WikiPathways identifier."""
+    by_root = {
+        "GO:0008150": {"GO:0006915": {"Reactome:R-HSA-109581", "Wikipedia:Apoptosis"}},
+        "GO:0003674": {"GO:0140358": {"TC:3.A.3", "Wikipedia:P-type_ATPase"}},
+    }
+    fake_uber = MagicMock()
+    fake_uber.get_subclasses_and_xrefs.side_effect = lambda iri, hierarchy_predicate=None: by_root.get(iri, {})
+
+    with patch("src.ubergraph.UberGraph", return_value=fake_uber):
+        processactivitypathway.build_process_obo_relationships(str(tmp_path), str(tmp_path / "metadata-GO.yaml"))
+
+    assert (tmp_path / "GO").read_text().splitlines() == [
+        "GO:0006915\txref\tREACT:R-HSA-109581",
+        "GO:0140358\txref\tTCDB:3.A.3",
+    ]

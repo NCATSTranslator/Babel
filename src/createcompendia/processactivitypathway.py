@@ -10,7 +10,7 @@ from src.categories import BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY, PATHWAY
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
-from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
+from src.prefixes import GO, REACT, TCDB
 from src.ubergraph import build_sets
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
@@ -68,20 +68,37 @@ def build_process_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
     )
 
 
+# Renames norm() applies to GO's hasDbXref targets, keyed on GO's own spelling upper-cased, as norm() matches it:
+# GO writes "Reactome:R-HSA-109581" and "TC:3.A.3". No key may be a prefix the Biolink Model registers for Pathway,
+# BiologicalProcess or MolecularActivity unless it renames to itself, since renaming away from a registered prefix
+# drops identifiers the model would ship; tests/createcompendia/test_processactivitypathway.py checks this against the
+# configured Biolink version.
+GO_XREF_PREFIX_RENAMES = {"REACTOME": REACT, "TC": TCDB}
+
+# GO's hasDbXref targets that are never equivalences, and are not written to the concord. GO links a term to the
+# Wikipedia article about it ("Wikipedia:Apoptosis" on GO:0006915 "apoptotic process"): an article title is neither a
+# process nor a WikiPathways identifier, which is why it is dropped here rather than renamed. Dropping the rows also
+# lets the overuse filter keep the term's other xref, such as its Reactome pathway: docs/sources/GO/xref-renames/.
+# Upper-case, as build_sets() requires.
+GO_XREF_IGNORE_PREFIXES = ["WIKIPEDIA"]
+
+
 def build_process_obo_relationships(outdir, metadata_yaml):
-    # Create the equivalence pairs
-    # op={'MSH':MESH,'SNOMEDCT_US':SNOMEDCT,'SNOMED_CT': SNOMEDCT, 'ORPHANET':ORPHANET, 'ICD-9':ICD9, 'ICD-10':ICD10, 'ICD-0':ICD0, 'ICD-O':ICD0 }
-    op = {"WIKIPEDIA": WIKIPATHWAYS, "REACTOME": REACT, "TC": TCDB}
     with open(f"{outdir}/{GO}", "w") as outfile:
-        build_sets(f"{GO}:0007165", {GO: outfile}, set_type="xref", other_prefixes=op)
-        build_sets(f"{GO}:0008150", {GO: outfile}, set_type="xref", other_prefixes=op)
-        build_sets(f"{GO}:0003674", {GO: outfile}, set_type="xref", other_prefixes=op)
+        for root in (f"{GO}:0007165", f"{GO}:0008150", f"{GO}:0003674"):
+            build_sets(
+                root,
+                {GO: outfile},
+                set_type="xref",
+                ignore_list=GO_XREF_IGNORE_PREFIXES,
+                other_prefixes=GO_XREF_PREFIX_RENAMES,
+            )
 
     write_concord_metadata(
         metadata_yaml,
         name="build_process_obo_relationships()",
-        description=f"Extract GO-GO relationships from UberGraph with get_subclasses_and_xrefs() from {GO}:0007165, {GO}:0008150 and {GO}:0003674,"
-        f"with other_prefixes {op.values()}",
+        description=f"Extract GO-GO relationships from UberGraph with get_subclasses_and_xrefs() from {GO}:0007165, {GO}:0008150 and {GO}:0003674, "
+        f"with other_prefixes {GO_XREF_PREFIX_RENAMES}, ignoring target prefixes {GO_XREF_IGNORE_PREFIXES}",
         sources=[
             {
                 "type": "UberGraph",
@@ -106,7 +123,30 @@ def build_process_rhea_relationships(infile, outfile, metadata_yaml):
 # EC:2.8.1.4 normalizes with RHEA:24176. The entry stays so the merge can't return if GO restores the xref (#1136).
 # Before adding a pair, find it in a current build's intermediate/process/concords/: an entry for a pair no concord
 # writes changes nothing.
-BAD_CONCORDS = {frozenset(["GO:0034227", "EC:2.8.1.4"])}
+#
+# The rest are GO xrefs to something broader, narrower or other than the GO term, such as "HIV Infection" on "viral
+# process". GO's Reactome xrefs mirror the GO annotation Reactome gives each pathway, which need not be an equivalence.
+# Each term's Wikipedia xref used to hide its pair from glom, by way of the overuse filter; GO_XREF_IGNORE_PREFIXES now
+# drops those. The verdict on every pair that change let through, kept or blocked, is in
+# docs/sources/GO/xref-renames/reviewed_pairs.tsv, whose script fails if its blocked pairs and these differ. These pairs
+# are dropped before the overuse filter counts rows, so blocking one can let a term's other xref through: rerun the
+# script after adding one. Four were close calls, to be checked with the Translator community before they are reported to
+# GO (#1568): blood coagulation, RNA splicing, glucuronate metabolic process and methylation.
+BAD_CONCORDS = {
+    frozenset(["GO:0034227", "EC:2.8.1.4"]),
+    frozenset(["GO:0006898", "REACT:R-HSA-2173782"]),  # receptor-mediated endocytosis / ... by Scavenger Receptors
+    frozenset(["GO:0006909", "REACT:R-HSA-9664417"]),  # phagocytosis / Leishmania phagocytosis
+    frozenset(["GO:0006936", "REACT:R-HSA-445355"]),  # muscle contraction / Smooth Muscle Contraction
+    frozenset(["GO:0007596", "REACT:R-HSA-109582"]),  # blood coagulation / Hemostasis
+    frozenset(["GO:0008380", "REACT:R-HSA-72172"]),  # RNA splicing / mRNA Splicing
+    frozenset(["GO:0009062", "REACT:R-HSA-390918"]),  # fatty acid catabolic process / Peroxisomal lipid metabolism
+    frozenset(["GO:0009790", "REACT:R-HSA-5619507"]),  # embryo development / Activation of HOX genes ...
+    frozenset(["GO:0016032", "REACT:R-HSA-162906"]),  # viral process / HIV Infection
+    frozenset(["GO:0019585", "REACT:R-HSA-156588"]),  # glucuronate metabolic process / Glucuronidation
+    frozenset(["GO:0032259", "REACT:R-HSA-156581"]),  # methylation / Methylation (phase II conjugation only)
+    frozenset(["GO:0044238", "REACT:R-HSA-71291"]),  # primary metabolic process / Metabolism of amino acids ...
+    frozenset(["GO:0160039", "TCDB:1.A.9"]),  # serotonin-gated chloride channel activity / the whole LIC family
+}
 
 
 def _process_concord_pair_drop_reason(parts, infile, dicts):
