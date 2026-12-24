@@ -105,6 +105,8 @@ Rows citing an obsolete or unknown ID get one of these outcomes, checked in this
   record whose merged IDs lead to two different taxa is linked to neither.
   [#1569](https://github.com/NCATSTranslator/Babel/issues/1569) asks whether to choose one, and
   whether to follow more merges that NCBI files under `includes`.
+  [`dropped-merged-links.md`](./umls-and-obsolete-ids/dropped-merged-links.md) counts what each
+  choice could restore, and what becomes of every clique an obsolete ID used to lead.
 - **Otherwise, the merged ID is replaced** with the ID it was merged into
   (`ncbitaxon.read_obsolete_taxa()`, which fails if NCBI ever stops flattening merge chains).
 
@@ -270,10 +272,11 @@ and `babel-clique-diff` (see [`docs/tools/CliqueDiff.md`](../../tools/CliqueDiff
 `path_disagreements.py` those and its outputs, and `glom_replay.py` the same raw concords resolved
 by each version of `update_obsolete_ncbitaxon_ids()` to compare, which it can do itself.
 `label_decorations.py` needs only the raw concords and the MeSH and UMLS labels.
+`dropped_merged_links.py` needs the same inputs as `obsolete_id_decisions.py`.
 
-The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md`, `label-decorations.md`
-and `glom-replay.md` select UMLS CUIs without MeSH ownership, so they need no other pipeline's
-`ids/MESH`. With UMLS, MeSH and the taxdump downloaded
+The raw concords behind `obsolete-id-decisions.md`, `path-disagreements.md`, `label-decorations.md`,
+`dropped-merged-links.md` and `glom-replay.md` select UMLS CUIs without MeSH ownership, so they need
+no other pipeline's `ids/MESH`. With UMLS, MeSH and the taxdump downloaded
 (`uv run snakemake --cores 1 babel_downloads/NCBITaxon/taxdump.tar` and the UMLS and MeSH download
 rules), this writes them to `RAW`; a later taxdump or UMLS release moves the counts:
 
