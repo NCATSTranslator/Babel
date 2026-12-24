@@ -30,9 +30,10 @@ with, their type or their label) records one or two things:
 
 Where the BabelTests go depends on the issue:
 
-- **A reported problem** gets them on the reporter's issue. If you can't edit it, file a sub-issue
-  that carries the block and close both: `Closes #<parent>, closes #<sub-issue>` (Triage.md,
-  "Adding automated tests to issues").
+- **A reported problem** gets them on the reporter's issue, appended at the end of its description
+  below a `---` line ([Tests added to someone else's
+  issue](Triage.md#tests-added-to-someone-elses-issue)). If you can't edit it, file a sub-issue that
+  carries the block and close both: `Closes #<parent>, closes #<sub-issue>`.
 - **A change with no issue**: suggest one to the maintainer rather than filing it unasked. A
   change nobody would file an issue about, such as moving to a source's new release, may do
   without BabelTests and record its checks in the `releases/unreleased/` file alone.

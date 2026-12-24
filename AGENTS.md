@@ -590,10 +590,11 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a
-block copied there (below) is corrected in both places. For an issue you
-can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
-(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
+editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a block
+copied there (below) is corrected in both places. On someone else's issue, append the block at the
+end of the description, below a `---` line, opening with the line given in `docs/Triage.md` ("Tests
+added to someone else's issue"), and leave everything above the line as its author wrote it; file a
+sub-issue only for an issue you can't edit. Assert the state the fix should produce
 (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
 break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
 of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
@@ -623,8 +624,8 @@ unverified for months. Nothing checks for these, so it is on you to add them:
   entries, and since each release deletes the files it used, what is left is what no note covers.
 - **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
-  and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
-  sub-issue as above; with no issue at all, suggest one to the maintainer.
+  and, once the issue closes, whether the problem comes back. On someone else's issue, append them
+  below a `---` line as above; with no issue at all, suggest one to the maintainer.
 - **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
   build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
   on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
