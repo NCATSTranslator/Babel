@@ -244,11 +244,16 @@ and concords, `reports/` the build reports (duplicate identifiers included), and
 `docs/DataFormats.md`, one set per compendium. The conflation directories (`DrugChemical`,
 `GeneProtein`) hold the `Conflation` table instead, and have no `Edge.parquet`.
 
+**A public release holds only what may be shared outside Translator.** Translator's own licences
+cover sources such as UMLS, and NodeNorm and NameRes serve the full build behind their APIs. A build
+under `var/babel/` is cut down to the identifiers and cross-references that can be redistributed,
+so a clique there can lack members the deployed build has. A member missing from it confirms
+nothing on its own: check NodeNorm on the target, or the complete build, before calling it a cause.
+
 **The deployed build is often not published there**, since not every build is a public release, and
 `latest/` is then an older build than the one the reporter saw (its `VERSION.txt` says which).
-Compare the two before reading anything. Look under
-`https://stars.renci.org/var/babel_outputs/<build>/` as well: 2026jul22 is there, with its DuckDB
-tables, and not under `var/babel/`. When the deployed build is in neither:
+Compare the two before reading anything. A Translator-only release, such as 2026jul22, is never
+published there. When the deployed build isn't:
 
 - for which clique a CURIE is in and its type, ask NodeNorm on the target, which serves that build,
   with `conflate=false&drug_chemical_conflate=false` (see below);

@@ -30,6 +30,10 @@
 #            because a build can outlive several NodeNorm releases; the LAST entry is the baseline
 #            for the next release's comparison.
 #   nameres  NameRes versions deployed against this build, same convention.
+#   public   true when the build is a public release, published in the public download directory
+#            (https://stars.renci.org/var/babel/<build>/, docs/Downloads.md); its note then links there.
+#            Left out for a Translator-only release, whose outputs go to Translator teams alone, so its
+#            note names the build without a link (#1365).
 #   deployed Set to false for a code release that was tagged but never shipped to Translator. Such
 #            an entry still appears in the index, but is skipped when picking a comparison baseline.
 #

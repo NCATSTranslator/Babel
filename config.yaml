@@ -708,7 +708,10 @@ ubergraph_iri_stem_to_prefix_map:
 # The publications pipeline (src/snakefiles/publications.snakefile). The pubmed2db export it reads is pinned
 # at the top of this file, with the other values rechecked every release; these don't change between exports.
 publications:
-  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version).
+  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version). This is
+  # the Translator-only directory on Stars, not the public one (docs/Downloads.md), on purpose: the
+  # exports are not shared outside Translator for now. The pipeline has to download from here, so the
+  # repository names that directory only for these exports (here, in the PubMed docs and tests).
   pubmed2db_base_url: "https://stars.renci.org/var/babel_outputs/pubmed2db/"
   outputs: [Publication.txt]
 

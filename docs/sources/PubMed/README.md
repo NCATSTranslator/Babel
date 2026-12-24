@@ -437,8 +437,12 @@ A pull request that moves the pin measures from the last pin, which may never ha
 release notes, compare the pinned export with the last *release* instead:
 
 ```shell
-uv run python docs/sources/PubMed/release_comparison/compare_with_release.py --release 2026jul22
+uv run python docs/sources/PubMed/release_comparison/compare_with_release.py --release 2026jul22 \
+    --release-dir <a copy of 2026jul22's output directory>
 ```
+
+2026jul22 is a Translator-only release, so it isn't in the public download directory the script
+looks in by default: ask the maintainer for a copy.
 
 From 2026jul22, the last release built with Babel's own XML parser, to 2026dec16
 ([`counts.json`](release_comparison/counts.json)):

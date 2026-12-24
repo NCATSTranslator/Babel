@@ -61,11 +61,11 @@ REPOS: dict[str, str] = {
     "NameRes": "NCATSTranslator/NameResolution",
 }
 
-# Where a deployed build's outputs live, by build name. This is not the public download directory
-# (https://stars.renci.org/var/babel/, which docs/Downloads.md names) because a Translator-only release
-# is never published there, so one URL can't serve both kinds of release; #1365 records each release's
-# kind so that a public release's note can link there.
-BUILD_URL = "https://stars.renci.org/var/babel_outputs/{build}/"
+# Where a public release's outputs live, by build name: the public download directory that
+# docs/Downloads.md names. Only an entry marked `public: true` in releases.yaml is linked there. A
+# Translator-only release is shared with Translator teams alone, so its note names the build without a
+# link, and no note gives the address of that copy.
+PUBLIC_BUILD_URL = "https://stars.renci.org/var/babel/{build}/"
 
 # config.yaml keys that record an upstream data version, and how to name them in prose. Diffing
 # these between the baseline tag and now turns "Updated RxNorm from 01062025 to 03032025" -- written
@@ -1057,7 +1057,12 @@ def provenance_block(entry: dict, previous: dict | None, repo_root: Path = REPO_
         babel_bits.append(f"{approx}[Babel {version}](https://github.com/{REPOS['Babel']}/releases/tag/{version})")
     if entry.get("branch"):
         babel_bits.append(f"branch `{entry['branch']}`")
-    target = f"[{build}]({BUILD_URL.format(build=build)})" if build else release_id
+    if not build:
+        target = release_id
+    elif entry.get("public"):
+        target = f"[{build}]({PUBLIC_BUILD_URL.format(build=build)})"
+    else:
+        target = f"{build}, a Translator-only build"
     lines.append(f"- Babel: {target}" + (f" ({', '.join(babel_bits)})" if babel_bits else ""))
     if entry.get("biolink"):
         lines.append(f"  - Built against Biolink Model {entry['biolink']}")

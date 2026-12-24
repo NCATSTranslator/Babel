@@ -14,8 +14,9 @@ counted. The release is read from its DuckDB Parquet exports, where every clique
 PMID.
 
 Regenerate ``counts.json`` with (``--export-dir`` defaults to the download of the export pinned in
-config.yaml, and ``--release-dir`` to the release's copy on stars.renci.org; it can also be a local copy of
-the same directory):
+config.yaml, and ``--release-dir`` to the release's public download directory on stars.renci.org, which only
+a public release has: for a Translator-only release such as 2026jul22, pass a copy of its output directory,
+local or a URL):
 
     uv run python docs/sources/PubMed/release_comparison/compare_with_release.py [--release BUILD]
         [--release-dir DIR_OR_URL] [--export-dir DIR]
@@ -36,8 +37,9 @@ from src.util import MALFORMED_CURIE_CHARS_RE, get_config
 
 DEFAULT_OUTPUT = Path(__file__).with_name("counts.json")
 
-# Where each released build's output directory is published.
-RELEASES_URL = "https://stars.renci.org/var/babel_outputs"
+# Where a public release's output directory is published (docs/Downloads.md). A Translator-only release is
+# never published there, so its directory has to be given with --release-dir.
+RELEASES_URL = "https://stars.renci.org/var/babel"
 
 
 def compare(db, clique_parquet, edge_parquet, export_glob):

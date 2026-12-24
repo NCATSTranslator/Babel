@@ -1,6 +1,6 @@
 # Babel 2026jul22
 
-- Babel: [2026jul22](https://stars.renci.org/var/babel_outputs/2026jul22/)
+- Babel: 2026jul22, a Translator-only build
   ([tagged 2026jul22](https://github.com/NCATSTranslator/Babel/releases/tag/2026jul22),
   approx [Babel v1.18.1](https://github.com/NCATSTranslator/Babel/releases/tag/v1.18.1), branch
   `babel-1.18.1`)
