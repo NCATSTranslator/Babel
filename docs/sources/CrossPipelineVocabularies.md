@@ -150,7 +150,8 @@ In rough order of preference:
    [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27 and
    [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for UMLS; all are tracked under
    [#276](https://github.com/NCATSTranslator/Babel/issues/276)):
-   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
+   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords,
+     and from the xrefs of UBERON (anatomy) and of the disease ontologies.
    - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
      UMLS concord (above).
    - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.

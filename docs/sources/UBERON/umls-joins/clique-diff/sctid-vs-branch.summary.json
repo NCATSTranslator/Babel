@@ -1,0 +1,79 @@
+{
+  "about": {
+    "after": "replay with the SCTID rename and UBERON's FMA xrefs (--stage joined)",
+    "before": "replay with the SCTID rename only (--stage sctid)",
+    "files": [
+      "AnatomicalEntity.txt",
+      "GrossAnatomicalStructure.txt",
+      "Cell.txt",
+      "CellularComponent.txt"
+    ],
+    "note": "isolates UBERON's FMA xrefs"
+  },
+  "compendia": {
+    "AnatomicalEntity.txt": {
+      "changed_before_cliques": 4128,
+      "clique_count": {
+        "after": 138294,
+        "before": 141512,
+        "diff": -3218,
+        "diff_percent": -2.27
+      },
+      "cliques_with_dropped_members": 1,
+      "dropped_member_count": 1,
+      "leader_changed_count": 0,
+      "moved_in_clique_count": 22,
+      "moved_in_member_count": 23,
+      "moved_member_count": 5282,
+      "regrouped_member_count": 1746
+    },
+    "Cell.txt": {
+      "changed_before_cliques": 0,
+      "clique_count": {
+        "after": 9183,
+        "before": 9183,
+        "diff": 0,
+        "diff_percent": 0.0
+      },
+      "cliques_with_dropped_members": 0,
+      "dropped_member_count": 0,
+      "leader_changed_count": 0,
+      "moved_in_clique_count": 0,
+      "moved_in_member_count": 0,
+      "moved_member_count": 0,
+      "regrouped_member_count": 0
+    },
+    "CellularComponent.txt": {
+      "changed_before_cliques": 12,
+      "clique_count": {
+        "after": 8954,
+        "before": 8965,
+        "diff": -11,
+        "diff_percent": -0.12
+      },
+      "cliques_with_dropped_members": 0,
+      "dropped_member_count": 0,
+      "leader_changed_count": 0,
+      "moved_in_clique_count": 1,
+      "moved_in_member_count": 1,
+      "moved_member_count": 11,
+      "regrouped_member_count": 0
+    },
+    "GrossAnatomicalStructure.txt": {
+      "changed_before_cliques": 2626,
+      "clique_count": {
+        "after": 12693,
+        "before": 12693,
+        "diff": 0,
+        "diff_percent": 0.0
+      },
+      "cliques_with_dropped_members": 0,
+      "dropped_member_count": 0,
+      "leader_changed_count": 0,
+      "moved_in_clique_count": 2414,
+      "moved_in_member_count": 5282,
+      "moved_member_count": 13,
+      "regrouped_member_count": 93
+    }
+  }
+}

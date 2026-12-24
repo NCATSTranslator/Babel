@@ -496,6 +496,8 @@ rule chemical_compendia:
         **util.get_write_compendium_config(config),
         # Rerun trigger only: build_compendia() and create_typed_sets() read it from config.yaml themselves.
         type_order=config["chemical_type_order"],
+        # Rerun trigger only: build_compendia() reads it through extra_prefixes_from_config().
+        extra_prefixes=config["chemical_extra_prefixes_by_biolink_class"],
     run:
         chemicals.build_compendia(
             input.typesfile,
