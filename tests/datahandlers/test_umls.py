@@ -969,6 +969,30 @@ def test_chemical_role_takes_substance_typed_cuis_on_its_descriptors(tmp_path):
     assert read_ids(chem_out) == {"UMLS:C9000005": CHEMICAL_ENTITY}
 
 
+@pytest.mark.unit
+def test_chemical_role_takes_a_named_descriptors_main_heading_whatever_its_type(tmp_path):
+    """UMLS:C0005516 "Biomarkers" is a Clinical Attribute, not a substance, but MESH:D015415 is a role by name, so its main
+    heading should follow it. An entry term of that descriptor, and the main heading of a role descriptor that is not
+    named (a Physiologic Function here), should still need a substance type."""
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D015415\t{CHEMICAL_ROLE}\nMESH:D000001\t{CHEMICAL_ROLE}\n")
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        _mrconso_row("C0005516", "ENG", "MSH", "D015415")
+        + _mrconso_row("C9000001", "ENG", "MSH", "D015415", tty="ET")
+        + _mrconso_row("C9000002", "ENG", "MSH", "D000001")
+    )
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(
+        "C0005516|T201|A2.3.1|Clinical Attribute|AT121452549||\n"  # verbatim from UMLS 2026AA
+        "C9000001|T201|A2.3.1|Clinical Attribute|AT1||\n"
+        "C9000002|T039|B2.2.1.2|Physiologic Function|AT2||\n"
+    )
+    outfile = tmp_path / "role_UMLS"
+    chemical_role.write_umls_ids(str(mrconso), str(mrsty), str(mesh_ids), str(outfile))
+    assert read_ids(outfile) == {"UMLS:C0005516": CHEMICAL_ROLE}
+
+
 # MEDDRA FOLLOWS ITS CUI (#1169)
 
 # The MDR atoms of two T033 "Finding" CUIs, copied verbatim from UMLS 2026AA MRCONSO: C0852908 "Drug ineffective"

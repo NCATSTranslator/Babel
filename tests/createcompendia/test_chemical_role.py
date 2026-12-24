@@ -43,29 +43,6 @@ def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
     assert outfile.read_text() == "MESH:D000928\txref\tCHEBI:35469\n"
 
 
-@pytest.mark.unit
-def test_build_wikidata_relationships_keeps_the_listed_mesh_roles_outside_d27(tmp_path, monkeypatch):
-    """A descriptor in MESH_ROLES_OUTSIDE_D27 should keep its pair with a role though no ids/MESH has it, or it stops
-    normalizing. One that is neither listed nor in ids/MESH should not, and nor should a listed one's chemical pair."""
-    chebi_ids = tmp_path / "CHEBI"
-    chebi_ids.write_text(f"CHEBI:33284\t{CHEMICAL_ROLE}\nCHEBI:35469\t{CHEMICAL_ROLE}\n")
-    mesh_ids = tmp_path / "MESH"
-    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
-    monkeypatch.setattr(
-        chemical_role,
-        "fetch_wikidata_mesh_chebi_pairs",
-        lambda: [
-            ("MESH:D000928", "CHEBI:35469"),
-            ("MESH:D000078622", "CHEBI:33284"),  # Nutrients, nutrient
-            ("MESH:D000078622", "CHEBI:15377"),  # constructed: a chemical (water)
-            ("MESH:D014867", "CHEBI:33284"),  # constructed: Water, in no role list
-        ],
-    )
-    outfile = tmp_path / "wikidata_mesh_chebi"
-    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
-    assert outfile.read_text() == "MESH:D000078622\txref\tCHEBI:33284\nMESH:D000928\txref\tCHEBI:35469\n"
-
-
 # Rows of 2026jul22's chemicals/concords/CHEBI. CHEBI:15339 "acceptor" and CHEBI:18282 "nucleobase" are roles;
 # CHEBI:22695 is a chemical that shares KEGG.COMPOUND:C00701 with the second.
 CHEBI_KEGG_ROWS = (

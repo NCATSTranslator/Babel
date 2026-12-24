@@ -42,12 +42,18 @@ a substance's (`chemical_role.write_umls_ids()`). Of the protein-typed ones it t
 descriptor's own main heading, such as
 [`UMLS:C1449702`](https://uts.nlm.nih.gov/uts/umls/concept/C1449702) "Protein Kinase Inhibitors",
 and not the two that name a class of proteins or peptides (`PROTEIN_CLASS_CUIS`: Hemagglutinins and
-Incretins), which stay in Protein apart from their descriptors. Chemicals leaves out every CUI whose
-MeSH atoms are all on role descriptors, RxNorm ingredients included: "Estrogens" and "Vitamin B
-Complex" are roles, and `RXCUI:4100` and `RXCUI:11251` stay in chemicals without them. Chemical role
-owns its ChEBI, MeSH and UMLS ids outright (`umls.ids_owned_outright()`), so chemicals' clique build
-skips every concord pair naming one, and `chemicals.check_no_ids_owned_elsewhere()` fails the build
-if an ids file or the UniChem partial lists one. It owns its roles' ChEBI secondary IDs the same way
+Incretins), which stay in Protein apart from their descriptors. A few MeSH descriptors outside D27
+are roles too, each named in chemical role's section of `src/datahandlers/mesh/tree_numbers.py`:
+[`MESH:D015415`](http://id.nlm.nih.gov/mesh/D015415) "Biomarkers", for one, is in a clique with
+[`CHEBI:59163`](http://purl.obolibrary.org/obo/CHEBI_59163) "biomarker". The main-heading CUI of
+such a descriptor is taken whatever its semantic types, because UMLS types
+[`UMLS:C0005516`](https://uts.nlm.nih.gov/uts/umls/concept/C0005516) "Biomarkers" as a Clinical
+Attribute. Chemicals leaves out every CUI whose MeSH atoms are all on role descriptors, RxNorm
+ingredients included: "Estrogens" and "Vitamin B Complex" are roles, and `RXCUI:4100` and
+`RXCUI:11251` stay in chemicals without them. Chemical role owns its ChEBI, MeSH and UMLS ids
+outright (`umls.ids_owned_outright()`), so chemicals' clique build skips every concord pair naming
+one, and `chemicals.check_no_ids_owned_elsewhere()` fails the build if an ids file or the UniChem
+partial lists one. It owns its roles' ChEBI secondary IDs the same way
 (`chemical_role.write_secondary_chebi_ids()`), since `rule chemical_role_compendia` writes each one
 after its role. Gene and process don't apply ownership, so `umls.write_mesh_ownership()` fails the
 build if either selects a CUI chemical role owns; none does in UMLS 2026AA
@@ -58,7 +64,7 @@ of another pipeline's cliques, so the DuckDB check `chemical_role_curies_in_one_
 ### Identifiers whose only link is to a role
 
 Skipping those pairs would also lose any identifier that is in no ids file and is cross-referenced
-only to a role, so chemical role keeps such pairs itself. There were twelve in the 2026jul22 build:
+only to a role, so chemical role has to keep them itself. There were twelve in the 2026jul22 build:
 
 - **Ten KEGG compounds**, on eight roles. KEGG has compounds for the generic participants in a
   reaction, such as `KEGG.COMPOUND:C00028` on
@@ -71,8 +77,9 @@ only to a role, so chemical role keeps such pairs itself. There were twelve in t
   [`MESH:D000078622`](http://id.nlm.nih.gov/mesh/D000078622) "Nutrients" with
   [`CHEBI:33284`](http://purl.obolibrary.org/obo/CHEBI_33284) "nutrient", and
   [`MESH:D019587`](http://id.nlm.nih.gov/mesh/D019587) "Dietary Supplements" with
-  [`CHEBI:50733`](http://purl.obolibrary.org/obo/CHEBI_50733) "nutraceutical".
-  `chemical_role.MESH_ROLES_OUTSIDE_D27` lists them.
+  [`CHEBI:50733`](http://purl.obolibrary.org/obo/CHEBI_50733) "nutraceutical". They are in trees no
+  pipeline takes, so `tree_numbers.py` names them as chemical role's, which puts them in its
+  `ids/MESH`.
 
 The completeness reports can't show a loss like this, because they start from the ids files.
 [`scripts/find_ids_linked_only_to_roles.py`](./scripts/find_ids_linked_only_to_roles.py) lists any

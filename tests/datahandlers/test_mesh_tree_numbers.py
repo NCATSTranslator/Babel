@@ -18,6 +18,7 @@ from src.categories import (
 from src.datahandlers.mesh import tree_numbers
 from src.datahandlers.mesh.tree_numbers import (
     EXCLUDE,
+    DescriptorAssignment,
     PipelinePartition,
     TreeAssignment,
     ceded_trees,
@@ -211,6 +212,8 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
                 "extra_vocab": spec.extra_vocab,
                 "scr_exclude_trees": spec.scr_exclude_trees,
                 "scr_include_trees": spec.scr_include_trees,
+                "descriptors": spec.descriptors,
+                "excluded_descriptors": spec.excluded_descriptors,
                 "pipeline": pipeline,
                 "mesh_registry": "registry.tsv",
             },
@@ -256,3 +259,48 @@ def test_a_yielding_pipeline_inside_another_pipelines_tree_is_rejected():
     }
     with pytest.raises(ValueError, match="yields shared descriptors"):
         validate_partition(partition)
+
+
+# DESCRIPTORS GIVEN BY NAME
+
+
+@pytest.mark.unit
+def test_named_descriptors_go_to_chemical_role_and_leave_every_other_pipeline():
+    """The three roles MeSH files outside D27 should be chemical role's and excluded everywhere else, or chemicals would
+    keep "Biomarkers" (D23) as well. Pinned, because each one is a curated decision."""
+    named = {"MESH:D015415", "MESH:D000078622", "MESH:D019587"}  # Biomarkers, Nutrients, Dietary Supplements
+    assert pipeline_spec("chemical_role").descriptors == dict.fromkeys(named, CHEMICAL_ROLE)
+    assert pipeline_spec("chemical_role").excluded_descriptors == frozenset()
+    for pipeline in tree_numbers.MESH_PARTITION:
+        if pipeline != "chemical_role":
+            spec = pipeline_spec(pipeline)
+            assert (spec.descriptors, spec.excluded_descriptors) == ({}, named)
+
+
+def _partition_naming(descriptor_type, other_descriptors=()):
+    """A two-pipeline partition whose "role" section names MESH:D015415 with ``descriptor_type``."""
+    named = DescriptorAssignment("MESH:D015415", descriptor_type, "Biomarkers")
+    return {
+        "chemicals": PipelinePartition(
+            trees=(TreeAssignment("D23", CHEMICAL_ENTITY),), order=(CHEMICAL_ENTITY,), descriptors=other_descriptors
+        ),
+        "role": PipelinePartition(
+            trees=(TreeAssignment("D27", CHEMICAL_ROLE),), order=(CHEMICAL_ROLE,), descriptors=(named,)
+        ),
+    }
+
+
+@pytest.mark.unit
+def test_a_descriptor_named_by_two_pipelines_is_rejected():
+    """Each pipeline would write it and also be told to exclude it, so validate_partition() should refuse."""
+    also = (DescriptorAssignment("MESH:D015415", CHEMICAL_ENTITY, "Biomarkers"),)
+    with pytest.raises(ValueError, match="MESH:D015415 is given by name to both chemicals and role"):
+        validate_partition(_partition_naming(CHEMICAL_ROLE, also))
+
+
+@pytest.mark.unit
+def test_a_named_descriptor_needs_a_type_its_pipeline_ranks():
+    """write_ids() sorts a term's types by ``order``, so a type missing from it should be refused up front."""
+    validate_partition(_partition_naming(CHEMICAL_ROLE))
+    with pytest.raises(ValueError, match="not in its order"):
+        validate_partition(_partition_naming(CHEMICAL_ENTITY))

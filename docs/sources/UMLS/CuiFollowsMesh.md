@@ -46,10 +46,11 @@ and without the row they would enter chemical cliques as concord-only members
 ([`CHEBI/README.md`](../CHEBI/README.md#roles)).
 Chemical role is not in that list: it chooses its CUIs itself, as those whose MeSH atoms, entry
 terms included, are all on its descriptors and whose semantic types are a substance's, leaving
-protein-typed entry terms to protein (`chemical_role.write_umls_ids()`), and the outright rows make
-every other pipeline drop them. The five listed pipelines read the ownership file twice.
-`umls.apply_mesh_ownership()` runs inside `write_umls_ids()` after the semantic-type blocklist, and
-the compendium build filters its concords:
+protein-typed entry terms to protein (`chemical_role.write_umls_ids()`). The main heading of a
+descriptor `tree_numbers.py` gives it by name ("Biomarkers") is taken whatever its semantic types.
+The outright rows make every other pipeline drop them. The five listed pipelines read the ownership
+file twice. `umls.apply_mesh_ownership()` runs inside `write_umls_ids()` after the semantic-type
+blocklist, and the compendium build filters its concords:
 
 1. A CUI is **owned** by a pipeline when that pipeline's `ids/MESH` is the only one that claims any
    of the CUI's descriptors, the pipeline does not refuse the CUI (disease's `badumls`), and

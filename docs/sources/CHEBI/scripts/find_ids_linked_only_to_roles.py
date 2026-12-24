@@ -2,7 +2,7 @@
 
 Chemical role owns its ChEBI, MeSH and UMLS ids outright, so every other pipeline skips a concord pair naming one. An
 identifier that is in no ids file, and in no pair but those, then stops normalizing unless chemical role keeps the pair
-(chemical_role.build_chebi_relationships() and MESH_ROLES_OUTSIDE_D27). The completeness reports can't show it, since
+(chemical_role.build_chebi_relationships()) or has the identifier in its ids files. The completeness reports can't show it, since
 they start from the ids files.
 
 Reads a build's duckdb/Concord.parquet and duckdb/Identifier.parquet, and chemical role's ids files, from this checkout

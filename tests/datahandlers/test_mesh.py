@@ -23,7 +23,7 @@ from unittest.mock import MagicMock, patch
 import pyoxigraph
 import pytest
 
-from src.categories import CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
+from src.categories import CHEMICAL_ENTITY, CHEMICAL_ROLE, ORGANISM_TAXON, PROTEIN
 from src.datahandlers.mesh import (
     Mesh,
     MeshFileMissing,
@@ -182,6 +182,72 @@ def test_write_ids_scr_exclude_trees_removes_protein_scrs(mock_cls, tmp_path):
     assert "MESH:D000002" in content
     assert "MESH:C000002" in content
     assert "MESH:C000001" not in content
+
+
+# D015415 "Biomarkers" is in D23.101 with D014408 "Biomarkers, Tumor" below it; D000928 "Antidepressive Agents" is in D27.
+BIOMARKER_TREES = {"D23": ["MESH:D014408", "MESH:D015415"], "D27": ["MESH:D000928"]}
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_moves_a_named_descriptor_and_nothing_below_it(mock_cls, tmp_path):
+    """The pipeline given a descriptor by name should write it though its trees exclude it, and the pipeline whose tree
+    it is in should leave it out but keep the descriptors below it."""
+    mock_cls.return_value = _make_mock_mesh(BIOMARKER_TREES, [])
+    common = {"mesh_registry": _registry_file(tmp_path)}
+    role, chem = tmp_path / "role", tmp_path / "chem"
+
+    write_ids(
+        {"D27": CHEMICAL_ROLE, "D23": "EXCLUDE"},
+        role,
+        order=["EXCLUDE", CHEMICAL_ROLE],
+        descriptors={"MESH:D015415": CHEMICAL_ROLE},
+        pipeline="chemical_role",
+        **common,
+    )
+    write_ids(
+        {"D23": CHEMICAL_ENTITY},
+        chem,
+        order=[CHEMICAL_ENTITY],
+        excluded_descriptors=frozenset({"MESH:D015415"}),
+        pipeline="chemicals",
+        **common,
+    )
+
+    assert set(role.read_text().splitlines()) == {f"MESH:D000928\t{CHEMICAL_ROLE}", f"MESH:D015415\t{CHEMICAL_ROLE}"}
+    assert chem.read_text() == f"MESH:D014408\t{CHEMICAL_ENTITY}\n"
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_raises_on_a_named_descriptor_mesh_no_longer_has(mock_cls, tmp_path):
+    """NLM retires descriptors, and one named in the code would otherwise be written as an ID that no longer exists."""
+    mock_cls.return_value = _make_mock_mesh(BIOMARKER_TREES, [])
+    mock_cls.return_value.has_descriptor.side_effect = lambda curie: False
+    with pytest.raises(ValueError, match="MESH:D015415.*is not a descriptor in MeSH"):
+        write_ids(
+            {"D27": CHEMICAL_ROLE},
+            tmp_path / "out",
+            order=[CHEMICAL_ROLE],
+            descriptors={"MESH:D015415": CHEMICAL_ROLE},
+            pipeline="chemical_role",
+            mesh_registry=_registry_file(tmp_path),
+        )
+
+
+@pytest.mark.unit
+def test_has_descriptor_needs_a_tree_number(tmp_path):
+    """Only a record with a tree number should count: an SCR has none. The first row is MeSH 2026's, verbatim."""
+    nt = tmp_path / "mesh.nt"
+    nt.write_text(
+        "<http://id.nlm.nih.gov/mesh/D015415> <http://id.nlm.nih.gov/mesh/vocab#treeNumber> "
+        "<http://id.nlm.nih.gov/mesh/D23.101> .\n"
+        '<http://id.nlm.nih.gov/mesh/C000001> <http://www.w3.org/2000/01/rdf-schema#label> "an SCR"@en .\n'
+    )
+    mesh = Mesh(str(nt))
+    assert mesh.has_descriptor("MESH:D015415")
+    assert not mesh.has_descriptor("MESH:C000001")
+    assert not mesh.has_descriptor("MESH:D999999")
 
 
 @pytest.mark.unit

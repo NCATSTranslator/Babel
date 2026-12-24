@@ -199,7 +199,7 @@ descriptor under each tree. The current routing:
   overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
   are split off to protein (`PROTEIN`).
 - **D27 Chemical Actions and Uses** → chemical role (`CHEMICAL_ROLE`), except a descriptor also in
-  any tree above (see below).
+  any tree above, plus three descriptors named one by one (see below).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
@@ -243,11 +243,18 @@ inside the other, so ceding can't decide such a descriptor. Chemical role's sect
 D27 descriptors in no other pipeline's tree become roles.
 
 That keeps headings that read like roles but are also in D01–D26 (Hormones, Glucocorticoids,
-Antioxidants, Excipients) as chemicals; moving one of those would be a curated decision, not a tree
-rule ([#1572](https://github.com/NCATSTranslator/Babel/issues/1572)). D27 descriptors otherwise only
-in trees no pipeline takes (E, G, J, N: Food Additives, Detergents, Culture Media) are roles. SCRs
-are untouched: an SCR mapped to a D27 descriptor is a substance (eglin c → Serpins), and chemicals
-keeps it.
+Antioxidants, Excipients) as chemicals; moving one of those is a curated decision, not a tree rule
+([#1572](https://github.com/NCATSTranslator/Babel/issues/1572) is to make it). To move one, add it
+to `descriptors` in chemical role's section, which gives a pipeline a single descriptor by name
+whatever its trees and leaves it out of every other pipeline. Three are there already, all outside
+D27: [`MESH:D015415`](http://id.nlm.nih.gov/mesh/D015415) "Biomarkers",
+[`MESH:D000078622`](http://id.nlm.nih.gov/mesh/D000078622) "Nutrients" and
+[`MESH:D019587`](http://id.nlm.nih.gov/mesh/D019587) "Dietary Supplements". A tree can't do this for
+Biomarkers, whose D23.101 also holds dozens of proteins and antigens. Descriptors below a named one,
+and SCRs mapped to it, stay where their trees put them. `mesh.write_ids()` raises if MeSH no longer
+has a named descriptor. D27 descriptors otherwise only in trees no pipeline takes (E, G, J, N: Food
+Additives, Detergents, Culture Media) are roles. SCRs are untouched: an SCR mapped to a D27
+descriptor is a substance (eglin c → Serpins), and chemicals keeps it.
 
 Chemical role's MeSH ids are also owned *outright* in the UMLS ownership file, so no other pipeline
 can pull one in through a cross-reference ([`../CHEBI/README.md`](../CHEBI/README.md#roles)).
