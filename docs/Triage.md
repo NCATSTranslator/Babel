@@ -47,10 +47,9 @@ When a new issue arrives, work through the following steps:
 The [babel-validation] project can run automated checks against live NodeNorm and NameRes instances
 that are triggered by issues. You can embed tests directly in an issue's description using two
 syntaxes. A test in a comment never runs: the harness searches and parses the description only, so
-add or correct a test by editing the description. To add a test to an issue you cannot edit, file a
-sub-issue that carries it, and close the sub-issue when you close its parent: the harness goes by
-the open or closed state of the issue that holds the test, so a sub-issue left open after its parent
-is fixed reports `[XPASS(strict)]` every run, and its assertions never become regression tests.
+add or correct a test by editing the description. To add a test to someone else's issue, append it
+at the end of the description, below a line: see
+[Tests added to someone else's issue](#tests-added-to-someone-elses-issue).
 
 The harness scans this repository, NodeNormalization, NameResolution, babel-validation and
 babel-explorer, so a test in an issue elsewhere (such as the Feedback repository) belongs in the
@@ -160,6 +159,45 @@ The issue's own state decides the expected outcome, so the two are not read the 
 
 Results for every configured repository, across all six environments, are published daily to the
 [babel-validation dashboard]; filter by the *GitHub issues* kind.
+
+#### Tests added to someone else's issue
+
+If you filed an issue and find a section like this at the end of its description, below a line, one
+of Babel's developers added it:
+
+> BabelTests added by @gaurav to [make this issue testable](#tests-added-to-someone-elses-issue).
+> Please correct them, or add to them, if this isn't what should be tested.
+
+The block under it is a set of automated checks of what the fix should produce: which identifiers
+should share a clique, or what type or label one should have. [babel-validation] runs them against
+the deployed Node Normalization and Name Resolution services and publishes the results daily on the
+[babel-validation dashboard]. While the issue is open, they are expected to fail. Once every one
+passes, the fix has reached the deployment and the issue can be closed, and from then on they keep
+running, so the problem can't come back unnoticed
+([What a pass or a failure means](#what-a-pass-or-a-failure-means)). If they check the wrong thing,
+edit the block, or say so in a comment. The [assertion types] are documented in babel-validation.
+
+For developers: anyone who can edit a Babel issue may add tests to it this way, whoever filed it,
+since a test in a comment never runs. Everything above the line stays as its author wrote it.
+
+- **Leave a blank line before the `---`.** Directly under a paragraph, `---` turns that paragraph
+  into a heading instead of drawing a line.
+- **Open with the line above**, with your own login, and link it to this section by its full URL,
+  since a relative link doesn't work in an issue:
+  `https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#tests-added-to-someone-elses-issue`.
+- **Then say what the tests expect** in a sentence or two, naming the issue or pull request that
+  fixes it and linking the comment that explains the findings.
+  [#559](https://github.com/NCATSTranslator/Babel/issues/559) and
+  [#1165](https://github.com/NCATSTranslator/Babel/issues/1165) are examples.
+- **Run the block** before relying on it
+  ([Checking an assertion you have written](#checking-an-assertion-you-have-written)).
+- **Correct the tests by editing this section**, not by appending another.
+
+If you can't edit the issue, file a sub-issue that carries the block, and close the sub-issue when
+you close its parent. The harness goes by the open or closed state of the issue that holds the
+test, so a sub-issue left open after its parent is fixed reports `[XPASS(strict)]` every run, and
+its assertions never become regression tests. Or offer the block in a comment for the author to
+add, as in [#1215](https://github.com/NCATSTranslator/Babel/issues/1215).
 
 #### Gotchas
 
