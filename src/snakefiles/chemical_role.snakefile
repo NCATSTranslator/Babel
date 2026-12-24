@@ -109,6 +109,22 @@ rule get_chemical_role_chebi_relationships:
         )
 
 
+rule chemical_role_manual_concord:
+    # How to write a row of this file, and what one really merges: input_data/manual_concords/README.md.
+    input:
+        infile=config["input_directory"] + "/manual_concords/chemical_role.txt",
+        idlists=expand(
+            "{dd}/chemical_role/ids/{ap}", dd=config["intermediate_directory"], ap=config["chemical_role_ids"]
+        ),
+    output:
+        outfile=config["intermediate_directory"] + "/chemical_role/concords/Manual",
+        metadata_yaml=config["intermediate_directory"] + "/chemical_role/concords/metadata-Manual.yaml",
+    benchmark:
+        config["output_directory"] + "/benchmarks/chemical_role_manual_concord.tsv"
+    run:
+        chemical_role.build_manual_relationships(input.infile, input.idlists, output.outfile, output.metadata_yaml)
+
+
 rule chemical_role_compendia:
     input:
         labels=expand("{dd}/{ap}/labels", dd=config["download_directory"], ap=config["chemical_role_labels"]),

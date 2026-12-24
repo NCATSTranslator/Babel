@@ -1,14 +1,15 @@
 # Manual concords
 
-The files here hand Babel links that no source it ingests supplies. The two files are read by
-different code and do different things, so check which one you are editing:
+The files here hand Babel links that no source it ingests supplies. Each is read by different code,
+and they do different things, so check which one you are editing:
 
 | File               | Read by                                                       | Effect                                                                  |
 | ------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `drugchemical.tsv` | `build_conflation()` in `src/createcompendia/drugchemical.py` | Puts two chemical cliques in one DrugChemical conflation; no clique changes |
 | `disease.txt`      | `rule disease_manual_concord` in `src/snakefiles/diseasephenotype.snakefile` | A concord that `glom()` applies like any other: it merges disease cliques |
+| `chemical_role.txt` | `rule chemical_role_manual_concord` in `src/snakefiles/chemical_role.snakefile` | The same for chemical roles: it merges cliques of `ChemicalRole.txt` |
 
-## Before adding a row to either file
+## Before adding a row to any of these files
 
 - **Look up each CURIE's clique in a finished build first** — the DuckDB `Edge` table, or Node
   Normalization with conflation off — never in the concords (root `AGENTS.md`, "Debugging"). A row
@@ -17,11 +18,12 @@ different code and do different things, so check which one you are editing:
   row stands in for a link a source should supply, so say what would supply it. Each file has its
   own place for this; see its section below.
 - **Name issues and PRs unambiguously.** Rows here come from both the `TranslatorSRI` and
-  `NCATSTranslator` organizations, so a bare `#N` is ambiguous: in a `disease.txt` comment or a
-  `drugchemical.tsv` note write `owner/repo#N` or the full URL, and in `drugchemical.tsv`'s `url`
-  column always the full URL. The exception is a report in Translator's private Feedback tracker:
-  write "Translator Feedback report N", without the tracker's address
-  ([`docs/FeedbackTriage.md`](../../docs/FeedbackTriage.md), "Rules that come with the reports").
+  `NCATSTranslator` organizations, so a bare `#N` is ambiguous: in a `disease.txt` or
+  `chemical_role.txt` comment or a `drugchemical.tsv` note write `owner/repo#N` or the full URL, and
+  in `drugchemical.tsv`'s `url` column always the full URL. The exception is a report in
+  Translator's private Feedback tracker: write "Translator Feedback report N", without the tracker's
+  address ([`docs/FeedbackTriage.md`](../../docs/FeedbackTriage.md), "Rules that come with the
+  reports").
 
 ## `drugchemical.tsv`
 
@@ -115,3 +117,20 @@ then reads it like every other disease concord.
   are applied and peels MP out of any clique that also holds HP.
 - To see what a row does before a build, replay `build_compendium()` over a finished build's
   `intermediate/` (`docs/sources/AGENTS.md`, "Replaying a pipeline function beats rebuilding").
+
+## `chemical_role.txt`
+
+It has the format of `disease.txt`: three tab-separated columns, with the reason in a `#` comment
+above the row. `build_manual_relationships()` in `src/createcompendia/chemical_role.py` writes it to
+the `chemical_role/concords/Manual` concord. Merges are transitive and the predicate is ignored, as
+for disease, but two things differ:
+
+- **Both CURIEs must be chemical roles**, that is, in one of chemical role's ids files (`CHEBI`,
+  `MESH` or `UMLS`). The build fails on any other, because the row would put a chemical in
+  `ChemicalRole.txt` as well as its own compendium.
+- **A row here wins over the sources.** `chemical_role_unique_prefixes` in `config.yaml` allows one
+  ChEBI, one MeSH and one UMLS identifier per clique, and `Manual` comes first in
+  `chemical_role_concords`. So if Wikidata pairs the same MeSH descriptor with another ChEBI role,
+  the row decides which one it joins. It also means a row can't add a second UMLS concept to a role
+  that has one ([#1573](https://github.com/NCATSTranslator/Babel/issues/1573)): the row would take
+  the place of the concept that is there.

@@ -55,6 +55,11 @@ build if either selects a CUI chemical role owns; none does in UMLS 2026AA
 of another pipeline's cliques, so the DuckDB check `chemical_role_curies_in_one_compendium`
 (`src/reports/duckdb_checks/`) fails the build if a role CURIE turns up in any other compendium.
 
+Wikidata is the only source that joins a MeSH role to its ChEBI role, and anyone can edit it. A link
+it loses can be put back in `input_data/manual_concords/chemical_role.txt`
+([how](../../../input_data/manual_concords/README.md#chemical_roletxt)), as for "non-steroidal
+anti-inflammatory drug", [`CHEBI:35475`](http://purl.obolibrary.org/obo/CHEBI_35475).
+
 ### Identifiers whose only link is to a role
 
 Skipping those pairs would also lose any identifier that is in no ids file and is cross-referenced

@@ -13,6 +13,7 @@ from src.categories import CHEMICAL_ROLE
 from src.createcompendia import chemical_role
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.properties import Property
+from src.util import get_config, get_repo_root
 from tests.conftest import assert_ids_file_valid
 
 
@@ -193,3 +194,45 @@ def test_write_secondary_chebi_ids_writes_an_empty_file_without_role_secondaries
     outfile = tmp_path / "secondary_CHEBI"
     chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
     assert outfile.read_text() == ""
+
+
+# MANUAL CONCORD
+
+MANUAL_FILE = get_repo_root() / "input_data" / "manual_concords" / "chemical_role.txt"
+
+
+def _write_role_ids(tmp_path, *curies):
+    path = tmp_path / "ids"
+    path.write_text("".join(f"{curie}\t{CHEMICAL_ROLE}\n" for curie in curies))
+    return str(path)
+
+
+@pytest.mark.unit
+def test_the_manual_concord_joins_nsaids_whatever_wikidata_says(tmp_path):
+    """The checked-in file should join CHEBI:35475 to MESH:D000894, which Wikidata stopped doing on 2026-10-25, and with
+    the concords in config.yaml's order should win over a Wikidata pair (constructed) giving the MeSH ID another role."""
+    ids = _write_role_ids(tmp_path, "CHEBI:35475", "CHEBI:35469", "MESH:D000894")
+    build = {
+        "Manual": lambda out: chemical_role.build_manual_relationships(MANUAL_FILE, [ids], out, tmp_path / "m.yaml"),
+        "wikidata_mesh_chebi": lambda out: out.write_text("MESH:D000894\txref\tCHEBI:35469\n"),
+    }
+    concords = [tmp_path / name for name in get_config()["chemical_role_concords"] if name in build]
+    for path in concords:
+        build[path.name](path)
+
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(path) for path in concords], [ids])
+
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"CHEBI:35475", "MESH:D000894"}),
+        frozenset({"CHEBI:35469"}),
+    }
+
+
+@pytest.mark.unit
+def test_a_manual_row_naming_a_chemical_is_refused(tmp_path):
+    """glom() would add the chemical to the role's clique, so it would be in two compendia."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("CHEBI:35475\txref\tCHEBI:15365\n")  # aspirin
+    ids = _write_role_ids(tmp_path, "CHEBI:35475")
+    with pytest.raises(ValueError, match="CHEBI:15365"):
+        chemical_role.build_manual_relationships(manual, [ids], tmp_path / "Manual", tmp_path / "m.yaml")

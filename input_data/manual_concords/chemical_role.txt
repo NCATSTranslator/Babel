@@ -1,0 +1,13 @@
+# All lines starting with '#' will be removed from this file before being used as a
+# concord. Columns are separated by tabs. How to write a row, and what it really merges:
+# input_data/manual_concords/README.md.
+
+# NSAIDS
+#
+# "non-steroidal anti-inflammatory drug" and MeSH's "Anti-Inflammatory Agents, Non-Steroidal".
+# Wikidata was the only source linking them until 2026-10-25, when an editor moved the MeSH ID from
+# Q188724, which has the ChEBI ID, to a new item, Q141854052, as a broader class than Q188724's
+# "cox inhibitor used as anti-inflammatory". ChEBI's own definition isn't narrower than MeSH's: it
+# is MeSH's scope note almost word for word. Redundant once a source links the two again.
+# https://github.com/NCATSTranslator/Babel/issues/101 tests that they share a clique.
+CHEBI:35475	skos:exactMatch	MESH:D000894
