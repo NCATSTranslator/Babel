@@ -8,6 +8,10 @@ scoped to DOID's ICD prefixes (`OVERUSE_FILTERED_CONCORDS` in
 dropped and a code claimed by one is kept. See issue
 [#1029](https://github.com/NCATSTranslator/Babel/issues/1029).
 
+The measurements on this page were made when Babel renamed DOID's `ICD10CM:` codes to `ICD10:`, so
+they spell DOID's ICD-10 codes `ICD10:`. DOID's codes now keep the `ICD10CM:` spelling, and meet
+MONDO's: [`icd10cm/README.md`](icd10cm/README.md) says why, and what that changed.
+
 ## The mechanism
 
 ```text
@@ -128,9 +132,8 @@ subtypes, e.g. `ICD10:G20` "Parkinson's disease" claimed by
 [`DOID:14330`](http://purl.obolibrary.org/obo/DOID_14330) "Parkinson's disease" together with
 Parkinson's disease 4, 19A and 23. The filter counts subjects and cannot read labels, so it takes
 all four. But 47 of those 58 are also asserted by MONDO under `ICD10CM:`, and this change emits that
-prefix (see "Open before release"), so those mappings do reach the compendia — as
-`ICD10CM:G20` rather than `ICD10:G20`, which means they will not normalize under the `ICD10:`
-spelling until [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) unifies it. The
+prefix (see "Open before release"), so those mappings do reach the compendia, as `ICD10CM:G20`,
+the spelling DOID's own codes now keep too ([`icd10cm/README.md`](icd10cm/README.md)). The
 other 11, and the question of whether a label match is evidence of equivalence at all, are
 [issue #1038](https://github.com/NCATSTranslator/Babel/issues/1038), with the record in
 [`mappings/icd-label-matches.csv`](mappings/icd-label-matches.csv). Samples above are drawn from
@@ -193,9 +196,8 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   The `ICD10CM:` members were emitted deliberately ahead of the Biolink Model, which registered no
   such prefix for `biolink:Disease` until 4.6.0; until then
   `config.yaml: disease_extra_prefixes_by_biolink_class` kept them, ranked after every registered
-  prefix so they could never be the preferred CURIE. From 4.6.0 they rank just after `ICD10`. Either
-  way they will not normalize under the `ICD10:` spelling until
-  [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) unifies the spelling. Keeping
+  prefix so they could never be the preferred CURIE. From 4.6.0 they rank just after `ICD10`, and
+  DOID's ICD-10 codes keep the same spelling ([`icd10cm/README.md`](icd10cm/README.md)). Keeping
   MONDO's ~2,030 curated ICD-10 mappings in the output beats discarding them and re-deriving them
   later.
 
@@ -212,11 +214,12 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   than fixing it. This is the check [`docs/sources/AGENTS.md`](../AGENTS.md) describes under "Where
   an identifier ends up is a claim about it".
 
-- [ ] **EFO and HP emit ICD xrefs too** (62 and 46 rows), and MONDO emits 2,030 under the other
-      spelling, `ICD10CM:`. Tracked in
-      [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033), which also records the 21
-      codes that unifying the spellings would newly merge, and why `diseasephenotype.py`'s HP
-      `ignore_list=["ICD"]` — a latent no-op — must not be "fixed" before that question is settled.
+- [ ] **EFO and HP emit ICD xrefs too** (62 and 46 rows), as WHO-shaped `ICD10:` codes, while MONDO
+      and DOID write `ICD10CM:`. Tracked in
+      [issue #1549](https://github.com/NCATSTranslator/Babel/issues/1549);
+      [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) records the 21 codes that
+      joining them would newly merge, and why `diseasephenotype.py`'s HP `ignore_list=["ICD"]` — a
+      latent no-op — must not be "fixed" before that question is settled.
 
 ## Individual wrong xrefs
 
@@ -262,12 +265,12 @@ The renames each disease source needs now live in one reviewable block,
   `ORDO:Orphanet_2822`, and all three sources' spellings meet there
   ([Orphanet/README.md](../Orphanet/README.md)).
 
-One is known and deliberately left for its own change: **`ICD10:` vs `ICD10CM:`**, where DOID, EFO
-and HP emit one spelling and MONDO the other — two namespaces for one vocabulary that never merge.
-This change stops short of renaming them: it emits MONDO's `ICD10CM:` CURIEs rather than discarding
-them (see "Open before release"), but unifying the spellings would newly merge 21 codes across
-MONDO, EFO and HP, and each of those bridges a disease to a phenotype. That review is
-[issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033).
+DOID's `ICD10CM:` needs no rename. It is ICD-10-CM, which the Biolink Model registers for
+`biolink:Disease` separately from WHO ICD-10 (`ICD10`), and MONDO spells it the same way, so the two
+sources' codes meet ([`icd10cm/README.md`](icd10cm/README.md)). EFO and HP write `ICD10:`. Whether
+their codes should meet the `ICD10CM:` ones is
+[issue #1549](https://github.com/NCATSTranslator/Babel/issues/1549): it would newly merge 21 codes
+across MONDO, EFO and HP, and each of those bridges a disease to a phenotype.
 
 ## Regenerating
 

@@ -17,9 +17,16 @@ uv run python releases/scripts/compare_biolink_versions.py v4.5.0 v4.6.0   # old
 It lists the prefixes each class gains and loses, and flags any that Babel writes. A prefix that a
 class no longer registers is one `write_compendium()` drops, without failing the build, so deal with
 it in the same change: [`sources/Orphanet/README.md`](../sources/Orphanet/README.md) is the worked
-example. A class marked `REORDERED` may change which identifier its cliques prefer. The script also
-compares the prefix map, and with `--icrdf` the information-content lookup. It takes release
-tags or full commit SHAs, as the refresh command does.
+example. A prefix a class gains needs a look too when Babel renames a source's spelling *away* from
+it: `config.yaml: disease_xref_prefixes` turned DOID's `ICD10CM:` into `ICD10:` until 4.6.0
+registered `ICD10CM` as a vocabulary of its own, and the rename then put ICD-10-CM codes under WHO
+ICD-10's prefix ([`sources/DOID/icd10cm/README.md`](../sources/DOID/icd10cm/README.md)).
+`test_xref_prefix_map_never_renames_away_from_a_registered_prefix` (in
+`tests/createcompendia/test_diseasephenotype.py`) fails on such an upgrade, as
+`tests/test_extra_prefixes.py` does for a newly registered prefix in an extra-prefixes allowlist;
+other pipelines' rename maps have no such check. A class marked `REORDERED` may change which
+identifier its cliques prefer. The script also compares the prefix map, and with `--icrdf` the
+information-content lookup. It takes release tags or full commit SHAs, as the refresh command does.
 
 Then replace the vendored copy and run the unit tests:
 

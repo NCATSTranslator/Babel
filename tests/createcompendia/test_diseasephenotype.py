@@ -1064,10 +1064,17 @@ def test_doid_icd_xref_prefixes_are_the_icd_families():
     These are the prefixes the overuse filter is scoped to, so a flavour missing here is a
     namespace whose family codes go back to fusing every subtype that cites them. Regression
     guard against the list being emptied or a flavour dropped -- see docs/sources/DOID/mappings.md
-    and issue #1029."""
-    from src.prefixes import ICD0, ICD9, ICD10, ICD11
+    and issue #1029.
 
-    assert diseasephenotype.DOID_ICD_XREF_PREFIXES == [ICD10, ICD9, ICD0, ICD11]
+    ICD10CM is the one DOID actually writes for ICD-10 (it is not renamed; see config.yaml:
+    disease_xref_prefixes), so leaving it out would reopen the 60-subtype G11.4 merge. ICD10 stays
+    for a DOID release that starts citing WHO ICD-10."""
+    from src.prefixes import ICD0, ICD9, ICD10, ICD10CM, ICD11
+
+    assert diseasephenotype.DOID_ICD_XREF_PREFIXES == [ICD10CM, ICD10, ICD9, ICD0, ICD11]
+    assert ICD10CM not in diseasephenotype.get_xref_prefix_map(DOID), (
+        "DOID's ICD10CM: xrefs are ICD-10-CM, which Biolink registers separately from WHO ICD-10 (#1033)"
+    )
 
 
 @pytest.mark.unit
@@ -1591,6 +1598,31 @@ def test_xref_prefix_map_targets_are_registered_prefixes(source):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("source", ["DOID", "HP", "MONDO"])
+def test_xref_prefix_map_never_renames_away_from_a_registered_prefix(source):
+    """A source prefix the Biolink Model registers for a disease or phenotype class must keep its name.
+
+    Renaming it puts its identifiers under another vocabulary's prefix. DOID's ICD10CM -> ICD10 did
+    that once Biolink 4.6.0 registered ICD10CM: ICD-10-CM codes such as D47.01 shipped under WHO
+    ICD-10's prefix, apart from MONDO's ICD10CM: xrefs for the same codes (#1033). A key may still
+    map to itself (ORDO -> ORDO), which is a local-id rename. This fails on the Biolink upgrade that
+    registers a key, which is where the rename has to be reconsidered."""
+    from src.node import get_biolink_model_toolkit
+
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    registered = {
+        prefix.upper(): prefix
+        for cls in (DISEASE, PHENOTYPIC_FEATURE)
+        for prefix in toolkit.get_element(cls).id_prefixes
+    }
+    mapping = get_config()["disease_xref_prefixes"][source]
+    renamed_away = {key: value for key, value in mapping.items() if key.upper() in registered and value != key}
+    assert renamed_away == {}, (
+        f"config.yaml: disease_xref_prefixes[{source}] renames registered Biolink prefixes {renamed_away}"
+    )
+
+
+@pytest.mark.unit
 def test_xref_prefix_map_raises_on_an_unregistered_target(monkeypatch):
     """An unknown target prefix should fail loudly at load, naming the offender."""
     monkeypatch.setattr(
@@ -1609,10 +1641,10 @@ def test_doid_xref_prefix_map_covers_every_prefix_doid_emits():
     These are the spellings in the DOID release of 2026-08-18. `MIM`, `SNOMEDCT_US` and `ORDO`
     were the three that were missing -- 6,483, 5,358 and 2,321 rows respectively, every one of
     them reaching glom() un-renamed, joining nothing and fusing its subjects anyway. GARD is a
-    local-id rename, not a prefix one: 28 of DOID's GARD xrefs carry the registry's zero padding."""
+    local-id rename, not a prefix one: 28 of DOID's GARD xrefs carry the registry's zero padding.
+    `ICD10CM` is the one Babel spelling DOID already uses, so it is not in the map (#1033)."""
     mapping = diseasephenotype.get_xref_prefix_map(DOID)
     assert set(mapping) == {
-        "ICD10CM",
         "ICD9CM",
         "ICDO",
         "NCI",
@@ -1627,6 +1659,7 @@ def test_doid_xref_prefix_map_covers_every_prefix_doid_emits():
     assert norm("SNOMEDCT_US_2026_03_01:267692008", mapping) == "SNOMEDCT:267692008"
     assert norm("MIM:PS303350", mapping) == "OMIM.PS:303350"
     assert norm("MIM:115210", mapping) == "OMIM:115210"
+    assert norm("ICD10CM:D47.01", mapping) == "ICD10CM:D47.01"
     # Local-id rename too: Biolink's ORDO keeps the IRI's Orphanet_, and MONDO and HP must land on the same CURIE.
     assert norm("ORDO:2822", mapping) == "ORDO:Orphanet_2822"
     for source in (HP, MONDO):
