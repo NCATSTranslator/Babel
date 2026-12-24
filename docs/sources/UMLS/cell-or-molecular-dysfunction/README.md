@@ -3,8 +3,10 @@
 The disease/phenotype pipeline types UMLS concepts with the semantic type "Cell or Molecular
 Dysfunction" (T049, tree number `B2.2.1.2.2`) as `biolink:PhenotypicFeature`. It used to type them
 as `biolink:Disease`, which put concepts such as `UMLS:C0012860` "DNA Damage" into answers about a
-gene's diseases ([#1328](https://github.com/NCATSTranslator/Babel/issues/1328)). The reason is a
-comment beside the map in `write_umls_ids()`, in `src/createcompendia/diseasephenotype.py`.
+gene's diseases ([#1328](https://github.com/NCATSTranslator/Babel/issues/1328)). Biolink has mapped
+T049 to PhenotypicFeature since 4.6.0. A comment beside the map in `write_umls_ids()`, in
+`src/createcompendia/diseasephenotype.py`, says why the disease pipeline still claims these
+concepts.
 
 This directory measures that change without a rebuild.
 
@@ -85,5 +87,5 @@ It reads `MRSTY.RRF`, `MRCONSO.RRF` and `MRHIER.RRF` from the same UMLS 2026AA r
   function states such as "Loss of MSH2 Expression". 1,466 CUIs have no NCIt path at all.
 
 A split would also need a SequenceVariant output, which no compendium has, and `extra_prefixes`,
-since Biolink 4.4.3's SequenceVariant registers neither `UMLS` nor `NCIT`.
+since Biolink 4.6.0's SequenceVariant registers neither `UMLS` nor `NCIT`.
 [#1339](https://github.com/NCATSTranslator/Babel/issues/1339) tracks it.

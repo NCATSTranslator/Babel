@@ -6,7 +6,8 @@ pull_request: 1338
 purpose: post-build
 justification: >-
   Check on the next build, before it is deployed, that the disease pipeline types T049 concepts as
-  PhenotypicFeature, including the two whose cliques also hold a MeSH descriptor (#1338).
+  PhenotypicFeature, including the two that a MeSH descriptor's vote used to tie (#1338); the
+  assertions stay on #1328.
 babel_tests:
   ResolvesWithType:
     - [biolink:PhenotypicFeature, UMLS:C0012860, UMLS:C0919532, UMLS:C1257806]
