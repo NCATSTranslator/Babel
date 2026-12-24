@@ -73,9 +73,16 @@ A mapping can be lost while the identifiers survive:
 - **`glom()` refuses the merge**, because it would put two identifiers of a unique prefix in one
   clique.
 
-These leave both identifiers in their own cliques, so no report of missing identifiers shows them.
-Measuring one takes a replay of the clique build. `docs/sources/UMLS/GO/scripts/go_atoms_report.py`
-does it for UMLS-GO, and `babel-overused-xrefs` lists what the overuse filter would drop.
+These leave both identifiers in their own cliques, if each is in an ids file, so no report of
+missing identifiers shows them.
+**An identifier in no ids file is lost with its last pair, and no report shows that either**,
+because the completeness reports start from the ids files. KEGG.COMPOUND has no ids file, so giving
+chemical role its ChEBI roles outright would have dropped ten KEGG compounds cross-referenced only
+to a role. Before a change makes a pipeline skip pairs, look for such identifiers in a finished
+build's `Concord.parquet` and `Identifier.parquet`:
+`docs/sources/CHEBI/scripts/find_ids_linked_only_to_roles.py` does it for chemical roles. Measuring
+one takes a replay of the clique build. `docs/sources/UMLS/GO/scripts/go_atoms_report.py` does it
+for UMLS-GO, and `babel-overused-xrefs` lists what the overuse filter would drop.
 
 ## Worked example: GO
 

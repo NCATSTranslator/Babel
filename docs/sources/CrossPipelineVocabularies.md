@@ -31,8 +31,9 @@ for prefix, pipelines in by.items():
 
 | Prefix    | Pipelines                                                  | Split by                                                                 | Details                                                                                  |
 |-----------|------------------------------------------------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `UMLS`    | anatomy, chemical, disease, gene, process, protein, taxon  | Semantic type, then the CUI's MeSH descriptor; leftovers to `umls.txt`   | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
-| `MESH`    | anatomy, chemical, disease, protein, taxon                 | Tree number; any record with an NCBI Taxon registry number goes to taxon | [`MeSH/Ingestion.md`](MeSH/Ingestion.md#how-mesh-is-split-across-compendia)              |
+| `UMLS`    | anatomy, chemical, chemical_role, disease, gene, process, protein, taxon | Semantic type, then the CUI's MeSH descriptor; leftovers to `umls.txt` | [`UMLS/CuiFollowsMesh.md`](UMLS/CuiFollowsMesh.md), [`UMLS/Leftover.md`](UMLS/Leftover.md) |
+| `MESH`    | anatomy, chemical, chemical_role, disease, protein, taxon  | Tree number; any record with an NCBI Taxon registry number goes to taxon | [`MeSH/Ingestion.md`](MeSH/Ingestion.md#how-mesh-is-split-across-compendia)              |
+| `CHEBI`   | chemical, chemical_role                                    | Root term: `CHEBI:24431` "chemical entity" vs `CHEBI:50906` "role"       | [`CHEBI/README.md`](CHEBI/README.md#roles)                                               |
 | `GO`      | anatomy, process                                           | GO aspect (root term)                                                    | below                                                                                    |
 | `NCIT`    | anatomy, disease                                           | Root term, with excluded branches                                        | below                                                                                    |
 | `OMIM`    | disease, gene                                              | `mim2gene.txt` entry type                                                | below                                                                                    |
@@ -136,27 +137,23 @@ In rough order of preference:
      already in the clique state. Process applies one to its whole UMLS concord
      (`processactivitypathway.py`), and anatomy to its UMLS-GO pairs (`anatomy.py`). It is what
      keeps a GO term from the other pipeline's branch, or an obsolete one, out of each.
-   - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that
-     names a UMLS CUI, or a MeSH record with an NCBI Taxon registry number, that the ownership
-     file gives to another pipeline, whichever concord it came from. Only the compendium builds
-     of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene and process
-     don't, so a new concord there that can name an owned CUI needs a filter of its own.
+   - `umls.read_cuis_owned_elsewhere()` and `skip_pairs_owned_elsewhere()` drop any pair that names
+     a UMLS CUI, a MeSH record with an NCBI Taxon registry number, or a ChEBI or MeSH chemical role,
+     that the ownership file gives to another pipeline, whichever concord it came from. Only the
+     compendium builds of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene
+     and process don't, so a new concord there that can name an owned CUI needs a filter of its own.
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.
 
    These identifiers still reach a second pipeline through a concord alone, with no filter yet
-   ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three,
-   [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27 and
+   ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three and
    [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for UMLS; all are tracked under
    [#276](https://github.com/NCATSTranslator/Babel/issues/276)):
    - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
    - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
      UMLS concord (above).
    - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.
-   - **`MESH`** descriptors only in tree D27 (role descriptors such as "Protein Kinase
-     Inhibitors") are in no `ids/MESH`, since no pipeline claims D27. Chemicals' Wikipedia and
-     PubChem MeSH concords and protein's UMLS concord both reach some of them.
    - **`UMLS`** CUIs that process or gene claim reach anatomy and disease through the UMLS xrefs
      of UBERON, CL, HP and MONDO.
 
@@ -195,14 +192,15 @@ In rough order of preference:
     | sort | uniq -c | sort -rn
   ```
 
-  Nothing fails on it, and it isn't archived with a release
+  Nothing fails on it, except that the DuckDB check `chemical_role_curies_in_one_compendium` fails
+  the build if a chemical role is in any other compendium. It isn't archived with a release
   ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288) proposes a ratchet). The 2026jul22
   build had 26,288 CURIEs in it. The fixes named below came after that build and haven't been
   measured on one yet ([#1158](https://github.com/NCATSTranslator/Babel/issues/1158)).
 
   | Prefix     | CURIEs | Largest pair of compendia                  | Since 2026jul22                                                                         |
   |------------|-------:|--------------------------------------------|-----------------------------------------------------------------------------------------|
-  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); cross-listed descriptors (#730, #1123) and D27 (#1534) remain |
+  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); chemical role owns D27 roles (#1534); cross-listed descriptors (#730, #1123) remain |
   | `ENSEMBL`  |  6,600 | Gene + Protein (6,600)                     | Protein skips yeast protein IDs that equal the gene ID                                  |
   | `DRUGBANK` |  1,145 | ChemicalEntity + Protein (678)             | They followed their CUIs (#1124); protein drugs remain (#308)                           |
   | `UMLS`     |    577 | Protein + SmallMolecule (268)              | #1124; the process and gene CUIs remain (#1287)                                         |

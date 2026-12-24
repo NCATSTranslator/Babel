@@ -1,0 +1,195 @@
+"""Tests for src/createcompendia/chemical_role.py.
+
+The UMLS selection (MeSH ownership) and the clique build's owned-elsewhere skip are tested with the other
+MeSH-owning pipelines in tests/datahandlers/test_umls.py; the MeSH tree split in
+tests/datahandlers/test_mesh_tree_numbers.py.
+"""
+
+import gzip
+
+import pytest
+
+from src.categories import CHEMICAL_ROLE
+from src.createcompendia import chemical_role
+from src.predicates import HAS_ALTERNATIVE_ID
+from src.properties import Property
+from tests.conftest import assert_ids_file_valid
+
+
+@pytest.mark.network
+def test_write_chebi_ids(tmp_path):
+    """ChEBI ids should include the role root and its descendants, and no chemical entity."""
+    outfile = tmp_path / "CHEBI"
+    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"))
+    assert_ids_file_valid(outfile)
+    rows = [line.split("\t") for line in outfile.read_text().splitlines()]
+    ids = [curie for curie, _ in rows]
+    assert ids == sorted(ids)
+    assert {t for _, t in rows} == {CHEMICAL_ROLE}
+    # role, chemical role, antidepressant, vitamin (role)
+    assert {"CHEBI:50906", "CHEBI:51086", "CHEBI:35469", "CHEBI:33229"} <= set(ids)
+    assert "CHEBI:15377" not in ids  # water
+
+
+@pytest.mark.network
+def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
+    """Only Wikidata MeSH<->ChEBI pairs with both sides in the chemical role id lists should be written."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
+    outfile = tmp_path / "wikidata_mesh_chebi"
+    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    assert outfile.read_text() == "MESH:D000928\txref\tCHEBI:35469\n"
+
+
+@pytest.mark.unit
+def test_build_wikidata_relationships_keeps_the_listed_mesh_roles_outside_d27(tmp_path, monkeypatch):
+    """A descriptor in MESH_ROLES_OUTSIDE_D27 should keep its pair with a role though no ids/MESH has it, or it stops
+    normalizing. One that is neither listed nor in ids/MESH should not, and nor should a listed one's chemical pair."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:33284\t{CHEMICAL_ROLE}\nCHEBI:35469\t{CHEMICAL_ROLE}\n")
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
+    monkeypatch.setattr(
+        chemical_role,
+        "fetch_wikidata_mesh_chebi_pairs",
+        lambda: [
+            ("MESH:D000928", "CHEBI:35469"),
+            ("MESH:D000078622", "CHEBI:33284"),  # Nutrients, nutrient
+            ("MESH:D000078622", "CHEBI:15377"),  # constructed: a chemical (water)
+            ("MESH:D014867", "CHEBI:33284"),  # constructed: Water, in no role list
+        ],
+    )
+    outfile = tmp_path / "wikidata_mesh_chebi"
+    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    assert outfile.read_text() == "MESH:D000078622\txref\tCHEBI:33284\nMESH:D000928\txref\tCHEBI:35469\n"
+
+
+# Rows of 2026jul22's chemicals/concords/CHEBI. CHEBI:15339 "acceptor" and CHEBI:18282 "nucleobase" are roles;
+# CHEBI:22695 is a chemical that shares KEGG.COMPOUND:C00701 with the second.
+CHEBI_KEGG_ROWS = (
+    "CHEBI:15339\txref\tKEGG.COMPOUND:C16722\n"
+    "CHEBI:15339\txref\tKEGG.COMPOUND:C00028\n"
+    "CHEBI:22695\txref\tKEGG.COMPOUND:C00701\n"
+    "CHEBI:18282\txref\tKEGG.COMPOUND:C00701\n"
+)
+
+
+@pytest.mark.unit
+def test_kegg_compounds_only_on_roles_join_their_role(tmp_path):
+    """A KEGG compound ChEBI lists only under a role should join that role's clique, both of them when it has two. One
+    also on a chemical should be left to chemicals, and a PubChem compound (constructed row) always is: chemicals has
+    an ids file for those."""
+    chebi_ids = tmp_path / "ids_CHEBI"
+    chebi_ids.write_text(f"CHEBI:15339\t{CHEMICAL_ROLE}\nCHEBI:18282\t{CHEMICAL_ROLE}\n")
+    concord = tmp_path / "chemicals_CHEBI"
+    concord.write_text(CHEBI_KEGG_ROWS + "CHEBI:15339\txref\tPUBCHEM.COMPOUND:1\n")
+    outfile = tmp_path / "CHEBI"
+
+    chemical_role.build_chebi_relationships(str(chebi_ids), str(concord), str(outfile), str(tmp_path / "m.yaml"))
+
+    assert outfile.read_text() == ("CHEBI:15339\txref\tKEGG.COMPOUND:C00028\nCHEBI:15339\txref\tKEGG.COMPOUND:C16722\n")
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(outfile)], [str(chebi_ids)])
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"CHEBI:15339", "KEGG.COMPOUND:C00028", "KEGG.COMPOUND:C16722"}),
+        frozenset({"CHEBI:18282"}),
+    }
+
+
+@pytest.mark.unit
+def test_build_chebi_relationships_raises_when_no_kegg_compound_is_only_on_roles(tmp_path):
+    """An empty concord would mean the ChEBI concord or the role list changed shape, so it should fail."""
+    chebi_ids = tmp_path / "ids_CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    concord = tmp_path / "chemicals_CHEBI"
+    concord.write_text(CHEBI_KEGG_ROWS)
+    with pytest.raises(RuntimeError, match="KEGG.COMPOUND"):
+        chemical_role.build_chebi_relationships(
+            str(chebi_ids), str(concord), str(tmp_path / "out"), str(tmp_path / "m.yaml")
+        )
+
+
+@pytest.mark.unit
+def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp_path):
+    """A Wikidata pair should join a MeSH role to its ChEBI role, and a MeSH role with no ChEBI partner should
+    stay a clique of its own rather than being dropped."""
+    (tmp_path / "MESH").write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\nMESH:D007004\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "wikidata_mesh_chebi").write_text("MESH:D000928\txref\tCHEBI:35469\n")
+    dicts, types = chemical_role.compute_cliques_for_impact_report(
+        [str(tmp_path / "wikidata_mesh_chebi")], [str(tmp_path / "CHEBI"), str(tmp_path / "MESH")]
+    )
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"MESH:D000928", "CHEBI:35469"}),
+        frozenset({"MESH:D007004"}),
+    }
+    assert set(types.values()) == {CHEMICAL_ROLE}
+
+
+@pytest.mark.unit
+def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path, monkeypatch):
+    """The ChEBI property file should reach write_compendium(), or a ChEBI role's secondary IDs stop normalizing
+    once the role moves out of the chemical compendia (see #1535)."""
+    (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    (tmp_path / "concord").write_text("")
+    writes = []
+    monkeypatch.setattr(chemical_role, "write_compendium", lambda *args, **kwargs: writes.append(kwargs))
+
+    chemical_role.build_compendia(
+        [str(tmp_path / "concord")],
+        [],
+        [str(tmp_path / "CHEBI")],
+        "icRDF.tsv",
+        mesh_ownership=None,
+        properties_jsonl_gz_files=["get_chebi_concord.jsonl.gz"],
+    )
+
+    assert [kwargs["properties_jsonl_gz_files"] for kwargs in writes] == [["get_chebi_concord.jsonl.gz"]]
+
+
+def _write_alternative_ids(path, pairs):
+    """Write a get_chebi_concord-style property file of (primary, secondary) HAS_ALTERNATIVE_ID pairs."""
+    with gzip.open(path, "wt") as f:
+        for curie, value in pairs:
+            f.write(Property(curie=curie, predicate=HAS_ALTERNATIVE_ID, value=value).to_json_line())
+    return str(path)
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_keeps_only_the_roles_secondaries(tmp_path):
+    """Only the secondary IDs listed under a role should be written, typed ChemicalRole and sorted. The secondary
+    IDs are constructed: ChEBI's SDF lists none for a role, and secondary_ids.tsv isn't read until #1535."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\nCHEBI:33229\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(
+        tmp_path / "props.jsonl.gz",
+        [("CHEBI:35469", "CHEBI:9002"), ("CHEBI:33229", "CHEBI:9001"), ("CHEBI:15377", "CHEBI:9003")],  # water
+    )
+    outfile = tmp_path / "secondary_CHEBI"
+    chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
+    assert outfile.read_text() == f"CHEBI:9001\t{CHEMICAL_ROLE}\nCHEBI:9002\t{CHEMICAL_ROLE}\n"
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_raises_on_a_secondary_shared_with_a_chemical(tmp_path):
+    """A secondary ID listed under both a role and a chemical would be added to both cliques, so it should fail."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(
+        tmp_path / "props.jsonl.gz", [("CHEBI:35469", "CHEBI:9002"), ("CHEBI:15377", "CHEBI:9002")]
+    )
+    with pytest.raises(ValueError, match="CHEBI:9002"):
+        chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(tmp_path / "out"))
+
+
+@pytest.mark.unit
+def test_write_secondary_chebi_ids_writes_an_empty_file_without_role_secondaries(tmp_path):
+    """Until #1535, the property file lists no role's secondary IDs; the file should exist and be empty, which
+    ids_owned_outright() reads as owning nothing."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
+    props = _write_alternative_ids(tmp_path / "props.jsonl.gz", [("CHEBI:15377", "CHEBI:9003")])
+    outfile = tmp_path / "secondary_CHEBI"
+    chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
+    assert outfile.read_text() == ""

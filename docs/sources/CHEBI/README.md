@@ -1,6 +1,6 @@
 # CHEBI
 
-ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
+ChEBI is ingested from UberGraph and from four files pulled by `src/datahandlers/chebi.py`:
 
 - `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for secondary
   identifiers and KEGG COMPOUND / PubChem Compound cross-references. (Labels come from the OBO
@@ -10,6 +10,91 @@ ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
   `source_id` and `status_id` into a database name and a curation state.
+
+Which ChEBI terms exist, and which are chemicals or roles, comes from UberGraph: both `ids/CHEBI`
+files (chemicals' and chemical role's), the labels and the synonyms. UberGraph's copy can be older
+than the files above, and nothing checks. A chemical it lacks has no ids row or label, and a role it
+lacks isn't recognized as one, so a cross-reference can put it in a chemical clique.
+[#1557](https://github.com/NCATSTranslator/Babel/issues/1557) plans to read both ids files from
+ChEBI's own ontology file, and has a script that lists what UberGraph is missing. Move both ids
+files together: a term ChEBI has reclassified could otherwise be in both, or in neither.
+
+## Roles
+
+ChEBI has two disjoint roots: [`CHEBI:24431`](http://purl.obolibrary.org/obo/CHEBI_24431) "chemical
+entity" (what a chemical *is*) and [`CHEBI:50906`](http://purl.obolibrary.org/obo/CHEBI_50906)
+"role" (what it *does*: "antidepressant", "vitamin (role)", "fluorescent dye"). Chemicals'
+`ids/CHEBI` takes the first; the ChemicalRole compendium (`src/createcompendia/chemical_role.py`)
+takes the second, typed `biolink:ChemicalRole`, together with MeSH's D27 Chemical Actions and Uses
+descriptors and the UMLS CUIs that follow them
+([`MeSH/Ingestion.md`](../MeSH/Ingestion.md#chemical-roles-d27-yields-to-every-other-pipeline)).
+
+Roles used to reach `ChemicalEntity.txt` without ever being in an ids file: a MeSH↔ChEBI or PubChem
+cross-reference pulled them into a chemical clique as concord-only members, so
+[`CHEBI:35482`](http://purl.obolibrary.org/obo/CHEBI_35482) "opioid analgesic" normalized as a
+chemical, and [`CHEBI:33229`](http://purl.obolibrary.org/obo/CHEBI_33229) "vitamin (role)" sat in
+the vitamin E clique. In the 2026 dev NodeNorm, 214 of the 1,649 roles were in chemical cliques,
+and 6 of those shared a clique with a specific compound's identifiers
+([#101](https://github.com/NCATSTranslator/Babel/issues/101),
+[#390](https://github.com/NCATSTranslator/Babel/issues/390)). Chemical role also takes the UMLS CUIs
+whose MeSH atoms, entry terms included, are all on its MeSH descriptors and whose semantic types are
+a substance's (`chemical_role.write_umls_ids()`). Of the protein-typed ones it takes only a
+descriptor's own main heading, such as
+[`UMLS:C1449702`](https://uts.nlm.nih.gov/uts/umls/concept/C1449702) "Protein Kinase Inhibitors",
+and not the two that name a class of proteins or peptides (`PROTEIN_CLASS_CUIS`: Hemagglutinins and
+Incretins), which stay in Protein apart from their descriptors. Chemicals leaves out every CUI whose
+MeSH atoms are all on role descriptors, RxNorm ingredients included: "Estrogens" and "Vitamin B
+Complex" are roles, and `RXCUI:4100` and `RXCUI:11251` stay in chemicals without them. Chemical role
+owns its ChEBI, MeSH and UMLS ids outright (`umls.ids_owned_outright()`), so chemicals' clique build
+skips every concord pair naming one, and `chemicals.check_no_ids_owned_elsewhere()` fails the build
+if an ids file or the UniChem partial lists one. It owns its roles' ChEBI secondary IDs the same way
+(`chemical_role.write_secondary_chebi_ids()`), since `rule chemical_role_compendia` writes each one
+after its role. Gene and process don't apply ownership, so `umls.write_mesh_ownership()` fails the
+build if either selects a CUI chemical role owns; none does in UMLS 2026AA
+(`scripts/count_role_cuis_in_gene_process.py`). Skipping concord pairs is all that keeps a role out
+of another pipeline's cliques, so the DuckDB check `chemical_role_curies_in_one_compendium`
+(`src/reports/duckdb_checks/`) fails the build if a role CURIE turns up in any other compendium.
+
+### Identifiers whose only link is to a role
+
+Skipping those pairs would also lose any identifier that is in no ids file and is cross-referenced
+only to a role, so chemical role keeps such pairs itself. There were twelve in the 2026jul22 build:
+
+- **Ten KEGG compounds**, on eight roles. KEGG has compounds for the generic participants in a
+  reaction, such as `KEGG.COMPOUND:C00028` on
+  [`CHEBI:15339`](http://purl.obolibrary.org/obo/CHEBI_15339) "acceptor".
+  `chemical_role.build_chebi_relationships()` takes every KEGG compound that ChEBI lists *only*
+  under roles. One also listed under a chemical stays with chemicals: `KEGG.COMPOUND:C00701` is on
+  [`CHEBI:18282`](http://purl.obolibrary.org/obo/CHEBI_18282) "nucleobase" and on `CHEBI:22695`,
+  which isn't a role.
+- **Two MeSH descriptors outside D27**, which Wikidata pairs with a role:
+  [`MESH:D000078622`](http://id.nlm.nih.gov/mesh/D000078622) "Nutrients" with
+  [`CHEBI:33284`](http://purl.obolibrary.org/obo/CHEBI_33284) "nutrient", and
+  [`MESH:D019587`](http://id.nlm.nih.gov/mesh/D019587) "Dietary Supplements" with
+  [`CHEBI:50733`](http://purl.obolibrary.org/obo/CHEBI_50733) "nutraceutical".
+  `chemical_role.MESH_ROLES_OUTSIDE_D27` lists them.
+
+The completeness reports can't show a loss like this, because they start from the ids files.
+[`scripts/find_ids_linked_only_to_roles.py`](./scripts/find_ids_linked_only_to_roles.py) lists any
+that a build still loses.
+
+### UMLS concepts apart from their role
+
+A role's clique has at most one UMLS concept: the one whose MeSH main heading is the role's
+descriptor. In UMLS 2026AA, 314 of chemical role's CUIs are linked to a descriptor only by an entry
+term, which Babel never concords, so each is a clique of its own. Another 99 CUIs that MED-RT calls
+a synonym of a role are in leftover UMLS, all but one.
+[`scripts/count_unjoined_role_cuis.py`](./scripts/count_unjoined_role_cuis.py) lists both groups,
+and [#1573](https://github.com/NCATSTranslator/Babel/issues/1573) is about joining them.
+
+### Extra prefixes
+
+Biolink registers only `CHEBI` for `ChemicalRole`, so MESH, UMLS and KEGG.COMPOUND are extra
+prefixes (`config.yaml: chemical_role_extra_prefixes_by_biolink_class`;
+[#1546](https://github.com/NCATSTranslator/Babel/issues/1546) asks Biolink for the first two, and
+[#1585](https://github.com/NCATSTranslator/Babel/issues/1585) is about the third): a
+ChEBI role leads its clique, and a MeSH- or UMLS-only role clique is kept, led by its MeSH or UMLS
+id.
 
 ## Reading `database_accession.tsv`
 

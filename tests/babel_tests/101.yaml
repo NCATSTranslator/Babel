@@ -1,0 +1,25 @@
+# ChEBI roles (and the MeSH D27 descriptors and UMLS CUIs that name the same role) normalize as
+# biolink:ChemicalRole, apart from chemicals. Before, they entered chemical cliques as concord-only
+# members: CHEBI:35482 "opioid analgesic" was a ChemicalEntity with MESH:D000701, and CHEBI:33229
+# "vitamin (role)" was in the vitamin E clique. The guards check that vitamin E stays a chemical, and
+# that no identifier is lost. They say nothing about the type of a D27 descriptor MeSH also files under
+# D01-D26 (Glucocorticoids, D06): this pull request leaves those as chemicals, though some are roles.
+issue: 101
+pull_request: 1307
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ChEBI roles and the MeSH D27 descriptors and
+  UMLS CUIs naming them normalize as biolink:ChemicalRole, apart from the chemicals they used to join
+  (#1307); the assertions stay on #101.
+babel_tests:
+  ResolvesWithType:
+    - [biolink:ChemicalRole, CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, MESH:D000928, conflations=none]
+    - [biolink:SmallMolecule, CHEBI:18145, conflations=none]   # vitamin E
+  ResolvesWith:
+    - [CHEBI:35469, MESH:D000928, conflations=none]   # antidepressant
+    - [CHEBI:35482, MESH:D000701, UMLS:C0002772, conflations=none]   # opioid analgesic
+    - [CHEBI:35475, MESH:D000894, conflations=none]   # non-steroidal anti-inflammatory drug
+  DoesNotResolveWith:
+    - [CHEBI:33229, CHEBI:18145]   # vitamin (role) vs. vitamin E
+  Resolves:
+    - [CHEBI:35482, CHEBI:35475, CHEBI:35469, CHEBI:33229, CHEBI:59163, CHEBI:18145, MESH:D000928, MESH:D000701, MESH:D000894, MESH:D005938, MESH:D015415, UMLS:C0002772]
