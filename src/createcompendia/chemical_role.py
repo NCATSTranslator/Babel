@@ -16,7 +16,8 @@ ids/UMLS, and its compendium build skips a concord pair naming any of these ids.
 clique as a concord-only member, which is how roles such as ``CHEBI:35482`` "opioid analgesic" were typed
 ``ChemicalEntity`` before this compendium existed.
 
-Wikidata's MeSH<->ChEBI cross-references join a MeSH role to its ChEBI role. Biolink's ChemicalRole lists only
+Wikidata's MeSH<->ChEBI cross-references join a MeSH role to its ChEBI role, and a hand-curated file adds the links it
+lacks (build_manual_relationships()). Biolink's ChemicalRole lists only
 CHEBI as an id_prefix, so MESH and UMLS are extra prefixes: CHEBI leads a clique that has one, and a clique without
 a ChEBI role is kept, led by its MeSH or UMLS id (config.yaml: chemical_role_extra_prefixes_by_biolink_class, until
 #1546).
@@ -36,7 +37,7 @@ from src.categories import CHEMICAL_ROLE
 from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
-from src.model.intermediates import read_concord_pairs
+from src.model.intermediates import read_concord_pairs, write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, KEGGCOMPOUND, MESH, UMLS
 from src.properties import PropertyList
@@ -275,6 +276,33 @@ def build_wikidata_relationships(chebi_ids_file, mesh_ids_file, outfile, metadat
         name="chemical_role.build_wikidata_relationships()",
         sources=[{"type": "Wikidata", "name": "Wikidata SPARQL query"}],
         description="Wikidata entities with both a MeSH and a ChEBI ID, limited to the chemical role id lists.",
+        concord_filename=outfile,
+    )
+
+
+def build_manual_relationships(manual_file, ids_files, outfile, metadata_yaml):
+    """Write the hand-curated links between chemical roles (``input_data/manual_concords/chemical_role.txt``).
+
+    For a pair that no source links, such as the ones Wikidata editors split. Chemical role's concords are read in
+    config.yaml's order and this one comes first, so a reviewed row wins over a Wikidata pair that would put a second
+    ChEBI or MeSH identifier in the clique.
+
+    :param ids_files: this pipeline's ids files.
+    :raises ValueError: if a row names an identifier that isn't a chemical role. glom() would add it to the role's
+        clique all the same, which would put a chemical in ChemicalRole.txt as well as its own compendium.
+    """
+    rows = write_manual_concord(manual_file, outfile)
+    role_ids = set().union(*(read_identifier_file(path)[1] for path in ids_files))
+    not_roles = sorted({curie for subject, _, obj in rows for curie in (subject, obj)} - role_ids)
+    if not_roles:
+        raise ValueError(f"{manual_file} names identifiers that aren't chemical roles: {not_roles}")
+
+    write_concord_metadata(
+        metadata_yaml,
+        name="Manual Chemical Role Concords",
+        description="Manually curated chemical role cross-references from the Babel repository",
+        sources=[{"name": "Babel repository", "url": "https://github.com/NCATSTranslator/Babel"}],
+        url="https://github.com/NCATSTranslator/Babel/blob/main/input_data/manual_concords/chemical_role.txt",
         concord_filename=outfile,
     )
 

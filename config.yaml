@@ -665,8 +665,10 @@ chemical_role_labels:   [CHEBI, MESH, UMLS]
 chemical_role_synonyms: [CHEBI, UMLS]
 chemical_role_ids:      [CHEBI, MESH, UMLS]
 # wikidata_mesh_chebi joins a MeSH role to its ChEBI role; UMLS joins a CUI to its descriptor; CHEBI adds
-# the KEGG compounds ChEBI lists only under roles, which no other pipeline would keep.
-chemical_role_concords: [wikidata_mesh_chebi, UMLS, CHEBI]
+# the KEGG compounds ChEBI lists only under roles, which no other pipeline would keep. Manual is
+# input_data/manual_concords/chemical_role.txt, links that no source supplies. It is first so that a
+# reviewed row wins, under chemical_role_unique_prefixes, over a Wikidata pair that anyone can edit.
+chemical_role_concords: [Manual, wikidata_mesh_chebi, UMLS, CHEBI]
 chemical_role_outputs:  [ChemicalRole.txt]
 # One id per vocabulary per role clique. Each of these vocabularies has a single term per role, so
 # two from one vocabulary in a clique would mean a Wikidata or UMLS mapping bridged two roles (an
