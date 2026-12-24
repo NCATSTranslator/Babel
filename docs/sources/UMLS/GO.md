@@ -15,7 +15,8 @@ depend on those GO names; the clique counts don't. The full command is in the sc
 Those GO names include deprecated terms', as 2026jul22's did. The labels and synonyms downloads now
 leave them out ([`UberGraph/README.md`](../UberGraph/README.md)), so a rerun gives slightly
 different synonym counts: a string that only a deprecated GO term has counts as "not a current GO
-name". With the terms deprecated on 2026-12-22 taken out of the same files, the shipped rule still
+name". With the terms deprecated on 2026-12-22 taken out of the same files (`--deprecated
+babel_downloads/common/ubergraph/deprecated`), the shipped rule still
 drops 168 and 18 strings, but it keeps 31 wrong-term strings rather than 43, and dropping every GO
 atom would remove 3,420 strings that are no longer GO names rather than 2,860.
 

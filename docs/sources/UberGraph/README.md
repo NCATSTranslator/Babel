@@ -21,6 +21,10 @@ synonyms and descriptions rules leave those CURIEs out. The member stays in its 
   Tumor by Obsolete Classification", and some deprecated terms have ordinary names. Most ontologies
   write the flag as an `xsd:boolean`, but a few, CLAO among them, write the string "true" or
   "TRUE", so `UberGraph.get_deprecated_curies()` compares it case-insensitively.
+- **The list is not only retired terms.** It also holds the alternate IDs of terms merged into
+  another one, which have no label: 3,646 of GO's 13,894
+  ([`GO/coverage/README.md`](../GO/coverage/README.md) has the query). The file doesn't tell the two
+  apart, so a count of "obsolete terms" taken from it is too high.
 - **A short list fails the download.** If the query stops matching how ontologies write the flag,
   an empty deprecated file would filter nothing and the "obsolete …" names would ship with no error.
   So `pull_uber_deprecated()` raises when UberGraph returns fewer than `MIN_DEPRECATED_CURIES`
