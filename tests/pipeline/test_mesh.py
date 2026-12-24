@@ -12,7 +12,7 @@ All pipeline tests are skipped by default unless PyTest is run with `--pipeline`
 import pytest
 
 from src.datahandlers.mesh import read_mesh_ids_with_ncbitaxon
-from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, UNCLAIMED_EMPTY_TREES
+from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, UNCLAIMED_EMPTY_TREES, pipeline_spec
 from tests.pipeline.conftest import get_curies_from_ids_file
 
 
@@ -83,12 +83,18 @@ def test_every_mesh_tree_left_unclaimed_for_being_empty_is_still_empty(mesh_tree
 
 
 @pytest.mark.pipeline
-def test_chemical_role_takes_d27_descriptors_no_other_pipeline_has(mesh_pipeline_outputs, mesh_tree_terms):
-    """Chemical role's ids/MESH should be D27 descriptors only, and none that another pipeline's ids/MESH has:
+def test_chemical_role_takes_named_descriptors_and_d27_ones_no_other_pipeline_has(
+    mesh_pipeline_outputs, mesh_tree_terms
+):
+    """Chemical role's ids/MESH should be D27 descriptors and the ones tree_numbers.py names, and none that another
+    pipeline's ids/MESH has: "Biomarkers" is in chemicals' D23 but named, so it is a role and not a chemical, and
     D000928 "Antidepressive Agents" (D27 only) is a role, while D005938 "Glucocorticoids" (D06 and D27) stays a
     chemical. test_vocabulary_partitioning checks the pairwise overlaps; this checks the tree and the examples."""
     role_ids = get_curies_from_ids_file(mesh_pipeline_outputs["chemical_role"])
-    assert role_ids <= mesh_tree_terms["D27"]
+    named = set(pipeline_spec("chemical_role").descriptors)
+    assert named <= role_ids
+    assert role_ids - named <= mesh_tree_terms["D27"]
+    assert not named & get_curies_from_ids_file(mesh_pipeline_outputs["chemicals"])
     assert "MESH:D000928" in role_ids
     assert "MESH:D005938" not in role_ids
     assert "MESH:D005938" in get_curies_from_ids_file(mesh_pipeline_outputs["chemicals"])

@@ -373,6 +373,12 @@ class Mesh:
             meshes.append(f"{MESH}:{get_mesh_id_from_iri(row['term'])}")
         return meshes
 
+    def has_descriptor(self, curie):
+        """Whether this MeSH download has a descriptor with a tree number for ``curie`` (``MESH:D...``)."""
+        iri = pyoxigraph.NamedNode(f"http://id.nlm.nih.gov/mesh/{curie.removeprefix(f'{MESH}:')}")
+        tree_number = pyoxigraph.NamedNode("http://id.nlm.nih.gov/mesh/vocab#treeNumber")
+        return next(self.m.quads_for_pattern(iri, tree_number, None), None) is not None
+
     def get_scr_terms_mapped_to_trees(self, top_treenums):
         """Get Supplementary Concept Record terms that are mapped to descriptors under any of the given tree numbers.
 
@@ -696,6 +702,8 @@ def write_ids(
     scr_exclude_trees=None,
     scr_include_trees=None,
     *,
+    descriptors=None,
+    excluded_descriptors=frozenset(),
     pipeline,
     mesh_registry,
 ):
@@ -708,6 +716,9 @@ def write_ids(
     scr_include_trees: optional list of tree numbers. If set, only SCR terms (from extra_vocab)
     that are mapped to descriptors under these trees will be kept; all other SCR terms will be
     removed. Cannot be used together with scr_exclude_trees.
+    descriptors: optional dict of MeSH CURIE -> type. Each is written with that type, whatever trees it is in.
+    Raises ValueError if one is not in the MeSH download, since NLM may retire a descriptor named in the code.
+    excluded_descriptors: MeSH CURIEs never to write, because another pipeline is given them by name.
     pipeline: the calling pipeline's entry in config.yaml's umls_mesh_owning_pipelines.
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
@@ -741,6 +752,12 @@ def write_ids(
             excluded_scr_terms = m.get_scr_terms_mapped_to_trees(scr_exclude_trees)
             for mt in excluded_scr_terms:
                 terms2type[mt].add("EXCLUDE")
+    for term in excluded_descriptors:
+        terms2type.pop(term, None)
+    for term, category in (descriptors or {}).items():
+        if not m.has_descriptor(term):
+            raise ValueError(f"{term}, given to {pipeline} by name in tree_numbers.py, is not a descriptor in MeSH")
+        terms2type[term] = {category}
     with_ncbitaxon = read_mesh_ids_with_ncbitaxon(mesh_registry)
     if pipeline == MESH_NCBITAXON_OWNER:
         # Sorted: with_ncbitaxon is a set, and a record not already selected by a tree is appended to the ids
@@ -775,6 +792,8 @@ def write_pipeline_ids(pipeline, outfile, mesh_registry):
         extra_vocab=spec.extra_vocab,
         scr_exclude_trees=spec.scr_exclude_trees,
         scr_include_trees=spec.scr_include_trees,
+        descriptors=spec.descriptors,
+        excluded_descriptors=spec.excluded_descriptors,
         pipeline=spec.pipeline,
         mesh_registry=mesh_registry,
     )

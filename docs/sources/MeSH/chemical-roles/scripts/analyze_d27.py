@@ -93,13 +93,15 @@ def main():
     trees, labels, scr_mapped_to = read_mesh_nt()
     d27 = {d for d, ts in trees.items() if any(within(t, "D27") for t in ts)}
     yielded_to = {d: other_pipelines(trees[d]) for d in d27}
-    roles = {d for d in d27 if not yielded_to[d]}
+    # Descriptors chemical role is given by name: a role even if another pipeline's tree has it, or if it isn't in D27.
+    named = {a.descriptor for a in MESH_PARTITION[ROLE_PIPELINE].descriptors}
+    roles = {d for d in d27 if not yielded_to[d] or d in named}
     mixed = d27 - roles
     written = {line.split("\t")[0] for line in ROLE_IDS.read_text().splitlines() if line}
-    if written != roles:
+    if written != roles | named:
         raise RuntimeError(
             f"{ROLE_IDS} disagrees with the split recomputed from mesh.nt: "
-            f"{len(written - roles)} only in the ids file, {len(roles - written)} only recomputed"
+            f"{len(written - roles - named)} only in the ids file, {len((roles | named) - written)} only recomputed"
         )
 
     with open(OUT_DIR / "mesh_d27_descriptors.csv", "w", newline="") as outf:

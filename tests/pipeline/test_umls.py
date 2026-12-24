@@ -85,3 +85,5 @@ def test_role_cuis_go_to_chemical_role_and_effects_stay_put(umls_pipeline_output
     assert "UMLS:C1449702" in role_ids and "UMLS:C1449702" not in protein_ids
     for cui in ("UMLS:C0018909", "UMLS:C0019124"):
         assert cui in protein_ids and cui not in role_ids
+    # "Biomarkers" is a Clinical Attribute, but the main heading of MESH:D015415, which tree_numbers.py names as a role.
+    assert "UMLS:C0005516" in role_ids and "UMLS:C0005516" not in chem_ids

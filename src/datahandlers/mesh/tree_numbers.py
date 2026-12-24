@@ -18,6 +18,11 @@ role uses this: it owns D27 (Chemical Actions and Uses), and MeSH files specific
 High Fructose Corn Syrup under D27 next to their structural class in D01–D26, so a D27 descriptor in any other
 pipeline's tree stays with that pipeline.
 
+**A pipeline can also be given a single descriptor by name** (``descriptors``), whatever trees it is in, and every
+other pipeline then leaves it out. This is for a descriptor MeSH files under what no tree rule can pick out:
+``MESH:D015415`` "Biomarkers" is a role, but its tree, D23.101, also holds dozens of proteins and antigens. Only the
+descriptor itself moves, not the ones below it or the SCRs mapped to it.
+
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
 
 - A record with an NCBI Taxon registry number goes to taxon whatever its tree (#1240). That is
@@ -87,6 +92,15 @@ class TreeAssignment:
 
 
 @dataclass(frozen=True)
+class DescriptorAssignment:
+    """One MeSH descriptor a pipeline is given by name, whatever its trees, the Biolink type it gets, and why."""
+
+    descriptor: str  # A CURIE, e.g. "MESH:D015415"
+    biolink_type: str
+    rationale: str
+
+
+@dataclass(frozen=True)
 class PipelinePartition:
     """One pipeline's section: its trees, in the order ``meshmap`` is built, and how it ranks types.
 
@@ -102,6 +116,9 @@ class PipelinePartition:
     # True to leave out every descriptor that is also in a tree another pipeline owns (see the module docstring).
     # The other pipelines are unaffected: they keep such a descriptor as their own trees select it.
     yield_shared: bool = False
+    # DescriptorAssignments: descriptors this pipeline takes by name. They override every pipeline's trees,
+    # yield_shared included.
+    descriptors: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -114,6 +131,8 @@ class MeshIdsSpec:
     extra_vocab: dict
     scr_include_trees: list | None
     scr_exclude_trees: list | None
+    descriptors: dict  # CURIE -> biolink type: descriptors to write whatever their trees
+    excluded_descriptors: frozenset  # CURIEs another pipeline is given by name, never to write
 
 
 def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
@@ -256,7 +275,8 @@ _PROTEIN = PipelinePartition(
 # specific substances under D27 beside their structural class (High Fructose Corn Syrup is in D09
 # and D27), and "Metabolic Side Effects of Drugs and Substances" is also a
 # C25 disease. Such descriptors stay with the other pipeline, so headings that read like roles but
-# are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals (#1572). D27 descriptors that
+# are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals unless named in
+# ``descriptors``; #1572 is to decide which should be. D27 descriptors that
 # are otherwise only in E, G, J or N trees (Food Additives, Detergents, Culture Media) are roles: no
 # pipeline takes those trees.
 #
@@ -266,6 +286,13 @@ _CHEMICAL_ROLE = PipelinePartition(
     trees=(TreeAssignment("D27", CHEMICAL_ROLE, "Chemical Actions and Uses"),),
     order=(CHEMICAL_ROLE,),
     yield_shared=True,
+    # Roles that MeSH files outside D27. ChEBI has each one as a role, and Wikidata pairs the two.
+    descriptors=(
+        DescriptorAssignment("MESH:D015415", CHEMICAL_ROLE, "Biomarkers, in D23.101; CHEBI:59163 biomarker (#390)"),
+        # In G07 and J02, which no pipeline takes, so without an entry here these two would be in no ids file.
+        DescriptorAssignment("MESH:D000078622", CHEMICAL_ROLE, "Nutrients; CHEBI:33284 nutrient"),
+        DescriptorAssignment("MESH:D019587", CHEMICAL_ROLE, "Dietary Supplements; CHEBI:50733 nutraceutical"),
+    ),
 )
 
 # The registry itself: each MeSH-owning pipeline's section, keyed by its config.yaml pipeline name.
@@ -342,6 +369,8 @@ def validate_partition(partition=None):
       would need ceded_trees() to subtract the outer pipeline's own subtrees, which nothing needs today.
     - A ``yield_shared`` pipeline owning a tree inside another pipeline's tree: it would yield every descriptor in
       that tree, so the tree would select nothing.
+
+    A descriptor given by name must also have one owner, and a type its pipeline ranks in ``order``.
     """
     partition = partition or MESH_PARTITION
     owners = {}
@@ -358,6 +387,16 @@ def validate_partition(partition=None):
                         f"{pipeline} owns MeSH tree {assignment.tree}, inside {ceded}, which it cedes to "
                         f"{owners[ceded]}; its terms would be excluded from both pipelines"
                     )
+    descriptor_owners = {}
+    for pipeline, section in partition.items():
+        for assignment in section.descriptors:
+            previous = descriptor_owners.setdefault(assignment.descriptor, pipeline)
+            if previous != pipeline:
+                raise ValueError(f"{assignment.descriptor} is given by name to both {previous} and {pipeline}")
+            if assignment.biolink_type not in section.order:
+                raise ValueError(
+                    f"{pipeline} gives {assignment.descriptor} the type {assignment.biolink_type}, not in its order"
+                )
     for pipeline, section in partition.items():
         if not section.yield_shared:
             continue
@@ -401,4 +440,8 @@ def pipeline_spec(pipeline, partition=None):
         extra_vocab=dict(section.extra_vocab),
         scr_include_trees=scr_include_trees,
         scr_exclude_trees=scr_exclude_trees,
+        descriptors={a.descriptor: a.biolink_type for a in section.descriptors},
+        excluded_descriptors=frozenset(
+            a.descriptor for other, s in partition.items() if other != pipeline for a in s.descriptors
+        ),
     )

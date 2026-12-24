@@ -4,10 +4,11 @@ Each vocabulary draws its own line between the two, and this compendium takes th
 
 - ChEBI: everything under ``CHEBI:50906`` "role". ChEBI's role and ``CHEBI:24431`` "chemical entity" branches are
   disjoint roots, so chemicals' ids/CHEBI never holds a role.
-- MeSH: descriptors in D27 (Chemical Actions and Uses) and in no tree another pipeline owns; chemical role's
-  section of src/datahandlers/mesh/tree_numbers.py says why.
+- MeSH: descriptors in D27 (Chemical Actions and Uses) and in no tree another pipeline owns, and a few named one by
+  one, such as "Biomarkers"; chemical role's section of src/datahandlers/mesh/tree_numbers.py says why.
 - UMLS: the CUIs whose MeSH atoms, entry terms included, all point at those descriptors, if UMLS types them as a
-  substance, and not as a protein unless the CUI is a descriptor's main heading (write_umls_ids()). Semantic types
+  substance, and not as a protein unless the CUI is a descriptor's main heading (write_umls_ids()). The main heading
+  of a descriptor named one by one is taken whatever its type. Semantic types
   alone don't separate chemicals from roles ("Glucocorticoids" is a Hormone CUI, "Fluorescent Dyes" an Indicator);
   MeSH does.
 
@@ -23,7 +24,7 @@ a ChEBI role is kept, led by its MeSH or UMLS id (config.yaml: chemical_role_ext
 
 Some identifiers are in no ids file and reach the output only through a cross-reference to a role. Every other pipeline
 skips that cross-reference, so this one has to keep it or the identifier stops normalizing: KEGG's compounds for terms
-such as "Acceptor" (build_chebi_relationships()) and two MeSH descriptors (MESH_ROLES_OUTSIDE_D27).
+such as "Acceptor" (build_chebi_relationships()).
 docs/sources/CHEBI/scripts/find_ids_linked_only_to_roles.py finds them in a finished build.
 """
 
@@ -34,6 +35,7 @@ import src.datahandlers.umls as umls
 from src.babel_utils import read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import CHEMICAL_ROLE
 from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
+from src.datahandlers.mesh.tree_numbers import pipeline_spec
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
 from src.model.intermediates import read_concord_pairs
@@ -165,12 +167,16 @@ def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
     A protein-typed one is written only if it is a descriptor's main heading, i.e. build_umls_relationships() would
     concord it to that descriptor, and is not in PROTEIN_CLASS_CUIS.
 
+    The main heading of a descriptor given to this pipeline by name (tree_numbers.py) is written whatever its semantic
+    types: naming the descriptor already decided that it is a role, and UMLS calls "Biomarkers" a Clinical Attribute.
+
     These are not chosen by MeSH ownership: rule umls_mesh_ownership reads this file and records every CUI in it as
     owned outright by chemical role (umls.ids_owned_outright()), so every other MeSH-owning pipeline drops them.
     """
     mesh_role_cuis = get_role_mapped_cuis(mrconso, mesh_ids_file)
     # Every MeSH atom of a CUI in mesh_role_cuis is on a role descriptor, so its main heading, if any, is one too.
-    main_heading_cuis = {curie.split(":", 1)[1] for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
+    mesh_by_cui = {curie.split(":", 1)[1]: ids for curie, ids in umls.read_cui_to_mesh_descriptors(mrconso).items()}
+    named_descriptors = pipeline_spec(PIPELINE).descriptors.keys()
     semantic_type_trees = defaultdict(set)
     with open(mrsty) as inf:
         for line in inf:
@@ -180,10 +186,13 @@ def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
     role_cuis = {
         cui
         for cui in mesh_role_cuis
-        if any(t.startswith(UMLS_SUBSTANCE_TREE) for t in semantic_type_trees[cui])
-        and (
-            not semantic_type_trees[cui] & UMLS_PROTEIN_TREES
-            or (cui in main_heading_cuis and cui not in PROTEIN_CLASS_CUIS)
+        if mesh_by_cui.get(cui, set()) & named_descriptors
+        or (
+            any(t.startswith(UMLS_SUBSTANCE_TREE) for t in semantic_type_trees[cui])
+            and (
+                not semantic_type_trees[cui] & UMLS_PROTEIN_TREES
+                or (cui in mesh_by_cui and cui not in PROTEIN_CLASS_CUIS)
+            )
         )
     }
     if not role_cuis:
@@ -239,28 +248,14 @@ def build_chebi_relationships(chebi_ids_file, chebi_concord, outfile, metadata_y
     )
 
 
-# MeSH descriptors outside D27 that Wikidata pairs with a ChEBI role and that no pipeline's ids/MESH has. Their only
-# way into a compendium was that pair, in a ChemicalEntity clique with the role, so they stop normalizing unless the
-# pair is kept here. Listed by name, rather than keeping any descriptor in no ids/MESH, because another pipeline's
-# concords can name such a descriptor too, which would put it in two compendia (#1534). No concord in 2026jul22 but
-# Wikidata's names these two. find_ids_linked_only_to_roles.py (module docstring) lists any that a later build adds.
-MESH_ROLES_OUTSIDE_D27 = frozenset(
-    {
-        f"{MESH}:D000078622",  # Nutrients, on CHEBI:33284 "nutrient"
-        f"{MESH}:D019587",  # Dietary Supplements, on CHEBI:50733 "nutraceutical"
-    }
-)
-
-
 def build_wikidata_relationships(chebi_ids_file, mesh_ids_file, outfile, metadata_yaml):
     """Write the Wikidata MeSH<->ChEBI cross-references whose MeSH and ChEBI ids are both chemical roles.
 
-    A MeSH id is a role if it is in this pipeline's ids/MESH or in MESH_ROLES_OUTSIDE_D27. A pair with one side a role
-    and the other not (a substance's ChEBI id beside its D27 action class, say) is a cross-reference between a chemical
-    and a role, not an equivalence, and is left out.
+    A pair with one side a role and the other not (a substance's ChEBI id beside its D27 action class, say) is a
+    cross-reference between a chemical and a role, not an equivalence, and is left out.
     """
     chebi_roles = set(read_identifier_file(chebi_ids_file)[1])
-    mesh_roles = set(read_identifier_file(mesh_ids_file)[1]) | MESH_ROLES_OUTSIDE_D27
+    mesh_roles = set(read_identifier_file(mesh_ids_file)[1])
     kept = 0
     with open(outfile, "w") as outf:
         for mesh_id, chebi_id in sorted(fetch_wikidata_mesh_chebi_pairs()):
