@@ -385,9 +385,8 @@ that depends on EFO.
 
 Re-run a branch's replay after merging `main` into it. Nothing else runs these scripts, so CI stays
 green when `main` changes a production function one of them calls, and the committed counts can no
-longer be reproduced, or no longer match what the build will do. #1338's replay broke both ways when
-
-## 1504 gave `write_umls_ids()` a required `umls_labels`
+longer be reproduced, or no longer match what the build will do. #1338's replay broke both ways
+when `write_umls_ids()` gained a required `umls_labels` argument (#1504).
 
 A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
 has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
@@ -399,7 +398,7 @@ This complements `babel-clique-diff`, it does not replace it. A replay only sees
 build already produced, so it cannot show cliques that a change *creates, splits, or moves between
 compendia*. Use it to iterate cheaply, then confirm with a real build-vs-build diff.
 
-### Writing the PR for a new source
+## Writing the PR for a new source
 
 The PR description for a source addition is read by a **subject-matter expert**, not primarily by a
 code reviewer. An SME wants to know two things: *what does this do to the cliques that already
@@ -430,7 +429,7 @@ the SME to look it up; "a mammalian extraembryonic membrane merged with the acel
 an insect egg" lets them rule on it directly. Link every CURIE to its OBO PURL with the preferred
 label, as everywhere else in these docs.
 
-#### What to leave out
+### What to leave out
 
 These accrete over a long review and are worth deleting before asking for sign-off:
 
