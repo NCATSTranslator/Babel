@@ -27,6 +27,14 @@ UMLS:C0029221 SNOMEDCT:2776000
 # the HP:0002099 rows in badHPx.txt and MONDO:0004979 SNOMEDCT:31387002 in mondo_badxrefs.txt.
 # Remove once disease concords take only HPO's PT atoms (#1446), which leaves this pair out.
 UMLS:C3714497 HP:0002099
+# https://github.com/NCATSTranslator/Babel/issues/1387
+# UMLS:C0085129 "Bronchial Hyperreactivity" (MESH:D016535) is a feature of asthma, not asthma. SNOMED lists "Bronchial
+# hyperreactivity" and "Bronchial hyperresponsiveness" as synonyms of SNOMEDCT:195967001 "Asthma (disorder)", and UMLS
+# files those two atoms under C0085129 and the rest under C0004096 "Asthma", so this pair put bronchial
+# hyperreactivity, with its MeSH and MedDRA codes, into MONDO:0004979 "asthma".
+# Remove once a SNOMED code is concorded to UMLS only through its PT and FN atoms (#1446), which leaves this pair out:
+# both atoms are synonyms (SY).
+UMLS:C0085129 SNOMEDCT:195967001
 # https://github.com/NCATSTranslator/Babel/issues/1054 (https://github.com/NCATSTranslator/Babel/issues/1545)
 # UMLS:C1621958 "Glioblastoma Multiforme" is the tumour. OMIM's entry for "glioma susceptibility 1" lists
 # "Glioblastoma multiforme" as an included title, another condition the entry covers, and UMLS rightly files that atom,
