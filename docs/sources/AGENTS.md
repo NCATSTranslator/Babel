@@ -383,6 +383,11 @@ columns and renames release-stamped prefixes. That includes `Manual`, which is a
 `docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` rewrites it along with everything
 that depends on EFO.
 
+Re-run a branch's replay after merging `main` into it. Nothing else runs these scripts, so CI stays
+green when `main` changes a production function one of them calls, and the committed counts can no
+longer be reproduced, or no longer match what the build will do. #1338's replay broke both ways when
+#1504 gave `write_umls_ids()` a required `umls_labels`.
+
 A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
 has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
 `compendium.duckdb` `Edge` table gives the clique membership. That export is often the only part of
