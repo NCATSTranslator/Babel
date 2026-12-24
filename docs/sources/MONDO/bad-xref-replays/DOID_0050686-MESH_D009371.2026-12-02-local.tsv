@@ -1,0 +1,49 @@
+run	clique	clique_size	curie	label
+without_row	1	24	DOID:0050686	organ system cancer
+without_row	1	24	DOID:0050687	cell type cancer
+without_row	1	24	DOID:162	cancer
+without_row	1	24	HP:0011793	Neoplasm by anatomical site
+without_row	1	24	ICD0:8000/3	
+without_row	1	24	ICD10:C80.1	
+without_row	1	24	ICD9:199	
+without_row	1	24	MEDDRA:10007050	
+without_row	1	24	MEDDRA:10007051	
+without_row	1	24	MEDDRA:10025691	
+without_row	1	24	MEDDRA:10026655	
+without_row	1	24	MEDDRA:10028997	
+without_row	1	24	MEDDRA:10049516	
+without_row	1	24	MEDDRA:10073835	
+without_row	1	24	MEDGEN:14297	
+without_row	1	24	MESH:D009371	Neoplasms by Site
+without_row	1	24	MONDO:0004992	cancer
+without_row	1	24	NCIT:C3263	Neoplasm by Site
+without_row	1	24	NCIT:C9305	Malignant Neoplasm
+without_row	1	24	SNOMEDCT:1240414004	
+without_row	1	24	SNOMEDCT:269513004	
+without_row	1	24	SNOMEDCT:363346000	
+without_row	1	24	UMLS:C0006826	Malignant Neoplasms
+without_row	1	24	UMLS:C0027653	Neoplasms by Site
+with_row	1	20	DOID:0050686	organ system cancer
+with_row	1	20	DOID:0050687	cell type cancer
+with_row	1	20	DOID:162	cancer
+with_row	1	20	ICD0:8000/3	
+with_row	1	20	ICD10:C80.1	
+with_row	1	20	ICD9:199	
+with_row	1	20	MEDDRA:10007050	
+with_row	1	20	MEDDRA:10007051	
+with_row	1	20	MEDDRA:10025691	
+with_row	1	20	MEDDRA:10026655	
+with_row	1	20	MEDDRA:10028997	
+with_row	1	20	MEDDRA:10049516	
+with_row	1	20	MEDDRA:10073835	
+with_row	1	20	MEDGEN:14297	
+with_row	1	20	MONDO:0004992	cancer
+with_row	1	20	NCIT:C9305	Malignant Neoplasm
+with_row	1	20	SNOMEDCT:1240414004	
+with_row	1	20	SNOMEDCT:269513004	
+with_row	1	20	SNOMEDCT:363346000	
+with_row	1	20	UMLS:C0006826	Malignant Neoplasms
+with_row	2	4	HP:0011793	Neoplasm by anatomical site
+with_row	2	4	MESH:D009371	Neoplasms by Site
+with_row	2	4	NCIT:C3263	Neoplasm by Site
+with_row	2	4	UMLS:C0027653	Neoplasms by Site
