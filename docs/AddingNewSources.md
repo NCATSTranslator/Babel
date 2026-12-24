@@ -147,6 +147,15 @@ In `src/createcompendia/<pipeline>.py`:
       babel_outputs/intermediate/<pipeline>/concords/<OTHER_SOURCE>
   ```
 
+  That counts contests within one concord. `glom()` also follows rows *across* concords, so two
+  sources that each link a record once can still make a contest through a third row joining them
+  (a UMLS CUI's NCBI atom names one taxon, its MeSH heading's txid another). To count every one,
+  join all of a pipeline's concords with union-find and count the components holding two CURIEs
+  of a restricted prefix: `clashing_components()` in
+  `docs/sources/NCBITaxon/umls-and-obsolete-ids/scripts/glom_replay.py` does this for taxon, and
+  `test_taxon_concords_leave_glom_no_choice()` in `tests/pipeline/test_taxon.py` asserts there are
+  none.
+
   Because the winner is "first written", the concord's **row order decides clique membership**.
   `build_sets()` therefore sorts its output; do not reintroduce unordered iteration there (see
   `tests/test_ubergraph_build_sets.py`). Before that sort existed the order came from a set of

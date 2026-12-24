@@ -68,7 +68,10 @@ A mapping can be lost while the identifiers survive:
 
 - **A pipeline's concord gate drops the pair**: a UMLS-GO pair naming an obsolete GO term, a pair
   naming a CUI another pipeline owns, a pair in a bad-xref file. Process and anatomy log one count
-  per concord file and reason; the other pipelines don't count theirs.
+  per concord file and reason. Taxon counts the NCBITaxon links it drops, by reason, under
+  `ncbitaxon_links` in its concord metadata
+  ([`sources/NCBITaxon/README.md`](sources/NCBITaxon/README.md)). The other pipelines don't count
+  theirs.
 - **The overused-xref filter drops it**, because several subjects claim one target.
 - **`glom()` refuses the merge**, because it would put two identifiers of a unique prefix in one
   clique.
