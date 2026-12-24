@@ -235,7 +235,7 @@ To change the split:
 
 D27 classifies chemicals by what they do ("Antidepressive Agents"), where D01–D26 classify them by
 what they are. But MeSH files many specific substances under D27 beside their structural class:
-Cefiderocol is in D02/D03 *and* D27, High Fructose Corn Syrup in D09 and D27, and "Metabolic Side
+High Fructose Corn Syrup is in D09 *and* D27, and "Metabolic Side
 Effects of Drugs and Substances" is also a C25 disease. The two trees sit side by side, not one
 inside the other, so ceding can't decide such a descriptor. Chemical role's section sets
 `yield_shared=True` instead: `tree_numbers.yielded_trees()` marks every tree another pipeline owns

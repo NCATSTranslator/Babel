@@ -221,7 +221,7 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
 @pytest.mark.unit
 def test_chemical_role_takes_d27_and_yields_every_other_pipelines_tree():
     """Chemical role owns D27 alone and marks every tree another pipeline owns EXCLUDE, so a D27 descriptor also
-    filed under D01-D26 (Cefiderocol) or a disease tree stays with that pipeline. It takes no SCRs."""
+    filed under D01-D26 (High Fructose Corn Syrup) or a disease tree stays with that pipeline. It takes no SCRs."""
     spec = pipeline_spec("chemical_role")
     others = {
         a.tree

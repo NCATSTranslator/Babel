@@ -15,7 +15,7 @@ list, and if the two drifted a descriptor went into both compendia or neither.
 MeSH files a descriptor in several trees, and a tree-level split can't decide which pipeline gets a
 descriptor that is in two pipelines' trees side by side rather than one inside the other. Chemical
 role uses this: it owns D27 (Chemical Actions and Uses), and MeSH files specific substances such as
-Cefiderocol under D27 next to their structural class in D01–D26, so a D27 descriptor in any other
+High Fructose Corn Syrup under D27 next to their structural class in D01–D26, so a D27 descriptor in any other
 pipeline's tree stays with that pipeline.
 
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
@@ -253,8 +253,8 @@ _PROTEIN = PipelinePartition(
 # D27 Chemical Actions and Uses classifies chemicals by what they do ("Antidepressive Agents",
 # "Fluorescent Dyes"), where D01–D26 classify them by what they are. A D27 descriptor is a role,
 # typed CHEMICAL_ROLE, unless it is also in a tree another pipeline owns (yield_shared): MeSH files
-# specific substances under D27 beside their action class (Cefiderocol is in D02/D03 and D27, High
-# Fructose Corn Syrup in D09 and D27), and "Metabolic Side Effects of Drugs and Substances" is also a
+# specific substances under D27 beside their structural class (High Fructose Corn Syrup is in D09
+# and D27), and "Metabolic Side Effects of Drugs and Substances" is also a
 # C25 disease. Such descriptors stay with the other pipeline, so headings that read like roles but
 # are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals. D27 descriptors that
 # are otherwise only in E, G, J or N trees (Food Additives, Detergents, Culture Media) are roles: no
