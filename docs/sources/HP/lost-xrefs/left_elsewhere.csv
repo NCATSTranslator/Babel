@@ -1,0 +1,447 @@
+snomedct,hp_terms,hp_labels,hp_sources,clique_representative,clique_label,placed_by,earlier_build_had_it_with_hp_term
+SNOMEDCT:10291008,HP:0005600,Congenital giant melanocytic nevus,HP 2026-06-23 xref,MONDO:0044792,large congenital melanocytic nevus,UMLS: UMLS:C1842036,True
+SNOMEDCT:10501004,HP:0006517,Intraalveolar phospholipid accumulation,HP 2026-06-23 xref,MONDO:0001437,pulmonary alveolar proteinosis,MONDO: MONDO:0001437 | UMLS: UMLS:C0034050 | DOID: DOID:12120,True
+SNOMEDCT:105985007,HP:0002652,Skeletal dysplasia,HP 2026-06-23 xref,MONDO:0005516,osteochondrodysplasia,MONDO: MONDO:0005516 | UMLS: UMLS:C0029422,True
+SNOMEDCT:10736081000119101,HP:0000148,Vaginal atresia,curated exactMatch,UMLS:C3839262,Congenital atresia of vagina,UMLS: UMLS:C3839262,False
+SNOMEDCT:108369006,HP:0002664,Neoplasm,HP 2026-06-23 xref,MONDO:0005070,neoplasm,UMLS: UMLS:C0027651,True
+SNOMEDCT:109436001,HP:0011092,Mulberry molar,HP 2026-06-23 xref,UMLS:C0266024,Moon's molar teeth,UMLS: UMLS:C0266024,True
+SNOMEDCT:109444001,HP:0006349,Agenesis of permanent teeth,HP 2026-06-23 xref,MONDO:0008797,anodontia,UMLS: UMLS:C1290511,True
+SNOMEDCT:109492001,HP:0011060,Dentinogenesis imperfecta limited to primary teeth,HP 2026-06-23 xref,MONDO:0015613,dentin dysplasia,MONDO: MONDO:0015613 | UMLS: UMLS:C0011430 | DOID: DOID:701,True
+SNOMEDCT:109542004,HP:0000706,Eruption failure,HP 2026-06-23 xref,UMLS:C1290587,Failure of tooth eruption,UMLS: UMLS:C1290587,True
+SNOMEDCT:109853004,HP:0100003,Peritoneal mesothelioma,HP 2026-06-23 xref,MONDO:0006362,peritoneal mesothelioma,MONDO: MONDO:0006362 | UMLS: UMLS:C0346109,True
+SNOMEDCT:111246005,HP:0002804,Arthrogryposis multiplex congenita,HP 2026-06-23 xref,MONDO:0008779,arthrogryposis,UMLS: UMLS:C0003886,True
+SNOMEDCT:111266001,HP:0002650,Scoliosis,HP 2026-06-23 xref,UMLS:C0700208,Acquired scoliosis,UMLS: UMLS:C0700208,True
+SNOMEDCT:11145003,HP:0002070,Limb ataxia,curated exactMatch,UMLS:C0234367,Single limb ataxia,UMLS: UMLS:C0234367,False
+SNOMEDCT:111566002,HP:0000832,Primary hypothyroidism,HP 2026-06-23 xref,NCIT:C129644,Acquired Hypothyroidism,UMLS: UMLS:C0700502,True
+SNOMEDCT:111583006,HP:0001974,Increased total leukocyte count,HP 2026-06-23 xref,MESH:D007964,Leukocytosis,UMLS: UMLS:C0023518,True
+SNOMEDCT:115235003,HP:0100742,Vascular neoplasm,HP 2026-06-23 xref,MONDO:0021080,blood vessel neoplasm,UMLS: UMLS:C4722524,True
+SNOMEDCT:1162859004,HP:0000030,Testicular gonadoblastoma,curated exactMatch,UMLS:C5566558,Gonadoblastoma of testis,UMLS: UMLS:C5566558,False
+SNOMEDCT:118600007,HP:0002665,Lymphoma,HP 2026-06-23 xref,MONDO:0005062,lymphoma,MONDO: MONDO:0005062 | UMLS: UMLS:C0024299,True
+SNOMEDCT:118601006,HP:0012539,Non-Hodgkin lymphoma,HP 2026-06-23 xref,MONDO:0011508,"lymphoma, non-Hodgkin, familial",MONDO: MONDO:0011508 | UMLS: UMLS:C0024305 | DOID: DOID:0060060,False
+SNOMEDCT:118606001,HP:0012189,Hodgkin lymphoma,HP 2026-06-23 xref,NCIT:C164145,Hodgkin's Sarcoma,UMLS: UMLS:C5235037,True
+SNOMEDCT:119247004,HP:0003073,Hypoalbuminemia,curated exactMatch,MESH:D034141,Hypoalbuminemia,UMLS: UMLS:C0239981,True
+SNOMEDCT:119248009,HP:0012117,Hyperalbuminemia,HP 2026-06-23 xref,UMLS:C1142113,Hyperalbuminemia (disorder),UMLS: UMLS:C1142113,True
+SNOMEDCT:12017008,HP:0010463,Aplasia of the ovary,HP 2026-06-23 xref,UMLS:C0266368,Congenital absence of ovary,UMLS: UMLS:C0266368,True
+SNOMEDCT:123841004,HP:0030159,Cervical polyp,HP 2026-06-23 xref,MONDO:0021230,uterine cervix neoplasm,UMLS: UMLS:C0007873 | DOID: DOID:4362,True
+SNOMEDCT:124464003,HP:0001071,Angiokeratoma corporis diffusum,HP 2026-06-23 xref,UMLS:C5980243,Deficiency of alpha-galactosidase,UMLS: UMLS:C5980243,True
+SNOMEDCT:124628005,HP:0010906,Hyperhistidinemia,HP 2026-06-23 xref,MONDO:0009345,histidinemia,UMLS: UMLS:C0220992,True
+SNOMEDCT:124669001,HP:0003568,Decreased glucosephosphate isomerase level,HP 2026-06-23 xref,UMLS:C1291611,Deficiency of glucose-6-phosphate isomerase,UMLS: UMLS:C1291611,True
+SNOMEDCT:124680001,HP:0003210,Decreased methylmalonyl-CoA mutase activity,curated exactMatch,MESH:C537573,Methylmalonyl-Coenzyme A mutase deficiency,UMLS: UMLS:C2931536,False
+SNOMEDCT:125510009,HP:0012574,Mesangial hypercellularity,HP 2026-06-23 xref,UMLS:C0545017,Increased mesangial matrix,UMLS: UMLS:C0545017,True
+SNOMEDCT:125541005,HP:0100495,Mastocytosis,HP 2026-06-23 xref,UMLS:C5779618,Mast cell hyperplasia,UMLS: UMLS:C5779618,True
+SNOMEDCT:125618007,HP:0003994,Dislocated wrist,HP 2026-06-23 xref,UMLS:C0159941,Traumatic dislocation of joint of wrist,UMLS: UMLS:C0159941,True
+SNOMEDCT:126488004,HP:0008069,Neoplasm of the skin,HP 2026-06-23 xref,MONDO:0002531,skin neoplasm,MONDO: MONDO:0002531 | UMLS: UMLS:C0037286 | DOID: DOID:3165,True
+SNOMEDCT:126703006,HP:0100551,Neoplasm of the trachea,HP 2026-06-23 xref,MONDO:0002318,trachea leiomyoma,MONDO: MONDO:0002318 | UMLS: UMLS:C0040582 | DOID: DOID:248,False
+SNOMEDCT:126736007,HP:0100742,Vascular neoplasm,HP 2026-06-23 xref,MONDO:0021080,blood vessel neoplasm,MONDO: MONDO:0021080 | UMLS: UMLS:C4722524,True
+SNOMEDCT:126768004,HP:0007378,Neoplasm of the gastrointestinal tract,HP 2026-06-23 xref,MONDO:0021223,digestive system neoplasm,UMLS: UMLS:C0017185,True
+SNOMEDCT:126951006,HP:0100006,Neoplasm of the central nervous system,HP 2026-06-23 xref,MONDO:0002714,central nervous system cancer,MONDO: MONDO:0002714 | UMLS: UMLS:C0085136 | DOID: DOID:3620,True
+SNOMEDCT:127021009,HP:0100631,Neoplasm of the adrenal gland,HP 2026-06-23 xref,MONDO:0002817,adrenal gland cancer,MONDO: MONDO:0002817 | UMLS: UMLS:C0001624 | DOID: DOID:3953,True
+SNOMEDCT:127027008,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,MONDO: MONDO:0000448 | UMLS: UMLS:C0030421,True
+SNOMEDCT:127028003,HP:0030074,Chemodectoma,HP 2026-06-23 xref,MONDO:0021053,carotid body paraganglioma,UMLS: UMLS:C0007279,True
+SNOMEDCT:127324008,HP:0001336,Myoclonus,HP 2026-06-23 xref,UMLS:C0027063,Myoclonic disorder,UMLS: UMLS:C0027063,True
+SNOMEDCT:127566005,HP:0001872,Abnormality of thrombocytes,HP 2026-06-23 xref,MONDO:0002245,blood platelet disease,UMLS: UMLS:C0151854,True
+SNOMEDCT:128602000,HP:0000486,Strabismus,HP 2026-06-23 xref,HP:0032012,Heterotropia,UMLS: UMLS:C5574650,True
+SNOMEDCT:128741006,HP:0012315,Histiocytoma,HP 2026-06-23 xref,MONDO:0002990,benign deep fibrous histiocytoma,UMLS: UMLS:C1266125 | DOID: DOID:4419,True
+SNOMEDCT:128763002,HP:0100528,Pleuropulmonary blastoma,HP 2026-06-23 xref,MONDO:0011014,pleuropulmonary blastoma,UMLS: UMLS:C1266144,True
+SNOMEDCT:128919000,HP:0003005,Ganglioneuroma,HP 2026-06-23 xref,MONDO:0016730,gangliocytoma,UMLS: UMLS:C5779630 | DOID: DOID:2426,True
+SNOMEDCT:128936008,HP:0100658,Cellulitis,HP 2026-06-23 xref,MONDO:0024295,skin disease caused by bacterial infection,UMLS: UMLS:C0162627,True
+SNOMEDCT:129663002,HP:0003009,Enhanced neurotoxicity of vincristine,curated exactMatch,UMLS:C0546132,Neurotoxicity caused by vincristine,UMLS: UMLS:C0546132,False
+SNOMEDCT:13172003,HP:0001973,Autoimmune thrombocytopenia,HP 2026-06-23 xref,MONDO:0008558,autoimmune thrombocytopenic purpura,UMLS: UMLS:C0272293 | UMLS: UMLS:C0376362 | UMLS: UMLS:C0398650,True
+SNOMEDCT:1338007,HP:0002671,Basal cell carcinoma,HP 2026-06-23 xref,MONDO:0020804,basal cell carcinoma,UMLS: UMLS:C0007117 | UMLS: UMLS:C4721806,True
+SNOMEDCT:13624003,HP:0100257,Ectrodactyly,HP 2026-06-23 xref,MONDO:0017449,split hand,UMLS: UMLS:C2699510,True
+SNOMEDCT:14140009,HP:0002153,Hyperkalemia,HP 2026-06-23 xref,UMLS:C5979967,Hyperkalemia (disorder),UMLS: UMLS:C5979967,True
+SNOMEDCT:142191000119104,HP:0000145,Transverse vaginal septum,curated exactMatch,UMLS:C3839696,Congenital transverse septate vagina,UMLS: UMLS:C3839696,False
+SNOMEDCT:15296000,HP:0000789,Infertility,HP 2026-06-23 xref,UMLS:C4074771,"Sterility, Reproductive",UMLS: UMLS:C4074771,True
+SNOMEDCT:15545001,HP:0003762,Uterus didelphys,HP 2026-06-23 xref,MONDO:0015834,didelphys uterus,MONDO: MONDO:0015834 | UMLS: UMLS:C0266393,True
+SNOMEDCT:161882006,HP:0005986,Limitation of neck motion,HP 2026-06-23 xref,HP:0025258,Stiff neck,UMLS: UMLS:C0151315,True
+SNOMEDCT:16331000,HP:0002020,Gastroesophageal reflux,HP 2026-06-23 xref,MESH:D006356,Heartburn,UMLS: UMLS:C0018834,True
+SNOMEDCT:16459000,HP:0040181,Chapped lip,HP 2026-06-23 xref,MONDO:0000741,angular cheilitis,MONDO: MONDO:0000741 | UMLS: UMLS:C0221264,True
+SNOMEDCT:16924008,HP:0000065,Labial hypertrophy,HP 2026-06-23 xref,UMLS:C0156395,Hypertrophy of vulva,UMLS: UMLS:C0156395,True
+SNOMEDCT:17142008,HP:0000151,Aplasia of the uterus,curated exactMatch,NCIT:C99103,Uterine Agenesis,UMLS: UMLS:C0266384,False
+SNOMEDCT:17170005,HP:0003777,Pili torti,curated exactMatch,MONDO:0009870,pili torti,MONDO: MONDO:0009870,True
+SNOMEDCT:17182001,HP:0001913,Decreased total granulocyte count,HP 2026-06-23 xref,MONDO:0001609,agranulocytosis,UMLS: UMLS:C0001824,True
+SNOMEDCT:17417006,HP:0001072,Thickened skin,HP 2026-06-23 xref,UMLS:C0334008,Pachyderma,UMLS: UMLS:C0334008,True
+SNOMEDCT:18695008,HP:0011510,Drusen,HP 2026-06-23 xref,HP:0025115,Civatte bodies,UMLS: UMLS:C0333440 | UMLS: UMLS:C1260959,True
+SNOMEDCT:188676008,HP:0002665,Lymphoma,HP 2026-06-23 xref,MONDO:0005062,lymphoma,UMLS: UMLS:C0024299 | UMLS: UMLS:C0334621 | UMLS: UMLS:C1536843 | UMLS: UMLS:C3714542,True
+SNOMEDCT:189099001,HP:0040139,Lipogranulomatosis,HP 2026-06-23 xref,MONDO:0024617,xanthogranuloma,MONDO: MONDO:0024617 | UMLS: UMLS:C5234857,True
+SNOMEDCT:18978002,HP:0010459 HP:0012861,True hermaphroditism | Ovotestis,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0016281,"46,XX ovotesticular disorder of sex development",MONDO: MONDO:0016281,False
+SNOMEDCT:190634004,HP:0100502,Decreased circulating vitamin B12 concentration,HP 2026-06-23 xref,MONDO:0020696,vitamin B12 deficiency,MONDO: MONDO:0020696 | UMLS: UMLS:C0042847,True
+SNOMEDCT:190749000,HP:0004919 HP:0012024,Galactose intolerance | Hypergalactosemia,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0011731,glucose-galactose malabsorption,MONDO: MONDO:0011731 | UMLS: UMLS:C0268186,False
+SNOMEDCT:190786004,HP:0003563,Decreased circulating LDL-C concentration,HP 2026-06-23 xref,MONDO:0017774,hypobetalipoproteinemia,MONDO: MONDO:0017774 | UMLS: UMLS:C0020597 | DOID: DOID:1390,True
+SNOMEDCT:190981001,HP:0004315,Decreased circulating IgG concentration,HP 2026-06-23 xref,MONDO:0001901,selective IgG subclass deficiency,MONDO: MONDO:0001901 | UMLS: UMLS:C0162539,False
+SNOMEDCT:191169008,HP:0004445,Elliptocytosis,HP 2026-06-23 xref,MONDO:0008165,southeast Asian ovalocytosis,MONDO: MONDO:0008165 | UMLS: UMLS:C0013902,False
+SNOMEDCT:19133005,HP:0001067,Neurofibroma,HP 2026-06-23 xref,MONDO:0021061,neurofibromatosis,MONDO: MONDO:0021061 | MONDO: MONDO:0021061 | UMLS: UMLS:C0162678,True
+SNOMEDCT:191736004,HP:0000722,Compulsive behaviors,HP 2026-06-23 xref,MONDO:0008114,obsessive-compulsive disorder,MONDO: MONDO:0008114 | UMLS: UMLS:C0028768,True
+SNOMEDCT:193225000,HP:0003560,Muscular dystrophy,HP 2026-06-23 xref,MONDO:0016106,progressive muscular dystrophy,UMLS: UMLS:C4551827,True
+SNOMEDCT:19416009,HP:0000478,Abnormality of the eye,HP 2026-06-23 xref,MESH:D005124,Eye Abnormalities,UMLS: UMLS:C0015393,True
+SNOMEDCT:19636003,HP:0012311,Increased total monocyte count,HP 2026-06-23 xref,NCIT:C35147,Monocytosis,UMLS: UMLS:C0085702,True
+SNOMEDCT:197664009,HP:0000117,Renal phosphate wasting,curated exactMatch,UMLS:C0341679,Phosphate-losing tubular disorders,UMLS: UMLS:C0341679,False
+SNOMEDCT:19888007,HP:0004568,Beaking of vertebral bodies,HP 2026-06-23 xref,HP:0008422,Vertebral wedging,UMLS: UMLS:C0264112,True
+SNOMEDCT:199879009,HP:0000951,Abnormality of the skin,HP 2026-06-23 xref,MESH:D012868,Skin Abnormalities,UMLS: UMLS:C0037268,True
+SNOMEDCT:202283002,HP:0003273,Hip contracture,HP 2026-06-23 xref,HP:0020025,Hip flexion contracture,UMLS: UMLS:C0409354,True
+SNOMEDCT:202482009,HP:0030836,Wrist pain,HP 2026-06-23 xref,UMLS:C0221785,Pain of joint of wrist,UMLS: UMLS:C0221785,True
+SNOMEDCT:203045001,HP:0005679,Dupuytren contracture,HP 2026-06-23 xref,MONDO:0006345,palmar fibromatosis,MONDO: MONDO:0006345 | UMLS: UMLS:C0013312,False
+SNOMEDCT:20307000,HP:0100504,Decreased circulating vitamin B2 concentration,HP 2026-06-23 xref,MONDO:0004573,ariboflavinosis,MONDO: MONDO:0004573 | UMLS: UMLS:C0035528 | DOID: DOID:8454,True
+SNOMEDCT:203923004,HP:0030716,Acrania,HP 2026-06-23 xref,MONDO:0019795,acalvaria,MONDO: MONDO:0019795,True
+SNOMEDCT:204113001,HP:0001087,Developmental glaucoma,HP 2026-06-23 xref,MONDO:0020366,congenital glaucoma,MONDO: MONDO:0020366 | UMLS: UMLS:C0020302,True
+SNOMEDCT:204245004,HP:0000384,Preauricular skin tag,curated exactMatch,HP:0011270,Duplicated tragus,UMLS: UMLS:C0266609,False
+SNOMEDCT:204521002,HP:0011803,Bifid nose,HP 2026-06-23 xref,MONDO:0015414,paramedian nasal cleft,MONDO: MONDO:0015414 | UMLS: UMLS:C4759655,False
+SNOMEDCT:204949001,HP:0000110,Renal dysplasia,HP 2026-06-23 xref,MONDO:0019638,renal dysplasia,UMLS: UMLS:C3536714,True
+SNOMEDCT:205043005,HP:0003468,Abnormal vertebral morphology,HP 2026-06-23 xref,UMLS:C0158775,Congenital anomaly of spine,UMLS: UMLS:C0158775,True
+SNOMEDCT:205091006,HP:0001761,Pes cavus,HP 2026-06-23 xref,UMLS:C0728829,Congenital pes cavus,UMLS: UMLS:C0728829,True
+SNOMEDCT:205798005,HP:0009914,Cyclopia,HP 2026-06-23 xref,MONDO:0009349,holoprosencephaly 1,UMLS: UMLS:C0266667,True
+SNOMEDCT:20928004,HP:0012390,Anal fissure,HP 2026-06-23 xref,NCIT:C79536,Anal Ulcer,UMLS: UMLS:C2939444 | UMLS: UMLS:C4759657,True
+SNOMEDCT:2109003,HP:0000824,Decreased response to growth hormone stimulation test,HP 2026-06-23 xref,MONDO:0000050,isolated congenital growth hormone deficiency,MONDO: MONDO:0000050 | UMLS: UMLS:C3714796,True
+SNOMEDCT:21109002,HP:0008291,Pituitary corticotropic cell adenoma,HP 2026-06-23 xref,MONDO:0006634,pituitary gland acidophil adenoma,DOID: DOID:5392,True
+SNOMEDCT:213026003,HP:0002047,Malignant hyperthermia,HP 2026-06-23 xref,MONDO:0018493,malignant hyperthermia of anesthesia,UMLS: UMLS:C0024591,True
+SNOMEDCT:213281004,HP:0001946,Ketosis,HP 2026-06-23 xref,HP:0410175,Hyperketonemia,UMLS: UMLS:C0235430,True
+SNOMEDCT:21589007,HP:0030066,Ependymoblastoma,HP 2026-06-23 xref,MONDO:0016700,anaplastic ependymoma,UMLS: UMLS:C0280788 | UMLS: UMLS:C0700367,True
+SNOMEDCT:21590003,HP:0007971,Lamellar cataract,HP 2026-06-23 xref,UMLS:C6022283,Congenital zonular cataract,UMLS: UMLS:C6022283,True
+SNOMEDCT:21719001,HP:0012395,Seasonal allergy,HP 2026-06-23 xref,MONDO:0005324,seasonal allergic rhinitis,UMLS: UMLS:C0018621,True
+SNOMEDCT:218728005,HP:0011611,Interrupted aortic arch,HP 2026-06-23 xref,MONDO:0016581,conotruncal heart malformations,MONDO: MONDO:0016581 | UMLS: UMLS:C0152419,False
+SNOMEDCT:22197008,HP:0030080,Burkitt lymphoma,HP 2026-06-23 xref,MONDO:0004947,B-cell acute lymphoblastic leukemia,UMLS: UMLS:C4721444,True
+SNOMEDCT:22257004,HP:0100882,Fibrous hamartoma,HP 2026-06-23 xref,UMLS:C5848055,Fibrous hamartoma,UMLS: UMLS:C5848055,True
+SNOMEDCT:22451001,HP:0001304,Torsion dystonia,HP 2026-06-23 xref,MONDO:0044811,idiopathic torsion dystonia,MONDO: MONDO:0044811 | UMLS: UMLS:C5848258,False
+SNOMEDCT:22486004,HP:0009886,Trichorrhexis nodosa,HP 2026-06-23 xref,HP:0025811,Trichorrhexis invaginata,UMLS: UMLS:C0702164,True
+SNOMEDCT:23006000,HP:0001010,Hypopigmentation of the skin,HP 2026-06-23 xref,MONDO:0007459,"dilution, pigmentary",MONDO: MONDO:0007459 | UMLS: UMLS:C0162835,False
+SNOMEDCT:230267005,HP:0002511,Alzheimer disease,HP 2026-06-23 xref,MONDO:0007089,Alzheimer disease 2,UMLS: UMLS:C1863051,True
+SNOMEDCT:230335009,HP:0011468,Facial tics,HP 2026-06-23 xref,UMLS:C0338467,Facial tic disorder,UMLS: UMLS:C0338467,True
+SNOMEDCT:230413002,HP:0002121 HP:0011147,Generalized non-motor (absence) seizure | Typical absence seizure,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0800453,juvenile absence epilepsy,MONDO: MONDO:0800453 | UMLS: UMLS:C4317339,False
+SNOMEDCT:230706003,HP:0001342,Cerebral hemorrhage,HP 2026-06-23 xref,UMLS:C0472369,Hemorrhagic cerebral infarction,UMLS: UMLS:C0472369,True
+SNOMEDCT:230790004,HP:0002190,Choroid plexus cyst,curated exactMatch,MONDO:0022735,choroid plexus cyst,MONDO: MONDO:0022735,True
+SNOMEDCT:231494001,HP:0100754,Mania,HP 2026-06-23 xref,MESH:D000087122,Mania,UMLS: UMLS:C0151772 | UMLS: UMLS:C0338831,True
+SNOMEDCT:232064001,HP:0030673,Erosive vitreoretinopathy,HP 2026-06-23 xref,MONDO:0007740,Wagner disease,MONDO: MONDO:0007740 | UMLS: UMLS:C1840452,True
+SNOMEDCT:232416001,HP:0000220,Velopharyngeal insufficiency,HP 2026-06-23 xref,MONDO:0008180,congenital velopharyngeal incompetence,UMLS: UMLS:C0042454,True
+SNOMEDCT:233788001,HP:0002786,Tracheobronchomalacia,HP 2026-06-23 xref,MONDO:0008888,Williams-Campbell syndrome,UMLS: UMLS:C0340231,True
+SNOMEDCT:233916004,HP:0012722,Heart block,HP 2026-06-23 xref,MONDO:0008848,atrioventricular dissociation,UMLS: UMLS:C0018794,True
+SNOMEDCT:234113000,HP:0003759,Hypoplasia of lymphatic vessels,curated exactMatch,UMLS:C0398380,Hypoplastic lymph vessel,UMLS: UMLS:C0398380,False
+SNOMEDCT:234490009,HP:0001973,Autoimmune thrombocytopenia,HP 2026-06-23 xref,MONDO:0008558,autoimmune thrombocytopenic purpura,DOID: DOID:8924,True
+SNOMEDCT:234556002,HP:0012475,Impaired specific antibody response,HP 2026-06-23 xref,MONDO:0019093,immunodeficiency due to selective anti-polysaccharide antibody deficiency,MONDO: MONDO:0019093 | UMLS: UMLS:C0398711,True
+SNOMEDCT:234557006,HP:0002848,Decreased specific anti-polysaccharide antibody concentration,curated exactMatch,UMLS:C0398712,Anti-polysaccharide antibody deficiency,UMLS: UMLS:C0398712,False
+SNOMEDCT:234589002,HP:0003343,Reduced glutathione synthetase level,HP 2026-06-23 xref,MONDO:0017909,inherited glutathione synthetase deficiency,MONDO: MONDO:0017909 | UMLS: UMLS:C5979912,False
+SNOMEDCT:236468006,HP:0001994,Renal Fanconi syndrome,HP 2026-06-23 xref,MONDO:0060778,adult Fanconi syndrome,UMLS: UMLS:C0341703 | DOID: DOID:1062,True
+SNOMEDCT:236818008,HP:0012205,Globozoospermia,HP 2026-06-23 xref,MONDO:0007060,spermatogenic failure 6,MONDO: MONDO:0007060,True
+SNOMEDCT:237261008,HP:0011417,Long umbilical cord,HP 2026-06-23 xref,UMLS:C0266787,Excessively long umbilical cord,UMLS: UMLS:C0266787,True
+SNOMEDCT:237559000,HP:0002930,Impaired sensitivity to thyroid hormone,curated exactMatch,MONDO:0001328,thyroid hormone resistance syndrome,UMLS: UMLS:C2940786,True
+SNOMEDCT:237662005,HP:0000870,Increased circulating prolactin concentration,HP 2026-06-23 xref,MONDO:0005804,hyperprolactinemia,MONDO: MONDO:0005804 | UMLS: UMLS:C0020514,True
+SNOMEDCT:237735008,HP:0003118,Increased circulating cortisol level,HP 2026-06-23 xref,MONDO:0020529,ACTH-independent Cushing syndrome,UMLS: UMLS:C0342443,True
+SNOMEDCT:237837007,HP:0003510,Severe short stature,HP 2026-06-23 xref,MONDO:0009876,isolated growth hormone deficiency type IA,MONDO: MONDO:0009876 | UMLS: UMLS:C5979888,True
+SNOMEDCT:237999008,HP:0100950,Decreased 3-hydroxyacyl-CoA dehydrogenase level,HP 2026-06-23 xref,MONDO:0012172,mitochondrial trifunctional protein deficiency,MONDO: MONDO:0012172 | UMLS: UMLS:C1969443 | DOID: DOID:0111277,True
+SNOMEDCT:238142003,HP:0002153,Hyperkalemia,HP 2026-06-23 xref,UMLS:C5979967,Hyperkalemia (disorder),UMLS: UMLS:C5979967,True
+SNOMEDCT:238810007,HP:0010783,Erythema,HP 2026-06-23 xref,HP:0031284,Flushing,UMLS: UMLS:C0016382,True
+SNOMEDCT:238828009,HP:0007401,Macular atrophy,HP 2026-06-23 xref,MONDO:0016444,primary anetoderma,UMLS: UMLS:C1288283,True
+SNOMEDCT:239112008,HP:0010815 HP:0010817,Nevus sebaceous | Linear nevus sebaceous,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0018115,epidermal nevus syndrome,MONDO: MONDO:0018115 | UMLS: UMLS:C5848385,False
+SNOMEDCT:239869009,HP:0006233,Osteoarthritis of the distal interphalangeal joint,HP 2026-06-23 xref,MONDO:0020706,Heberden's node,MONDO: MONDO:0020706 | UMLS: UMLS:C0409957,True
+SNOMEDCT:239872002,HP:0008843,Hip osteoarthritis,HP 2026-06-23 xref,MONDO:0012893,osteoarthritis susceptibility 5,MONDO: MONDO:0012893 | UMLS: UMLS:C0029410 | UMLS: UMLS:C0263772,False
+SNOMEDCT:239873007,HP:0005086,Knee osteoarthritis,HP 2026-06-23 xref,MONDO:0012894,osteoarthritis susceptibility 6,MONDO: MONDO:0012894 | UMLS: UMLS:C0409959,False
+SNOMEDCT:240196003,HP:0010885,Avascular necrosis,HP 2026-06-23 xref,MONDO:0005380,osteonecrosis,MONDO: MONDO:0005380 | DOID: DOID:10159,True
+SNOMEDCT:24614000,HP:0030853,Heterotaxy,HP 2026-06-23 xref,MONDO:0010029,situs inversus,MONDO: MONDO:0010029 | UMLS: UMLS:C0266642,False
+SNOMEDCT:24743004,HP:0004431,Reduced circulating complement concentration,HP 2026-06-23 xref,MONDO:0003832,complement deficiency,MONDO: MONDO:0003832 | UMLS: UMLS:C0272242,True
+SNOMEDCT:247493001,HP:0001809,Split nail,curated exactMatch,UMLS:C0423813,Splits in nails (finding),UMLS: UMLS:C0423813,False
+SNOMEDCT:247977003,HP:0000734,Disinhibition,HP 2026-06-23 xref,HP:5200029,Social disinhibition,UMLS: UMLS:C0424296,True
+SNOMEDCT:250037002,HP:0002025,Anal stenosis,HP 2026-06-23 xref,UMLS:C5234851,Acquired anal stenosis,UMLS: UMLS:C5234851,True
+SNOMEDCT:25081006,HP:0002667,Nephroblastoma,HP 2026-06-23 xref,MONDO:0006058,Wilms tumor,UMLS: UMLS:C0027708 | DOID: DOID:2154,True
+SNOMEDCT:25094008,HP:0010527,Astereognosis,HP 2026-06-23 xref,MONDO:0000680,astereognosia,UMLS: UMLS:C0234505,True
+SNOMEDCT:251293001,HP:0011094,Increased overbite,HP 2026-06-23 xref,MESH:D057887,Overbite,UMLS: UMLS:C1305740,True
+SNOMEDCT:25136009,HP:0002136,Broad-based gait,curated exactMatch,HP:0002066,Gait ataxia,UMLS: UMLS:C0427154 | UMLS: UMLS:C0751837,False
+SNOMEDCT:253029009,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,UMLS: UMLS:C0030421,True
+SNOMEDCT:253103006,HP:0007330,Frontoethmoidal encephalocele,HP 2026-06-23 xref,MONDO:0016020,frontal encephalocele,MONDO: MONDO:0016020 | UMLS: UMLS:C0431289,True
+SNOMEDCT:253175003,HP:0002335,Agenesis of cerebellar vermis,HP 2026-06-23 xref,UMLS:C0431399,Familial aplasia of the vermis,UMLS: UMLS:C0431399,True
+SNOMEDCT:253255002,HP:0000377,Abnormal pinna morphology,HP 2026-06-23 xref,HP:0020206,Simple ear,UMLS: UMLS:C0431483,True
+SNOMEDCT:253283000,HP:0011555,Double inlet left ventricle,HP 2026-06-23 xref,MONDO:0015451,univentricular heart,MONDO: MONDO:0015451 | UMLS: UMLS:C0344622,True
+SNOMEDCT:25374005,HP:0011024,Abnormality of the gastrointestinal tract,HP 2026-06-23 xref,MONDO:0002269,gastroenteritis,MONDO: MONDO:0002269 | UMLS: UMLS:C0017160 | UMLS: UMLS:C0017178,False
+SNOMEDCT:254044004,HP:0002762,Multiple exostoses,HP 2026-06-23 xref,DOID:206,hereditary multiple exostoses,MONDO: MONDO:0005508 | MONDO: MONDO:0005508 | UMLS: UMLS:C0015306 | DOID: DOID:206,True
+SNOMEDCT:254211001,HP:0001052,Nevus flammeus,HP 2026-06-23 xref,MONDO:0003653,stork bite,MONDO: MONDO:0003653 | UMLS: UMLS:C0235752,False
+SNOMEDCT:254570009,HP:0006771,Duodenal adenocarcinoma,HP 2026-06-23 xref,MONDO:0021335,carcinoma of duodenum,MONDO: MONDO:0021335 | UMLS: UMLS:C0541912 | DOID: DOID:10021,False
+SNOMEDCT:254815002,HP:0005600,Congenital giant melanocytic nevus,HP 2026-06-23 xref,MONDO:0044792,large congenital melanocytic nevus,MONDO: MONDO:0044792 | DOID: DOID:0111359,True
+SNOMEDCT:254921004,HP:0006772,Renal angiomyolipoma,HP 2026-06-23 xref,MONDO:0004555,kidney angiomyolipoma,MONDO: MONDO:0004555 | UMLS: UMLS:C0241961 | DOID: DOID:8411,True
+SNOMEDCT:254935002,HP:0030692,Brain neoplasm,HP 2026-06-23 xref,NCIT:C4953,Intracranial Neoplasm,UMLS: UMLS:C1527390,True
+SNOMEDCT:254958004,HP:0008291,Pituitary corticotropic cell adenoma,HP 2026-06-23 xref,MONDO:0009050,Cushing disease due to pituitary adenoma,MONDO: MONDO:0009050 | UMLS: UMLS:C1306214 | DOID: DOID:7004,True
+SNOMEDCT:254962005,HP:0011761,Pituitary null cell adenoma,HP 2026-06-23 xref,MONDO:0019613,non-functioning pituitary adenoma,MONDO: MONDO:0019613 | UMLS: UMLS:C0338078 | DOID: DOID:5715,True
+SNOMEDCT:255056009,HP:0012288,Neoplasm of head and neck,HP 2026-06-23 xref,MONDO:0005627,head and neck cancer,UMLS: UMLS:C0278996,True
+SNOMEDCT:255072001,HP:0100684,Salivary gland neoplasm,HP 2026-06-23 xref,MONDO:0004669,salivary gland cancer,MONDO: MONDO:0004669 | UMLS: UMLS:C0220636,True
+SNOMEDCT:255107005,HP:0100617,Testicular seminoma,HP 2026-06-23 xref,MONDO:0003669,testicular seminoma,MONDO: MONDO:0003669 | UMLS: UMLS:C5551428,True
+SNOMEDCT:255109008,HP:0006740,Transitional cell carcinoma of the bladder,HP 2026-06-23 xref,MONDO:0005611,bladder transitional cell carcinoma,MONDO: MONDO:0005611 | UMLS: UMLS:C0279680,True
+SNOMEDCT:26132002,HP:0040142,Reduced circulating 5-oxoprolinase activity,HP 2026-06-23 xref,MONDO:0009825,5-oxoprolinase deficiency,MONDO: MONDO:0009825 | UMLS: UMLS:C0268525,True
+SNOMEDCT:26517000,HP:0004097,Deviation of finger,HP 2026-06-23 xref,UMLS:C0410740,Acquired deformity of finger,UMLS: UMLS:C0410740,True
+SNOMEDCT:267041004,HP:0100539,Periorbital edema,HP 2026-06-23 xref,UMLS:C0424810,Periorbital swelling,UMLS: UMLS:C0424810,True
+SNOMEDCT:268240006,HP:0005988,Congenital muscular torticollis,HP 2026-06-23 xref,MONDO:0008583,inherited torticollis,MONDO: MONDO:0008583 | UMLS: UMLS:C0079352,True
+SNOMEDCT:268245001,HP:0007479,Congenital nonbullous ichthyosiform erythroderma,HP 2026-06-23 xref,MONDO:0009443,autosomal recessive congenital ichthyosis 4B,UMLS: UMLS:C0239849,True
+SNOMEDCT:269469005,HP:0030448 HP:0100242,Soft tissue sarcoma | Sarcoma,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0024637,malignant soft tissue neoplasm,MONDO: MONDO:0024637 | UMLS: UMLS:C4551686,False
+SNOMEDCT:269475001,HP:0001909 HP:0004377,Leukemia | Hematological neoplasm,HP 2026-06-23 xref | HP 2026-06-23 xref,UMLS:C0348393,Malignant tumor of lymphoid hemopoietic and related tissue,UMLS: UMLS:C0348393,False
+SNOMEDCT:271719001,HP:0002516,Increased intracranial pressure,HP 2026-06-23 xref,MONDO:0006810,intracranial hypertension,UMLS: UMLS:C0151740,True
+SNOMEDCT:271782001,HP:0001262 HP:0002329,Excessive daytime somnolence | Drowsiness,HP 2026-06-23 xref | HP 2026-06-23 xref,MESH:D000077260,Sleepiness,UMLS: UMLS:C2830004,True
+SNOMEDCT:271789005,HP:0002321,Vertigo,HP 2026-06-23 xref,UMLS:C0476206,Dizziness and giddiness (finding),UMLS: UMLS:C0476206,True
+SNOMEDCT:271807003,HP:0000988,Skin rash,HP 2026-06-23 xref,MONDO:0006547,exanthem,MONDO: MONDO:0006547 | UMLS: UMLS:C5779629,True
+SNOMEDCT:27391005,HP:0004390,Hamartomatous polyposis,HP 2026-06-23 xref,NCIT:C8372,Hamartomatous Polyp,UMLS: UMLS:C0334092,True
+SNOMEDCT:275344002,HP:0008081,Pes valgus,HP 2026-06-23 xref,UMLS:C5201121,Bilateral valgus deformities of feet,UMLS: UMLS:C5201121,True
+SNOMEDCT:275437005,HP:0003118,Increased circulating cortisol level,HP 2026-06-23 xref,MONDO:0006640,adrenal gland hyperfunction,MONDO: MONDO:0006640 | UMLS: UMLS:C0001622,True
+SNOMEDCT:277571004,HP:0030080,Burkitt lymphoma,HP 2026-06-23 xref,MONDO:0004947,B-cell acute lymphoblastic leukemia,MONDO: MONDO:0004947 | UMLS: UMLS:C1292769 | UMLS: UMLS:C2854114 | UMLS: UMLS:C4721444,False
+SNOMEDCT:2776000,HP:0006846,Acute encephalopathy,HP 2026-06-23 xref,MONDO:0045057,delirium,MONDO: MONDO:0045057 | UMLS: UMLS:C0011206 | UMLS: UMLS:C0029221 | UMLS: UMLS:C1306588,False
+SNOMEDCT:27837003,HP:0100255,Metaphyseal dysplasia,HP 2026-06-23 xref,MONDO:0009943,Pyle disease,MONDO: MONDO:0009943 | UMLS: UMLS:C0265294,True
+SNOMEDCT:279333002,HP:0000989,Pruritus,HP 2026-06-23 xref,NCIT:C35101,Pruritic Disorder,UMLS: UMLS:C5700180,True
+SNOMEDCT:282834007,HP:0012309,Cutaneous amyloidosis,HP 2026-06-23 xref,MONDO:0015301,primary cutaneous amyloidosis,MONDO: MONDO:0015301,False
+SNOMEDCT:2829000,HP:0004762,Hypoplasia of right ventricle,curated exactMatch,MONDO:0018084,Uhl anomaly,UMLS: UMLS:C0265857,False
+SNOMEDCT:28307001,HP:0100620,Germinoma,HP 2026-06-23 xref,MONDO:0005040,germ cell tumor,UMLS: UMLS:C0205851 | UMLS: UMLS:C0206660,True
+SNOMEDCT:29139005,HP:0011160,Focal sensory seizure with gustatory features,HP 2026-06-23 xref,HP:5200201,Gustatory hallucination,UMLS: UMLS:C0233766,True
+SNOMEDCT:29260007,HP:0002720,Decreased circulating IgA concentration,HP 2026-06-23 xref,MONDO:0001341,selective IgA deficiency disease,MONDO: MONDO:0001341 | UMLS: UMLS:C0162538 | DOID: DOID:0060025 | DOID: DOID:11701,True
+SNOMEDCT:29356006,HP:0000640,Gaze-evoked nystagmus,HP 2026-06-23 xref,UMLS:C0271390,"Nystagmus, End-Position",UMLS: UMLS:C0271390,True
+SNOMEDCT:29504002,HP:0007915,Polymorphous posterior corneal dystrophy,HP 2026-06-23 xref,MONDO:0007378,posterior polymorphous corneal dystrophy 1,MONDO: MONDO:0007378 | UMLS: UMLS:C0339284,True
+SNOMEDCT:297195000,HP:0100746,Macrodactyly of finger,HP 2026-06-23 xref,MONDO:0017474,macrodactyly of fingers,MONDO: MONDO:0017474 | UMLS: UMLS:C0574044,True
+SNOMEDCT:298380006,HP:0008443,Neuropathic spinal arthropathy,HP 2026-06-23 xref,NCIT:C99064,Spinal Deformity,UMLS: UMLS:C0575157,True
+SNOMEDCT:300910009,HP:0012395,Seasonal allergy,HP 2026-06-23 xref,MONDO:0005324,seasonal allergic rhinitis,UMLS: UMLS:C0018621,True
+SNOMEDCT:302227002,HP:0000978,Bruising susceptibility,HP 2026-06-23 xref,HP:0031364,Ecchymosis,UMLS: UMLS:C0013491,True
+SNOMEDCT:302820008,HP:0100009,Intracranial meningioma,HP 2026-06-23 xref,MONDO:0016642,meningioma,MONDO: MONDO:0016642 | UMLS: UMLS:C0349604 | UMLS: UMLS:C0542564 | DOID: DOID:0080842,True
+SNOMEDCT:302833002,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,UMLS: UMLS:C0030421 | DOID: DOID:0050773,True
+SNOMEDCT:30699005,HP:0030074,Chemodectoma,HP 2026-06-23 xref,MONDO:0021053,carotid body paraganglioma,UMLS: UMLS:C0007279,True
+SNOMEDCT:30721006,HP:0002080,Intention tremor,curated exactMatch,HP:0002345,Action tremor,UMLS: UMLS:C0234376 | UMLS: UMLS:C4551520 | UMLS: UMLS:C4551521,False
+SNOMEDCT:307576001,HP:0002669,Osteosarcoma,HP 2026-06-23 xref,MONDO:0002629,bone osteosarcoma,MONDO: MONDO:0002629 | UMLS: UMLS:C0585442 | DOID: DOID:3376,True
+SNOMEDCT:30800001,HP:0030683,Recurrent bacterial vaginosis,HP 2026-06-23 xref,MONDO:0002234,vaginitis,MONDO: MONDO:0002234 | UMLS: UMLS:C0042267 | EFO: EFO:0005757,True
+SNOMEDCT:30811009,HP:0004791,Esophageal ulceration,HP 2026-06-23 xref,MONDO:0003749,esophageal disorder,MONDO: MONDO:0003749 | UMLS: UMLS:C0151970,True
+SNOMEDCT:31186001,HP:0030038,Enchondroma,HP 2026-06-23 xref,MONDO:0002360,chondroma,UMLS: UMLS:C0936248,True
+SNOMEDCT:312944002,HP:0007958,Optic atrophy from cranial nerve compression,curated exactMatch,UMLS:C0730311,Compressive optic atrophy,UMLS: UMLS:C0730311,False
+SNOMEDCT:312999006,HP:0001103,Abnormal macular morphology,HP 2026-06-23 xref,UMLS:C0730362,Disorder of macula of retina,UMLS: UMLS:C0730362,True
+SNOMEDCT:313307000,HP:0001250,Seizure,HP 2026-06-23 xref,UMLS:C4317109,Epileptic Seizures,UMLS: UMLS:C4317109,True
+SNOMEDCT:31387002,HP:0012652,Exercise-induced asthma,HP 2026-06-23 xref,MONDO:0004979,asthma,MONDO: MONDO:0004979,True
+SNOMEDCT:31401003,HP:0000136,Bifid uterus,curated exactMatch,MONDO:0015842,bicornuate uterus,MONDO: MONDO:0015842 | UMLS: UMLS:C0266387,False
+SNOMEDCT:318761000119105,HP:0003034 HP:0100252,Diaphyseal sclerosis | Diaphyseal dysplasia,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0007542,Camurati-Engelmann disease,MONDO: MONDO:0007542,False
+SNOMEDCT:32798002,HP:0001300,Parkinsonism,HP 2026-06-23 xref,MONDO:0006966,secondary Parkinson disease,UMLS: UMLS:C0030569 | UMLS: UMLS:C0242422,True
+SNOMEDCT:32942005,HP:0001872 HP:0001975,Abnormality of thrombocytes | Decreased platelet glycoprotein IIb-IIIa,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0031332,Glanzmann thrombasthenia 1,MONDO: MONDO:0031332 | UMLS: UMLS:C0040015 | DOID: DOID:2219,False
+SNOMEDCT:33225004,HP:0012732,Anorectal anomaly,HP 2026-06-23 xref,MONDO:0019938,anorectal malformation,MONDO: MONDO:0019938 | UMLS: UMLS:C3495676,True
+SNOMEDCT:3331000119108,HP:0012049,Laryngeal dystonia,HP 2026-06-23 xref,MONDO:0000485,spasmodic dystonia,MONDO: MONDO:0000485 | UMLS: UMLS:C1963946,True
+SNOMEDCT:34000006,HP:0100280,Crohn's disease,HP 2026-06-23 xref,MONDO:0009960,inflammatory bowel disease 1,MONDO: MONDO:0009960 | UMLS: UMLS:C0010346,True
+SNOMEDCT:34643004,HP:0003034 HP:0100252,Diaphyseal sclerosis | Diaphyseal dysplasia,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0007542,Camurati-Engelmann disease,UMLS: UMLS:C0011989 | DOID: DOID:4997,False
+SNOMEDCT:34713006,HP:0100512,Decreased circulating vitamin D concentration,HP 2026-06-23 xref,MONDO:0100471,vitamin D deficiency,MONDO: MONDO:0100471 | UMLS: UMLS:C0042870 | EFO: EFO:0003762,True
+SNOMEDCT:34887006,HP:0011457,Loss of eyelashes,HP 2026-06-23 xref,UMLS:C0271321,Madarosis of eyelid,UMLS: UMLS:C0271321,True
+SNOMEDCT:34911001,HP:0000054,Micropenis,curated exactMatch,HP:0008736,Hypoplasia of penis,UMLS: UMLS:C0266435 | UMLS: UMLS:C4551492,False
+SNOMEDCT:35055000,HP:0000585,Band keratopathy,curated exactMatch,MONDO:0009016,band keratopathy,MONDO: MONDO:0009016 | UMLS: UMLS:C0155120 | DOID: DOID:11164,False
+SNOMEDCT:35604006,HP:0011726,Persistent fetal circulation,HP 2026-06-23 xref,MONDO:0009934,alveolar capillary dysplasia with misalignment of pulmonary veins,DOID: DOID:13042,True
+SNOMEDCT:360353005,HP:0008227,Pituitary resistance to thyroid hormone,HP 2026-06-23 xref,UMLS:C5886773,Thyrotoxicosis due to pituitary thyroid hormone resistance,UMLS: UMLS:C5886773,True
+SNOMEDCT:360466009,HP:0010889,Morbus Kienboeck,HP 2026-06-23 xref,UMLS:C4759858,Avascular necrosis of lunate,UMLS: UMLS:C4759858,True
+SNOMEDCT:360507004,HP:0010655,Epiphyseal stippling,HP 2026-06-23 xref,MONDO:0019701,chondrodysplasia punctata,MONDO: MONDO:0019701,True
+SNOMEDCT:362971004,HP:0100763,Abnormality of the lymphatic system,HP 2026-06-23 xref,MONDO:0005833,lymphatic system disorder,MONDO: MONDO:0005833 | UMLS: UMLS:C0024228,True
+SNOMEDCT:363418001,HP:0002894,Neoplasm of the pancreas,HP 2026-06-23 xref,MONDO:0009831,malignant pancreatic neoplasm,UMLS: UMLS:C0346647,True
+SNOMEDCT:363458004,HP:0100516,Neoplasm of the ureter,HP 2026-06-23 xref,MONDO:0008627,ureter cancer,MONDO: MONDO:0008627 | UMLS: UMLS:C0153619,False
+SNOMEDCT:363481002,HP:0006780,Parathyroid carcinoma,HP 2026-06-23 xref,MONDO:0021311,malignant tumor of parathyroid gland,MONDO: MONDO:0021311 | UMLS: UMLS:C0153653 | UMLS: UMLS:C0687150 | DOID: DOID:1540,False
+SNOMEDCT:363677007,HP:0001097,Keratoconjunctivitis sicca,HP 2026-06-23 xref,MONDO:0000948,xerophthalmia,MONDO: MONDO:0000948 | UMLS: UMLS:C0043349,True
+SNOMEDCT:367356000,HP:0010889,Morbus Kienboeck,HP 2026-06-23 xref,UMLS:C4759857,Osteochondritis of the carpal lunate,UMLS: UMLS:C4759857,True
+SNOMEDCT:367489004,HP:0011002,Osteopetrosis,HP 2026-06-23 xref,MONDO:0019026,autosomal recessive osteopetrosis,MONDO: MONDO:0019026 | UMLS: UMLS:C0029454 | UMLS: UMLS:C1318518,False
+SNOMEDCT:367498001,HP:0012395,Seasonal allergy,HP 2026-06-23 xref,MONDO:0005324,seasonal allergic rhinitis,MONDO: MONDO:0005324 | UMLS: UMLS:C0018621,True
+SNOMEDCT:36971009,HP:0000246,Sinusitis,HP 2026-06-23 xref,MONDO:0005961,sinusitis,MONDO: MONDO:0005961 | UMLS: UMLS:C0037199,True
+SNOMEDCT:371073003,HP:0005307,Postural hypotension with compensatory tachycardia,curated exactMatch,MONDO:0011479,postural orthostatic tachycardia syndrome due to NET deficiency,MONDO: MONDO:0011479 | UMLS: UMLS:C1299624,False
+SNOMEDCT:371409005,HP:0000478,Abnormality of the eye,HP 2026-06-23 xref,MONDO:0002022,disorder of orbital region,MONDO: MONDO:0002022 | UMLS: UMLS:C5886742,False
+SNOMEDCT:371486001,HP:0100012,Neoplasm of the eye,HP 2026-06-23 xref,MONDO:0002236,ocular cancer,MONDO: MONDO:0002236 | UMLS: UMLS:C0015414,True
+SNOMEDCT:371631005,HP:0000740,Episodic paroxysmal anxiety,curated exactMatch,MONDO:0005383,panic disorder,MONDO: MONDO:0005383 | UMLS: UMLS:C0030319,False
+SNOMEDCT:372143007,HP:0012126,Stomach cancer,HP 2026-06-23 xref,MONDO:0004950,gastric carcinoma,UMLS: UMLS:C0699791,True
+SNOMEDCT:372285001,HP:0010313,Breast hypertrophy,HP 2026-06-23 xref,MONDO:0007237,familial juvenile hypertrophy of the breast,UMLS: UMLS:C0392533,True
+SNOMEDCT:373584008,HP:0000074,Ureteropelvic junction obstruction,curated exactMatch,NCIT:C123168,Congenital Ureteropelvic Junction Obstruction,UMLS: UMLS:C1298714,False
+SNOMEDCT:37796009,HP:0002076,Migraine,HP 2026-06-23 xref,MONDO:0008000,"migraine with or without aura, susceptibility to, 1",MONDO: MONDO:0008000 | UMLS: UMLS:C0149931,False
+SNOMEDCT:386080007,HP:0008326,Reduced circulating vitamin B6 circulating,HP 2026-06-23 xref,MONDO:0004574,pyridoxine deficiency anemia,UMLS: UMLS:C0936215 | UMLS: UMLS:C1527330,True
+SNOMEDCT:38804009,HP:0000133,Gonadal dysgenesis,HP 2026-06-23 xref,MONDO:0019499,Turner syndrome,MONDO: MONDO:0019499 | UMLS: UMLS:C0018051 | UMLS: UMLS:C0041408 | UMLS: UMLS:C1527168 | DOID: DOID:3491,False
+SNOMEDCT:39112005,HP:0003343,Reduced glutathione synthetase level,HP 2026-06-23 xref,MONDO:0009947,glutathione synthetase deficiency with 5-oxoprolinuria,MONDO: MONDO:0009947 | UMLS: UMLS:C5848078,False
+SNOMEDCT:392288006,HP:0012109,Angle closure glaucoma,HP 2026-06-23 xref,MONDO:0001868,primary angle-closure glaucoma,MONDO: MONDO:0001868 | UMLS: UMLS:C0017606,True
+SNOMEDCT:397007003,HP:0100495,Mastocytosis,HP 2026-06-23 xref,UMLS:C5200990,Mast Cell Disease,UMLS: UMLS:C5200990,True
+SNOMEDCT:397803000,HP:0000802,Impotence,HP 2026-06-23 xref,MONDO:0005362,erectile dysfunction,MONDO: MONDO:0005362,True
+SNOMEDCT:39781001,HP:0030065 HP:0030070,Primitive neuroectodermal tumor | Central primitive neuroectodermal tumor,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0005462,primitive neuroectodermal tumor,UMLS: UMLS:C0206663 | UMLS: UMLS:C1336538 | UMLS: UMLS:C3887678,True
+SNOMEDCT:397974008,HP:0003474,Somatic sensory dysfunction,HP 2026-06-23 xref,HP:0033748,Hypoesthesia,UMLS: UMLS:C0020580,True
+SNOMEDCT:398870000,HP:0011107,Recurrent aphthous stomatitis,HP 2026-06-23 xref,MONDO:0005318,canker sore,UMLS: UMLS:C2937365 | DOID: DOID:9663,True
+SNOMEDCT:398925009,HP:0006897,Abducens palsy,HP 2026-06-23 xref,MONDO:0020594,abducens nerve disorder,MONDO: MONDO:0020594 | UMLS: UMLS:C0271355,True
+SNOMEDCT:399343007,HP:0002666 HP:0006748,Pheochromocytoma | Adrenal pheochromocytoma,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0021072,sympathetic paraganglioma,MONDO: MONDO:0021072,False
+SNOMEDCT:399357009,HP:0100503,Decreased circulating vitamin B1 concentration,HP 2026-06-23 xref,MONDO:0006676,beriberi,UMLS: UMLS:C0039841 | DOID: DOID:0070313,True
+SNOMEDCT:399957001,HP:0004950,Peripheral arterial stenosis,HP 2026-06-23 xref,MONDO:0005386,peripheral arterial disease,MONDO: MONDO:0005386 | UMLS: UMLS:C0085096 | UMLS: UMLS:C1306889,False
+SNOMEDCT:400059005,HP:0100837,Atrophodermia vermiculata,HP 2026-06-23 xref,MONDO:0018855,keratosis pilaris atrophicans,MONDO: MONDO:0018855 | UMLS: UMLS:C0263428,True
+SNOMEDCT:400088006,HP:0004552,Scarring alopecia of scalp,curated exactMatch,MONDO:0015261,pseudopelade of Brocq,UMLS: UMLS:C0086873 | UMLS: UMLS:C2936846,False
+SNOMEDCT:400126005,HP:0100837,Atrophodermia vermiculata,HP 2026-06-23 xref,MONDO:0018086,ulerythema ophryogenesis,UMLS: UMLS:C5700076,True
+SNOMEDCT:400952003,HP:0009755,Ankyloblepharon,HP 2026-06-23 xref,MONDO:0007123,ankyloblepharon filiforme adnatum-cleft palate syndrome,MONDO: MONDO:0007123 | UMLS: UMLS:C1302999,True
+SNOMEDCT:401138005,HP:0001989,Fetal akinesia sequence,HP 2026-06-23 xref,MONDO:0008824,fetal akinesia deformation sequence,MONDO: MONDO:0008824 | UMLS: UMLS:C0265228 | UMLS: UMLS:C1276035 | DOID: DOID:0111375,True
+SNOMEDCT:402601007,HP:0011971,Dermatographic urticaria,HP 2026-06-23 xref,MONDO:0006599,physical urticaria,MONDO: MONDO:0006599 | UMLS: UMLS:C4551831,False
+SNOMEDCT:403438007,HP:0000196,Lower lip pit,curated exactMatch,MONDO:0015382,lower lip fistula,UMLS: UMLS:C1274792,False
+SNOMEDCT:405501007,HP:0002047,Malignant hyperthermia,HP 2026-06-23 xref,MONDO:0018493,malignant hyperthermia of anesthesia,MONDO: MONDO:0018493 | UMLS: UMLS:C5779784,True
+SNOMEDCT:406444002,HP:0006511,Laryngeal stridor,HP 2026-06-23 xref,HP:0025425,Laryngospasm,UMLS: UMLS:C0023066,True
+SNOMEDCT:406476007,HP:0000039,Epispadias,curated exactMatch,MONDO:0019759,epispadias,MONDO: MONDO:0019759 | UMLS: UMLS:C0014588,False
+SNOMEDCT:406506008,HP:0007018,Attention deficit hyperactivity disorder,HP 2026-06-23 xref,MONDO:0005302,"attention deficit hyperactivity disorder, inattentive type",MONDO: MONDO:0005302 | UMLS: UMLS:C1263846 | UMLS: UMLS:C1321905,True
+SNOMEDCT:408856003,HP:0000717,Autism,curated exactMatch,MONDO:0005258,autism spectrum disorder,MONDO: MONDO:0005258,True
+SNOMEDCT:409622000,HP:0002878,Respiratory failure,curated exactMatch,MONDO:0021113,respiratory failure,UMLS: UMLS:C1145670,True
+SNOMEDCT:410058007,HP:0010906,Hyperhistidinemia,HP 2026-06-23 xref,MONDO:0009345,histidinemia,MONDO: MONDO:0009345 | UMLS: UMLS:C0220992,True
+SNOMEDCT:410500004,HP:0012413,Notched primary central incisor,HP 2026-06-23 xref,UMLS:C1444627,Hutchinson sign,UMLS: UMLS:C1444627,True
+SNOMEDCT:41291007,HP:0100665,Angioedema,HP 2026-06-23 xref,MONDO:0019013,non-histaminic angioedema,MONDO: MONDO:0019013 | UMLS: UMLS:C0002994 | DOID: DOID:1558,False
+SNOMEDCT:414024009,HP:0001677,Coronary artery atherosclerosis,HP 2026-06-23 xref,MONDO:0005010,coronary artery disorder,MONDO: MONDO:0005010 | UMLS: UMLS:C1956346,True
+SNOMEDCT:416286003,HP:0002282,Gray matter heterotopia,HP 2026-06-23 xref,UMLS:C1562630,Congenital ectopia,UMLS: UMLS:C1562630,True
+SNOMEDCT:417183007,HP:0007962,Speckled corneal dystrophy,curated exactMatch,MONDO:0007376,fleck corneal dystrophy,MONDO: MONDO:0007376 | UMLS: UMLS:C1562113 | DOID: DOID:0060448,False
+SNOMEDCT:417672002,HP:0001913,Decreased total granulocyte count,HP 2026-06-23 xref,MONDO:0001609,agranulocytosis,MONDO: MONDO:0001609 | UMLS: UMLS:C4551627,True
+SNOMEDCT:41962002,HP:0010958,Bilateral renal agenesis,HP 2026-06-23 xref,MONDO:0001558,Potter sequence,MONDO: MONDO:0001558 | UMLS: UMLS:C0178426 | UMLS: UMLS:C1609433 | DOID: DOID:12594,False
+SNOMEDCT:419671004,HP:0004758,Effort-induced polymorphic ventricular tachycardia,curated exactMatch,MONDO:0017990,catecholaminergic polymorphic ventricular tachycardia,MONDO: MONDO:0017990 | UMLS: UMLS:C5574922,False
+SNOMEDCT:421784001,HP:0003234,Decreased circulating carnitine concentration,HP 2026-06-23 xref,UMLS:C1142132,Carnitine deficiency,UMLS: UMLS:C1142132,True
+SNOMEDCT:42343007,HP:0001635,Congestive heart failure,HP 2026-06-23 xref,MONDO:0005009,congestive heart failure,MONDO: MONDO:0005009 | UMLS: UMLS:C0018802,True
+SNOMEDCT:425492002,HP:0007325,Generalized dystonia,HP 2026-06-23 xref,MONDO:0000476,generalized dystonia,MONDO: MONDO:0000476,True
+SNOMEDCT:427617000,HP:0011107,Recurrent aphthous stomatitis,HP 2026-06-23 xref,MONDO:0005318,canker sore,MONDO: MONDO:0005318 | UMLS: UMLS:C0038363 | UMLS: UMLS:C1959869,True
+SNOMEDCT:43363007,HP:0012123,Posterior uveitis,HP 2026-06-23 xref,MONDO:0006918,posterior uveitis,MONDO: MONDO:0006918 | UMLS: UMLS:C0042167,True
+SNOMEDCT:443760008,HP:0002877,Nocturnal hypoventilation,curated exactMatch,UMLS:C2732337,Sleep hypoventilation,UMLS: UMLS:C2732337,False
+SNOMEDCT:444316004,HP:0012395,Seasonal allergy,HP 2026-06-23 xref,MONDO:0005324,seasonal allergic rhinitis,UMLS: UMLS:C0018621,True
+SNOMEDCT:44513007,HP:0000077 HP:0012210,Abnormality of the kidney | Abnormal renal morphology,HP 2026-06-23 xref | HP 2026-06-23 xref,UMLS:C0266292,Congenital anomaly of the kidney,UMLS: UMLS:C0266292,False
+SNOMEDCT:446432002,HP:0005304,Hypoplastic pulmonary veins,curated exactMatch,UMLS:C2959623,Pulmonary venous hypoplasia,UMLS: UMLS:C2959623,False
+SNOMEDCT:44653001,HP:0001055,Erysipelas,HP 2026-06-23 xref,MONDO:0001266,erysipelas,MONDO: MONDO:0001266 | UMLS: UMLS:C0014733,True
+SNOMEDCT:44808001,HP:0011675,Arrhythmia,HP 2026-06-23 xref,MONDO:0000992,heart conduction disease,MONDO: MONDO:0000992 | UMLS: UMLS:C0264886,False
+SNOMEDCT:45170000,HP:0002383,Infectious encephalitis,HP 2026-06-23 xref,MONDO:0019956,encephalitis,MONDO: MONDO:0019956 | UMLS: UMLS:C0014038,True
+SNOMEDCT:45227007,HP:0001639,Hypertrophic cardiomyopathy,HP 2026-06-23 xref,UMLS:C4551472,Hypertrophic obstructive cardiomyopathy,UMLS: UMLS:C4551472,True
+SNOMEDCT:45352006,HP:0002487,Hyperkinetic movements,HP 2026-06-23 xref,MONDO:0043969,nocturnal paroxysmal dystonia,UMLS: UMLS:C0037763,True
+SNOMEDCT:45369008,HP:0000863,Central diabetes insipidus,HP 2026-06-23 xref,MONDO:0007450,neurohypophyseal diabetes insipidus,MONDO: MONDO:0007450 | UMLS: UMLS:C0687720,False
+SNOMEDCT:45781009,HP:0003406,Peripheral nerve compression,curated exactMatch,MONDO:0003615,nerve compression syndrome,MONDO: MONDO:0003615 | UMLS: UMLS:C1510429 | DOID: DOID:573,False
+SNOMEDCT:46252003,HP:0000590,Progressive external ophthalmoplegia,curated exactMatch,MONDO:0005181,progressive external ophthalmoplegia,MONDO: MONDO:0005181 | UMLS: UMLS:C0162674 | DOID: DOID:12558,False
+SNOMEDCT:47004009,HP:0001618,Dysphonia,HP 2026-06-23 xref,MONDO:0004730,speech disorder,MONDO: MONDO:0004730,False
+SNOMEDCT:47270006,HP:0003118,Increased circulating cortisol level,HP 2026-06-23 xref,MONDO:0006640,adrenal gland hyperfunction,UMLS: UMLS:C0001622 | UMLS: UMLS:C0010481 | DOID: DOID:3947,True
+SNOMEDCT:47284001,HP:0100245,Gastrointestinal desmoid tumor,HP 2026-06-23 xref,MONDO:0007608,desmoid tumor,UMLS: UMLS:C0079218,True
+SNOMEDCT:47507006,HP:0000558,Rieger anomaly,curated exactMatch,MONDO:0019187,Axenfeld-Rieger syndrome,MONDO: MONDO:0019187 | UMLS: UMLS:C0265341 | DOID: DOID:14686,True
+SNOMEDCT:47563007,HP:0004395,Malnutrition,HP 2026-06-23 xref,MONDO:0006873,nutritional deficiency disease,UMLS: UMLS:C4761312,True
+SNOMEDCT:47641009,HP:0003218,Oroticaciduria,HP 2026-06-23 xref,MONDO:0009797,orotic aciduria,MONDO: MONDO:0009797,True
+SNOMEDCT:48069004,HP:0000262,Turricephaly,HP 2026-06-23 xref,MONDO:0018971,isolated oxycephaly,MONDO: MONDO:0018971 | UMLS: UMLS:C0030044 | UMLS: UMLS:C5399823,True
+SNOMEDCT:48553001,HP:0011903,HbH hemoglobin,HP 2026-06-23 xref,MONDO:0013512,hemoglobin H disease,MONDO: MONDO:0013512 | UMLS: UMLS:C3161174 | DOID: DOID:0110031,True
+SNOMEDCT:48641006,HP:0002566,Intestinal malrotation,HP 2026-06-23 xref,UMLS:C6022626,Congenital malrotation (morphologic abnormality),UMLS: UMLS:C6022626,True
+SNOMEDCT:48813009,HP:0001888,Decreased total lymphocyte count,HP 2026-06-23 xref,MONDO:0003783,lymphopenia,MONDO: MONDO:0003783 | UMLS: UMLS:C0024312 | UMLS: UMLS:C0300946 | DOID: DOID:614,True
+SNOMEDCT:49263001,HP:0030424,Epididymal cyst,HP 2026-06-23 xref,MONDO:0006977,spermatocele,MONDO: MONDO:0006977 | UMLS: UMLS:C0037859,True
+SNOMEDCT:4927003,HP:0012122,Anterior uveitis,HP 2026-06-23 xref,NCIT:C119989,Acute Anterior Uveitis,UMLS: UMLS:C0701807,True
+SNOMEDCT:49982000,HP:0011701,Multifocal atrial tachycardia,HP 2026-06-23 xref,MONDO:0017988,multifocal atrial tachycardia,MONDO: MONDO:0017988,True
+SNOMEDCT:50866000,HP:0002121 HP:0011147,Generalized non-motor (absence) seizure | Typical absence seizure,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0010826,childhood absence epilepsy,MONDO: MONDO:0010826 | UMLS: UMLS:C4281785,False
+SNOMEDCT:51485001,HP:0000612,Iris coloboma,curated exactMatch,UMLS:C0266551,Congenital coloboma of iris,UMLS: UMLS:C0266551,False
+SNOMEDCT:52515009,HP:0100790,Hernia,HP 2026-06-23 xref,UMLS:C0178282,Hernia of abdominal cavity,UMLS: UMLS:C0178282,True
+SNOMEDCT:52564001,HP:0002224,Woolly hair,HP 2026-06-23 xref,MONDO:0008686,isolated familial wooly hair disorder,MONDO: MONDO:0008686,True
+SNOMEDCT:52675005,HP:0011892,Decreased circulating vitamin K concentration,HP 2026-06-23 xref,MONDO:0001244,vitamin K deficiency hemorrhagic disease,MONDO: MONDO:0001244 | UMLS: UMLS:C0042880 | DOID: DOID:11249,True
+SNOMEDCT:52824009,HP:0010522,Dyslexia,HP 2026-06-23 xref,MONDO:0001697,reading disorder,MONDO: MONDO:0001697 | UMLS: UMLS:C0920296,True
+SNOMEDCT:52967002,HP:0011974,Myelofibrosis,HP 2026-06-23 xref,MONDO:0009692,primary myelofibrosis,UMLS: UMLS:C0001815 | UMLS: UMLS:C0026987,True
+SNOMEDCT:53124003,HP:0003137,Prolinuria,curated exactMatch,UMLS:C0268534,Prolinuria (disorder),UMLS: UMLS:C0268534,True
+SNOMEDCT:53298000,HP:0000790,Hematuria,HP 2026-06-23 xref,UMLS:C6022367,Hematuria syndrome,UMLS: UMLS:C6022367,True
+SNOMEDCT:53787002,HP:0006511,Laryngeal stridor,HP 2026-06-23 xref,HP:0025425,Laryngospasm,UMLS: UMLS:C0023066,True
+SNOMEDCT:54137008,HP:0100513,Decreased circulating vitamin E concentration,HP 2026-06-23 xref,MESH:D014811,Vitamin E Deficiency,UMLS: UMLS:C0042875,True
+SNOMEDCT:54627004,HP:0010934,Xanthinuria,HP 2026-06-23 xref,MONDO:0018106,hereditary xanthinuria,MONDO: MONDO:0018106 | UMLS: UMLS:C5779508,False
+SNOMEDCT:54711002,HP:0000212,Gingival overgrowth,HP 2026-06-23 xref,MONDO:0002507,gingival overgrowth,MONDO: MONDO:0002507 | UMLS: UMLS:C0376480 | DOID: DOID:3086 | DOID: DOID:5338,True
+SNOMEDCT:54781007,HP:0012364,Decreased urinary potassium,HP 2026-06-23 xref,UMLS:C0268024,"Hyperkalemia, diminished renal excretion",UMLS: UMLS:C0268024,True
+SNOMEDCT:55033002,HP:0001371,Flexion contracture,HP 2026-06-23 xref,EFO:0003899,contracture,UMLS: UMLS:C0009917,True
+SNOMEDCT:55045006,HP:0030065,Primitive neuroectodermal tumor,HP 2026-06-23 xref,MONDO:0017046,neuroepithelioma,UMLS: UMLS:C6022374,True
+SNOMEDCT:5507002,HP:0000733,Motor stereotypy,HP 2026-06-23 xref,MONDO:0002265,stereotypic movement disorder,MONDO: MONDO:0002265 | UMLS: UMLS:C0038273 | DOID: DOID:2303,True
+SNOMEDCT:55236002,HP:0003239,Phosphoethanolaminuria,HP 2026-06-23 xref,MONDO:1010169,infantile hypophosphatasia,MONDO: MONDO:1010169 | UMLS: UMLS:C0268412,True
+SNOMEDCT:55300003,HP:0003394,Muscle spasm,HP 2026-06-23 xref,EFO:0009846,muscle cramp,UMLS: UMLS:C0026821,True
+SNOMEDCT:55631001,HP:0000035,Abnormal testis morphology,HP 2026-06-23 xref,HP:0008733,Dysplastic testis,UMLS: UMLS:C0266423,True
+SNOMEDCT:55807009,HP:0100647,Graves disease,HP 2026-06-23 xref,UMLS:C5546093,Exophthalmos due to toxic diffuse goiter,UMLS: UMLS:C5546093,True
+SNOMEDCT:55818009,HP:0009792,Teratoma,HP 2026-06-23 xref,MONDO:0003517,mature teratoma,DOID: DOID:5566,True
+SNOMEDCT:56852002,HP:0007803,Monochromacy,HP 2026-06-23 xref,MONDO:0018852,achromatopsia,UMLS: UMLS:C0152200 | DOID: DOID:13911,True
+SNOMEDCT:57048009,HP:0001371,Flexion contracture,HP 2026-06-23 xref,EFO:0003899,contracture,UMLS: UMLS:C0009917,True
+SNOMEDCT:57219006,HP:0001363 HP:0005458,Craniosynostosis | Premature closure of fontanelles,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0007399,TWIST1-related craniosynostosis,MONDO: MONDO:0007399 | UMLS: UMLS:C0010278,False
+SNOMEDCT:57809008,HP:0001638,Cardiomyopathy,HP 2026-06-23 xref,MONDO:0024643,myocardial disorder,MONDO: MONDO:0024643 | UMLS: UMLS:C0878544,False
+SNOMEDCT:59073000,HP:0003474,Somatic sensory dysfunction,HP 2026-06-23 xref,HP:0033748,Hypoesthesia,UMLS: UMLS:C0020580,True
+SNOMEDCT:60086000,HP:0004319,Decreased circulating aldosterone concentration,HP 2026-06-23 xref,MONDO:0015900,hypoaldosteronism disease,MONDO: MONDO:0015900 | UMLS: UMLS:C0020595,True
+SNOMEDCT:61582004,HP:0003193,Allergic rhinitis,HP 2026-06-23 xref,MONDO:0011786,allergic rhinitis,MONDO: MONDO:0011786 | UMLS: UMLS:C2607914,True
+SNOMEDCT:63122002,HP:0009771,Osteolytic defects of the phalanges of the hand,HP 2026-06-23 xref,MONDO:0007057,acroosteolysis dominant type,MONDO: MONDO:0007057 | UMLS: UMLS:C0432286 | UMLS: UMLS:C0917715 | UMLS: UMLS:C0917990 | DOID: DOID:2736,False
+SNOMEDCT:63783001,HP:0011094,Increased overbite,HP 2026-06-23 xref,MESH:D057887,Overbite,UMLS: UMLS:C1305740,True
+SNOMEDCT:64217002,HP:0002650,Scoliosis,HP 2026-06-23 xref,MESH:D013121,Spinal Curvatures,UMLS: UMLS:C0037932,True
+SNOMEDCT:64228003,HP:0006597,Diaphragmatic paralysis,HP 2026-06-23 xref,MONDO:0043775,respiratory paralysis,MONDO: MONDO:0043775,False
+SNOMEDCT:64667001,HP:0006515,Interstitial pneumonitis,HP 2026-06-23 xref,MONDO:0015925,interstitial lung disease,UMLS: UMLS:C0206061 | DOID: DOID:3082,True
+SNOMEDCT:65327002,HP:0000943,Dysostosis multiplex,HP 2026-06-23 xref,MONDO:0011758,Hurler syndrome,MONDO: MONDO:0011758 | UMLS: UMLS:C0086795 | DOID: DOID:0111390,True
+SNOMEDCT:65396000,HP:0100727,Histiocytosis,HP 2026-06-23 xref,UMLS:C5848164,Histiocytic infiltrate,UMLS: UMLS:C5848164,True
+SNOMEDCT:65860006,HP:0011954,Nodular regenerative hyperplasia of liver,HP 2026-06-23 xref,UMLS:C1318485,Liver regeneration (disorder),UMLS: UMLS:C1318485,True
+SNOMEDCT:66270006,HP:0001598,Concave nail,curated exactMatch,MONDO:0007867,nonsyndromic congenital nail disorder 2,MONDO: MONDO:0007867,True
+SNOMEDCT:66978005,HP:0002918,Hypermagnesemia,curated exactMatch,UMLS:C0151714,Hypermagnesemia,UMLS: UMLS:C0151714,True
+SNOMEDCT:67023009,HP:0100827,Increased total lymphocyte count,HP 2026-06-23 xref,MESH:D008218,Lymphocytosis,UMLS: UMLS:C0024282,True
+SNOMEDCT:67504007,HP:0000694,Odontodysplasia,HP 2026-06-23 xref,UMLS:C2981132,Shell teeth,UMLS: UMLS:C2981132,True
+SNOMEDCT:67873006,HP:0008202,Reduced circulating prolactin concentration,HP 2026-06-23 xref,MONDO:0009911,"prolactin deficiency, isolated",MONDO: MONDO:0009911,True
+SNOMEDCT:68225006,HP:0002232,Patchy alopecia,HP 2026-06-23 xref,MONDO:0005340,alopecia areata,MONDO: MONDO:0005340 | UMLS: UMLS:C0002171,True
+SNOMEDCT:68345001,HP:0002186,Apraxia,HP 2026-06-23 xref,MONDO:0005638,agnosia,MONDO: MONDO:0005638 | UMLS: UMLS:C0003635,True
+SNOMEDCT:68574006,HP:0100704,Cerebral visual impairment,HP 2026-06-23 xref,MONDO:0001385,cortical blindness,MONDO: MONDO:0001385 | UMLS: UMLS:C0155320 | DOID: DOID:11831,False
+SNOMEDCT:68716001,HP:0003363,Abdominal situs inversus,curated exactMatch,UMLS:C0266644,Situs inversus abdominalis,UMLS: UMLS:C0266644,False
+SNOMEDCT:697898008,HP:0002092,Pulmonary arterial hypertension,HP 2026-06-23 xref,MONDO:0001999,idiopathic pulmonary arterial hypertension,MONDO: MONDO:0001999 | UMLS: UMLS:C3203102,False
+SNOMEDCT:697962004,HP:0005323,Hemifacial hypertrophy,HP 2026-06-23 xref,MONDO:0007590,hemifacial hypertrophy,UMLS: UMLS:C1399354,True
+SNOMEDCT:699028006,HP:0030065,Primitive neuroectodermal tumor,HP 2026-06-23 xref,MONDO:0005462,primitive neuroectodermal tumor,UMLS: UMLS:C0206663,True
+SNOMEDCT:699382004,HP:0006297,Enamel hypoplasia,HP 2026-06-23 xref,HP:0033785,Enamel agenesis,UMLS: UMLS:C5442008,True
+SNOMEDCT:69943009,HP:0001072,Thickened skin,HP 2026-06-23 xref,UMLS:C0334008,Pachyderma,UMLS: UMLS:C0334008,True
+SNOMEDCT:699605009,HP:0100742,Vascular neoplasm,HP 2026-06-23 xref,MONDO:0021080,blood vessel neoplasm,UMLS: UMLS:C4722524,True
+SNOMEDCT:702350003,HP:0002657,Spondylometaphyseal dysplasia,HP 2026-06-23 xref,MONDO:0008476,"spondyloepimetaphyseal dysplasia, Strudwick type",MONDO: MONDO:0008476 | UMLS: UMLS:C0700635,True
+SNOMEDCT:70241007,HP:0004395,Malnutrition,HP 2026-06-23 xref,MONDO:0006873,nutritional deficiency disease,MONDO: MONDO:0006873 | UMLS: UMLS:C4761312,False
+SNOMEDCT:702732007,HP:0000753,Autism with high cognitive abilities,curated exactMatch,UMLS:C3840214,High-functioning autism,UMLS: UMLS:C3840214,False
+SNOMEDCT:703938007,HP:0011123,Inflammatory abnormality of the skin,HP 2026-06-23 xref,MONDO:0002406,dermatitis,UMLS: UMLS:C0011603 | UMLS: UMLS:C3875321,True
+SNOMEDCT:70534000,HP:0002144,Tethered cord,curated exactMatch,MONDO:0017086,primary tethered cord syndrome,MONDO: MONDO:0017086 | UMLS: UMLS:C0080218,True
+SNOMEDCT:70600005,HP:0012189,Hodgkin lymphoma,HP 2026-06-23 xref,MONDO:0044778,nodular lymphocyte predominant Hodgkin lymphoma,UMLS: UMLS:C1334968,True
+SNOMEDCT:707147002,HP:0001746,Asplenia,curated exactMatch,UMLS:C5574735,Asplenia,UMLS: UMLS:C5574735,True
+SNOMEDCT:707670009,HP:0100528,Pleuropulmonary blastoma,HP 2026-06-23 xref,MONDO:0011014,pleuropulmonary blastoma,MONDO: MONDO:0011014 | UMLS: UMLS:C1266144 | DOID: DOID:4769,True
+SNOMEDCT:707770004,HP:0000081,Duplicated collecting system,curated exactMatch,UMLS:C3873149,Congenital duplication of renal collecting system,UMLS: UMLS:C3873149,False
+SNOMEDCT:70995007,HP:0002092,Pulmonary arterial hypertension,HP 2026-06-23 xref,MONDO:0005149,pulmonary hypertension,MONDO: MONDO:0005149 | UMLS: UMLS:C0020542,True
+SNOMEDCT:711163009,HP:0030511,Bradyopsia,HP 2026-06-23 xref,MONDO:0012033,bradyopsia,MONDO: MONDO:0012033 | DOID: DOID:0050335,True
+SNOMEDCT:71358006,HP:0009380,Finger aplasia,HP 2026-06-23 xref,UMLS:C0728895,Absent finger,UMLS: UMLS:C0728895,True
+SNOMEDCT:715201005,HP:0004389,Intestinal pseudo-obstruction,HP 2026-06-23 xref,MONDO:0014097,congenital short bowel syndrome,MONDO: MONDO:0014097 | UMLS: UMLS:C5441717,False
+SNOMEDCT:715440003,HP:0010689,Mirror image polydactyly,HP 2026-06-23 xref,MONDO:0007615,laurin-Sandrow syndrome,MONDO: MONDO:0007615 | UMLS: UMLS:C1851100 | DOID: DOID:0111350,True
+SNOMEDCT:715727009,HP:0011755,Ectopic posterior pituitary,HP 2026-06-23 xref,MONDO:0019828,pituitary stalk interruption syndrome,MONDO: MONDO:0019828 | UMLS: UMLS:C4053775,True
+SNOMEDCT:716997004,HP:0002335,Agenesis of cerebellar vermis,HP 2026-06-23 xref,MONDO:0018772,Joubert syndrome,MONDO: MONDO:0018772 | UMLS: UMLS:C5979921,True
+SNOMEDCT:718099006,HP:0004423,Cranium bifidum occultum,HP 2026-06-23 xref,MONDO:0018953,parietal foramina,MONDO: MONDO:0018953 | UMLS: UMLS:C1868598 | DOID: DOID:0060285,True
+SNOMEDCT:718105008,HP:0012309,Cutaneous amyloidosis,HP 2026-06-23 xref,MONDO:0018856,lichen amyloidosis,MONDO: MONDO:0018856 | UMLS: UMLS:C5779561,False
+SNOMEDCT:7183006,HP:0000528,Anophthalmia,HP 2026-06-23 xref,HP:0020001,Clinical anophthalmos,UMLS: UMLS:C0003119,True
+SNOMEDCT:72000004,HP:0004905,Reduced circulating vitamin A concentration,HP 2026-06-23 xref,MONDO:0007016,vitamin A deficiency,MONDO: MONDO:0007016 | UMLS: UMLS:C0042842,True
+SNOMEDCT:72047008,HP:0010890,Morbus Osgood-Schlatter,HP 2026-06-23 xref,MONDO:0004241,Osgood-Schlatter disease,MONDO: MONDO:0004241 | UMLS: UMLS:C0029376 | DOID: DOID:7489,True
+SNOMEDCT:72124005,HP:0007686,Abnormal pupillary function,HP 2026-06-23 xref,MONDO:0001303,abnormal pupillary function,MONDO: MONDO:0001303,True
+SNOMEDCT:723454008,HP:0003240,Increased phosphoribosylpyrophosphate synthetase level,curated exactMatch,MONDO:0010395,phosphoribosylpyrophosphate synthetase superactivity,MONDO: MONDO:0010395 | UMLS: UMLS:C1970827 | DOID: DOID:0111260,False
+SNOMEDCT:724442004,HP:0004933,Ascending aortic dissection,curated exactMatch,UMLS:C4510957,Dissection of ascending aorta and aortic arch,UMLS: UMLS:C4510957,False
+SNOMEDCT:72756009,HP:0010885,Avascular necrosis,HP 2026-06-23 xref,UMLS:C0085660,Aseptic necrosis,UMLS: UMLS:C0085660,True
+SNOMEDCT:72779005,HP:0010447,Anal fistula,HP 2026-06-23 xref,MONDO:0000754,anal fistula,MONDO: MONDO:0000754 | UMLS: UMLS:C0149889,True
+SNOMEDCT:72787006,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,UMLS: UMLS:C0030421,True
+SNOMEDCT:72951007,HP:0001543,Gastroschisis,curated exactMatch,MONDO:0009264,gastroschisis,MONDO: MONDO:0009264 | UMLS: UMLS:C0265706 | DOID: DOID:11044,True
+SNOMEDCT:73013002,HP:0006824,Cranial nerve paralysis,HP 2026-06-23 xref,MONDO:0003569,cranial nerve neuropathy,MONDO: MONDO:0003569 | UMLS: UMLS:C0010266 | DOID: DOID:3817 | DOID: DOID:5656,False
+SNOMEDCT:73699003,HP:0004384,Type I truncus arteriosus,curated exactMatch,UMLS:C0431494,Common arterial trunk and common origin of pulmonary arteries,UMLS: UMLS:C0431494,False
+SNOMEDCT:74333002,HP:0000473,Torticollis,HP 2026-06-23 xref,MONDO:0000481,cervical dystonia,MONDO: MONDO:0000481 | UMLS: UMLS:C0152116,True
+SNOMEDCT:74460005,HP:0000531,Corneal crystals,curated exactMatch,MONDO:0001308,corneal deposit,MONDO: MONDO:0001308 | UMLS: UMLS:C0162281 | DOID: DOID:11547,False
+SNOMEDCT:74532006,HP:0009733,Glioma,HP 2026-06-23 xref,MONDO:0100342,malignant glioma,UMLS: UMLS:C0555198 | DOID: DOID:3070,True
+SNOMEDCT:7461003,HP:0007018,Attention deficit hyperactivity disorder,HP 2026-06-23 xref,UMLS:C0865428,"Attention deficit hyperactivity disorder, predominantly hyperactive impulsive type",UMLS: UMLS:C0865428,True
+SNOMEDCT:74820003,HP:0002812,Coxa vara,HP 2026-06-23 xref,UMLS:C0152431,Congenital coxa vara,UMLS: UMLS:C0152431,True
+SNOMEDCT:74877002,HP:0003468,Abnormal vertebral morphology,HP 2026-06-23 xref,UMLS:C0158775,Congenital anomaly of spine,UMLS: UMLS:C0158775,True
+SNOMEDCT:7573000,HP:0005982,Reduced phenylalanine hydroxylase level,HP 2026-06-23 xref,MONDO:0009861,phenylketonuria,MONDO: MONDO:0009861 | UMLS: UMLS:C0751434,False
+SNOMEDCT:76169001,HP:0100510,Decreased circulating vitamin C concentration,HP 2026-06-23 xref,MONDO:0009412,scurvy,MONDO: MONDO:0009412 | UMLS: UMLS:C0003969 | UMLS: UMLS:C0036474,True
+SNOMEDCT:77075001,HP:0012108,Open angle glaucoma,HP 2026-06-23 xref,MONDO:0100553,OPTN-related open angle glaucoma,UMLS: UMLS:C0339573 | DOID: DOID:1070,True
+SNOMEDCT:77121009,HP:0005523,Lymphoproliferative disorder,HP 2026-06-23 xref,MONDO:0010627,X-linked lymphoproliferative syndrome,MONDO: MONDO:0010627 | UMLS: UMLS:C0549463,False
+SNOMEDCT:77643000,HP:0000978,Bruising susceptibility,HP 2026-06-23 xref,HP:0031364,Ecchymosis,UMLS: UMLS:C0013491,True
+SNOMEDCT:78004001,HP:0100739,Bulimia,HP 2026-06-23 xref,MONDO:0005452,bulimia nervosa,MONDO: MONDO:0005452 | UMLS: UMLS:C0006370 | UMLS: UMLS:C2267227 | DOID: DOID:12129,False
+SNOMEDCT:78311009,HP:0002927,Histidinuria,curated exactMatch,MONDO:0009346,histidinuria due to a renal tubular defect,UMLS: UMLS:C0268642,True
+SNOMEDCT:78868004,HP:0040262,Glue ear,HP 2026-06-23 xref,MONDO:0005892,otitis media with effusion,MONDO: MONDO:0005892 | UMLS: UMLS:C1455742 | UMLS: UMLS:C2242816,True
+SNOMEDCT:7890003,HP:0001371,Flexion contracture,HP 2026-06-23 xref,HP:0034392,Joint contracture,UMLS: UMLS:C0009918,True
+SNOMEDCT:79353000,HP:0010890,Morbus Osgood-Schlatter,HP 2026-06-23 xref,MONDO:0017194,Blount disease,MONDO: MONDO:0017194,False
+SNOMEDCT:79519003,HP:0001262 HP:0002329,Excessive daytime somnolence | Drowsiness,HP 2026-06-23 xref | HP 2026-06-23 xref,MESH:D000077260,Sleepiness,UMLS: UMLS:C2830004,True
+SNOMEDCT:79631006,HP:0002121 HP:0011147,Generalized non-motor (absence) seizure | Typical absence seizure,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0010826,childhood absence epilepsy,UMLS: UMLS:C0014553,False
+SNOMEDCT:79668009,HP:0011418,Abnormal insertion of umbilical cord,HP 2026-06-23 xref,MONDO:0971089,vasa previa,UMLS: UMLS:C0269852,True
+SNOMEDCT:80281008,HP:0000204,Cleft upper lip,HP 2026-06-23 xref,MONDO:0004747,cleft lip,MONDO: MONDO:0004747 | UMLS: UMLS:C0008924 | EFO: EFO:0003959,True
+SNOMEDCT:803009,HP:0002668,Paraganglioma,HP 2026-06-23 xref,MONDO:0000448,paraganglioma,UMLS: UMLS:C0030421,True
+SNOMEDCT:80432009,HP:0200044,Porokeratosis,HP 2026-06-23 xref,MONDO:0019141,porokeratosis of Mibelli,MONDO: MONDO:0019141 | UMLS: UMLS:C0949506,False
+SNOMEDCT:80801001,HP:0010609,Skin tags,HP 2026-06-23 xref,UMLS:C5886749,Tag (morphologic abnormality),UMLS: UMLS:C5886749,True
+SNOMEDCT:81669005,HP:0001067,Neurofibroma,HP 2026-06-23 xref,MONDO:0021061,neurofibromatosis,UMLS: UMLS:C0162678 | UMLS: UMLS:C1314735,True
+SNOMEDCT:82108004,HP:0001138,Optic neuropathy,HP 2026-06-23 xref,MONDO:0001431,toxic or nutritional optic neuropathy,MONDO: MONDO:0001431 | UMLS: UMLS:C0155302 | DOID: DOID:1209,True
+SNOMEDCT:82401000,HP:0011153,Focal motor seizure,HP 2026-06-23 xref,HP:0020217,Focal aware motor seizure,UMLS: UMLS:C5397594,True
+SNOMEDCT:83217000,HP:0002885,Medulloblastoma,HP 2026-06-23 xref,MONDO:0002796,melanotic medulloblastoma,DOID: DOID:3868,True
+SNOMEDCT:83579008,HP:0000133,Gonadal dysgenesis,HP 2026-06-23 xref,MONDO:0001969,mixed gonadal dysgenesis,MONDO: MONDO:0001969 | UMLS: UMLS:C0018055,False
+SNOMEDCT:84062004,HP:0010889,Morbus Kienboeck,HP 2026-06-23 xref,UMLS:C1456737,Juvenile osteochondrosis of carpal lunate,UMLS: UMLS:C1456737,True
+SNOMEDCT:84116009,HP:0030430,Neuroma,HP 2026-06-23 xref,UMLS:C0273482,Compression injury of nerve,UMLS: UMLS:C0273482,True
+SNOMEDCT:84828003,HP:0001882,Decreased total leukocyte count,HP 2026-06-23 xref,MONDO:0003785,leukopenia,MONDO: MONDO:0003785 | UMLS: UMLS:C0023530,True
+SNOMEDCT:85423005,HP:0007178,Motor polyneuropathy,HP 2026-06-23 xref,MONDO:0002316,motor peripheral neuropathy,UMLS: UMLS:C0271683,True
+SNOMEDCT:85919009,HP:0002242,Abnormal intestine morphology,HP 2026-06-23 xref,MONDO:0005020,intestinal disorder,MONDO: MONDO:0005020 | UMLS: UMLS:C0021831,True
+SNOMEDCT:86092005,HP:0004401,Meconium ileus,HP 2026-06-23 xref,MONDO:0005413,cystic fibrosis associated meconium ileus,UMLS: UMLS:C0546982 | UMLS: UMLS:C2939175,True
+SNOMEDCT:86166000,HP:0002289,Alopecia universalis,HP 2026-06-23 xref,MONDO:0008757,alopecia universalis congenita,MONDO: MONDO:0008757 | UMLS: UMLS:C0263505,True
+SNOMEDCT:86443005,HP:0012413,Notched primary central incisor,HP 2026-06-23 xref,HP:0033782,Semilunar tooth,UMLS: UMLS:C0020186,True
+SNOMEDCT:86907008,HP:0009059 HP:0009064,Congenital generalized lipodystrophy | Generalized lipodystrophy,HP 2026-06-23 xref | HP 2026-06-23 xref,MONDO:0019193,acquired generalized lipodystrophy,MONDO: MONDO:0019193 | UMLS: UMLS:C0221032 | UMLS: UMLS:C0271693,False
+SNOMEDCT:86993003,HP:0002034,Abnormal rectum morphology,HP 2026-06-23 xref,UMLS:C0266210,Congenital anomaly of rectum,UMLS: UMLS:C0266210,True
+SNOMEDCT:87380008,HP:0003250,Aplasia of the vagina,HP 2026-06-23 xref,MONDO:0019932,isolated partial vaginal agenesis,MONDO: MONDO:0019932 | UMLS: UMLS:C1261251,False
+SNOMEDCT:87694001,HP:0003209,Decreased pyruvate carboxylase activity,curated exactMatch,MONDO:0009949,pyruvate carboxylase deficiency disease,MONDO: MONDO:0009949 | UMLS: UMLS:C0034341 | DOID: DOID:3651,False
+SNOMEDCT:87872006,HP:0002292,Frontal balding,HP 2026-06-23 xref,MONDO:0005339,androgenetic alopecia,MONDO: MONDO:0005339 | UMLS: UMLS:C4083212,True
+SNOMEDCT:88278002,HP:0010526,Dysgraphia,HP 2026-06-23 xref,MONDO:0003038,dysgraphia,UMLS: UMLS:C0234144,True
+SNOMEDCT:88776002,HP:0003225,Reduced coagulation factor V activity,HP 2026-06-23 xref,MONDO:0009210,congenital factor V deficiency,MONDO: MONDO:0009210 | UMLS: UMLS:C0015499,False
+SNOMEDCT:88854002,HP:0004810,Congenital hypoplastic anemia,HP 2026-06-23 xref,MONDO:0015253,Diamond-Blackfan anemia,MONDO: MONDO:0015253 | UMLS: UMLS:C0949116 | UMLS: UMLS:C1260899 | UMLS: UMLS:C1542667,True
+SNOMEDCT:8900005,HP:0003075,Hypoproteinemia,HP 2026-06-23 xref,MESH:D007019,Hypoproteinemia,UMLS: UMLS:C0020639,True
+SNOMEDCT:89155008,HP:0100324,Scleroderma,HP 2026-06-23 xref,MONDO:0005100,systemic sclerosis,MONDO: MONDO:0005100 | UMLS: UMLS:C0036421 | UMLS: UMLS:C0700318 | DOID: DOID:418,False
+SNOMEDCT:89369001,HP:0002323,Anencephaly,HP 2026-06-23 xref,MONDO:0008791,anencephaly 1,MONDO: MONDO:0008791 | UMLS: UMLS:C0002902,True
+SNOMEDCT:89655007,HP:0005541,Congenital agranulocytosis,HP 2026-06-23 xref,MONDO:0018542,severe congenital neutropenia,MONDO: MONDO:0018542 | UMLS: UMLS:C0340970 | UMLS: UMLS:C1853118,True
+SNOMEDCT:91175000,HP:0001250,Seizure,HP 2026-06-23 xref,MONDO:0001386,visual epilepsy,UMLS: UMLS:C0036572,True
+SNOMEDCT:93008005,HP:0003174,Abnormal ischium morphology,HP 2026-06-23 xref,UMLS:C0685661,Congenital anomaly of ischium,UMLS: UMLS:C0685661,True
+SNOMEDCT:93052002,HP:0000021,Megacystis,curated exactMatch,UMLS:C0685828,Congenital dilatation of urinary bladder,UMLS: UMLS:C0685828,False
+SNOMEDCT:93279005,HP:0008724,Hypoplasia of the ovary,HP 2026-06-23 xref,UMLS:C0685840,Congenital hypoplasia of ovary,UMLS: UMLS:C0685840,True
+SNOMEDCT:9360008,HP:0001987,Hyperammonemia,HP 2026-06-23 xref,MESH:D022124,Hyperammonemia,UMLS: UMLS:C0220994,True
+SNOMEDCT:93870000,HP:0002896,Neoplasm of the liver,HP 2026-06-23 xref,MONDO:0002691,liver cancer,MONDO: MONDO:0002691 | UMLS: UMLS:C0345904 | DOID: DOID:3571,False
+SNOMEDCT:95320005,HP:0000951,Abnormality of the skin,HP 2026-06-23 xref,MONDO:0005093,skin disorder,MONDO: MONDO:0005093 | UMLS: UMLS:C0037274 | DOID: DOID:37,True
+SNOMEDCT:95430002,HP:0002203,Respiratory paralysis,curated exactMatch,UMLS:C0521528,Respiratory tract paralysis,UMLS: UMLS:C0521528,False
+SNOMEDCT:95433000,HP:0000419,Abnormal nasal septum morphology,HP 2026-06-23 xref,UMLS:C0151790,Disorder of nasal septum,UMLS: UMLS:C0151790,True
+SNOMEDCT:95479005,HP:0000647,Sclerocornea,curated exactMatch,UMLS:C0344533,Congenital sclerocornea,UMLS: UMLS:C0344533,False
+SNOMEDCT:95647008,HP:0002127,Abnormal upper motor neuron morphology,curated exactMatch,UMLS:C0521659,"Motor Neuron Disease, Upper",UMLS: UMLS:C0521659,False
+SNOMEDCT:95663000,HP:0007178,Motor polyneuropathy,HP 2026-06-23 xref,MONDO:0002316,motor peripheral neuropathy,MONDO: MONDO:0002316 | UMLS: UMLS:C0235025 | DOID: DOID:683,True
+SNOMEDCT:95828007,HP:0000365,Hearing impairment,HP 2026-06-23 xref,UMLS:C0339789,Congenital deafness,UMLS: UMLS:C0339789,True
+SNOMEDCT:991000119106,HP:0002099,Asthma,HP 2026-06-23 xref,MONDO:0100470,reactive airway disease,MONDO: MONDO:0100470 | UMLS: UMLS:C3714497,True

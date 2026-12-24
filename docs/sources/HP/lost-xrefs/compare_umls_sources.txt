@@ -1,0 +1,50 @@
+MRCONSO: 21790 (CUI, HP term) pairs among HPO atoms; 19393 HP terms have a PT atom
+Examples give the HPO term types on that CUI, or else the CUIs holding the HP term's PT.
+
+## https://data.monarchinitiative.org/mappings/2026-10-04/umls_hp.sssom.tsv: 19213 pairs, 17490 HP terms
+   17174  PT
+            e.g. HP:0033400 -> C0000727 (PT,SY)
+            e.g. HP:0032155 -> C0000729 (PT)
+            e.g. HP:0031500 -> C0000734 (PT)
+            e.g. HP:0002027 -> C0000737 (PT,SY)
+            e.g. HP:0008181 -> C0000744 (PT)
+    1783  HPO atom of another type
+            e.g. HP:0003270 -> C0000731 (SY)
+            e.g. HP:0033794 -> C0001206 (ET)
+            e.g. HP:0008207 -> C0001403 (ET)
+            e.g. HP:0000834 -> C0001621 (ET)
+            e.g. HP:0010524 -> C0001816 (SY)
+     235  HP's PT is on another CUI
+            e.g. HP:0001071 -> C0002986 (C5960004)
+            e.g. HP:0001519 -> C0003706 (C1836996)
+            e.g. HP:0100510 -> C0003969 (C5887116)
+            e.g. HP:0041047 -> C0005694 (C5848242)
+            e.g. HP:0011123 -> C0011603 (C3875321)
+      21  HP term has no PT in UMLS
+            e.g. HP:0006919 -> C0001807
+            e.g. HP:0001388 -> C0022410
+            e.g. HP:0034041 -> C0151636
+            e.g. HP:0008715 -> C0302885
+            e.g. HP:0040263 -> C0563350
+
+## UMLS xrefs of https://purl.obolibrary.org/obo/hp/releases/2026-06-23/hp.obo: 12813 pairs, 11415 HP terms
+   10860  PT
+            e.g. HP:0000001 -> C0444868 (PT)
+            e.g. HP:0000002 -> C4025901 (PT,SY)
+            e.g. HP:0000003 -> C3714581 (PT,SY)
+            e.g. HP:0000005 -> C1708511 (PT,SY)
+            e.g. HP:0000006 -> C0443147 (ET,PT,SY)
+    1296  HPO atom of another type
+            e.g. HP:0000007 -> C4020899 (ET)
+            e.g. HP:0000012 -> C3544092 (ET)
+            e.g. HP:0000012 -> C4020898 (ET)
+            e.g. HP:0000044 -> C3489396 (ET)
+            e.g. HP:0000061 -> C1859980 (ET)
+     657  HP's PT is on another CUI
+            e.g. HP:0000022 -> C4025899 (C5706136)
+            e.g. HP:0000035 -> C0266423 (C4759656)
+            e.g. HP:0000046 -> C0431659 (C0455792)
+            e.g. HP:0000047 -> C1691215 (C0848558)
+            e.g. HP:0000068 -> C1610065 (C0345345)
+       0  HP term has no PT in UMLS
+

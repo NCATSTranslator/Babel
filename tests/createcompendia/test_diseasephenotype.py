@@ -44,6 +44,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
 
 from src.babel_utils import TypedClique, glom, norm, remove_overused_xrefs, unique_prefixes_from_config
 from src.categories import CLINICAL_FINDING, DISEASE, PHENOTYPIC_FEATURE
@@ -2228,3 +2229,183 @@ def test_gard_label_concord_rejects_mismatched_pool_lists(tmp_path):
             str(tmp_path / "out"),
             str(tmp_path / "metadata.yaml"),
         )
+
+
+# --- HP_SNOMEDCT concord (build_hp_snomedct_concord) ---
+
+HP_FIXTURES = REPO_ROOT / "tests" / "data" / "hp"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_takes_curated_terms_from_the_curated_set_and_the_rest_from_hp(tmp_path):
+    """The fixtures are verbatim; see tests/datahandlers/test_hp.py.
+
+    HP:0000016 "Urinary retention" has three SNOMED CT xrefs in HP 2026-06-23, but the curated set's one exactMatch
+    replaces them. HP:0000122 "Unilateral renal agenesis" is only a broadMatch there, and HP:0000294 "Low anterior
+    hairline" has no SNOMED CT concept at all, so neither gets a row: the curators reviewed both, so HP's older xref
+    doesn't fill the gap. HP:0008780 "Congenital bilateral hip dislocation" isn't in the curated set, so it keeps
+    its 2026-06-23 xref. HP:0000016 and the rest are in ids/HP; HP:0000122 is too, to show it is dropped for the
+    curated set's sake and not for being missing."""
+    ids = tmp_path / "HP"
+    ids.write_text(
+        "".join(f"HP:{n}\tbiolink:PhenotypicFeature\n" for n in ("0000016", "0000122", "0000294", "0008780"))
+    )
+    outfile = tmp_path / "HP_SNOMEDCT"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        anatomy_concords=[],
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == (
+        "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\nHP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:10155006\n"
+    )
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_hp_terms_not_in_ids_hp(tmp_path):
+    """A term HP has obsoleted or moved out of HP:0000118 since 2026-06-23 should not come back through its xrefs."""
+    ids = tmp_path / "HP"
+    ids.write_text("HP:0000016\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "HP_SNOMEDCT"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+        anatomy_concords=[],
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_an_older_xref_to_a_curated_code(tmp_path):
+    """An HP 2026-06-23 xref naming a code the curated set gives another HP term should be left out, or the overuse
+    filter would drop the curated row with it. The real case is SNOMEDCT:2829000, curated for HP:0004762 and an
+    older xref of HP:0011724; here HP:0008780's xref is pointed at HP:0000016's curated code. A term no longer in
+    ids/HP doesn't count: had HP:0000016 left it, HP:0008780 would keep the xref."""
+    obo = tmp_path / "hp.obo"
+    obo.write_text(
+        (HP_FIXTURES / "hp-2026-06-23.obo").read_text().replace("SNOMEDCT_US:10155006", "SNOMEDCT_US:267064002")
+    )
+    ids = tmp_path / "HP"
+
+    def build(terms):
+        ids.write_text("".join(f"{t}\tbiolink:PhenotypicFeature\n" for t in terms))
+        outfile = tmp_path / "HP_SNOMEDCT"
+        diseasephenotype.build_hp_snomedct_concord(
+            str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+            str(obo),
+            str(ids),
+            str(outfile),
+            str(tmp_path / "metadata-HP_SNOMEDCT.yaml"),
+            anatomy_concords=[],
+            curated_url="https://example.org/hpo-snomed.sssom.tsv",
+            legacy_url="https://example.org/hp.obo",
+        )
+        return outfile.read_text()
+
+    assert build(["HP:0000016", "HP:0008780"]) == "HP:0000016\tskos:exactMatch\tSNOMEDCT:267064002\n"
+    assert build(["HP:0008780"]) == "HP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:267064002\n"
+
+
+@pytest.mark.unit
+def test_hp_snomedct_concord_leaves_out_codes_an_anatomy_concord_names(tmp_path):
+    """A SNOMED CT code that an anatomy concord names should stay anatomy's, or it would be in two compendia.
+
+    HP 2026-06-23 gives HP:0002697 "Parietal foramina" the xrefs SNOMEDCT:11240000 "Structure of parietal foramen"
+    and SNOMEDCT:29307005, and anatomy's concords/UMLS pairs both with UMLS:C0222706. Its two rows below are
+    verbatim from a local anatomy build of 2026-12-22, made from UMLS 2026AA. HP:0008780's code is in no anatomy
+    concord, so it keeps its row. The GO row is verbatim from the same build's anatomy concords/GO and names no
+    SNOMED CT code; it is passed first, to show that every anatomy concord is read, not only the first."""
+    ids = tmp_path / "HP"
+    ids.write_text("HP:0002697\tbiolink:PhenotypicFeature\nHP:0008780\tbiolink:PhenotypicFeature\n")
+    anatomy_umls = tmp_path / "UMLS"
+    anatomy_umls.write_text("UMLS:C0222706\teq\tSNOMEDCT:11240000\nUMLS:C0222706\teq\tSNOMEDCT:29307005\n")
+    anatomy_go = tmp_path / "GO"
+    anatomy_go.write_text("GO:0000145\txref\tWikipedia:Exocyst\n")
+    outfile = tmp_path / "HP_SNOMEDCT"
+    metadata_yaml = tmp_path / "metadata-HP_SNOMEDCT.yaml"
+    diseasephenotype.build_hp_snomedct_concord(
+        str(HP_FIXTURES / "hpo-snomed.sssom.tsv"),
+        str(HP_FIXTURES / "hp-2026-06-23.obo"),
+        str(ids),
+        str(outfile),
+        str(metadata_yaml),
+        anatomy_concords=[str(anatomy_go), str(anatomy_umls)],
+        curated_url="https://example.org/hpo-snomed.sssom.tsv",
+        legacy_url="https://example.org/hp.obo",
+    )
+    assert outfile.read_text() == "HP:0008780\toboInOwl:hasDbXref\tSNOMEDCT:10155006\n"
+    assert yaml.safe_load(metadata_yaml.read_text())["counts"]["rows_naming_an_anatomy_code"] == 2
+
+
+def _write_hp_snomedct(tmp_path, rows):
+    concord = tmp_path / "HP_SNOMEDCT"
+    concord.write_text("".join(f"{term}\toboInOwl:hasDbXref\t{code}\n" for term, code in rows))
+    return str(concord)
+
+
+@pytest.mark.unit
+def test_attach_hp_snomedct_adds_codes_only_where_no_concord_placed_them(tmp_path):
+    """A code joins its HP term's clique; a code another concord already placed stays where it is, so two cliques
+    are never joined and no clique is split. Pairs from HP 2026-06-23 (HP:0008780 "Congenital bilateral hip
+    dislocation"; HP:0000016 "Urinary retention")."""
+    dicts = glom_dict_from_cliques(
+        [{"HP:0008780"}, {"HP:0000016", "UMLS:C0080274"}, {"UMLS:C0156395", "SNOMEDCT:130951007"}]
+    )
+    concord = _write_hp_snomedct(tmp_path, [("HP:0008780", "SNOMEDCT:10155006"), ("HP:0000016", "SNOMEDCT:130951007")])
+    assert diseasephenotype.attach_hp_snomedct(dicts, concord) == (1, 2)
+    assert dicts["SNOMEDCT:10155006"] is dicts["HP:0008780"]
+    assert dicts["SNOMEDCT:130951007"] is dicts["UMLS:C0156395"]
+    assert dicts["HP:0000016"] == {"HP:0000016", "UMLS:C0080274"}
+
+
+@pytest.mark.unit
+def test_attach_hp_snomedct_drops_bad_xrefs_and_codes_two_hp_terms_claim(tmp_path):
+    """HP's bad xrefs apply, and a code two HP terms are mapped to goes to neither, as HP's overuse filter did."""
+    dicts = glom_dict_from_cliques([{"HP:0000131"}, {"HP:0000021"}, {"HP:0000022"}])
+    concord = _write_hp_snomedct(
+        tmp_path,
+        [
+            # The first row of input_data/badHPx.txt that names a SNOMED CT code.
+            ("HP:0000131", "SNOMEDCT:146801000119103"),
+            ("HP:0000021", "SNOMEDCT:93052002"),
+            ("HP:0000022", "SNOMEDCT:93052002"),
+        ],
+    )
+    bad = diseasephenotype.read_badxrefs(diseasephenotype.DEFAULT_BAD_XREFS[HP])
+    assert diseasephenotype.attach_hp_snomedct(dicts, concord, bad) == (0, 0)
+    assert "SNOMEDCT:146801000119103" not in dicts
+    assert "SNOMEDCT:93052002" not in dicts
+
+
+@pytest.mark.unit
+def test_hp_snomedct_is_attached_not_glommed():
+    """HP_SNOMEDCT must stay out of disease_concords, which are glommed, and the disease_compendia rule must pass it
+    to build_compendium() by name."""
+    assert diseasephenotype.HP_SNOMEDCT_BASENAME not in get_config()["disease_concords"]
+    snakefile = (REPO_ROOT / "src" / "snakefiles" / "diseasephenotype.snakefile").read_text()
+    assert "hp_snomedct=input.hp_snomedct," in snakefile
+
+
+@pytest.mark.unit
+def test_compute_cliques_attaches_hp_snomedct_found_by_name_and_drops_it_for_source_hp(tmp_path):
+    """Found among the concords by its name, HP_SNOMEDCT is attached; `--source HP` leaves it out, since it is HP's."""
+    # Not named HP, so that `--source HP` keeps the term and only the concord can be what leaves the code out.
+    ids = tmp_path / "hp_terms"
+    ids.write_text("HP:0008780\tbiolink:PhenotypicFeature\n")
+    concord = _write_hp_snomedct(tmp_path, [("HP:0008780", "SNOMEDCT:10155006")])
+    dicts, _types = diseasephenotype.compute_cliques_for_impact_report([concord], [str(ids)], badxrefs={})
+    assert dicts["SNOMEDCT:10155006"] is dicts["HP:0008780"]
+    dicts, _types = diseasephenotype.compute_cliques_for_impact_report(
+        [concord], [str(ids)], excluded_sources={HP}, badxrefs={}
+    )
+    assert "SNOMEDCT:10155006" not in dicts

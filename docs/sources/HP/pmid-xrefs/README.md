@@ -56,7 +56,8 @@ cited by another disease source: `glom()` would merge the two cliques through it
 The replay kept 2025dec11's other HP rows because live UberGraph's HP concord is very different: it
 has 645 rows against 2025dec11's 17,962, having lost all its UMLS and SNOMEDCT xrefs (hp.owl
 2026-09-01 has 51 `UMLS:` hasDbXrefs and no SNOMED ones). That is a separate change to how HP joins
-its UMLS cliques, not something dropping the publication rows interacts with.
+its UMLS cliques, not something dropping the publication rows interacts with; see
+[`../lost-xrefs/README.md`](../lost-xrefs/README.md).
 
 ## Upstream
 

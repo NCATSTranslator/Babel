@@ -14,7 +14,9 @@ its own numbers. This is its own module rather than part of src.utils.download b
 get_user_agent() from src.babel_utils, which itself imports src.utils.download.
 """
 
+import hashlib
 import http.client
+import os
 import ssl
 import time
 import urllib.error
@@ -22,7 +24,7 @@ import urllib.request
 from collections.abc import Callable
 
 from src.babel_utils import get_user_agent
-from src.util import get_logger
+from src.util import ensure_parent_dir, get_logger
 from src.utils.directory_listing import parse_directory_listing
 from src.utils.download import HTTP_TIMEOUT_SECS, atomic_hashed_write
 
@@ -163,3 +165,30 @@ def download_url(
         return digest.hexdigest()
 
     return retry_transient_failures(url, download)
+
+
+def has_sha256(path: str, sha256: str) -> bool:
+    """Return whether there is a file at path with this SHA-256 (lowercase hex)."""
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as inf:
+        return hashlib.file_digest(inf, "sha256").hexdigest() == sha256
+
+
+def download_pinned_url(url: str, out_path: str, sha256: str) -> None:
+    """Make out_path the file at url whose SHA-256 is sha256, downloading it only if it isn't there already.
+
+    For a frozen file that config.yaml pins by URL and SHA-256: a file of an old release, or a dated snapshot. A
+    file already at out_path is kept only if it has that SHA-256, since its path doesn't say which one it was
+    downloaded for: reusing it because it exists would build from the old file, without an error, after the pin
+    is moved. The download raises RuntimeError, leaving nothing at out_path, if the server sends any other file.
+    """
+    if has_sha256(out_path, sha256):
+        return
+
+    def check_sha256(actual):
+        if actual != sha256:
+            raise RuntimeError(f"{url} has SHA-256 {actual}, but config.yaml pins {sha256}")
+
+    ensure_parent_dir(out_path)
+    download_url(url, out_path, "sha256", check_sha256)

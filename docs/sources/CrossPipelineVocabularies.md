@@ -128,7 +128,7 @@ In rough order of preference:
 
 3. **Filter the concords as well as the ids files.** Leaving an identifier out of an `ids` file
    doesn't keep it out of that pipeline's compendium: a concord alone can put a CURIE there
-   ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are three filters to
+   ([#1109](https://github.com/NCATSTranslator/Babel/issues/1109)). There are four filters to
    copy:
    - `acceptable_identifiers` limits one concord's partners for a prefix to this pipeline's ids
      (disease's UMLS concord, above).
@@ -141,6 +141,10 @@ In rough order of preference:
      file gives to another pipeline, whichever concord it came from. Only the compendium builds
      of the pipelines in `config.yaml: umls_mesh_owning_pipelines` apply it. Gene and process
      don't, so a new concord there that can name an owned CUI needs a filter of its own.
+   - A concord can be built leaving out what another pipeline's concords name. Disease's
+     `HP_SNOMEDCT` leaves out every SNOMED CT code that one of anatomy's concords names
+     (`diseasephenotype.build_hp_snomedct_concord()`), since neither pipeline has an
+     `ids/SNOMEDCT` for the other filters to check against.
 
    `unique_prefixes` doesn't help here: it limits same-prefix identifiers within one clique, not
    across compendia.
@@ -150,7 +154,8 @@ In rough order of preference:
    [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27 and
    [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for UMLS; all are tracked under
    [#276](https://github.com/NCATSTranslator/Babel/issues/276)):
-   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
+   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords,
+     and nothing stops the two from naming one code. Disease's `HP_SNOMEDCT` is filtered (above).
    - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
      UMLS concord (above).
    - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.

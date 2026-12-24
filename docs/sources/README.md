@@ -94,7 +94,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens". Also
   ([HP/pmid-xrefs/README.md](./HP/pmid-xrefs/README.md)) why HP's class-level citations (32 PMIDs on
   21 terms in hp.owl 2026-09-01) are dropped where its concord is built, with the replay showing
-  they merged no clique.
+  they merged no clique; and ([HP/lost-xrefs/README.md](./HP/lost-xrefs/README.md)) where its UMLS
+  and SNOMED CT links come from since HP 2026-09-01 dropped those xrefs.
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
   chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
