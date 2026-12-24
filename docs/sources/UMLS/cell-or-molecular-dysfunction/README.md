@@ -21,18 +21,21 @@ command, and what it does not model: `umls_mesh_ownership`, and CUIs new since t
 
 The output here was produced from:
 
-- `MRSTY.RRF` from UMLS 2026AA, the `umls_version` in `config.yaml` when this was written;
+- `MRSTY.RRF` from UMLS 2026AA, the `umls_version` in `config.yaml` when this was written, and the
+  `labels` file the pipeline writes from the same release;
 - the 2026jul22 build's `compendia/Disease.txt` and `compendia/PhenotypicFeature.txt`, and its
-  `intermediate/disease/ids/`, all from `https://stars.renci.org/var/babel_outputs/2026jul22/`.
-  The intermediates there are dated four months after the compendia, so they may have been copied
-  in later; the replay types every one of the build's 440,951 disease and phenotype cliques as the
-  build did, which it could not if they were far out of step.
+  `intermediate/disease/ids/`, from the complete build, since 2026jul22 isn't published under
+  `var/babel/`. The intermediates are dated four months after the compendia, so they may have been
+  copied in later. The replay types 430,032 of the build's 440,951 disease and phenotype cliques as
+  the build did, which it could not if they were far out of step. The other 10,919 are each a single
+  CUI with no usable English atom: 2026jul22 served them unnamed, and later builds leave them out
+  ([UMLS/cuis-without-usable-atom/](../cuis-without-usable-atom/README.md)).
 
 The UMLS files come from the pipeline's own download, which needs `UMLS_API_KEY` set:
 `uv run snakemake babel_downloads/UMLS/MRSTY.RRF --cores 1` writes `MRSTY.RRF` and `MRCONSO.RRF`
 to `babel_downloads/UMLS/`, and leaves the unzipped release, `MRHIER.RRF` included, in
 `babel_downloads/UMLS/<umls_version>/META/`, the directory `ncit_breakdown.py` takes as
-`--umls-meta`.
+`--umls-meta`. `uv run snakemake babel_downloads/UMLS/labels --cores 1` writes the labels file.
 
 ## Results
 
@@ -40,15 +43,16 @@ to `babel_downloads/UMLS/`, and leaves the unzipped release, `MRHIER.RRF` includ
 by kind: whether the name looks like a variant, the clique's size, and the prefix of its new leader.
 [`output/retyped_cliques_sample.tsv`](output/retyped_cliques_sample.tsv) lists every clique whose
 preferred identifier changes and up to five examples of each kind. Pass the script
-`--full-tsv data/t049/retyped_cliques.tsv` for all 5,332, which are too many to commit.
+`--full-tsv data/t049/retyped_cliques.tsv` for all 5,318, which are too many to commit.
 
-- **5,519 CUIs** change from Disease to PhenotypicFeature: those whose first mapped semantic type in
-  `MRSTY.RRF` is T049. Every one is in a 2026jul22 clique.
-- **5,332 cliques** change from Disease to PhenotypicFeature, about 4,550 of them a CUI alone.
+- **5,505 CUIs** change from Disease to PhenotypicFeature: those whose first mapped semantic type in
+  `MRSTY.RRF` is T049, less 14 of the 5,519 that have no usable English atom, which no build after
+  2026jul22 includes. Every one is in a 2026jul22 clique.
+- **5,318 cliques** change from Disease to PhenotypicFeature, about 4,540 of them a CUI alone.
   66 cliques holding a retyped CUI stay Disease, because a MONDO or HP term or a majority of their
   members says so, and 117 were PhenotypicFeature already.
-- **70 of the 5,332 get a new preferred identifier**, because the two classes rank prefixes
-  differently. All 5,332 are led by their UMLS CUI as Disease, and the rebuild reproduces each of
+- **70 of the 5,318 get a new preferred identifier**, because the two classes rank prefixes
+  differently. All 5,318 are led by their UMLS CUI as Disease, and the rebuild reproduces each of
   those leaders. As PhenotypicFeature, 43 are led by an NCIt term instead, since PhenotypicFeature
   ranks `NCIT` above `UMLS` and Disease ranks it below: `UMLS:C0333865` "Cytologic atypia" becomes
   `NCIT:C8326`. The other 27 are led by an HP term, such as `UMLS:C0969675` "Uniparental
@@ -56,7 +60,7 @@ preferred identifier changes and up to five examples of each kind. Pass the scri
   `classify_disease_clique()` gets no type from them and falls through to the members' vote; 26 of
   the 27 cliques are just the HP term and the retyped CUI. The sample lists all 70. No clique loses
   a member: PhenotypicFeature registers every prefix these cliques hold.
-- **About 4,200 of the 5,332 have names that look like sequence variants or genetic alterations**
+- **About 4,200 of the 5,318 have names that look like sequence variants or genetic alterations**
   ("EGFR NM_005228.3:c.2239_2247del9", "PMS1 Gene Mutation", "t(9;11)(p21.3;q23.3)"), by the
   name-only heuristic `VARIANT_LIKE` in the script. They are not diseases, but they are not
   phenotypic features either. They become PhenotypicFeature with the rest until

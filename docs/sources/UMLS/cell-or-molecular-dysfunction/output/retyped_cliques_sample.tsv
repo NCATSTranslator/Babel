@@ -55,12 +55,12 @@ UMLS:C0969675	Uniparental Heterodisomy	biolink:Disease	biolink:PhenotypicFeature
 UMLS:C0969676	Uniparental Isodisomy	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0032384	0	2	leader change
 UMLS:C1265926	Focal cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C179891	0	3+	leader change
 UMLS:C1265927	Diffuse cytologic atypia	biolink:Disease	biolink:PhenotypicFeature	2	False	UMLS:C1265927	0	2	example of kind
-UMLS:C1317225	Chromosome 15 uniparental disomy	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1317225	0	1	example of kind
 UMLS:C1317977	Epithelial metaplasia	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C96363	0	3+	leader change
+UMLS:C1385960	accessory; chromosome, partial	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1385960	0	1	example of kind
 UMLS:C1512695	Increased NFkappaB Pathway Activation	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C36593	0	2	leader change
 UMLS:C1514688	Radiation Induced DNA Damage	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C18754	0	2	leader change
 UMLS:C1516516	Chromosomal Duplication	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C1516516	0	3+	example of kind
-UMLS:C1517967	Loss of Chromosome 18	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1517967	0	1	example of kind
+UMLS:C1517969	Loss of Chromosome 18q	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C1517969	0	1	example of kind
 UMLS:C2004480	Macrocytosis (morphologic abnormality)	biolink:Disease	biolink:PhenotypicFeature	3	False	NCIT:C120894	0	3+	leader change
 UMLS:C2931337	Chromosome 3, monosomy 3p25	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C2931337	0	2	example of kind
 UMLS:C3266995	Anaplastic lymphoma kinase gene and nucleophosmin gene fusion overexpression	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C3266995	0	3+	example of kind
@@ -68,12 +68,12 @@ UMLS:C3274243	EGFR NM_005228.3:c.2239_2247del9	biolink:Disease	biolink:Phenotypi
 UMLS:C3898500	MSH6 mutation	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C3898500	0	2	example of kind
 UMLS:C4022856	Skewed maternal X inactivation	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0012546	0	2	leader change
 UMLS:C4022976	Autosomal dominant inheritance with paternal imprinting	biolink:Disease	biolink:PhenotypicFeature	2	False	HP:0012274	0	2	leader change
-UMLS:C4068124	CES1 gene.c.428G>A	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C4068124	0	1	example of kind
+UMLS:C4072747	FLT3 gene internal tandem	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C4072747	0	1	example of kind
 UMLS:C4524832	U2AF1 gene mutation	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C4524832	0	2	example of kind
 UMLS:C4687549	TP53 NP_000537.3:p.G245S	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C4687549	0	1	example of kind
 UMLS:C4761098	Gap junction protein beta 2 gene mutation	biolink:Disease	biolink:PhenotypicFeature	3	True	UMLS:C4761098	0	3+	example of kind
-UMLS:C5237005	Near Diploidy	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C5237005	0	1	example of kind
 UMLS:C5237740	JAK2 NP_004963.1:p.G996R	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C5237740	0	1	example of kind
+UMLS:C5380608	Chromosome 13+15+16+18+21+22+X+Y aneuploidy	biolink:Disease	biolink:PhenotypicFeature	1	False	UMLS:C5380608	0	1	example of kind
 UMLS:C5438829	Proximal deletion of long arm of chromosome 6	biolink:Disease	biolink:PhenotypicFeature	2	True	UMLS:C5438829	0	2	example of kind
 UMLS:C5670170	EGFR NP_005219.2:p.C797X	biolink:Disease	biolink:PhenotypicFeature	1	True	UMLS:C5670170	0	1	example of kind
 UMLS:C5670535	Global DNA Hypomethylation	biolink:Disease	biolink:PhenotypicFeature	2	False	NCIT:C186435	0	2	leader change

@@ -17,6 +17,11 @@ Two measurements, neither of which needs a rebuild:
    NCIt term changes leader. The old-type rebuild is checked against the build's own leader, and any
    member the new type's prefixes would drop is counted.
 
+Both maps' CUIs are filtered by ``--umls-labels``, as the pipeline's are: a CUI with no usable English
+atom gets no row in ids/UMLS (umls.drop_cuis_without_label()). A build from before that filter has such
+CUIs as unnamed cliques of their own, which the replay can give no type; ``summary.json`` counts them
+as ``cliques_with_no_typed_member``, so they are not mistaken for disagreements with the build.
+
 Not modelled: ``umls_mesh_ownership`` (it moves a few CUIs between pipelines; see
 docs/sources/UMLS/CuiFollowsMesh.md), and CUIs new in this MRSTY that the build never saw, which are
 counted but not placed in a clique.
@@ -31,6 +36,7 @@ choosing; keep it out of ``docs/``.
 
     uv run python docs/sources/UMLS/cell-or-molecular-dysfunction/scripts/count_t049_retyping.py \\
         --mrsty babel_downloads/UMLS/MRSTY.RRF --badumls input_data/badumls \\
+        --umls-labels babel_downloads/UMLS/labels \\
         --ids-dir <build>/intermediate/disease/ids \\
         --compendium <build>/compendia/Disease.txt --compendium <build>/compendia/PhenotypicFeature.txt \\
         --out docs/sources/UMLS/cell-or-molecular-dysfunction/output \\
@@ -80,7 +86,7 @@ VARIANT_LIKE = re.compile(
 )
 
 
-def capture_disease_umlsmap(mrsty, badumls):
+def capture_disease_umlsmap(mrsty, badumls, umls_labels):
     """The category map diseasephenotype.write_umls_ids() passes to umls.write_umls_ids()."""
     captured = {}
 
@@ -88,15 +94,17 @@ def capture_disease_umlsmap(mrsty, badumls):
         captured.update(umlsmap)
 
     with tempfile.TemporaryDirectory() as tmp, mock.patch.object(umls, "write_umls_ids", side_effect=capture):
-        diseasephenotype.write_umls_ids(mrsty, os.path.join(tmp, "UMLS"), badumls)
+        diseasephenotype.write_umls_ids(mrsty, os.path.join(tmp, "UMLS"), badumls, umls_labels=umls_labels)
     return captured
 
 
-def umls_types(mrsty, umlsmap, badumls):
+def umls_types(mrsty, umlsmap, badumls, umls_labels):
     """{CURIE: Biolink type} as umls.write_umls_ids() would write them with this map."""
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "UMLS")
-        umls.write_umls_ids(mrsty, umlsmap, out, blocklist_umls_ids=umls.read_cui_blocklist(badumls))
+        umls.write_umls_ids(
+            mrsty, umlsmap, out, blocklist_umls_ids=umls.read_cui_blocklist(badumls), umls_labels=umls_labels
+        )
         with open(out) as f:
             return dict(line.rstrip("\n").split("\t") for line in f)
 
@@ -161,6 +169,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--mrsty", required=True)
     parser.add_argument("--badumls", required=True)
+    parser.add_argument("--umls-labels", required=True, help="The labels file rule get_umls_labels_and_synonyms writes")
     parser.add_argument("--ids-dir", required=True)
     parser.add_argument("--compendium", action="append", required=True)
     parser.add_argument("--out", required=True)
@@ -168,10 +177,10 @@ def main():
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    new_map = capture_disease_umlsmap(args.mrsty, args.badumls)
+    new_map = capture_disease_umlsmap(args.mrsty, args.badumls, args.umls_labels)
     old_map = {**new_map, T049_TREE: DISEASE}
-    old_umls = umls_types(args.mrsty, old_map, args.badumls)
-    new_umls = umls_types(args.mrsty, new_map, args.badumls)
+    old_umls = umls_types(args.mrsty, old_map, args.badumls, args.umls_labels)
+    new_umls = umls_types(args.mrsty, new_map, args.badumls, args.umls_labels)
     retyped = sorted(c for c in new_umls if old_umls.get(c) != new_umls[c])
 
     base = read_ids_types(args.ids_dir)
@@ -182,7 +191,7 @@ def main():
     retyped_set = set(retyped)
     in_cliques = set()
     transitions = Counter()
-    agree = total = 0
+    agree = untyped = total = 0
     changed_rows = []
     for path in args.compendium:
         with open(path) as f:
@@ -192,6 +201,7 @@ def main():
                 total += 1
                 old = diseasephenotype.classify_disease_clique(ids, types_old)
                 agree += old == clique["type"]
+                untyped += old is None
                 hits = retyped_set.intersection(ids)
                 if not hits:
                     continue
@@ -242,6 +252,7 @@ def main():
         "retyped_cuis_in_no_clique": len(retyped_set - in_cliques),
         "cliques_replayed": total,
         "replay_agrees_with_build": agree,
+        "cliques_with_no_typed_member": untyped,
         "cliques_with_a_retyped_cui": sum(transitions.values()),
         "clique_type_transitions": {f"{o} -> {n}": c for (o, n), c in sorted(transitions.items(), key=str)},
         "retyped_cliques_with_a_variant_like_name": sum(row[5] for row in changed_rows),

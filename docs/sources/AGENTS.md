@@ -291,7 +291,7 @@ the full version one command away: have the script write it only when asked
 A script that writes the full file into its committed output directory by default leaves it there,
 untracked, on every re-run, for the next commit to sweep in. Worked example:
 `docs/sources/UMLS/cell-or-molecular-dysfunction/`, which commits about a hundred sample rows and
-the counts per kind of the 5,332 cliques its replay retypes.
+the counts per kind of the 5,318 cliques its replay retypes.
 
 A per-row artifact that runs to thousands of near-identical rows should be committed as a **ranked
 top-N slice**, not in full and not gitignored away. The full file is megabytes that no SME reads and
