@@ -29,11 +29,12 @@ UMLS:C0029221 SNOMEDCT:2776000
 UMLS:C3714497 HP:0002099
 # https://github.com/NCATSTranslator/Babel/issues/1387
 # UMLS:C0085129 "Bronchial Hyperreactivity" (MESH:D016535) is a feature of asthma, not asthma. SNOMED lists "Bronchial
-# hyperreactivity" and "Bronchial hyperresponsiveness" as synonyms of SNOMEDCT:195967001 "Asthma (disorder)", and UMLS
-# files those two atoms under C0085129 and the rest under C0004096 "Asthma", so this pair put bronchial
-# hyperreactivity, with its MeSH and MedDRA codes, into MONDO:0004979 "asthma".
+# hyperreactivity" and three similar names as synonyms of SNOMEDCT:195967001 "Asthma (disorder)", and UMLS files those
+# four atoms under C0085129 rather than C0004096 "Asthma", so this pair put bronchial hyperreactivity, with its MeSH
+# and MedDRA codes, into MONDO:0004979 "asthma". Replayed over a local 2026-12-02 build in #1574: cutting it changes
+# only that clique.
 # Remove once a SNOMED code is concorded to UMLS only through its PT and FN atoms (#1446), which leaves this pair out:
-# both atoms are synonyms (SY).
+# all four atoms are synonyms (SY).
 UMLS:C0085129 SNOMEDCT:195967001
 # https://github.com/NCATSTranslator/Babel/issues/1054 (https://github.com/NCATSTranslator/Babel/issues/1545)
 # UMLS:C1621958 "Glioblastoma Multiforme" is the tumour. OMIM's entry for "glioma susceptibility 1" lists
