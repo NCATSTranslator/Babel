@@ -78,6 +78,15 @@ The completeness reports can't show a loss like this, because they start from th
 [`scripts/find_ids_linked_only_to_roles.py`](./scripts/find_ids_linked_only_to_roles.py) lists any
 that a build still loses.
 
+### UMLS concepts apart from their role
+
+A role's clique has at most one UMLS concept: the one whose MeSH main heading is the role's
+descriptor. In UMLS 2026AA, 314 of chemical role's CUIs are linked to a descriptor only by an entry
+term, which Babel never concords, so each is a clique of its own. Another 99 CUIs that MED-RT calls
+a synonym of a role are in leftover UMLS, all but one.
+[`scripts/count_unjoined_role_cuis.py`](./scripts/count_unjoined_role_cuis.py) lists both groups,
+and [#1573](https://github.com/NCATSTranslator/Babel/issues/1573) is about joining them.
+
 ### Extra prefixes
 
 Biolink registers only `CHEBI` for `ChemicalRole`, so MESH, UMLS and KEGG.COMPOUND are extra

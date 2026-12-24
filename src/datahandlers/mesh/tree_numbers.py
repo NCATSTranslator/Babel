@@ -256,7 +256,7 @@ _PROTEIN = PipelinePartition(
 # specific substances under D27 beside their structural class (High Fructose Corn Syrup is in D09
 # and D27), and "Metabolic Side Effects of Drugs and Substances" is also a
 # C25 disease. Such descriptors stay with the other pipeline, so headings that read like roles but
-# are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals. D27 descriptors that
+# are also in D01–D26 (Hormones, Glucocorticoids, Antioxidants) stay chemicals (#1572). D27 descriptors that
 # are otherwise only in E, G, J or N trees (Food Additives, Detergents, Culture Media) are roles: no
 # pipeline takes those trees.
 #

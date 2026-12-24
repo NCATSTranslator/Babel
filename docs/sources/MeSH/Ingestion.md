@@ -244,9 +244,10 @@ D27 descriptors in no other pipeline's tree become roles.
 
 That keeps headings that read like roles but are also in D01–D26 (Hormones, Glucocorticoids,
 Antioxidants, Excipients) as chemicals; moving one of those would be a curated decision, not a tree
-rule. D27 descriptors otherwise only in trees no pipeline takes (E, G, J, N: Food Additives,
-Detergents, Culture Media) are roles. SCRs are untouched: an SCR mapped to a D27 descriptor is a
-substance (eglin c → Serpins), and chemicals keeps it.
+rule ([#1572](https://github.com/NCATSTranslator/Babel/issues/1572)). D27 descriptors otherwise only
+in trees no pipeline takes (E, G, J, N: Food Additives, Detergents, Culture Media) are roles. SCRs
+are untouched: an SCR mapped to a D27 descriptor is a substance (eglin c → Serpins), and chemicals
+keeps it.
 
 Chemical role's MeSH ids are also owned *outright* in the UMLS ownership file, so no other pipeline
 can pull one in through a cross-reference ([`../CHEBI/README.md`](../CHEBI/README.md#roles)).
