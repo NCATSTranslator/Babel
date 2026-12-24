@@ -517,7 +517,6 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
     # B2.3 Injury or Poisoning
     # B2.2.1.2 Pathologic Function
     # B2.2.1.2.1.1 Mental or Behavioral Dysfunction
-    # B2.2.1.2.2 Cell or Molecular Dysfunction
     # A1.2.2 Anatomical Abnormality
     # B2.2.1.2.1.2 Neoplastic Process
     umlsmap = {
@@ -529,7 +528,6 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
             "B2.3",
             "B2.2.1.2",
             "B2.2.1.2.1.1",
-            "B2.2.1.2.2",
             "A1.2.2",
             "B2.2.1.2.1.2",
         ]
@@ -550,6 +548,12 @@ def write_umls_ids(mrsty, outfile, badumlsfile, *, umls_labels, mesh_ownership=N
     # A2.3 Organism Attribute
     # Includes things like "Age" which will merge with EFOs
     umlsmap["A2.3"] = PHENOTYPIC_FEATURE
+    # B2.2.1.2.2 Cell or Molecular Dysfunction (T049) is a phenotypic feature, not a disease: it is
+    # things like "DNA Damage" and "Genomic Instability" (#1328). Biolink has mapped STY:T049 to
+    # biolink:PhenotypicFeature since 4.6.0 (biolink/biolink-model#1563). Keep it claimed here all the
+    # same: the UMLS concord is built from this ids file, so an unclaimed CUI would lose its links to
+    # MeSH, NCIt and HP, and leftover_umls would write it as a clique of its own.
+    umlsmap["B2.2.1.2.2"] = PHENOTYPIC_FEATURE
     umls.write_umls_ids(
         mrsty,
         umlsmap,

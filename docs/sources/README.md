@@ -134,6 +134,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [UMLS/CuiFollowsMesh.md](./UMLS/CuiFollowsMesh.md) — how a CUI is assigned to the pipeline that
   claims its MeSH descriptor when its semantic type says otherwise, the replay that measures the
   rule against a published build, and the duplicate-clique-leader control behind it.
+  [UMLS/cell-or-molecular-dysfunction/](./UMLS/cell-or-molecular-dysfunction/README.md) — why the
+  semantic type T049 is typed PhenotypicFeature rather than Disease, and a replay that counts the
+  CUIs and cliques it retypes.
   [UMLS/meddra-follows-cui/](./UMLS/meddra-follows-cui/README.md) — why a MedDRA code follows its
   CUI into whichever clique the CUI ends up in, and what that adds to a build.
   [UMLS/unclaimed-finding-cuis/](./UMLS/unclaimed-finding-cuis/README.md) — the `T033`/`T034` CUIs

@@ -99,6 +99,15 @@ def test_phenotype_trees_remain_claimed(tmp_path):
 
 
 @pytest.mark.unit
+def test_cell_or_molecular_dysfunction_is_phenotypic_feature(tmp_path):
+    """B2.2.1.2.2 (T049) is claimed as PhenotypicFeature, not Disease, and not left unclaimed: an
+    unclaimed CUI would get no UMLS concord rows, and leftover_umls would write it as a clique of its own (#1328).
+    """
+    umlsmap = _capture_umlsmap(tmp_path)
+    assert umlsmap.get("B2.2.1.2.2") == PHENOTYPIC_FEATURE
+
+
+@pytest.mark.unit
 def test_disease_trees_remain_claimed(tmp_path):
     """The core disease semantic-type trees must still map to biolink:Disease."""
     umlsmap = _capture_umlsmap(tmp_path)
@@ -109,7 +118,6 @@ def test_disease_trees_remain_claimed(tmp_path):
         "B2.3",
         "B2.2.1.2",
         "B2.2.1.2.1.1",
-        "B2.2.1.2.2",
         "A1.2.2",
         "B2.2.1.2.1.2",
     ]:

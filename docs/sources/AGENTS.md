@@ -47,9 +47,9 @@ across the list, or take the most common of each shape, and say in the report wh
 
 Emit the exhaustive per-row record as a **CSV** beside the Markdown and commit it — that is what a
 reviewer greps and what a future run diffs against (`shredded_pieces.csv`, one row per dropped
-synonym). If the full record is big enough to be unwieldy in Git, leave it out and let the script
-regenerate it locally; say so in the report, and make sure the script's default output path is the
-one the report names.
+synonym). If the full record runs past the line counts in "Commit a ranked sample, not a huge
+derived table" below, commit a summary instead and let the script regenerate the full record
+locally; say so in the report, and name the command that writes it.
 
 ## An OBO `hasDbXref` is not an equivalence
 
@@ -274,6 +274,25 @@ drift test that keeps the tables honest.
 
 ## Commit a ranked sample, not a huge derived table
 
+Files under `docs/sources/` are mostly written by scripts rather than people, so nothing stops one
+growing to thousands of rows. Line counts set the bar for a generated or derived file:
+
+- **Over 500 lines**: consider committing a summary instead, either a ranked slice or an aggregate
+  (both below).
+- **Over 1,000 lines**: needs a really good justification, stated in the prose page beside the
+  file, such as a reviewer who has to grep every row or a test that reads it.
+
+The rule applies to files written or regenerated from now on. Larger files committed before it stay
+as they are: deleting them would not take them out of Git history, so it would save little.
+
+Scripts and prose pages are not counted; they are not output that a summary could stand in for. Keep
+the full version one command away: have the script write it only when asked
+(`--full-tsv data/<task>/...`), to a path outside `docs/`, and name that command in the prose page.
+A script that writes the full file into its committed output directory by default leaves it there,
+untracked, on every re-run, for the next commit to sweep in. Worked example:
+`docs/sources/UMLS/cell-or-molecular-dysfunction/`, which commits about a hundred sample rows and
+the counts per kind of the 5,318 cliques its replay retypes.
+
 A per-row artifact that runs to thousands of near-identical rows should be committed as a **ranked
 top-N slice**, not in full and not gitignored away. The full file is megabytes that no SME reads and
 that goes stale on the next build; nothing at all loses the record of what the output looked like on
@@ -363,6 +382,11 @@ columns and renames release-stamped prefixes. That includes `Manual`, which is a
 `input_data/manual_concords/` as it was for that build;
 `docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py` rewrites it along with everything
 that depends on EFO.
+
+Re-run a branch's replay after merging `main` into it. Nothing else runs these scripts, so CI stays
+green when `main` changes a production function one of them calls, and the committed counts can no
+longer be reproduced, or no longer match what the build will do. #1338's replay broke both ways
+when `write_umls_ids()` gained a required `umls_labels` argument (#1504).
 
 A change that only retypes cliques doesn't need `intermediate/` at all. A build's DuckDB export
 has both inputs: `Identifier.parquet` gives every ids-file row's declared type, and each
