@@ -213,6 +213,45 @@ def test_write_ids_scr_include_trees_keeps_only_protein_scrs(mock_cls, tmp_path)
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "pipeline, tree_args, reviewed_args, expected",
+    [
+        ("chemicals", {"scr_exclude_trees": ["D12.776"]}, {"scrs_taken": {"MESH:C115990"}}, {"C115990", "C000002"}),
+        ("protein", {"scr_include_trees": ["D12.776"]}, {"scrs_ceded": {"MESH:C115990"}}, {"C018271"}),
+        ("protein", {"scr_include_trees": ["D12.776"]}, {"scrs_taken": {"MESH:C000002"}}, None),
+        ("taxon", {}, {"scrs_ceded": {"MESH:C115990"}}, {"C018271", "C000002"}),
+    ],
+)
+@patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_reviewed_scrs_override_the_tree_mapping(
+    mock_cls, tmp_path, pipeline, tree_args, reviewed_args, expected
+):
+    """An SCR in scrs_taken should be written even though the trees it is mapped to exclude it, and one in scrs_ceded
+    left out even though they include it, whichever way the pipeline gates its SCRs (#567). C115990 and C018271 are
+    mapped to D12.776 here, C000002 is not; ``None`` stands for all three."""
+    mock_cls.return_value = _make_mock_mesh(
+        tree_map={},
+        scr_chemical_terms=["MESH:C115990", "MESH:C018271", "MESH:C000002"],
+        scr_mapped_to_trees={("D12.776",): {"MESH:C115990", "MESH:C018271"}},
+    )
+    outfile = tmp_path / "out.txt"
+
+    write_ids(
+        {},
+        outfile,
+        order=["EXCLUDE", PROTEIN],
+        extra_vocab={"SCR_Chemical": PROTEIN},
+        pipeline=pipeline,
+        mesh_registry=_registry_file(tmp_path, rows=("MESH:D000068877\t8A1O1M485B",)),
+        **tree_args,
+        **reviewed_args,
+    )
+
+    written = {line.split("\t")[0].removeprefix("MESH:") for line in outfile.read_text().splitlines()}
+    assert written == (expected or {"C115990", "C018271", "C000002"})
+
+
+@pytest.mark.unit
 @patch("src.datahandlers.mesh.Mesh")
 def test_write_ids_default_includes_all_scr_terms(mock_cls, tmp_path):
     mock_mesh = _make_mock_mesh(

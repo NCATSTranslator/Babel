@@ -12,8 +12,36 @@ All pipeline tests are skipped by default unless PyTest is run with `--pipeline`
 import pytest
 
 from src.datahandlers.mesh import read_mesh_ids_with_ncbitaxon
-from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, UNCLAIMED_EMPTY_TREES
+from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, NUCLEIC_ACID_SCRS, UNCLAIMED_EMPTY_TREES
 from tests.pipeline.conftest import get_curies_from_ids_file
+
+# The SCR_Chemical records mapped to both a protein tree and D13.444 Nucleic Acids that are not nucleic acids, so they
+# stay with protein: proteins, peptides, complexes and mixtures, judged from each record's MeSH name, note and entry
+# terms like the ones in NUCLEIC_ACID_SCRS. MESH:C000730041 is the one doubtful case: MeSH names it a protein, but its
+# entry terms and RefSeq accession (NR_141612) are a microRNA's.
+REVIEWED_NOT_NUCLEIC_ACIDS = {
+    "MESH:C000705227": "miPEP165a peptide, Arabidopsis",
+    "MESH:C000722680": "mipep858a peptide, Arabidopsis",
+    "MESH:C000730041": "AT3G22886 protein, Arabidopsis",
+    "MESH:C025207": "eIF-2 Met-tRNA(f)(met) GDPCP",
+    "MESH:C029194": "asparaginyl-tRNA synthetase",
+    "MESH:C049779": "RNA-biotin-avidin-adduct",
+    "MESH:C054231": "RNA-proteolipid complex",
+    "MESH:C063089": "Copia protein, Drosophila",
+    "MESH:C069633": "TnsB protein, E coli",
+    "MESH:C074138": "zfpA protein, Pisum sativum",
+    "MESH:C074940": "TnsC protein, E coli",
+    "MESH:C075413": "COXIII protein, Oryza sativa",
+    "MESH:C087356": "transcription factor TFIIIR, Bombyx mori",
+    "MESH:C098908": "TnsA protein, E coli",
+    "MESH:C099786": "LtrB protein, Lactococcus lactis",
+    "MESH:C108868": "hupfer protein, Beauveria bassiana",
+    "MESH:C492050": "Ssa2 protein, mouse",
+    "MESH:C492051": "Ro60 autoantigen, Xenopus",
+    "MESH:C492052": "rop-1 protein, C elegans",
+    "MESH:C574727": "CL-1222",
+    "MESH:C588266": "COLCA1 protein, human",
+}
 
 
 @pytest.mark.pipeline
@@ -80,3 +108,29 @@ def test_every_mesh_tree_left_unclaimed_for_being_empty_is_still_empty(mesh_tree
     instead, and the tree should be given to the pipeline that ought to own it."""
     populated = {tree: len(mesh_tree_terms[tree]) for tree in UNCLAIMED_EMPTY_TREES if mesh_tree_terms[tree]}
     assert not populated, f"MeSH trees no pipeline claims now hold terms (tree: count): {populated}"
+
+
+@pytest.mark.pipeline
+def test_every_scr_mapped_to_both_a_protein_and_a_nucleic_acid_has_been_judged(mesh_scrs_on_both_sides):
+    """The SCR_Chemical records MeSH maps to both a protein tree and D13.444 Nucleic Acids should be exactly the ones
+    in NUCLEIC_ACID_SCRS and REVIEWED_NOT_NUCLEIC_ACIDS, under the same names (#567). A new record needs adding to one
+    of them; a missing or renamed one needs judging again, since NLM has changed what it is or what it is mapped to."""
+    judged = NUCLEIC_ACID_SCRS | REVIEWED_NOT_NUCLEIC_ACIDS
+    assert not NUCLEIC_ACID_SCRS.keys() & REVIEWED_NOT_NUCLEIC_ACIDS.keys()
+    unjudged = {scr: name for scr, name in mesh_scrs_on_both_sides.items() if scr not in judged}
+    assert not unjudged, f"Add each to NUCLEIC_ACID_SCRS or REVIEWED_NOT_NUCLEIC_ACIDS: {unjudged}"
+    changed = {scr: (name, mesh_scrs_on_both_sides.get(scr)) for scr, name in judged.items()}
+    changed = {scr: names for scr, names in changed.items() if names[0] != names[1]}
+    assert not changed, f"Renamed, remapped or deleted by NLM (listed name, current name): {changed}"
+
+
+@pytest.mark.pipeline
+def test_nucleic_acid_scrs_are_chemicals_and_not_protein(mesh_pipeline_outputs):
+    """Every record in NUCLEIC_ACID_SCRS should be in chemicals' ids/MESH and in no other pipeline's, and every one in
+    REVIEWED_NOT_NUCLEIC_ACIDS in protein's."""
+    ids = {pipeline: get_curies_from_ids_file(ids_file) for pipeline, ids_file in mesh_pipeline_outputs.items()}
+    listed = set(NUCLEIC_ACID_SCRS)
+    assert {pipeline: len(listed & claimed) for pipeline, claimed in ids.items() if listed & claimed} == {
+        "chemicals": len(listed)
+    }
+    assert set(REVIEWED_NOT_NUCLEIC_ACIDS) <= ids["protein"]

@@ -362,6 +362,24 @@ def mesh_tree_terms(mesh_nt):
 
 
 @pytest.fixture(scope="session")
+def mesh_scrs_on_both_sides(mesh_nt):
+    """{MeSH ID: name} of every SCR_Chemical mapped to both a tree protein owns and D13.444 Nucleic Acids.
+
+    Loads its own Mesh and deletes it before returning, for the reason mesh_tree_terms gives.
+    """
+    mesh = Mesh(mesh_nt)
+    try:
+        protein_trees = [a.tree for a in tree_numbers.MESH_PARTITION["protein"].trees]
+        both = mesh.get_scr_terms_mapped_to_trees(protein_trees) & mesh.get_scr_terms_mapped_to_trees(["D13.444"])
+        both &= set(mesh.get_terms_with_type("SCR_Chemical"))
+    finally:
+        del mesh
+    with open(make_local_name("labels", subpath="MESH"), encoding="utf-8") as inf:
+        labels = dict(line.rstrip("\n").split("\t", 1) for line in inf)
+    return {scr: labels[scr] for scr in both}
+
+
+@pytest.fixture(scope="session")
 def excluded_mesh_tree_terms(mesh_tree_terms):
     """Return the set of descriptor CURIEs that must NOT appear in the chemicals output: every term in a tree
     protein owns in src/datahandlers/mesh/tree_numbers.py.

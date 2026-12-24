@@ -150,6 +150,30 @@ def test_a_tree_inside_another_pipelines_tree_is_excluded_from_it_but_a_sibling_
 
 
 @pytest.mark.unit
+def test_nucleic_acid_scrs_are_taken_by_chemicals_and_ceded_by_every_other_pipeline():
+    """MESH:C115990 "7SL RNA" (#567) and the rest of NUCLEIC_ACID_SCRS should be chemicals' to take, and every other
+    pipeline, protein above all, should leave them out."""
+    listed = frozenset(tree_numbers.NUCLEIC_ACID_SCRS)
+    assert "MESH:C115990" in listed
+    for pipeline in tree_numbers.MESH_PARTITION:
+        spec = pipeline_spec(pipeline)
+        expected = (listed, frozenset()) if pipeline == "chemicals" else (frozenset(), listed)
+        assert (spec.scrs_taken, spec.scrs_ceded) == expected
+
+
+@pytest.mark.unit
+def test_an_scr_reviewed_into_two_pipelines_is_rejected():
+    """One SCR in two pipelines' reviewed_scrs should raise ValueError naming it: each would leave it to the other,
+    so it would be in neither ids/MESH."""
+    partition = {
+        "a": PipelinePartition(trees=(), order=(PROTEIN,), reviewed_scrs=("MESH:C115990",)),
+        "b": PipelinePartition(trees=(), order=(CHEMICAL_ENTITY,), reviewed_scrs=("MESH:C115990",)),
+    }
+    with pytest.raises(ValueError, match="MESH:C115990"):
+        validate_partition(partition)
+
+
+@pytest.mark.unit
 def test_a_pipeline_owning_a_tree_inside_one_it_cedes_is_rejected():
     """Three levels of nesting should raise ValueError. Chemicals owns D12 and D12.776.100, protein owns D12.776:
     chemicals would mark D12.776 EXCLUDE, which outranks its own POLYPEPTIDE for D12.776.100, and protein would
@@ -210,6 +234,8 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
                 "scr_include_trees": spec.scr_include_trees,
                 "pipeline": pipeline,
                 "mesh_registry": "registry.tsv",
+                "scrs_taken": spec.scrs_taken,
+                "scrs_ceded": spec.scrs_ceded,
             },
         )
     ]

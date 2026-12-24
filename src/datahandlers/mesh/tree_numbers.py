@@ -11,6 +11,9 @@ whole D01–D26 range, so chemicals' ``EXCLUDE`` entries and its ``scr_exclude_t
 from protein's section. Before this module they were a second, hand-synced copy of protein's
 list, and if the two drifted a descriptor went into both compendia or neither.
 
+A few supplementary concept records (SCRs) are assigned by ID instead, where the descriptors they are
+mapped to give the wrong answer: see ``reviewed_scrs`` and :data:`NUCLEIC_ACID_SCRS`.
+
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
 
 - A record with an NCBI Taxon registry number goes to taxon whatever its tree (#1240). That is
@@ -87,6 +90,9 @@ class PipelinePartition:
     order: tuple
     extra_vocab: tuple = ()  # (SCR class, biolink type) pairs
     scr_gating: str = SCR_ALL
+    # MeSH IDs of SCRs this pipeline takes whatever descriptors they are mapped to. Every other pipeline leaves
+    # them out (pipeline_spec()). For records judged one by one, where the tree mapping gives the wrong answer.
+    reviewed_scrs: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -99,6 +105,8 @@ class MeshIdsSpec:
     extra_vocab: dict
     scr_include_trees: list | None
     scr_exclude_trees: list | None
+    scrs_taken: frozenset = frozenset()  # this pipeline's reviewed_scrs
+    scrs_ceded: frozenset = frozenset()  # every other pipeline's reviewed_scrs
 
 
 def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
@@ -154,6 +162,64 @@ _DISEASE = PipelinePartition(
     order=(DISEASE, PHENOTYPIC_FEATURE),
 )
 
+# SCR_Chemical records that name an RNA or a DNA but that MeSH also maps to a descriptor in one of protein's trees,
+# so the tree mapping alone would send them to protein: MESH:C115990 "7SL RNA" is mapped to both "Signal Recognition
+# Particle" (D12.776) and "RNA, Small Cytoplasmic" (D13.444), and every ribozyme and DNAzyme to "RNA, Catalytic" or
+# "DNA, Catalytic", which are under D08.811 Enzymes as well as D13.444. Chemicals takes them instead (#567).
+#
+# This is a list, not a rule, because "also mapped to a nucleic acid" would catch 21 other records that are proteins,
+# peptides or mixtures, such as MESH:C029194 "asparaginyl-tRNA synthetase". Each record here was judged from its MeSH
+# name, note and entry terms. tests/pipeline/test_mesh.py holds the other 21, and fails when MeSH adds a record mapped
+# to both sides that is in neither list, or renames, remaps or deletes one that is.
+#
+# The descriptors themselves (MESH:D016337 "RNA, Catalytic", MESH:D021881 "DNA, Catalytic", MESH:D044563 "RNA, Ribosomal,
+# Self-Splicing") stay with protein, which owns their D08.811 trees.
+#
+# Temporary: delete this and the ``reviewed_scrs`` handling once #1497 limits Protein to UniProtKB entries and their
+# exact equivalents, which none of these is.
+NUCLEIC_ACID_SCRS = {
+    "MESH:C000590215": "anti-MMP-9 DNAzyme",
+    "MESH:C000590313": "DT18 DNAzyme",
+    "MESH:C000598349": "SB010 DNAzyme",
+    "MESH:C000722677": "dMAb AZD5396",
+    "MESH:C000722683": "dMAb AZD8076",
+    "MESH:C107422": "NBR2 lncRNA, human",
+    "MESH:C113411": "leadzyme",
+    "MESH:C115990": "7SL RNA",
+    "MESH:C116167": "GIR1 ribozyme",
+    "MESH:C117803": "lncRNA:noe, Drosophila",
+    "MESH:C121301": "Angiozyme",
+    "MESH:C121505": "Rz967",
+    "MESH:C402582": "RNA-cleaving DNA 10-23",
+    "MESH:C407482": "RNA-cleaving DNA 8-17",
+    "MESH:C409885": "DiGIR1 ribozyme",
+    "MESH:C413543": "7-deaza-R34",
+    "MESH:C415803": "alpha VRz",
+    "MESH:C418481": "hairpin ribozyme",
+    "MESH:C418822": "sunY ribozyme",
+    "MESH:C419304": "VA1-ribozyme chimera",
+    "MESH:C421446": "hammerhead ribozyme RZ3-BL2",
+    "MESH:C422952": "telomerase RNA",
+    "MESH:C427204": "hammerhead ribozyme",
+    "MESH:C432166": "hammerhead ribozyme RZ-NBC",
+    "MESH:C434423": "ribozyme UV5",
+    "MESH:C438195": "varkud satellite ribozyme",
+    "MESH:C467725": "R3C ligase",
+    "MESH:C476524": "deoxyribozyme 7Q10",
+    "MESH:C485475": "Dz13 DNAzyme",
+    "MESH:C495395": "DNAzyme, 9(25)-11t",
+    "MESH:C506264": "D135 ribozyme, S cerevisiae",
+    "MESH:C506620": "2PTmin3.2 ribozyme",
+    "MESH:C506887": "deoxyribozyme pH4DZ1",
+    "MESH:C516544": "Ter1 telomerase subunit, S pombe",
+    "MESH:C518747": "Diels-Alder ribozyme",
+    "MESH:C541612": "DNAzyme 9-33",
+    "MESH:C549612": "MIRN143 microRNA, zebrafish",
+    "MESH:C561942": "MIRN196 microRNA, zebrafish",
+    "MESH:C583023": "Hgd40 DNAzyme",
+    "MESH:C587166": "MIRN80 microRNA, C elegans",
+}
+
 # CHEMICALS
 #
 # Included as CHEMICAL_ENTITY (via the D01–D26 base range):
@@ -187,6 +253,8 @@ _DISEASE = PipelinePartition(
 #
 # An edge case this doesn't handle: SCR_Chemical records that are proteins but are mapped to a
 # non-protein descriptor (e.g. scorpion venom toxins under D23 Biological Factors) stay chemicals.
+# The reverse case, an RNA or DNA that is also mapped to a protein descriptor, is handled by listing the
+# records in NUCLEIC_ACID_SCRS (above).
 _CHEMICALS = PipelinePartition(
     trees=(
         *_tree_range(
@@ -204,6 +272,7 @@ _CHEMICALS = PipelinePartition(
     order=(POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY),
     extra_vocab=(("SCR_Chemical", CHEMICAL_ENTITY),),
     scr_gating=SCR_EXCLUDE_CEDED,
+    reviewed_scrs=tuple(NUCLEIC_ACID_SCRS),
 )
 
 # PROTEIN
@@ -218,7 +287,9 @@ _CHEMICALS = PipelinePartition(
 # D05 and D08 are narrowed to these subtrees, so that their non-protein subtrees (Micelles, Polymers,
 # Smart Materials; Coenzymes) and the SCRs mapped to them stay with chemicals.
 #
-# Only SCR_Chemical records mapped to a descriptor in one of these trees are taken.
+# Only SCR_Chemical records mapped to a descriptor in one of these trees are taken, apart from the RNAs and
+# DNAs in NUCLEIC_ACID_SCRS, which chemicals takes. One mapped descriptor in these trees is enough, whatever
+# else the record is mapped to, which is why that list is needed.
 _PROTEIN = PipelinePartition(
     trees=(
         TreeAssignment("D12.776", PROTEIN, "Proteins"),
@@ -277,6 +348,8 @@ def ceded_trees(pipeline, partition=None):
 def validate_partition(partition=None):
     """Raise ValueError unless every MeSH tree has a single owner that ceded_trees() can resolve.
 
+    An SCR in two pipelines' ``reviewed_scrs`` is rejected too, since each would leave it to the other.
+
     A tree inside another pipeline's tree is allowed: the outer pipeline excludes it (ceded_trees()).
     Two layouts can't be resolved that way, and are rejected:
 
@@ -288,6 +361,10 @@ def validate_partition(partition=None):
       would need ceded_trees() to subtract the outer pipeline's own subtrees, which nothing needs today.
     """
     partition = partition or MESH_PARTITION
+    reviewed = [scr for section in partition.values() for scr in section.reviewed_scrs]
+    if len(reviewed) != len(set(reviewed)):
+        twice = sorted({scr for scr in reviewed if reviewed.count(scr) > 1})
+        raise ValueError(f"MeSH SCRs in more than one reviewed_scrs entry, so no pipeline would take them: {twice}")
     owners = {}
     for pipeline, section in partition.items():
         for assignment in section.trees:
@@ -332,4 +409,6 @@ def pipeline_spec(pipeline, partition=None):
         extra_vocab=dict(section.extra_vocab),
         scr_include_trees=scr_include_trees,
         scr_exclude_trees=scr_exclude_trees,
+        scrs_taken=frozenset(section.reviewed_scrs),
+        scrs_ceded=frozenset(scr for other, s in partition.items() if other != pipeline for scr in s.reviewed_scrs),
     )

@@ -698,6 +698,8 @@ def write_ids(
     *,
     pipeline,
     mesh_registry,
+    scrs_taken=frozenset(),
+    scrs_ceded=frozenset(),
 ):
     """Write the mesh identifiers from a particular set of hierarchies to an output directory.
     This might be a mixed list of types (for instance anatomy and cell).  Also, the same term
@@ -708,6 +710,8 @@ def write_ids(
     scr_include_trees: optional list of tree numbers. If set, only SCR terms (from extra_vocab)
     that are mapped to descriptors under these trees will be kept; all other SCR terms will be
     removed. Cannot be used together with scr_exclude_trees.
+    scrs_taken, scrs_ceded: MeSH IDs of extra_vocab SCRs to keep, or to leave out, whatever descriptors they
+    are mapped to. They override scr_include_trees and scr_exclude_trees (tree_numbers.NUCLEIC_ACID_SCRS).
     pipeline: the calling pipeline's entry in config.yaml's umls_mesh_owning_pipelines.
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
@@ -726,7 +730,7 @@ def write_ids(
         # Only add extra_vocab terms that are mapped to descriptors under the included trees.
         # This is the inverse of scr_exclude_trees: instead of adding all SCR terms and then
         # marking some as EXCLUDE, we only add SCR terms that match the included trees.
-        included_scr_terms = m.get_scr_terms_mapped_to_trees(scr_include_trees)
+        included_scr_terms = (m.get_scr_terms_mapped_to_trees(scr_include_trees) | scrs_taken) - scrs_ceded
         for k, v in extra_vocab.items():
             mesh_terms = m.get_terms_with_type(k)
             for mt in mesh_terms:
@@ -736,9 +740,10 @@ def write_ids(
         for k, v in extra_vocab.items():
             mesh_terms = m.get_terms_with_type(k)
             for mt in mesh_terms:
-                terms2type[mt].add(v)
+                if mt not in scrs_ceded:
+                    terms2type[mt].add(v)
         if scr_exclude_trees:
-            excluded_scr_terms = m.get_scr_terms_mapped_to_trees(scr_exclude_trees)
+            excluded_scr_terms = m.get_scr_terms_mapped_to_trees(scr_exclude_trees) - scrs_taken
             for mt in excluded_scr_terms:
                 terms2type[mt].add("EXCLUDE")
     with_ncbitaxon = read_mesh_ids_with_ncbitaxon(mesh_registry)
@@ -777,6 +782,8 @@ def write_pipeline_ids(pipeline, outfile, mesh_registry):
         scr_include_trees=spec.scr_include_trees,
         pipeline=spec.pipeline,
         mesh_registry=mesh_registry,
+        scrs_taken=spec.scrs_taken,
+        scrs_ceded=spec.scrs_ceded,
     )
 
 
