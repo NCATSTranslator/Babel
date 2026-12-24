@@ -77,7 +77,7 @@ def main():
     with open(os.path.join(args.out, "ncit_ancestors.tsv"), "w") as f:
         f.write("depth\tncit\tlabel\tvariant_like_names\tother_names\n")
         keys = {(d, c) for d, c, _ in counts}
-        for depth, code in sorted(keys, key=lambda k: (k[0], -(counts[(*k, True)] + counts[(*k, False)]))):
+        for depth, code in sorted(keys, key=lambda k: (k[0], -(counts[(*k, True)] + counts[(*k, False)]), k[1])):
             f.write(f"{depth}\tNCIT:{code}\t{labels.get(code, '')}\t{counts[(depth, code, True)]}\t")
             f.write(f"{counts[(depth, code, False)]}\n")
 
