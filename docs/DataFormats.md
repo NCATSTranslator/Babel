@@ -351,6 +351,13 @@ of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of ev
 `compendium.duckdb`. This is how the [#1109](https://github.com/NCATSTranslator/Babel/issues/1109)
 malformed-CURIE survey was measured.
 
+For a query over a whole `Concord.parquet` or `Edge.parquet`, first put the few identifiers you want
+in a temporary table and filter each scan by it, rather than joining the files to each other:
+`docs/sources/CHEBI/scripts/find_ids_linked_only_to_roles.py` went from over 100 seconds to about 4
+that way. A large join also spills to disk. Plain `duckdb.connect()` spills into `.tmp/` in the
+current directory, and a query that is killed leaves the files behind (35 GB, once), so check for
+that directory afterwards, or `SET temp_directory` to a scratch folder first.
+
 ### Looking up CURIEs quickly
 
 `Edge.parquet` and `Node.parquet` are sorted by `curie`, and `Clique.parquet` by `clique_leader`, so
