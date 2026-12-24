@@ -48,7 +48,7 @@ from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.model.glom_edges import APPLIED, REFUSED_INCHIKEY
 from src.prefixes import GTOPDB, PUBCHEMCOMPOUND
-from src.util import get_logger, sql_list, sql_str
+from src.util import Text, get_logger, sql_list, sql_str
 from src.utils.curie_prefix import prefix_or_whole
 
 logger = get_logger(__name__)
@@ -245,7 +245,7 @@ def read_inchis(structure_file: str, inchikeys: Iterable[str]) -> dict[str, str]
     The file is ~12 GB, so it is read once, line by line, keeping only the keys asked for. A key absent from the
     file is absent from the result; callers report it rather than guessing a size.
     """
-    wanted = {k.split(":", 1)[1] for k in inchikeys}
+    wanted = {Text.un_curie(k) for k in inchikeys}
     found: dict[str, str] = {}
     with gzip.open(structure_file, "rt") as inf:
         header = inf.readline()

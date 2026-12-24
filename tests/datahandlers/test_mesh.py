@@ -394,6 +394,11 @@ def test_normalized_mesh_nt_works_with_mesh_queries(normalized_mesh2026):
     m = make_graph_from_store(Mesh, store)
     assert m.get_terms_with_type("SCR_Chemical") == ["MESH:C000730045"]
     assert m.get_tree_numbers("MESH:D002839") == ["D03.383.663.283.240", "D03.633.100.150.240"]
+    # Both lookups document that they accept a bare record ID as well as a CURIE.
+    assert m.get_tree_numbers("D002839") == m.get_tree_numbers("MESH:D002839")
+    mappings = m.get_scr_mappings("MESH:C000730045")
+    assert "MESH:D002839" in [mapping["descriptor"] for mapping in mappings]
+    assert m.get_scr_mappings("C000730045") == mappings
 
 
 @pytest.mark.unit

@@ -42,7 +42,7 @@ def split_inchikey(key: str) -> tuple[str, str, str]:
 
     Raises ``ValueError`` for anything that isn't three dash-separated blocks of 14, 10 and 1 characters.
     """
-    local_id = Text.un_curie(key) if ":" in key else key
+    local_id = Text.un_curie(key)
     blocks = local_id.split("-")
     if len(blocks) != 3 or [len(b) for b in blocks] != [14, 10, 1]:
         raise ValueError(f"Not an InChIKey: {key!r}")

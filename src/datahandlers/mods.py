@@ -3,6 +3,7 @@ import os
 
 from src.babel_utils import pull_via_urllib
 from src.prefixes import WORMBASE
+from src.util import Text
 
 mods = ["WB", "FB", "ZFIN", "MGI", "RGD", "SGD"]
 modmap = {x: x for x in mods}
@@ -36,5 +37,5 @@ def write_labels(dd):
             j = json.load(inf)
         with open(f"{dd}/{prefix}/labels", "w") as outf:
             for gene in j["data"]:
-                gid = gene["gene_id"].split(":")[-1]
+                gid = Text.un_curie(gene["gene_id"])
                 outf.write(f"{prefix}:{gid}\t{gene['gene_name']}\n")
