@@ -670,6 +670,7 @@ def build_sets(
     umls_ids = set()
     with open(umls_input) as inf:
         for line in inf:
+            # Not Text.un_curie(): this raises on a row whose first column isn't a CURIE, which that would let through.
             u = line.strip().split("\t")[0].split(":")[1]
             umls_ids.add(u)
     lookfor = set(other_prefixes.keys())
