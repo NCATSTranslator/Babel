@@ -1172,8 +1172,12 @@ def test_the_newest_note_deletes_the_bad_xref_match_reports_committed_at_its_bui
 
 @pytest.mark.unit
 def test_an_untagged_build_deletes_no_bad_xref_replay(tagged_build_repo, capsys):
-    """Should keep every replay out of the `git rm` when there is no tag to say which rows the build has."""
+    """Should keep every replay and match report out of the `git rm` when no tag says which the build has."""
     _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")
+    matches = tagged_build_repo / "docs" / "manual-overrides" / "bad-xref-matches"
+    matches.mkdir(parents=True)
+    (matches / "2026jul22.tsv").write_text("override_file\trow\tstatus\tmatched\tpipeline\n")
+    (matches / "README.md").write_text("")
     _git(tagged_build_repo, "tag", "-d", "2027jan")
 
     assert drn.main(["2027jan", "--offline"]) == 0
@@ -1181,6 +1185,8 @@ def test_an_untagged_build_deletes_no_bad_xref_replay(tagged_build_repo, capsys)
     assert "     git rm " not in out
     replay = "docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv"
     assert f"- {replay}: {drn.KEPT_UNTAGGED}" in out
+    assert f"- docs/manual-overrides/bad-xref-matches/2026jul22.tsv: {drn.KEPT_UNTAGGED}" in out
+    assert "README.md" not in out
 
 
 @pytest.mark.unit
