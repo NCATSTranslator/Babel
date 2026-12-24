@@ -72,8 +72,12 @@ uv run python docs/sources/GO/xref-renames/scripts/review_gained_pairs.py \
 ```
 
 GO can add another such xref at any time. To list the pairs a later build adds, run the script on
-its concord with `--baseline` naming 2026jul22's. The Reactome pairs that 2026jul22 already joined
-have not been reviewed this way.
+its concord with `--baseline` naming 2026jul22's.
+
+The 738 Reactome and TCDB pairs that 2026jul22 already joined have not been reviewed, and some are
+wrong ([#1576](https://github.com/NCATSTranslator/Babel/issues/1576)). To list every pair, reviewed
+or not, pass `--baseline /dev/null`, with `--review` naming a scratch file so that the unreviewed
+pairs are not written into `reviewed_pairs.tsv`.
 
 [`replay_blocked_pairs.txt`](replay_blocked_pairs.txt) is what blocking them does to 2026jul22's
 process cliques: it undoes those 12 joins, and lets no other xref through. To rebuild it:
