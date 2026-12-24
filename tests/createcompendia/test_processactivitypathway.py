@@ -1,5 +1,7 @@
 """Unit tests for src/createcompendia/processactivitypathway.py."""
 
+import csv
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 from src.categories import BIOLOGICAL_PROCESS, DISEASE, MOLECULAR_ACTIVITY, PATHWAY
 from src.createcompendia import processactivitypathway
 from src.createcompendia.processactivitypathway import (
+    BAD_CONCORDS,
     _process_concord_pair_drop_reason,
     classify_process_clique,
     compute_cliques_for_impact_report,
@@ -14,6 +17,8 @@ from src.createcompendia.processactivitypathway import (
 from src.model import compendia
 from src.prefixes import UMLS
 from src.util import get_config
+
+REVIEWED_PAIRS = Path(__file__).parents[2] / "docs" / "sources" / "GO" / "xref-renames" / "reviewed_pairs.tsv"
 
 # CONCORD PAIR FILTER
 
@@ -35,6 +40,16 @@ from src.util import get_config
 def test_concord_pair_filter_drops_bad_concords(pair):
     """A BAD_CONCORDS pair should be dropped whichever way round the concord writes it."""
     assert _process_concord_pair_drop_reason([pair[0], "xref", pair[1]], "concords/GO", {}) == "listed in BAD_CONCORDS"
+
+
+@pytest.mark.unit
+def test_bad_concords_match_the_reviewed_pairs():
+    """BAD_CONCORDS should hold every pair reviewed_pairs.tsv blocks and none it keeps, so that changing a verdict in
+    one place (#1568 may) can't leave the other behind. BAD_CONCORDS may hold other pairs too."""
+    with open(REVIEWED_PAIRS, newline="") as inf:
+        verdicts = {frozenset([r["GO term"], r["target"]]): r["verdict"] for r in csv.DictReader(inf, delimiter="\t")}
+    assert set(verdicts.values()) == {"keep", "block"}
+    assert {pair for pair, verdict in verdicts.items() if verdict == "block"} == BAD_CONCORDS & set(verdicts)
 
 
 @pytest.mark.unit

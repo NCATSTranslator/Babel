@@ -33,11 +33,11 @@ from replay_drop_wikipedia_xrefs import read_go_concord
 
 from src.babel_utils import remove_overused_xrefs
 from src.createcompendia.processactivitypathway import BAD_CONCORDS
-from src.prefixes import REACT, TCDB, WIKIPATHWAYS
+from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.utils.download import HTTP_TIMEOUT_SECS
 
 REVIEW = Path(__file__).parent.parent / "reviewed_pairs.tsv"
-COLUMNS = ["GO term", "GO label", "target", "target name", "verdict", "reason"]
+COLUMNS = ["GO term", "GO label", "target", "target name", "Reactome's GO annotation", "verdict", "reason"]
 REACTOME_QUERY = "https://reactome.org/ContentService/data/query/ids"
 REACTOME_BATCH = 20  # ContentService's documented maximum for one query/ids request
 TCDB_FAMILIES = "https://www.tcdb.org/cgi-bin/projectv/public/families.py"
@@ -50,9 +50,10 @@ def survivors(rows):
     return {pair for pair in kept if pair[1].split(":", 1)[0] in (REACT, TCDB)}
 
 
-def fetch_target_names(targets):
-    """Fetch the name of each REACT: and TCDB: CURIE."""
+def fetch_targets(targets):
+    """Fetch the name of each REACT: and TCDB: CURIE, and the GO process Reactome annotates each REACT: one with."""
     names = {}
+    annotations = {}
     reactome = sorted(t.split(":", 1)[1] for t in targets if t.startswith(f"{REACT}:"))
     for i in range(0, len(reactome), REACTOME_BATCH):
         response = requests.post(
@@ -62,14 +63,18 @@ def fetch_target_names(targets):
             timeout=HTTP_TIMEOUT_SECS,
         )
         response.raise_for_status()
-        names.update({f"{REACT}:{d['stId']}": d["displayName"] for d in response.json()})
+        for record in response.json():
+            curie = f"{REACT}:{record['stId']}"
+            names[curie] = record["displayName"]
+            if record.get("goBiologicalProcess"):
+                annotations[curie] = f"{GO}:{record['goBiologicalProcess']['accession']}"
     if any(t.startswith(f"{TCDB}:") for t in targets):
         response = requests.get(TCDB_FAMILIES, timeout=HTTP_TIMEOUT_SECS)
         response.raise_for_status()
         for line in response.text.splitlines():
             family, _, name = line.partition("\t")
             names[f"{TCDB}:{family}"] = name.strip()
-    return names
+    return names, annotations
 
 
 def main():
@@ -91,7 +96,7 @@ def main():
     pairs = sorted(gained | set(reviewed))
     with open(args.go_labels) as inf:
         go_labels = dict(line.rstrip("\n").split("\t", 1) for line in inf)
-    names = fetch_target_names({target for _, target in pairs})
+    names, annotations = fetch_targets({target for _, target in pairs})
 
     with open(args.review, "w", newline="") as outf:
         writer = csv.DictWriter(outf, COLUMNS, delimiter="\t", lineterminator="\n")
@@ -104,6 +109,7 @@ def main():
                     "GO label": go_labels.get(go) or old.get("GO label", ""),
                     "target": target,
                     "target name": names.get(target) or old.get("target name", ""),
+                    "Reactome's GO annotation": annotations.get(target, ""),
                     "verdict": old.get("verdict", ""),
                     "reason": old.get("reason", ""),
                 }
@@ -111,6 +117,9 @@ def main():
 
     verdicts = {pair: reviewed.get(pair, {}).get("verdict", "") for pair in pairs}
     print(f"pairs gained\t{len(gained)}")
+    print(
+        f"pairs whose target Reactome annotates with the same GO term\t{sum(annotations.get(t) == g for g, t in pairs)}"
+    )
     for verdict in ("keep", "block"):
         print(f"{verdict}\t{sum(v == verdict for v in verdicts.values())}")
     problems = [f"no verdict: {go} {target}" for (go, target), v in verdicts.items() if v not in ("keep", "block")]

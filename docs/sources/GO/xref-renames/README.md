@@ -75,6 +75,14 @@ GO can add another such xref at any time. To list the pairs a later build adds, 
 its concord with `--baseline` naming 2026jul22's. The Reactome pairs that 2026jul22 already joined
 have not been reviewed this way.
 
+[`replay_blocked_pairs.txt`](replay_blocked_pairs.txt) is what blocking them does to 2026jul22's
+process cliques: it undoes those 12 joins, and lets no other xref through. To rebuild it:
+
+```bash
+uv run python docs/sources/GO/xref-renames/scripts/replay_blocked_pairs.py <build>/intermediate \
+  > docs/sources/GO/xref-renames/replay_blocked_pairs.txt
+```
+
 ## Rows written twice
 
 `build_sets()` runs once for each of the three roots, and a term under both

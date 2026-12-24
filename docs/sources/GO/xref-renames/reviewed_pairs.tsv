@@ -1,58 +1,58 @@
-GO term	GO label	target	target name	verdict	reason
-GO:0000050	urea cycle	REACT:R-HSA-70635	Urea cycle	keep	Same process
-GO:0000184	nuclear-transcribed mRNA catabolic process, nonsense-mediated decay	REACT:R-HSA-927802	Nonsense-Mediated Decay (NMD)	keep	Same process
-GO:0000278	mitotic cell cycle	REACT:R-HSA-69278	Cell Cycle, Mitotic	keep	Same process
-GO:0000423	mitophagy	REACT:R-HSA-5205647	Mitophagy	keep	Same process
-GO:0001756	somitogenesis	REACT:R-HSA-9824272	Somitogenesis	keep	Same process
-GO:0001822	kidney development	REACT:R-HSA-9830369	Kidney development	keep	Same process
-GO:0002250	adaptive immune response	REACT:R-HSA-1280218	Adaptive Immune System	keep	Same process
-GO:0004996	thyroid-stimulating hormone receptor activity	REACT:R-HSA-391375	TSHR binds TSH/Thyrostimulin	keep	The receptor binding its hormone, which is how GO defines the activity
-GO:0006000	fructose metabolic process	REACT:R-HSA-5652084	Fructose metabolism	keep	Same process
-GO:0006281	DNA repair	REACT:R-HSA-73894	DNA Repair	keep	Same process
-GO:0006298	mismatch repair	REACT:R-HSA-5358508	Mismatch Repair	keep	Same process
-GO:0006412	translation	REACT:R-HSA-72766	Translation	keep	Same process
-GO:0006629	lipid metabolic process	REACT:R-HSA-556833	Metabolism of lipids	keep	Same process
-GO:0006768	biotin metabolic process	REACT:R-HSA-196780	Biotin transport and metabolism	keep	Adds biotin's uptake, but is otherwise the same process
-GO:0006771	riboflavin metabolic process	REACT:R-HSA-196843	Vitamin B2 (riboflavin) metabolism	keep	Same process
-GO:0006853	carnitine shuttle	REACT:R-HSA-200425	Carnitine shuttle	keep	Same process
-GO:0006898	receptor-mediated endocytosis	REACT:R-HSA-2173782	Binding and Uptake of Ligands by Scavenger Receptors	block	One class of receptor; GO's term covers any receptor
-GO:0006909	phagocytosis	REACT:R-HSA-9664417	Leishmania phagocytosis	block	Phagocytosis of one parasite, a disease pathway; GO's term covers any particle
-GO:0006914	autophagy	REACT:R-HSA-9612973	Autophagy	keep	Same process
-GO:0006915	apoptotic process	REACT:R-HSA-109581	Apoptosis	keep	Same process
-GO:0006936	muscle contraction	REACT:R-HSA-445355	Smooth Muscle Contraction	block	One muscle type; GO has its own term for it, GO:0006939 'smooth muscle contraction'
-GO:0007049	cell cycle	REACT:R-HSA-1640170	Cell Cycle	keep	Same process
-GO:0007340	acrosome reaction	REACT:R-HSA-1300645	Acrosome Reaction and Sperm:Oocyte Membrane Binding	keep	Adds sperm-oocyte binding, but the acrosome reaction is its main subject
-GO:0007369	gastrulation	REACT:R-HSA-9758941	Gastrulation	keep	Same process
-GO:0007411	axon guidance	REACT:R-HSA-422475	Axon guidance	keep	Same process
-GO:0007586	digestion	REACT:R-HSA-8935690	Digestion	keep	Same process
-GO:0007596	blood coagulation	REACT:R-HSA-109582	Hemostasis	block	Broader: also covers platelets and clot dissolution; GO has GO:0007599 'hemostasis'
-GO:0007600	sensory perception	REACT:R-HSA-9709957	Sensory Perception	keep	Same process
-GO:0007605	sensory perception of sound	REACT:R-HSA-9659379	Sensory processing of sound	keep	The cochlear steps of hearing
-GO:0007623	circadian rhythm	REACT:R-HSA-9909396	Circadian clock	keep	The molecular clock that produces the rhythm
-GO:0008152	metabolic process	REACT:R-HSA-1430728	Metabolism	keep	Same process
-GO:0008202	steroid metabolic process	REACT:R-HSA-8957322	Metabolism of steroids	keep	Same process
-GO:0008380	RNA splicing	REACT:R-HSA-72172	mRNA Splicing	block	Splicing of mRNA only; GO has GO:0000398 'mRNA splicing, via spliceosome'
-GO:0009062	fatty acid catabolic process	REACT:R-HSA-390918	Peroxisomal lipid metabolism	block	Peroxisomal steps only; GO's term covers fatty acid breakdown anywhere
-GO:0009790	embryo development	REACT:R-HSA-5619507	Activation of HOX genes during differentiation	block	Activation of one gene family, a small part of embryo development
-GO:0012501	programmed cell death	REACT:R-HSA-5357801	Programmed Cell Death	keep	Same process
-GO:0016032	viral process	REACT:R-HSA-162906	HIV Infection	block	One virus's infection, a disease pathway; GO's term covers every virus
-GO:0016925	protein sumoylation	REACT:R-HSA-2990846	SUMOylation	keep	Same process
-GO:0019538	protein metabolic process	REACT:R-HSA-392499	Metabolism of proteins	keep	Same process
-GO:0019585	glucuronate metabolic process	REACT:R-HSA-156588	Glucuronidation	block	Conjugating glucuronate to other compounds, not the metabolism of glucuronate itself
-GO:0022904	respiratory electron transport chain	REACT:R-HSA-611105	Respiratory electron transport	keep	Same process
-GO:0032259	methylation	REACT:R-HSA-156581	Methylation	block	Same name, but Reactome's is phase II conjugation; GO's covers methylation of any molecule
-GO:0035194	regulatory ncRNA-mediated post-transcriptional gene silencing	REACT:R-HSA-426496	Post-transcriptional silencing by small RNAs	keep	Same process
-GO:0036109	alpha-linolenic acid metabolic process	REACT:R-HSA-2046106	alpha-linolenic acid (ALA) metabolism	keep	Same process
-GO:0042423	catecholamine biosynthetic process	REACT:R-HSA-209905	Catecholamine biosynthesis	keep	Same process
-GO:0042730	fibrinolysis	REACT:R-HSA-75205	Dissolution of Fibrin Clot	keep	Same process
-GO:0043173	nucleotide salvage	REACT:R-HSA-8956321	Nucleotide salvage	keep	Same process
-GO:0043651	linoleic acid metabolic process	REACT:R-HSA-2046105	Linoleic acid (LA) metabolism	keep	Same process
-GO:0043687	post-translational protein modification	REACT:R-HSA-597592	Post-translational protein modification	keep	Same process
-GO:0044238	primary metabolic process	REACT:R-HSA-71291	Metabolism of amino acids and derivatives	block	Amino acids only, one part of primary metabolism
-GO:0045007	depurination	REACT:R-HSA-73927	Depurination	keep	Same process
-GO:0045087	innate immune response	REACT:R-HSA-168249	Innate Immune System	keep	Same process
-GO:0046457	prostanoid biosynthetic process	REACT:R-HSA-2162123	Synthesis of Prostaglandins (PG) and Thromboxanes (TX)	keep	Prostanoids are the prostaglandins and thromboxanes
-GO:0050909	sensory perception of taste	REACT:R-HSA-9717189	Sensory perception of taste	keep	Same process
-GO:0061684	chaperone-mediated autophagy	REACT:R-HSA-9613829	Chaperone Mediated Autophagy	keep	Same process
-GO:0140358	P-type transmembrane transporter activity	TCDB:3.A.3	The P-type ATPase (P-ATPase) Superfamily	keep	The transporter family defined by this activity
-GO:0160039	serotonin-gated chloride channel activity	TCDB:1.A.9	The Neurotransmitter Receptor, Cys loop, Ligand-gated Ion Channel (LIC) Family	block	A whole family of ligand-gated ion channels; GO's term is one activity in it
+GO term	GO label	target	target name	Reactome's GO annotation	verdict	reason
+GO:0000050	urea cycle	REACT:R-HSA-70635	Urea cycle	GO:0000050	keep	Same process
+GO:0000184	nuclear-transcribed mRNA catabolic process, nonsense-mediated decay	REACT:R-HSA-927802	Nonsense-Mediated Decay (NMD)	GO:0000184	keep	Same process
+GO:0000278	mitotic cell cycle	REACT:R-HSA-69278	Cell Cycle, Mitotic	GO:0000278	keep	Same process
+GO:0000423	mitophagy	REACT:R-HSA-5205647	Mitophagy	GO:0000423	keep	Same process
+GO:0001756	somitogenesis	REACT:R-HSA-9824272	Somitogenesis	GO:0001756	keep	Same process
+GO:0001822	kidney development	REACT:R-HSA-9830369	Kidney development	GO:0001822	keep	Same process
+GO:0002250	adaptive immune response	REACT:R-HSA-1280218	Adaptive Immune System	GO:0002250	keep	Same process
+GO:0004996	thyroid-stimulating hormone receptor activity	REACT:R-HSA-391375	TSHR binds TSH/Thyrostimulin	GO:0038194	keep	The receptor binding its hormone, which is how GO defines the activity
+GO:0006000	fructose metabolic process	REACT:R-HSA-5652084	Fructose metabolism	GO:0006000	keep	Same process
+GO:0006281	DNA repair	REACT:R-HSA-73894	DNA Repair	GO:0006281	keep	Same process
+GO:0006298	mismatch repair	REACT:R-HSA-5358508	Mismatch Repair	GO:0006298	keep	Same process
+GO:0006412	translation	REACT:R-HSA-72766	Translation	GO:0006412	keep	Same process
+GO:0006629	lipid metabolic process	REACT:R-HSA-556833	Metabolism of lipids	GO:0006629	keep	Same process
+GO:0006768	biotin metabolic process	REACT:R-HSA-196780	Biotin transport and metabolism	GO:0006768	keep	Adds biotin's uptake, but is otherwise the same process
+GO:0006771	riboflavin metabolic process	REACT:R-HSA-196843	Vitamin B2 (riboflavin) metabolism	GO:0006771	keep	Same process
+GO:0006853	carnitine shuttle	REACT:R-HSA-200425	Carnitine shuttle	GO:0006853	keep	Same process
+GO:0006898	receptor-mediated endocytosis	REACT:R-HSA-2173782	Binding and Uptake of Ligands by Scavenger Receptors	GO:0006898	block	One class of receptor; GO's term covers any receptor
+GO:0006909	phagocytosis	REACT:R-HSA-9664417	Leishmania phagocytosis	GO:0006909	block	Phagocytosis of one parasite, a disease pathway; GO's term covers any particle
+GO:0006914	autophagy	REACT:R-HSA-9612973	Autophagy	GO:0006914	keep	Same process
+GO:0006915	apoptotic process	REACT:R-HSA-109581	Apoptosis	GO:0006915	keep	Same process
+GO:0006936	muscle contraction	REACT:R-HSA-445355	Smooth Muscle Contraction	GO:0006936	block	One muscle type; GO has its own term for it, GO:0006939 'smooth muscle contraction'
+GO:0007049	cell cycle	REACT:R-HSA-1640170	Cell Cycle	GO:0007049	keep	Same process
+GO:0007340	acrosome reaction	REACT:R-HSA-1300645	Acrosome Reaction and Sperm:Oocyte Membrane Binding	GO:0007340	keep	Adds sperm-oocyte binding, but the acrosome reaction is its main subject
+GO:0007369	gastrulation	REACT:R-HSA-9758941	Gastrulation	GO:0007369	keep	Same process
+GO:0007411	axon guidance	REACT:R-HSA-422475	Axon guidance	GO:0007411	keep	Same process
+GO:0007586	digestion	REACT:R-HSA-8935690	Digestion	GO:0007586	keep	Same process
+GO:0007596	blood coagulation	REACT:R-HSA-109582	Hemostasis	GO:0007596	block	Broader: also covers platelets and clot dissolution; GO has GO:0007599 'hemostasis'
+GO:0007600	sensory perception	REACT:R-HSA-9709957	Sensory Perception	GO:0007600	keep	Same process
+GO:0007605	sensory perception of sound	REACT:R-HSA-9659379	Sensory processing of sound	GO:0007605	keep	The cochlear steps of hearing
+GO:0007623	circadian rhythm	REACT:R-HSA-9909396	Circadian clock	GO:0007623	keep	The molecular clock that produces the rhythm
+GO:0008152	metabolic process	REACT:R-HSA-1430728	Metabolism	GO:0008152	keep	Same process
+GO:0008202	steroid metabolic process	REACT:R-HSA-8957322	Metabolism of steroids	GO:0008202	keep	Same process
+GO:0008380	RNA splicing	REACT:R-HSA-72172	mRNA Splicing	GO:0008380	block	Splicing of mRNA only; GO has GO:0000398 'mRNA splicing, via spliceosome'
+GO:0009062	fatty acid catabolic process	REACT:R-HSA-390918	Peroxisomal lipid metabolism	GO:0009062	block	Peroxisomal steps only; GO's term covers fatty acid breakdown anywhere
+GO:0009790	embryo development	REACT:R-HSA-5619507	Activation of HOX genes during differentiation	GO:0009790	block	Activation of one gene family, a small part of embryo development
+GO:0012501	programmed cell death	REACT:R-HSA-5357801	Programmed Cell Death	GO:0012501	keep	Same process
+GO:0016032	viral process	REACT:R-HSA-162906	HIV Infection	GO:0016032	block	One virus's infection, a disease pathway; GO's term covers every virus
+GO:0016925	protein sumoylation	REACT:R-HSA-2990846	SUMOylation	GO:0016925	keep	Same process
+GO:0019538	protein metabolic process	REACT:R-HSA-392499	Metabolism of proteins	GO:0019538	keep	Same process
+GO:0019585	glucuronate metabolic process	REACT:R-HSA-156588	Glucuronidation	GO:0019585	block	Conjugating glucuronate to other compounds, not the metabolism of glucuronate itself
+GO:0022904	respiratory electron transport chain	REACT:R-HSA-611105	Respiratory electron transport	GO:0022904	keep	Same process
+GO:0032259	methylation	REACT:R-HSA-156581	Methylation	GO:0032259	block	Same name, but Reactome's is phase II conjugation; GO's covers methylation of any molecule
+GO:0035194	regulatory ncRNA-mediated post-transcriptional gene silencing	REACT:R-HSA-426496	Post-transcriptional silencing by small RNAs	GO:0035194	keep	Same process
+GO:0036109	alpha-linolenic acid metabolic process	REACT:R-HSA-2046106	alpha-linolenic acid (ALA) metabolism	GO:0036109	keep	Same process
+GO:0042423	catecholamine biosynthetic process	REACT:R-HSA-209905	Catecholamine biosynthesis	GO:0042423	keep	Same process
+GO:0042730	fibrinolysis	REACT:R-HSA-75205	Dissolution of Fibrin Clot	GO:0042730	keep	Same process
+GO:0043173	nucleotide salvage	REACT:R-HSA-8956321	Nucleotide salvage	GO:0043173	keep	Same process
+GO:0043651	linoleic acid metabolic process	REACT:R-HSA-2046105	Linoleic acid (LA) metabolism	GO:0043651	keep	Same process
+GO:0043687	post-translational protein modification	REACT:R-HSA-597592	Post-translational protein modification	GO:0043687	keep	Same process
+GO:0044238	primary metabolic process	REACT:R-HSA-71291	Metabolism of amino acids and derivatives	GO:0044238	block	Amino acids only, one part of primary metabolism
+GO:0045007	depurination	REACT:R-HSA-73927	Depurination	GO:0045007	keep	Same process
+GO:0045087	innate immune response	REACT:R-HSA-168249	Innate Immune System	GO:0045087	keep	Same process
+GO:0046457	prostanoid biosynthetic process	REACT:R-HSA-2162123	Synthesis of Prostaglandins (PG) and Thromboxanes (TX)	GO:0046457	keep	Prostanoids are the prostaglandins and thromboxanes
+GO:0050909	sensory perception of taste	REACT:R-HSA-9717189	Sensory perception of taste	GO:0050909	keep	Same process
+GO:0061684	chaperone-mediated autophagy	REACT:R-HSA-9613829	Chaperone Mediated Autophagy	GO:0061684	keep	Same process
+GO:0140358	P-type transmembrane transporter activity	TCDB:3.A.3	The P-type ATPase (P-ATPase) Superfamily		keep	The transporter family defined by this activity
+GO:0160039	serotonin-gated chloride channel activity	TCDB:1.A.9	The Neurotransmitter Receptor, Cys loop, Ligand-gated Ion Channel (LIC) Family		block	A whole family of ligand-gated ion channels; GO's term is one activity in it
