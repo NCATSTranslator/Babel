@@ -705,6 +705,42 @@ def test_umls_mesh_skew_bullet_is_silent_for_an_older_build(tmp_path):
     assert drn.umls_mesh_skew_bullet(tmp_path) is None
 
 
+@pytest.mark.unit
+def test_completeness_bullets_name_each_pipeline_with_missing_identifiers(tmp_path):
+    """Each pipeline with identifiers that reached no compendium should get one bullet listing its counts by
+    prefix; a pipeline with nothing missing should get none. The rows are 2026jul22's."""
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "completeness_summary.tsv").write_text(
+        "pipeline\tprefix\tmissing\texamples\n"
+        "anatomy\t\t0\t\n"
+        "disease\tDOID\t22\tDOID:0050424 DOID:11086\n"
+        "disease\tOMIM\t16\tOMIM:126300 OMIM:131500\n"
+        "process\tUMLS\t379\tUMLS:C0597663 UMLS:C1325955\n"
+    )
+    bullets = drn.completeness_bullets(tmp_path)
+    assert len(bullets) == 2
+    assert bullets[0].startswith("- disease: 22 DOID, 16 OMIM identifiers are in its ids files but in none of")
+    assert bullets[1].startswith("- process: 379 UMLS identifiers")
+
+
+@pytest.mark.unit
+def test_completeness_bullets_are_silent_for_an_older_build(tmp_path):
+    """A build from before the summary existed should get no bullets rather than an error."""
+    assert drn.completeness_bullets(tmp_path) == []
+
+
+@pytest.mark.unit
+def test_draft_lists_missing_identifiers_under_known_issues():
+    """A draft made from a build with a completeness summary should carry its bullets in "Known issues and
+    caveats", before the next top-level section. 2026jul22's archived summary has the process pipeline's 379
+    UMLS identifiers (#1285)."""
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    text = drn.draft(entry, None, drn.REPO_ROOT / "releases" / "2026jul22", drn.REPO_ROOT)
+    known_issues = text.split("### Known issues and caveats", 1)[1].split("\n## ", 1)[0]
+    assert "- process: 379 UMLS identifiers are in its ids files but in none of its compendia" in known_issues
+
+
 # UNRELEASED CHANGES (releases/unreleased/)
 
 _UNRELEASED = """\
@@ -960,8 +996,9 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each one.
 
     The check is what has a post-build file run against the build before the `git rm` deletes it. A
-    no-issue file gets a check to move its BabelTests onto an issue. A long-term file, and a
-    post-build one added after the tag, are left alone.
+    no-issue file gets a check to move its BabelTests onto an issue, and a long-term file a check
+    that it still passes, since nothing else runs it; neither is deleted. A post-build file added
+    after the tag is left alone.
     """
     _babel_test_file(tagged_build_repo, 1109, "post-build")
     _babel_test_file(tagged_build_repo, 1200, "no-issue")
@@ -977,7 +1014,7 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     assert "- [ ] `tests/babel_tests/1109.yaml` passes on this build (Why 1109 is here.)" in out
     assert out.index("## To check before this note is finished") < out.index("`tests/babel_tests/1109.yaml` passes")
     assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
-    assert "1300.yaml" not in out
+    assert "- [ ] `tests/babel_tests/1300.yaml` passes on this build, and stays (Why 1300 is here.)" in out
     assert "1500.yaml" not in out
 
 
@@ -1003,6 +1040,95 @@ def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(ta
     assert f"- tests/babel_tests/1109.yaml: {drn.KEPT_CHANGED_TESTS} -->" in captured.out
     assert "1110.yaml" not in captured.out
     assert "deleted since: tests/babel_tests/1110.yaml" in captured.err
+
+
+@pytest.mark.unit
+def test_a_long_term_file_changed_since_the_tag_says_so_in_its_check(tagged_build_repo, capsys):
+    """Should say to check the tagged copy of a long-term file that gained an assertion after the tag.
+
+    The build may not satisfy the new assertion, and without the note its failure reads as a bug in the
+    build. The file stays whatever happens, so it isn't among those to edit by hand; an unchanged one
+    gets no note.
+    """
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _babel_test_file(tagged_build_repo, 1301, "long-term")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path = tagged_build_repo / "tests" / "babel_tests" / "1300.yaml"
+    path.write_text(path.read_text() + "    - MONDO:0005015\n")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    stays = "passes on this build, and stays"
+    assert f"`tests/babel_tests/1300.yaml` {stays} (Why 1300 is here.) Note: {drn.LONG_TERM_CHANGED}.\n" in captured.out
+    assert f"`tests/babel_tests/1301.yaml` {stays} (Why 1301 is here.)\n" in captured.out
+    assert f"tests/babel_tests/1300.yaml is {drn.LONG_TERM_CHANGED}" in captured.err
+    assert "Edit these by hand" not in captured.out
+
+
+@pytest.mark.unit
+def test_an_untagged_builds_long_term_check_says_a_failure_may_not_be_the_builds(tagged_build_repo, capsys):
+    """Should note on a long-term file's check that, with no tag, it may assert something the build doesn't contain."""
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert f"and stays (Why 1300 is here.) Note: {drn.LONG_TERM_UNTAGGED}.\n" in captured.out
+    assert "- tests/babel_tests/1300.yaml:" not in captured.out
+    assert "every post-build file and long-term file in tests/babel_tests/" in captured.err
+
+
+def _replay(repo, source, name, text="run\tclique\tclique_size\tcurie\tlabel\n"):
+    directory = repo / "docs" / "sources" / source / "bad-xref-replays"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_text(text)
+    return directory / name
+
+
+@pytest.mark.unit
+def test_the_newest_note_deletes_the_bad_xref_replays_committed_at_its_builds_tag(tagged_build_repo, capsys):
+    """Should add every bad-xref replay committed at the tag to the `git rm`, and nothing else from docs/sources/.
+
+    The build contains those rows, so its output and their BabelTests now answer what each replay
+    predicted. A replay added after the tag waits for the next release; one changed since the tag
+    is kept for a person to check; a script beside the replays is never deleted. No replay gets a
+    checklist item.
+    """
+    _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")
+    changed = _replay(tagged_build_repo, "EFO", "EFO_0803536-MONDO_0005301.2025dec11.tsv")
+    script = tagged_build_repo / "docs" / "sources" / "MONDO" / "scripts" / "replay_bad_xref.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("")
+    _git(tagged_build_repo, "add", "docs")
+    _git(tagged_build_repo, "commit", "-q", "-m", "replays")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    changed.write_text(changed.read_text() + "with_row\t1\t2\tEFO:0803536\t\n")
+    _replay(tagged_build_repo, "MONDO", "MONDO_0004979-SNOMEDCT_31387002.2027feb-local.tsv")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    replay = "docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv"
+    assert f"git rm releases/unreleased/1110.md {replay}\n" in captured.out
+    efo = "docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv"
+    assert f"- {efo}: {drn.KEPT_CHANGED_REPLAY} -->" in captured.out
+    assert "2027feb-local" not in captured.out
+    assert "replay_bad_xref.py" not in captured.out
+    assert "- [ ] `docs/sources" not in captured.out
+
+
+@pytest.mark.unit
+def test_an_untagged_build_deletes_no_bad_xref_replay(tagged_build_repo, capsys):
+    """Should keep every replay out of the `git rm` when there is no tag to say which rows the build has."""
+    _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "     git rm " not in out
+    replay = "docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv"
+    assert f"- {replay}: {drn.KEPT_UNTAGGED}" in out
 
 
 @pytest.mark.unit

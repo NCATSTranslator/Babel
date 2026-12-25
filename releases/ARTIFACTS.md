@@ -52,7 +52,11 @@ This build against the release pinned as `previous_release` when it ran, at thre
 a Markdown summary naming the baseline and flagging notable changes, per-compendium totals, and one
 row per (compendium, clique-leader prefix, CURIE prefix). Written by `generate_prefix_comparison` →
 `src/reports/prefix_comparison.py:generate_prefix_comparison()`. The `_overall.csv` is what the
-release note's compendium-size table is built from.
+release note's compendium-size table is built from. Every per-compendium row in it counts
+**CURIEs**, not cliques: the CSV says so (`Drug CURIEs`), but `draft_release_notes.py` drops that
+suffix from the row labels, so in the note only the "Count of cliques" row counts cliques. Explain a
+row's movement in CURIEs, or say that a clique count from elsewhere (a clique diff, `metadata/`)
+is in different units.
 
 Note the baseline is whatever was pinned at build time, which is not necessarily the previous
 *deployed* release — the Markdown file states which release it actually compared against.
@@ -104,6 +108,18 @@ is always within that limit; `draft_release_notes.py` prints the count under the
 `mesh_year` is the year of the dump the build downloaded (`rdf_source.json`), not necessarily
 `config.yaml`'s. Archived from 2026jul22's successor on; earlier releases don't have it. See
 [`docs/sources/MeSH/Ingestion.md`](../docs/sources/MeSH/Ingestion.md#source-data).
+
+### `reports/completeness_summary.tsv`
+
+The identifiers in each pipeline's ids files that reached none of its compendia, one row per
+pipeline and prefix with a count and a few examples; a pipeline with nothing missing has one row
+with a count of 0. Written by `rule summarize_completeness` → `src/assess_compendia.py` from the
+per-pipeline `reports/<pipeline>_completeness.txt`, which stay in the build directory.
+`draft_release_notes.py` lists each non-zero pipeline under "Known issues and caveats". Nothing in
+the build fails on these counts yet
+([#1289](https://github.com/NCATSTranslator/Babel/issues/1289)), so the release note is where each
+one gets explained. 2026jul22's copy was generated after the fact, from that build's own
+completeness reports. See [`docs/IngestCoverage.md`](../docs/IngestCoverage.md).
 
 ### `reports/duckdb/shared_synonyms/<group>.json`
 
@@ -171,7 +187,7 @@ Everything else in a build directory, on purpose:
 - `logs/` — the control-node logs.
 - `reports/umls/` and the loose `reports/<Type>.txt` / `*_completeness.txt` — build diagnostics
   rather than summaries. `<Type>.txt` is a cluster-size histogram; `*_completeness.txt` should read
-  `Missing identifiers: 0`.
+  `Missing identifiers: 0`, and its counts are archived as `reports/completeness_summary.tsv`.
 
 If you need any of these while writing a note, you need the real build directory.
 [`docs/Downloads.md`](../docs/Downloads.md) describes the full set.

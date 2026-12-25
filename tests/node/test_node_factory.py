@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 
 import src.prefixes as pref
@@ -306,6 +308,42 @@ def test_pubchem_ignore_CID(node_factory):
     assert node["identifiers"][1]["identifier"] == f"{pref.PUBCHEMCOMPOUND}:111"
     assert node["identifiers"][1]["label"] == "longerlabel"
     assert node["type"] == "biolink:SmallMolecule"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "pubchem_labels, mesh_label",
+    [
+        pytest.param({"99": "zinc hydrate", "1000": "zinc hydrate"}, "unrelated", id="no-label-matches-the-clique"),
+        pytest.param(
+            {"99": "zinc hydrate", "1000": "zinc hydrate"}, "zinc hydrate", id="tied-label-matches-the-clique"
+        ),
+        pytest.param({"99": "Zinc Hydrate", "1000": "zinc hydrate"}, "unrelated", id="labels-differ-only-in-case"),
+        pytest.param(
+            {"99": "zinc hydrate", "1000": "zinc hydrate", "20000": "zinc hydrate"}, "unrelated", id="three-way-tie"
+        ),
+    ],
+)
+def test_pubchem_same_label_keeps_lowest_cid(node_factory, pubchem_labels, mesh_label):
+    """When several PUBCHEM.COMPOUND identifiers share a label, the numerically lowest CID should lead the clique
+    whatever order its members arrive in (#1027). :99 against :1000 tells numeric order from text order, which
+    puts :1000 first. Every permutation is tried because a build passes cliques as frozensets, whose order changes
+    from one Python process to the next."""
+    labels = {f"{pref.PUBCHEMCOMPOUND}:{cid}": label for cid, label in pubchem_labels.items()}
+    labels[f"{pref.MESH}:XYZ"] = mesh_label
+    for members in itertools.permutations(labels):
+        node = node_factory.create_node(list(members), categories.SMALL_MOLECULE, labels)
+        assert node["id"]["identifier"] == f"{pref.PUBCHEMCOMPOUND}:99", f"wrong leader for member order {members}"
+        assert {i["identifier"] for i in node["identifiers"]} == set(labels)
+
+
+@pytest.mark.unit
+def test_pubchem_non_numeric_cid_raises_on_a_tie(node_factory):
+    """A CID that isn't a number can't be compared with one that shares its label, so it should raise rather than be
+    skipped as though it had no label."""
+    labels = {f"{pref.PUBCHEMCOMPOUND}:99": "zinc hydrate", f"{pref.PUBCHEMCOMPOUND}:ABC": "zinc hydrate"}
+    with pytest.raises(ValueError, match="ABC"):
+        node_factory.create_node(list(labels), categories.SMALL_MOLECULE, labels)
 
 
 @pytest.mark.unit
