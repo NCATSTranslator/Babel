@@ -127,8 +127,8 @@ CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
 CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
 
 # Only the KEGG and PubChem keys are consumed by make_chebi_relations(). chebiid is what read_sdf()
-# keys its entries by, and secondary_id/chebiname/inchikey/smiles are carried purely as canaries: they cost nothing to
-# watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
+# keys its entries by, and secondary_id/chebiname/inchikey/smiles are carried purely as canaries: they
+# cost nothing to watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
 # well before the rename lands on a tag we do consume. check_chebi_sdf_keys() fails the build on any
 # key in this set, canaries included -- that is deliberate. To stop watching one, delete it from here
 # rather than softening the check.
@@ -1050,7 +1050,6 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, secondary_ids, outfil
     dbx_key = "database_accession.tsv"
 
     with open(outfile, "w") as outf, gzip.open(propfile_gz, "wt") as propf:
-        # Write SDF structured things
         # Secondary IDs, for every ChEBI entry with or without a structure.
         for cid, secondary_id in read_chebi_secondary_ids(secondary_ids):
             propf.write(
@@ -1062,6 +1061,7 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, secondary_ids, outfil
                 ).to_json_line()
             )
             counts[secondary_ids_key] += 1
+        # Write SDF structured things
         for cid, props in chebi_sdf_dat.items():
             if kk in props:
                 for kegg_id in split_chebi_sdf_values(props[kk]):
