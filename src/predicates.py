@@ -31,6 +31,7 @@ RDFS_SUBCLASSOF = RDFS + "subClassOf"
 
 # OWL predicates
 OWL_EQUIVALENT_CLASS = OWL + "equivalentClass"
+OWL_DEPRECATED = OWL + "deprecated"
 
 # Biolink predicates
 BIOLINK = "biolink:"
