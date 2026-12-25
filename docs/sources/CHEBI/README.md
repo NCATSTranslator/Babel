@@ -148,6 +148,34 @@ uv run python docs/sources/CHEBI/scripts/compare_secondary_ids.py \
 The last three are in <https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/>; the pipeline does
 not download them.
 
+### Retired IDs that other sources still use
+
+`write_compendium()` adds a secondary ID to its replacement's clique after `glom()`, without
+checking whether the ID is already in another clique. So if a source that lags behind ChEBI gives
+`glom()` a retired ID, that ID ends up in two cliques
+([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). The functions that write such
+sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
+(`read_chebi_replacements()`):
+
+- **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
+  its replacement, unless that is listed too.
+- **Wikidata and DrugCentral** rows are redirected to the replacement, so the link is kept: Wikidata
+  gives [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
+  `CHEBI:23652`, now [`CHEBI:28675`](http://purl.obolibrary.org/obo/CHEBI_28675) "dextrin".
+- **UniChem** rows are dropped, because the structure is often one ChEBI has since corrected: 11 of
+  the 15 rows in 2026jul22 give a different InChIKey from the replacement's own row.
+
+Replayed over 2026jul22 with the December 2026 `secondary_ids.tsv`, this takes the retired IDs in
+two cliques from 14 to none ([`retired_ids_2026jul22.md`](./retired_ids_2026jul22.md)). To repeat it
+for another build:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py <build>/duckdb secondary_ids.tsv
+```
+
+A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
+([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) fails the build if a retired ID gets through.
+
 ## SDF tag names
 
 ChEBI renames the SDF's data-item tags between releases, and an unrecognized tag is silently

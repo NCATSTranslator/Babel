@@ -387,7 +387,17 @@ def write_mesh_ids(outfile, mesh_registry):
 #    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
 
 
-def write_chebi_ids(outfile):
+def write_chebi_ids(outfile, secondary_ids):
+    """Write every ChEBI chemical entity in UberGraph, with its Biolink type, to `outfile`.
+
+    UberGraph still lists some IDs that ChEBI has retired (17 in 2026jul22), each of which would lead a clique
+    of its own while write_compendium() also adds it to its replacement's clique (#1125). So a retired ID is
+    written as its replacement, unless UberGraph lists that too. Writing the replacement, rather than only
+    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge.
+
+    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    """
+    replacements = read_chebi_replacements(secondary_ids)
     # We're not using obo.write_obo_ids here because we need to 1) grab smiles as well and 2) figure out the types
     chemical_entity_id = f"{CHEBI}:24431"
     racimate_id = f"{CHEBI}:60911"
@@ -398,9 +408,13 @@ def write_chebi_ids(outfile):
     uberres_racimates = set([x["descendent"] for x in uber.get_subclasses_of(racimate_id)])  # no smiles for this one
     uberres_mixtures = set([x["descendent"] for x in uber.get_subclasses_of(mixture_id)])  # no smiles for this one
     uberres_peptides = set([x["descendent"] for x in uber.get_subclasses_of(peptide_id)])  # no smiles for this one
+    listed = {k["descendent"] for k in uberres_chems}
     with open(outfile, "w") as idfile:
         for k in uberres_chems:
             desc = k["descendent"]
+            curie = replacements.get(desc, desc)
+            if curie != desc and curie in listed:
+                continue
             if not desc.startswith("CHEBI"):
                 continue
             if desc in uberres_racimates:
@@ -415,7 +429,7 @@ def write_chebi_ids(outfile):
             else:
                 # What is it?
                 ctype = CHEMICAL_ENTITY
-            idfile.write(f"{k['descendent']}\t{ctype}\n")
+            idfile.write(f"{curie}\t{ctype}\n")
 
 
 def write_unii_ids(infile, outfile):
@@ -560,10 +574,22 @@ def write_gtopdb_ids(infile, outfile):
     parse_smifile(infile, outfile, '"SMILES"', '"Ligand ID"', GTOPDB, stripquotes=True)
 
 
-def write_unichem_concords(structfile, reffile, outdir):
+def write_unichem_concords(structfile, reffile, outdir, chebi_secondary_ids):
+    """Write one UNICHEM_<source> concord of record -> InChIKey rows per UniChem source.
+
+    A row for a ChEBI ID that ChEBI has retired is dropped, not moved to the replacement: UniChem's structure
+    for a retired ID is often one that ChEBI has since corrected. In 2026jul22 there were 15 such rows. Every
+    replacement had a UniChem row of its own, and 11 of the 15 gave a different InChIKey from it. INCHIKEY is a
+    unique prefix, so a moved row could give the replacement the superseded structure, depending on row order
+    (#1125).
+
+    :param chebi_secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    """
+    retired_chebi_ids = read_chebi_replacements(chebi_secondary_ids).keys()
     inchikeys = read_inchikeys(structfile)
     concfiles = {}
     row_counts = {}
+    retired_rows = 0
     double_prefix_warned = set()  # sources where we already logged the strip-warning
     for num, name in unichem_data_sources.items():
         concname = f"{outdir}/UNICHEM_{name}"
@@ -617,11 +643,16 @@ def write_unichem_concords(structfile, reffile, outdir):
                             f"has changed its identifier scheme."
                         )
 
-                outf.write(f"{expected_prefix}:{compound_id}\toio:equivalent\t{inchikeys[x[0]]}\n")
+                curie = f"{expected_prefix}:{compound_id}"
+                if curie in retired_chebi_ids:
+                    retired_rows += 1
+                    continue
+                outf.write(f"{curie}\toio:equivalent\t{inchikeys[x[0]]}\n")
                 row_counts[src_id] += 1
     finally:
         for outf in concfiles.values():
             outf.close()
+    logger.info("Dropped %d UniChem rows for ChEBI IDs that ChEBI has retired", retired_rows)
 
     empty_sources = [(num, unichem_data_sources[num]) for num, count in row_counts.items() if count == 0]
     if empty_sources:
@@ -793,7 +824,9 @@ def make_pubchem_mesh_concord(pubcheminput, meshlabels, outfile, metadata_yaml):
     )
 
 
-def build_drugcentral_relations(infile, outfile, metadata_yaml):
+def build_drugcentral_relations(infile, outfile, metadata_yaml, chebi_secondary_ids):
+    """Write DrugCentral's xrefs as a concord, naming the current ChEBI entry where DrugCentral names one that
+    ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` is ChEBI's secondary_ids.tsv)."""
     prefixmap = {
         "CHEBI": CHEBI,
         "ChEMBL_ID": CHEMBLCOMPOUND,
@@ -807,7 +840,8 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
     external_id_col = 1
     external_ns_col = 2
     drugcentral_id_col = 3
-    with open(infile) as inf, open(outfile, "w") as outf:
+    pairs = []
+    with open(infile) as inf:
         for line in inf:
             parts = line.strip().split("\t")
             # print(parts)
@@ -817,9 +851,12 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
             if external_ns not in prefixmap:
                 continue
             # print('ok')
-            outf.write(
-                f"{DRUGCENTRAL}:{parts[drugcentral_id_col]}\txref\t{prefixmap[external_ns]}:{parts[external_id_col]}\n"
+            pairs.append(
+                (f"{DRUGCENTRAL}:{parts[drugcentral_id_col]}", f"{prefixmap[external_ns]}:{parts[external_id_col]}")
             )
+    with open(outfile, "w") as outf:
+        for drugcentral_id, xref in redirect_retired_chebi_ids(pairs, read_chebi_replacements(chebi_secondary_ids)):
+            outf.write(f"{drugcentral_id}\txref\t{xref}\n")
 
     write_concord_metadata(
         metadata_yaml,
@@ -1010,6 +1047,61 @@ def read_chebi_secondary_ids(secondary_ids_tsv):
             yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
 
 
+def read_chebi_replacements(secondary_ids_tsv):
+    """
+    Return {retired ChEBI CURIE: the CURIE of the entry ChEBI merged it into} from secondary_ids.tsv.
+
+    write_compendium() adds each retired ID to its replacement's clique, after glom() and without checking whether
+    the ID is already in another. So nothing that feeds glom() may name a retired ID, or it ends up in two cliques
+    and NodeNorm returns whichever it loaded last (#1125). Each function that writes ChEBI CURIEs from a source
+    that can lag behind ChEBI uses this to replace or drop them. The build check chebi_ids_in_one_clique
+    (src/reports/duckdb_checks/) fails if one gets through.
+
+    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
+    :raise ValueError: If a retired ID has two replacements, or its replacement is itself retired. Neither happens
+        in the 2026-12 release, and either would leave a retired ID in two cliques.
+    """
+    replacements = {}
+    for current, retired in read_chebi_secondary_ids(secondary_ids_tsv):
+        if replacements.setdefault(retired, current) != current:
+            raise ValueError(
+                f"ChEBI secondary ID file {secondary_ids_tsv} gives {retired} two replacements: "
+                f"{replacements[retired]} and {current}."
+            )
+    chained = sorted(retired for retired, current in replacements.items() if current in replacements)
+    if chained:
+        raise ValueError(
+            f"ChEBI secondary ID file {secondary_ids_tsv} replaces these IDs with one that is itself retired: "
+            f"{chained[:10]}."
+        )
+    return replacements
+
+
+def redirect_retired_chebi_ids(pairs, replacements):
+    """
+    Return the (subject, object) `pairs`, with each object that is a retired ChEBI ID changed to its replacement.
+
+    A redirected pair that is already present is left out. remove_overused_xrefs() counts rows, so the same pair
+    twice would look like two subjects claiming one ChEBI ID, and it would drop both. Wikidata does this: it gives
+    MESH:C049058 both CHEBI:92913 and the CHEBI:180480 that replaced it.
+
+    :param pairs: A list of (subject, object) CURIE pairs. Pairs without a retired ID are returned as they are.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    seen = set(pairs)
+    redirected = []
+    for subject, obj in pairs:
+        if obj in replacements:
+            pair = (subject, replacements[obj])
+            if pair in seen:
+                continue
+            seen.add(pair)
+            redirected.append(pair)
+        else:
+            redirected.append((subject, obj))
+    return redirected
+
+
 def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, secondary_ids, outfile, propfile_gz, metadata_yaml):
     """CHEBI contains relations both about chemicals with and without inchikeys.  You might think that because
     everything is based on unichem, we could avoid the with structures part, but history has shown that we lose
@@ -1189,7 +1281,9 @@ def get_mesh_relationships(
     )
 
 
-def get_wikipedia_relationships(outfile, config, metadata_yaml):
+def get_wikipedia_relationships(outfile, config, metadata_yaml, chebi_secondary_ids):
+    """Write Wikidata's MeSH-ChEBI pairs as a concord, naming the current ChEBI entry where Wikidata names one
+    that ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` is ChEBI's secondary_ids.tsv)."""
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
     results = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS).json()
     pairs = [
@@ -1205,7 +1299,7 @@ def get_wikipedia_relationships(outfile, config, metadata_yaml):
     # a problem. We leave them in at this point, and they will get filtered out on reading
     with open(outfile, "w") as outf:
         # m2c = defaultdict(list)
-        for m, c in pairs:
+        for m, c in redirect_retired_chebi_ids(pairs, read_chebi_replacements(chebi_secondary_ids)):
             outf.write(f"{m}\txref\t{c}\n")
 
     write_concord_metadata(

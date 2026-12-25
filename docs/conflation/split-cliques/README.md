@@ -55,7 +55,10 @@ clique:
 All five are IDs that ChEBI has retired in favour of the entry on the right, but that another source
 still gives a clique of its own. `write_compendium()` adds each to its replacement's clique as a
 secondary ID ([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). For the four
-acyl-CoAs, the two cliques' InChIKeys differ in stereochemistry.
+acyl-CoAs, the two cliques' InChIKeys differ in stereochemistry. Babel now replaces or drops retired
+ChEBI IDs before they can get a clique
+([`docs/sources/CHEBI/README.md`](../../sources/CHEBI/README.md#retired-ids-that-other-sources-still-use)),
+so a later build should have none.
 
 `CHEBI:47343`'s own clique has no name, so it has no synonym record to lose, and
 `DrugChemicalConflated` in 2026jul22 is not affected by this. The other four have names, and none is

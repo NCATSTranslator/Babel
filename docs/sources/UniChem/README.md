@@ -12,7 +12,9 @@ their own files ([below](#two-sources-are-not-read-from-unichem-pubchem-and-gtop
   (`download_unichem_reference()`, `download_unichem_structure()`).
 - Only the sources in `data_sources` (`src/datahandlers/unichem.py`), mirrored by
   `config.yaml: unichem_datasources`. `filter_unichem()` keeps their current assignments, and
-  `write_unichem_concords()` writes one `UNICHEM_<prefix>` concord per source.
+  `write_unichem_concords()` writes one `UNICHEM_<prefix>` concord per source, leaving out ChEBI IDs
+  that ChEBI has retired
+  ([`CHEBI/README.md`](../CHEBI/README.md#retired-ids-that-other-sources-still-use)).
 - `combine_unichem()` gloms those concords first, into `partials/UNICHEM`, the partial every
   chemical clique grows from. `INCHIKEY` is a unique prefix, so an identifier keeps the first key it
   is given: wherever UniChem and a source's own structure disagree, UniChem wins, unless the source

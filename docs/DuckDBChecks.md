@@ -125,6 +125,10 @@ older build's results differ from a current one's for reasons other than the dat
   description says which combinations could be legitimate and how to allow one. The other compendia
   stay report-only until a full build has counted them
   ([#1314](https://github.com/NCATSTranslator/Babel/issues/1314)).
+- `chebi_ids_in_one_clique`, exactly 0 rows: ChEBI identifiers in more than one clique, which is
+  what happens when a source still uses an ID that ChEBI has retired
+  ([`sources/CHEBI/README.md`](sources/CHEBI/README.md#retired-ids-that-other-sources-still-use)).
+  2026jul22 has five ([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)).
 - `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").
