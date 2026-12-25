@@ -241,6 +241,11 @@ the clique's preferred name (#1039). Two rules:
   `exactMatch` `EFO:0003063`, which EFO says MONDO replaced), and keeping it as a secondary
   identifier is #913. A term the source's own ingest would make into a clique of its own is
   different: leave it out of the ids file, as `orphanet.py` does.
+- **A retired ID that is also a secondary ID must not reach `glom()`.** `write_compendium()` adds it
+  to its replacement's clique without checking whether it already has one, so it would end up in two
+  (#1125). ChEBI is the only source with secondary IDs today: a new source of ChEBI IDs must replace
+  or drop retired ones with `chemicals.read_chebi_replacements()` (`docs/sources/CHEBI/README.md`,
+  "Retired IDs that other sources still use").
 - **Filter at ingest, not when compendia are written.** Some rules read the labels files directly,
   never going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names
   against `<PREFIX>/labels`, and `NodeFactory` falls back to `common/ubergraph/labels`. A flag

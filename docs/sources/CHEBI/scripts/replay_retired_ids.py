@@ -1,0 +1,200 @@
+"""
+Measure which retired ChEBI IDs a finished build puts in two cliques, and what replacing them before glom() changes.
+
+A retired (secondary) ChEBI ID is added to its replacement's clique by write_compendium(). If a source still uses
+it, it also reaches glom() and gets a clique there (#1125). This script takes a finished build's concords and ids
+files, keeps the rows around every retired ID, and runs the pipeline's own combine_unichem(),
+build_untyped_compendia() and create_typed_sets() over them twice: as the build had them, and with retired IDs
+handled as the four writers that use read_chebi_replacements() now do. It reports the rows that name a retired ID, the
+IDs in two cliques each way, and every clique that changes.
+
+It covers only cliques within two steps of a retired ID, which keeps it to a few seconds and little memory. It
+doesn't model write_compendium()'s prefix filtering, UMLS ownership or food types, none of which reads a ChEBI ID.
+
+Usage:
+    uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py <build>/duckdb <secondary_ids.tsv[.gz]>
+
+<build>/duckdb needs Concord.parquet, Identifier.parquet and parquet/filename=*/Edge.parquet. secondary_ids.tsv is in
+https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/. Writes a Markdown report to stdout.
+"""
+
+import contextlib
+import sys
+import tempfile
+import textwrap
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import duckdb
+
+from src.createcompendia.chemicals import (
+    build_untyped_compendia,
+    combine_unichem,
+    create_typed_sets,
+    read_chebi_replacements,
+    read_untyped_compendium,
+    redirect_retired_chebi_ids,
+)
+from src.util import get_config
+
+STEPS = 2  # How many times to widen from the retired IDs to whole cliques and the concord rows touching them.
+
+
+def load_neighbourhood(build, replacements):
+    """Return ({concord name: [(subject, object)]}, {ids name: [(curie, type)]}) for the rows around retired IDs."""
+    db = duckdb.connect()
+    db.execute("SET memory_limit = '10GB'; SET threads = 6")
+    chemical = [
+        f"{build}/parquet/filename={name.removesuffix('.txt')}/Edge.parquet"
+        for name in get_config()["chemical_outputs"]
+    ]
+    db.execute("CREATE TABLE near (curie VARCHAR)")
+    db.executemany("INSERT INTO near VALUES (?)", [(curie,) for curie in replacements])
+    db.execute(
+        f"""CREATE VIEW concord AS SELECT regexp_extract(filename, '[^/]+$') AS name, subj, obj
+        FROM '{build}/Concord.parquet' WHERE filename LIKE '%/chemicals/concords/%'"""
+    )
+    # Only the retired IDs that some input names matter: the rest reach a clique through their replacement alone.
+    db.execute(
+        f"""CREATE OR REPLACE TABLE near AS SELECT curie FROM near WHERE curie IN (
+            SELECT subj FROM concord UNION SELECT obj FROM concord
+            UNION SELECT curie FROM '{build}/Identifier.parquet' WHERE filename LIKE '%/chemicals/ids/%')"""
+    )
+    db.executemany(
+        "INSERT INTO near VALUES (?)",
+        [(replacements[curie],) for (curie,) in db.execute("SELECT curie FROM near").fetchall()],
+    )
+    for _ in range(STEPS):
+        db.execute(
+            """CREATE OR REPLACE TABLE near AS SELECT curie FROM near
+            UNION SELECT obj FROM concord WHERE subj IN (SELECT curie FROM near)
+            UNION SELECT subj FROM concord WHERE obj IN (SELECT curie FROM near)"""
+        )
+        db.execute(
+            """CREATE OR REPLACE TABLE near AS SELECT curie FROM near UNION
+            SELECT curie FROM read_parquet($1) WHERE clique_leader IN (
+                SELECT clique_leader FROM read_parquet($1) WHERE curie IN (SELECT curie FROM near))""",
+            [chemical],
+        )
+    concords, ids = defaultdict(list), defaultdict(list)
+    for name, subj, obj in db.execute(
+        "SELECT * FROM concord WHERE subj IN (SELECT curie FROM near) OR obj IN (SELECT curie FROM near) ORDER BY ALL"
+    ).fetchall():
+        concords[name].append((subj, obj))
+    for name, curie, biolink_type in db.execute(
+        f"""SELECT regexp_extract(filename, '[^/]+$'), curie, biolink_type FROM '{build}/Identifier.parquet'
+        WHERE filename LIKE '%/chemicals/ids/%' AND curie IN (SELECT curie FROM near) ORDER BY ALL"""
+    ).fetchall():
+        ids[name].append((curie, biolink_type))
+    return concords, ids
+
+
+def handle_retired_ids(concords, ids, replacements):
+    """Do to the rows what the writers now do: drop from UniChem, redirect in other concords, replace in ids."""
+    new_concords = {
+        name: [pair for pair in pairs if pair[0] not in replacements]
+        if name.startswith("UNICHEM_")
+        else redirect_retired_chebi_ids(pairs, replacements)
+        for name, pairs in concords.items()
+        # ChEBI's own concord comes from the same release as secondary_ids.tsv, so it names no retired ID in a build.
+        # Here it is older; drop those rows.
+        if name != "CHEBI"
+    }
+    new_concords["CHEBI"] = [pair for pair in concords["CHEBI"] if pair[0] not in replacements]
+    listed = {curie for curie, _ in ids["CHEBI"]}
+    new_ids = dict(ids)
+    new_ids["CHEBI"] = [
+        (replacements.get(curie, curie), biolink_type)
+        for curie, biolink_type in ids["CHEBI"]
+        if curie not in replacements or replacements[curie] not in listed
+    ]
+    return new_concords, new_ids
+
+
+def build(concords, ids, secondaries):
+    """Run the pipeline over the rows; return {clique with secondary IDs added: Biolink type}."""
+    config = get_config()
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(sys.stderr):
+        tmp = Path(tmp)
+        paths = {}
+        for name, pairs in concords.items():
+            if pairs:
+                paths[name] = tmp / f"concord-{name}"
+                paths[name].write_text("".join(f"{s}\txref\t{o}\n" for s, o in pairs))
+        id_paths = []
+        for name in config["chemical_ids"]:
+            if ids.get(name):
+                id_paths.append(tmp / f"ids-{name}")
+                id_paths[-1].write_text("".join(f"{c}\t{t}\n" if t else f"{c}\n" for c, t in ids[name]))
+        unichem = [path for name, path in sorted(paths.items()) if name.startswith("UNICHEM_")]
+        combine_unichem(unichem, str(tmp / "partial"))
+        build_untyped_compendia(
+            [str(paths[name]) for name in config["chemical_concords"] if name in paths],
+            [str(path) for path in id_paths],
+            str(tmp / "partial"),
+            str(tmp / "untyped"),
+            str(tmp / "types"),
+            str(tmp / "metadata.yaml"),
+            [],
+        )
+        types = dict(line.split("\t") for line in (tmp / "types").read_text().splitlines())
+        typed = create_typed_sets(read_untyped_compendium(str(tmp / "untyped")), types, {})
+    return {
+        frozenset(clique).union(*(secondaries.get(curie, ()) for curie in clique)): biolink_type
+        for biolink_type, cliques in typed.items()
+        for clique in cliques
+    }
+
+
+def in_two_cliques(cliques, replacements):
+    counts = Counter(curie for clique in cliques for curie in clique if curie in replacements)
+    return sorted(curie for curie, n in counts.items() if n > 1)
+
+
+def bullet(text):
+    """Format a Markdown list item, wrapped as rumdl wants it."""
+    return textwrap.fill(f"- {text}", 100, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False)
+
+
+def main(build_dir, secondary_ids_tsv):
+    replacements = read_chebi_replacements(secondary_ids_tsv)
+    secondaries = defaultdict(set)
+    for retired, current in replacements.items():
+        secondaries[current].add(retired)
+    concords, ids = load_neighbourhood(build_dir, replacements)
+    before = build(concords, ids, secondaries)
+    after = build(*handle_retired_ids(concords, ids, replacements), secondaries)
+
+    def fmt(clique, biolink_type):
+        return bullet(f"{biolink_type.removeprefix('biolink:')}: " + ", ".join(f"`{c}`" for c in sorted(clique)))
+
+    print("# Retired ChEBI IDs that reach the chemical cliques\n")
+    print("Generated by `docs/sources/CHEBI/scripts/replay_retired_ids.py`.\n")
+    print("| File | Rows naming a retired ID |\n| --- | ---: |")
+    for name, pairs in sorted(concords.items()):
+        if n := sum(1 for pair in pairs if pair[0] in replacements or pair[1] in replacements):
+            print(f"| `concords/{name}` | {n} |")
+    for name, rows in sorted(ids.items()):
+        if n := sum(1 for curie, _ in rows if curie in replacements):
+            print(f"| `ids/{name}` | {n} |")
+    print(f"\n- Cliques replayed: **{len(before)}**")
+    for label, cliques in (("as the build had them", before), ("with retired IDs replaced", after)):
+        found = in_two_cliques(cliques, replacements)
+        print(bullet(f"Retired IDs in two cliques, {label}: **{len(found)}** {', '.join(f'`{c}`' for c in found)}"))
+    lost = sorted(set().union(*before) - set().union(*after))
+    print(
+        bullet(f"Identifiers in a clique before but in none after: **{len(lost)}** {', '.join(f'`{c}`' for c in lost)}")
+    )
+    print("\n## Cliques that change")
+    changed_before = [c for c in before if after.get(c) != before[c]]
+    changed_after = [c for c in after if before.get(c) != after[c]]
+    for title, cliques, types in (("Before", changed_before, before), ("After", changed_after, after)):
+        print(f"\n### {title}\n")
+        for clique in sorted(cliques, key=lambda c: min(replacements.get(x, x) for x in c)):
+            print(fmt(clique, types[clique]))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit(__doc__)
+    main(*sys.argv[1:])

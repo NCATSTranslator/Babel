@@ -1,9 +1,15 @@
 # ChEBI SDF data-item tags
 
-`make_chebi_relations()` reads `ChEBI_complete.sdf` for four things: the ChEBI ID and name, the
-compound's secondary (obsoleted) identifiers, and its KEGG COMPOUND and PubChem Compound
-cross-references. It finds each of them by matching the SDF's data-item tags — `> <ChEBI ID>`,
-`> <SECONDARY_ID>` and so on — against a fixed list of expected names in `CHEBI_SDF_KEYS`.
+`make_chebi_relations()` reads `ChEBI_complete.sdf` for the ChEBI ID and the compound's KEGG
+COMPOUND and PubChem Compound cross-references, and watches the name, InChIKey, SMILES and
+secondary-ID tags as canaries. It finds each of them by matching the SDF's data-item tags —
+`> <ChEBI ID>`, `> <SECONDARY_ID>` and so on — against a fixed list of expected names in
+`CHEBI_SDF_KEYS`.
+
+Secondary (obsoleted) identifiers are read from `secondary_ids.tsv` instead, not from the SDF's
+`SECONDARY_ID` tag, because the SDF lists only entries with a structure (see
+[`../README.md`](../README.md#secondary-identifiers)). The babel-1.18 history below is about that
+tag, from when Babel still read it.
 
 ## Why this needs watching
 
@@ -33,9 +39,9 @@ was already happening to 77 multi-value KEGG entries before anyone noticed.
 ## What now prevents a silent recurrence
 
 `check_chebi_sdf_keys()` raises if any expected tag appears in no SDF entry at all, naming the tags
-that vanished. A second check then counts the rows written **per tag** and raises if any of the
-three tags we consume produced none, which catches the failure modes a tag-name check cannot see —
-a value-format change, a truncated download, a parse bug.
+that vanished. A second check then counts the rows written **per input** and raises if any of the
+SDF tags or flat files we consume produced none, which catches the failure modes a tag-name check
+cannot see — a value-format change, a truncated download, a parse bug.
 
 Counting per tag rather than in aggregate is the point. A whole-output check does not protect an
 individual input: the SDF's ~181,000 PubChem xrefs could vanish entirely and KEGG's ~16,000 would

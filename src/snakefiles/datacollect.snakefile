@@ -1224,6 +1224,7 @@ rule get_chebi:
         config["download_directory"] + "/CHEBI/database_accession.tsv",
         config["download_directory"] + "/CHEBI/source.tsv",
         config["download_directory"] + "/CHEBI/status.tsv",
+        config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chebi.tsv"
     retries: 3  # ChEBI FTP download occasionally fails transiently.

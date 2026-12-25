@@ -128,13 +128,16 @@ rule chemical_drugcentral_ids:
 
 
 rule chemical_chebi_ids:
+    input:
+        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
+        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/CHEBI",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_chebi_ids.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
     run:
-        chemicals.write_chebi_ids(output.outfile)
+        chemicals.write_chebi_ids(output.outfile, input.secondary_ids)
 
 
 rule chemical_drugbank_ids:
@@ -215,13 +218,16 @@ rule chemical_drugbank_food_extracts:
 rule get_chemical_drugcentral_relationships:
     input:
         xreffile=config["download_directory"] + "/DrugCentral/xrefs",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/DrugCentral",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-DrugCentral.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chemical_drugcentral_relationships.tsv"
     run:
-        chemicals.build_drugcentral_relations(input.xreffile, output.outfile, output.metadata_yaml)
+        chemicals.build_drugcentral_relations(
+            input.xreffile, output.outfile, output.metadata_yaml, input.chebi_secondary_ids
+        )
 
 
 rule get_chemical_umls_relationships:
@@ -251,13 +257,17 @@ rule get_chemical_rxnorm_relationships:
 
 
 rule get_chemical_wikipedia_relationships:
+    input:
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/wikipedia_mesh_chebi",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-wikipedia_mesh_chebi.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chemical_wikipedia_relationships.tsv"
     run:
-        chemicals.get_wikipedia_relationships(output.outfile, config, output.metadata_yaml)
+        chemicals.get_wikipedia_relationships(
+            output.outfile, config, output.metadata_yaml, input.chebi_secondary_ids
+        )
 
 
 rule get_chemical_mesh_relationships:
@@ -291,6 +301,7 @@ rule get_chemical_unichem_relationships:
     input:
         structfile=config["download_directory"] + "/UNICHEM/structure.tsv.gz",
         reffile=config["download_directory"] + "/UNICHEM/reference.filtered.tsv",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfiles=expand(
             "{dd}/chemicals/concords/UNICHEM/UNICHEM_{ucc}",
@@ -308,7 +319,10 @@ rule get_chemical_unichem_relationships:
         # write_concord_metadata()'s read_concords() pass here: a malformed row surfaces later, when
         # chemical_unichem_concordia reads it. Adding metadata per UNICHEM_* file would fix both (#648).
         chemicals.write_unichem_concords(
-            input.structfile, input.reffile, config["intermediate_directory"] + "/chemicals/concords/UNICHEM"
+            input.structfile,
+            input.reffile,
+            config["intermediate_directory"] + "/chemicals/concords/UNICHEM",
+            input.chebi_secondary_ids,
         )
 
 
@@ -375,6 +389,7 @@ rule get_chebi_concord:
         dbx=config["download_directory"] + "/CHEBI/database_accession.tsv",
         dbx_source=config["download_directory"] + "/CHEBI/source.tsv",
         dbx_status=config["download_directory"] + "/CHEBI/status.tsv",
+        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
         propfile=config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz",
@@ -387,6 +402,7 @@ rule get_chebi_concord:
             input.dbx,
             input.dbx_source,
             input.dbx_status,
+            input.secondary_ids,
             output.outfile,
             propfile_gz=output.propfile,
             metadata_yaml=output.metadata_yaml,

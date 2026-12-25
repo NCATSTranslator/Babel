@@ -1,11 +1,13 @@
 # CHEBI
 
-ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
+ChEBI is ingested from these files pulled by `src/datahandlers/chebi.py`:
 
-- `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for secondary
-  identifiers and KEGG COMPOUND / PubChem Compound cross-references. (Labels come from the OBO
-  ontology via UberGraph, not from here; the SDF's `ChEBI NAME` tag is read only as a canary — see
+- `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for KEGG COMPOUND /
+  PubChem Compound cross-references. (Labels come from the OBO ontology via UberGraph, not from
+  here; the SDF's `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see
   `CHEBI_SDF_KEYS`.)
+- `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
+  [Secondary identifiers](#secondary-identifiers).
 - `database_accession.tsv` — the flat cross-reference table, covering the ChEBI entries that have no
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
@@ -120,6 +122,59 @@ compound tag is read. Consider first whether substance-level equivalence is stro
 Note that this is not a behaviour change from before the babel-1.18 tag renames. ChEBI previously
 published both under a single `PubChem Database Links` tag holding `SID: nnn CID: nnn` pairs, and
 the code that parsed it extracted only the CIDs. ChEBI now does that separation for us.
+
+## Secondary identifiers
+
+ChEBI publishes each entry's secondary identifiers in two places: the SDF's `SECONDARY_ID` tag and
+the `secondary_ids.tsv` flat file (`compound_id`, `secondary_id`, both bare numbers). Babel reads
+the flat file, which `make_chebi_relations()` turns into `hasAlternativeId` properties that
+`write_compendium()` adds to the clique after their primary CURIE.
+
+The SDF holds only entries with a structure, so reading it lost every secondary ID of a
+structureless entry: [`CHEBI:21241`](http://purl.obolibrary.org/obo/CHEBI_21241), a secondary ID of
+[`CHEBI:176783`](http://purl.obolibrary.org/obo/CHEBI_176783) "vitamin C", is the reported case
+([#621](https://github.com/NCATSTranslator/Babel/issues/621)). In the December 2026 release the two
+files agree on every entry the SDF lists, and the flat file adds 2,401 secondary IDs on 1,185
+entries the SDF leaves out, 840 of them chemical entities and 57 of them roles
+([`secondary_ids_2026-12-20.md`](./secondary_ids_2026-12-20.md)). Re-run the comparison against a
+new release with:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/compare_secondary_ids.py \
+    babel_downloads/CHEBI/ChEBI_complete.sdf babel_downloads/CHEBI/secondary_ids.tsv \
+    compounds.tsv.gz relation.tsv.gz relation_type.tsv.gz
+```
+
+The last three are in <https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/>; the pipeline does
+not download them.
+
+### Retired IDs that other sources still use
+
+`write_compendium()` adds a secondary ID to its replacement's clique after `glom()`, without
+checking whether the ID is already in another clique. So if a source that lags behind ChEBI gives
+`glom()` a retired ID, that ID ends up in two cliques
+([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). The functions that write such
+sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
+(`read_chebi_replacements()`):
+
+- **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
+  its replacement, unless that is listed too.
+- **Wikidata and DrugCentral** rows are redirected to the replacement, so the link is kept: Wikidata
+  gives [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
+  `CHEBI:23652`, now [`CHEBI:28675`](http://purl.obolibrary.org/obo/CHEBI_28675) "dextrin".
+- **UniChem** rows are dropped, because the structure is often one ChEBI has since corrected: 11 of
+  the 15 rows in 2026jul22 give a different InChIKey from the replacement's own row.
+
+Replayed over 2026jul22 with the December 2026 `secondary_ids.tsv`, this takes the retired IDs in
+two cliques from 14 to none ([`retired_ids_2026jul22.md`](./retired_ids_2026jul22.md)). To repeat it
+for another build:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py <build>/duckdb secondary_ids.tsv
+```
+
+A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
+([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) fails the build if a retired ID gets through.
 
 ## SDF tag names
 
