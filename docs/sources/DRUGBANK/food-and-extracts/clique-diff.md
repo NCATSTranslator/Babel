@@ -157,20 +157,19 @@ as of any two runs:
 - the direction is a coin flip — neither the numerically nor the lexicographically smaller CID wins.
 
 `chemical_type_order` cannot reorder two identifiers of the same prefix inside an unchanged,
-same-typed clique, and both sides were built from the same intermediates. The cause is
-`pubchemsort()` in `src/node.py`, which keys a dict on the *label*
-(`pclabels[lid.label.upper()] = lid.identifier`): when a clique holds two PubChem CIDs with the same
-label — precisely the case that function exists to handle — every CID but the last-visited one is
-discarded before any sorting happens, and "last" is the iteration order of a `frozenset` of strings,
-which Python randomises per process.
+same-typed clique, and both sides were built from the same intermediates. The cause was
+`pubchemsort()` in `src/node.py`, which kept one CID per *label*: when a clique held two PubChem
+CIDs with the same label — precisely the case that function exists to handle — the one it visited
+last won, and "last" was the iteration order of a `frozenset` of strings, which Python randomises
+per process. Both of these builds predate the fix for
+[#1027](https://github.com/NCATSTranslator/Babel/issues/1027), which keeps the lowest CID instead
+([PUBCHEM.COMPOUND/README.md](../../PUBCHEM.COMPOUND/README.md)).
 
 For contrast, the disease/phenotype and anatomy clique diffs committed elsewhere in this repo report
 `leader_changed_count: 0` across ~615,000 cliques between them. The churn is specific to
-PubChem-led cliques. It is filed as
-[#1027](https://github.com/NCATSTranslator/Babel/issues/1027); the ~27k figure here is what a fix
-should reduce to roughly zero, and
-[`leader-churn-top-100.csv`](./clique-diff/leader-churn-top-100.csv) is the evidence, ranked so the
-65 flips that *also* changed the displayed label come first.
+PubChem-led cliques. Between two builds that both have the fix, a diff like this one should report
+roughly none. [`leader-churn-top-100.csv`](./clique-diff/leader-churn-top-100.csv) is the evidence,
+ranked so the 65 flips that *also* changed the displayed label come first.
 
 ## What was compared
 
