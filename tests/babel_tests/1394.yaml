@@ -4,6 +4,10 @@
 # A copy of the block in #1394's description, which is what babel-validation runs.
 issue: 1394
 pull_request: 1395
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ChEBI's polymer records leave their monomers'
+  cliques (#1395); the assertions stay on #1394.
 babel_tests:
   DoesNotResolveWith:
     - [CHEBI:5445, CHEBI:15693]
