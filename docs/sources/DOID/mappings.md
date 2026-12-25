@@ -143,8 +143,9 @@ filter keeps — after they have already done their merging in `glom()`. A build
 confirms it: ICD members go from 38 to 6,452 across the two disease compendia — `ICD10` 2,243,
 `ICD9` 2,192, `ICD10CM` 2,012 and `icd11` 5 — with `ICD0` contributing nothing on either side.
 
-MONDO's `ICD10CM:` had the same defect and is worked around here, by listing the prefix in
-`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` keeps it (see "Open
+MONDO's `ICD10CM:` had the same defect until Biolink 4.6.0 registered `ICD10CM` for
+`biolink:Disease`. Before that it was worked around here, by listing the prefix in
+`config.yaml: disease_extra_prefixes_by_biolink_class` so `write_compendium()` kept it (see "Open
 before release" below). `ICD0` is deliberately **not** given the same treatment: an ICD-O code is a
 tumour *morphology*, so emitting one asserts a disease equivalence nobody has decided. That question
 is [issue #1037](https://github.com/NCATSTranslator/Babel/issues/1037). Neither is a regression this
@@ -189,10 +190,11 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
   newly-emitted `ICD10CM:` CURIEs mostly *add members to existing cliques* rather than merging
   cliques together, which is what mappings that were previously joining nothing should do.
 
-  The `ICD10CM:` members are emitted deliberately ahead of the Biolink Model, which registers no
-  such prefix for `biolink:Disease` — see `config.yaml: disease_extra_prefixes_by_biolink_class`.
-  They ride along as clique members and can never be the preferred CURIE (`write_compendium()`
-  appends `extra_prefixes` after the registered ones), so they will not normalize until
+  The `ICD10CM:` members were emitted deliberately ahead of the Biolink Model, which registered no
+  such prefix for `biolink:Disease` until 4.6.0; until then
+  `config.yaml: disease_extra_prefixes_by_biolink_class` kept them, ranked after every registered
+  prefix so they could never be the preferred CURIE. From 4.6.0 they rank just after `ICD10`. Either
+  way they will not normalize under the `ICD10:` spelling until
   [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033) unifies the spelling. Keeping
   MONDO's ~2,030 curated ICD-10 mappings in the output beats discarding them and re-deriving them
   later.
@@ -215,6 +217,22 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
       [issue #1033](https://github.com/NCATSTranslator/Babel/issues/1033), which also records the 21
       codes that unifying the spellings would newly merge, and why `diseasephenotype.py`'s HP
       `ignore_list=["ICD"]` — a latent no-op — must not be "fixed" before that question is settled.
+
+## Individual wrong xrefs
+
+`input_data/doid_badxrefs.txt` drops single DOID xrefs that survive the ICD filter but name a
+different disease, such as the three that equate
+[`DOID:5112`](http://purl.obolibrary.org/obo/DOID_5112) "copper deficiency myelopathy" with
+swayback of lambs ([#1352](https://github.com/NCATSTranslator/Babel/issues/1352)). Dropping a term's
+only xrefs leaves it in a clique of its own, so look for the concept it should have named: UMLS has
+`UMLS:C5568667` "Myelopathy due to copper deficiency", and a row of
+[`manual_concords/disease.txt`](../../../input_data/manual_concords/README.md) joins `DOID:5112` to
+it.
+
+The file's pairs match the concord as the next build writes it, after `norm()`, so a SNOMED object
+is `SNOMEDCT:`, not DOID's release-stamped `SNOMEDCT_US_<date>:`. Measure a row before adding it
+with `docs/sources/MONDO/scripts/replay_bad_xref.py`, as the
+[MONDO README](../MONDO/README.md#measuring-a-row-of-mondo_badxrefstxt) describes.
 
 ## Prefixes DOID spells its own way
 
@@ -239,8 +257,10 @@ The renames each disease source needs now live in one reviewable block,
   `OMIM.PS:303350` — the `PS` belongs to the prefix, not to the local id — so this one rename
   depends on the local id and not just the source prefix. `Text.omim_curie()` holds that rule for
   both `norm()` and `Text.opt_to_curie()`.
-- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which Babel writes `orphanet:`. MONDO
-  and HP already emit `orphanet:`, so until now none of DOID's Orphanet mappings could join theirs.
+- **`ORDO:2822` — 2,321 rows.** DOID's spelling of Orphanet, which until this rename could join
+  none of MONDO's and HP's Orphanet mappings. Babel now writes Orphanet as Biolink does,
+  `ORDO:Orphanet_2822`, and all three sources' spellings meet there
+  ([Orphanet/README.md](../Orphanet/README.md)).
 
 One is known and deliberately left for its own change: **`ICD10:` vs `ICD10CM:`**, where DOID, EFO
 and HP emit one spelling and MONDO the other — two namespaces for one vocabulary that never merge.

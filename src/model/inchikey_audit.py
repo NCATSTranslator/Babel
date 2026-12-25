@@ -16,8 +16,8 @@ The audit works on a finished build (see :mod:`src.model.glom_edges` for why no 
 2. The **core** is the key plus every member with an applied edge to an InChIKey (its own structure). Every other
    member is **structure-less**; the connected groups of structure-less members are **components**, each attached
    to the core by one or more **boundary edges**.
-3. A component is flagged by how many *structure-bearing* sources (UniChem's sources,
-   ``src.datahandlers.unichem.data_sources``) list one of its members without a structure: **tier A** for
+3. A component is flagged by how many *structure-bearing* sources (``STRUCTURE_SOURCE_PREFIXES``: the sources
+   Babel reads from UniChem, plus PubChem and GtoPdb) list one of its members without a structure: **tier A** for
    ``TIER_A_MIN_SOURCES`` or more, **tier B** for fewer; or **tier T** when no such source is involved but a member's
    declared Biolink type is not a small molecule (``NON_SMALL_MOLECULE_TYPES``). Several drug databases all recording
    something without a structure almost always means a biologic, polymer or mixture. Below tier A the signal is
@@ -49,13 +49,15 @@ from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.model.glom_edges import APPLIED, REFUSED_INCHIKEY
 from src.prefixes import GTOPDB, PUBCHEMCOMPOUND
 from src.util import get_logger, sql_list, sql_str
+from src.utils.curie_prefix import prefix_or_whole
 
 logger = get_logger(__name__)
 
-# Sources that normally record a structure: the ones UniChem covers, plus GtoPdb, whose structures Babel reads from
-# GtoPdb's own ligands.tsv rather than from UniChem (#1206, docs/sources/GTOPDB/README.md). A member from one of
-# these with no InChIKey of its own is "structure-less where a structure was expected".
-STRUCTURE_SOURCE_PREFIXES = frozenset(unichem_data_sources.values()) | {GTOPDB}
+# Sources that normally record a structure: the ones Babel reads from UniChem, plus PubChem and GtoPdb, whose
+# structures it reads from their own files instead (#1207, docs/sources/UniChem/README.md; #1206,
+# docs/sources/GTOPDB/README.md). A member from one of these with no InChIKey of its own is "structure-less where a
+# structure was expected".
+STRUCTURE_SOURCE_PREFIXES = frozenset(unichem_data_sources.values()) | {PUBCHEMCOMPOUND, GTOPDB}
 
 # Declared Biolink types (from the chemical ids files) that say "not a small molecule". MolecularMixture is left out
 # on purpose: it is how salts and hydrates are typed, and those legitimately carry a key.
@@ -140,8 +142,12 @@ def find_structureless_components(
 
 
 def structure_source_count(members: Iterable[str]) -> int:
-    """How many distinct structure-bearing sources (``STRUCTURE_SOURCE_PREFIXES``) appear among ``members``."""
-    return len({m.split(":", 1)[0] for m in members} & STRUCTURE_SOURCE_PREFIXES)
+    """How many distinct structure-bearing sources (``STRUCTURE_SOURCE_PREFIXES``) appear among ``members``.
+
+    ``members`` come from concord edges, whose CURIEs nothing has checked for a colon, so a colonless one counts as
+    its own (non-structure) source rather than stopping the audit.
+    """
+    return len({prefix_or_whole(m) for m in members} & STRUCTURE_SOURCE_PREFIXES)
 
 
 def tier_of(n_structure_sources: int, has_non_small_type: bool) -> str | None:

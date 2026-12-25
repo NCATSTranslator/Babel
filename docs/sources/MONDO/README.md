@@ -52,9 +52,11 @@ Three things scope the exception:
    and `tests/pipeline/test_mondo_gard.py` pins that against the real built concord. But MONDO is
    a unique prefix, so a future release mapping one GARD id to two MONDO terms would make `glom()`
    hand it to whichever row sorts first, silently. `OVERUSE_FILTERED_CONCORDS["MONDO_GARD"] =
-   [GARD]` turns that into "neither claims it" instead. (The file is deduplicated when written —
-   a term under both MONDO roots would otherwise be a doubled row, which the row-counting filter
-   would read as a double claim.)
+   [GARD]` turns that into "neither claims it" instead. (Like MONDO's other two concords, the file
+   is deduplicated when written: a term under both MONDO roots would otherwise be a doubled row,
+   which the row-counting filter would read as a double claim. What that did to the exactMatch
+   concord ([#1054](https://github.com/NCATSTranslator/Babel/issues/1054)), and every identifier
+   that changed clique when it was fixed, is in [`duplicate-rows/`](duplicate-rows/summary.txt).)
 4. **Glommed before DOID.** 148 of DOID's GARD xref rows disagree with MONDO about which MONDO
    clique a GARD id belongs to (`docs/sources/GARD/scripts/count_doid_mondo_gard_disagreements.py`);
    listing `MONDO_GARD` before `DOID` in `disease_concords` is what makes MONDO the authority. A
@@ -136,6 +138,100 @@ What to check on each MONDO release: whether any "not read" namespace has gained
 and whether GARD has gained exactMatch mappings — in which case `MONDO_GARD` becomes redundant and
 should be removed rather than left to duplicate them.
 
+## Taxa
+
+MONDO's identifiers carry taxa (the compendium's per-identifier `t` field) read from MONDO's own
+[`RO:0002162`](http://purl.obolibrary.org/obo/RO_0002162) "in taxon" assertions.
+`diseasephenotype.write_mondo_taxa()` (rule `disease_mondo_taxa`, listed in
+`config.yaml: disease_asserted_taxa`) writes them to `babel_downloads/MONDO/taxa`. Unlike HP and MP,
+which get one fixed taxon each (`disease_phenotype_taxa`), MONDO's taxa vary by term:
+
+- everything under [`MONDO:0700096`](http://purl.obolibrary.org/obo/MONDO_0700096) "human disease"
+  is [`NCBITaxon:9606`](http://purl.obolibrary.org/obo/NCBITaxon_9606) "Homo sapiens";
+- the species-specific terms under
+  [`MONDO:0005583`](http://purl.obolibrary.org/obo/MONDO_0005583) "non-human animal disease" get
+  their species ([`MONDO:1011000`](http://purl.obolibrary.org/obo/MONDO_1011000) "syringomyelia,
+  horse" is [`NCBITaxon:9796`](http://purl.obolibrary.org/obo/NCBITaxon_9796) "Equus caballus");
+- terms MONDO assigns no taxon get no row. These are the roots and cross-species grouping classes;
+  most species' own grouping classes, such as
+  [`MONDO:0024919`](http://purl.obolibrary.org/obo/MONDO_0024919) "dog disease" and
+  [`MONDO:0024950`](http://purl.obolibrary.org/obo/MONDO_0024950) "horse disease";
+  the generic "<disorder>, non-human animal" terms, which name no species; and the
+  [`MONDO:0042489`](http://purl.obolibrary.org/obo/MONDO_0042489) "disease susceptibility" branch,
+  which MONDO does not place under "human disease". Babel adds no taxon that MONDO doesn't state.
+
+Each term inherits the taxa of its superclasses: UberGraph's redundant graph gives a term every
+`in_taxon` of every superclass. It also closes the taxon side, so a horse disease comes back
+`in_taxon` every ancestor of horse up to [`NCBITaxon:1`](http://purl.obolibrary.org/obo/NCBITaxon_1)
+"root", plus BFO/CARO classes and `NCBITaxon_Union_*` groupings that are reasoner by-products, not
+taxa. `UberGraph.get_subclasses_and_taxa()` keeps numeric NCBITaxon objects only (about 820,000
+rows, fetched in pages), and `most_specific_taxa()` drops every taxon that is an ancestor of another
+taxon of the same term.
+
+A term that states a taxon itself gets that taxon and nothing it inherits (`pick_mondo_taxa()`).
+This corrects a MONDO curation error:
+[`MONDO:7770508`](http://purl.obolibrary.org/obo/MONDO_7770508) "Arnold-Chiari malformation, zebu
+cattle" and [`MONDO:7770519`](http://purl.obolibrary.org/obo/MONDO_7770519) "Arnold-Chiari
+malformation, domestic cat" are both `is_a`
+[`MONDO:1012741`](http://purl.obolibrary.org/obo/MONDO_1012741) "Chiari-like malformation, dog", so
+each would otherwise be tagged [`NCBITaxon:9615`](http://purl.obolibrary.org/obo/NCBITaxon_9615)
+"Canis lupus familiaris" as well as its own species
+([`NCBITaxon:9915`](http://purl.obolibrary.org/obo/NCBITaxon_9915) "Bos indicus" and
+[`NCBITaxon:9685`](http://purl.obolibrary.org/obo/NCBITaxon_9685) "Felis catus").
+Reported upstream as
+[monarch-initiative/mondo#10939](https://github.com/monarch-initiative/mondo/issues/10939);
+the override stays useful once that is fixed, since it catches the next error of the same kind.
+
+`write_mondo_taxa()` fails the rule, rather than writing a wrong or short file, if UberGraph's
+answer looks incomplete: fewer rows than its own count, no asserted taxa, no inherited ones, missing
+taxon ancestry, or "human disease" not coming out as 9606. Its docstring says how each is
+recognized.
+
+`docs/sources/MONDO/scripts/analyze_taxa.py` regenerates the counts below into
+[`taxa-counts.json`](taxa-counts.json) by running the same functions. Against UberGraph on
+2026-11-30, 26,007 of 32,050 MONDO ids got a taxon: 23,238 `NCBITaxon:9606` and 2,769 non-human
+(dog 782, cattle 329, cat 298, horse 194, pig 189, sheep 144, ...). No term under "non-human animal
+disease" gets 9606, no term is left with two taxa, and the override changes only the two Chiari
+terms. On each MONDO release, rerun it and read `own_taxon_overrides` and `ids_with_several_taxa`:
+a new cross-species `is_a` shows up in one of them.
+
+A clique's `taxa` are the union of its members' `t`, so a MONDO human disease glommed with an MP
+term carries both `NCBITaxon:9606` and
+[`NCBITaxon:40674`](http://purl.obolibrary.org/obo/NCBITaxon_40674) "Mammalia".
+
+In NameRes, a tagged clique becomes `taxon_specific: true`, which narrows what an `only_taxa` filter
+returns. That filter keeps every clique with `taxon_specific: false` as well as those naming a
+requested taxon, so an untaxed disease matches whatever taxon is asked for. Tagging MONDO's terms
+therefore drops animal diseases from a search limited to `NCBITaxon:9606`, and drops human diseases
+from one limited to any other taxon, such as mouse
+([`NCBITaxon:10090`](http://purl.obolibrary.org/obo/NCBITaxon_10090) "Mus musculus"). NameRes
+compares taxon CURIEs literally, so a clique tagged human and Mammalia doesn't match a mouse filter
+either. HP's and MP's cliques already behave this way; a caller who wants human diseases alongside
+mouse results asks for both taxa.
+
+Three DuckDB checks ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) watch this in every build.
+`mixed_taxa_cliques` counts cliques whose identifiers carry more than one taxon, by compendium
+and set of taxa. `disease_cliques_have_one_taxon` fails the build if any `Disease` or
+`PhenotypicFeature` clique does, and `mondo_ids_have_taxa` fails it if fewer than 20,000 MONDO
+identifiers carry a taxon.
+
+## Non-human animal diseases
+
+`docs/sources/MONDO/scripts/analyze_non_human_diseases.py` regenerates these counts from
+`mondo.json` into [`non-human-diseases.json`](non-human-diseases.json); the figures here are from
+the 2026-11-03 release.
+
+The 8,318 terms under "non-human animal disease" are ingested like any other MONDO term: the ids
+walk from `MONDO:0000001` excludes nothing, and none of them also sits under "human disease". They
+are almost all single-identifier cliques. 8,146 have no `skos:exactMatch` at all; the other 172
+match MeSH, NCIT, EFO, SNOMED CT, DOID or ICD-11, mostly veterinary headings such as MeSH "Cattle
+Diseases", and no other MONDO term claims any of those targets, so they cannot merge a human clique.
+Their other mappings are `hasDbXref`s to VeNom (5,193) and OMIA (3,196). Neither namespace is a
+Biolink `Disease` prefix, so Babel could not emit them even if it read them (see the table above).
+47 of their names (46 terms) match a human MONDO term's label or synonym, case-insensitively, mostly
+abbreviations kept as exact synonyms ("ARDS", "CLN8"); NameRes ranked the human term first for the
+ones spot-checked.
+
 ## Measuring a row of `mondo_badxrefs.txt`
 
 `input_data/mondo_badxrefs.txt` drops individual MONDO exact matches that would merge two
@@ -150,13 +246,71 @@ uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate
 It replays the production disease clique building with and without the row, and writes every member
 of every clique that differs, one per row, with its label from Node Normalization (`--no-labels` to
 skip the lookup). Only `intermediate/disease/` (and `intermediate/umls/mesh_ownership.tsv`, if the
-build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`.
-The same script works for a row of the HP, MP or UMLS bad-xref files. Its docstring lists how the
-replay brings an older build's concords up to what the next build will read.
+build has one) is needed, from `https://stars.renci.org/var/babel/<build>/intermediate/`. Only
+public releases are there ([Downloads](../../Downloads.md)), and 2026jul22 is not one of them, so
+replay over a public build where you can: anyone can then rerun it. A public build can be too old
+to say what the next one will do, though. If another source has since dropped a second bridge
+between the same identifiers, the row seems to change nothing there. Then replay over a newer local
+build as well and commit that replay, with `-local` after the build's date in its file name, and
+say in the row's comment why the public build was not used. The same script works for a row of the
+DOID, EFO, HP, MP or UMLS bad-xref files, and `--also` replays rows that only work together as one.
+Its docstring lists how the replay brings an older build's concords up to what the next build will
+read.
 
-[`bad-xref-replays/`](bad-xref-replays/) keeps each committed measurement. For
-[`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
-([monarch-initiative/mondo#10945](https://github.com/monarch-initiative/mondo/issues/10945)) over
-2026jul22, the row splits one 15-member clique into swayback's five identifiers and the ten of
-[`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changes no other
+**Check that the source's current release still has the xref.** A row can also do less in the next
+build than in an older one. HP's 2026-09-01 release dropped nearly all its UMLS and SNOMED xrefs
+([#1203](https://github.com/NCATSTranslator/Babel/issues/1203)), so over 2026jul22 the rows for
+[#1384](https://github.com/NCATSTranslator/Babel/issues/1384) (asthma merged with reactive airway
+disease) turn two cliques into three. Over a local 2026-12-02 build, which reads
+that release, the three cliques are already apart, and only the MONDO row moves anything: one SNOMED
+code out of the asthma clique. Commit both replays, and say in the row's comment which of them the
+next build will resemble.
+
+For [`MONDO:0003280`](http://purl.obolibrary.org/obo/MONDO_0003280) "swayback"
+([monarch-initiative/mondo#10945](https://github.com/monarch-initiative/mondo/issues/10945)), the
+[replay over 2026jul22](https://github.com/NCATSTranslator/Babel/blob/04b91593/docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv)
+shows the row splitting one 15-member clique into swayback's five identifiers and the ten of
+[`HP:0003307`](http://purl.obolibrary.org/obo/HP_0003307) "Hyperlordosis", and changing no other
 clique.
+
+The rows added with the fix for [#1054](https://github.com/NCATSTranslator/Babel/issues/1054)
+were replayed over a local disease build of 2026-12-02, brought up to that fix's code by
+`docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py`, and `replay_bad_xref.py` drops
+the rows that such a build repeated in MONDO's concords, as the fix writes them. The two together
+measure a row again over any disease build made before the fix that has a `MONDO_GARD` concord,
+which the assembler copies (2026jul22 has none).
+
+The replay reads the build's own `Manual` concord, so a bad-xref row that goes with a new row of
+`input_data/manual_concords/disease.txt`, as
+[#1352](https://github.com/NCATSTranslator/Babel/issues/1352)'s do, has to be replayed over inputs
+that the same assembler has written: it rebuilds `Manual` from the repository's file.
+
+### How long a replay stays, and what lasts instead
+
+<!-- Don't link to bad-xref-replays/ or a file in it: a release can delete the last replay, and the
+     directory with it, which would fail the Markdown check on the release's own commit. -->
+
+**A replay is evidence for the pull request that adds the row, and stays only until a build has
+the row.** Commit the replays a reviewer needs to judge the row in
+`docs/sources/MONDO/bad-xref-replays/`, named `<row>.<build>.tsv`. Measuring the same row over a
+newer build replaces its older replay, unless the difference between the two is the argument, as
+for [#1384](https://github.com/NCATSTranslator/Babel/issues/1384)'s rows above. The release built
+from the first build that has the row deletes its replays: the release-note draft adds every replay
+committed at the build's tag to its `git rm` ([releases/README.md](../../../releases/README.md)). By
+then the build's own output shows what the row does, and the pull request's diff still has the
+replay. So the row's comment names the pull request that replayed it (`Replayed over 2026jul22 in
+#1385.`), not this directory, which won't hold the file for long.
+
+**What the row does for good is stated as BabelTests:** `DoesNotResolveWith` for the pair it keeps
+apart, and `ResolvesWith` guards, chosen from the replay's `with_row` cliques, that each side stays
+whole. They go on the Babel issue about the wrong clique, which the pull request closes, so that
+babel-validation runs them against every deployment from then on
+([PullRequests.md](../../PullRequests.md)). Report the upstream error in an issue of its own, on the
+`Upstream` milestone, with no BabelTests: they pass as soon as Babel's row ships, so they would make
+the report look ready to close while upstream still has the error. #1384 and its report,
+[#1386](https://github.com/NCATSTranslator/Babel/issues/1386), are split this way. Only when the
+upstream report is the row's one issue do the BabelTests go in a `long-term` file in
+[`tests/babel_tests/`](../../../tests/babel_tests/), as
+[`1427.yaml`](../../../tests/babel_tests/1427.yaml) does, and each release's draft then has that
+file checked against the build. When upstream fixes the error and the row comes out, move the
+file's BabelTests onto the issue and close it.

@@ -7,12 +7,12 @@ There are three custom formats used within Babel outputs.
 Compendia files are JSON Lines (JSONL) files in the `compendia/` directory. Each line consists of a
 single "clique" -- a set of identifiers that Babel believes represents the same concept. Cliques are
 written in the order of each clique's smallest CURIE (compared as strings), so their order doesn't
-vary between runs over the same inputs; `Publication.txt` and `umls.txt` instead keep the order in
-which they are built. That orders the lines only: within a line, the identifiers are in the order of
-the Biolink Model's `id_prefixes` for the clique's type, so the first identifier (the clique's
-preferred identifier) is often not its smallest CURIE. Here is an example from `compendia/Gene.txt`
-for the [glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538)
-gene.
+vary between runs over the same inputs; `Publication.txt` instead keeps the order of the PubMed
+export it streams, shard by shard. That orders the lines only: within a line, the identifiers are in
+the order of the Biolink Model's `id_prefixes` for the clique's type, so the first identifier (the
+clique's preferred identifier) is often not its smallest CURIE. Here is an example from
+`compendia/Gene.txt` for the
+[glucose-6-phosphatase catalytic subunit 1 (G6PC1)](https://www.ncbi.nlm.nih.gov/gene/2538) gene.
 
 ```json
 {
@@ -120,7 +120,6 @@ synonyms. Entries are in the same order as the compendium's cliques.
     "GenomicEntity",
     "ChemicalEntityOrGeneOrGeneProduct",
     "PhysicalEssence",
-    "OntologyClass",
     "BiologicalEntity",
     "ThingWithTaxon",
     "NamedThing",
@@ -143,18 +142,35 @@ This entry consists of the following fields:
 | shortest_name_length    | 4                                  | The length of the shortest synonym in the `names` list, in order to sort results for the shortest name.                                                                                                                                     |
 | taxa                    | ["NCBITaxon:9606"]                 | The list of taxa that this concept is found in. This should be identical to the entry in the corresponding Compendia file.                                                                                                                  |
 | taxon_specific          | true or false                      | True if this concept is associated with one or more specific taxa; false if it is not taxon-specific.                                                                                                                                       |
-| types                   | ["Gene", "GeneOrGeneProduct", ...] | A list of Biolink types (without the `biolink:` prefix) for this concept. This is arranged in the same order provided by the Biolink Model Toolkit, starting with the narrowest concept, expanding to the broadest, followed by mixins.     |
+| types                   | ["Gene", "GeneOrGeneProduct", ...] | A list of Biolink types (without the `biolink:` prefix) for this concept: its own type first, then its ancestors in the order provided by the Biolink Model Toolkit. `OntologyClass` is left out unless it is the concept's own type (see [below](#types-in-synonym-files)). |
+
+### Types in synonym files
+
+A synonym record's `types` is decided in one place, `synonym_record_types()` in
+`src/synonyms/record_types.py`, which `write_compendium()` calls for every record. It lists the
+clique's own type and then its ancestors, leaving out `OntologyClass`: a mixin that most Biolink
+classes inherit, so it says nothing about what a concept is. A clique typed `OntologyClass`
+itself keeps it, so the list is never empty and its first entry is always the clique's own type. A
+conflated record lists the union of its cliques' types, in conflation order.
+[`synonyms/ontology-class/`](synonyms/ontology-class/README.md) counts the records this changed
+(195.5 million of 2026jul22's 331.5 million). `NamedThing` and
+`Entity` are still listed; what every Babel output should do with them is
+[#1178](https://github.com/NCATSTranslator/Babel/issues/1178). NodeNorm's responses are unaffected,
+because it computes a clique's ancestors itself, so they still include `biolink:OntologyClass`.
 
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
 produced, containing the same concepts with GeneProtein conflation applied, so that NameRes can be
-loaded with that conflation turned on.
+loaded with that conflation turned on. Likewise `synonyms/DrugChemicalParentConflated.txt.gz` holds
+the chemical synonyms with both DrugChemical and ChemicalParent conflation applied, for a NameRes
+index loaded with it in place of `DrugChemicalConflated.txt.gz` (see
+[Conflation.md](Conflation.md#overlap-with-drugchemical)).
 
 ## Conflation files
 
-There are only two conflation files: `GeneProtein.txt` and `DrugChemical.txt`, corresponding to the
-two currently supported conflation methods. Both files have the same format: a JSONL file where each
-entry is a list of clique leaders (i.e. the first identifier for a clique in the
+There are three conflation files: `GeneProtein.txt`, `DrugChemical.txt` and `ChemicalParent.txt`,
+corresponding to the three currently supported conflation methods. All have the same format: a JSONL
+file where each entry is a list of clique leaders (i.e. the first identifier for a clique in the
 [Compendia files](#compendia-files)) that should be combined under that conflation. For example, the
 following entry indicates that if either `NCBIGene:2538` or `UniProtKB:P35575` is queried with
 GeneProtein conflation turned on, then a combined clique of both identifiers should be returned.
@@ -326,17 +342,56 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
 
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories
-(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. Timings on 2026jul22: a filtered scan
+(`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. The index lists each partition
+percent-encoded, as `filename%3DCell/`: write `filename=Cell/` in the URLs you pass. With the
+encoded form, `hive_partitioning = true` sets `filename` to the whole URL, without an error.
+`crawl_directory_listing()` in `src/utils/directory_listing.py` lists a build's files, and
+`babel-duckdb-checks` ([`tools/DuckDBChecks.md`](tools/DuckDBChecks.md)) does both steps for the
+build's checks. Timings on 2026jul22: a filtered scan
 of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of every compendium's
-`Edge.parquet` takes about 4 minutes, as does a join against the attached 20 GB Protein
+`Edge.parquet` takes about 4 minutes (a lookup of one CURIE is much faster in a later build: see
+"Looking up CURIEs quickly" below), as does a join against the attached 20 GB Protein
 `compendium.duckdb`. This is how the [#1109](https://github.com/NCATSTranslator/Babel/issues/1109)
 malformed-CURIE survey was measured.
+
+### Looking up CURIEs quickly
+
+`Edge.parquet` and `Node.parquet` are sorted by `curie`, and `Clique.parquet` by `clique_leader`, so
+DuckDB can skip every row group whose range of CURIEs can't hold the one you ask for. Builds up to
+2026jul22 are not sorted, and a lookup in one reads most of the file.
+
+**Query them with DuckDB 2.0 or later if you can.** Any way of asking for a few CURIEs is then fast,
+`curie IN (...)` included, and that holds for files an older DuckDB wrote.
+
+**Before DuckDB 2.0, look up each CURIE with its own `=`**, and join the lookups with `UNION ALL`:
+
+```sql
+SELECT clique_leader, curie, biolink_type FROM 'Edge.parquet' WHERE curie = 'PUBCHEM.COMPOUND:5957'
+UNION ALL
+SELECT clique_leader, curie, biolink_type FROM 'Edge.parquet' WHERE curie = 'PUBCHEM.COMPOUND:2244';
+```
+
+In those versions `curie IN (...)`, `curie = ... OR curie = ...` and a join against a list of CURIEs
+give the same answer, but use only the first 8 characters to skip row groups. That is enough for
+`CHEBI:28939`, but not to tell one `PUBCHEM.COMPOUND:`, `INCHIKEY:`, `UniProtKB:` or `NCBIGene:`
+CURIE from another, so DuckDB reads much more of that prefix than it needs. For two
+`PUBCHEM.COMPOUND:` CURIEs in SmallMolecule's `Edge.parquet`, `IN` reads 1 GB in 22,000 reads with
+DuckDB 1.5.6, and 4 MB in 4 reads with 2.0.1.
+[`parquet-sort-order/`](parquet-sort-order/README.md) has the measurements.
+
+Listing a clique's identifiers means looking up its leader in `Edge.parquet`'s `clique_leader`
+column. That column isn't sorted, so the query reads much of the file (1.6 GB for a SmallMolecule
+clique). For more than a few, download the file first.
+
+Sorting loses the order of the compendium file. The `Edge` table in each `compendium.duckdb` keeps
+it: there, `ORDER BY rowid` lists a clique's identifiers in the order of the compendium file, most
+preferred first.
 
 ### Compendium tables (`filename={Type}/Node.parquet`, `Clique.parquet`, `Edge.parquet`)
 
 These three tables are derived from the compendia JSONL for each semantic type.
 
-`Node.parquet` — one row per identifier across all cliques:
+`Node.parquet` — one row per identifier across all cliques, sorted by `curie`:
 
 | Column       | Type            | Meaning                                          |
 |--------------|-----------------|--------------------------------------------------|
@@ -347,20 +402,21 @@ These three tables are derived from the compendia JSONL for each semantic type.
 | description  | STRING[]        | Description text(s) for this identifier          |
 | taxa         | STRING[]        | Taxa CURIEs associated with this identifier      |
 
-`Clique.parquet` — one row per clique:
+`Clique.parquet` — one row per clique, sorted by `clique_leader`:
 
-| Column                   | Type   | Meaning                                                   |
-|--------------------------|--------|-----------------------------------------------------------|
-| clique_leader            | STRING | CURIE of the preferred identifier for the clique          |
-| preferred_name           | STRING | Preferred display name for the clique                     |
-| clique_identifier_count  | INT    | Number of identifiers in the clique                       |
-| biolink_type             | STRING | Biolink type, e.g. `biolink:Gene`                         |
-| information_content      | FLOAT  | Information content value (0–100)                         |
+| Column                  | Type     | Meaning                                                 |
+|-------------------------|----------|---------------------------------------------------------|
+| clique_leader           | STRING   | CURIE of the preferred identifier for the clique        |
+| preferred_name          | STRING   | Preferred display name for the clique                   |
+| clique_identifier_count | INT      | Number of identifiers in the clique                     |
+| biolink_type            | STRING   | Biolink type, e.g. `biolink:Gene`                       |
+| information_content     | FLOAT    | Information content value (0–100)                       |
+| taxa                    | STRING[] | The clique's taxa: the union of its identifiers' `taxa` |
 
 We get information content values as the [`normalizedInformationContent` from Ubergraph].
 
-`Edge.parquet` — one row per (clique, identifier) pair; the primary way to look up which
-clique contains a given CURIE:
+`Edge.parquet` — one row per (clique, identifier) pair, sorted by `curie`; the primary way to look
+up which clique contains a given CURIE:
 
 | Column               | Type   | Meaning                                                                    |
 |----------------------|--------|----------------------------------------------------------------------------|
@@ -396,7 +452,8 @@ the audit has read them.
 
 ### Conflation table (`filename={ConflationName}/Conflation.parquet`)
 
-Derived from the conflation JSONL files (`GeneProtein.txt`, `DrugChemical.txt`). One row per
+Derived from the conflation JSONL files (`GeneProtein.txt`, `DrugChemical.txt`,
+`ChemicalParent.txt`). One row per
 (conflation group, member CURIE):
 
 | Column             | Type   | Meaning                                              |
@@ -451,6 +508,9 @@ If the edge you expected is absent, the link was never generated upstream (a com
 RxCUI-typing problem); if it is present but the CURIEs still aren't conflated, the pair was dropped
 by a conflation filter — look up the reason in the paired per-run exclusion report
 `babel_outputs/reports/drugchemical/excluded_pairs.tsv.gz` (its `reason` column names the filter).
+The DrugChemical concords link RxCUIs, so search both for the conflation's RxCUIs too, not only a
+CHEBI or PubChem CURIE;
+[`docs/conflation/drugchemical-exclusions/`](conflation/drugchemical-exclusions/) says how.
 
 `Identifier.parquet` — one row per identifier extracted into an `ids/` file:
 
@@ -476,6 +536,14 @@ table exists to describe the concord and identifier files above:
 Labels are intentionally not exported here: `ids/` files carry only `CURIE\tbiolink:Type`, and the
 label for any identifier that landed in a clique is already available in `Node.parquet` (join
 `Identifier.curie` to `Node.curie`).
+
+## DuckDB checks (`reports/duckdb/checks/`)
+
+One `<check>.tsv` per check in `src/reports/duckdb_checks/` (the query's full result, tab-separated
+with a header), and a `summary.json` holding each check's `description`, `issue`, `expect`,
+`row_count`, `passed` and the first 20 rows as `sample`. A check that misses its `expect` fails the
+build through `rule assert_duckdb_checks_pass`. [`DuckDBChecks.md`](DuckDBChecks.md) explains how to
+write one.
 
 ## Shared-synonym audit (`reports/duckdb/shared_synonyms/`)
 

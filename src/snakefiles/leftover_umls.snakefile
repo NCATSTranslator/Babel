@@ -44,6 +44,9 @@ rule leftover_umls:
         report=config["output_directory"] + "/reports/umls/log.txt",
     benchmark:
         config["output_directory"] + "/benchmarks/leftover_umls.tsv"
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
     run:
         write_leftover_umls(
             [input.umls_metadata_yaml],

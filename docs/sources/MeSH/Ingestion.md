@@ -43,9 +43,9 @@ answers a missing file with a redirect to an HTML error page that returns 200, n
 `_open_mesh_url()` raises `MeshFileMissing` for any response not served from the URL asked for,
 including an HTTP error from the error page itself. It checks the request that downloads the file,
 so an error page is never saved in its place. A check that a file exists without downloading it
-(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request,
-which NLM redirects the same way. Every request times out after `MESH_HTTP_TIMEOUT` seconds, so a
-stalled one fails and Snakemake retries it.
+(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request, which
+NLM redirects the same way. Every request times out after `HTTP_TIMEOUT_SECS`
+(`src/utils/download.py`) seconds, so a stalled one fails and Snakemake retries it.
 
 - **RDF**: `rdf/{mesh_year}/mesh{mesh_year}.nt.gz`, checked against NLM's `.sha1` and
   decompressed to `babel_downloads/MESH/mesh.nt` (a few GB) by `fetch_mesh_nt()`, which hashes the

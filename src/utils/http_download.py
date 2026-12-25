@@ -1,12 +1,17 @@
-"""Fetching files and directory listings from EBI's FTP server, ftp.ebi.ac.uk, over HTTPS.
+"""Fetching files and Apache directory listings over HTTP(S), retrying the failures that pass on their own.
 
-Several sources Babel downloads live on ftp.ebi.ac.uk (ComplexPortal, ChEMBL, ChEBI, HGNC, UniChem,
-and the new Ensembl platform). The server is reachable over HTTPS as well as FTP, and HTTPS is the
-more reliable of the two for large files and behind firewalls (docs/sources/DownloadPatterns.md).
-What it does not do reliably is accept connections: it refuses them ("Connection refused",
-Errno 61/111) in bursts that can last minutes, which a single attempt, or a retry a few seconds
-later, does not survive. Every function here retries such failures with doubling waits, so a caller
-gets either the file or an error that outlasted every attempt.
+Written for EBI's FTP server, ftp.ebi.ac.uk, which several sources Babel downloads live on (ComplexPortal,
+ChEMBL, ChEBI, UniChem, and the new Ensembl platform). The server is reachable over HTTPS as well as
+FTP, and Babel uses both (docs/sources/DownloadPatterns.md); this module is for HTTPS. What the server does
+not do reliably is accept connections: it refuses them ("Connection refused", Errno 61/111) in bursts that
+can last minutes, which a single attempt, or a retry a few seconds later, does not survive. Every function
+here retries such failures with doubling waits, so a caller gets either the file or an error that outlasted
+every attempt.
+
+Nothing here is specific to EBI, so other hosts use it too: PANTHER's server (pantherfamily.py) is the
+second caller. The retry policy below was sized from EBI's bursts; a host that fails differently may want
+its own numbers. This is its own module rather than part of src.utils.download because it needs
+get_user_agent() from src.babel_utils, which itself imports src.utils.download.
 """
 
 import http.client
@@ -15,25 +20,22 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from html.parser import HTMLParser
 
 from src.babel_utils import get_user_agent
 from src.util import get_logger
-from src.utils.download import atomic_hashed_write
+from src.utils.directory_listing import parse_directory_listing
+from src.utils.download import HTTP_TIMEOUT_SECS, atomic_hashed_write
 
 logger = get_logger(__name__)
 
-# How long a single request may take. Generous because some EBI files are hundreds of MB.
-EBI_REQUEST_TIMEOUT_SECS = 600
-
-# Every request is tried this many times, waiting EBI_RETRY_DELAY_SECS and then twice as long before
+# Every request is tried this many times, waiting HTTP_RETRY_DELAY_SECS and then twice as long before
 # each further attempt (30 s, 60 s, 120 s, 240 s), so it rides out a burst of refusals lasting up to
 # about seven and a half minutes. In December 2026 an Ensembl download that retried every 30 seconds
 # lost 7 of 342 files to bursts that outlasted two minutes (#1382), and the weekly network tests
 # failed on ComplexPortal's listing when the server refused GitHub's runners. A Snakemake rule's
 # `retries:` reruns the whole download after that.
-EBI_MAX_ATTEMPTS = 5
-EBI_RETRY_DELAY_SECS = 30
+HTTP_MAX_ATTEMPTS = 5
+HTTP_RETRY_DELAY_SECS = 30
 
 
 def is_transient_error(exc: BaseException) -> bool:
@@ -55,24 +57,24 @@ def is_transient_error(exc: BaseException) -> bool:
     )
 
 
-def retry_ebi_request[T](description: str, func: Callable[[], T]) -> T:
+def retry_transient_failures[T](description: str, func: Callable[[], T]) -> T:
     """Return func(), retrying a transient failure (is_transient_error()) with doubling waits.
 
-    func is called up to EBI_MAX_ATTEMPTS times. Any other exception, and the last transient one,
+    func is called up to HTTP_MAX_ATTEMPTS times. Any other exception, and the last transient one,
     propagates. description names what is being fetched, for the log.
     """
-    for attempt in range(1, EBI_MAX_ATTEMPTS + 1):
+    for attempt in range(1, HTTP_MAX_ATTEMPTS + 1):
         try:
             return func()
         except Exception as exc:
-            if not is_transient_error(exc) or attempt == EBI_MAX_ATTEMPTS:
+            if not is_transient_error(exc) or attempt == HTTP_MAX_ATTEMPTS:
                 raise
-            delay = EBI_RETRY_DELAY_SECS * 2 ** (attempt - 1)
+            delay = HTTP_RETRY_DELAY_SECS * 2 ** (attempt - 1)
             logger.warning(
                 "Fetching %s failed (attempt %d/%d), retrying in %d s: %s",
                 description,
                 attempt,
-                EBI_MAX_ATTEMPTS,
+                HTTP_MAX_ATTEMPTS,
                 delay,
                 exc,
             )
@@ -82,17 +84,20 @@ def retry_ebi_request[T](description: str, func: Callable[[], T]) -> T:
 
 def _open(url):
     request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
-    return urllib.request.urlopen(request, timeout=EBI_REQUEST_TIMEOUT_SECS)
+    # HTTP_TIMEOUT_SECS limits each wait for the server, not the whole request, so a large file (EBI's run to
+    # hundreds of MB) needs no longer one. A request that times out raises TimeoutError, which is_transient_error()
+    # retries like a refused connection.
+    return urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECS)
 
 
-def fetch_ebi_bytes(url: str) -> bytes:
-    """Return the body at url, retrying transient failures. For small files and listings only."""
+def fetch_url_bytes(url: str) -> bytes:
+    """Return the body at url, retrying transient failures. For listings and files small enough to hold in memory."""
 
     def fetch():
         with _open(url) as response:
             return response.read()
 
-    return retry_ebi_request(url, fetch)
+    return retry_transient_failures(url, fetch)
 
 
 class TruncatedDownloadError(http.client.HTTPException):
@@ -119,49 +124,26 @@ def check_received_length(url: str, headers, received: int) -> None:
         raise TruncatedDownloadError(f"{url}: received {received} of the {expected} bytes its Content-Length declared")
 
 
-class _DirectoryListingParser(HTMLParser):
-    """Collect the href of every anchor tag in an HTML page."""
+def list_http_directory(url: str) -> list[str]:
+    """Return the entries of the HTTP directory listing at url, which must end in "/": see parse_directory_listing().
 
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag != "a":
-            return
-        for name, value in attrs:
-            if name == "href" and value is not None:
-                self.hrefs.append(value)
-
-
-def parse_directory_listing(html: str) -> list[str]:
-    """Return the entries of an Apache autoindex page, sorted: file names, and directory names ending in "/".
-
-    The column-sorting links (`?C=N;O=D`), the absolute link to the parent directory, and any link
-    with a scheme (`https:`, `mailto:`) are left out: none of them names an entry. EBI appends some
-    directories' README to the listing page, and those links are left out by the same rules.
-    """
-    parser = _DirectoryListingParser()
-    parser.feed(html)
-    entries = {
-        href for href in parser.hrefs if href and not href.startswith(("?", "/", "#", "../")) and ":" not in href
-    }
-    return sorted(entries)
-
-
-def list_ebi_directory(url: str) -> list[str]:
-    """Return the entries of the EBI FTP directory at url (which must end in "/"), as parse_directory_listing() does.
-
-    Reads the HTTPS listing rather than using FTP NLST: see docs/sources/DownloadPatterns.md for why,
-    and for what to do if EBI's listing format changes.
+    An FTP listing is the alternative: see docs/sources/DownloadPatterns.md for when to use which,
+    and for what to do if a host's listing format (EBI's, say) changes.
     """
     if not url.endswith("/"):
-        raise ValueError(f"An EBI directory URL must end in '/': {url}")
-    return parse_directory_listing(fetch_ebi_bytes(url).decode("utf-8"))
+        raise ValueError(f"A directory URL must end in '/': {url}")
+    return parse_directory_listing(fetch_url_bytes(url).decode("utf-8"))
 
 
-def download_ebi_file(url: str, out_path: str) -> str:
-    """Download url to out_path, retrying transient failures; return the file's SHA-1 hex digest.
+def download_url(
+    url: str, out_path: str, algorithm: str = "sha1", check_digest: Callable[[str], None] | None = None
+) -> str:
+    """Download url to out_path, retrying transient failures; return the file's hex digest.
+
+    The digest is SHA-1 unless algorithm names another hashlib one. check_digest, if given, is called with it
+    before the file is moved to out_path, and rejects the file by raising. That error is not retried: every
+    byte the server declared has arrived by then, so the likelier causes are a file or a published checksum
+    that is wrong upstream, which waiting several minutes does not mend.
 
     The file is written through atomic_hashed_write(), so out_path appears only once the whole file
     has arrived (check_received_length() says why that needs checking), and each retry starts from an
@@ -170,12 +152,14 @@ def download_ebi_file(url: str, out_path: str) -> str:
     logger.info("Downloading %s to %s", url, out_path)
 
     def download():
-        with _open(url) as response, atomic_hashed_write(out_path) as (write, sha1):
+        with _open(url) as response, atomic_hashed_write(out_path, algorithm) as (write, digest):
             received = 0
             while chunk := response.read(1024 * 1024):
                 write(chunk)
                 received += len(chunk)
             check_received_length(url, response.headers, received)
-        return sha1.hexdigest()
+            if check_digest is not None:
+                check_digest(digest.hexdigest())
+        return digest.hexdigest()
 
-    return retry_ebi_request(url, download)
+    return retry_transient_failures(url, download)
