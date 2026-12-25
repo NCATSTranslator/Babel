@@ -61,8 +61,10 @@ Anatomy takes the subtrees under
 Substance", [`NCIT:C12508`](http://purl.obolibrary.org/obo/NCIT_C12508) "Cell" and
 [`NCIT:C34070`](http://purl.obolibrary.org/obo/NCIT_C34070) "Cell Part"
 (`anatomy.NCIT_ANATOMY_ROOTS`), minus the branches in `anatomy.NCIT_ANATOMY_EXCLUDED_BRANCHES`:
-genomic coordinates, chromosome structures, macromolecular structures and procedure sites. Disease
-takes [`NCIT:C2991`](http://purl.obolibrary.org/obo/NCIT_C2991) "Disease or Disorder" and
+genomic coordinates, chromosome structures, macromolecular structures and procedure sites. It also
+takes the plant structures under [`NCIT:C79611`](http://purl.obolibrary.org/obo/NCIT_C79611) "Plant
+Part", chosen by annotation ([`PO/README.md`](PO/README.md#which-ncit-terms-are-plant-anatomy)).
+Disease takes [`NCIT:C2991`](http://purl.obolibrary.org/obo/NCIT_C2991) "Disease or Disorder" and
 [`NCIT:C3367`](http://purl.obolibrary.org/obo/NCIT_C3367) "Finding"
 (`diseasephenotype.write_ncit_ids()`). NCIt allows several parents, so these subtrees aren't
 disjoint by construction. The partitioning test is what shows they don't overlap.
@@ -78,7 +80,10 @@ the exclusion list as a list of what anatomy leaves out.
 Protein writes no `ids/NCIT` but concords NCIT twice (`NCIT_UMLS` and `NCIT_UniProtKB`), so an
 NCIT identifier can reach Protein through a concord alone. Nothing filters those pairs against
 anatomy's or disease's `ids/NCIT`, and anatomy's UMLS concord isn't filtered either; the resulting
-duplicates are [#1126](https://github.com/NCATSTranslator/Babel/issues/1126).
+duplicates are [#1126](https://github.com/NCATSTranslator/Babel/issues/1126). One pair is blocked by
+hand: UMLS puts [`NCIT:C79671`](http://purl.obolibrary.org/obo/NCIT_C79671) "Silk", which is corn
+silk, on the silk protein's CUI, so `protein.PROTEIN_UMLS_NCIT_BAD_MAPPINGS` leaves it to anatomy
+([#1558](https://github.com/NCATSTranslator/Babel/issues/1558)).
 
 ### OMIM
 

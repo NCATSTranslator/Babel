@@ -47,6 +47,7 @@ rule anatomy_ncit_ids:
         outfile=config["intermediate_directory"] + "/anatomy/ids/NCIT",
     benchmark:
         config["output_directory"] + "/benchmarks/anatomy_ncit_ids.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
     run:
         anatomy.write_ncit_ids(output.outfile)
 
@@ -104,6 +105,41 @@ rule get_anatomy_obo_relationships:
         )
 
 
+# Writes ids/PO as well as concords/PO. One rule writes both, so the name match always reads the PO terms
+# UberGraph gave it in the same run: from a separate ids rule, an older ids/PO would fail
+# fetch_po_names(), and Snakemake would retry that failure three times as if it were a network error.
+rule get_anatomy_po_label_relationships:
+    input:
+        mesh_ids=config["intermediate_directory"] + "/anatomy/ids/MESH",
+        ncit_ids=config["intermediate_directory"] + "/anatomy/ids/NCIT",
+        mesh_nt=config["download_directory"] + "/MESH/mesh.nt",
+        mrconso=config["download_directory"] + "/UMLS/MRCONSO.RRF",
+    output:
+        po_ids=config["intermediate_directory"] + "/anatomy/ids/PO",
+        outfile=config["intermediate_directory"] + "/anatomy/concords/PO",
+        po_metadata=config["intermediate_directory"] + "/anatomy/concords/metadata-PO.yaml",
+        plant_structures=config["intermediate_directory"] + "/anatomy/plant_structures.tsv",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_anatomy_po_label_relationships.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    params:
+        # Rerun trigger only (build_po_label_relationships() reads the constant itself). When
+        # check_po_curies_are_kept() fails a build, the fix is to add a pair here, and that has to rewrite concords/PO.
+        rejected_pairs=sorted(anatomy.PO_LABEL_MATCH_REJECTED_PAIRS),
+    run:
+        anatomy.write_po_ids(output.po_ids)
+        anatomy.build_po_label_relationships(
+            output.po_ids,
+            input.mesh_ids,
+            input.ncit_ids,
+            input.mrconso,
+            output.outfile,
+            output.po_metadata,
+            output.plant_structures,
+            mesh_nt=input.mesh_nt,
+        )
+
+
 rule get_wikidata_cell_relationships:
     output:
         config["intermediate_directory"] + "/anatomy/concords/WIKIDATA",
@@ -148,6 +184,8 @@ rule anatomy_compendia:
         badxrefs=anatomy.ANATOMY_BAD_XREFS,
         icrdf_filename=config["download_directory"] + "/icRDF.tsv",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
+        # Plant structures, which no UBERON or EMAPA term may be merged with.
+        plant_structures=config["intermediate_directory"] + "/anatomy/plant_structures.tsv",
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["anatomy_outputs"])),
@@ -167,6 +205,7 @@ rule anatomy_compendia:
             input.icrdf_filename,
             badxrefs=input.badxrefs,
             mesh_ownership=input.mesh_ownership,
+            plant_structures=input.plant_structures,
         )
 
 
