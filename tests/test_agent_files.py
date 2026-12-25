@@ -72,21 +72,86 @@ def test_no_claude_md_is_tracked():
 
 # NO PATH TO A CLAUDE.md
 
-# A path ending in CLAUDE.md or CLAUDE.local.md: at least one path segment and a slash before the
-# name (`docs/sources/CLAUDE.md`, `../CLAUDE.md`), or the bare name as a Markdown link target
-# (`](CLAUDE.md)`, `](./CLAUDE.md#heading)`). A bare `CLAUDE.md` in prose names the file kind, as in
-# "never add a CLAUDE.md", and is not a reference to one. The leading character class excludes `*`,
-# so the glob pathspecs above (`**/CLAUDE.md`) don't count as paths.
-CLAUDE_MD_PATH_RE = re.compile(
-    r"(?P<path>[\w.~-][\w.~/-]*/CLAUDE(?:\.local)?\.md)|\]\((?P<link>(?:\./)?CLAUDE(?:\.local)?\.md)(?:#[^)]*)?\)"
+# Where a reference to a CLAUDE.md can be: a URL, which is matched whole so that its tail isn't taken
+# for a path; a path with at least one segment before the name (`docs/sources/CLAUDE.md`,
+# `../CLAUDE.md`); or the bare name as a Markdown link target (`](CLAUDE.md)`, `](/CLAUDE.md)`). A
+# bare `CLAUDE.md` in prose names the file kind, as in "never add a CLAUDE.md", and is not a
+# reference to one. `*` can't be part of a path, so the glob pathspecs above (`**/CLAUDE.md`) aren't
+# matched.
+CLAUDE_MD_REFERENCE_RE = re.compile(
+    r"""(?P<url>https?://[^\s<>()\[\]"'`]+)"""
+    r"|(?P<path>/?[\w.~-][\w.~/-]*/CLAUDE(?:\.local)?\.md)(?!\w)"
+    r"|\]\((?P<link>(?:\.?/)?CLAUDE(?:\.local)?\.md)(?:#[^)]*)?\)"
+)
+
+# A CLAUDE.md on this repository's `main`. A URL naming a tag or commit from before the rename to
+# AGENTS.md still works, so only `main` counts.
+BABEL_MAIN_CLAUDE_MD_URL_RE = re.compile(
+    r"https?://github\.com/NCATSTranslator/Babel/(?:blob|raw)/main/(?:.*/)?CLAUDE(?:\.local)?\.md(?:[#?].*)?",
+    flags=re.IGNORECASE,
 )
 
 
 def _is_outside_the_repository(path: str) -> bool:
     """Whether a matched path names a CLAUDE.md that is not one of the repository's own files: one in
-    a user's home directory (`~/.claude/CLAUDE.md`), or the `.claude/CLAUDE.md` file name Claude Code
-    reads, which this file's own comments and `docs/AgentInstructions.md` mention as a kind of file."""
-    return path.startswith("~") or PurePosixPath(path).parent.name == ".claude"
+    a user's home directory (`~/.claude/CLAUDE.md`), the `.claude/CLAUDE.md` file name Claude Code
+    reads, which this file's own comments and `docs/AgentInstructions.md` mention as a kind of file,
+    or an absolute file system path (`/etc/claude-code/CLAUDE.md`). GitHub resolves a link starting
+    with `/` from the repository root, so an absolute path whose first segment exists there
+    (`/docs/sources/CLAUDE.md`) is one of ours."""
+    if path.startswith("~") or PurePosixPath(path).parent.name == ".claude":
+        return True
+    return path.startswith("/") and not (REPO_ROOT / PurePosixPath(path).parts[1]).exists()
+
+
+def _dead_claude_md_paths(text: str) -> list[str]:
+    """Every reference in `text` to a CLAUDE.md in this repository, all of them dead because
+    `test_no_claude_md_is_tracked()` guarantees there are none."""
+    dead = []
+    for match in CLAUDE_MD_REFERENCE_RE.finditer(text):
+        if match["url"]:
+            if BABEL_MAIN_CLAUDE_MD_URL_RE.fullmatch(match["url"]):
+                dead.append(match["url"])
+        elif match["link"]:
+            dead.append(match["link"])
+        elif not _is_outside_the_repository(match["path"]):
+            dead.append(match["path"])
+    return dead
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # Paths to a file in this repository, however they are written.
+        ("see `docs/sources/CLAUDE.md`", ["docs/sources/CLAUDE.md"]),
+        ("see tests/CLAUDE.local.md:", ["tests/CLAUDE.local.md"]),
+        ("[conventions](../sources/CLAUDE.md#xrefs)", ["../sources/CLAUDE.md"]),
+        ("[here](CLAUDE.md)", ["CLAUDE.md"]),
+        ("[here](./CLAUDE.md#heading)", ["./CLAUDE.md"]),
+        ("[from the root](/CLAUDE.md)", ["/CLAUDE.md"]),
+        ("[from the root](/docs/sources/CLAUDE.md)", ["/docs/sources/CLAUDE.md"]),
+        (
+            "https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.md#xrefs",
+            ["https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.md#xrefs"],
+        ),
+        # The kind of file, or a pattern for one, rather than a path to one.
+        ("never add a `CLAUDE.md`", []),
+        ("`AGENTS.md`/`CLAUDE.md`", []),
+        (":(glob,icase)**/CLAUDE.md", []),
+        ("the `.claude/CLAUDE.md` file name", []),
+        ("docs/sources/CLAUDE.mdx", []),
+        # A file outside this repository, or a version of it that does have the file.
+        ("~/.claude/CLAUDE.md", []),
+        ("~/work/CLAUDE.md", []),
+        ("/etc/claude-code/CLAUDE.md", []),
+        ("[theirs](https://github.com/anthropics/claude-code/blob/main/CLAUDE.md)", []),
+        ("http://localhost:8080/docs/sources/CLAUDE.md", []),
+        ("https://github.com/NCATSTranslator/Babel/blob/2026jul22/docs/sources/CLAUDE.md", []),
+    ],
+)
+def test_dead_claude_md_paths(text, expected):
+    """Only a path to a CLAUDE.md in this repository, as it now stands, should count as dead."""
+    assert _dead_claude_md_paths(text) == expected
 
 
 def test_no_path_points_at_a_claude_md():
@@ -102,10 +167,8 @@ def test_no_path_points_at_a_claude_md():
         except UnicodeDecodeError:
             continue  # a binary file can't hold a reference anyone reads
         for line_number, line in enumerate(text.splitlines(), start=1):
-            for match in CLAUDE_MD_PATH_RE.finditer(line):
-                path = match["path"] or match["link"]
-                if not _is_outside_the_repository(path):
-                    dead.append(f"{file.relative_to(REPO_ROOT).as_posix()}:{line_number}: {path}")
+            for path in _dead_claude_md_paths(line):
+                dead.append(f"{file.relative_to(REPO_ROOT).as_posix()}:{line_number}: {path}")
     assert not dead, (
         "These name a CLAUDE.md, but the repository has none: point each at the AGENTS.md that "
         "replaced it, which holds the same sections.\n" + "\n".join(dead)
