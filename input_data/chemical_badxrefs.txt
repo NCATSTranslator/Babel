@@ -326,6 +326,106 @@ PUBCHEM.COMPOUND:133987 MESH:C074155
 #   MESH:C085745 "lespeflan"
 PUBCHEM.COMPOUND:151809 CAS:146909-01-5
 
+# FORTY MORE PUBCHEM PAIRS WITH ANOTHER SUBSTANCE'S CAS NUMBER (#1606), found with
+# docs/sources/PUBCHEM.COMPOUND/cas-joins/scripts/find_cas_joined_mesh.py. As in the section above, PubChem files
+# listings for each substance under a compound it is not, and the mesh_cas rows that join them are right: ChemIDplus
+# gives every number here to the same substance as MeSH does. Remove a row once PubChem corrects its record (#1602 is
+# the report to PubChem). They are grouped by category, and each comment is a PUBCHEM_CAS row and the MeSH record that
+# has the number.
+
+# POLYMER -> MONOMER -- polymers filed under the compound they are made from, or one like it.
+#   PUBCHEM.COMPOUND:6557 "Isoprene" -> CAS:9006-04-6, which is MESH:D012408 "Rubber"
+PUBCHEM.COMPOUND:6557 CAS:9006-04-6
+#   PUBCHEM.COMPOUND:5950 "L-Alanine" -> CAS:25191-17-7, which is MESH:C019529 "polyalanine"
+PUBCHEM.COMPOUND:5950 CAS:25191-17-7
+#   PUBCHEM.COMPOUND:750 "Glycine" -> CAS:25718-94-9, which is MESH:C011080 "polyglycine"
+PUBCHEM.COMPOUND:750 CAS:25718-94-9
+#   PUBCHEM.COMPOUND:876 "(+-)-Methionine" -> CAS:26062-47-5, which is MESH:C034757 "polymethionine"
+PUBCHEM.COMPOUND:876 CAS:26062-47-5
+#   PUBCHEM.COMPOUND:6262 "L-(-)-Ornithine" -> CAS:25104-12-5, which is MESH:C008973 "polyornithine"
+PUBCHEM.COMPOUND:6262 CAS:25104-12-5
+#   PUBCHEM.COMPOUND:1088 "Sarcosine" -> CAS:25951-24-0, which is MESH:C015475 "polysarcosine"
+PUBCHEM.COMPOUND:1088 CAS:25951-24-0
+#   PUBCHEM.COMPOUND:99478 "O-Acetyl-L-serine" -> CAS:25248-96-8, which is MESH:C008131 "poly-O-acetylserine"
+PUBCHEM.COMPOUND:99478 CAS:25248-96-8
+#   PUBCHEM.COMPOUND:441 "3-Hydroxybutyric Acid" -> CAS:26063-00-3, which is MESH:C003182
+#   "poly-beta-hydroxybutyrate"
+PUBCHEM.COMPOUND:441 CAS:26063-00-3
+#   PUBCHEM.COMPOUND:7501 "Styrene" -> CAS:12770-88-6, which is MESH:C048851 "polysorb"
+PUBCHEM.COMPOUND:7501 CAS:12770-88-6
+#   PUBCHEM.COMPOUND:11641 "Bromoethene" -> CAS:25951-54-6, which is MESH:C016686 "polyvinyl bromide"
+PUBCHEM.COMPOUND:11641 CAS:25951-54-6
+#   PUBCHEM.COMPOUND:123834 "Trimethylene carbonate" -> CAS:31852-84-3, which is MESH:C059299 "polytrimethylene
+#   carbonate"
+PUBCHEM.COMPOUND:123834 CAS:31852-84-3
+#   PUBCHEM.COMPOUND:1176 "Urea" -> CAS:37955-36-5, which is MESH:C045786 "polyurea"
+PUBCHEM.COMPOUND:1176 CAS:37955-36-5
+#   PUBCHEM.COMPOUND:12254 "Ethylurea" -> CAS:9009-54-5, which is MESH:C028279 "polyurethane foam"
+PUBCHEM.COMPOUND:12254 CAS:9009-54-5
+#   PUBCHEM.COMPOUND:10857 "3-Phenoxy-1,2-propanediol" -> CAS:92768-70-2, which is MESH:C071669
+#   "3-(phenyloxy)-2-hydroxypropylagarose"
+PUBCHEM.COMPOUND:10857 CAS:92768-70-2
+
+# COMPONENT -- mixtures, an alloy, an extract and a salt filed under one component.
+#   PUBCHEM.COMPOUND:16322 "3-Chlorobiphenyl" -> CAS:11104-28-2, which is MESH:C032739 "aroclor 1221"
+PUBCHEM.COMPOUND:16322 CAS:11104-28-2
+#   PUBCHEM.COMPOUND:36400 "3,3',5,5'-Tetrachlorobiphenyl" -> CAS:12672-29-6, which is MESH:C028617 "aroclor 1248"
+PUBCHEM.COMPOUND:36400 CAS:12672-29-6
+#   PUBCHEM.COMPOUND:36400 "3,3',5,5'-Tetrachlorobiphenyl" -> CAS:12737-87-0, which is MESH:C039772 "KC 400"
+PUBCHEM.COMPOUND:36400 CAS:12737-87-0
+#   PUBCHEM.COMPOUND:38018 "Pcb 128" -> CAS:11096-82-5, which is MESH:C026987 "aroclor 1260"
+PUBCHEM.COMPOUND:38018 CAS:11096-82-5
+#   PUBCHEM.COMPOUND:16307 "3,3'-Dichlorobiphenyl" -> CAS:55600-34-5, which is MESH:C042165 "clophen A30"
+PUBCHEM.COMPOUND:16307 CAS:55600-34-5
+#   PUBCHEM.COMPOUND:42948 "Pbb 153" -> CAS:67774-32-7, which is MESH:C027365 "Firemaster FF-1"
+PUBCHEM.COMPOUND:42948 CAS:67774-32-7
+#   PUBCHEM.COMPOUND:460 "Guaiacol" -> CAS:9009-62-5, which is MESH:D011429 "Propolis"
+PUBCHEM.COMPOUND:460 CAS:9009-62-5
+#   PUBCHEM.COMPOUND:23925 "Iron" -> CAS:12597-68-1, which is MESH:D013193 "Stainless Steel"
+PUBCHEM.COMPOUND:23925 CAS:12597-68-1
+#   PUBCHEM.COMPOUND:54670067 "L-Ascorbic Acid" -> CAS:53262-66-1, which is MESH:C054937 "parentrovite"
+PUBCHEM.COMPOUND:54670067 CAS:53262-66-1
+#   PUBCHEM.COMPOUND:28329 "Etamiphyllin" -> CAS:59547-58-9, which is MESH:C018344 "milheparin"
+PUBCHEM.COMPOUND:28329 CAS:59547-58-9
+
+# MISATTACHED -- extracts, proteins and other products filed under an unrelated compound, or one with a similar name.
+#   PUBCHEM.COMPOUND:219042 "Epitalon" -> CAS:64082-79-7, which is MESH:C027437 "epithalamin"
+PUBCHEM.COMPOUND:219042 CAS:64082-79-7
+#   PUBCHEM.COMPOUND:104802 "Arginine-glycine-aspartic acid" -> CAS:124123-27-9, which is MESH:C062186 "bitistatin"
+PUBCHEM.COMPOUND:104802 CAS:124123-27-9
+#   PUBCHEM.COMPOUND:8003 "Pentane" -> CAS:107949-95-1, which is MESH:C051880 "ACTH, formylmethionyl-"
+PUBCHEM.COMPOUND:8003 CAS:107949-95-1
+#   PUBCHEM.COMPOUND:944 "Nitric Acid" -> CAS:122392-03-4, which is MESH:C070438 "medullipin II"
+PUBCHEM.COMPOUND:944 CAS:122392-03-4
+#   PUBCHEM.COMPOUND:8172 "Triethylene Glycol" -> CAS:122784-99-0, which is MESH:C060091 "ubinon"
+PUBCHEM.COMPOUND:8172 CAS:122784-99-0
+#   PUBCHEM.COMPOUND:8172 "Triethylene Glycol" -> CAS:103734-98-1, which is MESH:C102331 "Adelavin 9"
+PUBCHEM.COMPOUND:8172 CAS:103734-98-1
+#   PUBCHEM.COMPOUND:9548797 "Cholanic acid" -> CAS:9012-87-7, which is MESH:C004275 "colanic acid"
+PUBCHEM.COMPOUND:9548797 CAS:9012-87-7
+#   PUBCHEM.COMPOUND:3134 "6-Dimethylaminopurine" -> CAS:104245-07-0, which is MESH:C049845 "chounghwamycin A"
+PUBCHEM.COMPOUND:3134 CAS:104245-07-0
+#   PUBCHEM.COMPOUND:159722 "Silver tetrafluoroborate" -> CAS:1404-20-2, which is MESH:C008777 "[OBSOLETE]
+#   peliomycin"
+PUBCHEM.COMPOUND:159722 CAS:1404-20-2
+
+# DIFFERENT BUT RELATED SUBSTANCE -- a derivative or a radical filed under a compound it is related to.
+#   PUBCHEM.COMPOUND:638072 "Squalene" -> CAS:11051-27-7, which is MESH:C000864 "dehydrosqualene"
+PUBCHEM.COMPOUND:638072 CAS:11051-27-7
+#   PUBCHEM.COMPOUND:31307 "Triamcinolone" -> CAS:51855-44-8, which is MESH:C005909 "tetrahydrotriamcinolone"
+PUBCHEM.COMPOUND:31307 CAS:51855-44-8
+#   PUBCHEM.COMPOUND:15993 "Datp" -> CAS:67460-17-7, which is MESH:C017192 "2'-deoxyformycin-5'-triphosphate"
+PUBCHEM.COMPOUND:15993 CAS:67460-17-7
+#   PUBCHEM.COMPOUND:65070 "Deoxyuridine Triphosphate" -> CAS:91918-34-2, which is MESH:C041750
+#   "N(4)-methoxydeoxycytidine triphosphate"
+PUBCHEM.COMPOUND:65070 CAS:91918-34-2
+#   PUBCHEM.COMPOUND:10430 "Isovaleric Acid" -> CAS:92634-50-9, which is MESH:C042575 "3,4-diisovaleryl adrenaline"
+PUBCHEM.COMPOUND:10430 CAS:92634-50-9
+#   PUBCHEM.COMPOUND:4055 "Menadione" -> CAS:34524-96-4, which is MESH:C051790 "menadione semiquinone"
+PUBCHEM.COMPOUND:4055 CAS:34524-96-4
+#   PUBCHEM.COMPOUND:54670067 "L-Ascorbic Acid" -> CAS:6730-29-6, which is MESH:C000820 "semidehydroascorbic acid"
+PUBCHEM.COMPOUND:54670067 CAS:6730-29-6
+
 # MENOTROPINS -- mixture attached to one of its components (#1514). Menotropins (human menopausal gonadotropin) is
 # FSH and LH together, but DrugCentral (version 56, 2026-09-02) lists ChEMBL's menotropins record among the
 # identifiers of its structure 4928 "follitropin", which is FSH alone; DrugCentral has no structure for menotropins.
