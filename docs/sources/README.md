@@ -150,7 +150,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   finished build.
 - **PUBCHEM.COMPOUND** ([PUBCHEM.COMPOUND/README.md](./PUBCHEM.COMPOUND/README.md)) — how the
   PubChem CID that leads a clique is chosen when the clique holds several, why a tie goes to the
-  lowest CID, and the script that checks a build's leaders don't depend on member order.
+  lowest CID, and the script that checks a build's leaders don't depend on member order; how a CID
+  can join unrelated substances through CAS numbers.
 - **UniChem** ([UniChem/README.md](./UniChem/README.md)) — the structure mapping most chemical
   InChIKeys come from: what Babel reads from its dumps, how UniChem derives structures (RDKit,
   current and obsolete assignments), and how to check a source's structures when they look wrong.
