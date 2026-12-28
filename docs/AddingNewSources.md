@@ -69,6 +69,7 @@ the same change. The maps today:
 | Map | Class | Prefix | Why | Retired by |
 | --- | --- | --- | --- | --- |
 | `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
+| `disease_…` | `biolink:Disease` | `orphanet` | the old spelling of `ORDO:Orphanet_<n>`, for clients that still send it ([`sources/Orphanet/README.md`](sources/Orphanet/README.md#the-orphanetn-alias)) | [#1423](https://github.com/NCATSTranslator/Babel/issues/1423) |
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
 | `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
 | `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
