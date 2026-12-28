@@ -9,8 +9,8 @@ was built as `2024jul13`); the note's own title still names the release.
 
 A note links its build only when the build is a public release, in the public download directory
 that [`../docs/Downloads.md`](../docs/Downloads.md) names, and `releases.yaml` marks it
-`public: true`. A Translator-only release's outputs go to Translator teams alone, so its note names
-the build without a link.
+`public: true`. A Translator-only release (`public: false`) has its outputs shared with Translator
+teams alone, so its note names the build without a link.
 
 A build's outputs on Stars are deleted to save space after a time (see the retention policy in
 [`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
@@ -88,10 +88,12 @@ uv run python releases/scripts/draft_release_notes.py 2026jul22 \
 ```
 
 Add the new release to `releases.yaml` first; the entry below it supplies the comparison baselines,
-so the pull request ranges are derived rather than remembered. Then triage: every PR comes out as an
-unchecked checklist item, to be promoted into the section it belongs in or deleted. `## Bugfixes`
-leads the note and is deliberately empty: it is for behaviour a consumer may have relied on that was
-wrong before and is right now, so they can check whether it affected their analyses.
+so the pull request ranges are derived rather than remembered. The entry must say whether the build
+is a public release (`public: true` or `public: false`), or the drafter stops. Then triage: every PR
+comes out as an unchecked checklist item, to be promoted into the section it belongs in or deleted.
+`## Bugfixes` leads the note and is deliberately empty: it is for behaviour a consumer may have
+relied on that was wrong before and is right now, so they can check whether it affected their
+analyses.
 
 Archive the build's reports under the release name in the same pass, which is also what commits the
 baseline the *next* release will be compared against:

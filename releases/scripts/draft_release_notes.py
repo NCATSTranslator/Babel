@@ -599,9 +599,21 @@ def unreleased_changes(unreleased: list[UnreleasedEntry]) -> list[str]:
 
 
 def load_manifest(path: Path) -> list[dict]:
-    """Read ``releases/releases.yaml`` into a newest-first list of release entries."""
+    """Read ``releases/releases.yaml`` into a newest-first list of release entries.
+
+    :raises ValueError: if an entry with a ``build`` doesn't say whether it is ``public``. There is no
+        default because either one would be published as fact: a public release's note would call it a
+        Translator-only build and give no link, or a Translator-only one's would link to a 404.
+    """
     with open(path) as f:
-        return yaml.safe_load(f)["releases"]
+        manifest = yaml.safe_load(f)["releases"]
+    for entry in manifest:
+        if entry.get("build") and not isinstance(entry.get("public"), bool):
+            raise ValueError(
+                f"Release {entry['id']!r} in {path} must set `public: true` if its build is published in the public "
+                "download directory (docs/Downloads.md), or `public: false` if it is a Translator-only release."
+            )
+    return manifest
 
 
 def find_release(manifest: list[dict], release_id: str) -> tuple[dict, dict | None]:
@@ -1059,7 +1071,7 @@ def provenance_block(entry: dict, previous: dict | None, repo_root: Path = REPO_
         babel_bits.append(f"branch `{entry['branch']}`")
     if not build:
         target = release_id
-    elif entry.get("public"):
+    elif entry["public"]:
         target = f"[{build}]({PUBLIC_BUILD_URL.format(build=build)})"
     else:
         target = f"{build}, a Translator-only build"
