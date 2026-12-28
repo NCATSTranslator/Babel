@@ -8,6 +8,8 @@ ChEBI is ingested from these files pulled by `src/datahandlers/chebi.py`:
   `CHEBI_SDF_KEYS`.)
 - `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
   [Secondary identifiers](#secondary-identifiers).
+- `compounds.tsv` — every entry ChEBI publishes, read only to tell which of `secondary_ids.tsv`'s
+  replacements still exist.
 - `database_accession.tsv` — the flat cross-reference table, covering the ChEBI entries that have no
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
@@ -142,10 +144,10 @@ new release with:
 ```bash
 uv run python docs/sources/CHEBI/scripts/compare_secondary_ids.py \
     babel_downloads/CHEBI/ChEBI_complete.sdf babel_downloads/CHEBI/secondary_ids.tsv \
-    compounds.tsv.gz relation.tsv.gz relation_type.tsv.gz
+    babel_downloads/CHEBI/compounds.tsv relation.tsv.gz relation_type.tsv.gz
 ```
 
-The last three are in <https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/>; the pipeline does
+The last two are in <https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/>; the pipeline does
 not download them.
 
 ### Retired IDs that other sources still use
@@ -159,18 +161,32 @@ sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
 
 - **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
   its replacement, unless that is listed too.
-- **Wikidata and DrugCentral** rows are redirected to the replacement, so the link is kept: Wikidata
-  gives [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
-  `CHEBI:23652`, now [`CHEBI:28675`](http://purl.obolibrary.org/obo/CHEBI_28675) "dextrin".
-- **UniChem** rows are dropped, because the structure is often one ChEBI has since corrected: 11 of
-  the 15 rows in 2026jul22 give a different InChIKey from the replacement's own row.
+- **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
+  redirects a row to the replacement, unless the same source already has a row for the replacement.
+  Then the retired ID's row is dropped.
+
+Redirecting keeps links that would otherwise be lost: Wikidata gives
+[`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
+`CHEBI:23652`, now [`CHEBI:28675`](http://purl.obolibrary.org/obo/CHEBI_28675) "dextrin". The
+exception is there because a second row for the replacement does harm:
+
+- In Wikidata's and DrugCentral's concords, `remove_overused_xrefs()` drops every row for a ChEBI ID
+  that has more than one, so the redirected row would take the correct one with it.
+- In UniChem's, the retired ID's structure is often one ChEBI has since corrected. All 15 such rows
+  in 2026jul22 are dropped, and 11 of them give a different InChIKey from the replacement's own row.
+
+**A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
+has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the
+`CHEBI:3324` that Wikidata gives [`MESH:D002147`](https://id.nlm.nih.gov/mesh/D002147.html)
+"Calmodulin". Such an ID has no label, and redirecting to it could make it the clique's leader.
 
 Replayed over 2026jul22 with the December 2026 `secondary_ids.tsv`, this takes the retired IDs in
 two cliques from 14 to none ([`retired_ids_2026jul22.md`](./retired_ids_2026jul22.md)). To repeat it
 for another build:
 
 ```bash
-uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py <build>/duckdb secondary_ids.tsv
+uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py \
+    <build>/duckdb babel_downloads/CHEBI/secondary_ids.tsv babel_downloads/CHEBI/compounds.tsv
 ```
 
 A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
