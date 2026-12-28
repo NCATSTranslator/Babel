@@ -1198,6 +1198,7 @@ MESH:C000729916,"MIRN218-2 microRNA, mouse",ChemicalEntity,NucleicAcidEntity,,,M
 MESH:C000729963,"MIRN6844 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000729963 UMLS:C5882383
 MESH:C000729964,"MIRN3918 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000729964 UMLS:C5882384
 MESH:C000729965,"MIRN9 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000729965 UMLS:C3884166
+MESH:C000730041,"AT3G22886 protein, Arabidopsis",ChemicalEntity,NucleicAcidEntity,,,MESH:C000730041 UMLS:C5882402
 MESH:C000730135,"MIRN662 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000730135 UMLS:C5940228
 MESH:C000730181,"MIRN29b2 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000730181 UMLS:C5940262
 MESH:C000730207,"MIRN578 microRNA, human",ChemicalEntity,NucleicAcidEntity,,,MESH:C000730207 UMLS:C5940285
