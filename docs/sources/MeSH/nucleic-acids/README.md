@@ -41,6 +41,12 @@ keeps that type.
 [`scripts/replay_nucleic_acid_types.py`](./scripts/replay_nucleic_acid_types.py) says how to run it
 again.
 
+The replay takes the build's cliques as they are, so it shows `PUBCHEM.COMPOUND:135534490` retyped
+whole. That clique joined calf thymus DNA to an ion-exchange resin, DEAE-Sephadex A-25, through a
+PubChem record with both materials' CAS numbers. `input_data/chemical_badxrefs.txt` now splits it,
+so only the DNA gets the type
+([#1594](https://github.com/NCATSTranslator/Babel/issues/1594)).
+
 `biolink:NucleicAcidEntity` doesn't register `RXCUI`, `DRUGBANK` or `DrugCentral`, so
 `config.yaml: chemical_extra_prefixes_by_biolink_class` keeps them. An identifier kept that way
 ranks after the registered ones, so a clique led by its DrugBank ID is led by its MeSH ID instead.
