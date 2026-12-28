@@ -606,10 +606,12 @@ babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put 
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
 
-**On someone else's issue, append tests below a line, and leave the author's text alone.** This
-holds in every repository the harness scans. `docs/Triage.md` ("Tests added to someone else's
-issue") has the full rule, and `docs/issues/AGENTS.md` ("Write BabelTests") has the commands for the
-first and last steps here, so use those rather than writing your own:
+**On someone else's issue, append tests below a line, and leave the author's text alone.** Someone
+else's means that its author (`gh issue view <N> --json author`) isn't the person you are working
+for; that person's own issues can be edited as needed. The rule holds in every repository the
+harness scans. `docs/Triage.md` ("Tests added to someone else's issue") has it in full, and
+`docs/issues/AGENTS.md` ("Write BabelTests") has the commands for the first and last steps here, so
+use those rather than writing your own:
 
 - **Check the edit history first.** If someone took tests out, don't put them back. File a sub-issue
   that carries them, as for an issue you can't edit, and close it with its parent.
