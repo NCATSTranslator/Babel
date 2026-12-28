@@ -7,6 +7,10 @@ new check on real data before committing it, or to compare two releases::
     uv run babel-duckdb-checks 2025dec11 --out data/duckdb-checks/2025dec11
     uv run babel-duckdb-checks babel_outputs --check mixed_taxa_cliques --out data/duckdb-checks/local
 
+``--list`` describes the checks instead, from their YAML files, without reading a build::
+
+    uv run babel-duckdb-checks --list
+
 The build is a published build's name, read in place from stars.renci.org over HTTP; a local build directory or
 its ``duckdb/parquet/`` directory; or the URL of a ``duckdb/parquet/`` directory listing. A check whose query
 errors (an older build may lack a column a check reads) is reported and the others still run.
@@ -21,6 +25,7 @@ import json
 import os
 import re
 import sys
+import textwrap
 
 from src.reports import duckdb_checks
 from src.util import get_logger
@@ -50,15 +55,34 @@ def resolve_parquet_root(build: str) -> str:
     raise ValueError(f"{build!r} is neither a local path, a URL nor a build name")
 
 
+def describe_checks(checks: dict) -> str:
+    """Return one paragraph per check: its name and ``expect``, then its issue, if any, and its description."""
+    paragraphs = []
+    for name, check in checks.items():
+        lines = [f"{name}  {json.dumps(check['expect'])}"]
+        if check.get("issue"):
+            lines.append(f"    {check['issue']}")
+        lines.append(textwrap.fill(check["description"], width=100, initial_indent="    ", subsequent_indent="    "))
+        paragraphs.append("\n".join(lines))
+    return "\n\n".join(paragraphs)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("build", help="A published build's name, a local build or Parquet directory, or a URL.")
-    parser.add_argument("--out", required=True, help="Directory to write results to, such as data/duckdb-checks/X.")
+    parser.add_argument(
+        "build", nargs="?", help="A published build's name, a local build or Parquet directory, or a URL."
+    )
+    parser.add_argument("--out", help="Directory to write results to, such as data/duckdb-checks/X.")
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="Print each check's name, expectation, issue and description, and exit without reading a build.",
+    )
     parser.add_argument(
         "--check",
         action="append",
         metavar="NAME",
-        help="Run only this check (the YAML file's name without .yaml); repeat for more. Default: every check.",
+        help="Run or list only this check (the YAML file's name without .yaml); repeat for more. Default: every check.",
     )
     parser.add_argument(
         "--memory-limit",
@@ -81,6 +105,8 @@ def main(argv=None):
         f"{duckdb_checks.CHECK_TIME_LIMIT_SECONDS // 60} minutes.",
     )
     args = parser.parse_args(argv)
+    if not args.list and (args.build is None or args.out is None):
+        parser.error("a build and --out are required unless --list is given")
 
     checks = duckdb_checks.load_checks()
     if args.check:
@@ -88,6 +114,10 @@ def main(argv=None):
         if unknown:
             raise ValueError(f"No such check(s) {unknown}; the checks are {sorted(checks)}")
         checks = {name: check for name, check in checks.items() if name in args.check}
+
+    if args.list:
+        print(describe_checks(checks))
+        return 0
 
     parquet_root = resolve_parquet_root(args.build)
     logger.info(f"Reading Parquet tables from {parquet_root}")
