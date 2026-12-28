@@ -857,6 +857,41 @@ def test_build_untyped_compendia_without_the_entry_merges_them(tmp_path):
 
 
 @pytest.mark.unit
+def test_calf_thymus_dna_and_deae_sephadex_are_split_from_pubchems_lipase_record(tmp_path):
+    """The checked-in bad xrefs should keep "calf thymus DNA" (MESH:C427203) and "DEAE-sephadex A-25" (MESH:C030237)
+    apart, although PubChem gives CID 135534490, an azo dye it titles a lipase, both CAS numbers (#1579, #1594). No
+    identifier should be lost. The rows are every row about these identifiers in Babel 2026jul22's chemical concords,
+    copied from its duckdb/Concord.parquet."""
+    from src.createcompendia.chemicals import build_untyped_compendia
+
+    cid, inchikey = "PUBCHEM.COMPOUND:135534490", "INCHIKEY:KZRPHCQLJZXMJV-IERUDJENSA-N"
+    concords = {
+        "PUBCHEM_CAS": f"{cid}\txref\tCAS:12609-80-2\n{cid}\txref\tCAS:9001-62-1\n"
+        f"{cid}\txref\tCAS:9014-49-7\n{cid}\txref\tCAS:91080-16-9\n",
+        "mesh_cas": "MESH:C030237\txref\tCAS:12609-80-2\nMESH:C427203\txref\tCAS:91080-16-9\n",
+        "UMLS": "UMLS:C0057214\teq\tMESH:C030237\nUMLS:C0966503\teq\tMESH:C427203\n",
+    }
+    for name, rows in concords.items():
+        (tmp_path / name).write_text(rows)
+    (tmp_path / "UNICHEM").write_text(json.dumps([cid, inchikey]) + "\n")
+    build_untyped_compendia(
+        [str(tmp_path / name) for name in concords],
+        [],
+        str(tmp_path / "UNICHEM"),
+        str(tmp_path / "untyped_compendium"),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+
+    assert {frozenset(s) for s in read_untyped_compendium(tmp_path / "untyped_compendium")} == {
+        frozenset({"MESH:C427203", "UMLS:C0966503", "CAS:91080-16-9"}),
+        frozenset({"MESH:C030237", "UMLS:C0057214", "CAS:12609-80-2"}),
+        frozenset({cid, inchikey, "CAS:9001-62-1", "CAS:9014-49-7"}),
+    }
+
+
+@pytest.mark.unit
 def test_the_checked_in_chemical_badxrefs_file_parses_and_lists_each_pair_once():
     """input_data/chemical_badxrefs.txt should parse, be non-empty, and not list a pair twice in either order."""
     from src.babel_utils import read_badxrefs
