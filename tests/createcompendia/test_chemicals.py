@@ -551,6 +551,17 @@ def test_redirect_retired_chebi_ids_keeps_another_subjects_row_for_the_replaceme
 
 
 @pytest.mark.unit
+def test_redirect_retired_chebi_ids_writes_one_row_for_two_retired_ids_with_one_replacement(tmp_path):
+    """Two retired IDs merged into one entry become one row: as two, remove_overused_xrefs() would drop both."""
+    # Verbatim from secondary_ids.tsv, 2026-12-24: both were merged into CHEBI:28675 "dextrin".
+    contents = RETIRED_IDS_TSV + "28675\t23651\n"
+    replacements = read_chebi_replacements(*_write_retired_ids(tmp_path, contents))
+    pairs = [("MESH:D003912", "CHEBI:23651"), ("MESH:D003912", "CHEBI:23652")]
+
+    assert redirect_retired_chebi_ids(pairs, replacements) == [("MESH:D003912", "CHEBI:28675")]
+
+
+@pytest.mark.unit
 def test_read_chebi_replacements_leaves_out_a_replacement_chebi_does_not_publish(tmp_path):
     """CHEBI:3324 was merged into CHEBI:16203, which is not in compounds.tsv, so it has no label and no page. The
     retired ID is left alone, or CHEBI:16203 would lead MESH:D002147's clique without a name."""
@@ -647,6 +658,24 @@ def test_write_chebi_ids_writes_a_retired_id_as_its_replacement(tmp_path, monkey
         "CHEBI:28675",
         "CHEBI:15377",
     ]
+
+
+@pytest.mark.unit
+def test_write_chebi_ids_keeps_a_retired_id_whose_replacement_is_not_published(tmp_path, monkeypatch):
+    """If UberGraph lists CHEBI:3324, it is written as it is: ChEBI doesn't publish CHEBI:16203, its replacement."""
+
+    class FakeUberGraph:
+        def get_subclasses_and_smiles(self, curie):
+            return [{"descendent": "CHEBI:3324"}]
+
+        def get_subclasses_of(self, curie):
+            return []
+
+    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+    ids = tmp_path / "CHEBI"
+    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "16203\t3324\n"))
+
+    assert ids.read_text() == f"CHEBI:3324\t{CHEMICAL_ENTITY}\n"
 
 
 @pytest.mark.unit
