@@ -245,7 +245,8 @@ the clique's preferred name (#1039). Two rules:
   to its replacement's clique without checking whether it already has one, so it would end up in two
   (#1125). ChEBI is the only source with secondary IDs today: a new source of ChEBI IDs must replace
   or drop retired ones with `chemicals.read_chebi_replacements()` (`docs/sources/CHEBI/README.md`,
-  "Retired IDs that other sources still use").
+  "Retired IDs that other sources still use"). Do that before any filter that leaves out records by
+  ID: otherwise the retired ID's row is moved onto a record the filter has just taken out.
 - **Filter at ingest, not when compendia are written.** Some rules read the labels files directly,
   never going through `write_compendium()`: rule `disease_gard_label_concord` matches GARD names
   against `<PREFIX>/labels`, and `NodeFactory` falls back to `common/ubergraph/labels`. A flag
