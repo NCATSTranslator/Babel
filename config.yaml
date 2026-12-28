@@ -38,7 +38,7 @@ rxnorm_version: "12072026"
 drugbank_version: "5-1-13" # The latest is 5-1-21, but since downloads are currently not allowed, we need to reuse our most recent download.
 # The pubmed2db NDJSON export (https://github.com/TranslatorSRI/pubmed2db) this build reads PubMed from:
 # one record per PMID, latest version only, deletions applied. Before every release, and whenever you touch
-# the PubMed code, check https://stars.renci.org/var/babel_outputs/pubmed2db/ for a newer export and move
+# the PubMed code, check https://stars.renci.org/var/babel/pubmed2db/ for a newer export and move
 # pubmed2db_version to it. The export lives at <publications.pubmed2db_base_url><pubmed2db_version>/, and
 # Babel downloads its validation report (pubmed2db_validation_report, relative to that directory) and then
 # every shard the report lists. The report's path is not derivable from the version (an export is named for
@@ -708,12 +708,9 @@ ubergraph_iri_stem_to_prefix_map:
 # The publications pipeline (src/snakefiles/publications.snakefile). The pubmed2db export it reads is pinned
 # at the top of this file, with the other values rechecked every release; these don't change between exports.
 publications:
-  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version). This is
-  # the Translator-only directory on Stars, not the public one (docs/Downloads.md), on purpose: the
-  # exports are not shared outside Translator for now. The pipeline has to download from here, so the
-  # repository names that directory only for these exports: in this file, and in the publications
-  # pipeline's code, docs and tests.
-  pubmed2db_base_url: "https://stars.renci.org/var/babel_outputs/pubmed2db/"
+  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version). It is
+  # in the public download directory (docs/Downloads.md), so anyone can run this pipeline.
+  pubmed2db_base_url: "https://stars.renci.org/var/babel/pubmed2db/"
   outputs: [Publication.txt]
 
 geneprotein_outputs: [GeneProtein.txt]

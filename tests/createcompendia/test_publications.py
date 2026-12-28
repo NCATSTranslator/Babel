@@ -2,7 +2,7 @@
 
 The fixture in ``pubmed2db/`` is a three-shard miniature of a real export, laid out the way Babel's
 download leaves one (shards, ``metadata.json`` and ``validation_report.json``). Every record is copied
-verbatim from the 2026nov08 export (https://stars.renci.org/var/babel_outputs/pubmed2db/2026nov08/), the
+verbatim from the 2026nov08 export (https://stars.renci.org/var/babel/pubmed2db/2026nov08/), the
 first in pubmed2db's data model 1.0; the shard each came from is in brackets, as the ``N`` of
 ``pubmed_metadata_N.ndjson.gz``. To re-derive one, ``gzcat`` that shard and grep for ``^{"id":"PMID:<n>",``.
 
@@ -64,7 +64,7 @@ from tests.conftest import assert_concordance_file_valid, assert_ids_file_valid
 pytestmark = pytest.mark.unit
 
 FIXTURE_DIR = os.path.join(os.path.dirname(__file__), "pubmed2db")
-EXPORT_URL = "https://stars.renci.org/var/babel_outputs/pubmed2db/2026nov08/"
+EXPORT_URL = "https://stars.renci.org/var/babel/pubmed2db/2026nov08/"
 SHARED_DOI = "doi:10.1093/ajcn/61.6.1324S"
 SHARED_CASE_DOI = "doi:10.1039/C4BM00222A"  # PMID:26146547's spelling; PMID:26214188 has it lower-cased.
 RECORD_COUNT = 15
