@@ -1,0 +1,36 @@
+# ChEBI polymer records carried their repeat unit's InChIKey and PubChem CID, which merged them into the monomer's
+# clique: in 2026jul22 glyceraldehyde normalized to "aldose", N-acetyl-beta-D-glucosamine to "Chitin", and hydrogen
+# phosphate's CID to "polyphosphate", leaving ChEBI's hydrogenphosphate (CHEBI:43474) alone without its structure IDs.
+# A copy of the block in #1394's description, which is what babel-validation runs.
+issue: 1394
+pull_request: 1395
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that ChEBI's polymer records leave their monomers'
+  cliques (#1395); the assertions stay on #1394.
+babel_tests:
+  DoesNotResolveWith:
+    - [CHEBI:5445, CHEBI:15693]  # glyceraldehyde, aldose
+    - [CHEBI:28009, CHEBI:17029]  # N-acetyl-beta-D-glucosamine, chitin
+    - [CHEBI:35298, CHEBI:35297]  # anthracene, acene
+    - [CHEBI:16980, CHEBI:137934]  # geranial, polyprenal
+    - [CHEBI:28161, CHEBI:15447]  # beta-D-xylose, (1->4)-beta-D-xylan
+    - [CHEBI:16838, PUBCHEM.COMPOUND:3681305]  # polyphosphate, hydrogen phosphate
+    - [CHEBI:30742, CHEBI:46793]  # ethylene glycol, poly(ethylene glycol)
+    # Molecules only another source has: ethylene glycol diacrylate and its polymer.
+    - [UNII:42Q902RIYE, CHEBI:53379]
+    # Guards: losing a structure must not let a record into another substance's clique.
+    - [CHEBI:231692, CHEBI:746906]  # a class of glycoconjugates, N-acetyl-9-O-acetyl-alpha-neuraminate
+    - [CHEBI:16374, CHEBI:78277]  # menaquinone, menaquinone-4
+    - [CHEBI:31498, MESH:D012841]  # dimethicone, simethicone (dimethicone with silica)
+    - [CHEBI:26789, PUBCHEM.COMPOUND:475825]  # streptothricin (a class), one streptothricin
+  ResolvesWith:
+    - [CHEBI:43474, PUBCHEM.COMPOUND:3681305, INCHIKEY:NBIIXXVUZAFLBC-UHFFFAOYSA-L]
+    - [CHEBI:46793, DrugCentral:4253, MESH:D011092]  # poly(ethylene glycol)
+    - [CHEBI:17246, DrugCentral:4279, MESH:D011142]  # poly(vinyl alcohol)
+    - [CHEBI:31498, DrugCentral:3152, DRUGBANK:DB11074]  # dimethicone
+    # Guards: drawn with a polymer bracket, but the structure is the record's own.
+    - [CHEBI:7935, UNII:845NU6GJPS, PUBCHEM.COMPOUND:441375]  # paromomycin sulfate
+    - [CHEBI:82570, PUBCHEM.COMPOUND:62697]  # styrene-butadiene copolymer
+  Resolves:
+    - [CHEBI:5445, CHEBI:15693, CHEBI:28009, CHEBI:17029, CHEBI:16838, CHEBI:16980, CHEBI:137934]

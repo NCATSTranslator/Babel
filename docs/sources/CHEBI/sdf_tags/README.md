@@ -1,7 +1,7 @@
 # ChEBI SDF data-item tags
 
 `make_chebi_relations()` reads `ChEBI_complete.sdf` for the ChEBI ID and the compound's KEGG
-COMPOUND and PubChem Compound cross-references, and watches the name, InChIKey, SMILES and
+COMPOUND and PubChem Compound cross-references and InChIKey, and watches the name, SMILES and
 secondary-ID tags as canaries. It finds each of them by matching the SDF's data-item tags —
 `> <ChEBI ID>`, `> <SECONDARY_ID>` and so on — against a fixed list of expected names in
 `CHEBI_SDF_KEYS`.

@@ -3,8 +3,9 @@
 ChEBI is ingested from these files pulled by `src/datahandlers/chebi.py`:
 
 - `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for KEGG COMPOUND /
-  PubChem Compound cross-references. (Labels come from the OBO ontology via UberGraph, not from
-  here, except the few described under
+  PubChem Compound cross-references, and for the InChIKeys that show which polymers are
+  [drawn as another substance](#polymers-drawn-as-another-substance-get-no-inchikey-or-pubchem-link).
+  (Labels come from the OBO ontology via UberGraph, not from here, except the few described under
   [Retired IDs that other sources still use](#retired-ids-that-other-sources-still-use); the SDF's
   `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see `CHEBI_SDF_KEYS`.)
 - `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
@@ -220,6 +221,78 @@ uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py \
 
 A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
 ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) fails the build if a retired ID gets through.
+
+## Polymers drawn as another substance get no InChIKey or PubChem link
+
+ChEBI draws a polymer as its repeat unit inside a polymer Sgroup in the molfile: a structural repeat
+unit (`SRU`), a copolymer (`COP`) or a monomer (`MON`), with a formula such as `(O3P)n.HO`. InChI
+ignores Sgroups, so the SDF's `INCHI` and `INCHIKEY` for such a record describe the repeat unit
+alone, and so does its `PubChem Compound Database Links` value. CHEBI:16838 "polyphosphate"
+carries hydrogenphosphate's InChIKey and CID; CHEBI:15693 "aldose" carries glyceraldehyde's.
+UniChem takes the same InChIKey from ChEBI. Used as equivalences, these put the polymer in its
+monomer's clique, where it often led and named it: in 2026jul22 glyceraldehyde was "aldose" and
+N-acetyl-beta-D-glucosamine "Chitin"
+([#1394](https://github.com/NCATSTranslator/Babel/issues/1394)).
+
+So `find_unit_structure_chebis()` in `src/createcompendia/chemicals.py` finds the polymers whose
+repeat unit is a substance of its own: those whose InChIKey a non-polymer ChEBI record has too, not
+counting the last letter, and a short reviewed list,
+`CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE`, whose molecule only another source has.
+`make_chebi_relations()` skips their PubChem Compound links, keeps their curated KEGG COMPOUND
+links, and lists them in `chemicals/partials/chebi_unit_structures.tsv`, which
+`write_unichem_concords()` reads to leave their rows out of `UNICHEM_CHEBI`. Finding no polymer, or
+none that shares an InChIKey, fails the build, since either means the SDF is no longer being read
+correctly.
+
+The last letter of an InChIKey is its protonation. ChEBI often has a polymer as both acid and anion
+but its unit only as the acid, and the ChemicalParent conflation groups cliques whose InChIKeys
+differ only there, so an anion that kept its structure would be grouped with the molecule. For the
+same reason, list a polymer's acid and anion together.
+
+The other polymer records keep their structure, because it leads to the right records:
+
+- **PubChem and others have the polymer as ChEBI draws it.** CHEBI:82570 "Styrene-butadiene
+  copolymer" reaches MeSH's "styrene-butadiene rubber" through PubChem's CID for the copolymer.
+- **Some are not polymers.** ChEBI also brackets the counter-ions or water of a drug salt when their
+  number isn't specified: CHEBI:7935 "paromomycin sulfate" is `(H2O4S)n.C23H45N5O14`, and its
+  InChIKey joins it to UNII's, ChEMBL's and PubChem's paromomycin sulfate.
+- **Other sources can give the polymer the same structure.** PubChem's and DrugBank's own dermatan
+  sulfate records (CID 32756, DB15880) have the InChIKey of one disaccharide. Leaving out the links
+  of CHEBI:58465 "dermatan sulfate polyanion" would only cut it off from them, so it is in
+  `CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE`, and dermatan sulfate's clique keeps the
+  disaccharide's InChIKey ([#1604](https://github.com/NCATSTranslator/Babel/issues/1604)).
+
+Losing its InChIKey also takes away a polymer's protection: `glom()` never puts two InChIKeys in one
+clique, so a record without one goes wherever its remaining links lead. That is why CHEBI:16374
+"menaquinone" is not on the list, and why a polymer's rows in `input_data/chemical_badxrefs.txt`
+need another look when it gains or loses its structure: rows there keep dimethicone out of
+simethicone's clique, and streptothricin, a class, out of one streptothricin's. The script below
+lists the cliques that join, and the polymers whose clique still has an InChIKey.
+
+[`scripts/polymer_inchikeys.py`](./scripts/polymer_inchikeys.py) measures all this in a build's
+DuckDB export, by running the pipeline's clique-building functions over the affected concord edges
+with and without the change. Its output for 2026jul22, from the ChEBI SDF downloaded 2026-12-24, is
+[`polymer-inchikeys-2026jul22.md`](./polymer-inchikeys-2026jul22.md): all 123 ChEBI records that
+shared a clique with one of these polymers separate from it. The polymers that keep their structure,
+with what each was merged with, are in
+[`polymer-structures-kept-2026jul22.tsv`](./polymer-structures-kept-2026jul22.tsv).
+
+The script doesn't need running for each release. Every build works out the polymers that share a
+non-polymer record's InChIKey afresh, and [DuckDB checks](../../DuckDBChecks.md) read the finished
+cliques:
+
+- `chebi_polymers_merged_with_chebi_compounds` fails the build if the merges come back.
+- `chebi_polymers_merged_with_other_sources_molecules` reports the polymers the rule can't find by
+  itself, which are the candidates for the reviewed list. Nothing fails on it, so compare it with
+  the last release's.
+
+Both recognise a polymer by its name, so they miss one named "aldose" or "chitin". Run the script
+again when you change the rule or the list, when someone reports a polymer in the wrong clique, or
+when the number of records in `chebi_unit_structures.tsv` (176 for the 2026-12-24 SDF) moves a long
+way. Its comparison with and without the change needs a build made before the change, such as
+2026jul22: a later build's concords already lack the edges it leaves out, so the two runs come out
+the same. On a later build, read two things instead: "Monomers in a clique with a polymer", which
+should be 0, and the `--kept-output` file, whose new rows are candidates for the list.
 
 ## SDF tag names
 

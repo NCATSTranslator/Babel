@@ -309,6 +309,9 @@ rule get_chemical_unichem_relationships:
         reffile=config["download_directory"] + "/UNICHEM/reference.filtered.tsv",
         chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
         chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # ChEBI polymers whose UniChem InChIKey is another substance's, their repeat unit (#1394): left out of
+        # UNICHEM_CHEBI.
+        chebi_unit_structures=config["intermediate_directory"] + "/chemicals/partials/chebi_unit_structures.tsv",
     output:
         outfiles=expand(
             "{dd}/chemicals/concords/UNICHEM/UNICHEM_{ucc}",
@@ -331,6 +334,7 @@ rule get_chemical_unichem_relationships:
             config["intermediate_directory"] + "/chemicals/concords/UNICHEM",
             input.chebi_secondary_ids,
             input.chebi_compounds,
+            excluded_records=chemicals.read_unit_structure_chebis(input.chebi_unit_structures),
         )
 
 
@@ -402,6 +406,7 @@ rule get_chebi_concord:
         outfile=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
         propfile=config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-CHEBI.yaml",
+        unit_structures=config["intermediate_directory"] + "/chemicals/partials/chebi_unit_structures.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chebi_concord.tsv"
     run:
@@ -414,6 +419,7 @@ rule get_chebi_concord:
             output.outfile,
             propfile_gz=output.propfile,
             metadata_yaml=output.metadata_yaml,
+            unit_structures_outfile=output.unit_structures,
         )
 
 
