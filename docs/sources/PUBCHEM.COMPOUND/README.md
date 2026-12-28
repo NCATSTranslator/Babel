@@ -2,7 +2,7 @@
 
 PubChem's structures and InChIKeys are covered in [UniChem/README.md](../UniChem/README.md), which
 says why they are read from PubChem itself. This page covers how a clique's leading PubChem CID is
-chosen, and how a CID can join unrelated substances.
+chosen.
 
 ## Which CID leads a clique
 
@@ -41,25 +41,3 @@ be 0. "Differs from build" should be 0 for a build made with the same `pubchemso
 [`leader-ties/2026jul22.md`](./leader-ties/2026jul22.md) has the results for 2026jul22, which was
 built before ties went to the lowest CID
 ([#1027](https://github.com/NCATSTranslator/Babel/issues/1027)).
-
-## A CID can carry another substance's CAS number
-
-PubChem files what its depositors send under a structure, including products that have none, such as
-enzymes and resins. Their names and CAS numbers then become the CID's, and
-`concords/PUBCHEM_CAS` maps the CID to every one. CID 135534490 has the structure of an azo dye, but
-it carried the CAS numbers of a lipase, calf thymus DNA and an ion-exchange resin, so Babel joined
-the MeSH records for the last two
-([#1594](https://github.com/NCATSTranslator/Babel/issues/1594)).
-
-When a chemical clique joins unrelated substances and holds a PubChem CID with several CAS numbers,
-check those first, and list the wrong pairs in `input_data/chemical_badxrefs.txt`. This query, run
-in a build directory, lists the CIDs whose CAS numbers belong to two or more MeSH records. There are
-162 in 2026jul22. They need reviewing one by one, since MeSH also has several records for some
-substances:
-
-```sql
-SELECT p.subj AS cid, list(DISTINCT m.subj) AS mesh
-FROM 'duckdb/Concord.parquet' p JOIN 'duckdb/Concord.parquet' m ON p.obj = m.obj
-WHERE p.filename LIKE '%/PUBCHEM_CAS' AND m.filename LIKE '%/mesh_cas'
-GROUP BY cid HAVING count(DISTINCT m.subj) > 1;
-```
