@@ -70,7 +70,8 @@ the same change. The maps today:
 | --- | --- | --- | --- | --- |
 | `disease_…` | `biolink:Disease`, `biolink:PhenotypicFeature` | `GARD` | [`sources/GARD/README.md`](sources/GARD/README.md) | [#1051](https://github.com/NCATSTranslator/Babel/issues/1051) |
 | `process_…` | `biolink:Pathway` | `UMLS` | [`sources/UMLS/GO.md`](sources/UMLS/GO.md) | [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) |
-| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404) |
+| `chemical_…` | every chemical output but `biolink:Drug` | `RXCUI` | RxNorm ingredients; Biolink registers RXCUI for Drug only | [#1404](https://github.com/NCATSTranslator/Babel/issues/1404); [#1593](https://github.com/NCATSTranslator/Babel/issues/1593) for `biolink:NucleicAcidEntity` |
+| `chemical_…` | `biolink:NucleicAcidEntity` | `DRUGBANK`, `DrugCentral` | siRNA drugs; [`sources/MeSH/nucleic-acids/README.md`](sources/MeSH/nucleic-acids/README.md) | [#1593](https://github.com/NCATSTranslator/Babel/issues/1593) |
 | `protein_…` | `biolink:Protein` | `DRUGBANK` | DrugBank biotech drugs, joined through UMLS | [#1405](https://github.com/NCATSTranslator/Babel/issues/1405) |
 
 The one list still passed from Python is leftover UMLS's `extra_prefixes=[UMLS]`, which is not a

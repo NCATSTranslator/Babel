@@ -556,7 +556,7 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
   # Biolink registers DRUGBANK and DrugCentral for its parent, ChemicalEntity, but not for NucleicAcidEntity.
   # Without these three, 13 identifiers in 2026jul22 would be dropped, all but one on siRNA drugs such as
-  # patisiran (#1579, docs/sources/MeSH/nucleic-acids/).
+  # patisiran (#1579, docs/sources/MeSH/nucleic-acids/). #1593 asks Biolink to register all three.
   biolink:NucleicAcidEntity: [RXCUI, DRUGBANK, DrugCentral]
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/

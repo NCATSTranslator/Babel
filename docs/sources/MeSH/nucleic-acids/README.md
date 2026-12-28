@@ -48,5 +48,6 @@ so only the DNA gets the type
 ([#1594](https://github.com/NCATSTranslator/Babel/issues/1594)).
 
 `biolink:NucleicAcidEntity` doesn't register `RXCUI`, `DRUGBANK` or `DrugCentral`, so
-`config.yaml: chemical_extra_prefixes_by_biolink_class` keeps them. An identifier kept that way
+`config.yaml: chemical_extra_prefixes_by_biolink_class` keeps them until Biolink does
+([#1593](https://github.com/NCATSTranslator/Babel/issues/1593)). An identifier kept that way
 ranks after the registered ones, so a clique led by its DrugBank ID is led by its MeSH ID instead.
