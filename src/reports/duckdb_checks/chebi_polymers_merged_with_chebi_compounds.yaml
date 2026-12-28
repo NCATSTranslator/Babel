@@ -3,7 +3,7 @@ description: >
   ChEBI record that isn't. ChEBI draws a polymer as its repeat unit, so the polymer's InChIKey and
   PubChem link can be the monomer's, which merged glyceraldehyde with "aldose" and geranial with
   "polyprenal" until chemicals.find_unit_structure_chebis() left them out. If this fails, first see
-  whether intermediate/chemicals/partials/chebi_unit_structures.tsv still lists about 155 records
+  whether intermediate/chemicals/partials/chebi_unit_structures.tsv still lists about 176 records
   (docs/sources/CHEBI/README.md, "Polymers drawn as another substance"). Polymers are recognised by
   name, since a build's output doesn't say how ChEBI draws a record, so one named "aldose" or
   "chitin" isn't counted. 2026jul22, built before the fix, has 52. A replay of the fix over it left

@@ -25,6 +25,7 @@ from src.categories import (
     POLYPEPTIDE,
     SMALL_MOLECULE,
 )
+from src.createcompendia.chemicalparent import split_inchikey
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
@@ -157,6 +158,9 @@ UNIT_STRUCTURE_CHEBIS_TSV_HEADER = "chebi_id"
 # again: docs/sources/CHEBI/scripts/polymer_inchikeys.py lists them with what each is merged with. In every build, the
 # DuckDB check chebi_polymers_merged_with_other_sources_molecules reports new candidates, going by their names.
 #
+# List a polymer's acid and anion together: ChemicalParent groups cliques whose InChIKeys differ only in protonation, so
+# the one left with its structure would be grouped with the molecule.
+#
 # Rerun that script after adding one, and read the cliques it says are joined: glom() refuses to put two InChIKeys in
 # one clique, so a polymer without one can go where its key kept it out. CHEBI:16374 "menaquinone" is not listed for
 # that reason, although its key is menaquinone-1's (CID 276204): without it, DrugCentral's mapping of menatetrenone
@@ -177,12 +181,28 @@ CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE = frozenset(
         "CHEBI:62731",  # 2-methoxy-6-(all-trans-polyprenyl)phenol: CAS:28012-18-2, the prenyl phenol (CID 14636489)
         "CHEBI:63044",  # jeffamine monoamine: CAS:1038338-13-4, 1-(2-aminopropoxy)-2-methoxyethane
         "CHEBI:64921",  # 3,4-dihydroxy-5-polyprenylbenzoic acid: CAS:101330-67-0, the prenyl acid (CID 57339269)
+        "CHEBI:64694",  # 3,4-dihydroxy-5-polyprenylbenzoate: the anion of CHEBI:64921, whose key differs only in charge
+        "CHEBI:84443",  # 3-methoxy-4-hydroxy-5-all-trans-polyprenylbenzoate: the anion of CHEBI:84442
+        "CHEBI:85311",  # poly[(1->4)-beta-D-mannuronate]: the anion of CHEBI:468
         "CHEBI:84442",  # 3-methoxy-4-hydroxy-5-all-trans-polyprenylbenzoic acid: MESH:C080719 proglobeflowery acid
         "CHEBI:137935",  # S-polyprenyl-L-cysteine zwitterion: as CHEBI:13796
         "CHEBI:139326",  # methoxypoly(ethylene glycol)-maleimide: CAS:79364-17-3, 1-(2-methoxyethyl)maleimide
         "CHEBI:140522",  # [(1->4)-alpha-D-galacturonosyl methyl ester](n): UNII:JTJ6J39PVG methyl galacturonate
         "CHEBI:231819",  # 2-methoxy-6-all-trans-polyprenyl-1,4-benzoquinone: CAS:130223-26-6, the prenyl quinone
         "CHEBI:231829",  # 2-methoxy-5-methyl-6-all-trans-polyprenylbenzoquinone: CAS:1619244-01-7, the prenyl quinone
+    }
+)
+
+# ChEBI polymers that keep their InChIKey and PubChem link although a non-polymer ChEBI record has the same structure,
+# because other sources give the polymer itself that structure. Leaving the links out would not take the InChIKey out of
+# the polymer's clique, only the ChEBI record. Check that with docs/sources/CHEBI/scripts/polymer_inchikeys.py before
+# adding one.
+CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE = frozenset(
+    {
+        # dermatan sulfate polyanion: PubChem's and DrugBank's dermatan sulfate (CID 32756, DB15880) have its InChIKey,
+        # and its PubChem link is to that CID. The disaccharide's neutral form is CHEBI:145592.
+        # Which of these records are the polysaccharide is a question for a chemist (#1604).
+        "CHEBI:58465",
     }
 )
 
@@ -1044,7 +1064,13 @@ def find_unit_structure_chebis(chebi_sdf_dat):
     ChEBI draws a polymer as its repeat unit inside a polymer Sgroup (sdfreader.POLYMER_SGROUP_TYPES), which InChI
     ignores, so the record's InChIKey is the bare unit's. That is wrong only where the unit is a substance of its own,
     so this returns the polymers whose InChIKey a non-polymer ChEBI record has too, and those in
-    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE.
+    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE, but none in CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE.
+
+    Keys are compared without their last letter, the protonation, as the ChemicalParent conflation groups cliques
+    (chemicalparent.split_inchikey()). ChEBI often has a polymer as both acid and anion but its unit only as the acid:
+    comparing whole keys left CHEBI:58422 "chondroitin 4'-sulfate anion" its structure, so ChemicalParent grouped it
+    with the disaccharide CHEBI:145591 and not with its own acid. Stereochemistry is compared, because a polymer
+    whose unit differs from a molecule in that is not drawn as that molecule.
 
     Not every record with such an Sgroup, because for most of them the structure leads to the right records. ChEBI
     also brackets a drug's counter-ions when their number isn't specified: CHEBI:7935 "paromomycin sulfate" is
@@ -1056,18 +1082,21 @@ def find_unit_structure_chebis(chebi_sdf_dat):
     :param chebi_sdf_dat: the SDF as read_sdf() returns it, read with CHEBI_SDF_KEYS and POLYMER_SGROUP_KEY.
     :return: a set of ChEBI CURIEs.
     """
+
+    def parent_keys(props):
+        """A record's InChIKeys without their protonation block. A key not from InChI v1 has none, and is kept whole."""
+        inchikeys = props.get(CHEBI_SDF_KEY_INCHIKEY, [])
+        return {(split_inchikey(f"{INCHIKEY}:{key}") or (key,))[0] for key in inchikeys}
+
     polymers = {cid for cid, props in chebi_sdf_dat.items() if POLYMER_SGROUP_KEY in props}
-    non_polymer_inchikeys = {
-        inchikey
-        for cid, props in chebi_sdf_dat.items()
-        if cid not in polymers
-        for inchikey in props.get(CHEBI_SDF_KEY_INCHIKEY, [])
+    non_polymer_parent_keys = {
+        key for cid, props in chebi_sdf_dat.items() if cid not in polymers for key in parent_keys(props)
     }
     return {
         cid
-        for cid in polymers
+        for cid in polymers - CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE
         if cid in CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE
-        or not non_polymer_inchikeys.isdisjoint(chebi_sdf_dat[cid].get(CHEBI_SDF_KEY_INCHIKEY, []))
+        or not non_polymer_parent_keys.isdisjoint(parent_keys(chebi_sdf_dat[cid]))
     }
 
 

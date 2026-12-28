@@ -1369,14 +1369,43 @@ def test_find_unit_structure_chebis():
     """A polymer should be found if a non-polymer has its InChIKey, or if it is on the reviewed list, and not if only
     another polymer has the key. A listed record that ChEBI no longer draws as a polymer is left alone."""
     listed, listed_not_polymer = sorted(CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE)[:2]
+    shared, polymers_only = "AAAAAAAAAAAAAA-UHFFFAOYSA-N", "BBBBBBBBBBBBBB-UHFFFAOYSA-N"
     sdf_dat = {
-        "CHEBI:1": {"inchikey": ["SHARED"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
-        "CHEBI:2": {"inchikey": ["SHARED"]},
-        "CHEBI:3": {"inchikey": ["POLYMERS-ONLY"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
-        "CHEBI:4": {"inchikey": ["POLYMERS-ONLY"], POLYMER_SGROUP_KEY: ["M  STY  1   1 COP"]},
+        "CHEBI:1": {"inchikey": [shared], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:2": {"inchikey": [shared]},
+        "CHEBI:3": {"inchikey": [polymers_only], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:4": {"inchikey": [polymers_only], POLYMER_SGROUP_KEY: ["M  STY  1   1 COP"]},
         "CHEBI:5": {POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
         "CHEBI:6": {},
-        listed: {"inchikey": ["LISTED"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
-        listed_not_polymer: {"inchikey": ["REDRAWN"]},
+        listed: {"inchikey": ["CCCCCCCCCCCCCC-UHFFFAOYSA-N"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        listed_not_polymer: {"inchikey": ["DDDDDDDDDDDDDD-UHFFFAOYSA-N"]},
     }
     assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:1", listed}
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis_ignores_protonation_but_not_stereochemistry():
+    """A polymer anion should be found when only the neutral molecule is a ChEBI record, since ChemicalParent would
+    otherwise group it with that molecule. A stereoisomer's key is another substance's. The InChIKeys are ChEBI's
+    (SDF downloaded 2026-12-24)."""
+    sdf_dat = {
+        # hyaluronate, and the disaccharide beta-D-GlcpA-(1->3)-beta-D-GlcpNAc it is drawn as
+        "CHEBI:132153": {"inchikey": ["LJORHONFMDUUHP-VOGNPWKQSA-M"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:61029": {"inchikey": ["LJORHONFMDUUHP-VOGNPWKQSA-N"]},
+        # dermatan, whose unit differs from CHEBI:61029 only in stereochemistry
+        "CHEBI:4439": {"inchikey": ["LJORHONFMDUUHP-ILWVTJRESA-N"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:132153"}
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis_keeps_dermatan_sulfate_polyanion():
+    """CHEBI:58465 should keep its links although it shares its structure with a disaccharide, because PubChem and
+    DrugBank give dermatan sulfate itself that InChIKey; its acid, CHEBI:18376, has no such link and is found."""
+    polymer = {POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]}
+    sdf_dat = {
+        "CHEBI:58465": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-L"], **polymer},
+        "CHEBI:18376": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-N"], **polymer},
+        "CHEBI:145592": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-N"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:18376"}
