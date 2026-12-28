@@ -612,6 +612,17 @@ rule check_food:
         assessments.assess(input.infile, output.outfile)
 
 
+rule check_nucleic_acid_entity:
+    input:
+        infile=config["output_directory"] + "/compendia/NucleicAcidEntity.txt",
+    output:
+        outfile=config["output_directory"] + "/reports/NucleicAcidEntity.txt",
+    benchmark:
+        config["output_directory"] + "/benchmarks/check_nucleic_acid_entity.tsv"
+    run:
+        assessments.assess(input.infile, output.outfile)
+
+
 rule chemical:
     input:
         config["output_directory"] + "/reports/chemical_completeness.txt",

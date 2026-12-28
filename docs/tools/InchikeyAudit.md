@@ -68,8 +68,8 @@ Three steps outside `glom()` are modelled:
    component with no structure.
    - **A:** three or more.
    - **B:** one or two.
-   - **T:** none, but a member is declared `Polypeptide`, `ComplexMolecularMixture` or
-     `ChemicalMixture`.
+   - **T:** none, but a member is declared `Polypeptide`, `ComplexMolecularMixture`,
+     `ChemicalMixture` or `NucleicAcidEntity`.
 4. **Triage (tier A only):** does the core's structure match that substance? This uses the core's
    heavy-atom count, from the UniChem standard InChI, and agreement between the names on either side
    of the boundary. The core is named by its PubChem CIDs' labels, because a core record can carry

@@ -24,6 +24,7 @@ from src.categories import (
     DRUG,
     FOOD,
     MOLECULAR_MIXTURE,
+    NUCLEIC_ACID_ENTITY,
     POLYPEPTIDE,
     SMALL_MOLECULE,
 )
@@ -239,6 +240,31 @@ def test_food_evidence_beats_a_drug_vote():
 
     assert formulation in typed[FOOD]
     assert formulation not in typed[DRUG]
+
+
+@pytest.mark.unit
+def test_a_mesh_nucleic_acid_types_its_clique_though_it_is_outvoted():
+    """The patisiran clique should be a NucleicAcidEntity although only MeSH says so: UNII, DrugBank, UMLS and RxNorm type
+    everything they name ChemicalEntity, so by votes alone MeSH would lose 4 to 1 (#1579). Members and types are
+    2026jul22's, except for the MeSH type."""
+    patisiran = frozenset(
+        {"UNII:50FKX8CB2Y", "DRUGBANK:DB14582", "MESH:C000606954", "UMLS:C3896714", "RXCUI:2053490", "DrugCentral:5313"}
+    )
+    types = dict.fromkeys(patisiran, CHEMICAL_ENTITY) | {"MESH:C000606954": NUCLEIC_ACID_ENTITY}
+
+    typed = create_typed_sets({patisiran}, types, food_types={})
+
+    assert dict(typed) == {NUCLEIC_ACID_ENTITY: {patisiran}}
+
+
+@pytest.mark.unit
+def test_a_mesh_nucleic_acid_does_not_retype_a_clique_with_a_pubchem_small_molecule():
+    """The inclisiran clique should stay a SmallMolecule: PubChem gives its structure, and chemical_type_order prefers
+    SmallMolecule to NucleicAcidEntity (#1579)."""
+    inclisiran = frozenset({"PUBCHEM.COMPOUND:126480325", "CHEBI:176399", "MESH:C585830"})
+    types = {"PUBCHEM.COMPOUND:126480325": SMALL_MOLECULE, "MESH:C585830": NUCLEIC_ACID_ENTITY}
+
+    assert dict(create_typed_sets({inclisiran}, types, food_types={})) == {SMALL_MOLECULE: {inclisiran}}
 
 
 @pytest.mark.unit

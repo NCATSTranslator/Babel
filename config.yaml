@@ -523,7 +523,9 @@ chemical_ids:       [CHEMBL.COMPOUND, GTOPDB, CHEBI, UNII, HMDB, PUBCHEM.COMPOUN
 # Food.txt holds DRUGBANK food entries retyped from ChemicalEntity to Food (issue #828); it must stay in
 # this list so those cliques flow into DrugChemical conflation and the exports like any other chemical
 # output. (The processed extracts among them go to the already-present ComplexMolecularMixture.)
-chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt, Food.txt]
+# NucleicAcidEntity.txt holds the RNAs and DNAs MeSH names (issue #1579; D13.444 in src/datahandlers/mesh/
+# tree_numbers.py). Leftover UMLS types some of its own cliques NucleicAcidEntity too, but those stay in umls.txt.
+chemical_outputs:   [MolecularMixture.txt, SmallMolecule.txt, Polypeptide.txt, ComplexMolecularMixture.txt, ChemicalEntity.txt, ChemicalMixture.txt, Drug.txt, Food.txt, NucleicAcidEntity.txt]
 
 # Prefixes glom() keeps to one identifier per chemical clique: a merge that would put two InChIKeys
 # (two different structures) in one clique is refused. Used by both chemical glom() steps,
@@ -552,6 +554,10 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:Food: [RXCUI]                     # 284
   biolink:ChemicalMixture: [RXCUI]          # 0
   biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
+  # Biolink registers DRUGBANK and DrugCentral for its parent, ChemicalEntity, but not for NucleicAcidEntity.
+  # Without these three, 13 identifiers in 2026jul22 would be dropped, all but one on siRNA drugs such as
+  # patisiran (#1579, docs/sources/MeSH/nucleic-acids/).
+  biolink:NucleicAcidEntity: [RXCUI, DRUGBANK, DrugCentral]
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/
 # chemicals.py) uses it in two places: as the tie-break when a clique's members vote for several types
@@ -584,7 +590,7 @@ chemical_extra_prefixes_by_biolink_class:
 chemical_type_order:
   - biolink:SmallMolecule                 # 115,171,614 identifiers
   - biolink:Polypeptide                   # 15,282
-  - biolink:NucleicAcidEntity             # not produced today
+  - biolink:NucleicAcidEntity             # about 2,200, from MeSH; not in babel-1.18 (#1579)
   - biolink:MolecularEntity               # not produced today
   - biolink:ComplexMolecularMixture       # 244
   - biolink:ChemicalMixture               # 675

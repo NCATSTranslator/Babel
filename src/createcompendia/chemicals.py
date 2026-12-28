@@ -22,6 +22,7 @@ from src.categories import (
     CHEMICAL_MIXTURE,
     DRUG,
     MOLECULAR_MIXTURE,
+    NUCLEIC_ACID_ENTITY,
     POLYPEPTIDE,
     SMALL_MOLECULE,
 )
@@ -1338,30 +1339,36 @@ def create_typed_sets(eqsets, types, food_types):
         wins, per ``order``, which is what keeps glucose a SmallMolecule: DrugBank's structureless
         "Dextrose, unspecified form" is a food, but the clique it gloms into votes SmallMolecule, and
         SmallMolecule is preferred.
+
+    A member that ``types`` calls a NucleicAcidEntity counts as evidence in the same way, as well as voting (#1579).
+    Only MeSH, and a UMLS CUI typed from its MeSH record, says so; UNII, DrugBank, UMLS and ChEBI type the same
+    substance ChemicalEntity because they don't know any better, so by votes alone patisiran would be a
+    ChemicalEntity by 4 to 1. PubChem's SmallMolecule still wins, since it comes from a structure.
     """
     # Most preferred first; see config.yaml: chemical_type_order for the ranking's rationale. Read once
     # here rather than per clique -- this function iterates tens of millions of them.
     order = get_config()["chemical_type_order"]
-    # This loop runs once per chemical clique (tens of millions), and food_types holds a few hundred
+    # This loop runs once per chemical clique (tens of millions), and evidence_types holds a few thousand
     # CURIEs, so test membership with a set intersection rather than a per-member dict lookup.
-    food_curies = frozenset(food_types)
+    evidence_types = {c: t for c, t in types.items() if t == NUCLEIC_ACID_ENTITY} | food_types
+    evidence_curies = frozenset(evidence_types)
     typed_sets = defaultdict(set)
 
     def evidence_for(ids):
-        """The food/extract evidence carried by ``ids``, if any (issues #828, #935)."""
-        if food_curies.isdisjoint(ids):
+        """The food/extract (issues #828, #935) and nucleic acid (#1579) evidence carried by ``ids``, if any."""
+        if evidence_curies.isdisjoint(ids):
             return frozenset()
-        return frozenset(food_types[c] for c in ids if c in food_types)
+        return frozenset(evidence_types[c] for c in ids if c in evidence_types)
 
-    def assign(biolink_type, ids, food_evidence):
-        """Type a clique as the most preferred of its voted type and any food/extract evidence on it."""
-        typed_sets[min({biolink_type} | food_evidence, key=order.index) if food_evidence else biolink_type].add(ids)
+    def assign(biolink_type, ids, evidence):
+        """Type a clique as the most preferred of its voted type and any evidence on it."""
+        typed_sets[min({biolink_type} | evidence, key=order.index) if evidence else biolink_type].add(ids)
 
     # logger.warning(f"create_typed_sets: eqsets={eqsets}, types=...")
     for equivalent_ids in eqsets:
         # The evidence joins the vote below rather than overriding it. Recomputed per output clique in
         # the split branch, since a split sends the evidence CURIE to only one of the two halves.
-        food_evidence = evidence_for(equivalent_ids)
+        evidence = evidence_for(equivalent_ids)
         # logger.warning(f"Processing equivalent_ids={equivalent_ids}.")
         # prefixes = set([ Text.get_curie(x) for x in equivalent_ids])
         prefixes = get_prefixes(equivalent_ids)
@@ -1378,7 +1385,7 @@ def create_typed_sets(eqsets, types, food_types):
                         pass
 
                 if len(pctypes) == 1:
-                    assign(list(pctypes)[0], equivalent_ids, food_evidence)
+                    assign(list(pctypes)[0], equivalent_ids, evidence)
                     found = True
                 elif pctypes == {SMALL_MOLECULE, MOLECULAR_MIXTURE}:
                     # This is a common case (8,178 cases in 2022oct13) which occurs in cases where the InChI for
@@ -1430,14 +1437,14 @@ def create_typed_sets(eqsets, types, food_types):
                 # print(equivalent_ids)
                 # One thing that happens is that we can have PUBCHEMs that have been deleted, but are still in UNICHEM
                 # then the pubchem doesn't get assigned a type, but still ends up in the compendium
-                assign(CHEMICAL_ENTITY, equivalent_ids, food_evidence)
+                assign(CHEMICAL_ENTITY, equivalent_ids, evidence)
             elif len(typecounts) == 1:
                 t = list(typecounts.keys())[0]
-                assign(t, equivalent_ids, food_evidence)
+                assign(t, equivalent_ids, evidence)
             else:
                 # First attempt is majority vote, and after that by most specific
                 otypes = [(-c, order.index(t), t) for t, c in typecounts.items()]
                 otypes.sort()
                 t = otypes[0][2]
-                assign(t, equivalent_ids, food_evidence)
+                assign(t, equivalent_ids, evidence)
     return typed_sets
