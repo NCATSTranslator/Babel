@@ -18,7 +18,7 @@ pubmed2db to adding another workaround in Babel.
 ## Pinning an export
 
 **Whenever you touch the PubMed code, and before every release, check
-<https://stars.renci.org/var/babel/pubmed2db/> for a newer export.** The network test
+<https://stars.renci.org/var/babel_outputs/pubmed2db/> for a newer export.** The network test
 `tests/createcompendia/test_publications_export.py::test_pinned_export_is_the_newest` fails when
 there is one.
 

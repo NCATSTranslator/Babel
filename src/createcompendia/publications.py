@@ -10,7 +10,7 @@ how many records it holds. Babel downloads the export pinned by ``config.yaml: p
 just three fields from each record: ``id`` (``PMID:...``), ``identifiers`` (the PMID plus its ``doi:`` and
 PubMed Central CURIEs) and ``article_title``.
 
-**Whenever you change this module, check https://stars.renci.org/var/babel/pubmed2db/ for a newer
+**Whenever you change this module, check https://stars.renci.org/var/babel_outputs/pubmed2db/ for a newer
 export** and move the pubmed2db settings at the top of ``config.yaml`` to it. pubmed2db versions its outputs
 with a "data model" version, and this module reads major version ``PUBMED2DB_DATA_MODEL_MAJOR``: an export
 from another major version is refused, because only a major bump may rename, remove or change the meaning
