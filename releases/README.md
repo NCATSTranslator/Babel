@@ -101,6 +101,11 @@ build. Most were fixed upstream and can be removed. One whose source renamed an 
 back under the new one, which a `babel-inchikey-audit` run on the build shows
 ([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)).
 
+List the cliques where a PubChem compound's CAS number may have joined an unrelated substance, and
+compare the list with the last build's
+([`cas-joins/README.md`](../docs/sources/PUBCHEM.COMPOUND/cas-joins/README.md)). Review only the
+joins that are new. This needs the build's `duckdb/Concord.parquet`.
+
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in
 [`docs/RunningBabel.md`](../docs/RunningBabel.md#archiving-a-builds-reports).
