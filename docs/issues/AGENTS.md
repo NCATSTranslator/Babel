@@ -273,20 +273,23 @@ up:
 
   Then append or correct the block. `gh issue edit` replaces the whole body, so sending back a copy
   read earlier would undo any edit the author has made since. This sends yours only if the body is
-  still the one you started from:
+  still the one you started from. The second read goes to a file, not straight into `diff`, because
+  a pipe hides a failed read: if both reads failed, two empty bodies would match, and the edit would
+  replace the author's whole description with your block.
 
   ```bash
   cd data/<report>
-  gh issue view <N> --repo NCATSTranslator/Babel --json body --jq .body > before.md
-  cp before.md after.md    # then add or correct the block in after.md, and nothing else
-  gh issue view <N> --repo NCATSTranslator/Babel --json body --jq .body | diff before.md - &&
+  gh issue view <N> --repo NCATSTranslator/Babel --json body --jq .body > before.md &&
+    cp before.md after.md    # then add or correct tests in after.md, and nothing else
+  gh issue view <N> --repo NCATSTranslator/Babel --json body --jq .body > now.md &&
+    diff before.md now.md &&
     gh issue edit <N> --repo NCATSTranslator/Babel --body-file after.md
   gh issue view <N> --repo NCATSTranslator/Babel --json body --jq .body | diff before.md -
   ```
 
-  If the first `diff` prints anything, the body has changed and nothing was sent: start again from
-  the new one. The last should show only the block. If it shows more, restore the author's text and
-  tell the maintainer.
+  If either read before the edit fails, or the first `diff` prints anything, nothing was sent: start
+  again from the first command. The last `diff` should show only the tests. If it shows more,
+  restore the author's text and tell the maintainer.
 
 ## 7. Reply to the reporter
 
