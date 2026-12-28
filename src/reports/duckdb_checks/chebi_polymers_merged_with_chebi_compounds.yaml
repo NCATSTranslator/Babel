@@ -1,0 +1,30 @@
+description: >
+  Cliques holding a ChEBI record named as a polymer ("poly(ethylene glycol)", "polyprenal") and a
+  ChEBI record that isn't. ChEBI draws a polymer as its repeat unit, so the polymer's InChIKey and
+  PubChem link can be the monomer's, which merged glyceraldehyde with "aldose" and geranial with
+  "polyprenal" until chemicals.find_unit_structure_chebis() left them out. If this fails, first see
+  whether intermediate/chemicals/partials/chebi_unit_structures.tsv still lists about 176 records
+  (docs/sources/CHEBI/README.md, "Polymers drawn as another substance"). Polymers are recognised by
+  name, since a build's output doesn't say how ChEBI draws a record, so one named "aldose" or
+  "chitin" isn't counted. 2026jul22, built before the fix, has 52. A replay of the fix over it left
+  3, which other sources' mappings cause: poly(isoprene), poly(glycolic acid) and poly(methacrylic
+  acid) (issue 1592). Lower the limit once those are fixed.
+issue: https://github.com/NCATSTranslator/Babel/issues/1394
+# ChEBI's secondary IDs have no label, so requiring one keeps them from counting as a second compound.
+sql: |
+  WITH chebi AS (
+    SELECT DISTINCT filename, curie, curie || ' ' || label AS name,
+           regexp_matches(lower(label), '^poly|poly[(\[]|polypren|\(n\)|macromolecule|polymer') AS is_polymer
+    FROM Node
+    WHERE curie_prefix = 'CHEBI' AND label <> ''
+  )
+  SELECT filename, clique_leader,
+         list_sort(list(DISTINCT name) FILTER (is_polymer)) AS polymers,
+         list_sort(list(DISTINCT name) FILTER (NOT is_polymer)) AS compounds
+  FROM Edge JOIN chebi USING (filename, curie)
+  WHERE curie_prefix = 'CHEBI' AND conflation = 'None'
+  GROUP BY filename, clique_leader
+  HAVING bool_or(is_polymer) AND bool_or(NOT is_polymer)
+  ORDER BY filename, clique_leader
+expect:
+  max_rows: 20
