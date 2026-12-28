@@ -17,5 +17,5 @@ the conclusion.
 - **ProteinFamily** ([ProteinFamily.md](./ProteinFamily.md)) — how protein families and other
   non-sequence protein concepts ("Claudins", "Hemoglobins", "Lipoproteins") should be modelled
   across Babel, NodeNorm, NameRes, the Biolink Model and the UI: the options, the decisions the
-  group has to make, and the Babel maintainers' recommendation. Measurements in
+  group has to make, and Claude's recommendation. Measurements in
   [`protein-family/`](./protein-family/).
