@@ -49,7 +49,10 @@ rest from their compounds.
 with it. A random sample of 60 of those joins had none that were clearly wrong by name.
 
 For a wrong join, find out which side is wrong before listing the pair in
-`input_data/chemical_badxrefs.txt`: look the CAS number up in another registry, and see which
-depositors gave it to the compound. It has been PubChem's side every time so far. Where PubChem also
-links the compound to the wrong MeSH record, that pair needs a row too.
+`input_data/chemical_badxrefs.txt`. PubChem's page for a substance shows which depositors gave it
+the CAS number, and ChemIDplus's and DSSTox's deposits say what they think the number is. It is
+usually PubChem's side, but not always: MeSH gives "Zinc Phosphate Cement" the number of zinc
+phosphate itself, and there the MeSH pair would be the one to drop. Leave out a join on which the
+registries disagree. Where PubChem also links the compound to the wrong MeSH record, that pair needs
+a row too.
 [#1598](https://github.com/NCATSTranslator/Babel/issues/1598) tracks the review.
