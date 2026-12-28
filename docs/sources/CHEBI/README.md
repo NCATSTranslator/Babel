@@ -223,6 +223,16 @@ uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py \
 A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
 ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) fails the build if a retired ID gets through.
 
+### Reproducing the December 2026 reports
+
+The December 2026 counts on this page, and the reports it links to that name that month's ChEBI
+files, come from the release whose files ChEBI dated 2026-12-17. The pipeline downloads whichever
+release is current. ChEBI moves each earlier one, with its `flat_files/` and `SDF/`, to
+<https://ftp.ebi.ac.uk/pub/databases/chebi/archive/>, under a release number (`relNNN`), so look
+there for the folder whose files have that date. Unlike ChEBI's files, UberGraph's `icRDF.tsv` has
+no archive that we know of, so `count_retired_ic.py` can only be run on a current copy, and its
+counts may differ a little.
+
 ## Polymers drawn as another substance get no InChIKey or PubChem link
 
 ChEBI draws a polymer as its repeat unit inside a polymer Sgroup in the molfile: a structural repeat
