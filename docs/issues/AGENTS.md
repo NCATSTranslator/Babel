@@ -249,12 +249,14 @@ up:
 
   An open issue should show as `XFAIL`, listing only the assertions its fix should change.
 
-- **Someone else's issue:** never edit its text, but do append tests at the end of the body, below
-  a `---` line. `docs/Triage.md` ("Tests added to someone else's issue") has the rule, for every
-  repository the harness scans, and the line to open with, which links reporters to an explanation.
-  Then say what the tests expect and link the comment whose statements they check. #559, #1165 and
-  #530 are examples. If you can't edit the issue, or its tests were removed, file a sub-issue
-  carrying the block, or offer it in a comment for the author to add.
+- **Someone else's issue:** never edit its text, except to fix, move or delete a BabelTest in it
+  that can't work as written or whose issue is being closed as a duplicate or not planned, and say
+  so in a comment. Do append tests at the end of the body, below a `---` line. `docs/Triage.md`
+  ("Tests added to someone else's issue") has the rule, for every repository the harness scans, and
+  the line to open with, which links reporters to an explanation. Then say what the tests expect and
+  link the comment whose statements they check. #559, #1165 and #530 are examples. If you can't edit
+  the issue, or its tests were removed, file a sub-issue carrying the block, or offer it in a
+  comment for the author to add.
 
   First see whether tests were added before and taken out. This lists the body's versions, newest
   first, and prints nothing for one never edited. `tests=true` below a newer `tests=false` means

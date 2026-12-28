@@ -185,7 +185,16 @@ NodeNormalization, NameResolution, babel-validation and babel-explorer too.
 
 - **Everything above the line stays as its author wrote it**, mistakes included. GitHub keeps the
   old version, but few people look at it, and if we have misunderstood the report, an edit replaces
-  a correct one with a wrong one under the reporter's name. Put a correction in a comment.
+  a correct one with a wrong one under the reporter's name. Put a correction in a comment. The one
+  exception is a BabelTest, as follows.
+- **A test above the line may be fixed, moved or deleted**, since the harness reads the whole
+  description and runs it along with yours. Fix or delete one that can't work as written, such as a
+  leftover form default or an assertion type that doesn't exist: with it there, the issue can never
+  show as fixed, and it fails on every run once the issue is closed. Move or delete the tests of an
+  issue you are closing as a duplicate or as not planned. Change only the test, say what you changed
+  and why in a comment, and in the opening line replace "Nothing above the line was changed" with
+  "Only the BabelTest above the line was changed". If a test works but expects something you think
+  is wrong, that is part of the report: ask its author in a comment first.
 - **Don't put back what someone removed.** Look at the issue's edit history first (the *edited* menu
   at the top of the description). If tests were added before and have since been deleted or changed,
   leave them that way, and if they are still needed, file a sub-issue that carries them, as below.
@@ -221,7 +230,8 @@ a comment for the author to add.
   submitted. A `value:` *is* submitted when the
   reporter leaves the optional field alone, and becomes a real test about identifiers named `curie1`
   and `curie2` — one that fails for good once the issue is closed. An issue filed from an older
-  version of a form may still carry such a default; delete it or fill it in.
+  version of a form may still carry such a default; delete it or fill it in, whoever filed the
+  issue ([Tests added to someone else's issue](#tests-added-to-someone-elses-issue)).
 - **Quote strings in the YAML form.** YAML 1.1 turns an unquoted `no`, `on` or `1.5` into a boolean
   or a float, which the harness rejects. This bites `HasLabel` labels and `SearchByName` queries.
 - **`HasLabel` is exact and case-sensitive.** `aspirin` does not match `Aspirin`.
