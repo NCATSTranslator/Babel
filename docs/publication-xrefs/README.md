@@ -12,8 +12,9 @@ disease, phenotype or process *is* a paper.
   `src.reports.duckdb_reports.check_for_publication_xrefs()` over the build's
   `duckdb/Concord.parquet` and writes every row with a publication CURIE on exactly one side to
   `reports/duckdb/publication_xrefs.tsv` (`concord`, `subject`, `predicate`, `object`). A
-  publication is any of `PUBLICATION_PREFIXES`: PMID, PMC and doi — the prefixes Babel's own
-  Publication compendium uses — plus PMCID, matched case-insensitively. Rows with a publication on
+  publication is any of `PUBLICATION_XREF_PREFIXES` (`src/utils/publication_prefixes.py`): PMID, PMC
+  and doi — the prefixes Babel's own Publication compendium uses — plus PMCID, matched
+  case-insensitively. The exclusions below use the same list. Rows with a publication on
   both sides, such as `publications/concords/PMID_DOI`, are fine and not reported.
 - `rule assert_no_unexpected_publication_xrefs` raises for every row of that report not in
   `input_data/known_publication_xrefs.tsv`, and refuses an allowlist row that names no issue. Like

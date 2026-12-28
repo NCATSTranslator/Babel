@@ -10,10 +10,11 @@ from src.categories import BIOLOGICAL_PROCESS, MOLECULAR_ACTIVITY, PATHWAY
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
-from src.prefixes import DOI, GO, PMC, PMID, REACT, TCDB, WIKIPATHWAYS
+from src.prefixes import GO, REACT, TCDB, WIKIPATHWAYS
 from src.ubergraph import build_sets
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
+from src.utils.publication_prefixes import PUBLICATION_XREF_PREFIXES
 
 logger = get_logger(__name__)
 
@@ -75,7 +76,7 @@ def build_process_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
 # processing". Two such rows in 2026jul22 (three in 2025dec11), each naming a different paper no other
 # process concord names, so they merged nothing; but the build now fails on any concord row pairing a
 # publication with anything else (src.reports.duckdb_reports.assert_no_unexpected_publication_xrefs).
-GO_XREF_IGNORE_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper()]
+GO_XREF_IGNORE_PREFIXES = PUBLICATION_XREF_PREFIXES
 
 
 def build_process_obo_relationships(outdir, metadata_yaml):

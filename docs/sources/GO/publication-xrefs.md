@@ -11,7 +11,7 @@ reaches `glom()` as an equivalence, so each such row asserted that a process *is
 | 2025dec11, 2026jul22, live UberGraph 2026-11-15 | [`GO:0180012`](http://purl.obolibrary.org/obo/GO_0180012) "co-transcriptional RNA 3'-end processing, cleavage and polyadenylation pathway" → `PMID:31499460` |
 | 2025dec11 only | [`GO:0050212`](http://purl.obolibrary.org/obo/GO_0050212) "progesterone 11-alpha-monooxygenase activity" → `PMID:39766209` |
 
-`GO_XREF_IGNORE_PREFIXES` (PMID, PMC, doi) is passed as the `ignore_list` of all three
+`GO_XREF_IGNORE_PREFIXES` (PMID, PMC, PMCID, doi) is passed as the `ignore_list` of all three
 `build_sets()` calls, so these are never written.
 
 None of them merged anything. Each names a different paper, so no two GO terms shared one, and no

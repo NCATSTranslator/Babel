@@ -4,9 +4,9 @@ import os
 from collections import Counter, defaultdict
 
 from src import util
-from src.prefixes import DOI, PMC, PMID
 from src.utils.duckdb_setup import connect_duckdb, log_duckdb_settings_on_error
 from src.utils.memory import log_memory_snapshot
+from src.utils.publication_prefixes import PUBLICATION_XREF_PREFIXES
 
 logger = util.get_logger(__name__)
 
@@ -526,14 +526,6 @@ def assert_no_unexpected_duplicate_clique_leaders(duplicate_clique_leaders_tsv, 
         outf.write(summary[0] + "\n")
 
 
-# Prefixes that name a publication, upper-cased as the publication-xref check compares them. Nothing is
-# equivalent to a publication except another publication, so a concord row with one of these on exactly one
-# side asserts that a disease, process or anything else *is* a paper. These are the prefixes Babel's own
-# Publication compendium uses (PMID, PMC, doi), plus PMCID, PMC's other common spelling, so a source that
-# writes it is caught too. See assert_no_unexpected_publication_xrefs().
-PUBLICATION_PREFIXES = (PMID.upper(), PMC.upper(), "PMCID", DOI.upper())
-
-
 def check_for_publication_xrefs(concord_parquet, duckdb_filename, publication_xrefs_tsv, duckdb_config=None):
     """Write every concord row that pairs a publication CURIE with a non-publication one.
 
@@ -547,7 +539,7 @@ def check_for_publication_xrefs(concord_parquet, duckdb_filename, publication_xr
     :param duckdb_filename: A temporary DuckDB file to use.
     :param publication_xrefs_tsv: The report to write.
     """
-    prefixes = ", ".join(f"'{prefix}'" for prefix in PUBLICATION_PREFIXES)
+    prefixes = ", ".join(f"'{prefix}'" for prefix in PUBLICATION_XREF_PREFIXES)
     with connect_duckdb(duckdb_filename, duckdb_config) as db:
         with log_duckdb_settings_on_error(db, "check_for_publication_xrefs"):
             db.sql(f"""
