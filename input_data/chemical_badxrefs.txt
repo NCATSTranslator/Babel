@@ -274,5 +274,15 @@ DrugCentral:4928 CHEMBL.COMPOUND:CHEMBL2108427
 # dextrin as "mixtures of polymers of D-glucose units", but PubChem gives its "Dextrin" record the structure of a
 # single three-glucose molecule. Clique PUBCHEM.COMPOUND:62698 (INCHIKEY:FYGDTMLNYKFZSV-MRCIVHHJSA-N). Without this
 # row, Wikidata's MESH:D003912 -> CHEBI:28675 "dextrin" pulls ChEBI's record into that clique as well.
+# The CAS number is dextrin's too, and MeSH gives it to MESH:C013862 "caloreen" (UMLS:C0054527 "dextrin"), so that
+# link put a second polymer record in the clique.
 #   PUBCHEM_MESH: PUBCHEM.COMPOUND:62698 "Dextrin" -> MESH:D003912 "Dextrins"
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:62698 "Dextrin" -> CAS:9004-53-9
 PUBCHEM.COMPOUND:62698 MESH:D003912
+PUBCHEM.COMPOUND:62698 CAS:9004-53-9
+
+# CALMODULIN -- misattached: calcium-binding protein attached to a modified lysine (#1535). PubChem titles the record
+# "Calmodulin", but its structure is ChEBI's CHEBI:176719 "(2S)-6-Amino-2-[(E)-(hydroxymethylene)amino]hexanimidic
+# acid". Clique CHEBI:176719 (INCHIKEY:DKPYGQKMNSGPGT-LURJTMIESA-N).
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:25244460 "Calmodulin" -> MESH:D002147 "Calmodulin"
+PUBCHEM.COMPOUND:25244460 MESH:D002147
