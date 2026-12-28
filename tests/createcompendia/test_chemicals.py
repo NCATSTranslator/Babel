@@ -919,14 +919,83 @@ _WRONG_PUBCHEM_CAS_CASES = {
             {"MESH:D053771", "CAS:71567-77-6", "CHEBI:80272"},  # glicentin
         ],
     ),
+    "S-trityl-L-cysteine": (
+        "INCHIKEY:DLMYFMLKORXJPO-FQEVSTJZSA-N",
+        [
+            "PUBCHEM.COMPOUND:76044 CAS:2799-07-7",
+            "PUBCHEM.COMPOUND:76044 CAS:61029-21-8",
+            "MESH:C003724 CAS:2799-07-7",
+            "MESH:C025965 CAS:61029-21-8",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:76044", "CAS:2799-07-7", "MESH:C003724"},
+            {"MESH:C025965", "CAS:61029-21-8"},  # anthophyllite
+        ],
+    ),
+    "bacillibactin": (
+        "INCHIKEY:RCQTVEFBFUNTGM-BDVHUIKKSA-N",
+        [
+            "PUBCHEM.COMPOUND:125349 CAS:95536-04-2",
+            "PUBCHEM.COMPOUND:125349 CAS:95536-41-7",
+            "MESH:C044318 CAS:95536-41-7",
+            "MESH:C044979 CAS:95536-04-2",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:125349", "CAS:95536-41-7", "MESH:C044318"},
+            {"MESH:C044979", "CAS:95536-04-2"},  # beta-lipotropin, Gln(9)-
+        ],
+    ),
+    "nonane": (
+        "INCHIKEY:BKIMMITUMNQMOS-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:8141 CAS:111-84-2",
+            "PUBCHEM.COMPOUND:8141 CAS:144637-82-1",
+            "PUBCHEM.COMPOUND:8141 CAS:66039-00-7",
+            "PUBCHEM.COMPOUND:8141 MESH:C017573",
+            "MESH:C038645 CAS:66039-00-7",
+            "MESH:C077893 CAS:144637-82-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:8141", "CAS:111-84-2", "MESH:C017573"},
+            {"MESH:C077893", "CAS:144637-82-1"},  # iotrochotin
+            {"MESH:C038645", "CAS:66039-00-7"},  # lodyne S
+        ],
+    ),
+    "quinato(cyclohexanediamine)platinum(II)": (
+        "INCHIKEY:UEGPRVHQGWGNNY-UHFFFAOYSA-M",
+        [
+            "PUBCHEM.COMPOUND:133987 CAS:142754-28-7",
+            "PUBCHEM.COMPOUND:133987 CAS:142928-30-1",
+            "PUBCHEM.COMPOUND:133987 MESH:C074155",
+            "MESH:C074155 CAS:142754-28-7",
+            "MESH:C077051 CAS:142928-30-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:133987", "CAS:142928-30-1", "MESH:C077051"},
+            {"MESH:C074155", "CAS:142754-28-7"},  # 8-chloroadenosine-3',5'-cyclic monophosphorothioate
+        ],
+    ),
+    "3-hydroxypropyl phosphate": (
+        "INCHIKEY:HYCSHFLKPSMPGO-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:151809 CAS:13507-42-1",
+            "PUBCHEM.COMPOUND:151809 CAS:146909-01-5",
+            "MESH:C085745 CAS:146909-01-5",
+            "MESH:C097930 CAS:13507-42-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:151809", "CAS:13507-42-1", "MESH:C097930"},
+            {"MESH:C085745", "CAS:146909-01-5"},  # lespeflan
+        ],
+    ),
 }
 
 
 @pytest.mark.unit
 @pytest.mark.parametrize("compound", _WRONG_PUBCHEM_CAS_CASES)
 def test_a_substance_is_split_from_the_pubchem_compound_that_has_its_cas_number(tmp_path, compound):
-    """The checked-in bad xrefs should put funoran, ammodytoxin A, Met-Ile-Ser-bradykinin, photocarcinorin,
-    methanochondroitin, Kerodex and glicentin in cliques of their own, and lose no identifier (#1601)."""
+    """The checked-in bad xrefs should put each substance named in a comment in _WRONG_PUBCHEM_CAS_CASES in a clique of
+    its own, and lose no identifier (#1601)."""
     from src.createcompendia.chemicals import build_untyped_compendia
 
     inchikey, pairs, expected = _WRONG_PUBCHEM_CAS_CASES[compound]
