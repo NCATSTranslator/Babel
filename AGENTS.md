@@ -594,15 +594,15 @@ editing the issue description, not by commenting. Nor does it read `tests/babel_
 copied there (below) is corrected in both places. On someone else's issue, append the block at the
 end of the description, below a `---` line, opening with the line given in `docs/Triage.md` ("Tests
 added to someone else's issue"), and leave everything above the line as its author wrote it; file a
-sub-issue only for an issue you can't edit. Assert the state the fix should produce
-(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
-break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
-of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
-open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
-*every* assertion passes. That red result means the issue can be closed, not that the block is
-broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
-regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
-them, before closing one as a duplicate or not planned. Check a new block with
+sub-issue only for an issue you can't edit, or whose tests someone removed. Assert the state the fix
+should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what
+the fix must not break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:`
+mappings, ahead of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as
+closeable. An open issue is one strict expected failure, so pytest reports it as FAILED
+`[XPASS(strict)]` once *every* assertion passes. That red result means the issue can be closed, not
+that the block is broken, so don't weaken its assertions to make it go away. A closed issue's
+assertions become regression tests, whatever it was closed as, so move them into the issue that
+stays open, or delete them, before closing one as a duplicate or not planned. Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
