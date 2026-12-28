@@ -31,7 +31,8 @@ uv run python docs/sources/UMLS/unclaimed-finding-cuis/scripts/count_hp_atoms.py
 
 `--hp-concord` and `--umls-concord` take an earlier build's `intermediate/disease/concords/HP` and
 `UMLS`, and count how many of these links each had. 2025dec11 is the newest published build, and
-predates both [#818] and HP's change.
+predates both [#818] and HP's change. [#1609](https://github.com/NCATSTranslator/Babel/issues/1609)
+tracks updating this once a newer one is published.
 
 ## Results
 

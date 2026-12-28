@@ -218,7 +218,7 @@ def test_a_note_drafts_from_the_archive_with_no_build_dir(monkeypatch, capsys):
     archive exists to prevent. Assert the real numbers arrive.
     """
     monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     previous = {"id": "2025sep1", "title": "Babel 2025sep1", "build": "2025sep1"}
     monkeypatch.setattr(drn, "find_release", lambda *_args: (entry, previous))
 
@@ -359,7 +359,9 @@ def test_provenance_block_records_the_deployed_service_versions():
     entry, previous = drn.find_release(manifest, "2026jul22")
     block = "\n".join(drn.provenance_block(entry, previous))
 
-    assert "https://stars.renci.org/var/babel_outputs/2026jul22/" in block
+    # 2026jul22 is a Translator-only release, so its build is named without a link.
+    assert "- Babel: 2026jul22, a Translator-only build (" in block
+    assert "stars.renci.org" not in block
     assert "branch `babel-1.18.1`" in block
     assert "Biolink Model v4.4.3" in block
     # Both NodeNorm versions deployed against this build are listed, not just the latest.
@@ -408,9 +410,46 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked: the drafter links every build, and a
-    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
-    assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
+    # And the build itself isn't linked either: it is a Translator-only release.
+    assert "- Babel: 2024aug18, a Translator-only build (" in block
+
+
+@pytest.mark.unit
+def test_provenance_links_only_a_public_build_to_the_public_download_directory():
+    """A Translator-only release's outputs go to Translator teams alone, so only `public: true` links.
+
+    No release in releases.yaml is public yet (#1365), so this marks a copy of 2026jul22's entry.
+    """
+    manifest = drn.load_manifest(get_repo_root() / "releases" / "releases.yaml")
+    entry, previous = drn.find_release(manifest, "2026jul22")
+    block = "\n".join(drn.provenance_block({**entry, "public": True}, previous))
+
+    assert "- Babel: [2026jul22](https://stars.renci.org/var/babel/2026jul22/) (" in block
+    assert "Translator-only" not in block
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("public", ["", "    public:\n", "    public: 'false'\n", "    public: maybe\n"])
+def test_a_build_must_say_whether_it_is_public(tmp_path, public):
+    """Should reject a build whose `public` is missing or isn't true or false, naming the release.
+
+    A default would publish a false statement about the build: "a Translator-only build" with no link for a
+    public release, or a link to a page that doesn't exist for a Translator-only one.
+    """
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text(f"releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n{public}")
+
+    with pytest.raises(ValueError, match="'2027jan'.*public"):
+        drn.load_manifest(manifest)
+
+
+@pytest.mark.unit
+def test_a_release_with_no_build_need_not_say_whether_it_is_public(tmp_path):
+    """Should accept an entry such as v1.11, which was tagged but never built, without `public`."""
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text("releases:\n  - id: v9\n    title: Babel v9\n    deployed: false\n")
+
+    assert [entry["id"] for entry in drn.load_manifest(manifest)] == ["v9"]
 
 
 @pytest.mark.unit
@@ -586,7 +625,13 @@ def test_a_failed_compare_degrades_like_a_missing_baseline(monkeypatch, capsys):
         return []
 
     monkeypatch.setattr(drn, "fetch_pull_requests", fake_fetch)
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "nodenorm": ["v1.1.0"]}
+    entry = {
+        "id": "2026jul22",
+        "title": "Babel 2026jul22",
+        "build": "2026jul22",
+        "public": False,
+        "nodenorm": ["v1.1.0"],
+    }
     previous = {"id": "2024aug18", "title": "Old", "build": "2024aug18", "nodenorm": ["v1.0.0"]}
 
     text = drn.draft(entry, previous, None, drn.REPO_ROOT)
@@ -619,7 +664,7 @@ def test_draft_emits_the_house_section_order():
     The section is only emitted when there is a build directory to draw movements from, so the
     second case below passes the committed 2026jul22 archive.
     """
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     text = drn.draft(entry, None, None, drn.REPO_ROOT)
     headings = [line for line in text.splitlines() if line.startswith("#")]
 
@@ -735,7 +780,7 @@ def test_draft_lists_missing_identifiers_under_known_issues():
     """A draft made from a build with a completeness summary should carry its bullets in "Known issues and
     caveats", before the next top-level section. 2026jul22's archived summary has the process pipeline's 379
     UMLS identifiers (#1285)."""
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     text = drn.draft(entry, None, drn.REPO_ROOT / "releases" / "2026jul22", drn.REPO_ROOT)
     known_issues = text.split("### Known issues and caveats", 1)[1].split("\n## ", 1)[0]
     assert "- process: 379 UMLS identifiers are in its ids files but in none of its compendia" in known_issues
@@ -827,7 +872,7 @@ def tagged_build_repo(tmp_path, monkeypatch):
     (repo / "config.yaml").write_text("{}\n")
     _unreleased_file(releases)
     (releases / "releases.yaml").write_text(
-        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n    public: false\n"
     )
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.org")
@@ -918,8 +963,8 @@ def _tag_next_build(repo, extra=""):
     """
     releases = repo / "releases"
     (releases / "releases.yaml").write_text(
-        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n"
-        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n    public: false\n"
+        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n    public: false\n"
     )
     path = releases / drn.UNRELEASED_DIR / "1110.md"
     path.write_text(_UNRELEASED + extra)
@@ -1165,7 +1210,7 @@ def test_committed_unreleased_files_parse():
 @pytest.mark.unit
 def test_draft_starts_from_the_unreleased_files(tmp_path):
     """Should put the checks at the top as a checklist and the changes under Bugfixes, each naming its pull request."""
-    entry = {"id": "x", "title": "Babel X", "build": "x", "babel": "v9"}
+    entry = {"id": "x", "title": "Babel X", "build": "x", "public": False, "babel": "v9"}
     unreleased = [drn.read_unreleased_file(_unreleased_file(tmp_path))]
     text = drn.draft(entry, None, None, drn.REPO_ROOT, unreleased=unreleased)
     assert "- [ ] #1110: The BabelTests on #1109 pass." in text

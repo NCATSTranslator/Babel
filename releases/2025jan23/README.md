@@ -1,6 +1,6 @@
 # Babel 2025jan23
 
-- Babel: [2025jan23](https://stars.renci.org/var/babel_outputs/2025jan23/)
+- Babel: 2025jan23, a Translator-only build
   ([tagged 2025jan23](https://github.com/NCATSTranslator/Babel/releases/tag/2025jan23),
   [Babel v1.9.1](https://github.com/NCATSTranslator/Babel/releases/tag/v1.9.1))
   - [CURIE summary](./reports/content/compendia_report.json)
