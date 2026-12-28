@@ -196,9 +196,9 @@ NodeNormalization, NameResolution, babel-validation and babel-explorer too.
   and why in a comment, and in the opening line replace "Nothing above the line was changed" with
   "Only the BabelTest above the line was changed". If a test works but expects something you think
   is wrong, that is part of the report: ask its author in a comment first.
-- **Don't put back what someone removed.** Look at the issue's edit history first (the *edited* menu
-  at the top of the description). If tests were added before and have since been deleted or changed,
-  leave them that way, and if they are still needed, file a sub-issue that carries them, as below.
+- **Don't put back what someone removed.** If tests were added before and have since been deleted or
+  changed, leave them that way, and if they are still needed, file a sub-issue that carries them, as
+  below.
 - **Leave a blank line before the `---`.** Directly under a paragraph, `---` turns that paragraph
   into a heading instead of drawing a line.
 - **Open with the line above**, with your own login, and keep its link as the full URL of this
