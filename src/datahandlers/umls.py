@@ -1,18 +1,19 @@
-import logging
 import os
 import re
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
+from types import MappingProxyType
 from zipfile import ZipFile
 
 import requests
 
-from src.babel_utils import make_local_name
-from src.categories import CHEMICAL_ENTITY, DRUG, MOLECULAR_MIXTURE
+from src.categories import CHEMICAL_ENTITY, DRUG, MOLECULAR_MIXTURE, ORGANISM_TAXON
+from src.datahandlers import mesh
 from src.metadata.provenance import write_concord_metadata, write_download_metadata
 from src.predicates import HAS_EXACT_SYNONYM
-from src.prefixes import MESH, RXCUI, UMLS
-from src.util import get_logger
+from src.prefixes import MEDDRA, MESH, RXCUI, UMLS
+from src.util import get_logger, get_repo_root
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -176,13 +177,57 @@ def compute_mesh_owners(cui_to_mesh, mesh_types_by_pipeline, never_add=None, uno
     return owners
 
 
-def write_mesh_ownership(
-    mrconso, mesh_ids_files_by_pipeline, outfile, *, blocklist_files_by_pipeline=None, non_mesh_umls_ids_files=()
-):
-    """Write the CUI -> owning pipeline map (compute_mesh_owners) that every MeSH-owning pipeline reads.
+def mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline):
+    """Return the ownership rows for the MeSH records that mesh.write_ids() gives to mesh.MESH_NCBITAXON_OWNER.
 
-    MRCONSO is parsed once here rather than once per pipeline, and every pipeline reads the same decision, so
-    no CUI can be dropped by one pipeline and not added by another.
+    Those are the records with an NCBI Taxon registry number (#1240). Leaving them out of every other pipeline's
+    ``ids/MESH`` is not enough on its own: a concord can still name one -- chemicals' PUBCHEM_MESH matches MeSH
+    labels without consulting ``chemicals/ids/MESH`` -- and glom() would then put it in that pipeline's
+    compendium as well as taxon's, where the duplicate-leader check cannot see it. As rows of the ownership file,
+    they reach read_cuis_owned_elsewhere(), so every other pipeline's compendium build skips a concord pair that
+    names one, exactly as it does for a CUI another pipeline owns.
+
+    Each row is keyed by the MeSH ID itself: ``MESH:C000626778 -> (taxon, MESH:C000626778, OrganismTaxon)``.
+
+    :param mesh_registry: rule get_mesh_registry's TSV.
+    :param mesh_ids_files_by_pipeline: pipeline -> its ``ids/MESH``, as for write_mesh_ownership().
+    :raises ValueError: if another pipeline's ``ids/MESH`` claims one of these records, or the owner's lacks
+        one. mesh.write_ids() makes both impossible, so either means an ids file was not written by it (or by an
+        older version); building on it would put a MeSH ID in two compendia.
+    """
+    owner = mesh.MESH_NCBITAXON_OWNER
+    with_ncbitaxon = mesh.read_mesh_ids_with_ncbitaxon(mesh_registry)
+    problems = []
+    for pipeline, path in sorted(mesh_ids_files_by_pipeline.items()):
+        claimed = with_ncbitaxon & read_mesh_ids_types([path]).keys()
+        if pipeline == owner and claimed != with_ncbitaxon:
+            missing = sorted(with_ncbitaxon - claimed)
+            problems.append(f"{pipeline}'s {path} lacks {len(missing)} (e.g. {', '.join(missing[:10])})")
+        elif pipeline != owner and claimed:
+            problems.append(f"{pipeline}'s {path} claims {len(claimed)} (e.g. {', '.join(sorted(claimed)[:10])})")
+    if problems:
+        raise ValueError(
+            f"MeSH records with an NCBI Taxon registry number in {mesh_registry} belong to {owner} alone, but "
+            + "; ".join(problems)
+            + ". mesh.write_ids() decides this; rerun the *_mesh_ids rules (#1240)."
+        )
+    return {meshid: (owner, meshid, ORGANISM_TAXON) for meshid in with_ncbitaxon}
+
+
+def write_mesh_ownership(
+    mrconso,
+    mesh_ids_files_by_pipeline,
+    outfile,
+    *,
+    blocklist_files_by_pipeline=None,
+    non_mesh_umls_ids_files=(),
+    mesh_registry=None,
+):
+    """Write the identifier -> owning pipeline map that every MeSH-owning pipeline reads.
+
+    Its rows are the CUIs compute_mesh_owners() gives an owner and, given ``mesh_registry``, the MeSH records
+    mesh_records_owned_by_taxon() returns. MRCONSO is parsed once here rather than once per pipeline, and every
+    pipeline reads the same decision, so no CUI can be dropped by one pipeline and not added by another.
 
     :param mrconso: The file path of MRCONSO.RRF.
     :param mesh_ids_files_by_pipeline: pipeline -> that pipeline's ``ids/MESH`` file, for every pipeline in
@@ -193,6 +238,8 @@ def write_mesh_ownership(
         ``never_add``.
     :param non_mesh_umls_ids_files: The ``ids/UMLS`` files of the pipelines that write no ``ids/MESH`` (gene,
         process); their CUIs are compute_mesh_owners()'s ``unownable``.
+    :param mesh_registry: rule get_mesh_registry's TSV, for mesh_records_owned_by_taxon(). Rule
+        umls_mesh_ownership always passes it; None writes CUI rows only.
     """
     never_add = {
         pipeline: {f"{UMLS}:{cui}" for cui in read_cui_blocklist(path)}
@@ -207,17 +254,27 @@ def write_mesh_ownership(
         never_add,
         unownable,
     )
+    mesh_rows = {}
+    if mesh_registry is not None:
+        mesh_rows = mesh_records_owned_by_taxon(mesh_registry, mesh_ids_files_by_pipeline)
+    rows = owners | mesh_rows
     with open(outfile, "w") as outf:
-        for cui in sorted(owners):
-            outf.write("\t".join((cui,) + owners[cui]) + "\n")
+        for curie in sorted(rows):
+            outf.write("\t".join((curie,) + rows[curie]) + "\n")
     counts = defaultdict(int)
     for pipeline, _, _ in owners.values():
         counts[pipeline] += 1
-    logger.info(f"MeSH ownership: {len(owners)} CUIs have an owning pipeline ({dict(sorted(counts.items()))}).")
+    logger.info(
+        f"MeSH ownership: {len(owners)} CUIs have an owning pipeline ({dict(sorted(counts.items()))}), and "
+        f"{len(mesh_rows)} MeSH records with an NCBI Taxon registry number are owned by taxon."
+    )
 
 
 def read_mesh_ownership(path):
-    """Read a write_mesh_ownership() file back into compute_mesh_owners()'s dict."""
+    """Read a write_mesh_ownership() file back into compute_mesh_owners()'s dict.
+
+    The keys are CUIs and, from mesh_records_owned_by_taxon(), MeSH IDs; apply_mesh_ownership() ignores the
+    MeSH rows, and read_cuis_owned_elsewhere() returns both."""
     owners = {}
     with open(path) as inf:
         for line in inf:
@@ -227,7 +284,8 @@ def read_mesh_ownership(path):
 
 
 def read_cuis_owned_elsewhere(mesh_ownership, pipeline):
-    """The CUIs a write_mesh_ownership() file gives to a pipeline other than ``pipeline``.
+    """The identifiers a write_mesh_ownership() file gives to a pipeline other than ``pipeline``: CUIs and, for
+    every pipeline but taxon, the MeSH records with an NCBI Taxon registry number (mesh_records_owned_by_taxon()).
 
     A MeSH-owning pipeline's compendium build skips every concord pair that names one of these.
     apply_mesh_ownership() takes such a CUI out of the pipeline's ``ids/UMLS``, and so out of every concord
@@ -241,6 +299,26 @@ def read_cuis_owned_elsewhere(mesh_ownership, pipeline):
     if mesh_ownership is None:
         return frozenset()
     return frozenset(cui for cui, (owner, _, _) in read_mesh_ownership(mesh_ownership).items() if owner != pipeline)
+
+
+def names_cui_owned_elsewhere(subject, obj, owned_elsewhere):
+    """True if a concord pair names a CUI in ``owned_elsewhere`` (read_cuis_owned_elsewhere()), so must be skipped.
+
+    Every MeSH-owning pipeline's compendium build decides this through here or skip_pairs_owned_elsewhere(), so
+    a change to the rule -- counting or logging what it drops, say -- is made once and every pipeline agrees.
+    """
+    return subject in owned_elsewhere or obj in owned_elsewhere
+
+
+def skip_pairs_owned_elsewhere(pairs, owned_elsewhere):
+    """Yield the ``(subject, object)`` pairs that name no CUI in ``owned_elsewhere``, in order, as they are.
+
+    Lazy, so it can sit between read_concord_pairs() and glom() without holding the file: ``owned_elsewhere``
+    is fixed before any concord is read, so filtering while glom() runs is safe.
+    """
+    for pair in pairs:
+        if not names_cui_owned_elsewhere(pair[0], pair[1], owned_elsewhere):
+            yield pair
 
 
 def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozenset()):
@@ -270,6 +348,10 @@ def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozense
     dropped = {}
     added = {}
     for cui, (owner, descriptor, biolink_type) in mesh_owners.items():
+        if cui.startswith(f"{MESH}:"):
+            # A MeSH record's own row (mesh_records_owned_by_taxon()): it is in its owner's ids/MESH already, and
+            # never in an ids/UMLS.
+            continue
         if owner == pipeline:
             if cui not in output_lines:
                 output_lines[cui] = [biolink_type]
@@ -285,6 +367,43 @@ def apply_mesh_ownership(output_lines, mesh_owners, pipeline, blocklist=frozense
     return dropped, added
 
 
+def drop_cuis_without_label(selected, umls_labels):
+    """Remove from ``selected`` (a dict keyed by ``UMLS:C...`` CURIE) every CUI with no row in ``umls_labels``.
+
+    pull_umls() writes a label for exactly the CUIs that have at least one atom check_mrconso_line() accepts, so a
+    CUI without a label is one whose English atoms are all suppressed (mostly ``SUPPRESS=O``, obsolete) or that has
+    no English atom at all. MRSTY still gives such a CUI semantic types, so selecting by semantic type alone
+    served it as a clique with no name: in UMLS 2026AA, about 189,000 CUIs had a semantic type but no usable
+    atom, and 2026jul22 had about 144,000 of them as unnamed singleton cliques
+    (https://github.com/NCATSTranslator/Babel/issues/70). Leftover UMLS already drops these CUIs, so leaving
+    them out here keeps the pipelines in line with it.
+
+    The CUI stays out of the ids file only: a concord from another source can still put it in a clique, which
+    then takes its name from another member.
+
+    Keeping these CUIs and naming them from their suppressed atoms, so that an outdated name still finds its
+    concept in NameRes, is https://github.com/NCATSTranslator/Babel/issues/1503.
+
+    :param selected: The dict of selected CURIEs, changed in place.
+    :param umls_labels: The UMLS labels file written by pull_umls().
+    """
+    labelled = set()
+    with open(umls_labels) as inf:
+        for line in inf:
+            curie = line.split("\t", 1)[0]
+            if curie in selected:
+                labelled.add(curie)
+    unlabelled = [curie for curie in selected if curie not in labelled]
+    for curie in unlabelled:
+        del selected[curie]
+    logger.info(
+        "Dropped %d of %d selected UMLS CUIs that have no English, unsuppressed atom (no row in %s).",
+        len(unlabelled),
+        len(unlabelled) + len(selected),
+        umls_labels,
+    )
+
+
 def write_umls_ids(
     mrsty,
     category_map,
@@ -293,11 +412,15 @@ def write_umls_ids(
     blocklist_umls_ids=None,
     blocklist_umls_semantic_type_tree=None,
     *,
+    umls_labels,
     mesh_ownership=None,
     pipeline=None,
 ):
     """
     Write out UMLS IDs and categories (as per a category map) to a file.
+
+    A CUI is selected by its semantic types in MRSTY, but written only if it has a row in ``umls_labels``
+    (see drop_cuis_without_label()).
 
     :param mrsty: The file path of the MRSTY.RRF file from the UMLS download.
     :param category_map: A dictionary mapping UMLS semantic types to Biolink types.
@@ -308,6 +431,7 @@ def write_umls_ids(
         Note that we strictly filter out the semantic type trees listed here: if e.g. A1.2.3 is on the blocklist,
         UMLS IDs with a semantic type tree of A1.2.3.4 will be allowed -- only UMLS IDs with a type of A1.2.3 will
         be blocked.
+    :param umls_labels: The UMLS labels file pull_umls() writes (``UMLS:C...<tab>label``).
     :param mesh_ownership: The write_mesh_ownership() file. Given (with ``pipeline``), the selected CUIs
         are adjusted by apply_mesh_ownership() -- "a CUI follows its MeSH descriptor" -- after the semantic
         type blocklist, so a CUI the blocklist removed can re-enter through a descriptor this pipeline owns.
@@ -388,6 +512,8 @@ def write_umls_ids(
                 pipeline,
                 blocklist={f"{prefix}:{cui}" for cui in blocklist_umls_ids},
             )
+
+        drop_cuis_without_label(output_lines, umls_labels)
 
         for curie in output_lines:
             # We only write out the first type we found for this UMLS ID.
@@ -473,6 +599,42 @@ def write_rxnorm_ids(
                 outf.write(f"{prefix}:{current_id}\t{DRUG}\n")
 
 
+# MRCONSO term types (TTY, column 12) that build_sets() takes from a source, for sources whose other atoms link a CUI
+# too loosely to count as equivalence. A source not listed here contributes every (non-suppressed, English) atom.
+# - MSH: MESH_CONCORD_TTYS, the one "main" name or heading every MeSH entry has. Taking every MeSH atom led to clear
+#   mistakes and logical impossibilities such as cyclical subclasses.
+# - DRUGBANK: DrugBank IDs are for active ingredients, so only take the ingredient term types. Otherwise the same
+#   DrugBank ID maps loosely to several CUIs.
+# OMIM is not restricted yet, though it should be (#1545): its ET atoms are an entry's included titles, other
+# conditions the entry covers, which UMLS files under those conditions' own CUIs ("Glioblastoma multiforme", code
+# 137800, is under C1621958, not under "Glioma susceptibility 1"'s C2750850). Its alternative titles are ETAL atoms.
+# Read-only (a mappingproxy of frozensets) because build_sets() uses it as its default: a caller that changed it in
+# place would change every later build_sets() call in the process. Build a variant with {**DEFAULT_ACCEPTABLE_TTYS, ...}.
+DEFAULT_ACCEPTABLE_TTYS = MappingProxyType(
+    {
+        "MSH": MESH_CONCORD_TTYS,
+        "DRUGBANK": frozenset({"IN", "PIN", "MIN"}),
+    }
+)
+
+# GO's preferred term (PT), plus MTH_PT where NLM has altered the preferred name. UMLS keeps GO synonym atoms (SY,
+# ET, ...) with the GO code of the term they came from, but often places them in different CUIs (e.g. "activation
+# of X" for "positive regulation of X"). Taking all of them maps one GO term to several CUIs, and the downstream
+# overused-xref filter then drops every pair for that GO term. pull_umls() uses the same set to decide which GO
+# term a CUI's GO atoms belong to.
+#
+# Only the process/activity concord restricts GO to these (see build_process_umls_relationships()). In anatomy
+# (cellular component), CUIs also link to MESH, SNOMEDCT, NCIT and FMA, and the extra GO mappings this produces
+# join existing cliques that have not been reviewed yet; see docs/sources/UMLS/GO.md.
+#
+# Considered and rejected: falling back to a GO term's SY/ET atoms when none of its PT/MTH_PT atoms is in an
+# in-scope CUI. Against the 2026jul22 build that restores only 61 process joins: about a dozen close synonyms, but
+# mostly narrow entry terms ("inhibition of X" for "negative regulation of X") and some plainly wrong ones ("growth
+# cone collapse" for GO:0070571 "negative regulation of neuron projection regeneration"), which a rule by term type
+# can't tell apart. docs/sources/UMLS/GO.md has the numbers, GO/fallback_joins.tsv the full list.
+GO_PREFERRED_TTYS = frozenset({"PT", "MTH_PT"})
+
+
 # I've made this more complicated than it ought to be for 2 reasons:
 # One is to keep from having to pass through the umls file more than once, but that's a bad reason
 # The second is because I want to use the UMLS as a source for some terminologies (SNOMED) even if there's another
@@ -482,28 +644,35 @@ def build_sets(
     umls_input,
     umls_output,
     other_prefixes,
-    bad_mappings=defaultdict(set),
-    acceptable_identifiers={},
+    bad_mappings=None,
+    acceptable_identifiers=None,
     cui_prefix=UMLS,
     provenance_metadata_yaml=None,
+    acceptable_ttys=None,
 ):
     """Given a list of umls identifiers we want to generate all the concordances
-    between UMLS and that other entity"""
-    # On UMLS / MESH: we have been getting all UMLS / MESH relationships.   This has led to some clear mistakes
-    # and logical impossibilities such as cyclical subclasses.   On further review, we can sharpen these relationships
-    # by choosing the best match UMLS for each MESH.  We will make use of the TTY column (column 12) in MRCONSO.
-    # This column can have a lot of values, but every MESH has one of (and only one of): MH, NM, HT, QAB.  These
-    # will be the ones that we pull, as they correspond to the "main" name or heading of the mesh entry.
-    # Because drugbank IDs are for active ingredients, we only want the UMLS IDs that map to a TTY of IN (ingredient)
-    # Otherwise, you get the same DBID mapping to multiple UMLS IDs in a loose way.
+    between UMLS and that other entity.
+
+    :param other_prefixes: maps an MRCONSO source abbreviation (SAB, e.g. "MSH") to the Babel prefix to write.
+    :param bad_mappings: optional dict of UMLS CURIE -> set of other CURIEs never to pair it with.
+    :param acceptable_identifiers: optional dict of prefix -> set of CURIEs; a prefix listed here only pairs with
+        those CURIEs.
+    :param acceptable_ttys: dict of source abbreviation -> set of MRCONSO term types to take from that source;
+        sources not listed contribute every atom. Defaults to DEFAULT_ACCEPTABLE_TTYS. To restrict GO as well, pass
+        ``{**DEFAULT_ACCEPTABLE_TTYS, "GO": GO_PREFERRED_TTYS}``.
+    """
+    if bad_mappings is None:
+        bad_mappings = {}
+    if acceptable_identifiers is None:
+        acceptable_identifiers = {}
+    if acceptable_ttys is None:
+        acceptable_ttys = DEFAULT_ACCEPTABLE_TTYS
     umls_ids = set()
     with open(umls_input) as inf:
         for line in inf:
             u = line.strip().split("\t")[0].split(":")[1]
             umls_ids.add(u)
     lookfor = set(other_prefixes.keys())
-    acceptable_mesh_tty = MESH_CONCORD_TTYS
-    acceptable_drugbank_tty = set(["IN", "PIN", "MIN"])
     pairs = set()
     # test_cui = 'C0026827'
     with open(mrconso) as inf, open(umls_output, "w") as concordfile:
@@ -521,9 +690,7 @@ def build_sets(
             if source not in lookfor:
                 continue
             tty = x[12]
-            if (source == "MSH") and (tty not in acceptable_mesh_tty):
-                continue
-            if (source == "DRUGBANK") and (tty not in acceptable_drugbank_tty):
+            if (source in acceptable_ttys) and (tty not in acceptable_ttys[source]):
                 continue
             # For some dippy reason, in the id column they say "HGNC:76"
             pref = other_prefixes[source]
@@ -536,7 +703,7 @@ def build_sets(
                 continue
             tup = (f"{cui_prefix}:{cui}", other_id)
             # Don't include bad mappings or bad ids
-            if tup[1] in bad_mappings[tup[0]]:
+            if tup[1] in bad_mappings.get(tup[0], ()):
                 continue
             if (pref in acceptable_identifiers) and (tup[1] not in acceptable_identifiers[pref]):
                 continue
@@ -544,19 +711,162 @@ def build_sets(
                 concordfile.write(f"{tup[0]}\teq\t{tup[1]}\n")
                 pairs.add(tup)
 
-    # Write provenance for this build_sets() call.
+    # Write provenance for this build_sets() call. Only term-type restrictions that differ from DEFAULT_ACCEPTABLE_TTYS
+    # are named, so a pipeline using the defaults keeps the same description from build to build.
     if provenance_metadata_yaml is not None:
+        description = (
+            f"umls.build_sets() using UMLS MRCONSO with prefixes: {other_prefixes} with cui_prefix set to {cui_prefix}"
+        )
+        tty_overrides = {
+            k: sorted(v) for k, v in acceptable_ttys.items() if DEFAULT_ACCEPTABLE_TTYS.get(k) != frozenset(v)
+        }
+        dropped_defaults = sorted(DEFAULT_ACCEPTABLE_TTYS.keys() - acceptable_ttys.keys())
+        if tty_overrides:
+            description += f", taking only these term types from these sources: {tty_overrides}"
+        if dropped_defaults:
+            description += f", taking every term type from these sources: {dropped_defaults}"
         write_concord_metadata(
             provenance_metadata_yaml,
             name="umls.build_sets()",
             sources=[{"type": "UMLS", "name": "MRCONSO"}],
-            description=f"umls.build_sets() using UMLS MRCONSO with prefixes: {other_prefixes} with cui_prefix set to {cui_prefix}",
+            description=description,
             concord_filename=umls_output,
         )
 
 
+# The MRCONSO sources (SAB -> Babel prefix) whose codes follow their CUI wherever Babel puts it (#1169). A code of
+# one of these sources joins the clique its CUI ends up in, even when no pipeline claimed the CUI by semantic type:
+# the disease pipeline adds it to the disease clique holding the CUI (diseasephenotype.attach_followers), and leftover
+# UMLS adds it to the CUI's own clique (leftover_umls.write_leftover_umls). Neither step ever merges two cliques.
+#
+# Only MedDRA is here because it is safe to follow this way: in UMLS 2026AA, none of MedDRA's 83,476 English,
+# unsuppressed codes is on more than one CUI, so a code can never pull two cliques together. 1,835 SNOMEDCT_US codes
+# are on two or more CUIs, so adding SNOMED CT would need a rule for those first. read_follower_codes() skips any
+# code that ends up on two CUIs, should a later UMLS release add one.
+#
+# Leftover UMLS lists these prefixes in its extra_prefixes, since Biolink registers MEDDRA for none of the types its
+# MedDRA-bearing CUIs are given, mostly biolink:Phenomenon and biolink:Procedure (#1510) and biolink:ClinicalFinding
+# (#1419).
+FOLLOWER_SOURCES = MappingProxyType({"MDR": MEDDRA})
+
+
+def read_follower_codes(mrconso, sources=FOLLOWER_SOURCES, prefix=UMLS):
+    """Map each code of ``sources`` (an SAB -> Babel prefix mapping) to the one CUI MRCONSO puts it on.
+
+    Reads the same rows as build_sets() (check_mrconso_line(): English and unsuppressed). A code MRCONSO puts on two
+    or more CUIs is left out, and logged, because following one of its CUIs would be a guess and following both would
+    merge their cliques.
+
+    :returns: ``{code CURIE: CUI CURIE}``, e.g. ``{"MEDDRA:10013709": "UMLS:C0852908"}``
+    """
+    cuis_by_code = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.strip().split("|")
+            if x[11] in sources:
+                cuis_by_code[f"{sources[x[11]]}:{x[13]}"].add(f"{prefix}:{x[0]}")
+    ambiguous = sorted(code for code, cuis in cuis_by_code.items() if len(cuis) > 1)
+    if ambiguous:
+        logger.warning(
+            "read_follower_codes(): %d codes are on more than one CUI and follow none of them, e.g. %s",
+            len(ambiguous),
+            ambiguous[:10],
+        )
+    return {code: next(iter(cuis)) for code, cuis in cuis_by_code.items() if len(cuis) == 1}
+
+
+def read_hpo_preferred_cuis(mrconso, prefix=UMLS):
+    """Map each HP term to the one CUI MRCONSO files its preferred term (HPO ``PT`` atom) under.
+
+    Only the PT atom: UMLS files an HP term's synonyms and entry terms under whatever concept they mean, often another
+    one, so they would tie one HP term to several CUIs (PR #1446 proposes the same rule for the CUIs a pipeline claims).
+    Every HP term has one PT atom, but a CUI can hold the PT atoms of two HP terms (15 in UMLS 2026AA, such as C0029883
+    "Otitis media with effusion" and "Glue ear"); such a CUI is left out, and logged, since following one of its HP
+    terms would be a guess and following both would merge their cliques. So is an HP term whose PT atom is on two
+    CUIs, should a later release file one so.
+
+    :returns: ``{HP CURIE: CUI CURIE}``, e.g. ``{"HP:0002527": "UMLS:C0085639"}``
+    """
+    cuis_by_term = defaultdict(set)
+    terms_by_cui = defaultdict(set)
+    with open(mrconso) as inf:
+        for line in inf:
+            if not check_mrconso_line(line):
+                continue
+            x = line.strip().split("|")
+            if x[11] == "HPO" and x[12] == "PT":
+                cuis_by_term[x[13]].add(f"{prefix}:{x[0]}")
+                terms_by_cui[f"{prefix}:{x[0]}"].add(x[13])
+    ambiguous_cuis = sorted(cui for cui, terms in terms_by_cui.items() if len(terms) > 1)
+    ambiguous_terms = sorted(term for term, cuis in cuis_by_term.items() if len(cuis) > 1)
+    if ambiguous_cuis or ambiguous_terms:
+        logger.warning(
+            "read_hpo_preferred_cuis(): left out %d CUIs holding more than one HP term's PT atom (e.g. %s) and %d HP "
+            "terms whose PT atom is on more than one CUI (e.g. %s)",
+            len(ambiguous_cuis),
+            ambiguous_cuis[:10],
+            len(ambiguous_terms),
+            ambiguous_terms[:10],
+        )
+    return {
+        term: next(iter(cuis))
+        for term, cuis in cuis_by_term.items()
+        if len(cuis) == 1 and len(terms_by_cui[next(iter(cuis))]) == 1
+    }
+
+
+def read_cuis_with_only_semantic_types(mrsty, tuis, prefix=UMLS):
+    """Return the CUIs (as ``UMLS:`` CURIEs) whose every semantic type in MRSTY is one of ``tuis`` (e.g. ``{"T033"}``)."""
+    types_by_cui = defaultdict(set)
+    with open(mrsty) as inf:
+        for line in inf:
+            x = line.split("|")
+            types_by_cui[x[0]].add(x[1])
+    return {f"{prefix}:{cui}" for cui, types in types_by_cui.items() if types <= set(tuis)}
+
+
+def write_follower_concord(mrconso, claimed_umls_ids_file, outfile, provenance_metadata_yaml=None, cuis_to_attach=None):
+    """Write the rows that attach_followers() (src/createcompendia/diseasephenotype.py) uses to place identifiers in
+    the cliques a pipeline built from its other concords, without merging any.
+
+    Two blocks, in this order:
+
+    1. ``<anchor> eq UMLS:<cui>`` for each ``{anchor: CUI}`` of ``cuis_to_attach``: a CUI the pipeline doesn't claim,
+       to be added to its anchor's clique (an HP term's, for the disease pipeline; #1493).
+    2. ``UMLS:<cui> eq <code>`` for each FOLLOWER_SOURCES code whose CUI is *not* in ``claimed_umls_ids_file``.
+       build_sets() already concords the codes of the CUIs a pipeline claims; these follow the rest into whichever
+       clique their CUI reaches (#1169).
+
+    The order is load-bearing: attach_followers() applies rows in file order and skips one whose anchor is in no
+    clique yet, so a CUI must be placed by block 1 before its codes can follow it in block 2. Each block is sorted, so
+    the file is the same from run to run.
+    """
+    claimed = read_umls_ids(claimed_umls_ids_file)
+    cui_rows = sorted((cuis_to_attach or {}).items())
+    code_rows = sorted((cui, code) for code, cui in read_follower_codes(mrconso).items() if cui not in claimed)
+    with open(outfile, "w") as outf:
+        for anchor, follower in [*cui_rows, *code_rows]:
+            outf.write(f"{anchor}\teq\t{follower}\n")
+    logger.info(
+        "write_follower_concord(): wrote %d CUI rows and %d code rows to %s", len(cui_rows), len(code_rows), outfile
+    )
+    if provenance_metadata_yaml is not None:
+        write_concord_metadata(
+            provenance_metadata_yaml,
+            name="umls.write_follower_concord()",
+            sources=[{"type": "UMLS", "name": "MRCONSO"}],
+            description=f"{len(cui_rows)} CUIs not in {claimed_umls_ids_file} paired with the identifier whose clique "
+            f"they join, then MRCONSO codes from {dict(FOLLOWER_SOURCES)} on CUIs not in that file, each code on "
+            "exactly one CUI; attached to their anchor's clique in that order, never used to merge cliques",
+            concord_filename=outfile,
+        )
+
+
 def read_umls_priority():
-    mrp = os.path.join("input_data", "umls_precedence.txt")
+    # Resolved from the repo root, not the working directory, so pull_umls() works (and is testable) from anywhere.
+    mrp = get_repo_root() / "input_data" / "umls_precedence.txt"
     pris = []
     with open(mrp) as inf:
         _header = inf.readline()
@@ -600,12 +910,13 @@ def download_umls(umls_version, umls_subset, download_dir):
         umls_url,
         {"url": umls_full_url, "apiKey": umls_api_key},
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download UMLS from {umls_full_url}: {req}")
 
     # Write file to {download_dir}/umls-{umls_version}-metathesaurus-full.zip
-    logging.info(f"Downloading {filename} to {download_dir}")
+    logger.info("Downloading %s to %s", filename, download_dir)
     os.makedirs(download_dir, exist_ok=True)
     umls_download_zip = os.path.join(download_dir, filename)
     with open(umls_download_zip, "wb") as fd:
@@ -613,7 +924,7 @@ def download_umls(umls_version, umls_subset, download_dir):
             fd.write(chunk)
 
     # Unzip file.
-    logging.info(f"Uncompressing {umls_download_zip}")
+    logger.info("Uncompressing %s", umls_download_zip)
     with ZipFile(umls_download_zip, "r") as zipObj:
         zipObj.extractall(download_dir)
 
@@ -668,12 +979,13 @@ def download_rxnorm(rxnorm_version, download_dir):
             "apiKey": umls_api_key,
         },
         stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
     if not req.ok:
         raise RuntimeError(f"Unable to download RxNorm from {rxnorm_url}: {req}")
 
     # Write file to {download_dir}/RxNorm_full_{rxnorm_version}.zip
-    logging.info(f"Downloading RxNorm_full_{rxnorm_version}.zip to {download_dir}")
+    logger.info("Downloading RxNorm_full_%s.zip to %s", rxnorm_version, download_dir)
     os.makedirs(download_dir, exist_ok=True)
     rxnorm_download_zip = os.path.join(download_dir, f"RxNorm_full_{rxnorm_version}.zip")
     with open(rxnorm_download_zip, "wb") as fd:
@@ -681,7 +993,7 @@ def download_rxnorm(rxnorm_version, download_dir):
             fd.write(chunk)
 
     # Unzip file.
-    logging.info(f"Uncompressing {rxnorm_download_zip}")
+    logger.info("Uncompressing %s", rxnorm_download_zip)
     with ZipFile(rxnorm_download_zip, "r") as zipObj:
         zipObj.extractall(download_dir)
 
@@ -692,13 +1004,45 @@ def download_rxnorm(rxnorm_version, download_dir):
     shutil.copy2(os.path.join(download_dir, "rrf", "RXNREL.RRF"), download_dir)
 
 
-def pull_umls(mrconso):
-    """Run through MRCONSO.RRF creating label and synonym files for UMLS and SNOMEDCT"""
+def is_other_go_term_atom(go_code, own_go_codes):
+    """Return True for a GO atom that UMLS attributes to a different GO term than the CUI's own, which pull_umls()
+    leaves out of the CUI's synonyms.
+
+    UMLS often files another GO term's entry terms under a CUI: C1152464 "cardiolipin synthase activity"
+    (GO:0008808) carries ET "cardiolipin synthase" from GO:0043337. As synonyms, they would name the wrong clique.
+    A CUI's own GO terms are the codes of its GO_PREFERRED_TTYS atoms; a CUI with none keeps all its GO atoms, since
+    those are its own names.
+
+    This assumes the CUI joins a GO term it holds a preferred-term atom for. The process concord makes that so
+    (build_process_umls_relationships() takes GO_PREFERRED_TTYS atoms only), but anatomy's still takes every GO atom
+    (#1137), so an anatomy CUI could join a GO term through an entry term alone; it would then lose that term's names
+    and keep its preferred term's. Against the 2026jul22 build no CUI does; the report script
+    docs/sources/UMLS/GO/scripts/go_atoms_report.py lists any under "CUIs in a GO clique with none of their GO
+    preferred terms". Rerun it before switching anatomy over.
+
+    Considered and rejected: dropping every GO atom, on the grounds that GO's own synonyms reach the clique from
+    UberGraph. That only holds for CUIs that end up in a GO clique; against the 2026jul22 build it removed ~40,000
+    strings from CUIs that never do (leftover CUIs, CUIs whose GO term is obsolete), to remove ~200 wrong-term
+    strings. See docs/sources/UMLS/GO.md.
+
+    Labels need no such check: input_data/umls_precedence.txt ranks GO's PT above every other GO term type, so a CUI
+    with a GO preferred term never takes its label from one of these atoms.
+
+    :param go_code: the atom's GO code, or "" for an atom from another source.
+    :param own_go_codes: the GO codes of the CUI's GO_PREFERRED_TTYS atoms (may be empty).
+    """
+    return bool(go_code and own_go_codes and go_code not in own_go_codes)
+
+
+def pull_umls(mrconso, umls_labels, umls_synonyms, snomed_labels, snomed_synonyms):
+    """Run through MRCONSO.RRF writing label and synonym files for UMLS and SNOMEDCT to the given paths."""
     rows = defaultdict(list)
+    # CUI -> GO codes of its GO preferred-term atoms; see is_other_go_term_atom().
+    go_preferred_codes = defaultdict(set)
     priority = read_umls_priority()
-    snomed_label_name = make_local_name("labels", subpath="SNOMEDCT")
-    snomed_syn_name = make_local_name("synonyms", subpath="SNOMEDCT")
-    with open(mrconso) as inf, open(snomed_label_name, "w") as snolabels, open(snomed_syn_name, "w") as snosyns:
+    # (SAB, TTY, SUPPRESS) keys missing from umls_precedence.txt -> number of atoms that defaulted to 1000000.
+    missing_priority = Counter()
+    with open(mrconso) as inf, open(snomed_labels, "w") as snolabels, open(snomed_synonyms, "w") as snosyns:
         for line in inf:
             if not check_mrconso_line(line):
                 continue
@@ -722,22 +1066,27 @@ def pull_umls(mrconso):
             pkey = (source, termtype, suppress)
             try:
                 pri = priority[pkey]
-            except Exception:
-                logger.warning(f"Priority not found for key {pkey}. Defaulting to high priority (1000000).")
-                # print(pkey)
+            except KeyError:
+                # Counted and logged once per key after the loop: an unranked source can have millions of atoms.
+                missing_priority[pkey] += 1
                 pri = 1000000
-            rows[cui].append((pri, term, line))
-    lname = make_local_name("labels", subpath="UMLS")
-    sname = make_local_name("synonyms", subpath="UMLS")
+            go_code = x[13] if source == "GO" else ""
+            if go_code and termtype in GO_PREFERRED_TTYS:
+                go_preferred_codes[cui].add(go_code)
+            rows[cui].append((pri, term, go_code))
+    for pkey, count in sorted(missing_priority.items()):
+        logger.warning("Priority not found for key %s (%d atoms). Defaulting to high priority (1000000).", pkey, count)
     re_numerical = re.compile(r"^\s*[+-]*[\d\.]+\s*$")
-    with open(lname, "w") as labels, open(sname, "w") as synonyms:
+    with open(umls_labels, "w") as labels, open(umls_synonyms, "w") as synonyms:
         for cui, crows in rows.items():
             crows.sort()
             labels.write(f"{UMLS}:{cui}\t{crows[0][1]}\n")
-            syns = set([crow[1] for crow in crows])
-            for s in syns:
+            own_go_codes = go_preferred_codes.get(cui)
+            syns = set(term for _, term, go_code in crows if not is_other_go_term_atom(go_code, own_go_codes))
+            # Sorted so that the synonyms file is the same from one run to the next (set order varies with hashing).
+            for s in sorted(syns):
                 # Skip any synonyms that are purely numerical, since those are unlikely to be useful.
                 if re_numerical.fullmatch(s):
-                    logging.debug(f"Found numerical synonym '{s}' in UMLS, skipping")
+                    logger.debug("Found numerical synonym %r in UMLS, skipping", s)
                     continue
                 synonyms.write(f"{UMLS}:{cui}\t{HAS_EXACT_SYNONYM}\t{s}\n")

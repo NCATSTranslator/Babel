@@ -5,6 +5,7 @@ import requests
 
 from src.babel_utils import pull_via_wget
 from src.prefixes import PUBCHEMCOMPOUND
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 
 def pull_pubchem():
@@ -27,12 +28,12 @@ def pull(files):
 def pull_rxnorm_annotations(outname):
     pagenum = 1
     base_url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON/?source=NLM%20RxNorm%20Terminology&heading_type=Compound&heading=RXCUI&page={pagenum}&response_type=save&response_basename=PubChemAnnotations_NLM%20RxNorm%20Terminology_heading%3DRXCUI"
-    response = requests.get(base_url)
+    response = requests.get(base_url, timeout=HTTP_TIMEOUT_SECS)
     base_response = response.json()
     n_pages = base_response["Annotations"]["TotalPages"]
     for pagenum in range(2, n_pages + 1):
         base_url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON/?source=NLM%20RxNorm%20Terminology&heading_type=Compound&heading=RXCUI&page={pagenum}&response_type=save&response_basename=PubChemAnnotations_NLM%20RxNorm%20Terminology_heading%3DRXCUI"
-        response = requests.get(base_url)
+        response = requests.get(base_url, timeout=HTTP_TIMEOUT_SECS)
         new_results = response.json()
         base_response["Annotations"]["Annotation"] += new_results["Annotations"]["Annotation"]
     with open(outname, "w") as outf:

@@ -82,7 +82,7 @@ uv run python docs/sources/CHEBI/scripts/audit_database_accession.py \
     database_accession.tsv.gz source.tsv.gz status.tsv.gz
 ```
 
-### History: this half read nothing at all until #955
+### History: this half read nothing at all until [#955](https://github.com/NCATSTranslator/Babel/pull/955)
 
 The code originally expected columns `ID / COMPOUND_ID / SOURCE / TYPE / ACCESSION_NUMBER`, matching
 column 3 against the literal strings `KEGG COMPOUND accession` and `Pubchem accession`. After ChEBI
@@ -90,11 +90,12 @@ reshaped the file, column 3 was `type` (only ever `MANUAL_X_REF`, `CITATION`, `C
 `REGISTRY_NUMBER`), so neither branch could fire — and the accession was being read from column 4,
 by then `status_id`. The branch matched **0 of 422,561 rows**.
 
-This is the same silent-upstream-reshape failure as the SDF tag renames (#951), on the other input.
-Neither `check_chebi_sdf_keys()` nor the `count_xrefs` guard could catch it, because the SDF
-supplies ~197,000 xrefs on its own — a reminder that a whole-output emptiness check does not protect
-an individual input. `make_chebi_relations()` now counts this file's contribution separately from
-the SDF's and raises if it is zero, which is what would have caught this the release it appeared.
+This is the same silent-upstream-reshape failure as the SDF tag renames
+([#951](https://github.com/NCATSTranslator/Babel/pull/951)), on the other input. Neither
+`check_chebi_sdf_keys()` nor the `count_xrefs` guard could catch it, because the SDF supplies
+~197,000 xrefs on its own — a reminder that a whole-output emptiness check does not protect an
+individual input. `make_chebi_relations()` now counts this file's contribution separately from the
+SDF's and raises if it is zero, which is what would have caught this the release it appeared.
 
 ## Deliberately ignored: PubChem substance xrefs
 

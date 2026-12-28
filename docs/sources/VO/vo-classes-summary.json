@@ -1,0 +1,297 @@
+{
+  "description": "Summary of the VO class table: one row per live VO class, with its subsets and which external ids it carries. docs/sources/VO/scripts/characterize_vo.py writes this, and class_table() in that script rebuilds the full table from the OWL. 'fraction' is of all live classes unless the key says otherwise.",
+  "vo_release": "http://purl.obolibrary.org/obo/vo/releases/2026-11-30/vo.owl",
+  "columns": {
+    "vo": "the VO class's CURIE (live VO_ classes only: deprecated and imported terms are left out)",
+    "subsets": "the class's oboInOwl:inSubset values; a class can be in several, or none",
+    "rxnorm": "has a VO:0003198 'RxNorm ID' annotation",
+    "umls_mesh": "has an oboInOwl:hasDbXref starting 'CUI:', 'UMLS_CUI:' or 'MeSH:'",
+    "cvx": "has a VO:0005438 'CVX code' annotation",
+    "omop": "has a VO:0010151 'OMOP concept ID' annotation (RxNorm or OHDSI RxNorm Extension)",
+    "violin": "has a VO:0001818 'VIOLIN vaccine ID' annotation"
+  },
+  "live_classes": 13967,
+  "classes_with_id": {
+    "rxnorm": {
+      "classes": 2060,
+      "fraction": 0.1475
+    },
+    "umls_mesh": {
+      "classes": 488,
+      "fraction": 0.0349
+    },
+    "cvx": {
+      "classes": 273,
+      "fraction": 0.0195
+    },
+    "omop": {
+      "classes": 6338,
+      "fraction": 0.4538
+    },
+    "violin": {
+      "classes": 5200,
+      "fraction": 0.3723
+    }
+  },
+  "subsets": {
+    "vaccine": {
+      "classes": 10624,
+      "fraction": 0.7607
+    },
+    "cancer vaccine": {
+      "classes": 829,
+      "fraction": 0.0594
+    },
+    "protein": {
+      "classes": 786,
+      "fraction": 0.0563
+    },
+    "vaccine adjuvant": {
+      "classes": 481,
+      "fraction": 0.0344
+    },
+    "vaccine component": {
+      "classes": 390,
+      "fraction": 0.0279
+    },
+    "gene": {
+      "classes": 309,
+      "fraction": 0.0221
+    },
+    "data item": {
+      "classes": 69,
+      "fraction": 0.0049
+    },
+    "information content entity": {
+      "classes": 57,
+      "fraction": 0.0041
+    },
+    "material entity": {
+      "classes": 56,
+      "fraction": 0.004
+    },
+    "process": {
+      "classes": 48,
+      "fraction": 0.0034
+    },
+    "vaccine-induced response": {
+      "classes": 46,
+      "fraction": 0.0033
+    },
+    "quality": {
+      "classes": 37,
+      "fraction": 0.0026
+    },
+    "role": {
+      "classes": 32,
+      "fraction": 0.0023
+    },
+    "site": {
+      "classes": 25,
+      "fraction": 0.0018
+    },
+    "vaccine role": {
+      "classes": 25,
+      "fraction": 0.0018
+    },
+    "vaccination": {
+      "classes": 22,
+      "fraction": 0.0016
+    },
+    "disposition": {
+      "classes": 21,
+      "fraction": 0.0015
+    },
+    "vaccine preparation": {
+      "classes": 20,
+      "fraction": 0.0014
+    },
+    "assay": {
+      "classes": 19,
+      "fraction": 0.0014
+    },
+    "immune response profile": {
+      "classes": 19,
+      "fraction": 0.0014
+    },
+    "organism": {
+      "classes": 17,
+      "fraction": 0.0012
+    },
+    "process profile": {
+      "classes": 13,
+      "fraction": 0.0009
+    },
+    "temporal region": {
+      "classes": 2,
+      "fraction": 0.0001
+    }
+  },
+  "vaccine_subset": {
+    "classes": 10624,
+    "by_best_id_note": "each class counted once, under the first id it has in the order rxnorm, umls_mesh, cvx, omop, violin",
+    "by_best_id": {
+      "omop": {
+        "classes": 4060,
+        "fraction": 0.3822
+      },
+      "violin": {
+        "classes": 3009,
+        "fraction": 0.2832
+      },
+      "rxnorm": {
+        "classes": 2029,
+        "fraction": 0.191
+      },
+      "none": {
+        "classes": 1086,
+        "fraction": 0.1022
+      },
+      "cvx": {
+        "classes": 259,
+        "fraction": 0.0244
+      },
+      "umls_mesh": {
+        "classes": 181,
+        "fraction": 0.017
+      }
+    },
+    "by_id_combination": {
+      "omop": {
+        "classes": 3785,
+        "fraction": 0.3563
+      },
+      "violin": {
+        "classes": 3009,
+        "fraction": 0.2832
+      },
+      "none": {
+        "classes": 1086,
+        "fraction": 0.1022
+      },
+      "rxnorm+omop+violin": {
+        "classes": 925,
+        "fraction": 0.0871
+      },
+      "rxnorm+omop": {
+        "classes": 799,
+        "fraction": 0.0752
+      },
+      "omop+violin": {
+        "classes": 275,
+        "fraction": 0.0259
+      },
+      "cvx+omop": {
+        "classes": 187,
+        "fraction": 0.0176
+      },
+      "umls_mesh": {
+        "classes": 171,
+        "fraction": 0.0161
+      },
+      "rxnorm+umls_mesh+omop+violin": {
+        "classes": 166,
+        "fraction": 0.0156
+      },
+      "rxnorm+umls_mesh+omop": {
+        "classes": 139,
+        "fraction": 0.0131
+      },
+      "cvx": {
+        "classes": 50,
+        "fraction": 0.0047
+      },
+      "cvx+omop+violin": {
+        "classes": 19,
+        "fraction": 0.0018
+      },
+      "umls_mesh+violin": {
+        "classes": 7,
+        "fraction": 0.0007
+      },
+      "cvx+violin": {
+        "classes": 3,
+        "fraction": 0.0003
+      },
+      "umls_mesh+cvx": {
+        "classes": 2,
+        "fraction": 0.0002
+      },
+      "umls_mesh+cvx+omop+violin": {
+        "classes": 1,
+        "fraction": 0.0001
+      }
+    }
+  },
+  "groups_note": "group_of() puts every live class in exactly one group: 'joins an existing clique' if any of its RxNorm, UMLS or MeSH ids normalizes in NodeNorm, otherwise a would-be-singleton group",
+  "would_be_singletons": {
+    "classes": 12956,
+    "fraction": 0.9276
+  },
+  "groups": {
+    "vaccine: OMOP / RxNorm Extension": {
+      "classes": 4060,
+      "fraction_of_live_classes": 0.2907,
+      "fraction_of_would_be_singletons": 0.3134
+    },
+    "vaccine: VIOLIN": {
+      "classes": 3009,
+      "fraction_of_live_classes": 0.2154,
+      "fraction_of_would_be_singletons": 0.2322
+    },
+    "vaccine: RxNorm (not in Babel)": {
+      "classes": 1220,
+      "fraction_of_live_classes": 0.0873,
+      "fraction_of_would_be_singletons": 0.0942
+    },
+    "vaccine: no id": {
+      "classes": 1086,
+      "fraction_of_live_classes": 0.0778,
+      "fraction_of_would_be_singletons": 0.0838
+    },
+    "joins an existing clique": {
+      "classes": 1011,
+      "fraction_of_live_classes": 0.0724
+    },
+    "cancer vaccine": {
+      "classes": 827,
+      "fraction_of_live_classes": 0.0592,
+      "fraction_of_would_be_singletons": 0.0638
+    },
+    "protein": {
+      "classes": 784,
+      "fraction_of_live_classes": 0.0561,
+      "fraction_of_would_be_singletons": 0.0605
+    },
+    "other": {
+      "classes": 548,
+      "fraction_of_live_classes": 0.0392,
+      "fraction_of_would_be_singletons": 0.0423
+    },
+    "vaccine adjuvant": {
+      "classes": 481,
+      "fraction_of_live_classes": 0.0344,
+      "fraction_of_would_be_singletons": 0.0371
+    },
+    "vaccine component": {
+      "classes": 361,
+      "fraction_of_live_classes": 0.0258,
+      "fraction_of_would_be_singletons": 0.0279
+    },
+    "gene": {
+      "classes": 309,
+      "fraction_of_live_classes": 0.0221,
+      "fraction_of_would_be_singletons": 0.0238
+    },
+    "vaccine: CVX": {
+      "classes": 259,
+      "fraction_of_live_classes": 0.0185,
+      "fraction_of_would_be_singletons": 0.02
+    },
+    "vaccine: UMLS/MeSH (not in Babel)": {
+      "classes": 12,
+      "fraction_of_live_classes": 0.0009,
+      "fraction_of_would_be_singletons": 0.0009
+    }
+  }
+}

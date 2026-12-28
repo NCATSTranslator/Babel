@@ -92,7 +92,7 @@ cross-checked with an independent streaming pass.
 - **Lone `'`** (a `'` not part of any `''`): **352** rows in `otheraliases`, **277k** in
   `otherdesignations`.
 
-### The `''` in `otheraliases` marks a value NCBI split across pipe-fields (issue #744)
+### The `''` in `otheraliases` marks a value NCBI split across pipe-fields (issue [#744](https://github.com/NCATSTranslator/Babel/issues/744))
 
 The single most useful cross-tab: in `otheraliases`, `''` and a comma **never** appear in the same
 raw field (**0** rows — no `commas_and_double_single_quotes*` bucket exists for that column). Gene
@@ -110,7 +110,8 @@ the leading `''cytochrome P450` / trailing `polypeptide 2''` are the two ends of
 the opposite of the naive reading (`''` quoting a comma-containing string kept intact); here the
 commas are consumed by the split and `''` is the only surviving trace of the grouping.
 
-Two consequences worth carrying into any #744 refinement:
+Two consequences worth carrying into any [#744](https://github.com/NCATSTranslator/Babel/issues/744)
+refinement:
 
 - A **leading** `''` (open marker) and a **trailing** `''` (close marker) play different roles in
   the split-span, which is a cleaner signal than "touches `''`". Note also that the double-prime
@@ -136,9 +137,10 @@ values are joined:
   In `otheraliases` this barely happens: of its 85 no-pipe `;` rows most are within-name
   (`PIP1;2`, `CYCLIN D3;3`), so aliases pipe-delimiting is effectively consistent.
 - **Over-splitting via the `''` span (`otheraliases` only, small).** **276** `otheraliases` rows
-  carry an open marker — a `''`-wrapped value whose internal pipes are converted commas (the #744
-  mechanism above) — so `split("|")` breaks one logical value into fragments. `otherdesignations`
-  has **zero**: every `''` there is genuine double-prime nomenclature.
+  carry an open marker — a `''`-wrapped value whose internal pipes are converted commas (the
+  [#744](https://github.com/NCATSTranslator/Babel/issues/744) mechanism above) — so `split("|")`
+  breaks one logical value into fragments. `otherdesignations` has **zero**: every `''` there is
+  genuine double-prime nomenclature.
 - **Commas are *not* an alternative delimiter.** No-pipe comma rows are single values that contain
   commas (`succinate dehydrogenase, hydrophobic membrane anchor protein`), not lists — **2.2M** in
   `otherdesignations`, only **5** in `otheraliases`.
@@ -147,10 +149,11 @@ Net for Babel's ingest: `otheraliases` is pipe-delimited apart from the 276 open
 `otherdesignations` is never over-split, but needs awareness that ~0.6M values are semicolon-joined
 (under-split).
 
-### Most `''` is genuine double-prime nomenclature, not a #744 artifact
+### Most `''` is genuine double-prime nomenclature, not a [#744](https://github.com/NCATSTranslator/Babel/issues/744) artifact
 
 `double_prime_report.py` (output: [`double_prime_report.md`](./double_prime_report.md)) separates
-`''` that could be a real name component from the #744 split-span markers. A `''` is a split
+`''` that could be a real name component from the
+[#744](https://github.com/NCATSTranslator/Babel/issues/744) split-span markers. A `''` is a split
 marker only when it sits at a pipe-fragment boundary as part of an open/close pair; anything else —
 a value *ending* in `''` with no matching open marker, a `''` embedded mid-text, or a `''` in the
 single-value `Symbol` columns — is a genuine double-prime candidate.
@@ -170,7 +173,8 @@ typographic double-prime `″` as two apostrophes. Two classes dominate:
   1''-phosphate phosphatase`, `diadenosine 5',5'''-tetraphosphate`.
 
 Crucially, a **leading** `''` never begins a genuine name (double-prime is always a suffix or
-internal locant), so a leading `''` reliably identifies the #744 open marker. That is the basis for
+internal locant), so a leading `''` reliably identifies the
+[#744](https://github.com/NCATSTranslator/Babel/issues/744) open marker. That is the basis for
 narrowing the fix (below).
 
 ### The open marker is always the first fragment — but only by accident
@@ -220,7 +224,8 @@ an open marker in `Synonyms`; 265 of those also have a close marker and a `Full_
 against, and **zero** of them rejoin to it. (`double_prime_report.py` computes this; see the
 "Can the quoted value be reconstructed by rejoining the span?" section of the generated report.)
 
-The verbatim row for gene 828367 (`CYP706A2`), the one reported in #744:
+The verbatim row for gene 828367 (`CYP706A2`), the one reported in
+[#744](https://github.com/NCATSTranslator/Babel/issues/744):
 
 ```text
 Synonyms[4]  : ''cytochrome P450|T12H17.100|T12H17_100|cytochrome P450|family 706|

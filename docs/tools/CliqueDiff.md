@@ -44,6 +44,39 @@ motivated it, under `docs/sources/<SOURCE>/<change>/` or `docs/pipelines/<pipeli
 always the small `clique-diff.summary.json`, plus the per-row `clique-diff.csv` when reasonably
 sized.
 
+## Resource cost
+
+The whole diff runs in RAM: `diff_builds()` loads every `--files` compendium from **both** builds
+before comparing anything, so peak memory scales with the total identifier count of the compared
+files — **not** with the number of changes. A diff reporting thirty thousand rows costs the same as
+one reporting zero.
+
+Measured on the eight `chemical_outputs` (~128 million identifiers per build, ~126 GB of JSONL per
+side), diffing 2026jul15 against 2026jul21:
+
+| Measure | Value |
+|---|---|
+| Peak RSS | 202.9 GiB (**217.9 GB** decimal) |
+| Wall time | 45m30s |
+| CPU | 96% of one core — single-threaded, pure Python |
+| Read from disk | 174 GB |
+
+So budget roughly **0.85 KB of RAM per identifier per build side** (~1.7 KB per identifier counting
+both) when sizing a diff you have not run yet. On SLURM, `--mem=256G` covers the chemical diff with
+~26% headroom; the run above reserved `--mem=1400G`, about seven times more than it needed. Some of
+that peak is avoidable — [#1028](https://github.com/NCATSTranslator/Babel/issues/1028) — so re-check
+this figure once that lands rather than treating it as the floor. Note
+that `/usr/bin/time -v` reports "Maximum resident set size" in **KiB**: multiply by 1,024 and
+divide by 10⁹ to get the decimal GB this repo writes into `resources:` blocks. The ×1.073741824 in
+the table above converts a figure already in GiB — see the Units section of
+[`Resources.md`](Resources.md).
+
+**You cannot cut the peak by splitting `--files` across several runs.** A retype is only visible as
+`moved` when both the before- and after-type's compendium files are passed in the *same* run, and a
+CURIE that is absent from the passed set reads as `dropped` — so splitting a pipeline's outputs
+across runs turns real retypes into phantom drops. A whole-pipeline diff is all-or-nothing, which
+for chemicals means a whole-node job.
+
 ## What is (and isn't) diffed
 
 Per compendium line, the tool reads exactly two fields: the clique's **leader** (the
@@ -140,6 +173,21 @@ the two build labels, the `note`, and the compared `files`. `compendia` maps eac
 counts: a nested `clique_count` (`before`/`after`/`diff`/`diff_percent`) plus
 `changed_before_cliques`, `dropped_member_count` (the headline regression signal),
 `moved_member_count`, `regrouped_member_count`, and `leader_changed_count`.
+
+Two further fields, `moved_in_member_count` and `moved_in_clique_count`, report the *incoming*
+side of moves: members that arrived in this compendium from another compendium's before-cliques,
+and how many distinct after-cliques here received them. A receiving clique may be wholly new or
+an existing clique that just grew, so `moved_in_clique_count` is not a count of gained cliques:
+compare it with `clique_count.diff` for that. These fields exist because every other stat is
+before-clique-centric — a `moved` row is filed under the *source* compendium, so a compendium that
+only *receives* retyped members (e.g. `PhenotypicFeature.txt` gaining cliques that split off
+disease cliques) would otherwise show `changed_before_cliques: 0` and look untouched, with the
+change visible only in `clique_count.diff`. When triaging a diff, read `moved_in_clique_count` on
+every receiving compendium and pull the corresponding `moved` rows
+(`destination_compendium == <file>`) from the CSV — they name each receiving clique. Summaries
+generated before these fields were added lack them; they can be recomputed from that diff's CSV
+(sum `member_count` and count distinct `destination` over its `moved` rows with
+`destination_compendium == <file>`), since every moved row is in the CSV.
 
 `diff_percent` is `null` when the before build had no cliques in that compendium but the after
 build has some: the percentage is undefined, and `0.0` would misread as "unchanged". It is `0.0`

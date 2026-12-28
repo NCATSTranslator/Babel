@@ -1,0 +1,52 @@
+# EFO_label matches that build_efo_label_concord() must not write, one space-separated "EFO-class target" pair per line.
+#
+# In each, the target has the EFO class's name but is in a clique for another concept, because a third source links the
+# two. Joining the clique would make the EFO class normalize to that other concept, so it keeps a clique of its own.
+# The over-merged clique is the real error, and isn't corrected here: NCATSTranslator/Babel#1032, #1064 and #1066 cover
+# finding and fixing those. Remove a row once its target's clique is about the target again.
+#
+# A clique that differs from the EFO class because MONDO itself maps the target to it (skos:exactMatch) is not listed:
+# that is MONDO's decision about the concept. docs/sources/EFO/label-matches/README.md has the review, and its report
+# script shows how each target is linked to its clique's preferred identifier, and which rows here no longer match.
+
+# "aneurysm": in MONDO:0005385 "vascular disorder", because DOID:178 "vascular disease" has the xref MESH:D000783.
+EFO:0009659 MESH:D000783
+# "cartilage disease": in MONDO:0002342 "chondromalacia", because DOID:2557 "chondromalacia" and DOID:1222 "cartilage
+# disease" both have the xref MESH:D002357 "Cartilage Diseases".
+EFO:0005802 DOID:1222
+# "primary central chondrosarcoma": in MONDO:0008977 "chondrosarcoma", because DOID:3371 "chondrosarcoma" has the xref
+# NCIT:C7155.
+EFO:0010832 NCIT:C7155
+# "lateral epicondylitis": in MONDO:0001875 "epicondylitis", because DOID:14087 "epicondylitis" has the xref NCIT:C35067.
+EFO:1001896 NCIT:C35067
+# "endometrial endometrioid adenocarcinoma, variant with squamous differentiation": in MONDO:0005461 "endometrium
+# adenocarcinoma", because DOID:2870 "endometrial adenocarcinoma" has the xref NCIT:C6290.
+EFO:1001953 NCIT:C6290
+# "familial isolated restrictive cardiomyopathy": in MONDO:0005201 "restrictive cardiomyopathy", because DOID:397
+# "restrictive cardiomyopathy" has the xref ORDO:Orphanet_75249.
+EFO:0700102 ORDO:Orphanet_75249
+# "hereditary thyroid gland medullary carcinoma": in DOID:0050430 "multiple endocrine neoplasia type 2A", because UMLS
+# and DOID both link it to OMIM:171400, which is MEN2A and lists familial medullary thyroid carcinoma as another name.
+EFO:1001957 NCIT:C46099
+# "Dermatitis, Perioral": in HP:0040181 "Chapped lip", because HP has "Perioral dermatitis" as a synonym of that term and
+# UMLS:C0263449 "Perioral Dermatitis" therefore includes it.
+EFO:1001305 MESH:D019557
+# "endothelial dysfunction": in MONDO:0044875 "coronary microvascular disorder", because SNOMEDCT:233845001 "Cardiac
+# syndrome X" has "Endothelial dysfunction" as a synonym, so UMLS:C0856169 and UMLS:C0206064 share that code.
+EFO:1001461 UMLS:C0856169
+# "malnutrition": in MONDO:0005137 "nutritional disorder", because SNOMEDCT:2492009 "Nutritional disorder" has
+# "Malnutrition" as a synonym, so UMLS:C0162429 and UMLS:C3714509 share that code.
+EFO:0008572 MESH:D044342
+# "post-concussion syndrome": in MONDO:0043512 "traumatic encephalopathy", because SNOMEDCT:230282000 "Traumatic
+# encephalopathy" has "Post-traumatic brain syndrome" as a synonym, so UMLS:C0546983 and UMLS:C0236959 share that code.
+EFO:1001827 MESH:D038223
+# "Flavivirus Infections", the genus: in MONDO:0005763 "Flaviviridae infectious disease", the family, which includes
+# hepatitis C, because MONDO maps the family to SNOMEDCT:111865007 "Disease caused by Flavivirus", which
+# UMLS:C0206608 "Flavivirus Infections" also has.
+EFO:1001326 MESH:D018177
+# "Ovarian Stromal Luteoma", a tumor of post-menopausal women: in MONDO:0004387 "luteoma of pregnancy", because MONDO maps
+# that to MESH:D018311 "Luteoma", which UMLS:C0024167 also has beside NCIT:C3202.
+EFO:1000434 NCIT:C3202
+# "Branchioma", a tumor: in MONDO:0007233 "second branchial cleft anomaly", because UMLS:C5979969 "Branchial cyst" has
+# both MESH:D001935 "Branchioma" and OMIM:113600.
+EFO:1001277 MESH:D001935

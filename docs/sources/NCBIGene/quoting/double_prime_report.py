@@ -271,7 +271,7 @@ def write_rejoin_section(lines, rejoin):
         lines.append(
             para(
                 "This costs nothing: `Full_name_from_nomenclature_authority` / `Other_designations` "
-                "carry the correct value, and Babel already reads both. See issue #932 for the junk "
+                "carry the correct value, and Babel already reads both. See issue [#932](https://github.com/NCATSTranslator/Babel/issues/932) for the junk "
                 "comma-pieces that do remain."
             )
         )
@@ -313,9 +313,9 @@ def write_report(counts, valid_tokens, balanced_tokens, rejoin, position, limit,
     lines.append(f"Every distinct token is in [`{csv_path.name}`](./{csv_path.name}).\n")
     lines.append("## How often\n")
     lines.append("Occurrence counts by category (see the script docstring for definitions).")
-    lines.append("'open'/'close' are issue-#744 pipe-split markers (artifacts); 'valid' (trailing")
-    lines.append("`''`, no open marker), 'internal' (`''` mid-text), and 'symbol_field_valid' are")
-    lines.append("all genuine double-prime candidates.\n")
+    lines.append("'open'/'close' are issue-[#744](https://github.com/NCATSTranslator/Babel/issues/744) pipe-split")
+    lines.append("markers (artifacts); 'valid' (trailing `''`, no open marker), 'internal' (`''` mid-text),")
+    lines.append("and 'symbol_field_valid' are all genuine double-prime candidates.\n")
     lines.append("```text")
     for key in sorted(counts):
         lines.append(f"{key:34s} {counts[key]:>10,}")

@@ -295,7 +295,7 @@ _RULE_RE = re.compile(r"Error in rule (\w+):")
 _LOG_RE = re.compile(r"log: (\S+\.log)")
 
 # Substrings identifying the DuckDB memory-diagnostic log lines emitted by
-# src/exporters/duckdb_exporters.py. These pinpoint cgroup vs memory_limit headroom and the
+# src/utils/duckdb_setup.py and src/utils/memory.py. These pinpoint cgroup vs memory_limit headroom and the
 # tracked/untracked split at a `bad allocation` OOM. The connect-time headroom line sits near the
 # top of the log and the threads>1 SIGABRT path leaves no traceback, so the default
 # "last N lines" / traceback extraction misses them; we scan the whole log and surface them
@@ -420,12 +420,8 @@ class JobEvent:
     failed: bool = False
 
 
-_TZ_OFFSET_RE = re.compile(r"([+-])(\d{2})(\d{2})$")
-
-
 def _parse_ts(ts_str: str) -> datetime:
-    # Normalise any bare ±HHMM offset → ±HH:MM for Python < 3.11 fromisoformat compatibility.
-    ts_str = _TZ_OFFSET_RE.sub(r"\1\2:\3", ts_str)
+    # fromisoformat() accepts bare ±HHMM offsets on Python 3.11+, so no normalisation is needed.
     return datetime.fromisoformat(ts_str)
 
 
@@ -472,13 +468,20 @@ def parse_job_events(err_file: Path) -> list[JobEvent]:
             )
         elif m := _FINISH_RE.search(line):
             snakemake_id = int(m.group(2))
-            if snakemake_id in current:
+            if snakemake_id in current and current[snakemake_id].finished_at is None:
                 current[snakemake_id].finished_at = _parse_ts(m.group(1))
         elif m := _ERROR_RE.search(line):
             snakemake_id = int(m.group(3))
             if snakemake_id in current:
                 current[snakemake_id].failed = True
-                current[snakemake_id].finished_at = _parse_ts(m.group(1))
+                # First one wins. Snakemake reports a failure twice: once when the job dies, and
+                # again in the summary it prints when the workflow gives up, which can be many
+                # hours later -- in the 2026jul22 build `process_ec_ids` died 39s after it was
+                # submitted and was re-reported 23.4h later, at the end of the run. Overwriting
+                # turned that into a 23.4h "failed after", i.e. the length of the run rather than
+                # of the job.
+                if current[snakemake_id].finished_at is None:
+                    current[snakemake_id].finished_at = _parse_ts(m.group(1))
     all_jobs.extend(current.values())
     return all_jobs
 

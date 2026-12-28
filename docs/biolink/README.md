@@ -9,7 +9,7 @@ MeSH, the Protein Ontology and HGNC at once and has to be answered the same way 
 Add a note here when a Biolink class needs a decision that no single source's documentation can
 hold. Name the file after the class (`ProteinFamily.md`), keep its analysis scripts and generated
 output in a sibling directory named after the note in kebab case (`protein-family/`), and follow the
-conventions in [`../sources/CLAUDE.md`](../sources/CLAUDE.md) for committing the check rather than
+conventions in [`../sources/AGENTS.md`](../sources/AGENTS.md) for committing the check rather than
 the conclusion.
 
 ## Notes so far

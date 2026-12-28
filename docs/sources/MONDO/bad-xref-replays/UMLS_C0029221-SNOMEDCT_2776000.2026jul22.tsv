@@ -1,0 +1,43 @@
+run	clique	clique_size	curie	label
+without_row	1	21	EFO:0009267	obsolete_delirium
+without_row	1	21	HP:0031258	Delirium
+without_row	1	21	MEDDRA:10000685	
+without_row	1	21	MEDDRA:10000702	
+without_row	1	21	MEDDRA:10006150	
+without_row	1	21	MEDDRA:10012217	
+without_row	1	21	MEDDRA:10012218	
+without_row	1	21	MEDDRA:10012219	
+without_row	1	21	MEDDRA:10031077	
+without_row	1	21	MEDDRA:10042790	
+without_row	1	21	MEDGEN:41445	
+without_row	1	21	MESH:D003693	Delirium
+without_row	1	21	MONDO:0045057	delirium
+without_row	1	21	NCIT:C2981	Delirium
+without_row	1	21	NCIT:C34868	Organic Brain Syndrome
+without_row	1	21	SNOMEDCT:2776000	
+without_row	1	21	SNOMEDCT:419567006	
+without_row	1	21	UMLS:C0011206	Delirium
+without_row	1	21	UMLS:C0029221	Organic brain syndrome
+without_row	1	21	UMLS:C1306588	Acute organic reaction
+without_row	1	21	http://id.who.int/icd/entity/897917531	
+with_row	1	18	EFO:0009267	obsolete_delirium
+with_row	1	18	HP:0031258	Delirium
+with_row	1	18	MEDDRA:10000685	
+with_row	1	18	MEDDRA:10000702	
+with_row	1	18	MEDDRA:10006150	
+with_row	1	18	MEDDRA:10012217	
+with_row	1	18	MEDDRA:10012218	
+with_row	1	18	MEDDRA:10012219	
+with_row	1	18	MEDDRA:10042790	
+with_row	1	18	MEDGEN:41445	
+with_row	1	18	MESH:D003693	Delirium
+with_row	1	18	MONDO:0045057	delirium
+with_row	1	18	NCIT:C2981	Delirium
+with_row	1	18	SNOMEDCT:2776000	
+with_row	1	18	SNOMEDCT:419567006	
+with_row	1	18	UMLS:C0011206	Delirium
+with_row	1	18	UMLS:C1306588	Acute organic reaction
+with_row	1	18	http://id.who.int/icd/entity/897917531	
+with_row	2	3	MEDDRA:10031077	
+with_row	2	3	NCIT:C34868	Organic Brain Syndrome
+with_row	2	3	UMLS:C0029221	Organic brain syndrome

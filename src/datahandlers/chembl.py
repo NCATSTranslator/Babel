@@ -1,9 +1,8 @@
-import ftplib
-
 import pyoxigraph
 
 from src.babel_utils import parse_rdf_literal, pull_via_ftp
 from src.prefixes import CHEMBLCOMPOUND
+from src.utils.download import connect_ftp
 
 
 def pull_chembl(moleculefilename):
@@ -31,7 +30,7 @@ def pull_chembl(moleculefilename):
 
 def get_latest_chembl_name() -> str:
     # get a handle to the ftp directory
-    ftp = ftplib.FTP("ftp.ebi.ac.uk")
+    ftp = connect_ftp("ftp.ebi.ac.uk")
 
     # login
     ftp.login()

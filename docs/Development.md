@@ -24,9 +24,9 @@ into `config.yaml`.
 When you add a new data source or extend an existing one (the
 [ComplexPortal PR #831](https://github.com/NCATSTranslator/Babel/pull/831) is a worked example of
 all of this), these lessons are worth applying. The Babel-specific conventions referenced here are
-spelled out for Claude Code in [`../src/datahandlers/CLAUDE.md`](../src/datahandlers/CLAUDE.md) (and
-[`../tests/CLAUDE.md`](../tests/CLAUDE.md) for the test rules); this section is the human-readable
-overview.
+spelled out for coding agents in [`../src/datahandlers/AGENTS.md`](../src/datahandlers/AGENTS.md)
+(and [`../tests/AGENTS.md`](../tests/AGENTS.md) for the test rules); this section is the
+human-readable overview.
 
 ### Emit the attribute files your source supports
 
@@ -136,8 +136,9 @@ that is slow by necessity.
    the pipeline-wide reports, which require _all_ compendia, synonym, and conflation files.
 
 4. **Review your own output.** Because reports are not available, you must inspect the output files
-   manually — checking JSONL structure, spot-checking a few cliques, and reviewing completeness
-   reports. There is no automated feedback at this stage.
+   manually — checking JSONL structure, spot-checking a few cliques, and reviewing the pipeline's
+   completeness report (`reports/<pipeline>_completeness.txt`, see
+   [`IngestCoverage.md`](IngestCoverage.md)). There is no automated feedback at this stage.
 
 5. **Merge.** The change goes in without confirmation that it behaves correctly in the context of
    the full pipeline.

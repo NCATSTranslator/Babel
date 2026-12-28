@@ -23,6 +23,12 @@ updates:
     schedule:
       interval: "weekly"
     versioning-strategy: "increase"
+    ignore:
+      # pyproject.toml caps duckdb below 2.0, which Babel doesn't support yet, but "increase" may rewrite a
+      # requirement to reach a new release. Remove this along with the cap:
+      # https://github.com/NCATSTranslator/Babel/issues/1434
+      - dependency-name: "duckdb"
+        update-types: ["version-update:semver-major"]
     groups:
       python-dependencies:
         applies-to: version-updates

@@ -5,6 +5,7 @@ import requests
 
 from src.babel_utils import make_local_name
 from src.util import ensure_parent_dir
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 
 def readlabels(which):
@@ -50,7 +51,7 @@ def download_umls_gene_protein_mappings(
     RELATION = "oio:closeMatch"
 
     # Step 1. Download the file.
-    response = requests.get(umls_uniprotkb_raw_url)
+    response = requests.get(umls_uniprotkb_raw_url, timeout=HTTP_TIMEOUT_SECS)
     response.raise_for_status()
     with open(umls_uniprotkb_filename, "w") as f:
         f.write(response.text)
