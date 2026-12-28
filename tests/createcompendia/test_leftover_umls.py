@@ -2,24 +2,38 @@
 Tests for the manual UMLS semantic-type overrides used when building the leftover UMLS compendium
 (src/createcompendia/leftover_umls.py).
 
-These are marked ``network`` because they build a Biolink Model Toolkit, which fetches
-``biolink-model.yaml`` from GitHub on first use (for the biolink_version pinned in config.yaml).
+They build a Biolink Model Toolkit, which reads the copy of the model vendored in ``input_data/biolink_model/``
+(for the biolink_version pinned in config.yaml), so they run offline.
 """
 
 import pytest
 
-from src.categories import ACTIVITY, COHORT, DRUG, PHENOMENON, PHYSICAL_ENTITY
+from src.babel_utils import TypedClique
+from src.categories import (
+    ACTIVITY,
+    CLINICAL_FINDING,
+    COHORT,
+    DISEASE,
+    DRUG,
+    PHENOMENON,
+    PHENOTYPIC_FEATURE,
+    PHYSICAL_ENTITY,
+    PROCEDURE,
+)
+from src.createcompendia import leftover_umls
 from src.createcompendia.leftover_umls import (
+    LEFTOVER_EXTRA_PREFIXES,
     STY_OVERRIDES,
     TYPE_COMBO_OVERRIDES,
     DuplicateUmlsTracker,
     apply_generic_demotion,
+    attach_followers_to_leftover_cliques,
+    curies_with_prefixes,
     summarize_compendium_umls_by_semantic_type,
     tui_to_biolink_type,
     writable_output_types,
 )
 from src.node import NodeFactory
-from src.prefixes import UMLS
 from src.util import get_biolink_model_toolkit, get_config
 
 BIOLINK_VERSION = get_config()["biolink_version"]
@@ -34,10 +48,6 @@ RECORDED_STY_BASELINE: dict[str, str | None] = {
     "T034": PHENOMENON,  # https://github.com/NCATSTranslator/Babel/issues/569 -- "Laboratory or Test Result".
     "T058": ACTIVITY,  # https://github.com/NCATSTranslator/Babel/issues/90 -- "Health Care Activity".
     "T045": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Genetic Function": no STY mapping.
-    "T021": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Fully Formed Anatomical Structure": no STY mapping.
-    "T120": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Chemical Viewed Functionally": no STY mapping.
-    "T122": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Biomedical or Dental Material": no STY mapping.
-    "T168": None,  # https://github.com/NCATSTranslator/Babel/issues/421 -- "Food": no STY mapping.
     "T090": None,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Occupation or Discipline": no STY mapping.
     "T091": None,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Biomedical Occupation or Discipline": no STY mapping.
     "T097": COHORT,  # https://github.com/NCATSTranslator/Babel/issues/817 -- "Professional or Occupational Group": bmt maps to Cohort, overridden to PopulationOfIndividualOrganisms for consistency.
@@ -51,14 +61,14 @@ RECORDED_STY_BASELINE: dict[str, str | None] = {
 INTENTIONAL_BIOLINK_PINS: frozenset[str] = frozenset({"T072", "T073"})
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_recorded_baseline_covers_all_overrides():
     """Every STY override must record a baseline, otherwise drift cannot be detected for it."""
     missing = set(STY_OVERRIDES) - set(RECORDED_STY_BASELINE)
     assert not missing, f"STY_OVERRIDES entries missing from RECORDED_STY_BASELINE: {sorted(missing)}"
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_sty_overrides_have_not_drifted():
     """
     Hard-fail when the live Biolink STY mapping no longer matches the recorded baseline (Biolink
@@ -95,7 +105,7 @@ def test_sty_overrides_have_not_drifted():
             )
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_type_combo_overrides_reference_real_biolink_classes():
     """Every Biolink type named in TYPE_COMBO_OVERRIDES must be a real class in the pinned model."""
     toolkit = get_biolink_model_toolkit(BIOLINK_VERSION)
@@ -128,12 +138,12 @@ def test_generic_types_demotion(input_types, expected):
     assert apply_generic_demotion(input_types) == expected
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_all_override_target_types_are_writable():
     """
     Reproduces the production failure in seconds: every Biolink type the leftover UMLS rule can emit
     from its manual override tables must be writable by NodeFactory.create_node() when the rule's
-    extra_prefixes=[UMLS] is supplied. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
+    LEFTOVER_EXTRA_PREFIXES are supplied. Some of these (e.g. biolink:Phenomenon, biolink:PhysicalEntity)
     have no id_prefixes of their own; before the fix these raised "No Biolink prefixes for ..." deep
     inside write_compendium() after a ~5h HPC run. create_node() with empty identifiers exercises the
     same get_prefixes() call and then returns None without touching any labels or files.
@@ -141,7 +151,9 @@ def test_all_override_target_types_are_writable():
     factory = NodeFactory(label_dir=None, biolink_version=BIOLINK_VERSION)
     for output_type in sorted(writable_output_types()):
         # Must not raise. (Returns None because input_identifiers is empty.)
-        factory.create_node(input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=[UMLS])
+        factory.create_node(
+            input_identifiers=[], node_type=output_type, labels={}, extra_prefixes=LEFTOVER_EXTRA_PREFIXES
+        )
 
 
 @pytest.mark.unit
@@ -274,3 +286,120 @@ def test_duplicate_umls_tracker():
     # Occurrences are de-duped by (compendium, leader): C4 has 3 distinct cliques.
     occ_by_curie = {curie: occ for curie, occ, _scope in tracker.duplicates()}
     assert len({(o[0], o[2]) for o in occ_by_curie["UMLS:C4"]}) == 3
+
+
+# MEDDRA FOLLOWS ITS CUI (#1169)
+
+
+@pytest.mark.unit
+def test_leftover_cliques_take_their_cuis_meddra_codes():
+    """Each leftover clique should gain, sorted after its CUI, the MedDRA codes on that CUI, except a code another
+    compendium already holds; a clique with no codes should come back unchanged."""
+    cliques = [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1306577"]),
+        TypedClique(node_type=PROCEDURE, identifiers=["UMLS:C0000001"]),
+    ]
+    follower_codes = {
+        "MEDDRA:10087930": "UMLS:C0852908",
+        "MEDDRA:10013709": "UMLS:C0852908",
+        "MEDDRA:10011906": "UMLS:C1306577",
+        "MEDDRA:10099999": "UMLS:C9999999",  # its CUI is not a leftover clique
+    }
+    result, attached = attach_followers_to_leftover_cliques(cliques, follower_codes, {"MEDDRA:10011906"})
+    assert result == [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908", "MEDDRA:10013709", "MEDDRA:10087930"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1306577"]),
+        TypedClique(node_type=PROCEDURE, identifiers=["UMLS:C0000001"]),
+    ]
+    assert attached == 2
+
+
+@pytest.mark.unit
+def test_attach_followers_to_leftover_cliques_expects_single_cui_cliques():
+    """A leftover clique that already holds more than its CUI means the rule changed underneath this step: raise."""
+    with pytest.raises(ValueError, match="holding only its CUI"):
+        attach_followers_to_leftover_cliques(
+            [TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C1", "UMLS:C2"])], {}, set()
+        )
+
+
+@pytest.mark.unit
+def test_curies_with_prefixes_collects_while_passing_cliques_through():
+    """curies_with_prefixes() should yield every clique unchanged and note each member CURIE of the given prefixes."""
+    clusters = [
+        {"type": DISEASE, "identifiers": [{"i": "MONDO:0005044"}, {"i": "MEDDRA:10020772"}]},
+        {"type": PHENOTYPIC_FEATURE, "identifiers": [{"i": "HP:0002527"}]},
+    ]
+    found = set()
+    assert list(curies_with_prefixes(iter(clusters), {"MEDDRA"}, found)) == clusters
+    assert found == {"MEDDRA:10020772"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("node_type", [PHENOMENON, CLINICAL_FINDING, PHENOTYPIC_FEATURE, DISEASE, PROCEDURE])
+def test_leftover_clique_keeps_umls_first(node_type, tmp_path):
+    """A leftover clique holding a CUI and a MedDRA code should be written with the CUI as its preferred identifier,
+    and keep the code, whether or not Biolink registers UMLS and MEDDRA for its type. The label directory is empty:
+    create_node() looks there for each prefix's labels, as write_compendium()'s factory does. common_labels is set
+    empty so the factory doesn't read babel_downloads/, which CI doesn't have."""
+    factory = NodeFactory(label_dir=str(tmp_path), biolink_version=BIOLINK_VERSION)
+    factory.common_labels = {}
+    node = factory.create_node(
+        input_identifiers=["MEDDRA:10013709", "UMLS:C0852908"],
+        node_type=node_type,
+        labels={},
+        extra_prefixes=LEFTOVER_EXTRA_PREFIXES,
+    )
+    assert [identifier["identifier"] for identifier in node["identifiers"]] == ["UMLS:C0852908", "MEDDRA:10013709"]
+
+
+# The MDR atoms of two T033 "Finding" CUIs, copied verbatim from UMLS 2026AA (as in tests/datahandlers/test_umls.py):
+# C0852908 "Drug ineffective" and C0085639 "Falls". C0852908's come first, the reverse of MRCONSO's CUI order, so
+# that only write_leftover_umls()'s own sort puts the cliques in CUI order.
+LEFTOVER_MRCONSO = (
+    "C0852908|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|Y|A35789411|||10087930|MDR|PT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A0004512|||10016173|MDR|PT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0372190|Y|A25734980|||10016173|MDR|LLT|10016177|Falling|3|N||\n"
+    "C0085639|ENG|S|L1016910|PF|S1636361|Y|A25701755|||10016173|MDR|LLT|10016178|Falling down|3|N||\n"
+)
+LEFTOVER_MRSTY = "C0085639|T033|A2.2|Finding|AT45587757|2048|\nC0852908|T033|A2.2|Finding|AT08789570||\n"
+
+
+@pytest.mark.unit
+def test_write_leftover_umls_writes_each_cui_with_its_meddra_codes(tmp_path, monkeypatch):
+    """write_leftover_umls() should hand write_compendium() each leftover CUI with the MedDRA codes MRCONSO puts on
+    it, except one another compendium already holds, in CUI order and with LEFTOVER_EXTRA_PREFIXES. write_compendium()
+    is replaced by a stub that records its arguments, so nothing is written or labelled. The other compendium is
+    constructed: a PhenotypicFeature clique holding HP:0002527 and one of Falls's MedDRA codes."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(LEFTOVER_MRCONSO)
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(LEFTOVER_MRSTY)
+    compendium = tmp_path / "PhenotypicFeature.txt"
+    compendium.write_text(
+        '{"type": "biolink:PhenotypicFeature", "identifiers": [{"i": "HP:0002527"}, {"i": "MEDDRA:10016177"}]}\n'
+    )
+    calls = []
+    monkeypatch.setattr(leftover_umls, "write_compendium", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    leftover_umls.write_leftover_umls(
+        [],
+        [str(compendium)],
+        str(mrconso),
+        str(mrsty),
+        str(tmp_path / "umls.txt"),
+        str(tmp_path / "umls-synonyms.txt"),
+        str(tmp_path / "reports" / "log.txt"),
+        BIOLINK_VERSION,
+        str(tmp_path / "icRDF.tsv"),
+    )
+
+    ((args, kwargs),) = calls
+    assert list(args[1]) == [
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0085639", "MEDDRA:10016173", "MEDDRA:10016178"]),
+        TypedClique(node_type=PHENOMENON, identifiers=["UMLS:C0852908", "MEDDRA:10013709", "MEDDRA:10087930"]),
+    ]
+    assert kwargs["extra_prefixes"] == LEFTOVER_EXTRA_PREFIXES
+    assert kwargs["sort_cliques"] is False

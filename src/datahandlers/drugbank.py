@@ -11,6 +11,7 @@ from src.datahandlers.ncit import read_ncit_code_set
 from src.datahandlers.unii import read_unii_flags
 from src.predicates import HAS_EXACT_SYNONYM
 from src.prefixes import DRUGBANK
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 
 def download_drugbank_vocabulary(drugbank_version, outfile):
@@ -18,7 +19,9 @@ def download_drugbank_vocabulary(drugbank_version, outfile):
 
     # Download from URL using Requests.
     response = requests.get(
-        f"https://go.drugbank.com/releases/{drugbank_version}/downloads/all-drugbank-vocabulary", stream=True
+        f"https://go.drugbank.com/releases/{drugbank_version}/downloads/all-drugbank-vocabulary",
+        stream=True,
+        timeout=HTTP_TIMEOUT_SECS,
     )
 
     with open(outfile + ".zip", "wb") as fout:

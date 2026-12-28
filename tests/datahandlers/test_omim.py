@@ -7,6 +7,7 @@ import pytest
 
 from src.babel_utils import get_user_agent
 from src.prefixes import OMIM
+from src.utils.download import HTTP_TIMEOUT_SECS
 from tests.conftest import assert_labels_file_valid
 
 
@@ -30,8 +31,9 @@ def test_pull_via_urllib_sends_user_agent(tmp_path):
 
     captured = []
 
-    def fake_open(req):
+    def fake_open(req, timeout):
         captured.append(req)
+        assert timeout == HTTP_TIMEOUT_SECS, "pull_via_urllib() must pass a timeout (#1478)"
         mock_resp = MagicMock()
         mock_resp.read.return_value = b""
         return mock_resp

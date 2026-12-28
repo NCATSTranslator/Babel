@@ -1,0 +1,31 @@
+run	clique	clique_size	curie	label
+without_row	1	15	GARD:10096	
+without_row	1	15	HP:0007437	Multiple cutaneous leiomyomas
+without_row	1	15	MEDDRA:10067944	
+without_row	1	15	MEDDRA:10077859	
+without_row	1	15	MEDDRA:10077866	
+without_row	1	15	MEDGEN:353771	
+without_row	1	15	MESH:C535516	Hereditary leiomyomatosis and renal cell cancer
+without_row	1	15	MONDO:0007888	hereditary leiomyomatosis and renal cell cancer
+without_row	1	15	NCIT:C51302	Hereditary Leiomyomatosis and Renal Cell Carcinoma
+without_row	1	15	OMIM:150800	
+without_row	1	15	ORDO:Orphanet_523	
+without_row	1	15	SNOMEDCT:1162799008	
+without_row	1	15	UMLS:C1708350	Hereditary Leiomyomatosis and Renal Cell Cancer
+without_row	1	15	http://id.who.int/icd/entity/754002573	
+without_row	1	15	orphanet:523	
+with_row	1	14	GARD:10096	
+with_row	1	14	MEDDRA:10067944	
+with_row	1	14	MEDDRA:10077859	
+with_row	1	14	MEDDRA:10077866	
+with_row	1	14	MEDGEN:353771	
+with_row	1	14	MESH:C535516	Hereditary leiomyomatosis and renal cell cancer
+with_row	1	14	MONDO:0007888	hereditary leiomyomatosis and renal cell cancer
+with_row	1	14	NCIT:C51302	Hereditary Leiomyomatosis and Renal Cell Carcinoma
+with_row	1	14	OMIM:150800	
+with_row	1	14	ORDO:Orphanet_523	
+with_row	1	14	SNOMEDCT:1162799008	
+with_row	1	14	UMLS:C1708350	Hereditary Leiomyomatosis and Renal Cell Cancer
+with_row	1	14	http://id.who.int/icd/entity/754002573	
+with_row	1	14	orphanet:523	
+with_row	2	1	HP:0007437	Multiple cutaneous leiomyomas

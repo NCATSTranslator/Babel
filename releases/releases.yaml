@@ -24,7 +24,8 @@
 #   branch   Release branch, when the build came off one rather than off the tag itself.
 #   approx   true when `babel` is the closest release rather than the exact commit built (the older
 #            notes say "approx"/"roughly"; keep that hedge rather than implying precision).
-#   biolink  Biolink Model version the build was made against (config.yaml `biolink_version`).
+#   biolink  Biolink Model version the build was made against, as config.yaml's `biolink_version`
+#            writes it: a release tag or a commit SHA.
 #   nodenorm NodeNorm versions deployed against this build, in the order they were deployed. A list
 #            because a build can outlive several NodeNorm releases; the LAST entry is the baseline
 #            for the next release's comparison.
@@ -46,7 +47,7 @@ releases:
     babel: v1.18.1
     approx: true
     branch: babel-1.18.1
-    biolink: "4.4.3"
+    biolink: "v4.4.3"
     nodenorm: ["v2.5.0", "v2.5.1"]
     nameres: ["v1.7.0"]
 
@@ -54,7 +55,7 @@ releases:
     title: Babel 2025sep1
     build: 2025sep1
     babel: v1.13
-    biolink: "4.2.6-rc5"
+    biolink: "v4.2.6-rc5"
     # NodeNorm v2.4.1 replaced earlier v2.3.x/v2.4.0 deployments against this same build.
     nodenorm: ["v2.4.1"]
     # NameRes shipped as v1.5.1 and was later updated in place to v1.5.2, which is why the 2026jul22

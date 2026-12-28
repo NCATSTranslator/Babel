@@ -6,16 +6,22 @@ import jsonlines
 from src.babel_utils import glom
 from src.categories import GENE
 from src.metadata.provenance import write_concord_metadata
+from src.model.intermediates import read_concord_pairs, read_concords
 from src.prefixes import NCBIGENE, UNIPROTKB
-from src.util import LoggingUtil
+from src.util import LoggingUtil, Text
 
 logger = LoggingUtil.init_logging(__name__, level=logging.ERROR)
 
 
 def build_uniprotkb_ncbigene_relationships(infile, outfile, metadata_yaml):
-    # The trick is that the uniprot mapping file can have more than one gene per protein.
-    # Our model is 1 gene, many proteins, so this causes trouble.
-    # For the moment, we will not include that have more than one gene per protein
+    """Write a UniProtKB -> NCBIGene concord from the GeneID rows of UniProtKB's idmapping file.
+
+    GeneProtein conflation models one gene with many proteins, but the mapping file can give a protein
+    more than one gene. Such a protein is left out of the concord altogether, rather than linked to
+    every gene, which would merge those genes and their proteins into one large conflation (#514).
+    Picking the right gene instead would need a rule that isn't written yet (#1532 proposes HGNC's
+    UniProt mappings for human genes). docs/Conflation.md ("GeneProtein") has the reasoning and an example.
+    """
     mappings = defaultdict(list)
     with open(infile) as inf:
         for line in inf:
@@ -66,7 +72,7 @@ kl = {"NCBIGene": 0, "UniProtKB": 1}
 
 def gpkey(curie):
     """There are only NCBIGene and UniProtKB.  I want all the NCBI first and UniProt second, and after that, lexically sorted"""
-    pref = curie.split(":")[0]
+    pref = Text.get_prefix(curie)
     return (kl[pref], curie)
 
 
@@ -87,13 +93,15 @@ def build_conflation(geneprotein_concord, gene_compendium, protein_compendium, o
     collect_valid_ids(gene_compendium, all_ids)
     collect_valid_ids(protein_compendium, all_ids)
     conf = {}
-    pairs = []
-    with open(geneprotein_concord) as inf:
-        for line in inf:
-            x = line.strip().split("\t")
-            if (x[0] in all_ids) and (x[2] in all_ids):
-                pairs.append((x[0], x[2]))
-    glom(conf, pairs)
+    # Streamed straight into glom(), without holding the file's pairs: see read_concord_pairs().
+    # all_ids is fixed before the concord is read, so filtering while glom() runs is safe.
+    glom(
+        conf,
+        ((s, o) for s, o in read_concord_pairs(geneprotein_concord) if s in all_ids and o in all_ids),
+        # Restricts nothing: the conflation merges gene and protein cliques by their preferred ids.
+        # It used to inherit glom()'s old (INCHIKEY,) default, which none of those ids match (#882).
+        unique_prefixes=(),
+    )
     conf_sets = set([frozenset(x) for x in conf.values()])
     with jsonlines.open(outfile, "w") as outf:
         for cs in conf_sets:
@@ -116,11 +124,9 @@ def build_compendium(gene_compendium, protein_compendium, geneprotein_concord, o
     """
     uniprot2ncbi = {}
     ncbi2uniprot = defaultdict(list)
-    with open(geneprotein_concord) as inf:
-        for line in inf:
-            x = line.strip().split("\t")
-            uniprot2ncbi[x[0]] = x[2]
-            ncbi2uniprot[x[2]].append(x[0])
+    for x in read_concords(geneprotein_concord):
+        uniprot2ncbi[x[0]] = x[2]
+        ncbi2uniprot[x[2]].append(x[0])
     mappable_gene_ids = set(uniprot2ncbi.values())
     mappable_genes = defaultdict(list)
     with jsonlines.open(outfile, "w") as outf:

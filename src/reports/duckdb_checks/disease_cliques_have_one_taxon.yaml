@@ -1,0 +1,18 @@
+description: >
+  Disease and PhenotypicFeature cliques with more than one taxon. The first build with MONDO taxa
+  had none, so one that appears is most likely a bad merge, such as a human and a dog disease joined
+  by a wrong xref, or a MONDO term that inherits a second species through a wrong is_a. Look up the
+  clique's identifiers and their taxa, and fix the source. A few combinations could be right: a
+  MONDO human disease merged with an MP term (NCBITaxon:9606 and its ancestor NCBITaxon:40674
+  Mammalia), or a disease of several species, if MONDO starts to give "cattle disease" and "swine
+  disease" taxa that "foot and mouth disease" would inherit (issue 1463). If so, exclude that set
+  of taxa in this query, saying why, rather than raising the bound, which would let any other mix
+  in. mixed_taxa_cliques counts the same thing in every compendium, report-only.
+issue: https://github.com/NCATSTranslator/Babel/issues/1314
+sql: |
+  SELECT filename, clique_leader, preferred_name, list_sort(taxa) AS taxa
+  FROM Clique
+  WHERE filename IN ('Disease', 'PhenotypicFeature') AND len(taxa) > 1
+  ORDER BY filename, taxa, clique_leader
+expect:
+  rows: 0

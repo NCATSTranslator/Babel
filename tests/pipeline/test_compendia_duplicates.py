@@ -6,7 +6,7 @@ re-join identifiers the ids files kept apart (Babel issues #308, #513 --
 docs/sources/UMLS/ProteinChemicalDuplicates.md). These tests read the two duplicate reports a
 finished build writes and count the rows that span Protein and a chemical compendium.
 
-They pin known-imperfect behaviour, per tests/CLAUDE.md: while the duplicates exist the tests
+They pin known-imperfect behaviour, per tests/AGENTS.md: while the duplicates exist the tests
 xfail with the count, and they FAIL if the count grows past the 2026jul22 baseline, so a change
 that makes the overlap worse is noticed. When the fix in #849's plan lands, the xfail disappears on
 its own; then delete the baselines.

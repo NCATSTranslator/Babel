@@ -1,8 +1,9 @@
 """Unit tests for pull_via_wget()'s recursive, timestamping download.
 
-This is the mechanism that makes preloading PubMed downloads from a previous run work (see
-docs/RunningBabel.md, "Preloading PubMed downloads"): a recursive `wget --timestamping` fetch
-must leave already-present files alone and download only the ones we don't have yet.
+This is the mechanism that lets a recursive download reuse files preloaded from a previous run: a
+recursive `wget --timestamping` fetch must leave already-present files alone and download only the
+ones we don't have yet. (The PubMed XML download that motivated it has been replaced by the pubmed2db
+export, which is fetched file by file; see docs/RunningBabel.md, "Preloading PubMed downloads".)
 
 The tests run against a throwaway HTTP server on localhost, so they need no external network —
 but they do need the `wget` binary, and are skipped if it isn't installed.
@@ -22,14 +23,38 @@ from src.babel_utils import WgetRecursionOptions, pull_via_wget
 
 requires_wget = pytest.mark.skipif(shutil.which("wget") is None, reason="wget is not installed")
 
+# The directory the tests download, with its trailing slash. Without the slash, the test server
+# answers the first request with a 301 to `files/`, and wget's follow-up request occasionally gets
+# "No data received" when the suite runs in parallel.
+REMOTE_DIRECTORY = "files/"
+
+# The downloads still make several requests each (robots.txt, the directory listing, every file), and
+# pull_via_wget()'s default of a single try would fail a test on any one of them going unanswered.
+RETRIES = 3
+
+# A directory the test server never answers, so that a test can see how a failed download is reported.
+UNANSWERED_DIRECTORY = "unanswered/"
+
+
+class RemoteHandler(SimpleHTTPRequestHandler):
+    """Serves files like SimpleHTTPRequestHandler, but closes the connection without a response for any request
+    for UNANSWERED_DIRECTORY, as the server did in the flaky failures REMOTE_DIRECTORY's slash avoids."""
+
+    def do_GET(self):
+        if self.path == "/" + UNANSWERED_DIRECTORY:
+            self.close_connection = True
+        else:
+            super().do_GET()
+
 
 @pytest.fixture
 def http_server(tmp_path):
     """Serve tmp_path/'remote' over HTTP on localhost; yields (base_url, remote_dir)."""
     remote_dir = tmp_path / "remote"
     (remote_dir / "files").mkdir(parents=True)
+    (remote_dir / UNANSWERED_DIRECTORY).mkdir()
 
-    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(remote_dir))
+    handler = functools.partial(RemoteHandler, directory=str(remote_dir))
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -55,11 +80,12 @@ def test_recursive_wget_downloads_every_file_into_an_empty_directory(http_server
     local_dir = tmp_path / "local"
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     assert (local_dir / "one.txt").read_text() == "one"
@@ -71,7 +97,7 @@ def test_recursive_wget_downloads_every_file_into_an_empty_directory(http_server
 def test_recursive_wget_keeps_preloaded_files_and_downloads_only_the_new_ones(http_server, tmp_path):
     """A file we already have (same size, not older than the server's copy) should be left
     untouched, while a file we don't have yet should be downloaded. This is what lets a new
-    Babel run reuse the PubMed files carried over from a previous run."""
+    Babel run reuse files carried over from a previous run."""
     base_url, remote_dir = http_server
     (remote_dir / "files" / "preloaded.txt").write_text("REMOTE content")
     (remote_dir / "files" / "new.txt").write_text("brand new")
@@ -89,11 +115,12 @@ def test_recursive_wget_keeps_preloaded_files_and_downloads_only_the_new_ones(ht
 
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     # The preloaded file was not re-downloaded: its (distinguishable) local content survives.
@@ -126,14 +153,44 @@ def test_recursive_wget_redownloads_a_stale_preloaded_file_rather_than_resuming_
 
     pull_via_wget(
         base_url,
-        "files",
+        REMOTE_DIRECTORY,
         decompress=False,
         outpath=str(local_dir),
         recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
         continue_incomplete=False,
+        retries=RETRIES,
     )
 
     assert revised.read_text() == "new remote content"
+
+
+# FAILURES
+
+
+@requires_wget
+@pytest.mark.unit
+def test_a_download_that_fails_after_a_redirect_names_the_url_to_ask_for_instead(http_server, tmp_path):
+    """A failure after a redirect should say which request was redirected where, and that asking for the
+    redirect's target would avoid it; wget's own output is in a log nobody may read."""
+    base_url, _ = http_server
+    unanswered_url = base_url + UNANSWERED_DIRECTORY
+
+    with pytest.raises(RuntimeError) as failure:
+        pull_via_wget(
+            base_url,
+            UNANSWERED_DIRECTORY.rstrip("/"),
+            decompress=False,
+            outpath=str(tmp_path / "local"),
+            recurse=WgetRecursionOptions.RECURSE_DIRECTORY_ONLY,
+            continue_incomplete=False,
+            # A second try puts wget's "(try: 2)" request line in the output it has to read past.
+            retries=2,
+        )
+
+    assert (
+        f"Request {unanswered_url.rstrip('/')} was redirected via HTTP 301 Moved Permanently to {unanswered_url}, "
+        f"which failed with No data received. Changing the URL to {unanswered_url} could prevent the redirect."
+    ) in str(failure.value)
 
 
 # UNSAFE OPTION COMBINATIONS
@@ -147,13 +204,13 @@ def test_non_recursive_download_omits_timestamping(tmp_path):
     -O is a pure no-op that just prints a warning. A non-recursive pull_via_wget() call (which
     always uses -O) should not pass --timestamping even though it defaults to True."""
 
-    def fake_wget(command_line, **kwargs):
+    def fake_wget(command_line):
         # -O's argument is the output file; touch it so the post-download file-type check passes.
         out_file = command_line[command_line.index("-O") + 1]
         open(out_file, "w").close()
-        return type("Result", (), {"returncode": 0, "stderr": ""})()
+        return 0, ""
 
-    with patch("subprocess.run", side_effect=fake_wget) as mock_run:
+    with patch("src.babel_utils.run_wget", side_effect=fake_wget) as mock_run:
         pull_via_wget(
             "http://127.0.0.1:1/",
             "file.txt",

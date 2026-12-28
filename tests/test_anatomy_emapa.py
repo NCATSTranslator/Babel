@@ -149,6 +149,47 @@ def test_anatomy_bad_xref_filter_still_applies_the_umls_go_rule():
 
 
 @pytest.mark.unit
+def test_anatomy_clique_build_logs_one_count_per_file_and_drop_reason(tmp_path, caplog):
+    """Each gate's dropped pairs should be counted per concord file and logged once, not once per pair.
+
+    The ids rows and the concord rows are copied verbatim from 2026jul22's intermediate/anatomy.
+    Of the three UMLS concord rows, the Golgi apparatus pair joins; GO:0005615 is in no ids file of
+    that build, and GO:0030325 "adrenal gland development" is a process term, in process's ids/GO
+    only, so the UMLS-GO gate drops both. The bad-xrefs pair is the one
+    input_data/anatomy_badxrefs.txt ships for the UBERON concord.
+    """
+    ids = tmp_path / "ids"
+    ids.mkdir()
+    (ids / "GO").write_text("GO:0005794\tbiolink:CellularComponent\n")
+    (ids / "UMLS").write_text(
+        "UMLS:C0018042\tbiolink:CellularComponent\n"
+        "UMLS:C0015352\tbiolink:AnatomicalEntity\n"
+        "UMLS:C0021800\tbiolink:AnatomicalEntity\n"
+    )
+    (ids / "UBERON").write_text("UBERON:0001236\tbiolink:GrossAnatomicalStructure\n")
+    concords = tmp_path / "concords"
+    concords.mkdir()
+    (concords / "UBERON").write_text("UBERON:0001236\txref\tMESH:D019439\n")
+    (concords / "UMLS").write_text(
+        "UMLS:C0018042\teq\tGO:0005794\nUMLS:C0015352\teq\tGO:0005615\nUMLS:C0021800\teq\tGO:0030325\n"
+    )
+    badxrefs = tmp_path / "badxrefs.txt"
+    badxrefs.write_text("UBERON:0001236 MESH:D019439\n")
+
+    with caplog.at_level("INFO", logger="src.createcompendia.anatomy"):
+        dicts, _ = anatomy.compute_cliques_for_impact_report(
+            [str(concords / "UBERON"), str(concords / "UMLS")],
+            [str(ids / "GO"), str(ids / "UMLS"), str(ids / "UBERON")],
+            badxrefs=str(badxrefs),
+        )
+
+    assert dicts["UMLS:C0018042"] == {"UMLS:C0018042", "GO:0005794"}
+    assert "GO:0005615" not in dicts and "GO:0030325" not in dicts
+    assert f"dropped 1 concord pairs from {concords / 'UBERON'}: listed in the bad-xrefs file" in caplog.text
+    assert f"dropped 2 concord pairs from {concords / 'UMLS'}: UMLS-GO pair naming a CURIE" in caplog.text
+
+
+@pytest.mark.unit
 def test_badxrefs_path_is_threaded_through_to_clique_building(tmp_path):
     """A pair in the bad-xrefs file should stop the merge in ``compute_cliques_for_impact_report``.
 
@@ -204,15 +245,16 @@ def test_read_badxrefs_tolerates_repeated_spaces(tmp_path):
 
 @pytest.mark.unit
 def test_shipped_anatomy_badxrefs_file_parses_and_lists_the_known_pairs():
-    """The committed bad-xrefs file should parse and contain the two conflations it documents.
+    """The committed bad-xrefs file should parse and contain the conflations it documents.
 
-    Both entries exist to stop a gross anatomical structure being merged with a cell or cellular
+    Each entry exists to stop a gross anatomical structure being merged with a cell or cellular
     component; if either silently disappeared, the merge would come back.
     """
     pairs = {frozenset(pair) for pair in read_badxrefs(anatomy.ANATOMY_BAD_XREFS)}
 
     assert frozenset(("UBERON:0001236", "MESH:D019439")) in pairs
     assert frozenset(("UMLS:C0008503", "GO:0042600")) in pairs
+    assert frozenset(("UBERON:0000125", "NCIT:C13197")) in pairs
 
 
 # --- Clique typing ---
