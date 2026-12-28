@@ -154,7 +154,8 @@ UNIT_STRUCTURE_CHEBIS_TSV_HEADER = "chebi_id"
 # drawn, under that molecule's own name. The rest keep their structure because it leads to the right records:
 # PubChem's own record of the polymer, or a drug's (polysorbate 80, colestipol, paromomycin sulfate). A name given by
 # PubChem alone is not enough, since PubChem makes a CID of any structure it is sent, this one included. To review them
-# again: docs/sources/CHEBI/scripts/polymer_inchikeys.py lists them with what each is merged with.
+# again: docs/sources/CHEBI/scripts/polymer_inchikeys.py lists them with what each is merged with. In every build, the
+# DuckDB check chebi_polymers_merged_with_other_sources_molecules reports new candidates, going by their names.
 #
 # Rerun that script after adding one, and read the cliques it says are joined: glom() refuses to put two InChIKeys in
 # one clique, so a polymer without one can go where its key kept it out. CHEBI:16374 "menaquinone" is not listed for
