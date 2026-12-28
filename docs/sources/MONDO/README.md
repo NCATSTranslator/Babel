@@ -209,11 +209,9 @@ compares taxon CURIEs literally, so a clique tagged human and Mammalia doesn't m
 either. HP's and MP's cliques already behave this way; a caller who wants human diseases alongside
 mouse results asks for both taxa.
 
-Three DuckDB checks ([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) watch this in every build.
-`mixed_taxa_cliques` counts cliques whose identifiers carry more than one taxon, by compendium
-and set of taxa. `disease_cliques_have_one_taxon` fails the build if any `Disease` or
-`PhenotypicFeature` clique does, and `mondo_ids_have_taxa` fails it if fewer than 20,000 MONDO
-identifiers carry a taxon.
+[DuckDB checks](../../DuckDBChecks.md) watch this in every build: `mixed_taxa_cliques` and
+`disease_cliques_have_one_taxon` look for cliques whose identifiers carry more than one taxon, and
+`mondo_ids_have_taxa` for MONDO's taxa going missing.
 
 ## Non-human animal diseases
 
