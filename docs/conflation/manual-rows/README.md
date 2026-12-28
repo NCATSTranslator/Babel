@@ -39,4 +39,5 @@ It needs a build whose `duckdb/` directory has `Concord.parquet` and the DrugChe
 `Conflation.parquet`. `--duckdb-dir` takes a local directory or the directory's URL as it is, so a
 build served over HTTP needs no download first (six minutes, against one from local files).
 2025dec11 has neither table, and 2026jul22, which has both, is a Translator-only release, so ask the
-maintainer for a copy.
+maintainer for a copy. [#1609](https://github.com/NCATSTranslator/Babel/issues/1609) tracks naming a
+public release here once one has both.

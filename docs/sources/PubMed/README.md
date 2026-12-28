@@ -443,6 +443,8 @@ uv run python docs/sources/PubMed/release_comparison/compare_with_release.py --r
 
 2026jul22 is a Translator-only release, so it isn't in the public download directory the script
 looks in by default: ask the maintainer for a copy.
+[#1609](https://github.com/NCATSTranslator/Babel/issues/1609) tracks updating this once a newer
+public release is out.
 
 From 2026jul22, the last release built with Babel's own XML parser, to 2026dec16
 ([`counts.json`](release_comparison/counts.json)):

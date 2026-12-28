@@ -38,7 +38,8 @@ from src.util import MALFORMED_CURIE_CHARS_RE, get_config
 DEFAULT_OUTPUT = Path(__file__).with_name("counts.json")
 
 # Where a public release's output directory is published (docs/Downloads.md). A Translator-only release is
-# never published there, so its directory has to be given with --release-dir.
+# never published there, so its directory has to be given with --release-dir. #1609 tracks whether --release's
+# default, 2026jul22, should become a public release.
 RELEASES_URL = "https://stars.renci.org/var/babel"
 
 
