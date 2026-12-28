@@ -461,6 +461,9 @@ rule untyped_chemical_compendia:
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
         # Declared as an input so editing the file re-triggers this rule.
         badxrefs=chemicals.CHEMICAL_BAD_XREFS,
+        # To skip a bad xref listed under a ChEBI ID that ChEBI has since retired: the concords name its replacement.
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         typesfile=config["intermediate_directory"] + "/chemicals/partials/types",
         untyped_file=config["intermediate_directory"] + "/chemicals/partials/untyped_compendium",
@@ -492,6 +495,7 @@ rule untyped_chemical_compendia:
             mesh_ownership=input.mesh_ownership,
             badxrefs=input.badxrefs,
             applied_badxrefs=output.applied_badxrefs,
+            chebi_replacements=chemicals.read_chebi_replacements(input.chebi_secondary_ids, input.chebi_compounds),
         )
 
 

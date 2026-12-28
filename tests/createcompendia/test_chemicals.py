@@ -1147,8 +1147,8 @@ _OFATUMUMAB_DRUGCENTRAL_ROWS = (
 _DIMETHYL_ETHER_UNICHEM_SET = ["PUBCHEM.COMPOUND:8254", "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N"]
 
 
-def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
-    """Run build_untyped_compendia() over the ofatumumab rows with the given bad-xrefs file; return its sets.
+def _untyped_sets(tmp_path, badxrefs_text, rows=_OFATUMUMAB_DRUGCENTRAL_ROWS, **kwargs):
+    """Run build_untyped_compendia() over DrugCentral `rows` (ofatumumab's by default) with the given bad-xrefs file; return its sets.
 
     ``kwargs`` go to build_untyped_compendia(); the metadata YAML is written to ``tmp_path / "metadata.yaml"``."""
     from src.createcompendia.chemicals import build_untyped_compendia
@@ -1156,7 +1156,7 @@ def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
     partial = tmp_path / "UNICHEM"
     partial.write_text(json.dumps(_DIMETHYL_ETHER_UNICHEM_SET) + "\n")
     concord = tmp_path / "DrugCentral"
-    concord.write_text(_OFATUMUMAB_DRUGCENTRAL_ROWS)
+    concord.write_text(rows)
     badxrefs = tmp_path / "chemical_badxrefs.txt"
     badxrefs.write_text(badxrefs_text)
     untyped = tmp_path / "untyped_compendium"
@@ -1220,6 +1220,34 @@ def test_build_untyped_compendia_writes_the_pairs_it_applied_for_the_audit(tmp_p
 
     assert applied.read_text().splitlines()[0] == APPLIED_BADXREFS_HEADER
     assert read_applied_badxrefs(str(applied)) == {("PUBCHEM.COMPOUND:8254", "DrugCentral:4951")}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("listed", ["DrugCentral:4951 CHEBI:23652", "CHEBI:23652 DrugCentral:4951"])
+def test_build_untyped_compendia_drops_a_bad_xref_listed_under_a_retired_chebi_id(tmp_path, listed):
+    """The concord writers replace retired ChEBI IDs, so a pair listed before ChEBI retired its ID has to match the
+    replacement too, or the bad xref comes back. The audit has to be given the pair that was matched, and the listed
+    pair is not unmatched. The DrugCentral row is made up: no pair in chemical_badxrefs.txt is redirected today."""
+    import yaml
+
+    from src.createcompendia.chemicals import read_applied_badxrefs
+
+    applied = tmp_path / "applied_badxrefs.txt"
+    sets = _untyped_sets(
+        tmp_path,
+        f"{listed}\n",
+        rows="DrugCentral:4951\toio:equivalent\tCHEBI:28675\nDrugCentral:4951\toio:equivalent\tDRUGBANK:DB06650\n",
+        chebi_replacements=read_chebi_replacements(*_write_retired_ids(tmp_path)),
+        applied_badxrefs=str(applied),
+    )
+
+    assert {"DrugCentral:4951", "DRUGBANK:DB06650"} in sets
+    assert not any("CHEBI:28675" in clique for clique in sets)
+    listed_pair = tuple(listed.split())
+    current_pair = tuple(curie.replace("CHEBI:23652", "CHEBI:28675") for curie in listed_pair)
+    assert read_applied_badxrefs(str(applied)) == {listed_pair, current_pair}
+    counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
+    assert counts == {"bad_xref_pairs": 1, "bad_xref_pairs_unmatched": []}
 
 
 @pytest.mark.unit

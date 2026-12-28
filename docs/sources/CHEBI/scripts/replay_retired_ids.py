@@ -110,8 +110,10 @@ def handle_retired_ids(concords, ids, replacements):
     return new_concords, {**ids, "CHEBI": replace_retired_chebi_types(ids["CHEBI"], replacements)}
 
 
-def build(concords, ids, secondaries):
-    """Run the pipeline over the rows; return {clique with secondary IDs added: Biolink type}."""
+def build(concords, ids, secondaries, replacements=None):
+    """Run the pipeline over the rows; return {clique with secondary IDs added: Biolink type}.
+
+    `replacements` is for rows from handle_retired_ids(): the bad xref pairs then match the replacements too."""
     config = get_config()
     with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(sys.stderr):
         tmp = Path(tmp)
@@ -135,6 +137,7 @@ def build(concords, ids, secondaries):
             str(tmp / "types"),
             str(tmp / "metadata.yaml"),
             [],
+            chebi_replacements=replacements,
         )
         types = dict(line.split("\t") for line in (tmp / "types").read_text().splitlines())
         typed = create_typed_sets(read_untyped_compendium(str(tmp / "untyped")), types, {})
@@ -165,7 +168,7 @@ def main(build_dir, secondary_ids_tsv, compounds_tsv):
     every_retired = {retired: current for current, group in secondaries.items() for retired in group}
     concords, ids = load_neighbourhood(build_dir, every_retired)
     before = build(concords, ids, secondaries)
-    after = build(*handle_retired_ids(concords, ids, replacements), secondaries)
+    after = build(*handle_retired_ids(concords, ids, replacements), secondaries, replacements)
 
     def fmt(clique, biolink_type):
         return bullet(f"{biolink_type.removeprefix('biolink:')}: " + ", ".join(f"`{c}`" for c in sorted(clique)))

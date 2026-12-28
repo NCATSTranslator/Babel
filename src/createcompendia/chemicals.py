@@ -80,13 +80,15 @@ APPLIED_BADXREFS_HEADER = "# Bad xref pairs applied by chemicals.build_untyped_c
 
 def write_applied_badxrefs(path, pairs, source):
     """Write the bad xref ``pairs`` a build applied to ``path``, headed by ``APPLIED_BADXREFS_HEADER`` and the
-    ``source`` file's path and SHA-256, in the format :func:`src.babel_utils.read_badxrefs` reads."""
+    ``source`` file's path and SHA-256, in the format :func:`src.babel_utils.read_badxrefs` reads. ``pairs`` is every
+    pair in ``source``, and again with the replacement for a ChEBI ID that a published one has replaced."""
     ensure_parent_dir(path)
     with open(source, "rb") as f:
         sha256 = hashlib.sha256(f.read()).hexdigest()
     with open(path, "w") as outf:
         outf.write(f"{APPLIED_BADXREFS_HEADER}\n")
         outf.write(f"# Copied from {source} (sha256 {sha256}). Pass this file to babel-inchikey-audit --badxrefs.\n")
+        outf.write("# A pair naming a ChEBI ID that a published one has replaced is here twice, once with each ID.\n")
         for subj, obj in sorted(pairs):
             outf.write(f"{subj} {obj}\n")
 
@@ -1477,6 +1479,7 @@ def build_untyped_compendia(
     mesh_ownership=None,
     badxrefs=None,
     applied_badxrefs=None,
+    chebi_replacements=None,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
@@ -1486,9 +1489,12 @@ def build_untyped_compendia(
     :badxrefs: a read_badxrefs() file of concord pairs to skip, matched in either direction; defaults to
         ``CHEMICAL_BAD_XREFS``. Like owned-elsewhere pairs, they are skipped before remove_overused_xrefs() counts
         overuse, so src/model/glom_edges.py models them the same way.
-    :applied_badxrefs: where to write the pairs read from ``badxrefs`` (:func:`write_applied_badxrefs`), so that
+    :applied_badxrefs: where to write the pairs that were skipped (:func:`write_applied_badxrefs`), so that
         babel-inchikey-audit can model this build with the pairs it applied rather than the repo's current file.
         None writes nothing.
+    :chebi_replacements: read_chebi_replacements()'s mapping. The concords name the entry that replaced a retired
+        ChEBI ID, so a bad xref pair listed under the retired ID is skipped under its replacement too: the record is
+        no more that substance after the merge than before it. None matches the pairs only as they are listed.
 
     The metadata YAML counts the bad xref pairs loaded and lists those that matched no concord row. Such a pair is
     usually harmless -- the source dropped the bad xref -- but if a source renamed an identifier, the xref is back
@@ -1499,17 +1505,32 @@ def build_untyped_compendia(
         badxrefs = CHEMICAL_BAD_XREFS
     listed_pairs = read_badxrefs(badxrefs)
     bad_pairs = {frozenset(pair) for pair in listed_pairs}
-    logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs)
+    chebi_replacements = chebi_replacements or {}
+    # {a pair to skip: the listed pairs it stands for}, so that a pair seen only under its replacement ID still counts
+    # as matched.
+    listed_as = {pair: {pair} for pair in bad_pairs}
+    redirected_pairs = set()
+    for pair in listed_pairs:
+        current = tuple(chebi_replacements.get(curie, curie) for curie in pair)
+        if current != pair:
+            redirected_pairs.add(current)
+            listed_as.setdefault(frozenset(current), set()).add(frozenset(pair))
+    logger.info(
+        "Loaded %d bad xref pair(s) from %s; also skipping, for retired ChEBI IDs: %s",
+        len(bad_pairs),
+        badxrefs,
+        sorted(redirected_pairs),
+    )
     if applied_badxrefs is not None:
-        write_applied_badxrefs(applied_badxrefs, listed_pairs, badxrefs)
+        write_applied_badxrefs(applied_badxrefs, listed_pairs | redirected_pairs, badxrefs)
     bad_pairs_seen = set()
 
     def skip_bad_pairs(pairs):
-        """Yield the pairs not in ``bad_pairs`` (either direction), recording each listed pair that is seen."""
+        """Yield the pairs not in ``listed_as`` (either direction), recording each listed pair that is seen."""
         for pair in pairs:
             unordered = frozenset(pair)
-            if unordered in bad_pairs:
-                bad_pairs_seen.add(unordered)
+            if unordered in listed_as:
+                bad_pairs_seen.update(listed_as[unordered])
             else:
                 yield pair
 

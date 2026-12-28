@@ -197,6 +197,10 @@ uv run python docs/sources/CHEBI/scripts/count_retired_ic.py \
     babel_downloads/CHEBI/compounds.tsv
 ```
 
+**A pair in `input_data/chemical_badxrefs.txt` still applies after ChEBI retires its ID.** The
+concords name the replacement, so `build_untyped_compendia()` skips each listed pair under the
+replacement as well as under the ID it lists, and the file needs no edit when ChEBI merges an entry.
+
 **A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
 has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the
 `CHEBI:3324` that Wikidata gives [`MESH:D002147`](https://id.nlm.nih.gov/mesh/D002147.html)
