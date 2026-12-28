@@ -157,12 +157,28 @@ need another look when it gains or loses its structure.
 
 [`scripts/polymer_inchikeys.py`](./scripts/polymer_inchikeys.py) measures all this in a build's
 DuckDB export, by running the pipeline's clique-building functions over the affected concord edges
-with and without the change. Run it again after changing the rule or the list. Its output for
-2026jul22, from the ChEBI SDF downloaded 2026-12-24, is
+with and without the change. Its output for 2026jul22, from the ChEBI SDF downloaded 2026-12-24, is
 [`polymer-inchikeys-2026jul22.md`](./polymer-inchikeys-2026jul22.md): all 123 ChEBI records that
 shared a clique with one of these polymers separate from it. The polymers that keep their structure,
 with what each was merged with, are in
 [`polymer-structures-kept-2026jul22.tsv`](./polymer-structures-kept-2026jul22.tsv).
+
+The script doesn't need running for each release. Every build works out the polymers that share a
+non-polymer record's InChIKey afresh, and two [DuckDB checks](../../DuckDBChecks.md) read the
+finished cliques:
+
+- `chebi_polymers_merged_with_chebi_compounds` fails the build if the merges come back.
+- `chebi_polymers_merged_with_other_sources_molecules` reports the polymers the rule can't find by
+  itself, which are the candidates for the reviewed list. Nothing fails on it, so compare it with
+  the last release's.
+
+Both recognise a polymer by its name, so they miss one named "aldose" or "chitin". Run the script
+again when you change the rule or the list, when someone reports a polymer in the wrong clique, or
+when the number of records in `chebi_unit_structures.tsv` (155 for the 2026-12-24 SDF) moves a long
+way. Its comparison with and without the change needs a build made before the change, such as
+2026jul22: a later build's concords already lack the edges it leaves out, so the two runs come out
+the same. On a later build, read two things instead: "Monomers in a clique with a polymer", which
+should be 0, and the `--kept-output` file, whose new rows are candidates for the list.
 
 ## SDF tag names
 

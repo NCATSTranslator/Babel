@@ -23,6 +23,11 @@ identifier types and the CUI-follows-MeSH filter, and a build older than #1207 h
 rather than PubChem's own. Its first run is checked against the build: ``--check-badxrefs`` names the pairs the
 build applied (none, for 2026jul22 and earlier), and the report says how many cliques come out the same.
 
+That comparison needs a build made before the fix, such as 2026jul22. A later build's concords already lack the edges
+the fix leaves out, so both runs come out the same; there, read "Monomers in a clique with a polymer", which should be
+0, and ``--kept-output``. docs/sources/CHEBI/README.md says when to run this again, and which DuckDB checks cover the
+builds in between.
+
 ``--kept-output`` lists the polymers that keep their structure, with what each shares a clique with in the build. It is
 what CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE was reviewed from: look for a record named for one molecule.
 
