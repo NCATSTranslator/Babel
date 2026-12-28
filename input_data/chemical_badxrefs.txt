@@ -269,3 +269,10 @@ MESH:C112772 UNII:A9RLM212CY
 # the report to DrugCentral).
 #   DrugCentral: DrugCentral:4928 "follitropin" -> CHEMBL.COMPOUND:CHEMBL2108427 "MENOTROPINS"
 DrugCentral:4928 CHEMBL.COMPOUND:CHEMBL2108427
+
+# DEXTRINS -- polymer -> monomer: mixture of glucose polymers attached to a trisaccharide (#1535). ChEBI defines
+# dextrin as "mixtures of polymers of D-glucose units", but PubChem gives its "Dextrin" record the structure of a
+# single three-glucose molecule. Clique PUBCHEM.COMPOUND:62698 (INCHIKEY:FYGDTMLNYKFZSV-MRCIVHHJSA-N). Without this
+# row, Wikidata's MESH:D003912 -> CHEBI:28675 "dextrin" pulls ChEBI's record into that clique as well.
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:62698 "Dextrin" -> MESH:D003912 "Dextrins"
+PUBCHEM.COMPOUND:62698 MESH:D003912
