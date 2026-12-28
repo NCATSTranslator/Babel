@@ -962,6 +962,7 @@ def write_compendium(
                 # We will attempt to retrieve a label or description for this ID as well.
                 current_curies = set()
                 identifier_list = []
+                alternative_ids = []
                 curie_labels = dict()
                 for nid in node["identifiers"]:
                     iid = nid["identifier"]
@@ -994,6 +995,7 @@ def write_compendium(
                             additional_curie = Text.get_curie(label)
                             if additional_curie not in current_curies:
                                 identifier_list.append(additional_curie)
+                                alternative_ids.append(additional_curie)
                                 current_curies.add(additional_curie)
                                 if problem := curie_format_problem(additional_curie):
                                     malformed_curies.append(
@@ -1005,6 +1007,13 @@ def write_compendium(
 
                                 if isinstance(label, LabeledID) and label.label:
                                     curie_labels[additional_curie] = label.label
+
+                # An ontology merge newer than UberGraph leaves the replacement without an information content that the
+                # retired ID still has. Only use the retired IDs' when no other member has one: UberGraph gives every ID
+                # it knows to be retired 100, the maximum, because nothing is below it. get_ic() takes the lowest, so
+                # an ID that UberGraph still thinks is current wins over those.
+                if nw["ic"] is None and alternative_ids:
+                    nw["ic"] = ic_factory.get_ic({"identifiers": [{"identifier": iid} for iid in alternative_ids]})
 
                 # Add description and taxon information and construct the final nw object.
                 logger.debug(f"Getting descriptions and taxa for {len(identifier_list)} identifiers: {identifier_list}")

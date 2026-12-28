@@ -184,6 +184,19 @@ its clique without a preferred name if nothing else in it has one. `read_missing
 takes its name from `compounds.tsv` instead. No replacement in the December 2026 release needs this
 with UberGraph's labels from November.
 
+It has no information content either. `write_compendium()` then takes the lowest of its retired
+IDs', if nothing else in the clique has one. It is only a fallback because UberGraph gives every ID
+it knows to be retired an information content of 100, the maximum: all 19,428 of them in November
+2026. An ID that UberGraph still has as a current entry keeps its real value, so the lowest is the
+one to use. No published replacement in the December 2026 release needs this either. To count both
+again:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/count_retired_ic.py \
+    babel_downloads/icRDF.tsv babel_downloads/CHEBI/secondary_ids.tsv \
+    babel_downloads/CHEBI/compounds.tsv
+```
+
 **A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
 has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the
 `CHEBI:3324` that Wikidata gives [`MESH:D002147`](https://id.nlm.nih.gov/mesh/D002147.html)
