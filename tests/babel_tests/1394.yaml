@@ -22,10 +22,13 @@ babel_tests:
     # Guards: losing a structure must not let a record into another substance's clique.
     - [CHEBI:231692, CHEBI:746906]  # a class of glycoconjugates, N-acetyl-9-O-acetyl-alpha-neuraminate
     - [CHEBI:16374, CHEBI:78277]  # menaquinone, menaquinone-4
+    - [CHEBI:31498, MESH:D012841]  # dimethicone, simethicone (dimethicone with silica)
+    - [CHEBI:26789, PUBCHEM.COMPOUND:475825]  # streptothricin (a class), one streptothricin
   ResolvesWith:
     - [CHEBI:43474, PUBCHEM.COMPOUND:3681305, INCHIKEY:NBIIXXVUZAFLBC-UHFFFAOYSA-L]
     - [CHEBI:46793, DrugCentral:4253, MESH:D011092]  # poly(ethylene glycol)
     - [CHEBI:17246, DrugCentral:4279, MESH:D011142]  # poly(vinyl alcohol)
+    - [CHEBI:31498, DrugCentral:3152, DRUGBANK:DB11074]  # dimethicone
     # Guards: drawn with a polymer bracket, but the structure is the record's own.
     - [CHEBI:7935, UNII:845NU6GJPS, PUBCHEM.COMPOUND:441375]  # paromomycin sulfate
     - [CHEBI:82570, PUBCHEM.COMPOUND:62697]  # styrene-butadiene copolymer
