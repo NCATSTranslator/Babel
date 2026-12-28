@@ -357,13 +357,14 @@ class Mesh:
             Mesh._active_instances = max(0, Mesh._active_instances - 1)
 
     def get_terms_in_tree(self, top_treenum):
+        # A full IRI rather than mesh:{top_treenum}: pyoxigraph fails to parse a prefixed name with as many dots as
+        # mesh:D13.444.308.135 has.
         s = f"""   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
                 PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
-                PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
                 SELECT DISTINCT ?term
                 WHERE {{ ?term meshv:treeNumber ?treenum .
-                         ?treenum meshv:parentTreeNumber* mesh:{top_treenum}
+                         ?treenum meshv:parentTreeNumber* <http://id.nlm.nih.gov/mesh/{top_treenum}>
                 }}
                 ORDER BY ?term
         """
@@ -383,9 +384,8 @@ class Mesh:
         Returns an empty set if top_treenums is empty."""
         if not top_treenums:
             return set()
-        values_clause = " ".join(f"mesh:{t}" for t in top_treenums)
+        values_clause = " ".join(f"<http://id.nlm.nih.gov/mesh/{t}>" for t in top_treenums)  # see get_terms_in_tree()
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
-                PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
                 SELECT DISTINCT ?term
                 WHERE {{ VALUES ?mappingPred {{ meshv:mappedTo meshv:preferredMappedTo }}
@@ -400,6 +400,28 @@ class Mesh:
         for row in self.m.query(s):
             terms.add(f"{MESH}:{get_mesh_id_from_iri(row['term'])}")
         return terms
+
+    def get_scr_terms_mapped_only_to_trees(self, treenums, except_treenums=()):
+        """Get the SCR terms mapped to at least one descriptor under ``treenums``, to none outside them, and to
+        none under ``except_treenums``.
+
+        A descriptor with several tree numbers counts as under ``treenums`` if any of them is. An SCR mapped to a
+        descriptor with a qualifier (a DescriptorQualifierPair, e.g. D000001Q000002) counts as mapped to the
+        descriptor. get_scr_terms_mapped_to_trees() ignores those pairs, which here would make an SCR look as if it
+        were mapped to less than it is."""
+        allowed = {term for tree in treenums for term in self.get_terms_in_tree(tree)}
+        allowed -= {term for tree in except_treenums for term in self.get_terms_in_tree(tree)}
+        s = """PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
+
+                SELECT DISTINCT ?term ?descriptor
+                WHERE { VALUES ?mappingPred { meshv:mappedTo meshv:preferredMappedTo }
+                        ?term ?mappingPred ?descriptor }
+        """
+        mapped = defaultdict(set)
+        for row in self.m.query(s):
+            descriptor = get_mesh_id_from_iri(row["descriptor"]).partition("Q")[0]
+            mapped[f"{MESH}:{get_mesh_id_from_iri(row['term'])}"].add(f"{MESH}:{descriptor}")
+        return {term for term, descriptors in mapped.items() if descriptors <= allowed}
 
     def get_terms_with_type(self, termtype):
         s = f"""  PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -700,6 +722,7 @@ def write_ids(
     mesh_registry,
     scrs_taken=frozenset(),
     scrs_ceded=frozenset(),
+    scr_type_rules=(),
 ):
     """Write the mesh identifiers from a particular set of hierarchies to an output directory.
     This might be a mixed list of types (for instance anatomy and cell).  Also, the same term
@@ -712,6 +735,8 @@ def write_ids(
     removed. Cannot be used together with scr_exclude_trees.
     scrs_taken, scrs_ceded: MeSH IDs of extra_vocab SCRs to keep, or to leave out, whatever descriptors they
     are mapped to. They override scr_include_trees and scr_exclude_trees (tree_numbers.NUCLEIC_ACID_SCRS).
+    scr_type_rules: tree_numbers.ScrTypeRules that replace extra_vocab's type for the SCRs they match; the first
+    match wins. They don't decide which SCRs are written.
     pipeline: the calling pipeline's entry in config.yaml's umls_mesh_owning_pipelines.
     mesh_registry: rule get_mesh_registry's TSV. Every record in it with an NCBI Taxon registry number
     (read_mesh_ids_with_ncbitaxon()) is written as ORGANISM_TAXON when ``pipeline`` is MESH_NCBITAXON_OWNER,
@@ -726,6 +751,10 @@ def write_ids(
         mesh_terms = m.get_terms_in_tree(treenum)
         for mt in mesh_terms:
             terms2type[mt].add(category)
+    scr_types = {}
+    for rule in reversed(scr_type_rules):  # reversed, so that the first rule to match is the one that stays
+        matched = m.get_scr_terms_mapped_only_to_trees(rule.trees, rule.except_trees) | set(rule.scrs)
+        scr_types.update(dict.fromkeys(matched, rule.biolink_type))
     if scr_include_trees:
         # Only add extra_vocab terms that are mapped to descriptors under the included trees.
         # This is the inverse of scr_exclude_trees: instead of adding all SCR terms and then
@@ -735,13 +764,13 @@ def write_ids(
             mesh_terms = m.get_terms_with_type(k)
             for mt in mesh_terms:
                 if mt in included_scr_terms:
-                    terms2type[mt].add(v)
+                    terms2type[mt].add(scr_types.get(mt, v))
     else:
         for k, v in extra_vocab.items():
             mesh_terms = m.get_terms_with_type(k)
             for mt in mesh_terms:
                 if mt not in scrs_ceded:
-                    terms2type[mt].add(v)
+                    terms2type[mt].add(scr_types.get(mt, v))
         if scr_exclude_trees:
             excluded_scr_terms = m.get_scr_terms_mapped_to_trees(scr_exclude_trees) - scrs_taken
             for mt in excluded_scr_terms:
@@ -784,6 +813,7 @@ def write_pipeline_ids(pipeline, outfile, mesh_registry):
         mesh_registry=mesh_registry,
         scrs_taken=spec.scrs_taken,
         scrs_ceded=spec.scrs_ceded,
+        scr_type_rules=spec.scr_type_rules,
     )
 
 

@@ -11,6 +11,8 @@ All pipeline tests are skipped by default unless PyTest is run with `--pipeline`
 
 import pytest
 
+from src.babel_utils import read_identifier_file
+from src.categories import CHEMICAL_ENTITY, NUCLEIC_ACID_ENTITY
 from src.datahandlers.mesh import read_mesh_ids_with_ncbitaxon
 from src.datahandlers.mesh.tree_numbers import MESH_PARTITION, NUCLEIC_ACID_SCRS, UNCLAIMED_EMPTY_TREES
 from tests.pipeline.conftest import get_curies_from_ids_file
@@ -134,3 +136,33 @@ def test_nucleic_acid_scrs_are_chemicals_and_not_protein(mesh_pipeline_outputs):
         "chemicals": len(listed)
     }
     assert set(REVIEWED_NOT_NUCLEIC_ACIDS) <= ids["protein"]
+
+
+@pytest.mark.pipeline
+def test_mesh_nucleic_acids_are_typed_nucleic_acid_entity(mesh_pipeline_outputs, mesh_tree_terms):
+    """Chemicals should type D13.444's descriptors, every record in NUCLEIC_ACID_SCRS and the SCRs mapped only to nucleic
+    acids as NucleicAcidEntity, and leave SCRs that are a single nucleotide or a complex as ChemicalEntity (#1579)."""
+    _, types = read_identifier_file(mesh_pipeline_outputs["chemicals"])
+    # The three catalytic-RNA and -DNA descriptors are protein's.
+    descriptors = mesh_tree_terms["D13.444"] & types.keys()
+    assert "MESH:D012346" in descriptors  # "RNA, Transfer, Amino Acyl", in D12.125 Amino Acids too
+    assert {types[curie] for curie in descriptors | NUCLEIC_ACID_SCRS.keys()} == {NUCLEIC_ACID_ENTITY}
+    expected = {
+        "MESH:C000606954": NUCLEIC_ACID_ENTITY,  # patisiran, mapped only to "RNA, Small Interfering"
+        "MESH:C031902": CHEMICAL_ENTITY,  # doxorubicin-DNA, mapped to "Doxorubicin" and "DNA Adducts"
+        "MESH:C007545": CHEMICAL_ENTITY,  # DNA-spermidine, mapped to "DNA" and "Spermidine"
+        "MESH:C017516": CHEMICAL_ENTITY,  # 7-methylguanosine triphosphate, mapped only to "RNA Cap Analogs"
+    }
+    assert {curie: types[curie] for curie in expected} == expected
+
+
+@pytest.mark.pipeline
+def test_the_trees_left_out_of_nucleic_acid_scrs_still_hold_the_same_headings(mesh_tree_terms):
+    """The except_trees of chemicals' ScrTypeRule should still be "DNA Adducts" and "RNA Caps" (with "RNA Cap Analogs").
+    NLM renumbers deep trees between releases, and a stale number would type the nucleotides mapped to these headings
+    as nucleic acids without a word (#1579)."""
+    (rule,) = MESH_PARTITION["chemicals"].scr_type_rules
+    assert {tree: mesh_tree_terms[tree] for tree in rule.except_trees} == {
+        "D13.444.308.135": {"MESH:D018736"},
+        "D13.444.735.544.500": {"MESH:D012315", "MESH:D012314"},
+    }

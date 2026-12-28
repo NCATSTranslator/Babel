@@ -23,7 +23,7 @@ from unittest.mock import MagicMock, patch
 import pyoxigraph
 import pytest
 
-from src.categories import CHEMICAL_ENTITY, ORGANISM_TAXON, PROTEIN
+from src.categories import CHEMICAL_ENTITY, NUCLEIC_ACID_ENTITY, ORGANISM_TAXON, PROTEIN
 from src.datahandlers.mesh import (
     Mesh,
     MeshFileMissing,
@@ -45,6 +45,7 @@ from src.datahandlers.mesh import (
     write_ids,
     write_mesh_registry,
 )
+from src.datahandlers.mesh.tree_numbers import ScrTypeRule
 from src.util import get_config, get_repo_root
 from tests.datahandlers.conftest import make_graph_from_store, nn, quad
 
@@ -74,6 +75,9 @@ def _make_test_store() -> pyoxigraph.Store:
 
     C000003 --mappedTo--> D23456 --treeNumber--> D23.123
                                    D23.123 --parentTreeNumber--> D23
+
+    C000004 --mappedTo--> D12345 and --preferredMappedTo--> D23456
+    C000005 --mappedTo--> D12345 and --mappedTo--> D23456Q000031, a descriptor with a qualifier
     """
     store = pyoxigraph.Store()
     mapped_to = _meshv("mappedTo")
@@ -95,6 +99,11 @@ def _make_test_store() -> pyoxigraph.Store:
         quad(_mesh("C000003"), mapped_to, _mesh("D23456")),
         quad(_mesh("D23456"), tree_number, _mesh("D23.123")),
         quad(_mesh("D23.123"), parent_tree, _mesh("D23")),
+        # C000004 and C000005 under both D12.776 and D23
+        quad(_mesh("C000004"), mapped_to, _mesh("D12345")),
+        quad(_mesh("C000004"), preferred_mapped_to, _mesh("D23456")),
+        quad(_mesh("C000005"), mapped_to, _mesh("D12345")),
+        quad(_mesh("C000005"), mapped_to, _mesh("D23456Q000031")),
     ]
     for triple in triples:
         store.add(triple)
@@ -253,6 +262,43 @@ def test_write_ids_reviewed_scrs_override_the_tree_mapping(
 
 @pytest.mark.unit
 @patch("src.datahandlers.mesh.Mesh")
+def test_write_ids_scr_type_rules_change_the_type_but_not_which_scrs_are_written(mock_cls, tmp_path):
+    """An SCR a ScrTypeRule matches, by its descriptors or by name, should get the rule's type instead of extra_vocab's.
+    One the pipeline excludes should stay out though a rule names it, and the first of two matching rules should win."""
+    mock_mesh = _make_mock_mesh(
+        tree_map={},
+        scr_chemical_terms=["MESH:C000001", "MESH:C000002", "MESH:C000003", "MESH:C000004"],
+        scr_mapped_to_trees={("D12.776",): {"MESH:C000004"}},
+    )
+    mock_mesh.get_scr_terms_mapped_only_to_trees.side_effect = lambda trees, except_trees: (
+        {"MESH:C000001"} if (trees, except_trees) == (("D13.444",), ("D13.444.308.135",)) else set()
+    )
+    mock_cls.return_value = mock_mesh
+    outfile = tmp_path / "out.txt"
+
+    write_ids(
+        {},
+        outfile,
+        order=["EXCLUDE", NUCLEIC_ACID_ENTITY, CHEMICAL_ENTITY],
+        extra_vocab={"SCR_Chemical": CHEMICAL_ENTITY},
+        scr_exclude_trees=["D12.776"],
+        pipeline="chemicals",
+        mesh_registry=_registry_file(tmp_path),
+        scr_type_rules=(
+            ScrTypeRule(NUCLEIC_ACID_ENTITY, ("D13.444",), ("D13.444.308.135",), ("MESH:C000002", "MESH:C000004")),
+            ScrTypeRule(CHEMICAL_ENTITY, ("D05",), scrs=("MESH:C000002",)),
+        ),
+    )
+
+    assert dict(line.split("\t") for line in outfile.read_text().splitlines()) == {
+        "MESH:C000001": NUCLEIC_ACID_ENTITY,
+        "MESH:C000002": NUCLEIC_ACID_ENTITY,
+        "MESH:C000003": CHEMICAL_ENTITY,
+    }
+
+
+@pytest.mark.unit
+@patch("src.datahandlers.mesh.Mesh")
 def test_write_ids_default_includes_all_scr_terms(mock_cls, tmp_path):
     mock_mesh = _make_mock_mesh(
         tree_map={"D02": ["MESH:D000002"]},
@@ -359,7 +405,11 @@ def mesh_with_test_store():
 
 @pytest.mark.unit
 def test_get_scr_terms_mapped_to_trees_direct_mapping(mesh_with_test_store):
-    assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D12.776"]) == {"MESH:C000001"}
+    assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D12.776"]) == {
+        "MESH:C000001",
+        "MESH:C000004",
+        "MESH:C000005",
+    }
 
 
 @pytest.mark.unit
@@ -377,13 +427,41 @@ def test_get_scr_terms_mapped_to_trees_preferred_mapped_to(mesh_with_test_store)
 @pytest.mark.unit
 def test_get_scr_terms_mapped_to_trees_multiple_top_treenums(mesh_with_test_store):
     result = mesh_with_test_store.get_scr_terms_mapped_to_trees(["D12.776", "D05"])
-    assert result == {"MESH:C000001", "MESH:C000002"}
+    assert result == {"MESH:C000001", "MESH:C000002", "MESH:C000004", "MESH:C000005"}
     assert "MESH:C000003" not in result
 
 
 @pytest.mark.unit
 def test_get_scr_terms_mapped_to_trees_no_match(mesh_with_test_store):
     assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D01"]) == set()
+
+
+@pytest.mark.unit
+def test_get_scr_terms_mapped_only_to_trees_needs_every_descriptor_to_be_under_them(mesh_with_test_store):
+    """An SCR should count only when all of its descriptors are under the trees, by either mapping predicate and with
+    or without a qualifier: C000004 and C000005 are also mapped to D23456, under D23."""
+    assert mesh_with_test_store.get_scr_terms_mapped_only_to_trees(["D12.776"]) == {"MESH:C000001"}
+    assert mesh_with_test_store.get_scr_terms_mapped_only_to_trees(["D12.776", "D23"]) == {
+        "MESH:C000001",
+        "MESH:C000003",
+        "MESH:C000004",
+        "MESH:C000005",
+    }
+
+
+@pytest.mark.unit
+def test_get_scr_terms_mapped_only_to_trees_leaves_out_the_excepted_subtree(mesh_with_test_store):
+    """An SCR mapped to a descriptor in except_treenums should be left out, though that subtree is inside treenums."""
+    assert mesh_with_test_store.get_scr_terms_mapped_only_to_trees(["D05"]) == {"MESH:C000002"}
+    assert mesh_with_test_store.get_scr_terms_mapped_only_to_trees(["D05"], ["D05.500.123"]) == set()
+
+
+@pytest.mark.unit
+def test_tree_queries_accept_a_tree_number_four_levels_deep(mesh_with_test_store):
+    """pyoxigraph can't parse a prefixed name with as many dots as mesh:D13.444.308.135, so both queries should name
+    trees by full IRI. The store has no such tree; what matters is that neither query raises."""
+    assert mesh_with_test_store.get_terms_in_tree("D13.444.308.135") == []
+    assert mesh_with_test_store.get_scr_terms_mapped_to_trees(["D13.444.308.135"]) == set()
 
 
 # ---------------------------------------------------------------------------

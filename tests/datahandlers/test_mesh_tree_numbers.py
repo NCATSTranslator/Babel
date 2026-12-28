@@ -9,6 +9,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    NUCLEIC_ACID_ENTITY,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -42,8 +43,8 @@ def _range(letter, first, last):
 def test_chemicals_spec_matches_the_old_hand_written_arguments():
     """chemicals' spec should give the old types, ranks and SCR arguments, with meshmap keys in the order below.
 
-    That order differs from the old code's in one place: the six protein EXCLUDE keys used to come before
-    D12.125/D12.644 and now come after them. Neither can change ids-file order, because D01–D26 come first and
+    D13.444 is newer than the old code (#1579). Otherwise the order differs from the old code's in one place: the six protein EXCLUDE keys used to come before
+    D12.125/D12.644 and now come after them. None of it can change ids-file order, because D01–D26 come first and
     already reach every term under those subtrees; the later keys only add types to terms already placed.
     """
     spec = pipeline_spec("chemicals")
@@ -51,10 +52,11 @@ def test_chemicals_spec_matches_the_old_hand_written_arguments():
     expected["D20"] = COMPLEX_MOLECULAR_MIXTURE
     expected["D12.125"] = POLYPEPTIDE
     expected["D12.644"] = POLYPEPTIDE
+    expected["D13.444"] = NUCLEIC_ACID_ENTITY
     expected.update({tree: EXCLUDE for tree in PROTEIN_TREES})
     assert spec.meshmap == expected
-    assert list(spec.meshmap) == [*_range("D", 1, 26), "D12.125", "D12.644", *PROTEIN_TREES]
-    assert spec.order == [EXCLUDE, POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY]
+    assert list(spec.meshmap) == [*_range("D", 1, 26), "D12.125", "D12.644", "D13.444", *PROTEIN_TREES]
+    assert spec.order == [EXCLUDE, NUCLEIC_ACID_ENTITY, POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY]
     assert spec.extra_vocab == {"SCR_Chemical": CHEMICAL_ENTITY}
     assert sorted(spec.scr_exclude_trees) == sorted(PROTEIN_TREES)
     assert spec.scr_include_trees is None
@@ -162,6 +164,17 @@ def test_nucleic_acid_scrs_are_taken_by_chemicals_and_ceded_by_every_other_pipel
 
 
 @pytest.mark.unit
+def test_only_chemicals_types_scrs_by_descriptor_and_the_reviewed_ones_are_nucleic_acids():
+    """Chemicals should have one ScrTypeRule, for nucleic acids, naming every record in NUCLEIC_ACID_SCRS: those mapped
+    to a protein as well, such as MESH:C115990 "7SL RNA", don't match it by their descriptors (#1579)."""
+    rules = {pipeline: pipeline_spec(pipeline).scr_type_rules for pipeline in tree_numbers.MESH_PARTITION}
+    (rule,) = rules.pop("chemicals")
+    assert rule.biolink_type == NUCLEIC_ACID_ENTITY
+    assert set(rule.scrs) == set(tree_numbers.NUCLEIC_ACID_SCRS)
+    assert not any(rules.values())
+
+
+@pytest.mark.unit
 def test_an_scr_reviewed_into_two_pipelines_is_rejected():
     """One SCR in two pipelines' reviewed_scrs should raise ValueError naming it: each would leave it to the other,
     so it would be in neither ids/MESH."""
@@ -236,6 +249,7 @@ def test_write_pipeline_ids_hands_the_spec_to_write_ids(pipeline, monkeypatch):
                 "mesh_registry": "registry.tsv",
                 "scrs_taken": spec.scrs_taken,
                 "scrs_ceded": spec.scrs_ceded,
+                "scr_type_rules": spec.scr_type_rules,
             },
         )
     ]
