@@ -165,7 +165,8 @@ Results for every configured repository, across all six environments, are publis
 If you filed an issue and find a section like this at the end of its description, below a line, one
 of our developers added it:
 
-> BabelTests added by @gaurav to [make this issue testable](#tests-added-to-someone-elses-issue).
+> BabelTests added by @gaurav to
+> [make this issue testable](https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#tests-added-to-someone-elses-issue).
 > Nothing above the line was changed. Please correct these tests, add to them or delete them if this
 > isn't what should be tested.
 
@@ -200,9 +201,9 @@ NodeNormalization, NameResolution, babel-validation and babel-explorer too.
   leave them that way, and if they are still needed, file a sub-issue that carries them, as below.
 - **Leave a blank line before the `---`.** Directly under a paragraph, `---` turns that paragraph
   into a heading instead of drawing a line.
-- **Open with the line above**, with your own login, and link it to this section by its full URL,
-  since a relative link doesn't work in an issue:
-  `https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#tests-added-to-someone-elses-issue`.
+- **Open with the line above**, with your own login, and keep its link as the full URL of this
+  section in `docs/Triage.md` on `main`. Don't shorten it to `#tests-added-to-someone-elses-issue`
+  or a relative path: in an issue, those point at the issue's own page, not at this file.
 - **Then say what the tests expect** in a sentence or two, naming the issue or pull request that
   fixes it and linking the comment that explains the findings.
   [#559](https://github.com/NCATSTranslator/Babel/issues/559) and
