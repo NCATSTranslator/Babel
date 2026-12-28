@@ -1440,6 +1440,31 @@ def test_build_compendia_keeps_rxcui_for_every_class_but_drug(tmp_path, monkeypa
     assert extra_prefixes_for(DRUG) == []
 
 
+@pytest.mark.unit
+def test_calmodulin_leaves_the_chemical_cliques(tmp_path):
+    """MESH:D002147 "Calmodulin" is a protein, and is in the Protein compendium. Both chemical concord rows that name
+    it must be skipped: with only PubChem's gone, Wikidata's puts it in a clique led by the withdrawn CHEBI:3324."""
+    # Both rows as they are in 2026jul22's concords.
+    pubchem, wikidata = tmp_path / "PUBCHEM_MESH", tmp_path / "wikipedia_mesh_chebi"
+    pubchem.write_text("PUBCHEM.COMPOUND:25244460\txref\tMESH:D002147\n")
+    wikidata.write_text("MESH:D002147\txref\tCHEBI:3324\n")
+    ids, partial, untyped = tmp_path / "ids", tmp_path / "partial", tmp_path / "untyped"
+    ids.write_text(f"PUBCHEM.COMPOUND:25244460\t{SMALL_MOLECULE}\n")
+    write_untyped_compendium(partial, [])
+
+    build_untyped_compendia(
+        [str(wikidata), str(pubchem)],
+        [str(ids)],
+        str(partial),
+        str(untyped),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+
+    assert read_untyped_compendium(untyped) == {frozenset({"PUBCHEM.COMPOUND:25244460"})}
+
+
 # ----
 # PARSE_SMIFILE (GtoPdb ligands)
 # ----

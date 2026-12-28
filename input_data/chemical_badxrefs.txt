@@ -284,5 +284,10 @@ PUBCHEM.COMPOUND:62698 CAS:9004-53-9
 # CALMODULIN -- misattached: calcium-binding protein attached to a modified lysine (#1535). PubChem titles the record
 # "Calmodulin", but its structure is ChEBI's CHEBI:176719 "(2S)-6-Amino-2-[(E)-(hydroxymethylene)amino]hexanimidic
 # acid". Clique CHEBI:176719 (INCHIKEY:DKPYGQKMNSGPGT-LURJTMIESA-N).
+# Wikidata links the same MeSH record to CHEBI:3324, which ChEBI has withdrawn, along with the CHEBI:16203 that replaced
+# it. With only the PubChem row here, that link would put MESH:D002147 in a chemical clique led by the withdrawn ID.
+# MESH:D002147 is in the Protein compendium, with UMLS:C0006772, and needs no chemical clique.
 #   PUBCHEM_MESH: PUBCHEM.COMPOUND:25244460 "Calmodulin" -> MESH:D002147 "Calmodulin"
+#   wikipedia_mesh_chebi: MESH:D002147 "Calmodulin" -> CHEBI:3324
 PUBCHEM.COMPOUND:25244460 MESH:D002147
+MESH:D002147 CHEBI:3324

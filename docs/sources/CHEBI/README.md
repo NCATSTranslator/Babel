@@ -178,7 +178,10 @@ exception is there because a second row for the replacement does harm:
 **A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
 has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the
 `CHEBI:3324` that Wikidata gives [`MESH:D002147`](https://id.nlm.nih.gov/mesh/D002147.html)
-"Calmodulin". Such an ID has no label, and redirecting to it could make it the clique's leader.
+"Calmodulin". Such an ID has no label, and redirecting to it could make it the clique's leader. The
+retired ID can lead a clique too, so a concord row that names one is worth checking by hand: that
+one, the only one in 2026jul22, is in `input_data/chemical_badxrefs.txt`, since calmodulin is a
+protein.
 
 Replayed over 2026jul22 with the December 2026 `secondary_ids.tsv`, this takes the retired IDs in
 two cliques from 14 to none ([`retired_ids_2026jul22.md`](./retired_ids_2026jul22.md)). To repeat it
