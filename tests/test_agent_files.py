@@ -13,6 +13,9 @@ Every check asks Git for the tracked files rather than walking the tree, through
 in `tests/conftest.py` (its docstring says why).
 """
 
+import functools
+import itertools
+import posixpath
 import re
 from pathlib import Path, PurePosixPath
 
@@ -93,21 +96,40 @@ BABEL_MAIN_CLAUDE_MD_URL_RE = re.compile(
 )
 
 
-def _is_outside_the_repository(path: str) -> bool:
-    """Whether a matched path names a CLAUDE.md that is not one of the repository's own files: one in
-    a user's home directory (`~/.claude/CLAUDE.md`), the `.claude/CLAUDE.md` file name Claude Code
-    reads, which this file's own comments and `docs/AgentInstructions.md` mention as a kind of file,
-    or an absolute file system path (`/etc/claude-code/CLAUDE.md`). GitHub resolves a link starting
-    with `/` from the repository root, so an absolute path whose first segment exists there
-    (`/docs/sources/CLAUDE.md`) is one of ours."""
-    if path.startswith("~") or PurePosixPath(path).parent.name == ".claude":
-        return True
-    return path.startswith("/") and not (REPO_ROOT / PurePosixPath(path).parts[1]).exists()
+@functools.cache
+def _tracked_directories() -> frozenset[str]:
+    """Every directory holding a tracked file, at any depth, as repo-relative POSIX paths, with `.`
+    for the repository root."""
+    return frozenset(str(parent) for path in _repo_relative() for parent in path.parents)
 
 
-def _dead_claude_md_paths(text: str) -> list[str]:
-    """Every reference in `text` to a CLAUDE.md in this repository, all of them dead because
-    `test_no_claude_md_is_tracked()` guarantees there are none."""
+def _is_in_the_repository(path: str, directory: str) -> bool:
+    """Whether a matched path, in a file in the repo-relative `directory`, names one of this
+    repository's own files: whether it starts at a directory that is tracked, counting from
+    `directory` or from the repository root (only from the root if it starts with `/`, as GitHub
+    resolves a link).
+
+    That leaves out a path into another project (`babel-validation/CLAUDE.md`), a home directory
+    (`~/.claude/CLAUDE.md`), an absolute file system path (`/etc/claude-code/CLAUDE.md`) and "an
+    AGENTS.md/CLAUDE.md". Only the first directory is looked up, not the whole path, so that a
+    reference still counts when a directory further down has been removed or renamed; one whose first
+    directory is gone is missed. `.claude/CLAUDE.md` never counts: this file's own comments and
+    `docs/AgentInstructions.md` mention it as a file name Claude Code reads.
+    """
+    parents = PurePosixPath(path.lstrip("/")).parts[:-1]
+    if parents and parents[-1] == ".claude":
+        return False
+    # Any leading `..`s and the first directory after them.
+    steps_up = sum(1 for _ in itertools.takewhile(lambda part: part == "..", parents))
+    start = parents[: steps_up + 1]
+    bases = (".",) if path.startswith("/") else (".", directory)
+    return any(posixpath.normpath(posixpath.join(base, *start)) in _tracked_directories() for base in bases)
+
+
+def _dead_claude_md_paths(text: str, directory: str) -> list[str]:
+    """Every reference in `text`, from a file in the repo-relative `directory`, to a CLAUDE.md in
+    this repository, all of them dead because `test_no_claude_md_is_tracked()` guarantees there are
+    none."""
     dead = []
     for match in CLAUDE_MD_REFERENCE_RE.finditer(text):
         if match["url"]:
@@ -115,7 +137,7 @@ def _dead_claude_md_paths(text: str) -> list[str]:
                 dead.append(url[0])
         elif match["link"]:
             dead.append(match["link"])
-        elif not _is_outside_the_repository(match["path"]):
+        elif _is_in_the_repository(match["path"], directory):
             dead.append(match["path"])
     return dead
 
@@ -146,6 +168,7 @@ def _dead_claude_md_paths(text: str) -> list[str]:
         # The kind of file, or a pattern for one, rather than a path to one.
         ("never add a `CLAUDE.md`", []),
         ("`AGENTS.md`/`CLAUDE.md`", []),
+        ("an AGENTS.md/CLAUDE.md", []),
         (":(glob,icase)**/CLAUDE.md", []),
         ("the `.claude/CLAUDE.md` file name", []),
         ("docs/sources/CLAUDE.mdx", []),
@@ -154,6 +177,10 @@ def _dead_claude_md_paths(text: str) -> list[str]:
         ("~/.claude/CLAUDE.md", []),
         ("~/work/CLAUDE.md", []),
         ("/etc/claude-code/CLAUDE.md", []),
+        ("$HOME/CLAUDE.md", []),
+        ("babel-validation/CLAUDE.md", []),
+        ("NameResolution/tests/CLAUDE.md", []),
+        ("github.com/anthropics/claude-code/blob/main/CLAUDE.md", []),
         ("[theirs](https://github.com/anthropics/claude-code/blob/main/CLAUDE.md)", []),
         ("http://localhost:8080/docs/sources/CLAUDE.md", []),
         ("https://github.com/NCATSTranslator/Babel/blob/2026jul22/docs/sources/CLAUDE.md", []),
@@ -161,7 +188,29 @@ def _dead_claude_md_paths(text: str) -> list[str]:
 )
 def test_dead_claude_md_paths(text, expected):
     """Only a path to a CLAUDE.md in this repository, as it now stands, should count as dead."""
-    assert _dead_claude_md_paths(text) == expected
+    assert _dead_claude_md_paths(text, "docs/issues") == expected
+
+
+@pytest.mark.parametrize(
+    "path, directory, is_dead",
+    [
+        # From the directory of the file naming it, or from the repository root.
+        ("sources/CLAUDE.md", "docs", True),
+        ("sources/CLAUDE.md", "tests", False),
+        ("docs/sources/CLAUDE.md", "tests", True),
+        # `..` steps up from the naming file's directory, and can step out of the repository.
+        ("../CLAUDE.md", "docs", True),
+        ("../CLAUDE.md", ".", False),
+        ("../babel-validation/CLAUDE.md", ".", False),
+        ("../../docs/sources/CLAUDE.md", "src/datahandlers", True),
+        # Only the first directory has to exist: one below it may have been removed or renamed since.
+        ("docs/no-such-directory/CLAUDE.md", ".", True),
+        ("no-such-directory/docs/CLAUDE.md", ".", False),
+    ],
+)
+def test_claude_md_path_is_resolved_like_a_link(path, directory, is_dead):
+    """A path should count only if it starts at a directory this repository has."""
+    assert _dead_claude_md_paths(f"see `{path}`", directory) == ([path] if is_dead else [])
 
 
 def test_no_path_points_at_a_claude_md():
@@ -176,9 +225,10 @@ def test_no_path_points_at_a_claude_md():
             text = file.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue  # a binary file can't hold a reference anyone reads
+        name = PurePosixPath(file.relative_to(REPO_ROOT).as_posix())
         for line_number, line in enumerate(text.splitlines(), start=1):
-            for path in _dead_claude_md_paths(line):
-                dead.append(f"{file.relative_to(REPO_ROOT).as_posix()}:{line_number}: {path}")
+            for path in _dead_claude_md_paths(line, name.parent.as_posix()):
+                dead.append(f"{name}:{line_number}: {path}")
     assert not dead, (
         "These name a CLAUDE.md, but the repository has none: point each at the AGENTS.md that "
         "replaced it, which holds the same sections.\n" + "\n".join(dead)
