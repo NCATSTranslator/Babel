@@ -163,10 +163,11 @@ Results for every configured repository, across all six environments, are publis
 #### Tests added to someone else's issue
 
 If you filed an issue and find a section like this at the end of its description, below a line, one
-of Babel's developers added it:
+of our developers added it:
 
 > BabelTests added by @gaurav to [make this issue testable](#tests-added-to-someone-elses-issue).
-> Please correct them, or add to them, if this isn't what should be tested.
+> Nothing above the line was changed. Please correct these tests, add to them or delete them if this
+> isn't what should be tested.
 
 The block under it is a set of automated checks of what the fix should produce: which identifiers
 should share a clique, or what type or label one should have. [babel-validation] runs them against
@@ -175,11 +176,19 @@ the deployed Node Normalization and Name Resolution services and publishes the r
 passes, the fix has reached the deployment and the issue can be closed, and from then on they keep
 running, so the problem can't come back unnoticed
 ([What a pass or a failure means](#what-a-pass-or-a-failure-means)). If they check the wrong thing,
-edit the block, or say so in a comment. The [assertion types] are documented in babel-validation.
+edit or delete the block, or say so in a comment: we won't put back what you take out. The
+[assertion types] are documented in babel-validation.
 
-For developers: anyone who can edit a Babel issue may add tests to it this way, whoever filed it,
-since a test in a comment never runs. Everything above the line stays as its author wrote it.
+For developers: anyone who can edit an issue may add tests to it this way, whoever filed it, since a
+test in a comment never runs. This holds in every repository the harness scans, not only this one:
+NodeNormalization, NameResolution, babel-validation and babel-explorer too.
 
+- **Everything above the line stays as its author wrote it**, mistakes included. GitHub keeps the
+  old version, but few people look at it, and if we have misunderstood the report, an edit replaces
+  a correct one with a wrong one under the reporter's name. Put a correction in a comment.
+- **Don't put back what someone removed.** Look at the issue's edit history first (the *edited* menu
+  at the top of the description). If tests were added before and have since been deleted or changed,
+  leave them that way, and if they are still needed, file a sub-issue that carries them, as below.
 - **Leave a blank line before the `---`.** Directly under a paragraph, `---` turns that paragraph
   into a heading instead of drawing a line.
 - **Open with the line above**, with your own login, and link it to this section by its full URL,
@@ -191,13 +200,15 @@ since a test in a comment never runs. Everything above the line stays as its aut
   [#1165](https://github.com/NCATSTranslator/Babel/issues/1165) are examples.
 - **Run the block** before relying on it
   ([Checking an assertion you have written](#checking-an-assertion-you-have-written)).
-- **Correct the tests by editing this section**, not by appending another.
+- **Mention the tests in the comment that explains the findings**, since the reporter may not notice
+  an edit to the description.
+- **Correct your tests by editing this section**, not by appending another.
 
-If you can't edit the issue, file a sub-issue that carries the block, and close the sub-issue when
-you close its parent. The harness goes by the open or closed state of the issue that holds the
-test, so a sub-issue left open after its parent is fixed reports `[XPASS(strict)]` every run, and
-its assertions never become regression tests. Or offer the block in a comment for the author to
-add, as in [#1215](https://github.com/NCATSTranslator/Babel/issues/1215).
+If you can't edit the issue, or its tests were removed, file a sub-issue that carries the block, and
+close the sub-issue when you close its parent. The harness goes by the open or closed state of the
+issue that holds the test, so a sub-issue left open after its parent is fixed reports
+`[XPASS(strict)]` every run, and its assertions never become regression tests. Or offer the block in
+a comment for the author to add.
 
 #### Gotchas
 
