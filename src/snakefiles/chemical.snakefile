@@ -224,6 +224,8 @@ rule get_chemical_drugcentral_relationships:
         xreffile=config["download_directory"] + "/DrugCentral/xrefs",
         chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
         chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # To tell which rows the build will skip (chemicals.redirect_retired_chebi_ids()).
+        badxrefs=chemicals.CHEMICAL_BAD_XREFS,
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/DrugCentral",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-DrugCentral.yaml",
@@ -231,7 +233,12 @@ rule get_chemical_drugcentral_relationships:
         config["output_directory"] + "/benchmarks/get_chemical_drugcentral_relationships.tsv"
     run:
         chemicals.build_drugcentral_relations(
-            input.xreffile, output.outfile, output.metadata_yaml, input.chebi_secondary_ids, input.chebi_compounds
+            input.xreffile,
+            output.outfile,
+            output.metadata_yaml,
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
+            badxrefs=input.badxrefs,
         )
 
 
@@ -265,6 +272,8 @@ rule get_chemical_wikipedia_relationships:
     input:
         chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
         chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # To tell which rows the build will skip (chemicals.redirect_retired_chebi_ids()).
+        badxrefs=chemicals.CHEMICAL_BAD_XREFS,
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/wikipedia_mesh_chebi",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-wikipedia_mesh_chebi.yaml",
@@ -272,7 +281,12 @@ rule get_chemical_wikipedia_relationships:
         config["output_directory"] + "/benchmarks/get_chemical_wikipedia_relationships.tsv"
     run:
         chemicals.get_wikipedia_relationships(
-            output.outfile, config, output.metadata_yaml, input.chebi_secondary_ids, input.chebi_compounds
+            output.outfile,
+            config,
+            output.metadata_yaml,
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
+            badxrefs=input.badxrefs,
         )
 
 

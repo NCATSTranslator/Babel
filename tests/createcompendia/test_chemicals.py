@@ -11,7 +11,7 @@ and build_untyped_compendia()'s handling of a concord that leaves no pairs to gl
 import gzip
 import json
 from pathlib import Path
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 
 import pytest
 
@@ -644,7 +644,7 @@ def test_redirect_retired_chebi_ids_leaves_out_a_pair_already_present(tmp_path):
     pairs = [("MESH:C049058", "CHEBI:92913"), ("MESH:C049058", "CHEBI:180480")]
 
     for ordering in (pairs, pairs[::-1]):
-        redirected = redirect_retired_chebi_ids(ordering, replacements)
+        redirected = redirect_retired_chebi_ids(ordering, replacements, bad_pairs=())
         assert redirected == [("MESH:C049058", "CHEBI:180480")]
         assert chemicals.remove_overused_xrefs(redirected) == redirected
 
@@ -658,7 +658,7 @@ def test_redirect_retired_chebi_ids_keeps_another_subjects_row_for_the_replaceme
     correct, retired = ("MESH:A", "CHEBI:28675"), ("MESH:B", "CHEBI:23652")
     pairs = [retired, correct] if retired_first else [correct, retired]
 
-    redirected = redirect_retired_chebi_ids(pairs, replacements)
+    redirected = redirect_retired_chebi_ids(pairs, replacements, bad_pairs=())
 
     assert redirected == [correct]
     assert chemicals.remove_overused_xrefs(redirected) == [correct]
@@ -672,7 +672,58 @@ def test_redirect_retired_chebi_ids_writes_one_row_for_two_retired_ids_with_one_
     replacements = read_chebi_replacements(*_write_retired_ids(tmp_path, contents))
     pairs = [("MESH:D003912", "CHEBI:23651"), ("MESH:D003912", "CHEBI:23652")]
 
-    assert redirect_retired_chebi_ids(pairs, replacements) == [("MESH:D003912", "CHEBI:28675")]
+    assert redirect_retired_chebi_ids(pairs, replacements, bad_pairs=()) == [("MESH:D003912", "CHEBI:28675")]
+
+
+# The listed bad pair MESH:D002809 "Chondroitin Sulfates" -> CHEBI:18250 "chondroitin 4'-sulfate", and a retired ID that
+# ChEBI merged into CHEBI:18250 (verbatim from secondary_ids.tsv, 2026-12-24). MESH:X stands for any other record: no
+# source in 2026jul22 gives one of CHEBI:18250's retired IDs to anything.
+CHONDROITIN_REPLACEMENTS = {"CHEBI:3674": "CHEBI:18250"}
+CHONDROITIN_BAD_ROW = ("MESH:D002809", "CHEBI:18250")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "bad_pair",
+    [
+        ("MESH:D002809", "CHEBI:18250"),
+        # Bad pairs match in either direction, and under a retired ID's replacement, as in build_untyped_compendia().
+        ("CHEBI:18250", "MESH:D002809"),
+        ("MESH:D002809", "CHEBI:3674"),
+    ],
+)
+@pytest.mark.parametrize("retired_first", [True, False])
+def test_redirect_retired_chebi_ids_ignores_a_bad_pair_naming_the_replacement(bad_pair, retired_first):
+    """A listed bad pair is skipped before glom(), so it is no reason to leave out a retired ID's row: with both gone,
+    MESH:X would lose its ChEBI entry. The bad row itself stays, for build_untyped_compendia() to skip and count."""
+    retired = ("MESH:X", "CHEBI:3674")
+    pairs = [retired, CHONDROITIN_BAD_ROW] if retired_first else [CHONDROITIN_BAD_ROW, retired]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={bad_pair})
+
+    assert sorted(redirected) == [CHONDROITIN_BAD_ROW, ("MESH:X", "CHEBI:18250")]
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_counts_a_good_pair_beside_a_bad_one():
+    """A row that will be kept still names the replacement, whatever bad pair names it too, so the retired ID's row
+    is left out: remove_overused_xrefs() would otherwise drop the good row with it."""
+    good = ("MESH:Y", "CHEBI:18250")
+    pairs = [CHONDROITIN_BAD_ROW, good, ("MESH:X", "CHEBI:3674")]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={CHONDROITIN_BAD_ROW})
+
+    assert redirected == [CHONDROITIN_BAD_ROW, good]
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_does_not_repeat_a_bad_pair():
+    """A bad row's own retired ID is redirected onto the row already there, so it is left out, not written twice."""
+    pairs = [CHONDROITIN_BAD_ROW, ("MESH:D002809", "CHEBI:3674")]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={CHONDROITIN_BAD_ROW})
+
+    assert redirected == [CHONDROITIN_BAD_ROW]
 
 
 @pytest.mark.unit
@@ -686,7 +737,7 @@ def test_read_chebi_replacements_leaves_out_a_replacement_chebi_does_not_publish
     assert "CHEBI:3324" not in replacements
     assert replacements["CHEBI:23652"] == "CHEBI:28675"
     pairs = [("MESH:D002147", "CHEBI:3324")]
-    assert redirect_retired_chebi_ids(pairs, replacements) == pairs
+    assert redirect_retired_chebi_ids(pairs, replacements, bad_pairs=()) == pairs
 
 
 @pytest.mark.unit
@@ -748,7 +799,13 @@ def test_get_wikipedia_relationships_redirects_retired_chebi_ids(tmp_path, monke
 
     monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: FakeResponse())
     concord = tmp_path / "wikipedia_mesh_chebi"
-    get_wikipedia_relationships(str(concord), None, str(tmp_path / "metadata.yaml"), *_write_retired_ids(tmp_path))
+    get_wikipedia_relationships(
+        str(concord),
+        None,
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path),
+    )
 
     assert concord.read_text() == "MESH:D003912\txref\tCHEBI:28675\nMESH:C049058\txref\tCHEBI:180480\n"
 
@@ -761,10 +818,61 @@ def test_build_drugcentral_relations_redirects_retired_chebi_ids(tmp_path):
     xrefs.write_text("1\t32011\tCHEBI\t2198\tNone\n2\tD58G680W0G\tUNII\t2198\tNone\n")
     concord = tmp_path / "DrugCentral"
     build_drugcentral_relations(
-        str(xrefs), str(concord), str(tmp_path / "metadata.yaml"), *_write_retired_ids(tmp_path)
+        str(xrefs),
+        str(concord),
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path),
     )
 
     assert concord.read_text() == "DrugCentral:2198\txref\tCHEBI:94770\nDrugCentral:2198\txref\tUNII:D58G680W0G\n"
+
+
+def _write_badxrefs(tmp_path, contents=""):
+    """Write a bad xrefs file, empty unless given contents, and return its path."""
+    path = tmp_path / "badxrefs.txt"
+    path.write_text(contents)
+    return str(path)
+
+
+@pytest.mark.unit
+def test_get_wikipedia_relationships_does_not_count_a_bad_pair_as_naming_the_replacement(tmp_path, monkeypatch):
+    """The writer must pass its bad xrefs on, or MESH:X loses its ChEBI entry to a row the build then skips."""
+    # Made up: see CHONDROITIN_REPLACEMENTS for why no real rows show this. CHEBI:92913 is now CHEBI:180480.
+    bindings = [
+        {"mesh": {"value": "X"}, "chebi": {"value": "92913"}},
+        {"mesh": {"value": "Y"}, "chebi": {"value": "180480"}},
+    ]
+    response = SimpleNamespace(json=lambda: {"results": {"bindings": bindings}})
+    monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: response)
+    concord = tmp_path / "wikipedia_mesh_chebi"
+    get_wikipedia_relationships(
+        str(concord),
+        None,
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path, "MESH:Y CHEBI:180480\n"),
+    )
+
+    assert concord.read_text() == "MESH:X\txref\tCHEBI:180480\nMESH:Y\txref\tCHEBI:180480\n"
+
+
+@pytest.mark.unit
+def test_build_drugcentral_relations_does_not_count_a_bad_pair_as_naming_the_replacement(tmp_path):
+    """As for Wikidata: DrugCentral:1 must keep its ChEBI entry when the only other row for it is a bad pair."""
+    # Made up. CHEBI:32011 is now CHEBI:94770.
+    xrefs = tmp_path / "xrefs"
+    xrefs.write_text("1\t32011\tCHEBI\t1\tNone\n2\t94770\tCHEBI\t2\tNone\n")
+    concord = tmp_path / "DrugCentral"
+    build_drugcentral_relations(
+        str(xrefs),
+        str(concord),
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path, "DrugCentral:2 CHEBI:94770\n"),
+    )
+
+    assert concord.read_text() == "DrugCentral:1\txref\tCHEBI:94770\nDrugCentral:2\txref\tCHEBI:94770\n"
 
 
 @pytest.mark.unit

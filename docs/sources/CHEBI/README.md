@@ -166,7 +166,9 @@ sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
   written once, with the type `chemical_type_order` in `config.yaml` prefers.
 - **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
   redirects a row to the replacement, unless the same source already has a row for the replacement.
-  Then the retired ID's row is dropped.
+  Then the retired ID's row is dropped. A Wikidata or DrugCentral row listed in
+  `input_data/chemical_badxrefs.txt` doesn't count, because the build skips it: dropping the retired
+  ID's row as well would leave neither.
 
 Redirecting keeps links that would otherwise be lost: Wikidata gives
 [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired

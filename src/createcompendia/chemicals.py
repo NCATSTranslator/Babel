@@ -68,7 +68,8 @@ logger = get_logger(__name__)
 # Each attaches a record with no structure of its own -- a biologic, polymer, mixture or conjugate -- to the clique of
 # a structure it is not; glom()'s INCHIKEY guard cannot stop that because the record has no key. Found with
 # babel-inchikey-audit and reviewed by hand (docs/tools/InchikeyAudit.md); each entry states its reason. The
-# untyped_chemical_compendia rule declares the file as an input through this constant, so an edit re-runs the rule.
+# untyped_chemical_compendia rule declares the file as an input through this constant, so an edit re-runs the rule. So
+# do the rules for the DrugCentral and Wikidata concords, whose writers give it to redirect_retired_chebi_ids().
 CHEMICAL_BAD_XREFS = str(get_repo_root() / "input_data/chemical_badxrefs.txt")
 
 # First line of the copy of the bad xref pairs that build_untyped_compendia() writes to
@@ -953,10 +954,10 @@ def make_pubchem_mesh_concord(pubcheminput, meshlabels, outfile, metadata_yaml):
     )
 
 
-def build_drugcentral_relations(infile, outfile, metadata_yaml, chebi_secondary_ids, chebi_compounds):
+def build_drugcentral_relations(infile, outfile, metadata_yaml, chebi_secondary_ids, chebi_compounds, *, badxrefs):
     """Write DrugCentral's xrefs as a concord, naming the current ChEBI entry where DrugCentral names one that
     ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` and `chebi_compounds` are ChEBI's
-    secondary_ids.tsv and compounds.tsv)."""
+    secondary_ids.tsv and compounds.tsv, and `badxrefs` is the file build_untyped_compendia() will be given)."""
     prefixmap = {
         "CHEBI": CHEBI,
         "ChEMBL_ID": CHEMBLCOMPOUND,
@@ -986,7 +987,7 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml, chebi_secondary_
             )
     replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
     with open(outfile, "w") as outf:
-        for drugcentral_id, xref in redirect_retired_chebi_ids(pairs, replacements):
+        for drugcentral_id, xref in redirect_retired_chebi_ids(pairs, replacements, bad_pairs=read_badxrefs(badxrefs)):
             outf.write(f"{drugcentral_id}\txref\t{xref}\n")
 
     write_concord_metadata(
@@ -1280,7 +1281,7 @@ def read_chebi_replacements(secondary_ids_tsv, compounds_tsv):
     return {retired: current for retired, current in replacements.items() if current in published}
 
 
-def redirect_retired_chebi_ids(pairs, replacements):
+def redirect_retired_chebi_ids(pairs, replacements, *, bad_pairs):
     """
     Return the (subject, object) `pairs`, with each retired ChEBI ID in either column changed to its replacement.
 
@@ -1295,11 +1296,25 @@ def redirect_retired_chebi_ids(pairs, replacements):
     Two subjects whose different retired IDs have the same replacement both get it, and remove_overused_xrefs() then
     drops both, as it does for any two subjects that claim one ChEBI ID.
 
+    A pair in `bad_pairs` doesn't count as naming the replacement: build_untyped_compendia() skips it before glom(), so
+    leaving out the retired ID's row because of it would lose both. It is still returned, because that function has to
+    see a bad pair to record it as matched. The concord pairs that function skips for naming an identifier another
+    pipeline owns (umls.skip_pairs_owned_elsewhere()) do still count, as the writers don't know the owners.
+
     :param pairs: A list of (subject, object) CURIE pairs. Pairs without a retired ID are returned as they are.
     :param replacements: read_chebi_replacements()'s mapping.
+    :param bad_pairs: The bad xref pairs that will be skipped when `pairs` is read back, as read_badxrefs() returns
+        them. As in build_untyped_compendia(), they match in either direction, and one listed under a retired ID
+        matches its replacement too. Required, because a caller that left it out would lose rows without a sign; pass
+        () for a concord that no bad xrefs file applies to.
     """
-    named = {curie for pair in pairs for curie in pair}
-    seen = set()
+
+    def current(pair):
+        return tuple(replacements.get(curie, curie) for curie in pair)
+
+    skipped_later = {frozenset(current(pair)) for pair in bad_pairs}
+    named = {curie for pair in pairs if frozenset(current(pair)) not in skipped_later for curie in pair}
+    seen = set(pairs)
     redirected = []
     moved, left_out = [], []
     for pair in pairs:
@@ -1307,7 +1322,7 @@ def redirect_retired_chebi_ids(pairs, replacements):
         if not retired:
             redirected.append(pair)
             continue
-        new_pair = tuple(replacements.get(curie, curie) for curie in pair)
+        new_pair = current(pair)
         if new_pair in seen or any(replacements[curie] in named for curie in retired):
             left_out.append(pair)
             continue
@@ -1332,7 +1347,8 @@ def redirect_retired_unichem_rows(pairs, replacements):
     :param pairs: A list of (ChEBI CURIE, InChIKey) pairs.
     :param replacements: read_chebi_replacements()'s mapping.
     """
-    redirected = redirect_retired_chebi_ids(pairs, replacements)
+    # No bad pairs: combine_unichem() reads this concord, and applies no bad xrefs file.
+    redirected = redirect_retired_chebi_ids(pairs, replacements, bad_pairs=())
     unmoved = {chebi_id for chebi_id, _ in pairs}
     inchikeys = defaultdict(set)
     for chebi_id, inchikey in redirected:
@@ -1609,10 +1625,10 @@ def get_mesh_relationships(
     )
 
 
-def get_wikipedia_relationships(outfile, config, metadata_yaml, chebi_secondary_ids, chebi_compounds):
+def get_wikipedia_relationships(outfile, config, metadata_yaml, chebi_secondary_ids, chebi_compounds, *, badxrefs):
     """Write Wikidata's MeSH-ChEBI pairs as a concord, naming the current ChEBI entry where Wikidata names one
     that ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` and `chebi_compounds` are ChEBI's
-    secondary_ids.tsv and compounds.tsv)."""
+    secondary_ids.tsv and compounds.tsv, and `badxrefs` is the file build_untyped_compendia() will be given)."""
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
     results = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS).json()
     pairs = [
@@ -1629,7 +1645,7 @@ def get_wikipedia_relationships(outfile, config, metadata_yaml, chebi_secondary_
     replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
     with open(outfile, "w") as outf:
         # m2c = defaultdict(list)
-        for m, c in redirect_retired_chebi_ids(pairs, replacements):
+        for m, c in redirect_retired_chebi_ids(pairs, replacements, bad_pairs=read_badxrefs(badxrefs)):
             outf.write(f"{m}\txref\t{c}\n")
 
     write_concord_metadata(

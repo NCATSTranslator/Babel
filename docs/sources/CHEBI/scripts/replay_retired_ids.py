@@ -29,7 +29,9 @@ from pathlib import Path
 
 import duckdb
 
+from src.babel_utils import read_badxrefs
 from src.createcompendia.chemicals import (
+    CHEMICAL_BAD_XREFS,
     build_untyped_compendia,
     combine_unichem,
     create_typed_sets,
@@ -97,10 +99,11 @@ def load_neighbourhood(build, replacements):
 
 def handle_retired_ids(concords, ids, replacements):
     """Do to the rows what the writers now do: redirect or drop in the concords, replace in ids."""
+    bad_pairs = read_badxrefs(CHEMICAL_BAD_XREFS)
     new_concords = {
-        name: (redirect_retired_unichem_rows if name == "UNICHEM_CHEBI" else redirect_retired_chebi_ids)(
-            pairs, replacements
-        )
+        name: redirect_retired_unichem_rows(pairs, replacements)
+        if name == "UNICHEM_CHEBI"
+        else redirect_retired_chebi_ids(pairs, replacements, bad_pairs=bad_pairs)
         for name, pairs in concords.items()
         # ChEBI's own concord comes from the same release as secondary_ids.tsv, so it names no retired ID in a build.
         # Here it is older; drop those rows.
