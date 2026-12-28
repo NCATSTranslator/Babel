@@ -121,7 +121,7 @@ Note that this is not a behaviour change from before the babel-1.18 tag renames.
 published both under a single `PubChem Database Links` tag holding `SID: nnn CID: nnn` pairs, and
 the code that parsed it extracted only the CIDs. ChEBI now does that separation for us.
 
-## Polymer records get no InChIKey or PubChem link
+## Polymers drawn as another substance get no InChIKey or PubChem link
 
 ChEBI draws a polymer as its repeat unit inside a polymer Sgroup in the molfile: a structural repeat
 unit (`SRU`), a copolymer (`COP`) or a monomer (`MON`), with a formula such as `(O3P)n.HO`. InChI
@@ -133,19 +133,36 @@ monomer's clique, where it often led and named it: in 2026jul22 glyceraldehyde w
 N-acetyl-beta-D-glucosamine "Chitin"
 ([#1394](https://github.com/NCATSTranslator/Babel/issues/1394)).
 
-So `make_chebi_relations()` recognises a polymer record by its molfile (`is_polymer_sgroup_line()`
-in `src/sdfreader.py`), skips its PubChem Compound links, keeps its curated KEGG COMPOUND links, and
-lists it in `chemicals/partials/chebi_polymers.tsv`. `write_unichem_concords()` reads that list and
-leaves the polymer's row out of `UNICHEM_CHEBI`. A polymer record therefore keeps a clique of its
-own, with its KEGG and secondary IDs. Finding no polymer record at all fails the build, since that
-means the molfile parse has stopped working.
+So `find_unit_structure_chebis()` in `src/createcompendia/chemicals.py` finds the polymers whose
+repeat unit is a substance of its own: those whose InChIKey a non-polymer ChEBI record has too, and
+a short reviewed list, `CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE`, whose molecule only another
+source has. `make_chebi_relations()` skips their PubChem Compound links, keeps their curated KEGG
+COMPOUND links, and lists them in `chemicals/partials/chebi_unit_structures.tsv`, which
+`write_unichem_concords()` reads to leave their rows out of `UNICHEM_CHEBI`. Finding no polymer, or
+none that shares an InChIKey, fails the build, since either means the SDF is no longer being read
+correctly.
 
-[`scripts/polymer_inchikeys.py`](./scripts/polymer_inchikeys.py) measures the problem in a build's
-DuckDB export and estimates what this change does to it. Its output for 2026jul22, from the ChEBI
-SDF downloaded 2026-12-14, is [`polymer-inchikeys-2026jul22.md`](./polymer-inchikeys-2026jul22.md):
-of the 123 ChEBI records merged with a polymer that shares their InChIKey, 122 separate. Ethylene
-glycol stays with poly(ethylene glycol) through other sources' mappings to MeSH D011092
-"Polyethylene Glycols" and DrugCentral.
+The other polymer records keep their structure, because it leads to the right records:
+
+- **PubChem and others have the polymer as ChEBI draws it.** CHEBI:82570 "Styrene-butadiene
+  copolymer" reaches MeSH's "styrene-butadiene rubber" through PubChem's CID for the copolymer.
+- **Some are not polymers.** ChEBI also brackets the counter-ions or water of a drug salt when their
+  number isn't specified: CHEBI:7935 "paromomycin sulfate" is `(H2O4S)n.C23H45N5O14`, and its
+  InChIKey joins it to UNII's, ChEMBL's and PubChem's paromomycin sulfate.
+
+Losing its InChIKey also takes away a polymer's protection: `glom()` never puts two InChIKeys in one
+clique, so a record without one goes wherever its remaining links lead. That is why CHEBI:16374
+"menaquinone" is not on the list, and why a polymer's rows in `input_data/chemical_badxrefs.txt`
+need another look when it gains or loses its structure.
+
+[`scripts/polymer_inchikeys.py`](./scripts/polymer_inchikeys.py) measures all this in a build's
+DuckDB export, by running the pipeline's clique-building functions over the affected concord edges
+with and without the change. Run it again after changing the rule or the list. Its output for
+2026jul22, from the ChEBI SDF downloaded 2026-12-24, is
+[`polymer-inchikeys-2026jul22.md`](./polymer-inchikeys-2026jul22.md): all 123 ChEBI records that
+shared a clique with one of these polymers separate from it. The polymers that keep their structure,
+with what each was merged with, are in
+[`polymer-structures-kept-2026jul22.tsv`](./polymer-structures-kept-2026jul22.tsv).
 
 ## SDF tag names
 
