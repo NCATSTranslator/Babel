@@ -148,8 +148,8 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [#513](https://github.com/NCATSTranslator/Babel/issues/513)): the ids files are disjoint since
   [#444](https://github.com/NCATSTranslator/Babel/issues/444), but DrugCentral's `UMLSCUI` xrefs and
   [#495](https://github.com/NCATSTranslator/Babel/issues/495)'s protein UMLS concord re-join them.
-  Includes the tracer that regenerates the numbers from a published build's Parquet exports without
-  a local build.
+  Includes the tracer that regenerates the numbers from a finished build's duplicate reports and
+  Parquet exports.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a

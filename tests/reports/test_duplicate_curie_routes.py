@@ -26,9 +26,11 @@ def _write_parquet(con, path, columns, rows):
 
 @pytest.fixture
 def build(tmp_path):
-    """A tiny build: the two duplicate reports plus Identifier/Concord Parquet exports."""
+    """A tiny build directory: the two duplicate reports plus Identifier/Concord Parquet exports."""
+    for directory in ("reports/umls", "reports/duckdb", "duckdb"):
+        (tmp_path / directory).mkdir(parents=True)
     inter = "/runs/x/babel_outputs/intermediate"
-    umls_csv = tmp_path / "duplicate-curies.csv"
+    umls_csv = tmp_path / routes.UMLS_DUPLICATES_REPORT
     umls_csv.write_text(
         textwrap.dedent(
             """\
@@ -38,7 +40,7 @@ def build(tmp_path):
             """
         )
     )
-    duckdb_tsv = tmp_path / "duplicate_curies.tsv"
+    duckdb_tsv = tmp_path / routes.DUCKDB_DUPLICATES_REPORT
     duckdb_tsv.write_text(
         textwrap.dedent(
             """\
@@ -52,7 +54,7 @@ def build(tmp_path):
     con = duckdb.connect()
     _write_parquet(
         con,
-        str(tmp_path / "Identifier.parquet"),
+        str(tmp_path / "duckdb" / "Identifier.parquet"),
         ["filename", "curie", "biolink_type"],
         [
             (f"{inter}/protein/ids/UMLS", "UMLS:C0000578", "biolink:Protein"),
@@ -62,7 +64,7 @@ def build(tmp_path):
     )
     _write_parquet(
         con,
-        str(tmp_path / "Concord.parquet"),
+        str(tmp_path / "duckdb" / "Concord.parquet"),
         ["filename", "subj", "pred", "obj"],
         [
             (f"{inter}/chemicals/concords/DrugCentral", "DrugCentral:4006", "xref", "UMLS:C0000578"),
@@ -72,10 +74,11 @@ def build(tmp_path):
         ],
     )
     return {
+        "dir": str(tmp_path),
         "umls_csv": str(umls_csv),
         "duckdb_tsv": str(duckdb_tsv),
-        "identifier": str(tmp_path / "Identifier.parquet"),
-        "concord": str(tmp_path / "Concord.parquet"),
+        "identifier": str(tmp_path / "duckdb" / "Identifier.parquet"),
+        "concord": str(tmp_path / "duckdb" / "Concord.parquet"),
     }
 
 
@@ -138,7 +141,7 @@ def test_render_report_mentions_every_route(build):
         "Protein",
         {"SmallMolecule", "ChemicalEntity"},
     )
-    report = routes.render_report(analysis, "testbuild", build["identifier"], build["concord"])
+    report = routes.render_report(analysis, "testbuild")
     assert "# Duplicate CURIE routes: Protein vs ChemicalEntity, SmallMolecule in testbuild" in report
     assert "| `chemicals/concords/DrugCentral` | 1 | 1 |" in report
     assert "| `protein/ids/UMLS` | 1 |" in report
@@ -146,3 +149,35 @@ def test_render_report_mentions_every_route(build):
     assert "- `chemicals/concords/DrugCentral`: `DrugCentral:4006` xref `UMLS:C0000578`" in report
     # The Cell/PhenotypicFeature pair is reported in the overview but not traced.
     assert "| Cell + PhenotypicFeature | 1 |" in report
+
+
+def test_main_reads_a_local_build_and_names_its_files_relative_to_it(build, tmp_path, no_network):
+    """A complete local copy should be traced without the network, and the report should name the build's files by
+    their path inside it: a Translator-only build's location must not end up in a committed report."""
+    output = tmp_path / "report.md"
+    routes.main(["--build", "testbuild", "--build-dir", build["dir"], "--output", str(output)])
+    report = output.read_text()
+    assert "`duckdb/Identifier.parquet` and `duckdb/Concord.parquet`" in " ".join(report.split())
+    assert build["dir"] not in report
+    assert "://" not in report
+
+
+def test_build_source_falls_back_to_the_published_build(tmp_path):
+    """A Parquet export with no local copy should be read in place from the server."""
+    assert routes.build_source(str(tmp_path), routes.CONCORD_PARQUET, "https://example.org/builds", "b1") == (
+        "https://example.org/builds/b1/duckdb/Concord.parquet"
+    )
+
+
+def test_trace_routes_samples_the_same_edges_on_every_run(build, tmp_path):
+    """Example edges should be the first in sorted order, not the first DuckDB's parallel scan returns, so that
+    regenerating a committed report changes only what the build changed."""
+    concord = tmp_path / "unordered.parquet"
+    edges = [("/x/intermediate/protein/concords/UMLS", "UMLS:C1", "eq", f"MESH:D{n}") for n in (5, 3, 1, 4, 2)]
+    _write_parquet(duckdb.connect(), str(concord), ["filename", "subj", "pred", "obj"], edges)
+    traced = routes.trace_routes({"umls": {"UMLS:C1"}}, build["identifier"], str(concord))
+    assert traced["umls"]["sample_edges"]["protein/concords/UMLS"] == [
+        ("UMLS:C1", "eq", "MESH:D1"),
+        ("UMLS:C1", "eq", "MESH:D2"),
+        ("UMLS:C1", "eq", "MESH:D3"),
+    ]

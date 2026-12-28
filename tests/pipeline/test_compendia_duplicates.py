@@ -13,8 +13,8 @@ its own; then delete the baselines.
 
 They are pipeline tests, skipped by default. They need a build directory holding
 `reports/umls/duplicate-curies.csv` and `reports/duckdb/duplicate_curies.tsv` -- a local
-`babel_outputs/` (the default) or any build directory passed as `--build-dir`, e.g. one copied from
-https://stars.renci.org/var/babel_outputs/<build>/. Run with:
+`babel_outputs/` (the default) or any build directory passed as `--build-dir`, e.g. a copy of a
+release's. Run with:
     uv run pytest tests/pipeline/test_compendia_duplicates.py --pipeline --no-cov -v --build-dir data/2026jul22
 """
 

@@ -12,9 +12,10 @@ questions on their own (see AGENTS.md, "Debugging"). This module joins the dupli
 build's intermediate-file exports -- ``Identifier.parquet`` (one row per ids-file entry) and
 ``Concord.parquet`` (one row per cross-reference edge), see ``docs/DataFormats.md`` -- to say,
 for each duplicated CURIE, which pipelines' ids files claimed it and which concord files pulled it
-in. The Parquet files are read in place from the published build over HTTPS (DuckDB ``httpfs``
-with predicate pushdown), so it works on a machine with no local build: about 6 s for
-``Identifier.parquet`` and 100 s for ``Concord.parquet`` against the 2026jul22 exports.
+in. Everything is read from a local copy of the build when there is one (``--build-dir``). Parquet files it
+lacks are read in place from the published build over HTTPS (DuckDB ``httpfs`` with predicate pushdown), so a
+public release needs no copy: about 6 s for ``Identifier.parquet`` and 100 s for ``Concord.parquet`` against
+exports the size of 2026jul22's.
 
 The report is scoped to one compendium pair -- by default ``Protein`` against the chemical
 compendia (``config.yaml: chemical_outputs``), the pair behind Babel issues #308 and #513 -- and
@@ -22,7 +23,9 @@ covers both the UMLS CUIs and the MeSH descriptors shared across that pair, sinc
 turned out to be thirty times larger than the UMLS half in 2026jul22
 (``docs/sources/UMLS/ProteinChemicalDuplicates.md``).
 
-Regenerate the committed 2026jul22 analysis with:
+Regenerate the committed 2026jul22 analysis with the command below. 2026jul22 is a Translator-only release, so it
+isn't on the public server: ask the maintainer for a copy of the four files above and put them in
+``data/2026jul22/``, at their paths within the build.
 
     uv run python -m src.reports.duplicate_curie_routes --build 2026jul22 \\
         --output docs/sources/UMLS/protein-chemical-duplicates/2026jul22.md
@@ -42,12 +45,17 @@ from src.util import ensure_parent_dir, get_config, get_logger
 
 logger = get_logger(__name__)
 
-# Where deployed builds are published; ``<base>/<build>/`` mirrors that build's ``babel_outputs/``.
-DEFAULT_BASE_URL = "https://stars.renci.org/var/babel_outputs"
+# Where a public release's output directory is published (docs/Downloads.md); ``<base>/<build>/`` mirrors that build's
+# ``babel_outputs/``. A Translator-only release is never published there, so it has to be read from a local copy.
+DEFAULT_BASE_URL = "https://stars.renci.org/var/babel"
 
 # The two duplicate reports this module reads, relative to a build directory.
 UMLS_DUPLICATES_REPORT = "reports/umls/duplicate-curies.csv"
 DUCKDB_DUPLICATES_REPORT = "reports/duckdb/duplicate_curies.tsv"
+
+# The two intermediate-file exports it traces them through, relative to a build directory.
+IDENTIFIER_PARQUET = "duckdb/Identifier.parquet"
+CONCORD_PARQUET = "duckdb/Concord.parquet"
 
 # ``occurrences`` in the UMLS report looks like
 # ``Protein.txt[biolink:Protein, leader=UMLS:C0000578, name=5-hydroxytryptophan]; SmallMolecule.txt[...]``.
@@ -115,6 +123,15 @@ def _prefix(curie):
     return curie.split(":", 1)[0]
 
 
+def build_source(build_dir, relative_path, base_url, build):
+    """Return the local copy of ``relative_path`` under ``build_dir`` if there is one, or else its URL on the server.
+
+    For the Parquet exports, which run to gigabytes and can be queried in place, so are never downloaded.
+    """
+    local = os.path.join(build_dir, relative_path)
+    return local if os.path.exists(local) else f"{base_url}/{build}/{relative_path}"
+
+
 def _relative_intermediate_path(filename):
     """``/abs/path/babel_outputs/intermediate/protein/ids/UMLS`` -> ``protein/ids/UMLS``."""
     return re.sub(r"^.*/intermediate/", "", filename)
@@ -151,10 +168,13 @@ def trace_routes(curie_sets, identifier_parquet, concord_parquet, connection=Non
         for label, curies in curie_sets.items()
     }
 
+    # Both queries are sorted because DuckDB scans in parallel: without it, the example edges and the order of files with
+    # equal counts would differ from run to run, and so would a committed report.
     logger.info(f"Looking up {sum(len(c) for c in curie_sets.values())} CURIEs in {identifier_parquet}")
     ids_rows = con.execute(
         f"""SELECT p.label, i.filename, i.curie
-            FROM read_parquet('{identifier_parquet}') i JOIN probe p ON i.curie = p.curie"""
+            FROM read_parquet('{identifier_parquet}') i JOIN probe p ON i.curie = p.curie
+            ORDER BY ALL"""
     ).fetchall()
     for label, filename, curie in ids_rows:
         results[label]["ids_files"][_relative_intermediate_path(filename)] += 1
@@ -163,7 +183,8 @@ def trace_routes(curie_sets, identifier_parquet, concord_parquet, connection=Non
     concord_rows = con.execute(
         f"""SELECT filename, subj, pred, obj
             FROM read_parquet('{concord_parquet}')
-            WHERE subj IN (SELECT curie FROM probe) OR obj IN (SELECT curie FROM probe)"""
+            WHERE subj IN (SELECT curie FROM probe) OR obj IN (SELECT curie FROM probe)
+            ORDER BY ALL"""
     ).fetchall()
     for filename, subj, pred, obj in concord_rows:
         relative = _relative_intermediate_path(filename)
@@ -232,8 +253,12 @@ def _side_of(path, side_a, side_b_dirs):
     return None
 
 
-def render_report(analysis, build, identifier_parquet, concord_parquet):
-    """Render ``analyze()``'s result as Markdown."""
+def render_report(analysis, build):
+    """Render ``analyze()``'s result as Markdown.
+
+    The build's files are named by their path within it, not by where this run read them: reports are committed, and
+    a Translator-only build's location doesn't belong in one.
+    """
     side_a, side_b = analysis["side_a"], analysis["side_b"]
     # Intermediate directory names for side B: the chemical compendia all come from ``chemicals/``.
     side_b_dirs = {"chemicals"} if set(side_b) & chemical_compendia() else {b.lower() for b in side_b}
@@ -244,7 +269,7 @@ def render_report(analysis, build, identifier_parquet, concord_parquet):
         "",
         _wrap(
             f"Generated by `src/reports/duplicate_curie_routes.py` from `{UMLS_DUPLICATES_REPORT}`, "
-            f"`{DUCKDB_DUPLICATES_REPORT}`, `{identifier_parquet}` and `{concord_parquet}`."
+            f"`{DUCKDB_DUPLICATES_REPORT}`, `{IDENTIFIER_PARQUET}` and `{CONCORD_PARQUET}`."
         ),
         "",
         "## UMLS CUIs in more than one compendium",
@@ -340,7 +365,8 @@ def main(argv=None):
     )
     parser.add_argument(
         "--build-dir",
-        help="Local directory holding (or receiving) the build's report files; default data/<build>.",
+        help="Local copy of the build, or as much of it as there is; default data/<build>. Report files it lacks are "
+        "downloaded into it, and Parquet files it lacks are read from the server.",
     )
     parser.add_argument("--identifier-parquet", help="Override the Identifier.parquet path or URL.")
     parser.add_argument("--concord-parquet", help="Override the Concord.parquet path or URL.")
@@ -356,8 +382,10 @@ def main(argv=None):
     build_dir = args.build_dir or os.path.join("data", args.build)
     umls_report = fetch_build_file(build_dir, UMLS_DUPLICATES_REPORT, args.base_url, args.build)
     duckdb_report = fetch_build_file(build_dir, DUCKDB_DUPLICATES_REPORT, args.base_url, args.build)
-    identifier_parquet = args.identifier_parquet or f"{args.base_url}/{args.build}/duckdb/Identifier.parquet"
-    concord_parquet = args.concord_parquet or f"{args.base_url}/{args.build}/duckdb/Concord.parquet"
+    identifier_parquet = args.identifier_parquet or build_source(
+        build_dir, IDENTIFIER_PARQUET, args.base_url, args.build
+    )
+    concord_parquet = args.concord_parquet or build_source(build_dir, CONCORD_PARQUET, args.base_url, args.build)
     side_b = set(args.side_b) if args.side_b else chemical_compendia()
 
     analysis = analyze(
@@ -368,7 +396,7 @@ def main(argv=None):
         args.side_a,
         side_b,
     )
-    report = render_report(analysis, args.build, identifier_parquet, concord_parquet)
+    report = render_report(analysis, args.build)
     if args.output:
         ensure_parent_dir(args.output)
         with open(args.output, "w") as f:

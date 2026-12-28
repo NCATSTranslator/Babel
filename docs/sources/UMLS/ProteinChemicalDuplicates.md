@@ -6,7 +6,7 @@ document records what is fixed, what is still broken in the 2026jul22 build, and
 build inputs the remaining duplicates come through. It is the analysis behind the rewritten #308
 and the fix direction in [#849]; [#513] describes the same residual from the other end. The numbers
 are regenerable: `2026jul22.md` in `protein-chemical-duplicates/` is the output of
-`src/reports/duplicate_curie_routes.py`, which needs no local build (see
+`src/reports/duplicate_curie_routes.py`, which needs four of the build's files (see
 [Regenerating the analysis](#regenerating-the-analysis)).
 
 ## What is fixed: the ids files are disjoint
@@ -98,12 +98,15 @@ uv run python -m src.reports.duplicate_curie_routes --build 2026jul22 \
     --output docs/sources/UMLS/protein-chemical-duplicates/2026jul22.md
 ```
 
-It downloads the two duplicate reports into `data/2026jul22/reports/` if they are not there and
-queries the build's `Identifier.parquet` and `Concord.parquet` in place on stars.renci.org (see
-"Querying a published build in place" in [`docs/DataFormats.md`](../../DataFormats.md)); about
-two minutes in all. `--side-a`/`--side-b` retarget it at another compendium pair.
-`tests/pipeline/test_compendia_duplicates.py` runs the same counts against a build directory and
-xfails while the duplicates are there, failing outright if they grow past the 2026jul22 baseline.
+It reads four files from a copy of the build in `data/2026jul22/`:
+`reports/umls/duplicate-curies.csv`, `reports/duckdb/duplicate_curies.tsv`,
+`duckdb/Identifier.parquet` and `duckdb/Concord.parquet`. 2026jul22 is a Translator-only release, so
+ask the maintainer for them. For a public release, `--build` is enough: the script downloads the two
+reports and queries the Parquet files in place (see "Querying a published build in place" in
+[`docs/DataFormats.md`](../../DataFormats.md)), which takes about two minutes. `--side-a`/`--side-b`
+retarget it at another compendium pair. `tests/pipeline/test_compendia_duplicates.py` runs the same
+counts against a build directory and xfails while the duplicates are there, failing outright if they
+grow past the 2026jul22 baseline.
 
 [#308]: https://github.com/NCATSTranslator/Babel/issues/308
 [#513]: https://github.com/NCATSTranslator/Babel/issues/513
