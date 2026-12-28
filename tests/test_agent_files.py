@@ -85,9 +85,10 @@ CLAUDE_MD_REFERENCE_RE = re.compile(
 )
 
 # A CLAUDE.md on this repository's `main`. A URL naming a tag or commit from before the rename to
-# AGENTS.md still works, so only `main` counts.
+# AGENTS.md still works, so only `main` counts. It ends at the file name, because the URL matched above
+# can carry a fragment, or the punctuation that follows it in the text (`CLAUDE.md.`, `CLAUDE.md**`).
 BABEL_MAIN_CLAUDE_MD_URL_RE = re.compile(
-    r"https?://github\.com/NCATSTranslator/Babel/(?:blob|raw)/main/(?:.*/)?CLAUDE(?:\.local)?\.md(?:[#?].*)?",
+    r"https?://github\.com/NCATSTranslator/Babel/(?:blob|raw)/main/(?:.*/)?CLAUDE(?:\.local)?\.md(?!\w)",
     flags=re.IGNORECASE,
 )
 
@@ -110,8 +111,8 @@ def _dead_claude_md_paths(text: str) -> list[str]:
     dead = []
     for match in CLAUDE_MD_REFERENCE_RE.finditer(text):
         if match["url"]:
-            if BABEL_MAIN_CLAUDE_MD_URL_RE.fullmatch(match["url"]):
-                dead.append(match["url"])
+            if url := BABEL_MAIN_CLAUDE_MD_URL_RE.match(match["url"]):
+                dead.append(url[0])
         elif match["link"]:
             dead.append(match["link"])
         elif not _is_outside_the_repository(match["path"]):
@@ -132,7 +133,15 @@ def _dead_claude_md_paths(text: str) -> list[str]:
         ("[from the root](/docs/sources/CLAUDE.md)", ["/docs/sources/CLAUDE.md"]),
         (
             "https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.md#xrefs",
-            ["https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.md#xrefs"],
+            ["https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.md"],
+        ),
+        # A URL runs up to the next space, so it takes in any punctuation or markup written after it.
+        *(
+            (
+                f"See https://github.com/NCATSTranslator/Babel/blob/main/tests/CLAUDE.md{after}",
+                ["https://github.com/NCATSTranslator/Babel/blob/main/tests/CLAUDE.md"],
+            )
+            for after in (".", ",", ":", "|", "**", "\\n")
         ),
         # The kind of file, or a pattern for one, rather than a path to one.
         ("never add a `CLAUDE.md`", []),
@@ -140,6 +149,7 @@ def _dead_claude_md_paths(text: str) -> list[str]:
         (":(glob,icase)**/CLAUDE.md", []),
         ("the `.claude/CLAUDE.md` file name", []),
         ("docs/sources/CLAUDE.mdx", []),
+        ("https://github.com/NCATSTranslator/Babel/blob/main/docs/sources/CLAUDE.mdx", []),
         # A file outside this repository, or a version of it that does have the file.
         ("~/.claude/CLAUDE.md", []),
         ("~/work/CLAUDE.md", []),
