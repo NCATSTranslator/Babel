@@ -154,9 +154,10 @@ def test_a_tree_inside_another_pipelines_tree_is_excluded_from_it_but_a_sibling_
 @pytest.mark.unit
 def test_nucleic_acid_scrs_are_taken_by_chemicals_and_ceded_by_every_other_pipeline():
     """MESH:C115990 "7SL RNA" (#567) and the rest of NUCLEIC_ACID_SCRS should be chemicals' to take, and every other
-    pipeline, protein above all, should leave them out."""
+    pipeline, protein above all, should leave them out. That includes MESH:C000730041, a microRNA that MeSH names
+    "AT3G22886 protein, Arabidopsis" (#1597)."""
     listed = frozenset(tree_numbers.NUCLEIC_ACID_SCRS)
-    assert "MESH:C115990" in listed
+    assert {"MESH:C115990", "MESH:C000730041"} <= listed
     for pipeline in tree_numbers.MESH_PARTITION:
         spec = pipeline_spec(pipeline)
         expected = (listed, frozenset()) if pipeline == "chemicals" else (frozenset(), listed)
