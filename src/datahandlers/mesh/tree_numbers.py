@@ -167,9 +167,9 @@ _DISEASE = PipelinePartition(
 # Particle" (D12.776) and "RNA, Small Cytoplasmic" (D13.444), and every ribozyme and DNAzyme to "RNA, Catalytic" or
 # "DNA, Catalytic", which are under D08.811 Enzymes as well as D13.444. Chemicals takes them instead (#567).
 #
-# This is a list, not a rule, because "also mapped to a nucleic acid" would catch 21 other records that are proteins,
+# This is a list, not a rule, because "also mapped to a nucleic acid" would catch 20 other records that are proteins,
 # peptides or mixtures, such as MESH:C029194 "asparaginyl-tRNA synthetase". Each record here was judged from its MeSH
-# name, note and entry terms. tests/pipeline/test_mesh.py holds the other 21, and fails when MeSH adds a record mapped
+# name, note and entry terms. tests/pipeline/test_mesh.py holds the other 20, and fails when MeSH adds a record mapped
 # to both sides that is in neither list, or renames, remaps or deletes one that is.
 #
 # The descriptors themselves (MESH:D016337 "RNA, Catalytic", MESH:D021881 "DNA, Catalytic", MESH:D044563 "RNA, Ribosomal,
@@ -183,6 +183,9 @@ NUCLEIC_ACID_SCRS = {
     "MESH:C000598349": "SB010 DNAzyme",
     "MESH:C000722677": "dMAb AZD5396",
     "MESH:C000722683": "dMAb AZD8076",
+    # A microRNA, whatever its name says: its other MeSH terms are "MIR167a", "microRNA167A" and "MIRN167a microRNA", and
+    # NCBI titles its RefSeq record, NR_141612, an miRNA precursor (#1597).
+    "MESH:C000730041": "AT3G22886 protein, Arabidopsis",
     "MESH:C107422": "NBR2 lncRNA, human",
     "MESH:C113411": "leadzyme",
     "MESH:C115990": "7SL RNA",

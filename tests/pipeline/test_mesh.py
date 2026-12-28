@@ -17,12 +17,10 @@ from tests.pipeline.conftest import get_curies_from_ids_file
 
 # The SCR_Chemical records mapped to both a protein tree and D13.444 Nucleic Acids that are not nucleic acids, so they
 # stay with protein: proteins, peptides, complexes and mixtures, judged from each record's MeSH name, note and entry
-# terms like the ones in NUCLEIC_ACID_SCRS. MESH:C000730041 is the one doubtful case: MeSH names it a protein, but its
-# entry terms and RefSeq accession (NR_141612) are a microRNA's.
+# terms like the ones in NUCLEIC_ACID_SCRS.
 REVIEWED_NOT_NUCLEIC_ACIDS = {
     "MESH:C000705227": "miPEP165a peptide, Arabidopsis",
     "MESH:C000722680": "mipep858a peptide, Arabidopsis",
-    "MESH:C000730041": "AT3G22886 protein, Arabidopsis",
     "MESH:C025207": "eIF-2 Met-tRNA(f)(met) GDPCP",
     "MESH:C029194": "asparaginyl-tRNA synthetase",
     "MESH:C049779": "RNA-biotin-avidin-adduct",
