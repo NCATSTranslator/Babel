@@ -11,6 +11,7 @@ and build_untyped_compendia()'s handling of a concord that leaves no pairs to gl
 import gzip
 import json
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
@@ -1234,7 +1235,9 @@ _OFATUMUMAB_DRUGCENTRAL_ROWS = (
 _DIMETHYL_ETHER_UNICHEM_SET = ["PUBCHEM.COMPOUND:8254", "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N"]
 
 
-def _untyped_sets(tmp_path, badxrefs_text, rows=_OFATUMUMAB_DRUGCENTRAL_ROWS, **kwargs):
+def _untyped_sets(
+    tmp_path, badxrefs_text, rows=_OFATUMUMAB_DRUGCENTRAL_ROWS, chebi_replacements=MappingProxyType({}), **kwargs
+):
     """Run build_untyped_compendia() over DrugCentral `rows` (ofatumumab's by default) with the given bad-xrefs file; return its sets.
 
     ``kwargs`` go to build_untyped_compendia(); the metadata YAML is written to ``tmp_path / "metadata.yaml"``."""
@@ -1256,6 +1259,7 @@ def _untyped_sets(tmp_path, badxrefs_text, rows=_OFATUMUMAB_DRUGCENTRAL_ROWS, **
         str(tmp_path / "metadata.yaml"),
         [],
         badxrefs=str(badxrefs),
+        chebi_replacements=chebi_replacements,
         **kwargs,
     )
     return list(read_untyped_compendium(untyped))
@@ -1334,7 +1338,11 @@ def test_build_untyped_compendia_drops_a_bad_xref_listed_under_a_retired_chebi_i
     current_pair = tuple(curie.replace("CHEBI:23652", "CHEBI:28675") for curie in listed_pair)
     assert read_applied_badxrefs(str(applied)) == {listed_pair, current_pair}
     counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
-    assert counts == {"bad_xref_pairs": 1, "bad_xref_pairs_unmatched": []}
+    assert counts == {
+        "bad_xref_pairs": 1,
+        "bad_xref_pairs_unmatched": [],
+        "bad_xref_pairs_redirected": [f"{listed} -> {' '.join(current_pair)}"],
+    }
 
 
 @pytest.mark.unit
@@ -1355,7 +1363,19 @@ def test_build_untyped_compendia_records_unmatched_bad_pairs_in_its_metadata(tmp
     _untyped_sets(tmp_path, "PUBCHEM.COMPOUND:8254 DrugCentral:4951\nDrugCentral:1 PUBCHEM.COMPOUND:2\n")
     counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
 
-    assert counts == {"bad_xref_pairs": 2, "bad_xref_pairs_unmatched": ["DrugCentral:1 PUBCHEM.COMPOUND:2"]}
+    assert counts == {
+        "bad_xref_pairs": 2,
+        "bad_xref_pairs_unmatched": ["DrugCentral:1 PUBCHEM.COMPOUND:2"],
+        "bad_xref_pairs_redirected": [],
+    }
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_requires_the_chebi_replacements(tmp_path):
+    """A caller that leaves them out would silently let a bad xref back in once ChEBI retires its ID, so it should
+    raise instead."""
+    with pytest.raises(TypeError, match="chebi_replacements"):
+        build_untyped_compendia([], [], "", "", "", "", [])
 
 
 @pytest.mark.unit
@@ -1467,6 +1487,7 @@ def test_build_untyped_compendia_survives_a_concord_with_no_pairs_left(tmp_path,
         str(tmp_path / "metadata.yaml"),
         [],
         mesh_ownership=str(mesh_ownership),
+        chebi_replacements={},
     )
 
     assert untyped_concord.read_text().count("\n") == 1
@@ -1497,6 +1518,7 @@ def test_build_untyped_compendia_skips_a_pair_naming_a_taxon_owned_mesh_record(t
             str(tmp_path / "metadata.yaml"),
             [],
             mesh_ownership=ownership,
+            chebi_replacements={},
         )
         return set().union(*read_untyped_compendium(untyped))
 
@@ -1665,6 +1687,7 @@ def test_calmodulin_leaves_the_chemical_cliques(tmp_path):
         str(tmp_path / "types"),
         str(tmp_path / "metadata.yaml"),
         [],
+        chebi_replacements={},
     )
 
     assert read_untyped_compendium(untyped) == {frozenset({"PUBCHEM.COMPOUND:25244460"})}

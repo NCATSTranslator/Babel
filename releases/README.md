@@ -99,7 +99,9 @@ While the archive is open, check `bad_xref_pairs_unmatched` in any chemical comp
 `metadata/*.yaml`: entries of `input_data/chemical_badxrefs.txt` that no concord row named in this
 build. Most were fixed upstream and can be removed. One whose source renamed an identifier has come
 back under the new one, which a `babel-inchikey-audit` run on the build shows
-([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)).
+([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). `bad_xref_pairs_redirected`,
+beside it, lists entries that name a ChEBI ID since retired. They still work; check that each one's
+comment is still true of the entry that replaced it.
 
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in

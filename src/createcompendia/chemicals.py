@@ -1657,7 +1657,8 @@ def build_untyped_compendia(
     mesh_ownership=None,
     badxrefs=None,
     applied_badxrefs=None,
-    chebi_replacements=None,
+    *,
+    chebi_replacements,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
@@ -1672,35 +1673,38 @@ def build_untyped_compendia(
         None writes nothing.
     :chebi_replacements: read_chebi_replacements()'s mapping. The concords name the entry that replaced a retired
         ChEBI ID, so a bad xref pair listed under the retired ID is skipped under its replacement too: the record is
-        no more that substance after the merge than before it. None matches the pairs only as they are listed.
+        no more that substance after the merge than before it. Required, because a caller that left it out would let
+        those bad xrefs back in without a sign; pass {} for concords whose retired IDs have not been replaced.
 
     The metadata YAML counts the bad xref pairs loaded and lists those that matched no concord row. Such a pair is
     usually harmless -- the source dropped the bad xref -- but if a source renamed an identifier, the xref is back
-    under the new one; the next babel-inchikey-audit run shows it as a component again."""
+    under the new one; the next babel-inchikey-audit run shows it as a component again. It also lists the pairs that
+    name a ChEBI ID since retired, with what each became. Those still work, so nothing needs doing, but the comment
+    beside such a pair describes an entry ChEBI no longer has."""
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "chemicals")
     unique_prefixes = unique_prefixes_from_config("chemical_unique_prefixes")
     if badxrefs is None:
         badxrefs = CHEMICAL_BAD_XREFS
     listed_pairs = read_badxrefs(badxrefs)
     bad_pairs = {frozenset(pair) for pair in listed_pairs}
-    chebi_replacements = chebi_replacements or {}
     # {a pair to skip: the listed pairs it stands for}, so that a pair seen only under its replacement ID still counts
     # as matched.
     listed_as = {pair: {pair} for pair in bad_pairs}
-    redirected_pairs = set()
+    redirected_pairs = {}
     for pair in listed_pairs:
         current = tuple(chebi_replacements.get(curie, curie) for curie in pair)
         if current != pair:
-            redirected_pairs.add(current)
+            redirected_pairs[pair] = current
             listed_as.setdefault(frozenset(current), set()).add(frozenset(pair))
+    redirections = sorted(f"{' '.join(pair)} -> {' '.join(current)}" for pair, current in redirected_pairs.items())
     logger.info(
         "Loaded %d bad xref pair(s) from %s; also skipping, for retired ChEBI IDs: %s",
         len(bad_pairs),
         badxrefs,
-        sorted(redirected_pairs),
+        redirections,
     )
     if applied_badxrefs is not None:
-        write_applied_badxrefs(applied_badxrefs, listed_pairs | redirected_pairs, badxrefs)
+        write_applied_badxrefs(applied_badxrefs, listed_pairs | set(redirected_pairs.values()), badxrefs)
     bad_pairs_seen = set()
 
     def skip_bad_pairs(pairs):
@@ -1751,6 +1755,7 @@ def build_untyped_compendia(
         counts={
             "bad_xref_pairs": len(bad_pairs),
             "bad_xref_pairs_unmatched": [" ".join(pair) for pair in unseen],
+            "bad_xref_pairs_redirected": redirections,
         },
         combined_from_filenames=input_metadata_yamls,
     )
