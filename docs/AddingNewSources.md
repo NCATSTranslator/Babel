@@ -62,7 +62,7 @@ in the pipeline's `<pipeline>_extra_prefixes_by_biolink_class` map in `config.ya
 class, with a comment saying why and naming the issue that retires it; the comment above
 `disease_extra_prefixes_by_biolink_class` gives the rules for every such map. The pipeline reads its
 map with `extra_prefixes_from_config()` (`src/utils/extra_prefixes.py`); never pass a list from
-Python, which `tests/test_extra_prefixes.py` refuses. That file also has a network test that fails
+Python, which `tests/test_extra_prefixes.py` refuses. That file also has a test that fails
 when a `biolink_version` bump registers a prefix a map still exempts, so the entry is deleted in
 the same change. The maps today:
 

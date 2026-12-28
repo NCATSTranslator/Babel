@@ -3,9 +3,9 @@
 Every pipeline that needs such an exemption names it in a ``<pipeline>_extra_prefixes_by_biolink_class`` map in
 config.yaml, read through ``extra_prefixes_from_config()`` (src/utils/extra_prefixes.py); the rationale for the whole
 family is the comment above ``disease_extra_prefixes_by_biolink_class``. These tests check the reader, pin the maps
-that have no pipeline-specific test of their own, keep hard-coded lists from coming back, and -- the network test --
-fail when Biolink starts registering a prefix a map still exempts (#1061). The disease and process maps' own pins and
-wiring tests are in tests/createcompendia/test_diseasephenotype.py and test_processactivitypathway.py.
+that have no pipeline-specific test of their own, keep hard-coded lists from coming back, and fail when Biolink starts
+registering a prefix a map still exempts (#1061). The disease and process maps' own pins and wiring tests are in
+tests/createcompendia/test_diseasephenotype.py and test_processactivitypathway.py.
 """
 
 import re
