@@ -1,0 +1,269 @@
+{
+ "last_updated": "2026-11-18T14:12:09.833461",
+ "species": {
+  "Acanthochromis_polyacanthus": {
+   "taxid": 80966,
+   "species_taxonomy_id": 80966,
+   "scientific_name": "Acanthochromis polyacanthus",
+   "common_name": "Spiny chromis",
+   "strain": "Palm Island",
+   "strain_type": "ecotype",
+   "biosample_id": "SAMN16534234",
+   "assemblies": {
+    "GCA_021347895.1": {
+     "name": "KAUST_Apoly_ChrSc",
+     "level": "chromosome",
+     "genebuild_providers": {
+      "ensembl": {
+       "2025_02": {
+        "release": "2025_02",
+        "paths": {
+         "genebuild": {
+          "files": {
+           "annotations": {
+            "cdna.fa.bgz": "GCA/021/347/895/1/ensembl/2025_02/geneset/cdna.fa.bgz",
+            "genes.embl.gz": "GCA/021/347/895/1/ensembl/2025_02/geneset/genes.embl.gz",
+            "genes.gff3.bgz": "GCA/021/347/895/1/ensembl/2025_02/geneset/genes.gff3.bgz",
+            "genes.gff3.gz": "GCA/021/347/895/1/ensembl/2025_02/geneset/genes.gff3.gz",
+            "genes.gtf.bgz": "GCA/021/347/895/1/ensembl/2025_02/geneset/genes.gtf.bgz",
+            "genes.gtf.gz": "GCA/021/347/895/1/ensembl/2025_02/geneset/genes.gtf.gz",
+            "pep.fa.bgz": "GCA/021/347/895/1/ensembl/2025_02/geneset/pep.fa.bgz",
+            "xref.tsv.gz": "GCA/021/347/895/1/ensembl/2025_02/geneset/xref.tsv.gz"
+           }
+          }
+         },
+         "homologies": {
+          "files": {
+           "homology_data": {
+            "homology.tsv.gz": "GCA/021/347/895/1/ensembl/2025_02/homology/2025_05_28/homology.tsv.gz"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "assembly": {
+      "files": {
+       "genome_sequences": {
+        "chromosomes.tsv.gz": "GCA/021/347/895/1/ensembl/2025_02/genome/chromosomes.tsv.gz",
+        "hardmasked.fa.bgz": "GCA/021/347/895/1/ensembl/2025_02/genome/hardmasked.fa.bgz",
+        "softmasked.fa.bgz": "GCA/021/347/895/1/ensembl/2025_02/genome/softmasked.fa.bgz",
+        "unmasked.fa.bgz": "GCA/021/347/895/1/ensembl/2025_02/genome/unmasked.fa.bgz"
+       }
+      }
+     }
+    },
+    "GCA_002109545.1": {
+     "name": "ASM210954v1",
+     "level": "scaffold",
+     "genebuild_providers": {
+      "ensembl": {
+       "2020_03": {
+        "release": "2020_03",
+        "paths": {
+         "genebuild": {
+          "files": {
+           "annotations": {
+            "cdna.fa.bgz": "GCA/002/109/545/1/ensembl/2020_03/geneset/cdna.fa.bgz",
+            "genes.embl.gz": "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.embl.gz",
+            "genes.gff3.bgz": "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.bgz",
+            "genes.gff3.gz": "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gff3.gz",
+            "genes.gtf.bgz": "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gtf.bgz",
+            "genes.gtf.gz": "GCA/002/109/545/1/ensembl/2020_03/geneset/genes.gtf.gz",
+            "pep.fa.bgz": "GCA/002/109/545/1/ensembl/2020_03/geneset/pep.fa.bgz",
+            "xref.tsv.gz": "GCA/002/109/545/1/ensembl/2020_03/geneset/xref.tsv.gz"
+           }
+          }
+         },
+         "homologies": {
+          "files": {
+           "homology_data": {
+            "homology.tsv.gz": "GCA/002/109/545/1/ensembl/2020_03/homology/2026_04_09/homology.tsv.gz"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "assembly": {
+      "files": {
+       "genome_sequences": {
+        "chromosomes.tsv.gz": "GCA/002/109/545/1/ensembl/2020_03/genome/chromosomes.tsv.gz",
+        "hardmasked.fa.bgz": "GCA/002/109/545/1/ensembl/2020_03/genome/hardmasked.fa.bgz",
+        "softmasked.fa.bgz": "GCA/002/109/545/1/ensembl/2020_03/genome/softmasked.fa.bgz",
+        "unmasked.fa.bgz": "GCA/002/109/545/1/ensembl/2020_03/genome/unmasked.fa.bgz"
+       }
+      }
+     }
+    }
+   }
+  },
+  "Amphiprion_percula": {
+   "taxid": 161767,
+   "species_taxonomy_id": 161767,
+   "scientific_name": "Amphiprion percula",
+   "common_name": "Orange clownfish",
+   "strain": null,
+   "strain_type": null,
+   "biosample_id": "SAMN08615572",
+   "assemblies": {
+    "GCA_003047355.2": {
+     "name": "Nemo_v1.1",
+     "level": "chromosome",
+     "genebuild_providers": {
+      "ensembl": {
+       "2023_06": {
+        "release": "2023_06",
+        "paths": {
+         "genebuild": {
+          "files": {
+           "annotations": {
+            "cdna.fa.bgz": "GCA/003/047/355/2/ensembl/2023_06/geneset/cdna.fa.bgz",
+            "genes.embl.gz": "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.embl.gz",
+            "genes.gff3.bgz": "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.gff3.bgz",
+            "genes.gff3.gz": "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.gff3.gz",
+            "genes.gtf.bgz": "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.gtf.bgz",
+            "genes.gtf.gz": "GCA/003/047/355/2/ensembl/2023_06/geneset/genes.gtf.gz",
+            "pep.fa.bgz": "GCA/003/047/355/2/ensembl/2023_06/geneset/pep.fa.bgz",
+            "xref.tsv.gz": "GCA/003/047/355/2/ensembl/2023_06/geneset/xref.tsv.gz"
+           }
+          }
+         },
+         "homologies": {
+          "files": {
+           "homology_data": {
+            "homology.tsv.gz": "GCA/003/047/355/2/ensembl/2023_06/homology/2024_09_18/homology.tsv.gz"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "assembly": {
+      "files": {
+       "genome_sequences": {
+        "chromosomes.tsv.gz": "GCA/003/047/355/2/ensembl/2023_06/genome/chromosomes.tsv.gz",
+        "hardmasked.fa.bgz": "GCA/003/047/355/2/ensembl/2023_06/genome/hardmasked.fa.bgz",
+        "softmasked.fa.bgz": "GCA/003/047/355/2/ensembl/2023_06/genome/softmasked.fa.bgz",
+        "unmasked.fa.bgz": "GCA/003/047/355/2/ensembl/2023_06/genome/unmasked.fa.bgz"
+       }
+      }
+     }
+    }
+   }
+  },
+  "Saccharomyces_cerevisiae_S288C": {
+   "taxid": 559292,
+   "species_taxonomy_id": 4932,
+   "scientific_name": "Saccharomyces cerevisiae S288C",
+   "common_name": "Baker's yeast",
+   "strain": "S288C",
+   "strain_type": "strain",
+   "biosample_id": "SAMEA3184125",
+   "assemblies": {
+    "GCA_000146045.2": {
+     "name": "R64-1-1",
+     "level": "chromosome",
+     "genebuild_providers": {
+      "community": {
+       "2018_10": {
+        "release": "2018_10",
+        "paths": {
+         "genebuild": {
+          "files": {
+           "annotations": {
+            "cdna.fa.bgz": "GCA/000/146/045/2/community/2018_10/geneset/cdna.fa.bgz",
+            "genes.embl.gz": "GCA/000/146/045/2/community/2018_10/geneset/genes.embl.gz",
+            "genes.gff3.bgz": "GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.bgz",
+            "genes.gff3.gz": "GCA/000/146/045/2/community/2018_10/geneset/genes.gff3.gz",
+            "genes.gtf.bgz": "GCA/000/146/045/2/community/2018_10/geneset/genes.gtf.bgz",
+            "genes.gtf.gz": "GCA/000/146/045/2/community/2018_10/geneset/genes.gtf.gz",
+            "pep.fa.bgz": "GCA/000/146/045/2/community/2018_10/geneset/pep.fa.bgz",
+            "xref.tsv.gz": "GCA/000/146/045/2/community/2018_10/geneset/xref.tsv.gz"
+           }
+          }
+         },
+         "short_variants": {
+          "files": {
+           "variation_data": {
+            "variation.vcf.gz": "GCA/000/146/045/2/community/2018_10/variation/2026_08_25/variation.vcf.gz"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "assembly": {
+      "files": {
+       "genome_sequences": {
+        "chromosomes.tsv.gz": "GCA/000/146/045/2/community/2018_10/genome/chromosomes.tsv.gz",
+        "hardmasked.fa.bgz": "GCA/000/146/045/2/community/2018_10/genome/hardmasked.fa.bgz",
+        "softmasked.fa.bgz": "GCA/000/146/045/2/community/2018_10/genome/softmasked.fa.bgz",
+        "unmasked.fa.bgz": "GCA/000/146/045/2/community/2018_10/genome/unmasked.fa.bgz"
+       }
+      }
+     }
+    }
+   }
+  },
+  "Bos_mutus": {
+   "taxid": 72004,
+   "species_taxonomy_id": 72004,
+   "scientific_name": "Bos mutus",
+   "common_name": "Wild yak",
+   "strain": "Datong Yak",
+   "strain_type": "breed",
+   "biosample_id": "SAMN11357514",
+   "assemblies": {
+    "GCA_007646595.3": {
+     "name": "ASM764659v3",
+     "level": "scaffold",
+     "genebuild_providers": {
+      "ensembl": {
+       "2020_08": {
+        "release": "2020_08",
+        "paths": {
+         "genebuild": {
+          "files": {
+           "annotations": {
+            "cdna.fa.bgz": "GCA/007/646/595/3/ensembl/2020_08/geneset/cdna.fa.bgz",
+            "genes.embl.gz": "GCA/007/646/595/3/ensembl/2020_08/geneset/genes.embl.gz",
+            "genes.gff3.bgz": "GCA/007/646/595/3/ensembl/2020_08/geneset/genes.gff3.bgz",
+            "genes.gff3.gz": "GCA/007/646/595/3/ensembl/2020_08/geneset/genes.gff3.gz",
+            "genes.gtf.bgz": "GCA/007/646/595/3/ensembl/2020_08/geneset/genes.gtf.bgz",
+            "genes.gtf.gz": "GCA/007/646/595/3/ensembl/2020_08/geneset/genes.gtf.gz",
+            "pep.fa.bgz": "GCA/007/646/595/3/ensembl/2020_08/geneset/pep.fa.bgz",
+            "xref.tsv.gz": "GCA/007/646/595/3/ensembl/2020_08/geneset/xref.tsv.gz"
+           }
+          }
+         },
+         "homologies": {
+          "files": {
+           "homology_data": {
+            "homology.tsv.gz": "GCA/007/646/595/3/ensembl/2020_08/homology/2024_09_18/homology.tsv.gz"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "assembly": {
+      "files": {
+       "genome_sequences": {
+        "chromosomes.tsv.gz": "GCA/007/646/595/3/ensembl/2020_08/genome/chromosomes.tsv.gz",
+        "hardmasked.fa.bgz": "GCA/007/646/595/3/ensembl/2020_08/genome/hardmasked.fa.bgz",
+        "softmasked.fa.bgz": "GCA/007/646/595/3/ensembl/2020_08/genome/softmasked.fa.bgz",
+        "unmasked.fa.bgz": "GCA/007/646/595/3/ensembl/2020_08/genome/unmasked.fa.bgz"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

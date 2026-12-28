@@ -1,0 +1,15 @@
+run	clique	clique_size	curie	label
+without_row	1	7	GARD:24600	
+without_row	1	7	HP:0007524	Atypical neurofibromatosis
+without_row	1	7	MEDGEN:67393	
+without_row	1	7	MESH:C537392	Neurofibromatosis, type 4, of Riccardi
+without_row	1	7	MONDO:0008081	neurofibromatosis, type IV, of Riccardi
+without_row	1	7	OMIM:162270	
+without_row	1	7	UMLS:C0220695	Neurofibromatosis, type 4, of Riccardi
+with_row	1	6	GARD:24600	
+with_row	1	6	MEDGEN:67393	
+with_row	1	6	MESH:C537392	Neurofibromatosis, type 4, of Riccardi
+with_row	1	6	MONDO:0008081	neurofibromatosis, type IV, of Riccardi
+with_row	1	6	OMIM:162270	
+with_row	1	6	UMLS:C0220695	Neurofibromatosis, type 4, of Riccardi
+with_row	2	1	HP:0007524	Atypical neurofibromatosis

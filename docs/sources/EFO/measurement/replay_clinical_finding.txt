@@ -1,0 +1,24 @@
+EFO classes typed ClinicalFinding: 7,571
+Branches under measurement holding them: 360; largest:
+  EFO:0004747 'protein measurement': 3,812
+  EFO:0004725 'metabolite measurement': 2,212
+  OBA:0100003 'anatomical entity attribute': 1,088
+  PATO:0000070 'amount': 1,085
+  EFO:0005105 'lipid or lipoprotein measurement': 665
+  EFO:0010968 'phosphate measurement': 226
+  EFO:0004298 'cardiovascular measurement': 169
+  EFO:0007034 'seropositivity measurement': 128
+  EFO:0004503 'hematological measurement': 120
+  EFO:0006848 'mental or behavioural disorder biomarker': 116
+Cliques holding a ClinicalFinding class: 7,556
+  of them single-identifier: 7,303
+  Disease: biolink:Disease -> biolink:Disease: 5
+  PhenotypicFeature: biolink:PhenotypicFeature -> biolink:ClinicalFinding: 7,398
+  PhenotypicFeature: biolink:PhenotypicFeature -> biolink:PhenotypicFeature: 153
+  ClinicalFinding cliques holding more than one identifier, by the other prefixes in them: {'NCIT': 95}
+Kept off ClinicalFinding: 158 cliques, listed in kept_phenotypic_feature.tsv. By reason:
+  unregistered for ClinicalFinding: 151
+  Disease vote: 3
+  outvoted by PhenotypicFeature members: 2
+  MONDO-led: 2
+  their members Biolink doesn't register for ClinicalFinding, by prefix: {'SNOMEDCT': 93, 'MESH': 37, 'MEDDRA': 36, 'UMLS': 32, 'HP': 4}

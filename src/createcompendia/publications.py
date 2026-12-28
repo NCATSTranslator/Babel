@@ -40,6 +40,7 @@ import yaml
 from src.babel_utils import TypedClique, pull_via_wget, write_compendium
 from src.categories import JOURNAL_ARTICLE, PUBLICATION
 from src.metadata.provenance import write_concord_metadata
+from src.model.intermediates import read_concords
 from src.prefixes import DOI
 from src.util import (
     Text,
@@ -91,8 +92,8 @@ PUBMED2DB_DATA_MODEL_MAJOR = 1
 # contain a space or stray text (`doi:10.1126/science. 1134405`), and write_compendium() fails the build on
 # any CURIE with whitespace. They are repaired from this table rather than by a rule because no rule is
 # reliable: deleting the whitespace gives a DOI registered at doi.org for only about three quarters of even
-# the most regular shape, against 163 of 163 well-formed DOIs sampled from the same export (see "Malformed
-# DOIs" in docs/sources/PubMed/README.md for the numbers and the rules that were tried). So the table holds
+# the most regular shape, against every well-formed DOI sampled from the same export (see "Malformed DOIs" in
+# docs/sources/PubMed/README.md for the numbers and the rules that were tried). So the table holds
 # only repairs that doi.org confirms, that Crossref doesn't say name another article, and that no PMID
 # already carries unless it carries the malformed DOI too (a row applies to every PMID with that malformed
 # DOI); a malformed DOI not in it is skipped, as all of them were before, and counted in the concord metadata.
@@ -597,26 +598,23 @@ def parse_pubmed2db_into_tsvs(
     # Find the identifiers carried by more than one record, compared by shared_identifier_key()...
     seen = set()
     duplicated = set()
-    with open(concord_file) as concordf:
-        for line in concordf:
-            key = shared_identifier_key(line.rstrip("\n").split("\t")[2])
-            if key in seen:
-                duplicated.add(key)
-            else:
-                seen.add(key)
+    for _pmid, _predicate, other in read_concords(concord_file):
+        key = shared_identifier_key(other)
+        if key in seen:
+            duplicated.add(key)
+        else:
+            seen.add(key)
     del seen
 
     # ...and resolve each to its lowest PMID with a second pass, rather than holding a PMID for all ~46M
     # identifiers in the first. identifier -> (lowest PMID carrying it, number of records carrying it).
     shared = {}
     if duplicated:
-        with open(concord_file) as concordf:
-            for line in concordf:
-                pmid, _, other = line.rstrip("\n").split("\t")
-                key = shared_identifier_key(other)
-                if key in duplicated:
-                    winner, n = shared.get(key, (None, 0))
-                    shared[key] = (_lower_pmid(winner, pmid), n + 1)
+        for pmid, _predicate, other in read_concords(concord_file):
+            key = shared_identifier_key(other)
+            if key in duplicated:
+                winner, n = shared.get(key, (None, 0))
+                shared[key] = (_lower_pmid(winner, pmid), n + 1)
 
     with open(shared_ids_file, "w") as sharedf:
         for other in sorted(shared):
@@ -715,4 +713,7 @@ def generate_compendium(
         # No extra_prefixes: the export spells PubMed Central ids PMC:, which Biolink registers on
         # biolink:Publication. A PMCID: would need extra_prefixes (see PUBMED2DB_DATA_MODEL_MAJOR).
         icrdf_filename=icrdf_filename,
+        # Sorting would load every publication into memory, and the stream is already in a reproducible order:
+        # shards in expected_shard_counts()'s sorted order, records in each shard's own order.
+        sort_cliques=False,
     )

@@ -1,0 +1,51 @@
+run	clique	clique_size	curie	label
+without_row	1	17	DOID:13198	endemic goiter
+without_row	1	17	EFO:1000916	obsolete_endemic goiter
+without_row	1	17	ICD10:E01.2	
+without_row	1	17	ICD9:240.0	
+without_row	1	17	MEDDRA:10018496	
+without_row	1	17	MEDDRA:10018501	
+without_row	1	17	MEDDRA:10040699	
+without_row	1	17	MEDDRA:10068848	
+without_row	1	17	MEDDRA:10068849	
+without_row	1	17	MEDDRA:10074036	
+without_row	1	17	MEDGEN:5357	
+without_row	1	17	MESH:D006043	Goiter, Endemic
+without_row	1	17	MONDO:0006742	endemic goiter
+without_row	1	17	NCIT:C35023	Endemic Goiter
+without_row	1	17	SNOMEDCT:271949009	
+without_row	1	17	SNOMEDCT:56805008	
+without_row	1	17	UMLS:C0018022	Endemic goiter
+without_row	2	8	GARD:17278	
+without_row	2	8	MEDGEN:86230	
+without_row	2	8	MESH:C562732	Euthyroid Goiter
+without_row	2	8	MONDO:0007681	goiter, multinodular 1, with or without Sertoli-Leydig cell tumors
+without_row	2	8	OMIM:138800	
+without_row	2	8	ORDO:Orphanet_276399	
+without_row	2	8	SNOMEDCT:267369002	
+without_row	2	8	orphanet:276399	
+with_row	1	18	DOID:13198	endemic goiter
+with_row	1	18	EFO:1000916	obsolete_endemic goiter
+with_row	1	18	ICD10:E01.2	
+with_row	1	18	ICD9:240.0	
+with_row	1	18	MEDDRA:10018496	
+with_row	1	18	MEDDRA:10018501	
+with_row	1	18	MEDDRA:10040699	
+with_row	1	18	MEDDRA:10068848	
+with_row	1	18	MEDDRA:10068849	
+with_row	1	18	MEDDRA:10074036	
+with_row	1	18	MEDGEN:5357	
+with_row	1	18	MESH:D006043	Goiter, Endemic
+with_row	1	18	MONDO:0006742	endemic goiter
+with_row	1	18	NCIT:C35023	Endemic Goiter
+with_row	1	18	SNOMEDCT:267369002	
+with_row	1	18	SNOMEDCT:271949009	
+with_row	1	18	SNOMEDCT:56805008	
+with_row	1	18	UMLS:C0018022	Endemic goiter
+with_row	2	7	GARD:17278	
+with_row	2	7	MEDGEN:86230	
+with_row	2	7	MESH:C562732	Euthyroid Goiter
+with_row	2	7	MONDO:0007681	goiter, multinodular 1, with or without Sertoli-Leydig cell tumors
+with_row	2	7	OMIM:138800	
+with_row	2	7	ORDO:Orphanet_276399	
+with_row	2	7	orphanet:276399	

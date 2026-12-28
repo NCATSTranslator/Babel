@@ -40,13 +40,15 @@ import sys
 from pathlib import Path
 
 from src.createcompendia.diseasephenotype import DEFAULT_BAD_XREFS, compute_cliques_for_impact_report
+from src.prefixes import DOID, EFO, HP, MESH, MONDO, MP, NCIT, ORPHANET, UMLS
 from src.util import get_config, get_repo_root
 
 REPO = get_repo_root()
 OUT_CSV = REPO / "docs/sources/DOID/cross-disease-xrefs.csv"
 # Concords read for the "before" state, and for the edges that cross a split. GARD's are excluded so
-# the reference build is the one the over-merges were found in.
-CONCORDS = ["HP", "MP", "MONDO", "UMLS", "DOID", "EFO", "Manual"]
+# the reference build is the one the over-merges were found in. A source's concord file is named for
+# its prefix (config.yaml: disease_concords); "Manual" is the only one here that does not.
+CONCORDS = [HP, MP, MONDO, UMLS, DOID, EFO, "Manual"]
 
 
 def _labels(prefixes):
@@ -91,7 +93,10 @@ def main(pairs_csv, build_dir=None):
                     rows_by_concord[name].append((parts[0], parts[2]))
     subject_count = {n: collections.Counter(o for _, o in rs) for n, rs in rows_by_concord.items()}
 
-    labels = _labels(["MONDO", "DOID", "MESH", "NCIT", "UMLS", "Orphanet", "HP", "EFO"])
+    # Each download directory is named for its prefix (ORPHANET is "ORDO"), so these are the prefix
+    # constants rather than strings: _labels() skips a missing directory silently, and a stale name
+    # here would only show up as blank labels in the output.
+    labels = _labels([MONDO, DOID, MESH, NCIT, UMLS, ORPHANET, HP, EFO])
     with open(pairs_csv) as inf:
         pairs = [(r["before_leader"], r["destination"]) for r in csv.DictReader(inf) if r["before_leader"] in before]
 

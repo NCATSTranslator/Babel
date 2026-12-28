@@ -18,6 +18,9 @@ rule macromolecular_complex_compendia:
         output_metadata_yaml=config["output_directory"] + "/metadata/MacromolecularComplex.txt.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/macromolecular_complex_compendia.tsv"
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
     run:
         macromolecular_complex.build_compendia(
             [input.idlists], [input.metadata_yaml], icrdf_filename=input.icrdf_filename
