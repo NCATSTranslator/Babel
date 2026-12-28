@@ -1,0 +1,90 @@
+decision,identifier,label,obsolete,current,current_scientific_name,label_class,same_epithet,taxon_before,taxon_after,records_with_taxon
+dropped_merged_ambiguous,UMLS:C1008062,Dalyellioida,NCBITaxon:39220,NCBITaxon:3092782,Dalytyphloplanida,synonym,,,,
+dropped_merged_ambiguous,UMLS:C1016577,Typhloplanoida,NCBITaxon:52314,NCBITaxon:3092782,Dalytyphloplanida,synonym,,,,
+dropped_merged_ambiguous,UMLS:C5949938,Stenopsocus brevicapitus,NCBITaxon:3074938,NCBITaxon:3457878,Neostenopsocus maculosus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C5949940,Stenopsocus dactylinus,NCBITaxon:3074940,NCBITaxon:3457878,Neostenopsocus maculosus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C5251354,Tanytarsus churamarinus,NCBITaxon:2562930,NCBITaxon:3569709,Yaetanytarsus iriomeneus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C5740547,Tanytarsus iriomeneus,NCBITaxon:2940456,NCBITaxon:3569709,Yaetanytarsus iriomeneus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C4776447,Yaetanytarsus iriomotensis,NCBITaxon:2050747,NCBITaxon:3569711,Yaetanytarsus magnihamatus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C5251356,Tanytarsus magnihamatus,NCBITaxon:2562932,NCBITaxon:3569711,Yaetanytarsus magnihamatus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C1076325,Ernoporus caucasicus,NCBITaxon:159918,NCBITaxon:3716124,Eidophelus caucasicus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C4571274,Ernoporicus caucasicus,NCBITaxon:1971807,NCBITaxon:3716124,Eidophelus caucasicus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C2993230,Austrolebias luzardoi,NCBITaxon:653298,NCBITaxon:3738836,Matilebias periodicus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C2993234,Austrolebias periodicus,NCBITaxon:653302,NCBITaxon:3738836,Matilebias periodicus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C1190016,Austrolebias cinereus,NCBITaxon:135332,NCBITaxon:3740832,Cypholebias cinereus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C1190018,Austrolebias nioni,NCBITaxon:135387,NCBITaxon:3740832,Cypholebias cinereus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C1190018,Austrolebias nioni,NCBITaxon:2496534,NCBITaxon:3740832,Cypholebias cinereus,synonym,,,,
+dropped_merged_ambiguous,UMLS:C2627771,Thomomys fulvus,NCBITaxon:496468,NCBITaxon:3774382,Megascapheus fulvus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C5753211,Thomomys bottae fulvus,NCBITaxon:50921,NCBITaxon:3774382,Megascapheus fulvus,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C2305387,Thomomys anitae,NCBITaxon:496431,NCBITaxon:3774384,Megascapheus nigricans,synonym,,,,
+dropped_merged_ambiguous,UMLS:C3766676,Thomomys nigricans,NCBITaxon:1387314,NCBITaxon:3774384,Megascapheus nigricans,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C2627770,Thomomys chihuahue,NCBITaxon:496466,NCBITaxon:3780037,Megascapheus sheldoni,synonym,,,,
+dropped_merged_ambiguous,UMLS:C3736441,Thomomys sheldoni,NCBITaxon:1321242,NCBITaxon:3780037,Megascapheus sheldoni,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C4429873,Neoplagioporus zacconis,NCBITaxon:1903917,NCBITaxon:3903437,Urorchis zacconis,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C4809152,Neoplagioporus kajika,NCBITaxon:2175157,NCBITaxon:3903437,Urorchis zacconis,synonym,,,,
+dropped_merged_ambiguous,UMLS:C2286129,Planiliza tade,NCBITaxon:455471,NCBITaxon:3915946,Moolgarda tade,synonym,yes,,,
+dropped_merged_ambiguous,UMLS:C4107229,Moolgarda pedaraki,NCBITaxon:3419122,NCBITaxon:3915946,Moolgarda tade,synonym,,,,
+dropped_merged_into_broader_taxon,UMLS:C5756795,Amicia micrantha var. micrantha,NCBITaxon:762973,NCBITaxon:1219488,Amicia micrantha subsp. micrantha,includes,yes,,,UMLS:C5714074
+dropped_merged_into_broader_taxon,MESH:C000638712,Staphylococcus aureus subsp. aureus,NCBITaxon:46170,NCBITaxon:1280,Staphylococcus aureus,includes,yes,NCBITaxon:46170,,MESH:D013211 UMLS:C0038172
+dropped_merged_into_broader_taxon,UMLS:C1079002,Mediofusata,NCBITaxon:166233,NCBITaxon:1312376,Fecampiida,in-part,,,,
+dropped_merged_into_broader_taxon,UMLS:C5719093,Acer nipponicum var. nipponicum,NCBITaxon:1590837,NCBITaxon:1424748,Acer nipponicum subsp. nipponicum,includes,yes,,,UMLS:C5716885
+dropped_merged_into_broader_taxon,UMLS:C0997940,Lecithoepitheliata,NCBITaxon:6169,NCBITaxon:147100,Rhabditophora,includes,,,,UMLS:C3639086
+dropped_merged_into_broader_taxon,UMLS:C1078983,Seriata,NCBITaxon:166126,NCBITaxon:147100,Rhabditophora,includes,,,,UMLS:C3639086
+dropped_merged_into_broader_taxon,UMLS:C5752595,Bulinus nasutus productus,NCBITaxon:487507,NCBITaxon:157968,Bulinus nasutus,includes,,,,UMLS:C1075390
+dropped_merged_into_broader_taxon,MESH:C000645405,Lactobacillus aviarius subsp. aviarius,NCBITaxon:147810,NCBITaxon:1606,Ligilactobacillus aviarius,includes,yes,NCBITaxon:147810,,MESH:C000645407 UMLS:C0317642
+dropped_merged_into_broader_taxon,UMLS:C4460777,Caesalpinia clade,NCBITaxon:1963084,NCBITaxon:163090,Caesalpinieae,includes,,,,UMLS:C1095677
+dropped_merged_into_broader_taxon,MESH:C000642349,Mycobacterium fortuitum subsp. pseudoperegrinum,NCBITaxon:146498,NCBITaxon:1796,Mycolicibacterium senegalense,includes,,NCBITaxon:146498,,MESH:C000641590 UMLS:C0317770
+dropped_merged_into_broader_taxon,MESH:C000635734,Streptomyces cacaoi subsp. cacaoi,NCBITaxon:66857,NCBITaxon:1898,Streptomyces cacaoi,includes,yes,NCBITaxon:66857,,MESH:C000635736 UMLS:C0995737
+dropped_merged_into_broader_taxon,UMLS:C5722920,Acantholimon acerosum var. acerosum,NCBITaxon:1935212,NCBITaxon:1935210,Acantholimon acerosum subsp. acerosum,includes,yes,,,UMLS:C5722918
+dropped_merged_into_broader_taxon,MESH:D003445,Crustacea,NCBITaxon:6657,NCBITaxon:197562,Pancrustacea,includes,,NCBITaxon:6657,,UMLS:C1218615
+dropped_merged_into_broader_taxon,UMLS:C0010395,Subphylum Crustacea,NCBITaxon:6657,NCBITaxon:197562,Pancrustacea,,,NCBITaxon:6657,,UMLS:C1218615
+dropped_merged_into_broader_taxon,MESH:C000675779,Torrendiella madsenii,NCBITaxon:296785,NCBITaxon:2259769,Hymenotorrendiella madsenii,includes,yes,NCBITaxon:296785,,MESH:C000693755 UMLS:C4868815
+dropped_merged_into_broader_taxon,MESH:D018109,Avulavirus,NCBITaxon:260963,NCBITaxon:2560069,Avulavirinae,includes,,NCBITaxon:260963,,UMLS:C5116685
+dropped_merged_into_broader_taxon,MESH:D019213,Rubulavirus,NCBITaxon:39744,NCBITaxon:2560080,Rubulavirinae,includes,,NCBITaxon:39744,,UMLS:C5116694
+dropped_merged_into_broader_taxon,UMLS:C5810213,Miconia sect. Calycodomatia,NCBITaxon:3026374,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810214,Miconia sect. Calycopteris,NCBITaxon:3026375,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810215,Miconia sect. Chaenanthera,NCBITaxon:3026376,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810216,Miconia sect. Chaenopleura,NCBITaxon:3026377,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810217,Miconia sect. Echinata,NCBITaxon:3026378,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810219,Miconia sect. Krugiophytum,NCBITaxon:3026379,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810220,Miconia sect. Lima,NCBITaxon:3026380,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810221,Miconia sect. Miconiastrum,NCBITaxon:3026381,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810223,Miconia sect. Sagraea,NCBITaxon:3026382,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5810224,Miconia sect. Sagraeoides,NCBITaxon:3026383,NCBITaxon:263288,Miconia,includes,,,,UMLS:C1136062
+dropped_merged_into_broader_taxon,UMLS:C5757854,Carex microchaeta var. microchaeta,NCBITaxon:912474,NCBITaxon:2714922,Carex microchaeta subsp. microchaeta,includes,yes,,,UMLS:C5758921
+dropped_merged_into_broader_taxon,MESH:D017899,Caudovirales,NCBITaxon:28883,NCBITaxon:2731619,Caudoviricetes,includes,,NCBITaxon:28883,,UMLS:C5374327
+dropped_merged_into_broader_taxon,MESH:D017900,Myoviridae,NCBITaxon:10662,NCBITaxon:2731619,Caudoviricetes,includes,,NCBITaxon:10662,,UMLS:C5374327
+dropped_merged_into_broader_taxon,MESH:D017902,Podoviridae,NCBITaxon:10744,NCBITaxon:2731619,Caudoviricetes,includes,,NCBITaxon:10744,,UMLS:C5374327
+dropped_merged_into_broader_taxon,MESH:D017906,Siphoviridae,NCBITaxon:10699,NCBITaxon:2731619,Caudoviricetes,includes,,NCBITaxon:10699,,UMLS:C5374327
+dropped_merged_into_broader_taxon,MESH:D052679,Luteoviridae,NCBITaxon:119163,NCBITaxon:2732548,Tolivirales,includes,,NCBITaxon:119163,,
+dropped_merged_into_broader_taxon,MESH:C000671445,Pleistophora mulleri,NCBITaxon:249366,NCBITaxon:279532,Dictyocoela muelleri,synonym,,NCBITaxon:249366,,MESH:C000675226 UMLS:C1479458
+dropped_merged_into_broader_taxon,UMLS:C1470508,Pleistophora mulleri,NCBITaxon:249366,NCBITaxon:279532,Dictyocoela muelleri,synonym,,NCBITaxon:249366,,MESH:C000675226 UMLS:C1479458
+dropped_merged_into_broader_taxon,UMLS:C5748827,Pereskia horrida var. horrida,NCBITaxon:308220,NCBITaxon:307713,Pereskia horrida subsp. horrida,includes,yes,,,UMLS:C5748818
+dropped_merged_into_broader_taxon,UMLS:C5723630,Olearia passerinoides var. passerinoides,NCBITaxon:199267,NCBITaxon:3109272,Olearia passerinoides subsp. passerinoides,includes,yes,,,UMLS:C5950877
+dropped_merged_into_broader_taxon,UMLS:C2772953,Colubraria reticulata,NCBITaxon:604273,NCBITaxon:3181444,Cumia intertexta,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C4444065,Stillabothrium cambelli,NCBITaxon:1930085,NCBITaxon:3323339,Stillabothrium campbelli,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C1066610,Rumex subgen. Emex,NCBITaxon:137676,NCBITaxon:3618,Rumex,includes,,,,MESH:D031804 UMLS:C0330386
+dropped_merged_into_broader_taxon,UMLS:C5267691,Rumex subgen. Acetosa,NCBITaxon:2732585,NCBITaxon:3618,Rumex,includes,,,,MESH:D031804 UMLS:C0330386
+dropped_merged_into_broader_taxon,UMLS:C6026881,Hamaparvovirinae,NCBITaxon:2732887,NCBITaxon:3697952,Hamavirinae,in-part,,,,
+dropped_merged_into_broader_taxon,UMLS:C4807902,Multicrustacea,NCBITaxon:2172821,NCBITaxon:3701028,Altocrustacea,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C5125278,Hexanauplia,NCBITaxon:72037,NCBITaxon:3701028,Altocrustacea,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C0998215,Superorder Eucarida,NCBITaxon:6682,NCBITaxon:3701045,Stomatocarida,,,,,
+dropped_merged_into_broader_taxon,UMLS:C1029102,Syncarida,NCBITaxon:72042,NCBITaxon:3701045,Stomatocarida,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C5752876,Thomomys chihuahue chihuahue,NCBITaxon:496467,NCBITaxon:3780037,Megascapheus sheldoni,includes,,,,
+dropped_merged_into_broader_taxon,UMLS:C2766903,Poa sect. Tovarochloa,NCBITaxon:568981,NCBITaxon:4544,Poa,includes,,,,MESH:D031785 UMLS:C1135862
+dropped_merged_into_broader_taxon,UMLS:C5065096,Poa subgen. Pseudopoa,NCBITaxon:2495925,NCBITaxon:4544,Poa,includes,,,,MESH:D031785 UMLS:C1135862
+dropped_merged_into_broader_taxon,UMLS:C5065491,Poa sect. Speluncarae,NCBITaxon:2496433,NCBITaxon:4544,Poa,includes,,,,MESH:D031785 UMLS:C1135862
+dropped_merged_into_broader_taxon,UMLS:C5263768,Poa subgen. Stenopoa,NCBITaxon:2703953,NCBITaxon:4544,Poa,includes,,,,MESH:D031785 UMLS:C1135862
+dropped_merged_into_broader_taxon,UMLS:C5759767,Poa subgen. Secundae,NCBITaxon:2974725,NCBITaxon:4544,Poa,includes,,,,MESH:D031785 UMLS:C1135862
+dropped_merged_into_broader_taxon,UMLS:C2782413,Stomatia obscura,NCBITaxon:648585,NCBITaxon:479610,Stomatia phymotis,includes,,,,UMLS:C2297949
+dropped_merged_into_broader_taxon,UMLS:C5752240,Xanthomonas citri pv. desmodiilaxiflori,NCBITaxon:473420,NCBITaxon:487829,Xanthomonas axonopodis pv. desmodiilaxiflori,includes,yes,,,UMLS:C5752610
+dropped_merged_into_broader_taxon,MESH:D056952,Hypermastigia,NCBITaxon:285691,NCBITaxon:5719,Parabasalia,includes,,NCBITaxon:285691,,MESH:D056900 UMLS:C0997741
+dropped_merged_into_broader_taxon,MESH:D014419,Turbellaria,NCBITaxon:166384,NCBITaxon:6157,Platyhelminthes,includes,,NCBITaxon:166384,,MESH:D010986 UMLS:C0032211
+dropped_merged_into_broader_taxon,UMLS:C3323250,Bolitocharini,NCBITaxon:878117,NCBITaxon:619365,Homalotini,includes,,,,UMLS:C2669666
+dropped_merged_into_broader_taxon,UMLS:C1088975,Zephyranthes subgen. Habranthus,NCBITaxon:2807747,NCBITaxon:82256,Zephyranthes,includes,,,,UMLS:C0331633
+dropped_merged_into_broader_taxon,UMLS:C2775651,Zephyranthes subgen. Eithea,NCBITaxon:2807746,NCBITaxon:82256,Zephyranthes,includes,,,,UMLS:C0331633
+dropped_merged_into_broader_taxon,UMLS:C5476833,Zephyranthes subgen. Myostemma,NCBITaxon:2807748,NCBITaxon:82256,Zephyranthes,includes,,,,UMLS:C0331633
+dropped_merged_into_broader_taxon,UMLS:C5476834,Zephyranthes subgen. Neorhodophiala,NCBITaxon:2807749,NCBITaxon:82256,Zephyranthes,includes,,,,UMLS:C0331633
+dropped_merged_into_broader_taxon,UMLS:C5529131,Zephyranthes subgen. Zephyranthes,NCBITaxon:2807750,NCBITaxon:82256,Zephyranthes,includes,,,,UMLS:C0331633
+dropped_merged_into_broader_taxon,UMLS:C5716070,Acacia longifolia var. longifolia,NCBITaxon:1378384,NCBITaxon:866010,Acacia longifolia subsp. longifolia,includes,yes,,,UMLS:C5757268
+dropped_merged_into_broader_taxon,UMLS:C5750781,Sorex thompsoni thompsoni,NCBITaxon:395348,NCBITaxon:9384,Sorex hoyi,includes,,,,UMLS:C0324738
