@@ -128,14 +128,3 @@ older build's results differ from a current one's for reasons other than the dat
 - `mondo_ids_have_taxa`, at least 20,000 rows: MONDO identifiers with a taxon in the compendia,
   which catches a MONDO taxa file that never reached the build (`docs/sources/MONDO/README.md`,
   "Taxa").
-- `chebi_polymers_merged_with_chebi_compounds`, at most 20 rows: cliques holding a ChEBI record
-  named as a polymer and one that isn't, which is what a polymer with its repeat unit's InChIKey
-  causes ([#1394](https://github.com/NCATSTranslator/Babel/issues/1394)). 2026jul22, built before
-  that was fixed, has 52. The fix separates all but four, and a row in
-  `input_data/chemical_badxrefs.txt` separates poly(vinylpyrrolidone). The other three,
-  poly(isoprene), poly(glycolic acid) and poly(methacrylic acid), have no InChIKey, and join their
-  monomers through another source's mapping.
-- `chebi_polymers_merged_with_other_sources_molecules`, report-only: ChEBI records named as a
-  polymer that share a structure with another source's record that isn't, 48 in 2026jul22. Some are
-  right, so read it for new rows ([`sources/CHEBI/README.md`](sources/CHEBI/README.md), "Polymers
-  drawn as another substance").

@@ -6,7 +6,9 @@ description: >
   whether intermediate/chemicals/partials/chebi_unit_structures.tsv still lists about 155 records
   (docs/sources/CHEBI/README.md, "Polymers drawn as another substance"). Polymers are recognised by
   name, since a build's output doesn't say how ChEBI draws a record, so one named "aldose" or
-  "chitin" isn't counted.
+  "chitin" isn't counted. 2026jul22, built before the fix, has 52. A replay of the fix over it left
+  3, which other sources' mappings cause: poly(isoprene), poly(glycolic acid) and poly(methacrylic
+  acid) (issue 1592). Lower the limit once those are fixed.
 issue: https://github.com/NCATSTranslator/Babel/issues/1394
 # ChEBI's secondary IDs have no label, so requiring one keeps them from counting as a second compound.
 sql: |

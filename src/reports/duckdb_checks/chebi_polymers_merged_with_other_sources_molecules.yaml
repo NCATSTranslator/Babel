@@ -4,10 +4,11 @@ description: >
   that chemicals.find_unit_structure_chebis() can't find by itself, because ChEBI has no record of
   the molecule, or draws the polymer without a polymer bracket ("Polyoxyethylene dioleate", merged
   with ethylene glycol dioleate in 2026jul22). Report-only, because some are right: polihexanide is
-  polyhexamethylene biguanide. Compare it with the last release's; for a new row, see whether the
-  names are of the repeat unit, and if so whether the record belongs in
-  CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE (docs/sources/CHEBI/README.md, "Polymers drawn as
-  another substance").
+  polyhexamethylene biguanide. 2026jul22, built before the fix, has 48. Compare it with the last
+  release's, by running babel-duckdb-checks over that build, since only 20 rows of each check are
+  archived. For a new row, see whether the names are of the repeat unit, and if so whether the
+  record belongs in CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE (docs/sources/CHEBI/README.md,
+  "Polymers drawn as another substance").
 issue: https://github.com/NCATSTranslator/Babel/issues/1394
 # PubChem's names are left out: it makes a CID of any structure it is sent, a repeat unit included.
 # Each clique's names are tested after the join, in the FILTER: as a WHERE condition, DuckDB runs the pattern over every

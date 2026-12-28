@@ -164,8 +164,8 @@ with what each was merged with, are in
 [`polymer-structures-kept-2026jul22.tsv`](./polymer-structures-kept-2026jul22.tsv).
 
 The script doesn't need running for each release. Every build works out the polymers that share a
-non-polymer record's InChIKey afresh, and two [DuckDB checks](../../DuckDBChecks.md) read the
-finished cliques:
+non-polymer record's InChIKey afresh, and [DuckDB checks](../../DuckDBChecks.md) read the finished
+cliques:
 
 - `chebi_polymers_merged_with_chebi_compounds` fails the build if the merges come back.
 - `chebi_polymers_merged_with_other_sources_molecules` reports the polymers the rule can't find by
