@@ -4,12 +4,13 @@ ChEBI is ingested from these files pulled by `src/datahandlers/chebi.py`:
 
 - `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for KEGG COMPOUND /
   PubChem Compound cross-references. (Labels come from the OBO ontology via UberGraph, not from
-  here; the SDF's `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see
-  `CHEBI_SDF_KEYS`.)
+  here, except the few described under
+  [Retired IDs that other sources still use](#retired-ids-that-other-sources-still-use); the SDF's
+  `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see `CHEBI_SDF_KEYS`.)
 - `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
   [Secondary identifiers](#secondary-identifiers).
 - `compounds.tsv` — every entry ChEBI publishes, read only to tell which of `secondary_ids.tsv`'s
-  replacements still exist.
+  replacements still exist, and to name those that UberGraph has no label for.
 - `database_accession.tsv` — the flat cross-reference table, covering the ChEBI entries that have no
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric

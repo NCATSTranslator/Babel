@@ -1081,10 +1081,13 @@ def read_chebi_secondary_ids(secondary_ids_tsv):
             yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
 
 
-def read_chebi_compound_ids(compounds_tsv):
+def read_chebi_compound_names(compounds_tsv):
     """
-    Return the CURIE of every entry in ChEBI's compounds.tsv, which lists all the entries ChEBI publishes, with or
-    without a structure, and no retired ones.
+    Return {CURIE: name} for every entry in ChEBI's compounds.tsv, which lists all the entries ChEBI publishes, with
+    or without a structure, and no retired ones.
+
+    The name is the ascii_name column, which is the text UberGraph has as the label (the same for all but 19 of the
+    218,531 entries in both, December 2026 against UberGraph in November). The name column has HTML markup.
 
     :param compounds_tsv: The path to compounds.tsv, gzipped or not.
     :raise ValueError: If the file isn't in the layout this expects, or lists nothing. read_chebi_replacements()
@@ -1094,9 +1097,13 @@ def read_chebi_compound_ids(compounds_tsv):
         # csv, not split("\t"): a quoted definition can hold a line break.
         reader = csv.reader(inf, delimiter="\t")
         header = next(reader, [])
-        if header[:1] != ["id"]:
-            raise ValueError(f"ChEBI compounds file {compounds_tsv} has header {header}, whose first column isn't id.")
-        compound_ids = set()
+        if header[:1] != ["id"] or "ascii_name" not in header:
+            raise ValueError(
+                f"ChEBI compounds file {compounds_tsv} has header {header}, which doesn't start with id or has no "
+                f"ascii_name."
+            )
+        name_column = header.index("ascii_name")
+        names = {}
         for row in reader:
             if not row:
                 continue
@@ -1104,10 +1111,37 @@ def read_chebi_compound_ids(compounds_tsv):
                 raise ValueError(
                     f"ChEBI compounds file {compounds_tsv} line {reader.line_num} has ID {row[0]!r}, not a ChEBI number."
                 )
-            compound_ids.add(f"{CHEBI}:{row[0]}")
-    if not compound_ids:
+            names[f"{CHEBI}:{row[0]}"] = row[name_column].strip()
+    if not names:
         raise ValueError(f"ChEBI compounds file {compounds_tsv} lists no compounds.")
-    return compound_ids
+    return names
+
+
+def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
+    """
+    Return {CURIE: ChEBI's name} for each entry that replaced a retired ID but has no label in `labels`.
+
+    ChEBI's labels come from UberGraph, whose copy of ChEBI can predate a merge into a new entry. The functions that
+    use read_chebi_replacements() then write an entry with no label where a labelled one was, and if nothing else in
+    its clique has a label, write_compendium() gives the clique no preferred name and no synonym record: it reads the
+    retired ID's label only after choosing the name. Keeping the retired ID instead is not safe, since ChEBI's own
+    concord may already name the replacement, and the retired ID would be in two cliques.
+
+    :param labels: UberGraph's ChEBI labels (babel_downloads/CHEBI/labels).
+    :param secondary_ids_tsv: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    :param compounds_tsv: ChEBI's compounds.tsv (likewise).
+    """
+    labelled = set()
+    with open(labels) as inf:
+        for line in inf:
+            curie, _, label = line.rstrip("\n").partition("\t")
+            if label.strip():
+                labelled.add(curie)
+    names = read_chebi_compound_names(compounds_tsv)
+    replacements = set(read_chebi_replacements(secondary_ids_tsv, compounds_tsv).values())
+    missing = {curie: names[curie] for curie in sorted(replacements - labelled) if names[curie]}
+    logger.info("Took %d ChEBI label(s) missing from %s from %s: %s", len(missing), labels, compounds_tsv, missing)
+    return missing
 
 
 def read_chebi_replacements(secondary_ids_tsv, compounds_tsv):
@@ -1122,9 +1156,10 @@ def read_chebi_replacements(secondary_ids_tsv, compounds_tsv):
 
     A retired ID whose replacement is not in compounds.tsv is left out, so callers keep it as it is. ChEBI has
     withdrawn both: 288 replacements in the 2026-12 release, such as the CHEBI:16203 that CHEBI:3324 was merged
-    into. Nothing gives such a replacement a label, and as the lower-sorting CURIE it could become the leader of a
-    clique that has a published ChEBI ID. No source in 2026jul22 names such a
-    replacement, so keeping the retired ID doesn't put it in two cliques; chebi_ids_in_one_clique fails if one does.
+    into. Nothing gives such a replacement a label (read_missing_chebi_labels() can name only a published one), and as
+    the lower-sorting CURIE it could become the leader of a clique that has a published ChEBI ID. No source in
+    2026jul22 names such a replacement, so keeping the retired ID doesn't put it in two cliques;
+    chebi_ids_in_one_clique fails if one does.
 
     :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
     :param compounds_tsv: The path to compounds.tsv, gzipped or not, from the same ChEBI release.
@@ -1144,7 +1179,7 @@ def read_chebi_replacements(secondary_ids_tsv, compounds_tsv):
             f"ChEBI secondary ID file {secondary_ids_tsv} replaces these IDs with one that is itself retired: "
             f"{chained[:10]}."
         )
-    published = read_chebi_compound_ids(compounds_tsv)
+    published = read_chebi_compound_names(compounds_tsv)
     return {retired: current for retired, current in replacements.items() if current in published}
 
 
@@ -1529,7 +1564,13 @@ def build_compendia(
     metadata_yamls,
     icrdf_filename,
     food_type_files,
+    labels=None,
 ):
+    """Type the untyped chemical cliques and write one compendium per Biolink type.
+
+    :param labels: {CURIE: label} for identifiers whose labels file has none (read_missing_chebi_labels()). It
+        overrides the labels files, so it must hold nothing else.
+    """
     types = {}
     with open(type_file) as inf:
         for line in inf:
@@ -1575,6 +1616,7 @@ def build_compendia(
         icrdf_filename,
         extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
         properties_jsonl_gz_files=properties_jsonl_gz_files,
+        labels=labels,
     )
 
 

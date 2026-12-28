@@ -37,10 +37,11 @@ from src.createcompendia.chemicals import (
     make_chebi_relations,
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
-    read_chebi_compound_ids,
+    read_chebi_compound_names,
     read_chebi_lookup_ids,
     read_chebi_replacements,
     read_chebi_secondary_ids,
+    read_missing_chebi_labels,
     read_untyped_compendium,
     redirect_retired_chebi_ids,
     split_chebi_sdf_values,
@@ -605,6 +606,7 @@ def test_read_chebi_replacements_leaves_out_a_replacement_chebi_does_not_publish
     "compounds,expected_message",
     [
         (COMPOUNDS_TSV.replace("id\t", "compound\t", 1), "header"),
+        (COMPOUNDS_TSV.replace("ascii_name", "plain_name", 1), "header"),
         (COMPOUNDS_TSV.split("\n")[0] + "\n", "no compounds"),
         (COMPOUNDS_TSV + "CHEBI:1\tx\n", "CHEBI:1"),
     ],
@@ -616,16 +618,31 @@ def test_read_chebi_replacements_raises_on_a_reshaped_compounds_file(tmp_path, c
 
 
 @pytest.mark.unit
-def test_read_chebi_compound_ids_reads_a_definition_with_a_line_break(tmp_path):
-    """The second line of such a definition is not a compound."""
+def test_read_chebi_compound_names_reads_a_definition_with_a_line_break(tmp_path):
+    """The second line of such a definition is not a compound. The names are the plain-text ones, without the markup
+    in CHEBI:747450's `name` column."""
     _, compounds = _write_retired_ids(tmp_path)
-    assert read_chebi_compound_ids(compounds) == {
-        "CHEBI:8673",
-        "CHEBI:28675",
-        "CHEBI:94770",
-        "CHEBI:180480",
-        "CHEBI:747450",
-        "CHEBI:746965",
+    assert read_chebi_compound_names(compounds) == {
+        "CHEBI:8673": "pyrimethamine",
+        "CHEBI:28675": "dextrin",
+        "CHEBI:94770": "pirarubicin",
+        "CHEBI:180480": "amperozide",
+        "CHEBI:747450": "trans-geranoyl-CoA",
+        "CHEBI:746965": "Holo-transferrin",
+    }
+
+
+@pytest.mark.unit
+def test_read_missing_chebi_labels_names_only_replacements_without_a_label(tmp_path):
+    """When UberGraph's ChEBI predates a merge into a new entry, the entry's name must come from compounds.tsv. An
+    entry with a label keeps it, and one that replaced nothing (CHEBI:746965) is not touched."""
+    labels = tmp_path / "labels"
+    labels.write_text("CHEBI:8673\tPyrimethamine\nCHEBI:94770\tpirarubicin\nCHEBI:180480\t\nCHEBI:23652\tdextrins\n")
+
+    assert read_missing_chebi_labels(str(labels), *_write_retired_ids(tmp_path)) == {
+        "CHEBI:28675": "dextrin",
+        "CHEBI:180480": "amperozide",
+        "CHEBI:747450": "trans-geranoyl-CoA",
     }
 
 
@@ -1484,6 +1501,33 @@ def test_build_compendia_keeps_rxcui_for_every_class_but_drug(tmp_path, monkeypa
     extra_prefixes_for = calls[0]["extra_prefixes_for"]
     assert extra_prefixes_for(SMALL_MOLECULE) == [RXCUI]
     assert extra_prefixes_for(DRUG) == []
+
+
+@pytest.mark.unit
+def test_build_compendia_passes_labels_to_every_compendium(tmp_path, monkeypatch):
+    """The labels read_missing_chebi_labels() finds must reach write_compendium(), or an entry that UberGraph has
+    no label for leaves its clique without a preferred name."""
+    type_file = tmp_path / "types"
+    type_file.write_text(f"CHEBI:28675\t{CHEMICAL_ENTITY}\nCHEBI:15377\t{SMALL_MOLECULE}\n")
+    untyped = tmp_path / "untyped_compendium"
+    write_untyped_compendium(untyped, [frozenset({"CHEBI:28675"}), frozenset({"CHEBI:15377"})])
+    food_types = tmp_path / "food_types"
+    food_types.write_text("")
+    labels = {"CHEBI:28675": "dextrin"}
+
+    received = []
+
+    def fake_write_compendium(metadata_yamls, synonym_list, ofname, node_type, labels=None, **kwargs):
+        received.append(labels)
+
+    monkeypatch.setattr(compendia, "InformationContentFactory", lambda ic_file: None)
+    monkeypatch.setattr(compendia, "write_compendium", fake_write_compendium)
+
+    chemicals.build_compendia(
+        str(type_file), str(untyped), [], [], str(tmp_path / "icRDF.tsv"), [str(food_types)], labels=labels
+    )
+
+    assert received == [labels, labels]
 
 
 @pytest.mark.unit
