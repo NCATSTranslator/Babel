@@ -394,7 +394,8 @@ def write_chebi_ids(outfile, secondary_ids, compounds):
     UberGraph still lists some IDs that ChEBI has retired (17 in 2026jul22), each of which would lead a clique
     of its own while write_compendium() also adds it to its replacement's clique (#1125). So a retired ID is
     written as its replacement, unless UberGraph lists that too. Writing the replacement, rather than only
-    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge.
+    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge
+    (replace_retired_chebi_types()).
 
     :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
     :param compounds: ChEBI's compounds.tsv (likewise).
@@ -410,28 +411,50 @@ def write_chebi_ids(outfile, secondary_ids, compounds):
     uberres_racimates = set([x["descendent"] for x in uber.get_subclasses_of(racimate_id)])  # no smiles for this one
     uberres_mixtures = set([x["descendent"] for x in uber.get_subclasses_of(mixture_id)])  # no smiles for this one
     uberres_peptides = set([x["descendent"] for x in uber.get_subclasses_of(peptide_id)])  # no smiles for this one
-    listed = {k["descendent"] for k in uberres_chems}
+    rows = []
+    for k in uberres_chems:
+        desc = k["descendent"]
+        if not desc.startswith("CHEBI"):
+            continue
+        if desc in uberres_racimates:
+            ctype = MOLECULAR_MIXTURE
+        elif desc in uberres_peptides:
+            ctype = POLYPEPTIDE
+        elif desc in uberres_mixtures:
+            ctype = CHEMICAL_MIXTURE
+        elif "SMILES" in k:
+            # Is it a mixture?
+            ctype = get_type_from_smiles(k["SMILES"])
+        else:
+            # What is it?
+            ctype = CHEMICAL_ENTITY
+        rows.append((desc, ctype))
     with open(outfile, "w") as idfile:
-        for k in uberres_chems:
-            desc = k["descendent"]
-            curie = replacements.get(desc, desc)
-            if curie != desc and curie in listed:
-                continue
-            if not desc.startswith("CHEBI"):
-                continue
-            if desc in uberres_racimates:
-                ctype = MOLECULAR_MIXTURE
-            elif desc in uberres_peptides:
-                ctype = POLYPEPTIDE
-            elif desc in uberres_mixtures:
-                ctype = CHEMICAL_MIXTURE
-            elif "SMILES" in k:
-                # Is it a mixture?
-                ctype = get_type_from_smiles(k["SMILES"])
-            else:
-                # What is it?
-                ctype = CHEMICAL_ENTITY
+        for curie, ctype in replace_retired_chebi_types(rows, replacements):
             idfile.write(f"{curie}\t{ctype}\n")
+
+
+def replace_retired_chebi_types(rows, replacements):
+    """
+    Return the (CURIE, Biolink type) `rows` of ids/CHEBI with each retired ID changed to its replacement, or left out
+    if the replacement has a row of its own.
+
+    Each CURIE is returned once. If two retired IDs with one replacement have different types, it gets the one
+    config.yaml's chemical_type_order prefers, as a clique would. With a row for each, read_identifier_file() would
+    keep the last, so the type would depend on the order UberGraph returned them in.
+
+    :param rows: A list of (CURIE, Biolink type) pairs.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    order = get_config()["chemical_type_order"]
+    listed = {curie for curie, _ in rows}
+    types = {}
+    for curie, biolink_type in rows:
+        current = replacements.get(curie, curie)
+        if current != curie and current in listed:
+            continue
+        types[current] = min(types.get(current, biolink_type), biolink_type, key=order.index)
+    return list(types.items())
 
 
 def write_unii_ids(infile, outfile):
@@ -580,7 +603,7 @@ def write_unichem_concords(structfile, reffile, outdir, chebi_secondary_ids, che
     """Write one UNICHEM_<source> concord of record -> InChIKey rows per UniChem source.
 
     A row for a ChEBI ID that ChEBI has retired is dropped if UniChem has a row for the replacement, and moved to
-    the replacement if not (redirect_retired_chebi_ids()). UniChem's structure for a retired ID is often one that
+    the replacement if not (redirect_retired_unichem_rows()). UniChem's structure for a retired ID is often one that
     ChEBI has since corrected: in 2026jul22 there were 15 such rows, every replacement had a row of its own, and 11
     of the 15 gave a different InChIKey from it. INCHIKEY is a unique prefix, so moving those could give the
     replacement the superseded structure, depending on row order (#1125). But when UniChem predates a merge into a
@@ -656,7 +679,7 @@ def write_unichem_concords(structfile, reffile, outdir, chebi_secondary_ids, che
                 row_counts[src_id] += 1
         for num, name in unichem_data_sources.items():
             if name == CHEBI:
-                for curie, inchikey in redirect_retired_chebi_ids(chebi_pairs, chebi_replacements):
+                for curie, inchikey in redirect_retired_unichem_rows(chebi_pairs, chebi_replacements):
                     concfiles[num].write(f"{curie}\toio:equivalent\t{inchikey}\n")
                     row_counts[num] += 1
     finally:
@@ -1163,6 +1186,33 @@ def redirect_retired_chebi_ids(pairs, replacements):
         "Retired ChEBI IDs: redirected %d row(s) %s; left out %d %s", len(moved), moved, len(left_out), left_out
     )
     return redirected
+
+
+def redirect_retired_unichem_rows(pairs, replacements):
+    """
+    Return UniChem's (ChEBI CURIE, InChIKey) `pairs` with retired ChEBI IDs handled by redirect_retired_chebi_ids(),
+    minus any redirected rows that would give one entry several InChIKeys.
+
+    That happens when UniChem has rows for two IDs merged into one entry, but none for the entry itself. INCHIKEY is a
+    unique prefix, so glom() would keep whichever row came first, and nothing here says which structure is current.
+    Without them, the entry has no link to a structure until UniChem adds its own row.
+
+    :param pairs: A list of (ChEBI CURIE, InChIKey) pairs.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    redirected = redirect_retired_chebi_ids(pairs, replacements)
+    unmoved = {chebi_id for chebi_id, _ in pairs}
+    inchikeys = defaultdict(set)
+    for chebi_id, inchikey in redirected:
+        if chebi_id not in unmoved:
+            inchikeys[chebi_id].add(inchikey)
+    ambiguous = {chebi_id: sorted(keys) for chebi_id, keys in inchikeys.items() if len(keys) > 1}
+    logger.info(
+        "ChEBI entries left without a UniChem structure, because the IDs they replaced have different ones: %d %s",
+        len(ambiguous),
+        ambiguous,
+    )
+    return [pair for pair in redirected if pair[0] not in ambiguous]
 
 
 def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, secondary_ids, outfile, propfile_gz, metadata_yaml):

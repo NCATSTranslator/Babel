@@ -160,7 +160,8 @@ sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
 (`read_chebi_replacements()`):
 
 - **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
-  its replacement, unless that is listed too.
+  its replacement, unless that is listed too. If two retired IDs have the same replacement, it is
+  written once, with the type `chemical_type_order` in `config.yaml` prefers.
 - **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
   redirects a row to the replacement, unless the same source already has a row for the replacement.
   Then the retired ID's row is dropped.
@@ -174,6 +175,13 @@ exception is there because a second row for the replacement does harm:
   that has more than one, so the redirected row would take the correct one with it.
 - In UniChem's, the retired ID's structure is often one ChEBI has since corrected. All 15 such rows
   in 2026jul22 are dropped, and 11 of them give a different InChIKey from the replacement's own row.
+  For the same reason, if UniChem has no row for the replacement but gives the IDs it replaced
+  different InChIKeys, all of their rows are dropped (`redirect_retired_unichem_rows()`).
+
+**A replacement that is newer than UberGraph's copy of ChEBI has no label there**, which would leave
+its clique without a preferred name if nothing else in it has one. `read_missing_chebi_labels()`
+takes its name from `compounds.tsv` instead. No replacement in the December 2026 release needs this
+with UberGraph's labels from November.
 
 **A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
 has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the

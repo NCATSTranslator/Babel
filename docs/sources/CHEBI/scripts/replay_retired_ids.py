@@ -37,6 +37,8 @@ from src.createcompendia.chemicals import (
     read_chebi_secondary_ids,
     read_untyped_compendium,
     redirect_retired_chebi_ids,
+    redirect_retired_unichem_rows,
+    replace_retired_chebi_types,
 )
 from src.prefixes import CHEBI
 from src.util import get_config
@@ -96,21 +98,16 @@ def load_neighbourhood(build, replacements):
 def handle_retired_ids(concords, ids, replacements):
     """Do to the rows what the writers now do: redirect or drop in the concords, replace in ids."""
     new_concords = {
-        name: redirect_retired_chebi_ids(pairs, replacements)
+        name: (redirect_retired_unichem_rows if name == "UNICHEM_CHEBI" else redirect_retired_chebi_ids)(
+            pairs, replacements
+        )
         for name, pairs in concords.items()
         # ChEBI's own concord comes from the same release as secondary_ids.tsv, so it names no retired ID in a build.
         # Here it is older; drop those rows.
         if name != "CHEBI"
     }
     new_concords["CHEBI"] = [pair for pair in concords["CHEBI"] if pair[0] not in replacements]
-    listed = {curie for curie, _ in ids["CHEBI"]}
-    new_ids = dict(ids)
-    new_ids["CHEBI"] = [
-        (replacements.get(curie, curie), biolink_type)
-        for curie, biolink_type in ids["CHEBI"]
-        if curie not in replacements or replacements[curie] not in listed
-    ]
-    return new_concords, new_ids
+    return new_concords, {**ids, "CHEBI": replace_retired_chebi_types(ids["CHEBI"], replacements)}
 
 
 def build(concords, ids, secondaries):
@@ -207,7 +204,7 @@ def main(build_dir, secondary_ids_tsv, compounds_tsv):
     changed_after = [c for c in after if before.get(c) != after[c]]
     for title, cliques, types in (("Before", changed_before, before), ("After", changed_after, after)):
         print(f"\n### {title}\n")
-        for clique in sorted(cliques, key=lambda c: min(replacements.get(x, x) for x in c)):
+        for clique in sorted(cliques, key=lambda c: (min(replacements.get(x, x) for x in c), sorted(c))):
             print(fmt(clique, types[clique]))
 
 

@@ -137,6 +137,9 @@ rule chemical_chebi_ids:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_chebi_ids.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    params:
+        # Rerun trigger only: write_chebi_ids() reads it from config.yaml itself.
+        type_order=config["chemical_type_order"],
     run:
         chemicals.write_chebi_ids(output.outfile, input.secondary_ids, input.compounds)
 

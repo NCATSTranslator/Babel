@@ -174,6 +174,31 @@ def test_write_unichem_concords_moves_a_retired_row_when_the_replacement_has_non
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("reverse", [False, True])
+def test_write_unichem_concords_drops_retired_rows_that_disagree_on_the_structure(tmp_path, reverse):
+    """CHEBI:23651 and CHEBI:23652 are both now CHEBI:28675. If UniChem gives them different structures and
+    CHEBI:28675 none, neither can be trusted: INCHIKEY is a unique prefix, so glom() would keep whichever row came
+    first. Rows that agree are written once."""
+    struct = tmp_path / "structure.tsv.gz"
+    with gzip.open(struct, "wt") as out:
+        out.write(UNICHEM_STRUCT_TSV_HEADER)
+        out.write("1\tInChI=1S/H2O/h1H2\tXLYOFNOQVPJJNP-UHFFFAOYSA-N\n")
+        out.write("2\tInChI=1S/CH4/h1H4\tVNWKTOKETHGBQD-UHFFFAOYSA-N\n")
+    ref = tmp_path / "reference.tsv"
+    # Verbatim from secondary_ids.tsv, 2026-12-24.
+    retired = _write_retired_ids(tmp_path, RETIRED_IDS_TSV + "28675\t23651\n")
+
+    def concord(uci_of_second):
+        rows = [("1", CHEBI_SRC_ID, "23652"), (uci_of_second, CHEBI_SRC_ID, "23651"), ("1", CHEBI_SRC_ID, "15377")]
+        _write_ref(ref, [*(rows[::-1] if reverse else rows), *_bare_rows_for_other_sources()])
+        write_unichem_concords(str(struct), str(ref), str(tmp_path), *retired)
+        return sorted(line.split("\t")[0] for line in (tmp_path / f"UNICHEM_{CHEBI}").read_text().splitlines())
+
+    assert concord("2") == ["CHEBI:15377"]
+    assert concord("1") == ["CHEBI:15377", "CHEBI:28675"]
+
+
+@pytest.mark.unit
 def test_write_unichem_concords_raises_on_unexpected_embedded_prefix(tmp_path):
     """A CHEBI row carrying a foreign embedded prefix is a format change worth a loud failure."""
     struct = tmp_path / "structure.tsv.gz"
@@ -658,6 +683,27 @@ def test_write_chebi_ids_writes_a_retired_id_as_its_replacement(tmp_path, monkey
         "CHEBI:28675",
         "CHEBI:15377",
     ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("reverse", [False, True])
+def test_write_chebi_ids_writes_one_type_for_two_retired_ids_with_one_replacement(tmp_path, monkeypatch, reverse):
+    """If UberGraph lists two retired IDs but not the entry both became, that entry is written once, with the type
+    chemical_type_order prefers, whatever order UberGraph returns them in."""
+    rows = [{"descendent": "CHEBI:23652", "SMILES": "OCC1OC(O)C(O)C(O)C1O"}, {"descendent": "CHEBI:23651"}]
+
+    class FakeUberGraph:
+        def get_subclasses_and_smiles(self, curie):
+            return rows[::-1] if reverse else rows
+
+        def get_subclasses_of(self, curie):
+            return []
+
+    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+    ids = tmp_path / "CHEBI"
+    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "28675\t23651\n"))
+
+    assert ids.read_text() == f"CHEBI:28675\t{SMALL_MOLECULE}\n"
 
 
 @pytest.mark.unit
