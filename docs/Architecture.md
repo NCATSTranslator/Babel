@@ -186,8 +186,11 @@ for a worked example that added `Food.txt`.
 `create_typed_sets` in [`src/createcompendia/chemicals.py`](../src/createcompendia/chemicals.py)
 types each glommed clique by a vote over its members' per-identifier types (from
 `intermediate/chemicals/partials/types`), with two wrinkles: a clique whose PubChem members all
-agree short-circuits the vote, and sources can contribute *extra candidates* — today only the
-DrugBank food/extract evidence — that join the vote rather than overriding it.
+agree short-circuits the vote, and sources can contribute *extra candidates* that are ranked against
+the voted type rather than overriding it. Two do today: the DrugBank food/extract evidence, and
+MeSH's nucleic acids
+([`docs/sources/MeSH/nucleic-acids/README.md`](sources/MeSH/nucleic-acids/README.md)), which would
+otherwise be outvoted by sources that type everything `ChemicalEntity`.
 
 Ties are broken by `config.yaml: chemical_type_order`, most preferred first. Two things about that
 ranking are deliberate and easy to get backwards: `biolink:Drug` is **last**, below

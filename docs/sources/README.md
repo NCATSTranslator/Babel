@@ -97,7 +97,9 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   they merged no clique.
 - **MeSH** ([MeSH/Ingestion.md](./MeSH/Ingestion.md)) — how MeSH is partitioned across compendia
   by tree letter, how Supplementary Concept Records (SCRs) are typed and routed, the
-  chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip.
+  chemical/protein D-tree split, and which MeSH branches/SCR classes we deliberately skip. Also
+  ([MeSH/nucleic-acids/README.md](./MeSH/nucleic-acids/README.md)) which records are typed
+  `biolink:NucleicAcidEntity`, with the replay that measures it.
 - **MONDO** ([MONDO/README.md](./MONDO/README.md)) — which of MONDO's mappings the disease pipeline
   reads: `skos:exactMatch`/`closeMatch` only, plus the one deliberate `oboInOwl:hasDbXref`
   exception (`MONDO_GARD`) and why it is scoped to a single prefix. Includes an evidence table of

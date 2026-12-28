@@ -14,6 +14,9 @@ list, and if the two drifted a descriptor went into both compendia or neither.
 A few supplementary concept records (SCRs) are assigned by ID instead, where the descriptors they are
 mapped to give the wrong answer: see ``reviewed_scrs`` and :data:`NUCLEIC_ACID_SCRS`.
 
+SCRs have no trees, so every SCR of a class gets that class's type in ``extra_vocab`` unless an
+:class:`ScrTypeRule` gives it a more specific one from the descriptors it is mapped to.
+
 Two ownership rules are deliberately *not* modelled here, because they don't key on tree numbers:
 
 - A record with an NCBI Taxon registry number goes to taxon whatever its tree (#1240). That is
@@ -34,6 +37,7 @@ from src.categories import (
     CHEMICAL_ENTITY,
     COMPLEX_MOLECULAR_MIXTURE,
     DISEASE,
+    NUCLEIC_ACID_ENTITY,
     ORGANISM_TAXON,
     PHENOTYPIC_FEATURE,
     POLYPEPTIDE,
@@ -78,6 +82,22 @@ class TreeAssignment:
 
 
 @dataclass(frozen=True)
+class ScrTypeRule:
+    """Give some of a pipeline's SCRs a more specific type than their class has in ``extra_vocab``.
+
+    An SCR gets ``biolink_type`` when *every* descriptor it is mapped to is in one of ``trees`` and none is in one
+    of ``except_trees``, or when it is listed in ``scrs``. Every, not any, because an SCR mapped to two kinds of
+    thing is often a complex or a formulation of both. This only sets the type: which SCRs the pipeline takes is
+    still up to ``scr_gating`` and ``reviewed_scrs``.
+    """
+
+    biolink_type: str
+    trees: tuple
+    except_trees: tuple = ()
+    scrs: tuple = ()
+
+
+@dataclass(frozen=True)
 class PipelinePartition:
     """One pipeline's section: its trees, in the order ``meshmap`` is built, and how it ranks types.
 
@@ -93,6 +113,7 @@ class PipelinePartition:
     # MeSH IDs of SCRs this pipeline takes whatever descriptors they are mapped to. Every other pipeline leaves
     # them out (pipeline_spec()). For records judged one by one, where the tree mapping gives the wrong answer.
     reviewed_scrs: tuple = ()
+    scr_type_rules: tuple = ()  # ScrTypeRules; the first one an SCR matches wins
 
 
 @dataclass(frozen=True)
@@ -107,6 +128,7 @@ class MeshIdsSpec:
     scr_exclude_trees: list | None
     scrs_taken: frozenset = frozenset()  # this pipeline's reviewed_scrs
     scrs_ceded: frozenset = frozenset()  # every other pipeline's reviewed_scrs
+    scr_type_rules: tuple = ()
 
 
 def _tree_range(letter, first, last, biolink_type, empty=(), rationale=""):
@@ -176,7 +198,8 @@ _DISEASE = PipelinePartition(
 # Self-Splicing") stay with protein, which owns their D08.811 trees.
 #
 # Temporary: delete this and the ``reviewed_scrs`` handling once #1497 limits Protein to UniProtKB entries and their
-# exact equivalents, which none of these is.
+# exact equivalents, which none of these is. Chemicals' ScrTypeRule uses the list too: without it, the records mapped
+# to a protein as well, such as "7SL RNA", go back to CHEMICAL_ENTITY.
 NUCLEIC_ACID_SCRS = {
     "MESH:C000590215": "anti-MMP-9 DNAzyme",
     "MESH:C000590313": "DT18 DNAzyme",
@@ -240,8 +263,9 @@ NUCLEIC_ACID_SCRS = {
 #   D09  Carbohydrates
 #   D10  Lipids
 #   D12  Amino Acids, Peptides, and Proteins (partly: see POLYPEPTIDE below, and protein's D12.776)
-#   D13  Nucleic Acids, Nucleotides, and Nucleosides. Nucleotides such as NAD (D009243) also
-#        appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the correct type for both.
+#   D13  Nucleic Acids, Nucleotides, and Nucleosides, apart from NUCLEIC_ACID_ENTITY's D13.444 below.
+#        Nucleotides such as NAD (D009243) also appear in D08.211 (Coenzymes); CHEMICAL_ENTITY is the
+#        correct type for both.
 #   D23  Biological Factors
 #   D25  Biomedical and Dental Materials
 #   D26  Pharmaceutical Preparations
@@ -250,6 +274,20 @@ NUCLEIC_ACID_SCRS = {
 #
 # Included as POLYPEPTIDE: D12.125 Amino Acids, D12.644 Peptides.
 # Included as COMPLEX_MOLECULAR_MIXTURE: D20 Complex Mixtures.
+# Included as NUCLEIC_ACID_ENTITY: D13.444 Nucleic Acids (#1579). It ranks first because MESH:D012346 "RNA,
+# Transfer, Amino Acyl" is under D12.125 Amino Acids as well, and is an RNA with an amino acid attached.
+#
+# SCR_Chemical records are NUCLEIC_ACID_ENTITY too when every descriptor they are mapped to is in D13.444, such as
+# MESH:C000606954 "patisiran" (only "RNA, Small Interfering"). One that is also mapped to something else stays
+# CHEMICAL_ENTITY, because most of those are not simply a nucleic acid: MESH:C031902 "doxorubicin-DNA",
+# MESH:C007545 "DNA-spermidine", drug combinations and liposome formulations. That leaves out a few that are, such as
+# MESH:C497830 "RNA aptamer SUP-A-004", which is a vaguer type for them rather than a wrong one. The records in
+# NUCLEIC_ACID_SCRS are nucleic acids whatever they are mapped to, since each was judged by hand.
+#
+# Two subtrees of D13.444 don't count for SCRs, because most records mapped to them are a single modified
+# nucleoside or nucleotide: D13.444.308.135 DNA Adducts (MESH:C413703 "alpha-(N(2)-deoxyguanosinyl)tamoxifen
+# N-oxide") and D13.444.735.544.500 RNA Caps (MESH:C017516 "7-methylguanosine triphosphate"). The three
+# descriptors in them do take D13.444's type.
 #
 # The six protein subtrees are excluded automatically, because protein owns them (below). SCR_Chemical
 # records mapped to a descriptor in one of them are left to protein in the same way.
@@ -271,11 +309,20 @@ _CHEMICALS = PipelinePartition(
         TreeAssignment("D12.125", POLYPEPTIDE, "Amino Acids"),
         TreeAssignment("D12.644", POLYPEPTIDE, "Peptides"),
         TreeAssignment("D20", COMPLEX_MOLECULAR_MIXTURE, "Complex Mixtures"),
+        TreeAssignment("D13.444", NUCLEIC_ACID_ENTITY, "Nucleic Acids"),
     ),
-    order=(POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY),
+    order=(NUCLEIC_ACID_ENTITY, POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_ENTITY),
     extra_vocab=(("SCR_Chemical", CHEMICAL_ENTITY),),
     scr_gating=SCR_EXCLUDE_CEDED,
     reviewed_scrs=tuple(NUCLEIC_ACID_SCRS),
+    scr_type_rules=(
+        ScrTypeRule(
+            NUCLEIC_ACID_ENTITY,
+            trees=("D13.444",),
+            except_trees=("D13.444.308.135", "D13.444.735.544.500"),
+            scrs=tuple(NUCLEIC_ACID_SCRS),
+        ),
+    ),
 )
 
 # PROTEIN
@@ -414,4 +461,5 @@ def pipeline_spec(pipeline, partition=None):
         scr_exclude_trees=scr_exclude_trees,
         scrs_taken=frozenset(section.reviewed_scrs),
         scrs_ceded=frozenset(scr for other, s in partition.items() if other != pipeline for scr in s.reviewed_scrs),
+        scr_type_rules=section.scr_type_rules,
     )

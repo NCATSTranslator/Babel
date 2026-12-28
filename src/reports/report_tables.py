@@ -46,6 +46,7 @@ pipeline_descriptions = {
             "ChemicalEntity",
             "ChemicalMixture",
             "Drug",
+            "NucleicAcidEntity",
         ],
     },
     "DiseasePhenotype": {

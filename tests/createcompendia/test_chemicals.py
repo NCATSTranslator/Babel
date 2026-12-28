@@ -24,6 +24,7 @@ from src.categories import (
     DRUG,
     FOOD,
     MOLECULAR_MIXTURE,
+    NUCLEIC_ACID_ENTITY,
     POLYPEPTIDE,
     SMALL_MOLECULE,
 )
@@ -239,6 +240,31 @@ def test_food_evidence_beats_a_drug_vote():
 
     assert formulation in typed[FOOD]
     assert formulation not in typed[DRUG]
+
+
+@pytest.mark.unit
+def test_a_mesh_nucleic_acid_types_its_clique_though_it_is_outvoted():
+    """The patisiran clique should be a NucleicAcidEntity although only MeSH says so: UNII, DrugBank, UMLS and RxNorm type
+    everything they name ChemicalEntity, so by votes alone MeSH would lose 4 to 1 (#1579). Members and types are
+    2026jul22's, except for the MeSH type."""
+    patisiran = frozenset(
+        {"UNII:50FKX8CB2Y", "DRUGBANK:DB14582", "MESH:C000606954", "UMLS:C3896714", "RXCUI:2053490", "DrugCentral:5313"}
+    )
+    types = dict.fromkeys(patisiran, CHEMICAL_ENTITY) | {"MESH:C000606954": NUCLEIC_ACID_ENTITY}
+
+    typed = create_typed_sets({patisiran}, types, food_types={})
+
+    assert dict(typed) == {NUCLEIC_ACID_ENTITY: {patisiran}}
+
+
+@pytest.mark.unit
+def test_a_mesh_nucleic_acid_does_not_retype_a_clique_with_a_pubchem_small_molecule():
+    """The inclisiran clique should stay a SmallMolecule: PubChem gives its structure, and chemical_type_order prefers
+    SmallMolecule to NucleicAcidEntity (#1579)."""
+    inclisiran = frozenset({"PUBCHEM.COMPOUND:126480325", "CHEBI:176399", "MESH:C585830"})
+    types = {"PUBCHEM.COMPOUND:126480325": SMALL_MOLECULE, "MESH:C585830": NUCLEIC_ACID_ENTITY}
+
+    assert dict(create_typed_sets({inclisiran}, types, food_types={})) == {SMALL_MOLECULE: {inclisiran}}
 
 
 @pytest.mark.unit
@@ -828,6 +854,41 @@ def test_build_untyped_compendia_without_the_entry_merges_them(tmp_path):
         "DrugCentral:4951",
         "DRUGBANK:DB06650",
     } in sets
+
+
+@pytest.mark.unit
+def test_calf_thymus_dna_and_deae_sephadex_are_split_from_pubchems_lipase_record(tmp_path):
+    """The checked-in bad xrefs should keep "calf thymus DNA" (MESH:C427203) and "DEAE-sephadex A-25" (MESH:C030237)
+    apart, although PubChem gives CID 135534490, an azo dye it titles a lipase, both CAS numbers (#1579, #1594). No
+    identifier should be lost. The rows are every row about these identifiers in Babel 2026jul22's chemical concords,
+    copied from its duckdb/Concord.parquet."""
+    from src.createcompendia.chemicals import build_untyped_compendia
+
+    cid, inchikey = "PUBCHEM.COMPOUND:135534490", "INCHIKEY:KZRPHCQLJZXMJV-IERUDJENSA-N"
+    concords = {
+        "PUBCHEM_CAS": f"{cid}\txref\tCAS:12609-80-2\n{cid}\txref\tCAS:9001-62-1\n"
+        f"{cid}\txref\tCAS:9014-49-7\n{cid}\txref\tCAS:91080-16-9\n",
+        "mesh_cas": "MESH:C030237\txref\tCAS:12609-80-2\nMESH:C427203\txref\tCAS:91080-16-9\n",
+        "UMLS": "UMLS:C0057214\teq\tMESH:C030237\nUMLS:C0966503\teq\tMESH:C427203\n",
+    }
+    for name, rows in concords.items():
+        (tmp_path / name).write_text(rows)
+    (tmp_path / "UNICHEM").write_text(json.dumps([cid, inchikey]) + "\n")
+    build_untyped_compendia(
+        [str(tmp_path / name) for name in concords],
+        [],
+        str(tmp_path / "UNICHEM"),
+        str(tmp_path / "untyped_compendium"),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+
+    assert {frozenset(s) for s in read_untyped_compendium(tmp_path / "untyped_compendium")} == {
+        frozenset({"MESH:C427203", "UMLS:C0966503", "CAS:91080-16-9"}),
+        frozenset({"MESH:C030237", "UMLS:C0057214", "CAS:12609-80-2"}),
+        frozenset({cid, inchikey, "CAS:9001-62-1", "CAS:9014-49-7"}),
+    }
 
 
 @pytest.mark.unit

@@ -251,8 +251,8 @@ DrugCentral:5367 PUBCHEM.COMPOUND:132508503
 #   DrugCentral: DrugCentral:5718 "velmanase" -> PUBCHEM.COMPOUND:32051 "Zinc(2+)"
 DrugCentral:5718 PUBCHEM.COMPOUND:32051
 
-# Pairs found outside the audit. Neither side has a structure, so babel-inchikey-audit cannot see them; each names
-# the issue that found it.
+# Pairs found outside the audit, which cannot see a pair when neither side has a structure. Each names the issue that
+# found it.
 
 # CHLORDANE -- wrong upstream registry number (#1368). MeSH 2026 (supp2026.gz) gives supplementary record C112772
 # "ginsenoside compound K" the registry number A9RLM212CY, FDA's UNII for chlordane; ginsenoside compound K's UNII
@@ -269,3 +269,16 @@ MESH:C112772 UNII:A9RLM212CY
 # the report to DrugCentral).
 #   DrugCentral: DrugCentral:4928 "follitropin" -> CHEMBL.COMPOUND:CHEMBL2108427 "MENOTROPINS"
 DrugCentral:4928 CHEMBL.COMPOUND:CHEMBL2108427
+
+# CALF THYMUS DNA and DEAE-SEPHADEX A-25 -- two materials attached to an azo dye's PubChem record (#1579). CID 135534490
+# has the structure of a sodium salt of 4-(2-pyridylazo)resorcinol, but PubChem titles it "Lipase, triacylglycerol" and
+# files under it vendors' listings for lipases, calf thymus DNA and this ion-exchange resin, with their CAS numbers. The
+# MeSH rows that then join are right: mesh_cas gives MESH:C427203 "calf thymus DNA" CAS:91080-16-9, and MESH:C030237
+# "DEAE-sephadex A-25" CAS:12609-80-2. Dropping these two pairs leaves each material in a clique of its own.
+# The record's two lipase numbers, CAS:9001-62-1 and CAS:9014-49-7, are not listed although they are just as wrong for
+# the structure: nothing else in the chemical concords has them, so they would stop normalizing, and they agree with the
+# label the clique gets from PubChem. Remove these rows once PubChem corrects the record (#1594 is the report to PubChem).
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:135534490 "Lipase, triacylglycerol" -> CAS:91080-16-9
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:135534490 "Lipase, triacylglycerol" -> CAS:12609-80-2
+PUBCHEM.COMPOUND:135534490 CAS:91080-16-9
+PUBCHEM.COMPOUND:135534490 CAS:12609-80-2

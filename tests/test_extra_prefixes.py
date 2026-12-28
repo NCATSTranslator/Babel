@@ -12,8 +12,8 @@ import re
 
 import pytest
 
-from src.categories import DRUG, PROTEIN
-from src.prefixes import DRUGBANK, RXCUI
+from src.categories import DRUG, NUCLEIC_ACID_ENTITY, PROTEIN
+from src.prefixes import DRUGBANK, DRUGCENTRAL, RXCUI
 from src.util import get_biolink_model_toolkit, get_config, get_repo_root
 from src.utils import extra_prefixes
 from src.utils.extra_prefixes import EXTRA_PREFIXES_CONFIG_SUFFIX, extra_prefixes_from_config
@@ -74,11 +74,13 @@ def test_a_malformed_map_is_refused(monkeypatch, key, value, message):
 
 
 @pytest.mark.unit
-def test_chemical_map_keeps_rxcui_for_every_output_but_drug():
-    """Every chemical_outputs class except Drug should list RXCUI and nothing else: Biolink registers RXCUI for Drug
-    only, and registers MESH and UNII for Drug already. Any other entry overrides Biolink without a reason on record."""
+def test_chemical_map_keeps_rxcui_for_every_output_but_drug_and_drug_ids_for_nucleic_acids():
+    """Every chemical_outputs class except Drug should list RXCUI: Biolink registers RXCUI for Drug only, and registers
+    MESH and UNII for Drug already. NucleicAcidEntity should list DRUGBANK and DrugCentral too, which siRNA drugs such as
+    patisiran have (#1579). Any other entry overrides Biolink without a reason on record."""
     output_classes = {f"biolink:{name.removesuffix('.txt')}" for name in get_config()["chemical_outputs"]}
     expected = {cls: [RXCUI] for cls in output_classes - {DRUG}}
+    expected[NUCLEIC_ACID_ENTITY] = [RXCUI, DRUGBANK, DRUGCENTRAL]
 
     assert get_config()["chemical_extra_prefixes_by_biolink_class"] == expected, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"

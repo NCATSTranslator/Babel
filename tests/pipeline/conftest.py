@@ -344,7 +344,7 @@ def mesh_pipeline_outputs(mesh_nt, mesh_registry, regenerate):
 def mesh_tree_terms(mesh_nt):
     """The descriptor CURIEs in every MeSH tree src/datahandlers/mesh/tree_numbers.py names, as {tree: set}.
 
-    Covers every tree a pipeline claims plus UNCLAIMED_EMPTY_TREES. Used only by test_mesh.py, and kept
+    Covers every tree a pipeline claims or an ScrTypeRule names, plus UNCLAIMED_EMPTY_TREES. Used only by test_mesh.py, and kept
     separate from mesh_pipeline_outputs so that the Mesh() load (~2 GB, ~15 s) is only incurred when a test
     asks for it: running the vocabulary-partitioning tests alone does not trigger it.
 
@@ -354,6 +354,9 @@ def mesh_tree_terms(mesh_nt):
     """
     trees = {a.tree for section in tree_numbers.MESH_PARTITION.values() for a in section.trees}
     trees.update(tree_numbers.UNCLAIMED_EMPTY_TREES)
+    for section in tree_numbers.MESH_PARTITION.values():
+        for rule in section.scr_type_rules:
+            trees.update(rule.trees, rule.except_trees)
     mesh = Mesh(mesh_nt)
     try:
         return {tree: set(mesh.get_terms_in_tree(tree)) for tree in sorted(trees)}

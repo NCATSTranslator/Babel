@@ -43,7 +43,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
-from src.categories import CHEMICAL_MIXTURE, COMPLEX_MOLECULAR_MIXTURE, POLYPEPTIDE
+from src.categories import CHEMICAL_MIXTURE, COMPLEX_MOLECULAR_MIXTURE, NUCLEIC_ACID_ENTITY, POLYPEPTIDE
 from src.datahandlers.unichem import UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.model.glom_edges import APPLIED, REFUSED_INCHIKEY
@@ -61,7 +61,7 @@ STRUCTURE_SOURCE_PREFIXES = frozenset(unichem_data_sources.values()) | {PUBCHEMC
 
 # Declared Biolink types (from the chemical ids files) that say "not a small molecule". MolecularMixture is left out
 # on purpose: it is how salts and hydrates are typed, and those legitimately carry a key.
-NON_SMALL_MOLECULE_TYPES = (POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_MIXTURE)
+NON_SMALL_MOLECULE_TYPES = (POLYPEPTIDE, COMPLEX_MOLECULAR_MIXTURE, CHEMICAL_MIXTURE, NUCLEIC_ACID_ENTITY)
 
 # Tier A threshold. On 2026jul22 a cutoff of 3 isolates 196 of 4.5M components and holds 39 of the 47 cases in
 # miner2049er's bad-InChIKey list; the sources are not independent (DrugCentral, DrugBank and UNII copy each other),
