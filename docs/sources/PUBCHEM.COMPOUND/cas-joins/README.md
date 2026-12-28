@@ -49,10 +49,23 @@ rest from their compounds.
 with it. A random sample of 60 of those joins had none that were clearly wrong by name.
 
 For a wrong join, find out which side is wrong before listing the pair in
-`input_data/chemical_badxrefs.txt`. PubChem's page for a substance shows which depositors gave it
-the CAS number, and ChemIDplus's and DSSTox's deposits say what they think the number is. It is
+`input_data/chemical_badxrefs.txt`. [`look_up_cas_deposits.py`](./scripts/look_up_cas_deposits.py)
+prints every PubChem deposit with a CAS number and the compound it is filed under. The names that
+ChemIDplus and DSSTox give it say which substance the number belongs to. It is
 usually PubChem's side, but not always: MeSH gives "Zinc Phosphate Cement" the number of zinc
 phosphate itself, and there the MeSH pair would be the one to drop. Leave out a join on which the
 registries disagree. Where PubChem also links the compound to the wrong MeSH record, that pair needs
 a row too.
 [#1598](https://github.com/NCATSTranslator/Babel/issues/1598) tracks the review.
+
+## Checking the rows
+
+[`replay_bad_xrefs.py`](./scripts/replay_bad_xrefs.py) runs the real clique-building code over a
+finished build's concord rows, with and without the rows for a compound. It reports each clique that
+splits off, any identifier lost and any row that matches nothing. Run it on a build made before the
+rows were added:
+
+```bash
+uv run python docs/sources/PUBCHEM.COMPOUND/cas-joins/scripts/look_up_cas_deposits.py <CAS number> ...
+uv run python docs/sources/PUBCHEM.COMPOUND/cas-joins/scripts/replay_bad_xrefs.py <build> [<CID> ...]
+```

@@ -182,8 +182,11 @@ needed no new plumbing.
 Chemicals copies that shape: `input_data/chemical_badxrefs.txt` (`chemicals.CHEMICAL_BAD_XREFS`),
 applied to every untyped-stage concord in `build_untyped_compendia()`, either direction. Its pairs
 come from `babel-inchikey-audit` (`docs/tools/InchikeyAudit.md`): each attaches a structure-less
-record to the clique of a structure it is not. To audit a build that applied the file, pass the
-build's own copy, `intermediate/chemicals/partials/applied_badxrefs.txt`, as `--badxrefs`.
+record to the clique of a structure it is not. The other source of pairs is a PubChem compound with
+another substance's CAS number: `PUBCHEM.COMPOUND/cas-joins/README.md` has the scripts that list the
+candidates, look up whose mistake one is, and replay the rows. To audit a build that applied the
+file, pass the build's own copy, `intermediate/chemicals/partials/applied_badxrefs.txt`, as
+`--badxrefs`.
 
 ## Where an identifier ends up is a claim about it — check that claim
 
