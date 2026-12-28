@@ -88,6 +88,13 @@ spilled 57 GB in half an hour and was still growing when it was stopped. Reading
 answers the same question with a scan. When a check needs a value that only a join provides, export
 the value instead, as `Clique.taxa` was.
 
+Test labels with a pattern after the join, not in a `WHERE`. DuckDB moves a `WHERE` condition on
+`Node.label` down to the scan, so it runs the pattern over every label in the build, even when the
+join keeps a few thousand of them. In a `FILTER` on the final aggregate, it runs only on the rows
+the join kept: that took one check over 2026jul22 from 117 seconds to 36, with the same result
+([#1395](https://github.com/NCATSTranslator/Babel/pull/1395),
+`chebi_polymers_merged_with_other_sources_molecules`).
+
 To reproduce the 57 GB, check out commit `7547501d`, which has the join and no spill cap, and run
 the command below. Watch the free space on the disk holding `babel_downloads/tmp`, and stop the run
 with Ctrl-C, which lets DuckDB delete its spill files:
