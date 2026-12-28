@@ -195,9 +195,9 @@ descriptor under each tree. The current routing:
   now sit in trees disease does claim. C13 is listed in `UNCLAIMED_EMPTY_TREES`, so the pipeline
   test fails if NLM files descriptors under it again, rather than letting them drop out of every
   compendium.
-- **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture and polypeptide
-  overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`, `D12.776`)
-  are split off to protein (`PROTEIN`).
+- **D01–D26 Chemicals & Drugs** → chemical (`CHEMICAL_ENTITY`, with mixture, polypeptide and nucleic
+  acid overrides); protein subtrees (`D05.500`, `D05.875`, `D08.244`, `D08.622`, `D08.811`,
+  `D12.776`) are split off to protein (`PROTEIN`).
 
 When the same descriptor appears in multiple trees with conflicting types, `mesh.write_ids()`
 resolves the conflict using the `order` argument (an explicit type priority list) and an
@@ -266,6 +266,11 @@ them to chemicals. The other 21 are proteins, peptides, complexes or mixtures an
 `tests/pipeline/test_mesh.py` fails when a new MeSH release adds a record nobody has judged. The
 list goes away with [#1497](https://github.com/NCATSTranslator/Babel/issues/1497).
 
+An SCR gets its class's type from `extra_vocab` unless one of the pipeline's `scr_type_rules` gives
+it a more specific one. Chemicals has one rule, which types the RNAs and DNAs among its SCRs
+`NUCLEIC_ACID_ENTITY`; [`nucleic-acids/README.md`](./nucleic-acids/README.md) explains it and
+measures its effect.
+
 Because SCRs are typed by class and not by tree, **a "MeSH X is missing" bug is frequently an
 unconsumed SCR class rather than a typing error** — the record is dropped before any type is
 assigned.
@@ -313,8 +318,8 @@ Code:
   `normalize_mesh_nt()`, `pull_mesh_xml()` / `fetch_mesh_xml_dir()`, `pull_mesh_registry()` /
   `write_mesh_registry()` / `read_mesh_registry()`, `read_mesh_downloads()` /
   `mesh_registry_sources()`, `Mesh` class, `write_ids()` / `write_pipeline_ids()` (and
-  `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`, `get_mesh_id_from_iri()`,
-  `_mesh_id()`.
+  `read_mesh_ids_with_ncbitaxon()`), `get_scr_terms_mapped_to_trees()`,
+  `get_scr_terms_mapped_only_to_trees()`, `get_mesh_id_from_iri()`, `_mesh_id()`.
 - `src/utils/download.py` — `atomic_hashed_write()`, which every MeSH download is written through:
   the body goes to a `.part` file that is renamed into place only once the download completes, and
   its SHA-1 is computed during the transfer (checked against NLM's `.sha1` for the RDF dump,
@@ -322,7 +327,7 @@ Code:
 - `src/reports/umls_mesh_skew.py` — the UMLS/MeSH version skew report and the check that fails the
   build on it.
 - `src/datahandlers/mesh/tree_numbers.py` — the tree-number registry: `MESH_PARTITION`,
-  `pipeline_spec()`, `ceded_trees()`, `validate_partition()`.
+  `pipeline_spec()`, `ceded_trees()`, `validate_partition()`, `ScrTypeRule`.
 - `src/createcompendia/{anatomy,taxon,diseasephenotype,chemicals,protein}.py` — `write_mesh_ids()`,
   one `mesh.write_pipeline_ids()` call each.
 
