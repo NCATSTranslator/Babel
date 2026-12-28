@@ -19,10 +19,10 @@ FooDB's compounds (`foodb.compound`) are not ingested here; a food is not a comp
 
 ## Why it is mirrored
 
-FooDB's download server refuses scripted requests, so the build downloads `Food.csv` from a copy on
-stars.renci.org (`config.yaml: food.foodb_food_csv_url`). FooDB has not released since 2020, so
-the copy cannot go stale; if FooDB ever does release again, download the new archive in a browser,
-upload its `Food.csv` beside the old one, and point the URL at it.
+FooDB's download server refuses scripted requests, so the build downloads `Food.csv` from a copy in
+the public download directory on stars.renci.org (`config.yaml: food.foodb_food_csv_url`). FooDB has
+not released since 2020, so the copy cannot go stale; if FooDB ever does release again, download the
+new archive in a browser, upload its `Food.csv` beside the old one, and point the URL at it.
 
 ## Mappings
 

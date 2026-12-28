@@ -26,8 +26,8 @@ It also reports how many evidence cliques hold a ``biolink:Drug`` member. Drug r
 ComplexMolecularMixture, so such a clique that votes Drug is typed ComplexMolecularMixture; that is
 accepted (see config.yaml: chemical_type_order), and this is the number to watch.
 
-Usage, with ``SOURCE`` a build's ``babel_outputs`` directory or its URL (the 2026jul22 build is at
-https://stars.renci.org/var/babel_outputs/2026jul22); streaming the two ~9 GB and ~6 GB partials from
+Usage, with ``SOURCE`` a build's ``babel_outputs`` directory or its URL (2026jul22 is a Translator-only
+release, so ask the maintainer for a copy); streaming the two ~9 GB and ~6 GB partials from
 a URL takes about twenty minutes and stores nothing but the evidence cliques::
 
     uv run python docs/sources/DRUGBANK/food-and-extracts/scripts/replay_food_to_cmm.py SOURCE OUTDIR

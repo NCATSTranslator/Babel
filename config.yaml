@@ -627,8 +627,9 @@ food:
     - FOODON:00001002 # "food product"
     - FOODON:00002403 # "food material"
   # FooDB's Food.csv, from FooDB's 2020-04-07 CSV archive. FooDB refuses scripted downloads, so the file is mirrored
-  # on stars; FooDB has not released since, so the mirror cannot go stale (src/datahandlers/foodb.py).
-  foodb_food_csv_url: "https://stars.renci.org/var/babel_outputs/foodb/2020_04_07/Food.csv"
+  # in the public download directory on stars (docs/Downloads.md); FooDB has not released since, so the mirror cannot
+  # go stale (src/datahandlers/foodb.py).
+  foodb_food_csv_url: "https://stars.renci.org/var/babel/foodb/2020_04_07/Food.csv"
   # UMLS semantic type tree numbers the food pipeline claims CUIs from: T168 "Food" (A1.4.3). Rule
   # umls_mesh_ownership gives food only the CUIs whose ONLY semantic type is one of these and that no MeSH-owning
   # pipeline owns, so a CUI typed Food plus something another pipeline selects (Food + Organic Chemical for most
