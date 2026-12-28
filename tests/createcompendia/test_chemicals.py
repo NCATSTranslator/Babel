@@ -29,14 +29,16 @@ from src.categories import (
 )
 from src.createcompendia.chemicals import (
     CHEBI_DBX_SOURCE_NAMES,
+    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE,
     build_untyped_compendia,
     combine_unichem,
     create_typed_sets,
+    find_unit_structure_chebis,
     make_chebi_relations,
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
     read_chebi_lookup_ids,
-    read_polymer_chebis,
+    read_unit_structure_chebis,
     read_untyped_compendium,
     split_chebi_sdf_values,
     write_unichem_concords,
@@ -153,15 +155,15 @@ def test_write_unichem_concords_leaves_out_excluded_records(tmp_path):
 
 
 @pytest.mark.unit
-def test_read_polymer_chebis_checks_its_header(tmp_path):
-    """The polymer list should load into a set of CURIEs, and a file without its header should raise."""
+def test_read_unit_structure_chebis_checks_its_header(tmp_path):
+    """The list of excluded polymers should load into a set of CURIEs, and a file without its header should raise."""
     good = tmp_path / "good.tsv"
     good.write_text("chebi_id\nCHEBI:16838\nCHEBI:3814\n")
-    assert read_polymer_chebis(str(good)) == {"CHEBI:16838", "CHEBI:3814"}
+    assert read_unit_structure_chebis(str(good)) == {"CHEBI:16838", "CHEBI:3814"}
     bad = tmp_path / "bad.tsv"
     bad.write_text("CHEBI:16838\n")
     with pytest.raises(ValueError, match="expected header"):
-        read_polymer_chebis(str(bad))
+        read_unit_structure_chebis(str(bad))
 
 
 # ----
@@ -331,9 +333,14 @@ ABACAVIR_SDF = get_repo_root() / "tests" / "data" / "chebi_abacavir.sdf"
 
 # tests/data/chebi_polyphosphate.sdf is the CHEBI:16838 "polyphosphate" entry copied verbatim out of the ChEBI SDF
 # downloaded 2026-12-14 (re-derive it as for abacavir). Its molfile draws one phosphate inside an SRU bracket, so its
-# INCHIKEY and PubChem Compound link (CID 3681305) are hydrogenphosphate's (#1394). make_chebi_relations() raises on an
-# SDF with no polymer record, so _run_make_chebi_relations() reads both entries unless a test passes its own SDF.
+# INCHIKEY and PubChem Compound link (CID 3681305) are hydrogenphosphate's (#1394). Copied verbatim from the SDF
+# downloaded 2026-12-24 are CHEBI:43474 "hydrogenphosphate", the record they belong to, and CHEBI:7935 "paromomycin
+# sulfate", which also has an SRU bracket, around its sulfate, but whose InChIKey and CID are its own.
+# make_chebi_relations() raises on an SDF with no polymer that shares a structure, so _run_make_chebi_relations()
+# reads all four entries unless a test passes its own SDF.
 POLYPHOSPHATE_SDF = get_repo_root() / "tests" / "data" / "chebi_polyphosphate.sdf"
+HYDROGENPHOSPHATE_SDF = get_repo_root() / "tests" / "data" / "chebi_hydrogenphosphate.sdf"
+PAROMOMYCIN_SULFATE_SDF = get_repo_root() / "tests" / "data" / "chebi_paromomycin_sulfate.sdf"
 
 # The header of database_accession.tsv, copied verbatim from
 # https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/database_accession.tsv.gz (fetched 2026-07-21).
@@ -371,6 +378,13 @@ STATUS_TSV = "id\tname\n1\tCHECKED\n3\tOK\n9\tSUBMITTED\n"
 DBX_SUBMITTED_KEGG_ROW = "1071122\t1690\tC05478\tMANUAL_X_REF\t9\t45\n"
 
 
+def _join_sdfs(tmp_path, *sdfs):
+    """Write the given fixture SDFs one after another into one file, returning its path."""
+    joined = tmp_path / "joined.sdf"
+    joined.write_text("".join(sdf.read_text() for sdf in sdfs))
+    return joined
+
+
 def _run_make_chebi_relations(
     tmp_path,
     sdf=None,
@@ -380,12 +394,11 @@ def _run_make_chebi_relations(
 ):
     """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts).
 
-    ``sdf`` defaults to abacavir followed by polyphosphate. The polymer list is written to ``chebi_polymers.tsv`` in
-    ``tmp_path``.
+    ``sdf`` defaults to the four fixture entries above. The list of excluded polymers is written to
+    ``chebi_unit_structures.tsv`` in ``tmp_path``.
     """
     if sdf is None:
-        sdf = tmp_path / "abacavir_and_polyphosphate.sdf"
-        sdf.write_text(ABACAVIR_SDF.read_text() + POLYPHOSPHATE_SDF.read_text())
+        sdf = _join_sdfs(tmp_path, ABACAVIR_SDF, POLYPHOSPHATE_SDF, HYDROGENPHOSPHATE_SDF, PAROMOMYCIN_SULFATE_SDF)
     dbx = tmp_path / "database_accession.tsv"
     dbx.write_text(dbx_contents)
     dbx_source = tmp_path / "source.tsv"
@@ -403,7 +416,7 @@ def _run_make_chebi_relations(
         str(concord),
         propfile_gz=str(propfile),
         metadata_yaml=str(tmp_path / "metadata.yaml"),
-        polymers_outfile=str(tmp_path / "chebi_polymers.tsv"),
+        unit_structures_outfile=str(tmp_path / "chebi_unit_structures.tsv"),
     )
 
     with gzip.open(propfile, "rt") as inf:
@@ -423,8 +436,8 @@ def test_make_chebi_relations_emits_secondary_chebi_ids(tmp_path):
 
     secondary_ids = {p["value"] for p in props if p["predicate"] == HAS_ALTERNATIVE_ID and p["curie"] == "CHEBI:421707"}
     assert secondary_ids == {"CHEBI:193608", "CHEBI:441792", "CHEBI:2360", "CHEBI:525912", "CHEBI:520984"}
-    # The polyphosphate fixture contributes its own four; nothing else should carry properties.
-    assert {p["curie"] for p in props} == {"CHEBI:421707", "CHEBI:16838"}
+    # Polyphosphate and hydrogenphosphate have secondary IDs of their own; paromomycin sulfate has none.
+    assert {p["curie"] for p in props} == {"CHEBI:421707", "CHEBI:16838", "CHEBI:43474"}
 
 
 @pytest.mark.unit
@@ -1318,12 +1331,22 @@ def test_read_sdf_flags_a_polymer_record_from_its_molfile():
 @pytest.mark.unit
 def test_make_chebi_relations_skips_a_polymers_pubchem_link_and_lists_it(tmp_path):
     """Polyphosphate's PubChem link (hydrogenphosphate's CID) must not become an xref, but its curated KEGG link
-    should, and it should be listed for write_unichem_concords() to exclude. Abacavir's PubChem link is unaffected."""
+    should, and it should be listed for write_unichem_concords() to exclude. Hydrogenphosphate keeps the CID."""
     concord_lines, _ = _run_make_chebi_relations(tmp_path)
     assert f"{CHEBI}:16838\txref\t{PUBCHEMCOMPOUND}:3681305" not in concord_lines
     assert f"{CHEBI}:16838\txref\t{KEGGCOMPOUND}:C00404" in concord_lines
+    assert f"{CHEBI}:43474\txref\t{PUBCHEMCOMPOUND}:3681305" in concord_lines
     assert any(line.startswith(f"{CHEBI}:421707\txref\t{PUBCHEMCOMPOUND}:") for line in concord_lines)
-    assert read_polymer_chebis(str(tmp_path / "chebi_polymers.tsv")) == {f"{CHEBI}:16838"}
+    assert read_unit_structure_chebis(str(tmp_path / "chebi_unit_structures.tsv")) == {f"{CHEBI}:16838"}
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_keeps_the_links_of_a_bracketed_record_with_its_own_structure(tmp_path):
+    """Paromomycin sulfate has an SRU bracket, around a sulfate of unspecified count, but no other ChEBI record has
+    its InChIKey: CID 441375 is "Paromomycin Sulfate" too, so the link should be kept and the record not excluded."""
+    concord_lines, _ = _run_make_chebi_relations(tmp_path)
+    assert f"{CHEBI}:7935\txref\t{PUBCHEMCOMPOUND}:441375" in concord_lines
+    assert f"{CHEBI}:7935" not in read_unit_structure_chebis(str(tmp_path / "chebi_unit_structures.tsv"))
 
 
 @pytest.mark.unit
@@ -1332,3 +1355,28 @@ def test_make_chebi_relations_raises_when_it_finds_no_polymer(tmp_path):
     of #1394 would silently come back."""
     with pytest.raises(ValueError, match="no polymer records"):
         _run_make_chebi_relations(tmp_path, sdf=ABACAVIR_SDF)
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_no_polymer_shares_a_structure(tmp_path):
+    """Over a hundred ChEBI polymers share a non-polymer's InChIKey; none means the InChIKeys are no longer read."""
+    with pytest.raises(ValueError, match="none of them shares its InChIKey"):
+        _run_make_chebi_relations(tmp_path, sdf=_join_sdfs(tmp_path, ABACAVIR_SDF, PAROMOMYCIN_SULFATE_SDF))
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis():
+    """A polymer should be found if a non-polymer has its InChIKey, or if it is on the reviewed list, and not if only
+    another polymer has the key. A listed record that ChEBI no longer draws as a polymer is left alone."""
+    listed, listed_not_polymer = sorted(CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE)[:2]
+    sdf_dat = {
+        "CHEBI:1": {"inchikey": ["SHARED"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:2": {"inchikey": ["SHARED"]},
+        "CHEBI:3": {"inchikey": ["POLYMERS-ONLY"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:4": {"inchikey": ["POLYMERS-ONLY"], POLYMER_SGROUP_KEY: ["M  STY  1   1 COP"]},
+        "CHEBI:5": {POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:6": {},
+        listed: {"inchikey": ["LISTED"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        listed_not_polymer: {"inchikey": ["REDRAWN"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:1", listed}

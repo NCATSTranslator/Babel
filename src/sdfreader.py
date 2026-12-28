@@ -1,7 +1,9 @@
 # Sgroup types that mark a molfile as a polymer, as the molfile's "M  STY" lines name them: a structural repeat unit
 # (SRU), a copolymer (COP), or a monomer of a polymer (MON). ChEBI draws polyphosphate as one phosphate inside an SRU
 # bracket, colestipol as two MON brackets. InChI ignores Sgroups, so the SDF's InChI, InChIKey and PubChem Compound
-# link for such a record describe the bracketed unit, not the polymer (issue #1394). Every other Sgroup type in the
+# link for such a record describe the bracketed unit, not the polymer (issue #1394). Not every such record is a
+# polymer: ChEBI also puts an SRU bracket round a drug's counter-ions when their number isn't specified, so which
+# records lose their structure is decided by chemicals.find_unit_structure_chebis(). Every other Sgroup type in the
 # ChEBI SDF (SUP, MUL, DAT, GEN, MOD) leaves the structure a single compound. The ChEBI SDF writes only V2000
 # molfiles (2026-12-14); a V3000 molfile would declare Sgroups in "M  V30" blocks, which this doesn't read.
 POLYMER_SGROUP_TYPES = frozenset({"SRU", "COP", "MON"})

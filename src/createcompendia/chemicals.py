@@ -120,9 +120,10 @@ def read_applied_badxrefs(path):
 CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
 CHEBI_SDF_KEY_KEGG = "keggcompounddatabaselinks"
 CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
+CHEBI_SDF_KEY_INCHIKEY = "inchikey"
 
-# Only the three keys above are consumed by make_chebi_relations(). chebiid is what read_sdf() keys
-# its entries by, and chebiname/inchikey/smiles are carried purely as canaries: they cost nothing to
+# Only the four keys above are consumed by make_chebi_relations(). chebiid is what read_sdf() keys
+# its entries by, and chebiname/smiles are carried purely as canaries: they cost nothing to
 # watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
 # well before the rename lands on a tag we do consume. check_chebi_sdf_keys() fails the build on any
 # key in this set, canaries included -- that is deliberate. To stop watching one, delete it from here
@@ -131,16 +132,58 @@ CHEBI_SDF_KEYS = frozenset(
     {
         "chebiid",
         "chebiname",
-        "inchikey",
         "smiles",
         CHEBI_SDF_KEY_SECONDARY_ID,
         CHEBI_SDF_KEY_KEGG,
         CHEBI_SDF_KEY_PUBCHEM,
+        CHEBI_SDF_KEY_INCHIKEY,
     }
 )
 
-# Header of the file listing ChEBI's polymer records (make_chebi_relations()), read by read_polymer_chebis().
-POLYMER_CHEBIS_TSV_HEADER = "chebi_id"
+# Header of the file listing the ChEBI polymers whose structure is another substance's (find_unit_structure_chebis()),
+# written by make_chebi_relations() and read by read_unit_structure_chebis().
+UNIT_STRUCTURE_CHEBIS_TSV_HEADER = "chebi_id"
+
+# ChEBI polymers whose InChIKey is that of a single molecule ChEBI has no record of, but another source does.
+# find_unit_structure_chebis() finds a polymer that shares its InChIKey with another ChEBI record by itself; it can't
+# see these. In 2026jul22 each led the molecule's clique, so CID 75282 and UNII:42Q902RIYE "ethylene glycol
+# diacrylate" normalized to "poly(ethylene glycol diacrylate)" (#1394).
+#
+# Reviewed by hand on 2026-12-27, from the 375 polymers that have an InChIKey or PubChem link and share neither with a
+# non-polymer ChEBI record. One is listed only if UNII, HMDB, MeSH or CAS (through PubChem) has the molecule as
+# drawn, under that molecule's own name. The rest keep their structure because it leads to the right records:
+# PubChem's own record of the polymer, or a drug's (polysorbate 80, colestipol, paromomycin sulfate). A name given by
+# PubChem alone is not enough, since PubChem makes a CID of any structure it is sent, this one included. To review them
+# again: docs/sources/CHEBI/scripts/polymer_inchikeys.py lists them with what each is merged with.
+#
+# Rerun that script after adding one, and read the cliques it says are joined: glom() refuses to put two InChIKeys in
+# one clique, so a polymer without one can go where its key kept it out. CHEBI:16374 "menaquinone" is not listed for
+# that reason, although its key is menaquinone-1's (CID 276204): without it, DrugCentral's mapping of menatetrenone
+# (DrugCentral:1685) to it puts every menaquinone in menaquinone-4's clique.
+CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE = frozenset(
+    {
+        "CHEBI:468",  # poly[(1->4)-beta-D-mannuronic acid]: UNII:A625BAU59G beta-D-mannopyranuronic acid
+        "CHEBI:1269",  # 2-polyprenylphenol: UNII:DSD6L5GGZ9 2-(3-methyl-2-buten-1-yl)phenol
+        "CHEBI:13796",  # S-polyprenyl-L-cysteine: CAS:71050-10-7, S-geranyl-L-cysteine (CID 88843433)
+        "CHEBI:28624",  # tetrahydrofolyl-poly(glutamic acid): HMDB:HMDB0006825 tetrahydrofolyl-[Glu](2)
+        "CHEBI:29379",  # metasilicic acid: CAS:57956-13-5, trisilicic acid (CID 11966309)
+        "CHEBI:35414",  # N-monoacetylalkane-alpha,omega-diamine: CAS:4078-13-1, N-(3-aminopropyl)acetamide
+        "CHEBI:53360",  # poly(ethylene glycol) methyl ether methacrylate: CAS:6976-93-8, 2-methoxyethyl methacrylate
+        "CHEBI:53379",  # poly(ethylene glycol diacrylate): UNII:42Q902RIYE ethylene glycol diacrylate
+        "CHEBI:53541",  # diamino-poly(ethylene glycol): UNII:FFW1773ZZ6 bis(2-aminoethyl) ether
+        "CHEBI:53774",  # tergitol: UNII:ZMD36H3ESX 2-(p-nonylphenoxy)ethanol
+        "CHEBI:60473",  # 5,10-methylenetetrahydrofolate polyglutamate: HMDB:HMDB0304209 5,10-methylenetetrahydrofolate
+        "CHEBI:62731",  # 2-methoxy-6-(all-trans-polyprenyl)phenol: CAS:28012-18-2, the prenyl phenol (CID 14636489)
+        "CHEBI:63044",  # jeffamine monoamine: CAS:1038338-13-4, 1-(2-aminopropoxy)-2-methoxyethane
+        "CHEBI:64921",  # 3,4-dihydroxy-5-polyprenylbenzoic acid: CAS:101330-67-0, the prenyl acid (CID 57339269)
+        "CHEBI:84442",  # 3-methoxy-4-hydroxy-5-all-trans-polyprenylbenzoic acid: MESH:C080719 proglobeflowery acid
+        "CHEBI:137935",  # S-polyprenyl-L-cysteine zwitterion: as CHEBI:13796
+        "CHEBI:139326",  # methoxypoly(ethylene glycol)-maleimide: CAS:79364-17-3, 1-(2-methoxyethyl)maleimide
+        "CHEBI:140522",  # [(1->4)-alpha-D-galacturonosyl methyl ester](n): UNII:JTJ6J39PVG methyl galacturonate
+        "CHEBI:231819",  # 2-methoxy-6-all-trans-polyprenyl-1,4-benzoquinone: CAS:130223-26-6, the prenyl quinone
+        "CHEBI:231829",  # 2-methoxy-5-methyl-6-all-trans-polyprenylbenzoquinone: CAS:1619244-01-7, the prenyl quinone
+    }
+)
 
 # How to read database_accession.tsv. `source_id` names the database ChEBI recorded a value from; for
 # MANUAL_X_REF, CITATION and REGISTRY_NUMBER that database is also the identifier's namespace (it is
@@ -550,12 +593,12 @@ def write_gtopdb_ids(infile, outfile):
     parse_smifile(infile, outfile, '"SMILES"', '"Ligand ID"', GTOPDB, stripquotes=True)
 
 
-def read_polymer_chebis(filename):
-    """Read the polymer ChEBI IDs make_chebi_relations() writes into a set of CURIEs, checking the header."""
+def read_unit_structure_chebis(filename):
+    """Read the ChEBI IDs make_chebi_relations() writes to its unit_structures_outfile, checking the header."""
     with open(filename) as inf:
         header = inf.readline().rstrip("\n")
-        if header != POLYMER_CHEBIS_TSV_HEADER:
-            raise ValueError(f"{filename}: expected header {POLYMER_CHEBIS_TSV_HEADER!r}, got {header!r}")
+        if header != UNIT_STRUCTURE_CHEBIS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {UNIT_STRUCTURE_CHEBIS_TSV_HEADER!r}, got {header!r}")
         return {line.rstrip("\n") for line in inf if line.strip()}
 
 
@@ -563,8 +606,8 @@ def write_unichem_concords(structfile, reffile, outdir, *, excluded_records):
     """Write one UNICHEM_<source> concord per UniChem source: each record's CURIE -> its InChIKey.
 
     :param excluded_records: CURIEs whose UniChem InChIKey describes something other than the record, left out of
-        the concords: ChEBI's polymer records (read_polymer_chebis()), whose InChIKey is that of the repeat unit
-        drawn inside the polymer bracket. CHEBI:16838 "polyphosphate" has hydrogenphosphate's, and the row merged it
+        the concords: the ChEBI polymers find_unit_structure_chebis() finds, whose InChIKey is that of the repeat
+        unit drawn inside the polymer bracket, a substance of its own. CHEBI:16838 "polyphosphate" has hydrogenphosphate's, and the row merged it
         into hydrogenphosphate's clique (issue #1394). Dropped here rather than in combine_unichem() so the concord
         files hold only what is glommed, as src/model/glom_edges.py assumes when it models the build.
     """
@@ -994,21 +1037,58 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml, *, polymers_outfile):
+def find_unit_structure_chebis(chebi_sdf_dat):
+    """Find the ChEBI polymers whose InChIKey and PubChem link belong to another substance: the unit they are drawn as.
+
+    ChEBI draws a polymer as its repeat unit inside a polymer Sgroup (sdfreader.POLYMER_SGROUP_TYPES), which InChI
+    ignores, so the record's InChIKey is the bare unit's. That is wrong only where the unit is a substance of its own,
+    so this returns the polymers whose InChIKey a non-polymer ChEBI record has too, and those in
+    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE.
+
+    Not every record with such an Sgroup, because for most of them the structure leads to the right records. ChEBI
+    also brackets a drug's counter-ions when their number isn't specified: CHEBI:7935 "paromomycin sulfate" is
+    (H2O4S)n.C23H45N5O14, and its InChIKey is what joins it to UNII, ChEMBL and PubChem's paromomycin sulfate.
+    CHEBI:82570 "Styrene-butadiene copolymer" reaches MeSH's record through PubChem's CID for the copolymer. Whether a
+    bond crosses the bracket (an "M  SBL" line) doesn't tell the two kinds apart: it is missing from CHEBI:3814
+    "colestipol" and CHEBI:17976 "ubiquinol" as well as from the salts.
+
+    :param chebi_sdf_dat: the SDF as read_sdf() returns it, read with CHEBI_SDF_KEYS and POLYMER_SGROUP_KEY.
+    :return: a set of ChEBI CURIEs.
+    """
+    polymers = {cid for cid, props in chebi_sdf_dat.items() if POLYMER_SGROUP_KEY in props}
+    non_polymer_inchikeys = {
+        inchikey
+        for cid, props in chebi_sdf_dat.items()
+        if cid not in polymers
+        for inchikey in props.get(CHEBI_SDF_KEY_INCHIKEY, [])
+    }
+    return {
+        cid
+        for cid in polymers
+        if cid in CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE
+        or not non_polymer_inchikeys.isdisjoint(chebi_sdf_dat[cid].get(CHEBI_SDF_KEY_INCHIKEY, []))
+    }
+
+
+def make_chebi_relations(
+    sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml, *, unit_structures_outfile
+):
     """CHEBI contains relations both about chemicals with and without inchikeys.  You might think that because
     everything is based on unichem, we could avoid the with structures part, but history has shown that we lose
     links in that case, so we will use both the structured and unstructured chemical entries.
 
-    A polymer record -- one whose molfile has a polymer Sgroup (sdfreader.POLYMER_SGROUP_TYPES) -- gets no PubChem
-    Compound xref: ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate"
-    links to hydrogenphosphate's CID (issue #1394). Its KEGG COMPOUND links are curated and kept (C00404 is
-    "Polyphosphate"). Every polymer record's ID is written to ``polymers_outfile`` so that write_unichem_concords()
-    can leave out UniChem's InChIKey for it, which has the same problem."""
+    A polymer whose structure is another substance's (find_unit_structure_chebis()) gets no PubChem Compound xref:
+    ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate" links to
+    hydrogenphosphate's CID (issue #1394). Its KEGG COMPOUND links are curated and kept (C00404 is "Polyphosphate").
+    The IDs of these polymers are written to ``unit_structures_outfile`` so that write_unichem_concords() can leave out
+    UniChem's InChIKey for them, which has the same problem."""
     # THE SDF and XREF stuff are handled in the same function because knowing what we found in the SDF impacts
     # what we want to get out of the xrefs. But the function is quite unwieldy
     # READ SDF
     chebi_sdf_dat = read_sdf(sdf, CHEBI_SDF_KEYS | {POLYMER_SGROUP_KEY})
     check_chebi_sdf_keys(chebi_sdf_dat, sdf)
+    polymer_count = sum(POLYMER_SGROUP_KEY in props for props in chebi_sdf_dat.values())
+    unit_structure_chebis = find_unit_structure_chebis(chebi_sdf_dat)
     # CHEBIs in the sdf by definition have structure (the sdf is a structure file)
     structured_chebi = set(chebi_sdf_dat.keys())
     # READ xrefs
@@ -1057,10 +1137,9 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
                 for kegg_id in split_chebi_sdf_values(props[kk]):
                     outf.write(f"{cid}\txref\t{KEGGCOMPOUND}:{kegg_id}\n")
                     counts[kk] += 1
-            if POLYMER_SGROUP_KEY in props:
-                counts[POLYMER_SGROUP_KEY] += 1
+            if cid in unit_structure_chebis:
                 if pk in props:
-                    counts["polymer_pubchem_links_skipped"] += len(split_chebi_sdf_values(props[pk]))
+                    counts["unit_structure_pubchem_links_skipped"] += len(split_chebi_sdf_values(props[pk]))
             elif pk in props:
                 # Bare compound IDs, semicolon-delimited. This used to be a single "PubChem Database
                 # Links" tag holding "SID: nnn CID: nnn" pairs, which is why older code here parsed
@@ -1117,16 +1196,24 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
             f"{outfile} and {propfile_gz}; delete both and re-run once the cause is fixed."
         )
     # The SDF has about a thousand polymer records in every release; none means the molfile parse has stopped finding
-    # them (a V3000 molfile, say), which would silently bring back the merges issue #1394 removed.
-    if counts[POLYMER_SGROUP_KEY] == 0:
+    # them (a V3000 molfile, say), which would silently bring back the merges issue #1394 removed. So would finding
+    # none with a non-polymer's InChIKey, which over a hundred have.
+    if polymer_count == 0:
         raise ValueError(
             f"Found no polymer records (molfile Sgroups of type {sorted(POLYMER_SGROUP_TYPES)}) in {sdf}. ChEBI has "
             f"about a thousand; check whether its molfiles have changed format (see src/sdfreader.py)."
         )
-    ensure_parent_dir(polymers_outfile)
-    with open(polymers_outfile, "w") as outf:
-        outf.write(POLYMER_CHEBIS_TSV_HEADER + "\n")
-        outf.writelines(f"{cid}\n" for cid, props in sorted(chebi_sdf_dat.items()) if POLYMER_SGROUP_KEY in props)
+    if not unit_structure_chebis - CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE:
+        raise ValueError(
+            f"Found {polymer_count:,} polymer records in {sdf}, but none of them shares its InChIKey with a "
+            f"non-polymer record. Over a hundred do in ChEBI; check whether its InChIKeys are still being read."
+        )
+    counts["polymers"] = polymer_count
+    counts["unit_structure_polymers"] = len(unit_structure_chebis)
+    ensure_parent_dir(unit_structures_outfile)
+    with open(unit_structures_outfile, "w") as outf:
+        outf.write(UNIT_STRUCTURE_CHEBIS_TSV_HEADER + "\n")
+        outf.writelines(f"{cid}\n" for cid in sorted(unit_structure_chebis))
     logger.info(f"make_chebi_relations() wrote {dict(counts)}.")
 
     write_concord_metadata(
