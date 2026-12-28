@@ -144,6 +144,9 @@ Where to check:
   and the draft lists each non-zero pipeline under "Known issues and caveats": name the issue that
   explains each one, or file it (`docs/IngestCoverage.md`). The full lists are in
   `<build-dir>/reports/<pipeline>_completeness.txt`, which is **not archived**.
+- `<build-dir>/reports/duckdb/checks/summary.json` — the DuckDB checks. The ones whose `expect` is
+  `report` can't fail the build, so read each and compare it with the previous release's
+  (`releases/README.md`, "Preparing a release note", says how when it has more than 20 rows).
 - `<build-dir>/logs/error-report-*.md` — rule failures during the run. Also not archived.
 - `git log <previous-tag>..<tag> --grep="(#NNN)"` — whether a specific fix actually made the build.
   Check this rather than asserting a known issue is or isn't fixed.
