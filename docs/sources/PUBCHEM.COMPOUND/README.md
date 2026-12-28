@@ -2,7 +2,8 @@
 
 PubChem's structures and InChIKeys are covered in [UniChem/README.md](../UniChem/README.md), which
 says why they are read from PubChem itself. This page covers how a clique's leading PubChem CID is
-chosen.
+chosen. [cas-joins/README.md](./cas-joins/README.md) covers how a CID comes to carry another
+substance's CAS number, which joins the two, and how to find and fix those cliques.
 
 ## Which CID leads a clique
 
