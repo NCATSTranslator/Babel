@@ -1,4 +1,4 @@
-"""Unit tests for the Node Normalization label lookup in docs/sources/MONDO/scripts/replay_bad_xref.py.
+"""Unit tests for the row removal and the Node Normalization label lookup in docs/sources/MONDO/scripts/replay_bad_xref.py.
 
 The lookup runs after two full replays of the disease pipeline, so a crash there throws the replay
 away; these tests stand in a fake `urlopen` for NodeNorm and never touch the network. They sit beside
@@ -136,3 +136,54 @@ def test_no_lookup_without_nodenorm(monkeypatch, replay, tmp_path):
     assert replay.write_tsv(output, _RUNS, None) is None
     assert requests == []
     assert all(line.endswith("\t") for line in output.read_text().splitlines()[1:])
+
+
+# COPYING CONCORDS
+
+
+@pytest.mark.unit
+def test_repeated_rows_dropped_from_mondo_concords_only(replay, tmp_path):
+    """A row repeated in MONDO's concord should be copied once, and one repeated in another concord twice.
+
+    Builds made before #1466 repeated MONDO's rows, which the next build won't (#1054); a repeat elsewhere is what the
+    next build would write too, so the replay keeps it.
+    """
+    concords = tmp_path / "disease" / "concords"
+    concords.mkdir(parents=True)
+    (concords / "MONDO").write_text("MONDO:0000001\toio:exactMatch\tOMIM:100000\n" * 2)
+    (concords / "UMLS").write_text("UMLS:C0000001\teq\tHP:0000001\n" * 2)
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+    paths, mondoclose, renamed, dropped = replay.copy_concords(tmp_path / "disease", workdir, as_built=False)
+    assert (dropped, renamed, mondoclose) == (1, 0, None)
+    copied = {path.name: path.read_text().splitlines() for path in paths}
+    assert copied == {
+        "MONDO": ["MONDO:0000001\toio:exactMatch\tOMIM:100000"],
+        "UMLS": ["UMLS:C0000001\teq\tHP:0000001"] * 2,
+    }
+
+
+# ROW REMOVAL
+
+_BADXREFS = """# MNG1
+MONDO:0007681 UMLS:C0302859
+# euthyroid goiter
+UMLS:C0302859 OMIM:138800
+UMLS:C0302859 MESH:C562732
+"""
+
+
+@pytest.mark.unit
+def test_drop_rows_takes_out_every_row_named(replay):
+    """Each row named should go, and every other line, comments included, should stay as it was."""
+    rows = [["UMLS:C0302859", "OMIM:138800"], ["UMLS:C0302859", "MESH:C562732"]]
+    assert replay.drop_rows(_BADXREFS, rows, "umls_badxrefs.txt") == (
+        "# MNG1\nMONDO:0007681 UMLS:C0302859\n# euthyroid goiter\n"
+    )
+
+
+@pytest.mark.unit
+def test_drop_rows_raises_on_a_row_not_listed(replay):
+    """A row the file doesn't list should raise, or the replay would measure a different set of rows."""
+    with pytest.raises(ValueError, match="OMIM:999999"):
+        replay.drop_rows(_BADXREFS, [["UMLS:C0302859", "OMIM:999999"]], "umls_badxrefs.txt")

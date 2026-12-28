@@ -1,0 +1,47 @@
+run	clique	clique_size	curie	label
+without_row	1	15	DOID:6225	Cronkhite-Canada syndrome
+without_row	1	15	GARD:4427	
+without_row	1	15	MEDDRA:10062907	
+without_row	1	15	MEDGEN:129128	
+without_row	1	15	MESH:D000098858	
+without_row	1	15	MESH:D044483	Intestinal Polyposis
+without_row	1	15	MONDO:0008283	Cronkhite-Canada syndrome
+without_row	1	15	NCIT:C7035	Gastric Cronkhite Canada Polyposis
+without_row	1	15	OMIM:175500	
+without_row	1	15	ORDO:Orphanet_2930	
+without_row	1	15	SNOMEDCT:76304001	
+without_row	1	15	UMLS:C0282207	Cronkhite-Canada Syndrome
+without_row	1	15	UMLS:C1333764	Gastric Cronkhite Canada Polyposis
+without_row	1	15	http://id.who.int/icd/entity/79007466	
+without_row	1	15	orphanet:2930	
+without_row	2	8	HP:0200008	Intestinal polyposis
+without_row	2	8	MEDDRA:10057018	
+without_row	2	8	MEDDRA:10079055	
+without_row	2	8	MEDGEN:219797	
+without_row	2	8	MONDO:0024292	gastrointestinal polyp
+without_row	2	8	NCIT:C35516	Gastrointestinal Polyp
+without_row	2	8	UMLS:C0744333	Gastrointestinal polyps
+without_row	2	8	UMLS:C1257915	Intestinal Polyposis
+with_row	1	14	DOID:6225	Cronkhite-Canada syndrome
+with_row	1	14	GARD:4427	
+with_row	1	14	MEDDRA:10062907	
+with_row	1	14	MEDGEN:129128	
+with_row	1	14	MESH:D000098858	
+with_row	1	14	MONDO:0008283	Cronkhite-Canada syndrome
+with_row	1	14	NCIT:C7035	Gastric Cronkhite Canada Polyposis
+with_row	1	14	OMIM:175500	
+with_row	1	14	ORDO:Orphanet_2930	
+with_row	1	14	SNOMEDCT:76304001	
+with_row	1	14	UMLS:C0282207	Cronkhite-Canada Syndrome
+with_row	1	14	UMLS:C1333764	Gastric Cronkhite Canada Polyposis
+with_row	1	14	http://id.who.int/icd/entity/79007466	
+with_row	1	14	orphanet:2930	
+with_row	2	9	HP:0200008	Intestinal polyposis
+with_row	2	9	MEDDRA:10057018	
+with_row	2	9	MEDDRA:10079055	
+with_row	2	9	MEDGEN:219797	
+with_row	2	9	MESH:D044483	Intestinal Polyposis
+with_row	2	9	MONDO:0024292	gastrointestinal polyp
+with_row	2	9	NCIT:C35516	Gastrointestinal Polyp
+with_row	2	9	UMLS:C0744333	Gastrointestinal polyps
+with_row	2	9	UMLS:C1257915	Intestinal Polyposis

@@ -1,4 +1,5 @@
 import csv
+import gzip
 import json
 import logging
 import sys
@@ -285,11 +286,102 @@ def build_pubchem_relationships(infile, outfile, metadata_yaml):
     )
 
 
+class ConflationExclusionRecorder:
+    """Records every subject/object pair that ``build_conflation()`` drops, and why, to a gzipped TSV.
+
+    Each reason ``build_conflation()`` drops a pair is also a ``logger.warning`` on STDERR, which
+    Snakemake discards once a rule succeeds, so a regression like Babel #754 (the Carbidopa clique
+    fragmenting between runs) left no trace of why. This recorder writes those reasons to a
+    declared, published Snakemake output instead, so a past run can answer "why didn't these
+    conflate?" with one ``zgrep`` (see docs/conflation/drugchemical-exclusions/README.md).
+
+    One row is written per dropped pair, streamed straight to the gzip file rather than buffered,
+    because the RXN/UMLS concords are large and many pairs are dropped. ``subject`` and ``object``
+    are written in whatever form they had at the drop site: a raw RxCUI for a resolution failure,
+    a clique leader for a type or self-pair failure. Where they are raw RxCUIs, ``subject_clique``
+    and ``object_clique`` give the clique leader each one resolved to (empty if it resolved to
+    none), so a search for a clique's leader finds the rows that dropped its RxCUIs.
+
+    With ``outfilename=None`` nothing is written and only ``counts`` is kept, for callers (such as
+    docs/conflation/manual-rows/scripts/replay_manual_rows.py) that don't want the report. Use as a
+    context manager, or call ``close()``.
+    """
+
+    COLUMNS = [
+        "source",
+        "reason",
+        "subject",
+        "object",
+        "subject_clique",
+        "object_clique",
+        "subject_type",
+        "object_type",
+        "detail",
+    ]
+
+    def __init__(self, outfilename=None):
+        self.outfilename = outfilename
+        self._outf = None
+        self._writer = None
+        if outfilename is not None:
+            self._outf = gzip.open(outfilename, "wt", newline="")
+            self._writer = csv.writer(self._outf, dialect=csv.excel_tab)
+            self._writer.writerow(self.COLUMNS)
+        # (source, reason) -> count, for a summary log line and the metadata YAML.
+        self.counts = defaultdict(int)
+
+    def record(
+        self,
+        source,
+        reason,
+        subject,
+        obj,
+        subject_clique="",
+        object_clique="",
+        subject_type="",
+        object_type="",
+        detail="",
+    ):
+        """Record one dropped pair. ``obj`` (not ``object``) avoids shadowing the builtin."""
+        if self._writer is not None:
+            self._writer.writerow(
+                [
+                    source,
+                    reason,
+                    subject,
+                    obj,
+                    subject_clique or "",
+                    object_clique or "",
+                    subject_type or "",
+                    object_type or "",
+                    detail,
+                ]
+            )
+        self.counts[(source, reason)] += 1
+
+    def total(self):
+        return sum(self.counts.values())
+
+    def close(self):
+        if self._outf is not None:
+            self._outf.close()
+            self._outf = None
+            self._writer = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False
+
+
 def _validate_and_apply_manual_concords(
     manual_concords: list[tuple[str, str]],
     preferred_curie_for_curie: dict[str, str],
     pairs: list[tuple[str, str]],
     manual_concord_filename: str,
+    exclusion_recorder: "ConflationExclusionRecorder | None" = None,
 ) -> int:
     """Validate each manual concord pair against the chemical compendia and append passing pairs to *pairs*.
 
@@ -320,6 +412,19 @@ def _validate_and_apply_manual_concords(
                 f"If so, remove it from {manual_concord_filename}."
             )
         if not subject_ok or not object_ok:
+            if exclusion_recorder is not None:
+                missing = []
+                if not subject_ok:
+                    missing.append(f"subject {subject_curie}")
+                if not object_ok:
+                    missing.append(f"object {object_curie}")
+                exclusion_recorder.record(
+                    source="Manual",
+                    reason="manual_concord_not_in_compendium",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    detail=f"{' and '.join(missing)} not in any chemical compendium",
+                )
             skipped += 1
             continue
         norm_subject = preferred_curie_for_curie[subject_curie]
@@ -329,6 +434,14 @@ def _validate_and_apply_manual_concords(
                 f"Manual concord pair ({subject_curie}, {object_curie}) normalizes to the same preferred CURIE "
                 f"({norm_subject}); skipping self-pair."
             )
+            if exclusion_recorder is not None:
+                exclusion_recorder.record(
+                    source="Manual",
+                    reason="manual_concord_self_pair",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    detail=f"both normalize to {norm_subject}",
+                )
             skipped += 1
             continue
         pairs.append((norm_subject, norm_object))
@@ -372,15 +485,25 @@ def build_conflation(
     outfilename,
     input_metadata_yamls,
     output_metadata_yaml,
+    exclusions_outfilename=None,
 ):
     """RXN_concord contains relationshps between rxcuis that can be used to conflate
     Now we don't want all of them.  We want the ones that are between drugs and chemicals,
     and the ones between drugs and drugs.
     To determine which those are, we're going to have to dig around in all the compendia.
     We also want to get all the clique leaders as well.  For those, we only need to worry if there are RXCUIs
-    in the clique."""
+    in the clique.
+
+    Every pair dropped along the way is recorded by a ConflationExclusionRecorder, written to
+    ``exclusions_outfilename`` (a gzipped TSV) when one is given; with ``None`` only the counts are
+    kept, in the log and the metadata YAML."""
 
     config = get_config()
+
+    # Records every subject/object pair we drop, and why, to a declared (and published) output so a
+    # missing cross-reference (e.g. Babel #754) can be diagnosed from a past run. See
+    # docs/conflation/drugchemical-exclusions/README.md.
+    exclusion_recorder = ConflationExclusionRecorder(exclusions_outfilename)
 
     logger.info("Loading information content values...")
     ic_factory = InformationContentFactory(icrdf_filename)
@@ -440,8 +563,12 @@ def build_conflation(
         logger.info(f"load {chemical_compendium}: {get_memory_usage_summary()}")
         chemical_rxcui_to_clique.update(load_cliques_containing_rxcui(chemical_compendium))
 
+    def rxcui_clique(curie):
+        """The clique leader an RxCUI belongs to, or "" if it is in no Drug or chemical clique."""
+        return drug_rxcui_to_clique.get(curie) or chemical_rxcui_to_clique.get(curie, "")
+
     pairs = []
-    for concfile in [rxn_concord, umls_concord]:
+    for concfile, source_label in [(rxn_concord, "RXNORM"), (umls_concord, "UMLS")]:
         for subject_curie, _predicate, object_curie in read_concords(concfile):
             # While we do this, we will also normalize all chemicals to their preferred clique IDs.
             if subject_curie in drug_rxcui_to_clique and object_curie in chemical_rxcui_to_clique:
@@ -461,10 +588,31 @@ def build_conflation(
                 subject_curie = chemical_rxcui_to_clique[subject_curie]
                 object_curie = chemical_rxcui_to_clique[object_curie]
                 pairs.append((subject_curie, object_curie))
+            else:
+                # At least one endpoint is not a RxCUI that belongs to a Drug or chemical clique, so this
+                # relationship cannot bridge two cliques and is dropped. This silent drop is the most
+                # likely place for a cross-reference (e.g. Babel #754) to vanish when an RxCUI stops
+                # being a member of the expected clique upstream, which is why we record it.
+                subject_in_drug = subject_curie in drug_rxcui_to_clique
+                subject_in_chem = subject_curie in chemical_rxcui_to_clique
+                object_in_drug = object_curie in drug_rxcui_to_clique
+                object_in_chem = object_curie in chemical_rxcui_to_clique
+                exclusion_recorder.record(
+                    source=source_label,
+                    reason="rxcui_not_in_any_clique",
+                    subject=subject_curie,
+                    obj=object_curie,
+                    subject_clique=rxcui_clique(subject_curie),
+                    object_clique=rxcui_clique(object_curie),
+                    detail=(
+                        f"subject in_drug={subject_in_drug} in_chem={subject_in_chem}; "
+                        f"object in_drug={object_in_drug} in_chem={object_in_chem}"
+                    ),
+                )
 
     # Add the manual concords, normalizing CURIEs to their preferred form.
     manual_concords_skipped, manual_concords_applied_curies = _validate_and_apply_manual_concords(
-        manual_concords, preferred_curie_for_curie, pairs, manual_concord_filename
+        manual_concords, preferred_curie_for_curie, pairs, manual_concord_filename, exclusion_recorder
     )
 
     # We've had some issues with non-chemical types getting conflated, so we filter those out here.
@@ -479,6 +627,11 @@ def build_conflation(
     )
     logger.info(f"Filtering RxCUI pairs to those in these Biolink chemical types: {sorted(biolink_chemical_types)}")
     for subject_curie, _predicate, object_curie in read_concords(pubchem_rxn_concord):
+        # Hold on to the raw (pre-normalization) CURIEs so the exclusion report shows what was
+        # actually in the PubChem concord, not a half-normalized value.
+        raw_subject_curie = subject_curie
+        raw_object_curie = object_curie
+
         if subject_curie in drug_rxcui_to_clique:
             subject_curie = drug_rxcui_to_clique[subject_curie]
         elif subject_curie in chemical_rxcui_to_clique:
@@ -486,6 +639,14 @@ def build_conflation(
         else:
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="rxcui_not_in_any_clique",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                object_clique=rxcui_clique(raw_object_curie),
+                detail="subject RxCUI not in any Drug or chemical clique",
             )
             continue
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as subject: {subject_curie}")
@@ -498,13 +659,30 @@ def build_conflation(
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) isn't mapped to a RxCUI, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="rxcui_not_in_any_clique",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                subject_clique=subject_curie,
+                detail="object not in any Drug or chemical clique",
+            )
             # raise RuntimeError(f"Unknown identifier in drugchemical conflation as object: {object_curie}")
+            # Every PUBCHEM_RXNORM row ends here: its object is a PUBCHEM.COMPOUND, never an RxCUI, so
+            # this concord adds no pairs and the checks below are never reached (#1533).
             continue
 
         # Normalize both the subject and object, otherwise skip them.
         if subject_curie not in preferred_curie_for_curie:
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="no_preferred_curie",
+                subject=subject_curie,
+                obj=object_curie,
+                detail="subject clique leader not in preferred_curie_for_curie",
             )
             continue
         subject_curie = preferred_curie_for_curie[subject_curie]
@@ -513,12 +691,28 @@ def build_conflation(
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) has no preferred CURIE, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="no_preferred_curie",
+                subject=subject_curie,
+                obj=object_curie,
+                detail="object clique leader not in preferred_curie_for_curie",
+            )
             continue
         object_curie = preferred_curie_for_curie[object_curie]
 
         if subject_curie == object_curie:
             logger.warning(
                 f"Subject and object in subject-object pair ({subject_curie}, {object_curie}) normalize to the same identifier ({subject_curie}), skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="self_pair",
+                subject=raw_subject_curie,
+                obj=raw_object_curie,
+                subject_clique=subject_curie,
+                object_clique=object_curie,
+                detail=f"both normalize to {subject_curie}",
             )
             continue
 
@@ -529,12 +723,30 @@ def build_conflation(
             logger.warning(
                 f"Subject in subject-object pair ({subject_curie}, {object_curie}) has type {subject_type}, which is is not a chemical type, skipping."
             )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="non_chemical_type",
+                subject=subject_curie,
+                obj=object_curie,
+                subject_type=subject_type,
+                object_type=type_for_preferred_curie.get(object_curie, ""),
+                detail="subject type is not a biolink:ChemicalEntity descendant",
+            )
             continue
 
         object_type = type_for_preferred_curie[object_curie]
         if object_type not in biolink_chemical_types:
             logger.warning(
                 f"Object in subject-object pair ({subject_curie}, {object_curie}) has type {object_type}, which is is not a chemical type, skipping."
+            )
+            exclusion_recorder.record(
+                source="PUBCHEM_RXNORM",
+                reason="non_chemical_type",
+                subject=subject_curie,
+                obj=object_curie,
+                subject_type=subject_type,
+                object_type=object_type,
+                detail="object type is not a biolink:ChemicalEntity descendant",
             )
             continue
 
@@ -619,6 +831,13 @@ def build_conflation(
                 logger.debug(
                     f"Found a DrugChemical conflation with a single identifier, skipping: {normalized_conflation_id_list}."
                 )
+                exclusion_recorder.record(
+                    source="glom",
+                    reason="single_identifier_conflation",
+                    subject=normalized_conflation_id_list[0],
+                    obj="",
+                    detail="clique collapsed to a single identifier after normalization",
+                )
                 continue
 
             # 3. Order the members (see conflation_member_sort_key()). If we want to put a Biolink type order back,
@@ -640,6 +859,17 @@ def build_conflation(
             outf.write(final_conflation_id_list)
             written.add(fs)
 
+    # Finalize the exclusion report and log a summary of why pairs were dropped.
+    exclusion_recorder.close()
+    if exclusions_outfilename is None:
+        logger.info(f"Dropped {exclusion_recorder.total():,} DrugChemical pairs (no exclusion report requested).")
+    else:
+        logger.info(f"Wrote {exclusion_recorder.total():,} excluded DrugChemical pairs to {exclusions_outfilename}.")
+    exclusion_counts_by_reason = {}
+    for (source, reason), count in sorted(exclusion_recorder.counts.items()):
+        logger.info(f" - {source} / {reason}: {count:,}")
+        exclusion_counts_by_reason[f"{source}/{reason}"] = count
+
     # Write out metadata.yaml
     write_combined_metadata(
         output_metadata_yaml,
@@ -660,7 +890,15 @@ def build_conflation(
                     "predicates": dict(manual_concords_predicate_counts),
                     "prefix_counts": dict(manual_concords_curie_prefix_counts),
                 },
-            }
+            },
+            "Exclusions": {
+                "name": "DrugChemical excluded pairs",
+                "filename": exclusions_outfilename,
+                "counts": {
+                    "count_excluded_pairs": exclusion_recorder.total(),
+                    "count_by_source_and_reason": exclusion_counts_by_reason,
+                },
+            },
         },
     )
 

@@ -213,6 +213,21 @@ dropped every Orphanet CURIE
   (`logger.debug("dropped %s", curie)`), and for anything expensive to build, guard with
   `logger.isEnabledFor(logging.DEBUG)` or delete it. Worth grepping for when a per-record loop is
   slower than it looks.
+- **A prefix several pipelines write** — UMLS, MESH, GO, NCIT, OMIM and ENSEMBL are each in more
+  than one `*_ids` list, split by a rule each pipeline writes for itself, and a concord can carry an
+  identifier one pipeline claims into another's cliques.
+  [`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md) says how
+  each is split and has the checklist to work through before changing one. Two steps of it are easy
+  to skip: check *every* pipeline's concords for the prefix, not only the one you changed, and check
+  that the Biolink class of every clique the identifier can join registers its prefix. A CUI joined
+  to a GO term typed `biolink:Pathway` was mapped correctly and then dropped on output, 379 times in
+  2026jul22 (#1285). A prefix added to a second `*_ids` list needs a row in that page's table and an
+  entry in `VOCABULARY_REGISTRY`; `tests/test_shared_prefixes.py` fails until it has both.
+- **Identifiers that reach no compendium** — `reports/completeness_summary.tsv` counts the
+  identifiers in each pipeline's ids files that are in none of its compendia, per prefix. Nothing
+  fails on it (#1289), so read it after a build; [`docs/IngestCoverage.md`](docs/IngestCoverage.md)
+  covers the three places an identifier or a mapping is lost and how to count what a source leaves
+  out.
 - **Leftover UMLS** — `src/createcompendia/leftover_umls.py` (rule `leftover_umls`) runs last and
   writes every unclaimed valid MRCONSO concept as a clique of its own into `compendia/umls.txt` so
   its label survives downstream. A MedDRA code follows its CUI there, or into the disease clique an
@@ -406,7 +421,9 @@ ingest is in `docs/Development.md` ("Enhancing a data source ingest"); datahandl
 - **Shared helpers before hand-rolled ones** — before writing a small utility (a path, string,
   logging, or config helper), check [`src/utils/`](src/utils/) and [`src/util.py`](src/util.py) for
   one that already exists: `get_logger()`, `get_config()`, `ensure_parent_dir()`,
-  `get_biolink_prefix_map()`, the `Text` CURIE helpers, and `src/utils/http_download.py` for
+  `get_biolink_prefix_map()`, the `Text` CURIE helpers (for a CURIE's prefix, `Text.get_prefix()`,
+  which raises on a colonless one, or `src/utils/curie_prefix.py`'s `prefix_or_whole()` for
+  unchecked input; its docstring says which), and `src/utils/http_download.py` for
   downloading over HTTP(S) with retries (written for `ftp.ebi.ac.uk`'s bursts of refused
   connections). `src/babel_utils.py` holds the pipeline-level ones (`glom()`, `write_compendium()`,
   `pull_via_wget()`, `make_local_name()`). When you *do* hand-roll one, grep for the pattern first:
@@ -495,7 +512,8 @@ Two different compendia must never share an identifier, and no valid identifier 
 without good reason — when changing how one compendium filters identifiers, check the effect on
 every other compendium too. Six prefixes (UMLS, MeSH, GO, NCIT, OMIM, ENSEMBL) have ids files in
 more than one pipeline; how each is split, and what to check when changing one, is in
-[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md).
+[`docs/sources/CrossPipelineVocabularies.md`](docs/sources/CrossPipelineVocabularies.md), and the
+reports that show a dropped identifier in [`docs/IngestCoverage.md`](docs/IngestCoverage.md).
 
 ## Triaging Translator Feedback reports
 
@@ -574,39 +592,68 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a
-block copied there (below) is corrected in both places. For an issue you
-can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
-(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
-(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
-break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
-of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
-open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
-*every* assertion passes. That red result means the issue can be closed, not that the block is
-broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
-regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
-them, before closing one as a duplicate or not planned. Check a new block with
+editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a block
+copied there (below) is corrected in both places. Someone else's issue has rules of its own (next
+paragraph). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`,
+…), plus `Resolves` guards for what the fix must not break. Leave out an interim state that the
+final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the fix lands
+it fails, and the issue never reads as closeable. An open issue is one strict expected failure, so
+pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red result means
+the issue can be closed, not that the block is broken, so don't weaken its assertions to make it go
+away. A closed issue's assertions become regression tests, whatever it was closed as, so move them
+into the issue that stays open, or delete them, before closing one as a duplicate or not planned.
+Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**On someone else's issue, append tests below a line, and leave the author's text alone.** Someone
+else's means that its author (`gh issue view <N> --json author`) isn't the person you are working
+for; that person's own issues can be edited as needed. The rule holds in every repository the
+harness scans. `docs/Triage.md` ("Tests added to someone else's issue") has it in full, and
+`docs/issues/AGENTS.md` ("Write BabelTests") has the commands for the first and last steps here, so
+use those rather than writing your own:
+
+- **Check the edit history first.** If someone took tests out, don't put them back. File a sub-issue
+  that carries them, as for an issue you can't edit, and close it with its parent.
+
+- **Append at the end of the description**: a blank line, `---`, another blank line, then this line
+  with the login of whoever you are working for. Keep the full URL, since in an issue a bare `#…`
+  link points at the issue itself. Follow it with a sentence or two on what the tests expect, and
+  then the block.
+
+  ```markdown
+  BabelTests added by @<login> to [make this issue testable](https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#tests-added-to-someone-elses-issue). Nothing above the line was changed. Please correct these tests, add to them or delete them if this isn't what should be tested.
+  ```
+
+- **Change nothing above the line**, mistakes included: put a correction in a comment. The one
+  exception is a BabelTest that can't work as written, or whose issue is being closed as a duplicate
+  or not planned. Fix, move or delete only that test, say so in a comment, and have the opening line
+  say "Only the BabelTest above the line was changed" instead.
+
+- **Send the edit only if the description is still the one you read.** `gh issue edit` replaces all
+  of it, so an old copy undoes the author's own edits, and a copy from a failed read deletes the
+  report.
 
 **When a pull request will change Babel's output, record the effect.** A pull request is tested
 alone, and the pipeline only runs whole at a full build, so a claim about the output stays
 unverified for months. Nothing checks for these, so it is on you to add them:
 
 - **`releases/unreleased/<pull request number>.md`**, saying what a consumer will notice and what
-  to check on the next build, when the change is big enough for a line of its own in the release
-  note: many identifiers or a whole class of them, or something a consumer has to act on. A fix to
-  one clique or a few needs none, since the note's list of merged pull requests names it by its
+  to check on the next build, whenever either is worth recording: a line the release note should
+  carry (many identifiers or a whole class of them, or something a consumer has to act on), or
+  something whoever makes the next run should do or check, during it or in the validation period
+  after it (a new report to read, a rule's memory). A fix to one clique or a few, or a routine bug
+  or performance fix, needs none, since the note's list of merged pull requests names it by its
   title. The release note is drafted from these files, not from
   descriptions: a release takes the files committed at its build's tag, so a pull request that
   never merges adds nothing, a release tagged from a branch other than `main` gets exactly its own
   entries, and since each release deletes the files it used, what is left is what no note covers.
 - **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
-  and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
-  sub-issue as above; with no issue at all, suggest one to the maintainer.
+  and, once the issue closes, whether the problem comes back. On someone else's issue, append them
+  below a `---` line as above; with no issue at all, suggest one to the maintainer.
 - **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
   build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
   on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,
@@ -616,6 +663,11 @@ unverified for months. Nothing checks for these, so it is on you to add them:
 A change BabelTests can't express (a benchmark, a report count, a file format) needs the
 `releases/unreleased/` file alone. [`docs/PullRequests.md`](docs/PullRequests.md) has the file
 formats and what happens after the merge.
+
+Removing an override that no longer does anything (a bad-xref row that matches nothing, a skipped
+manual concord row) changes no output, but still closes an issue that says why it is dead and has
+BabelTests to catch the error coming back: `docs/PullRequests.md`, "Removing an override that no
+longer does anything".
 
 **Suggest a reply when a fix closes an issue from someone outside the project.** A reporter who has
 never contributed code to Babel won't read the pull request, and the closing event tells them

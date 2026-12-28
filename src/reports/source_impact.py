@@ -15,6 +15,8 @@ bare CURIEs into linked, labelled lines: a Biolink CURIE→IRI converter for the
 a per-prefix CURIE→label map sourced from ``babel_downloads/<PREFIX>/labels``, and a
 ``clique_classifier`` that picks each clique's biolink type so the renderer can apply the
 right prefix-priority list when marking the preferred identifier.
+
+Prefixes are taken with ``prefix_or_whole()``, not ``Text.get_prefix()``, for the reason in ``src.model.source``.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from dataclasses import dataclass, field
 from src.model.glom_diff import ExpandedClique, SourceImpactDiff
 from src.model.source import SourceContribution, XrefGroup
 from src.util import get_logger
+from src.utils.curie_prefix import prefix_or_whole
 
 logger = get_logger(__name__)
 
@@ -93,10 +96,6 @@ def clique_leader(clique: frozenset[str]) -> str:
     return sorted(clique)[0]
 
 
-def prefix_of(curie: str) -> str:
-    return curie.split(":", 1)[0]
-
-
 def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str | None:
     if expander is None:
         return None
@@ -108,7 +107,7 @@ def _curie_url(curie: str, expander: Callable[[str], str | None] | None) -> str 
 
 
 def curie_label(curie: str, labels_by_prefix: dict[str, dict[str, str]]) -> str | None:
-    prefix = prefix_of(curie)
+    prefix = prefix_or_whole(curie)
     return labels_by_prefix.get(prefix, {}).get(curie)
 
 
@@ -160,7 +159,7 @@ def sort_clique_for_display(
     tail = len(priority_index)
 
     def sort_key(curie: str) -> tuple[int, str]:
-        return (priority_index.get(prefix_of(curie).upper(), tail), curie)
+        return (priority_index.get(prefix_or_whole(curie).upper(), tail), curie)
 
     return sorted(curies, key=sort_key)
 
@@ -210,7 +209,7 @@ def prefix_survives(
     if priority is None:
         return None, False
     allowed = {p.upper() for p in priority}
-    survives = prefix_of(curie).upper() in allowed
+    survives = prefix_or_whole(curie).upper() in allowed
     return survives, not survives
 
 
@@ -219,7 +218,7 @@ def biolink_registration_note(curie: str, biolink_type: str | None) -> str:
     if not biolink_type:
         return ""
     return (
-        f"prefix {prefix_of(curie)} not in id_prefixes for {biolink_type} — "
+        f"prefix {prefix_or_whole(curie)} not in id_prefixes for {biolink_type} — "
         "register in the Biolink Model before Babel can emit this identifier"
     )
 

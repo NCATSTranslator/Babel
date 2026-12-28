@@ -53,7 +53,8 @@ DrugCentral:4871 PUBCHEM.COMPOUND:169893
 DrugCentral:4954 PUBCHEM.COMPOUND:85668777
 
 # CHONDROITIN SULFATE SODIUM -- polymer -> monomer: polymer attached to its GlcA-GalNAc4S disaccharide repeat unit. Clique CHEBI:145591 (INCHIKEY:AVJBPWGFOQAPRH-MMPMEFKSSA-N).
-# Once cut loose it then joins PubChem's own Chondroitin Sulfate record (CID 24766) via DrugCentral.
+# Once cut loose it then joins PubChem's own Chondroitin Sulfate record (CID 24766) via DrugCentral. Still wrong now that
+# CHEBI:18250 no longer has the disaccharide's structure (#1394): it is one of the chondroitin sulfates, not all of them.
 #   wikipedia_mesh_chebi: MESH:D002809 "Chondroitin Sulfates" -> CHEBI:18250 "chondroitin 4'-sulfate"
 MESH:D002809 CHEBI:18250
 
@@ -81,10 +82,17 @@ DrugCentral:4278 PUBCHEM.COMPOUND:6917
 #   DrugCentral: DrugCentral:5092 "defibrotide" -> PUBCHEM.COMPOUND:135565962 "Sta-1474"
 DrugCentral:5092 PUBCHEM.COMPOUND:135565962
 
-# DIMETHICONE -- polymer -> monomer: polymer attached to octamethyltrisiloxane. Clique CHEBI:31498 (INCHIKEY:CXQXSVUQTKDNFP-UHFFFAOYSA-N).
-# Once cut loose it then joins the simethicone clique (CID 6433516) -- closer, but simethicone is dimethicone + silica.
-#   DrugCentral: DrugCentral:3152 "dimethicone" -> CHEBI:31498 "dimethicone macromolecule"
-DrugCentral:3152 CHEBI:31498
+# DIMETHICONE -- different but related substance: simethicone is dimethicone with silica, and DrugCentral maps its one
+# record to both. They stayed apart only while ChEBI's dimethicone, CHEBI:31498, had octamethyltrisiloxane's InChIKey;
+# without it (#1394) these would merge the two. Its other mappings are to dimethicone, so they stay.
+#   DrugCentral: DrugCentral:3152 "dimethicone" -> CHEMBL.COMPOUND:CHEMBL4297192 "SIMETHICONE"
+#   DrugCentral: DrugCentral:3152 "dimethicone" -> DRUGBANK:DB09512 "Simethicone"
+#   DrugCentral: DrugCentral:3152 "dimethicone" -> MESH:D012841 "Simethicone"
+#   DrugCentral: DrugCentral:3152 "dimethicone" -> PUBCHEM.COMPOUND:6433516 "Simethicone"
+DrugCentral:3152 CHEMBL.COMPOUND:CHEMBL4297192
+DrugCentral:3152 DRUGBANK:DB09512
+DrugCentral:3152 MESH:D012841
+DrugCentral:3152 PUBCHEM.COMPOUND:6433516
 
 # ELAPEGADEMASE -- component: PEGylated enzyme attached to a 17-heavy-atom fragment on a CID titled elapegademase. Clique UNII:9R3D3Y0UHS (INCHIKEY:XNGDIOBPVDBNQH-QMMMGPOBSA-N).
 #   DrugCentral: DrugCentral:5318 "elapegademase" -> PUBCHEM.COMPOUND:121488177 "Elapegademase"
@@ -199,21 +207,11 @@ DrugCentral:4692 CHEMBL.COMPOUND:CHEMBL2106939
 #   DrugCentral: DrugCentral:3482 "polyestradiol phosphate" -> PUBCHEM.COMPOUND:68579 "Phosphoric acid--estra-1(10),2,4-triene-3,17-diol (1/1)"
 DrugCentral:3482 PUBCHEM.COMPOUND:68579
 
-# POLYETHYLENE GLYCOL -- polymer -> monomer: polymer attached to ethylene glycol; ChEBI's PEG record itself sits in the core. Clique CHEBI:30742 (INCHIKEY:LYCAIKOWRPUZTN-UHFFFAOYSA-N).
-#   DrugCentral: DrugCentral:4253 "macrogol" -> CHEBI:46793 "poly(ethylene glycol)"
+# POLYETHYLENE GLYCOL -- polymer -> monomer: polymer attached to ethylene glycol. ChEBI's PEG record, CHEBI:46793, is not listed: it lost ethylene glycol's structure in #1394, so the pairs naming it are right. Clique CHEBI:30742 (INCHIKEY:LYCAIKOWRPUZTN-UHFFFAOYSA-N).
 #   DrugCentral: DrugCentral:4253 "macrogol" -> CHEMBL.COMPOUND:CHEMBL457299 "ETHYLENE GLYCOL"
 #   DrugCentral: DrugCentral:4253 "macrogol" -> PUBCHEM.COMPOUND:174 "Ethylene Glycol"
-#   wikipedia_mesh_chebi: MESH:D011092 "Polyethylene Glycols" -> CHEBI:46793 "poly(ethylene glycol)"
-DrugCentral:4253 CHEBI:46793
 DrugCentral:4253 CHEMBL.COMPOUND:CHEMBL457299
 DrugCentral:4253 PUBCHEM.COMPOUND:174
-MESH:D011092 CHEBI:46793
-
-# POLYVINYL ALCOHOL -- polymer -> monomer: polymer attached to ethanol. Clique CHEBI:16236 (INCHIKEY:LFQSCWFLJHTTHZ-UHFFFAOYSA-N).
-#   DrugCentral: DrugCentral:4279 "polyvinyl alcohol" -> CHEBI:17246 "poly(vinyl alcohol) macromolecule"
-#   wikipedia_mesh_chebi: MESH:D011142 "Polyvinyl Alcohol" -> CHEBI:17246 "poly(vinyl alcohol) macromolecule"
-DrugCentral:4279 CHEBI:17246
-MESH:D011142 CHEBI:17246
 
 # ROMIPLOSTIM -- misattached: peptibody attached to semaxanib. Clique CHEBI:91083 (INCHIKEY:WUWDLXZGHZSWQZ-WQLSENKSSA-N).
 #   DrugCentral: DrugCentral:4996 "romiplostim" -> PUBCHEM.COMPOUND:5329098 "Semaxanib"
@@ -269,3 +267,19 @@ MESH:C112772 UNII:A9RLM212CY
 # the report to DrugCentral).
 #   DrugCentral: DrugCentral:4928 "follitropin" -> CHEMBL.COMPOUND:CHEMBL2108427 "MENOTROPINS"
 DrugCentral:4928 CHEMBL.COMPOUND:CHEMBL2108427
+
+# Ac-O-9-SIALYLGLYCOCONJUGATE -- a class attached to one small molecule. CHEBI:231692 "Ac-O-9-sialylglycoconjugate
+# anion" has an R group (C13H19NO10R) and so no InChIKey, but links to CID 131953088, whose InChIKey is that of
+# CHEBI:746906 "N-acetyl-9-O-acetyl-alpha-neuraminate". ChEBI's polymer CHEBI:139286 links to the same CID, which used
+# to make it overused and drop both links; #1394 drops the polymer's, which would let this one through.
+#   CHEBI: CHEBI:231692 "Ac-O-9-sialylglycoconjugate anion" -> PUBCHEM.COMPOUND:131953088 "an Ac-O-9-sialoglycoconjugate"
+CHEBI:231692 PUBCHEM.COMPOUND:131953088
+
+# STREPTOTHRICINS -- a class attached to one small molecule. CHEBI:26789 "streptothricin" was drawn as streptothricin F
+# and kept out of this CID's clique by F's InChIKey; without it (#1394), MeSH's class, which it is mapped to, would
+# take it there. CID 475825 has the same skeleton as F with other stereochemistry. Both rows are needed: the CAS number
+# is also MeSH's registry number for the class.
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:475825 "Streptothricin" -> MESH:D013309 "Streptothricins"
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:475825 "Streptothricin" -> CAS:54003-27-9
+PUBCHEM.COMPOUND:475825 MESH:D013309
+PUBCHEM.COMPOUND:475825 CAS:54003-27-9

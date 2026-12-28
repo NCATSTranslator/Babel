@@ -7,7 +7,11 @@ non-obvious about how one specific source behaves.
 
 A fix for one record doesn't count as that. Explain a bad-xref row, an override or a manual concord
 in a comment beside it, linking its issue, and put any measurement of it where its source keeps
-them (`MONDO/bad-xref-replays/`). The issue and the pull request hold the rest of the investigation.
+them (`MONDO/bad-xref-replays/`). A replay stays there only until the release built from the first
+build with the row, whose draft deletes it, so the row's comment names the pull request that
+replayed it rather than the directory; what the row does for good goes in BabelTests on its issue
+(`MONDO/README.md`, "How long a replay stays, and what lasts instead"). The issue and the pull
+request hold the rest of the investigation.
 Don't also give the fix a paragraph in the source's README: a page that lists its cases grows with
 every row, and goes on describing a row after the row is removed. The README gains something from a
 case only when the case changes how the next one should be handled, and then it gets the rule, not
@@ -104,10 +108,11 @@ depends on the local id (OMIM's `PS` phenotypic series) cannot be expressed in Y
 namespace outright. They are not interchangeable, and picking by "which shrinks the cliques more"
 gets it wrong:
 
-(It counts **rows**, not distinct subjects. A concord written by walking two roots -- both MONDO
-concords -- repeats every pair under both, and an overuse filter would read the repeat as a second
-claimant. Deduplicate on write, as `MONDO_GARD` does, before putting such a file in
-`OVERUSE_FILTERED_CONCORDS`.)
+(It counts **rows**, not distinct subjects. A concord written by walking two roots repeats every
+pair of a term under both, and an overuse filter would read the repeat as a second claimant.
+Deduplicate on write, as `diseasephenotype.write_mondo_concord()` does for MONDO's three concords,
+before putting such a file in `OVERUSE_FILTERED_CONCORDS`: #1054 was 261 MONDO terms losing every
+mapping they had.)
 
 - Overuse is a **statistical proxy** — right when a namespace is usually fine but occasionally
   promiscuous. Its blast radius shifts with every upstream release, and it discards a correct
@@ -196,8 +201,11 @@ clique's type-vote was, and expect the culprit to be a single bad pair rather th
 **Did anything in an `ids` file reach no compendium at all?** `write_compendium()` drops identifiers
 whose prefix is not registered for the clique's Biolink type, silently. That is invisible to
 `babel-clique-diff` — a CURIE that appears on neither side is not a difference — and invisible to
-the source-impact report's clique counts, so the only way to see it is to ask directly. This check
-is worth running for any new source, whatever the pipeline:
+the source-impact report's clique counts, so the only way to see it is to ask directly. A full
+build asks for you: `reports/<pipeline>_completeness.txt` lists every such identifier, and
+`reports/completeness_summary.tsv` counts them per pipeline and prefix
+([`docs/IngestCoverage.md`](../IngestCoverage.md)). Nothing fails on a non-zero count, so read it.
+Without a full build, this check is worth running for any new source, whatever the pipeline:
 
 ```bash
 uv run python -c "

@@ -161,7 +161,10 @@ because it computes a clique's ancestors itself, so they still include `biolink:
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
 produced, containing the same concepts with GeneProtein conflation applied, so that NameRes can be
-loaded with that conflation turned on.
+loaded with that conflation turned on. Likewise `synonyms/DrugChemicalParentConflated.txt.gz` holds
+the chemical synonyms with both DrugChemical and ChemicalParent conflation applied, for a NameRes
+index loaded with it in place of `DrugChemicalConflated.txt.gz` (see
+[Conflation.md](Conflation.md#overlap-with-drugchemical)).
 
 ## Conflation files
 
@@ -505,6 +508,9 @@ If the edge you expected is absent, the link was never generated upstream (a com
 RxCUI-typing problem); if it is present but the CURIEs still aren't conflated, the pair was dropped
 by a conflation filter — look up the reason in the paired per-run exclusion report
 `babel_outputs/reports/drugchemical/excluded_pairs.tsv.gz` (its `reason` column names the filter).
+The DrugChemical concords link RxCUIs, so search both for the conflation's RxCUIs too, not only a
+CHEBI or PubChem CURIE;
+[`docs/conflation/drugchemical-exclusions/`](conflation/drugchemical-exclusions/) says how.
 
 `Identifier.parquet` — one row per identifier extracted into an `ids/` file:
 
