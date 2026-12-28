@@ -14,8 +14,8 @@ the build without a link.
 
 A build's outputs on Stars are deleted to save space after a time (see the retention policy in
 [`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
-its note but replace the link with "(deleted from Stars to save space)", so the note doesn't link to
-a 404.
+its note and write "(deleted from Stars to save space)" after it, in place of a public release's
+link or of "a Translator-only build", so the note doesn't offer a build that is gone.
 
 ## General releases
 
