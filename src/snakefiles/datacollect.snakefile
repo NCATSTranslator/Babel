@@ -75,6 +75,16 @@ rule get_EFO_labels:
         efo.make_labels(input.owlfile, output.labelfile, output.synonymfile)
 
 
+rule get_EFO_deprecated_properties:
+    input:
+        owlfile=config["download_directory"] + "/EFO/efo.owl",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/properties/EFO_deprecated.jsonl.gz",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_EFO_deprecated_properties.tsv"
+    run:
+        efo.make_deprecated_properties(input.owlfile, output.outfile)
+
 ### Complex Portal
 # https://www.ebi.ac.uk/complexportal/
 

@@ -1,11 +1,15 @@
+import gzip
 import logging
+from pathlib import Path
 
 import pyoxigraph
 
 from src.babel_utils import parse_rdf_literal, pull_via_urllib
 from src.datahandlers.orphanet import is_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
+from src.predicates import OWL_DEPRECATED
 from src.prefixes import EFO
+from src.properties import Property
 from src.util import LoggingUtil, Text, curie_format_problem
 
 logger = LoggingUtil.init_logging(__name__, level=logging.WARNING)
@@ -71,6 +75,40 @@ class EFOgraph:
                     synfile.write(f"{EFO}:{efo_id}\t{labeltype}\t{label}\n")
                     if not labeltype == "skos:altLabel":
                         labelfile.write(f"{EFO}:{efo_id}\t{label}\n")
+
+    def write_EFO_deprecated_properties(self, outfile):
+        """Write OWL_DEPRECATED properties for every deprecated EFO term.
+
+        The value is the term's efo:reason_for_obsolescence if present, otherwise "true".
+        Written as gzipped JSONL, matching the properties file ChEBI writes
+        (src/createcompendia/chemicals.py, get_chebi_concord.jsonl.gz).
+        """
+        s = """
+        PREFIX owl: <http://www.w3.org/2002/07/owl#>
+        PREFIX efo: <http://www.ebi.ac.uk/efo/>
+        SELECT DISTINCT ?term ?reason WHERE {
+            ?term owl:deprecated true .
+            OPTIONAL { ?term efo:reason_for_obsolescence ?reason }
+        }
+        """
+        qres = self.m.query(s)
+        Path(outfile).parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(outfile, "wt") as f:
+            for row in list(qres):
+                iterm = str(row["term"])
+                efoid = iterm.rstrip(">").split("/")[-1]
+                if not efoid.startswith("EFO_"):
+                    continue
+                curie = f"{EFO}:{efoid.split('_')[-1]}"
+                reason = row["reason"]
+                value = parse_rdf_literal(str(reason)) if reason is not None else "true"
+                prop = Property(
+                    curie=curie,
+                    predicate=OWL_DEPRECATED,
+                    value=value,
+                    source="EFO",
+                )
+                f.write(prop.to_json_line() + "\n")
 
     def pull_EFO_ids(self, roots, idfname):
         """Write every EFO class under each ``(root CURIE, Biolink type)`` in ``roots`` to ``idfname``, with its type.
@@ -225,6 +263,11 @@ def make_labels(owlfile, labelfile, synfile):
 def make_ids(roots, owlfile, idfname):
     m = EFOgraph(owlfile)
     m.pull_EFO_ids(roots, idfname)
+
+
+def make_deprecated_properties(owlfile, outfile):
+    m = EFOgraph(owlfile)
+    m.write_EFO_deprecated_properties(outfile)
 
 
 def make_concords(
