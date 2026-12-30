@@ -110,6 +110,18 @@ back under the new one, which a `babel-inchikey-audit` run on the build shows
 beside it, lists entries that name a ChEBI ID since retired. They still work; check that each one's
 comment is still true of the entry that replaced it.
 
+Read the report-only DuckDB checks too, the ones whose `expect` is `report` in the build's
+`reports/duckdb/checks/summary.json`. They can't fail a build, so nobody sees their results
+otherwise. Each check's `description` says what to look for. Compare the row counts with the
+previous release's, and explain or file whatever is new. The summary keeps only the first 20 rows of
+each check, and the full results aren't archived, so to see which rows are new in a longer one, run
+the checks over the previous release's build and diff the TSVs
+([`docs/tools/DuckDBChecks.md`](../docs/tools/DuckDBChecks.md)):
+
+```bash
+uv run babel-duckdb-checks <previous build> --check <name> --out data/duckdb-checks/<previous build>
+```
+
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in
 [`docs/RunningBabel.md`](../docs/RunningBabel.md#archiving-a-builds-reports).
