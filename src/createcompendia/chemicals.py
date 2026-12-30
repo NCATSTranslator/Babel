@@ -517,6 +517,8 @@ def build_umls_unii_relationships(mrconso, unii_records, umls_ids, unii_ids, out
 # base, "X" and "X, UNSPECIFIED FORM"). Only the build's own cliques can answer this: glom() is transitive.
 # UNII is not simply added to unique_prefixes for this file, because that would also refuse a CUI with no UNII
 # joining a clique that some older concord already gave two UNIIs.
+# A concord is recognized by its file's basename, so a script that calls build_untyped_compendia() on files of its own
+# must name them as the pipeline does, or their pairs are glommed unguarded.
 CONCORDS_JOINING_ONE_PER_CLIQUE = {"UMLS_UNII": UNII}
 
 
