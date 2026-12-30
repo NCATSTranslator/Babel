@@ -1,0 +1,102 @@
+cui	name
+UMLS:C0919532	Genomic Instability
+UMLS:C0920269	Microsatellite Instability
+UMLS:C1511183	Bistrand Abasic Site
+UMLS:C1511430	CDKN2A Gene Inactivation
+UMLS:C1511706	SMAD4 Gene Inactivation
+UMLS:C1511778	Deregulation of Protein and Messenger RNA Expression
+UMLS:C1512430	High-Frequency Microsatellite Instability
+UMLS:C1513833	NF1 Gene Inactivation
+UMLS:C1513834	NF2 Gene Inactivation
+UMLS:C1514542	Protein Deregulation
+UMLS:C1514641	RB1 Gene Inactivation
+UMLS:C1515171	TP53 Gene Inactivation
+UMLS:C1515178	TSC1 Gene Inactivation
+UMLS:C1515179	TSC2 Gene Inactivation
+UMLS:C1515645	SMARCB1 Gene Inactivation
+UMLS:C1515714	t(v;11q23.3)
+UMLS:C1517478	Gene Abnormality
+UMLS:C1517953	Loss of Chromosome 11q ATM Gene Locus
+UMLS:C1517998	Loss of CDH1 Protein Expression
+UMLS:C1517999	Loss of Merlin Expression
+UMLS:C1518003	Low-Frequency Microsatellite Instability
+UMLS:C1518576	Oncogene Deregulation
+UMLS:C1518830	PTEN Gene Inactivation
+UMLS:C1706716	Adenosine to Cytosine Transversion Abnormality
+UMLS:C1706717	Adenosine to Guanosine Transition Abnormality
+UMLS:C1706718	Adenosine to Thymidine Transversion Abnormality
+UMLS:C1707604	Cytosine to Adenosine Transversion Abnormality
+UMLS:C1707605	Cytosine to Guanosine Transversion Abnormality
+UMLS:C1707606	Cytosine to Thymidine Transition Abnormality
+UMLS:C1708261	Guanosine to Adenosine Transition Abnormality
+UMLS:C1708262	Guanosine to Cytosine Transversion Abnormality
+UMLS:C1708263	Guanosine to Thymidine Transversion Abnormality
+UMLS:C1709051	Mixed Nucleotide Abnormalities
+UMLS:C1709092	Multiple Nucleotide Abnormalities
+UMLS:C1709093	Multiple Transition Abnormalities
+UMLS:C1709094	Multiple Transversion Abnormalities
+UMLS:C1709929	Restriction Site Polymorphism
+UMLS:C1710347	Tandem Repeat Variation
+UMLS:C1710404	Thymidine to Adenosine Transversion Abnormality
+UMLS:C1710405	Thymidine to Cytosine Transition Abnormality
+UMLS:C1710406	Thymidine to Guanosine Transversion Abnormality
+UMLS:C1861808	CTNNB1, ASP32TYR
+UMLS:C1861810	CTNNB1, ASP32GLY
+UMLS:C1861811	CTNNB1, SER33PHE
+UMLS:C1861813	CTNNB1, GLY34GLU
+UMLS:C1861814	CTNNB1, SER37CYS
+UMLS:C1861816	CTNNB1, THR41ILE
+UMLS:C2985437	Null Allele
+UMLS:C3273255	Unmutated Immunoglobulin Heavy Chain Variable Region Gene
+UMLS:C3273704	Gene Product Sequence Variation
+UMLS:C3812172	BRAF V600 Protein Variation
+UMLS:C3898575	Loss of BAF250a Expression
+UMLS:C3899399	Defect in the Gene for MIS Type II Receptor
+UMLS:C3899479	Cytoplasmic Nucleophosmin Expression
+UMLS:C4021848	Abnormality of DNA repair
+UMLS:C4049599	Homologous Recombination Deficiency
+UMLS:C4050123	DNA Damage Response Deficiency
+UMLS:C4053784	ERG Deregulation
+UMLS:C4330520	Kataegis
+UMLS:C4527327	SMARCA4 Gene Inactivation
+UMLS:C4552801	ATM Biallelic Inactivation
+UMLS:C4684425	BRCA1 Biallelic Inactivation
+UMLS:C4684426	BRCA2 Biallelic Inactivation
+UMLS:C4688373	ROS1 Gene Inversion
+UMLS:C4722311	Hemoglobin Beta Chain Glu7Val
+UMLS:C4722312	Hemoglobin Beta Chain Glu122Lys
+UMLS:C4725849	PALB2 Biallelic Inactivation
+UMLS:C4725850	FANCA Biallelic Inactivation
+UMLS:C4725851	ATM Monoallelic Inactivation
+UMLS:C4725894	Homologous Recombination Repair Biallelic Inactivation
+UMLS:C4744783	del11q22.3/ATM Locus
+UMLS:C4763826	TSC2 Monoallelic Inactivation
+UMLS:C5206617	Loss of MSH2 Expression
+UMLS:C5206884	Loss of PMS2 Expression
+UMLS:C5206885	Loss of MSH3 Expression
+UMLS:C5206886	Loss of EPCAM Expression
+UMLS:C5206887	Loss of MSH6 Expression
+UMLS:C5206888	Loss of MLH1 Expression
+UMLS:C5236048	Loss of SDH Expression
+UMLS:C5236049	Loss of FH Expression
+UMLS:C5420199	Loss of Serine-Protein Kinase ATM Expression
+UMLS:C5446459	SMARCA2 Gene Inactivation
+UMLS:C5554620	Activating RAS Q61X
+UMLS:C5554855	Messenger RNA Underexpression
+UMLS:C5557008	Predicted Amino Acid Change
+UMLS:C5557009	Predicted Coding Sequence Change
+UMLS:C5575767	Monoallelic BRIP1 Gene Inactivation
+UMLS:C5575768	Monoallelic BARD1 Gene Inactivation
+UMLS:C5669196	Monoallelic BRCA1 Gene Inactivation
+UMLS:C5669197	Monoallelic BRCA2 Gene Inactivation
+UMLS:C5669198	Monoallelic PALB2 Gene Inactivation
+UMLS:C5669199	Monoallelic RAD51 Gene Inactivation
+UMLS:C5669200	Monoallelic RAD51B Gene Inactivation
+UMLS:C5669201	Monoallelic RAD51C Gene Inactivation
+UMLS:C5669203	Monoallelic RAD51D Gene Inactivation
+UMLS:C5670651	Germline ELP1 Gene Variation
+UMLS:C5856214	Biallelic TP53 Gene Inactivation
+UMLS:C5909821	PRKAR1A Gene Inactivation
+UMLS:C5959719	Actionable Variation
+UMLS:C5959720	Non-Actionable Variation
+UMLS:C5983829	t(v;3q26.2)
