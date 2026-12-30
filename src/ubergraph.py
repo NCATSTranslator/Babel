@@ -6,6 +6,7 @@ from tqdm import tqdm
 from src.babel_utils import norm
 from src.triplestore import TripleStore
 from src.util import Text, get_logger
+from src.utils.publication_prefixes import publication_url_prefix
 
 SLEEP_BETWEEN_UBERGRAPH_QUERIES = 5  # seconds
 
@@ -809,7 +810,9 @@ def build_sets(
     `allowed_prefixes`, if not None, is the complement (fail-closed): only targets whose prefix is
     listed are written, so a namespace the source newly starts emitting is rejected until someone
     reviews it. Both are matched against `Text.get_prefix_or_none()`, which upper-cases, so entries
-    must be upper-case (e.g. "HTTP", not "http") -- this is checked, not merely documented.
+    must be upper-case (e.g. "HTTP", not "http") -- this is checked, not merely documented. The one
+    exception is a publication's web address, which is matched as the prefix it stands for
+    (`publication_url_prefix()`): "DOI" covers `https://doi.org/...`, and "HTTPS" doesn't.
 
     `hierarchy_predicate` selects how descendents of `iri` are found; it currently applies only to
     set_type="xref" (pass HIERARCHY_PART_OF for partonomy ontologies like EMAPA)."""
@@ -850,7 +853,7 @@ def build_sets(
                 continue
         v = set([norm(x, other_prefixes) for x in v])
         for x in sorted(v):
-            target_prefix = Text.get_prefix_or_none(x)
+            target_prefix = publication_url_prefix(x) or Text.get_prefix_or_none(x)
             if target_prefix in ignore_list:
                 continue
             if allowed_prefixes is not None and target_prefix not in allowed_prefixes:

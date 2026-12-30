@@ -180,12 +180,14 @@ def test_go_concord_drops_publication_xrefs(tmp_path):
 
     The rows are 2025dec11's GO concord verbatim for GO:0050212 "progesterone 11-alpha-monooxygenase
     activity": a citation, which must be dropped, beside its EC and RHEA mappings, which must survive.
-    A doi, a PMC and a PMCID citation (synthetic; GO had none) check the other publication prefixes. Exercises the
-    real call site, because the ignore_list it passes is the whole fix.
+    A doi, a PMC and a PMCID citation (synthetic; GO had none) check the other publication prefixes,
+    and GO:0052165's PMID as a web address (also synthetic) the URL spelling. Exercises the real call
+    site, because the ignore_list it passes is the whole fix.
     """
     xrefs = {
         "GO:0050212": {"PMID:39766209", "EC:1.14.99.14", "RHEA:18205"},
         "GO:0180012": {"PMID:31499460", "doi:10.1000/example", "PMC:PMC0000001", "PMCID:PMC0000002"},
+        "GO:0052165": {"https://pubmed.ncbi.nlm.nih.gov/28805743/"},
     }
     fake_uber = MagicMock()
     fake_uber.get_subclasses_and_xrefs.return_value = xrefs

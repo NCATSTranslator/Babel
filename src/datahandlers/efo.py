@@ -7,6 +7,7 @@ from src.datahandlers.orphanet import is_orphanet_curie
 from src.metadata.provenance import write_concord_metadata
 from src.prefixes import EFO
 from src.util import LoggingUtil, Text, curie_format_problem
+from src.utils.publication_prefixes import publication_url_prefix
 
 logger = LoggingUtil.init_logging(__name__, level=logging.WARNING)
 
@@ -120,12 +121,15 @@ class EFOgraph:
         excluded_target_prefixes' default value so a caller that passes its own list (as
         diseasephenotype.py does) can't accidentally drop the Orphanet exclusion.
 
+        A publication's web address counts under the prefix it stands for, so a list naming DOI also
+        drops EFO:0600081's ``https://doi.org/10.1101/2021.09.02.21262942``.
+
         ponytail: prefix compared with a raw split, not Text.get_prefix(), which raises on a
         colonless string -- otherid can be colonless here (see callers).
         """
         if is_orphanet_curie(otherid):
             return True
-        return otherid.split(":", 1)[0].upper() in excluded_upper
+        return (publication_url_prefix(otherid) or otherid.split(":", 1)[0].upper()) in excluded_upper
 
     def get_exacts(self, iri, outfile, excluded_target_prefixes=()):
         query = f"""

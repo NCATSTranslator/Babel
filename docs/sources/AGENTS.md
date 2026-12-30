@@ -53,9 +53,10 @@ one the report names.
 
 ## An OBO `hasDbXref` is not an equivalence
 
-**Nothing is equivalent to a publication except another publication.** A row with a PMID, PMC,
-PMCID or doi on one side and anything else on the other is always a citation, so drop those
-prefixes where the source's concord is written; the build fails on any that reach a concord (see
+**Nothing is equivalent to a publication except another publication.** A row with a PMID, PMC, PMCID
+or doi, or the web address of one, on one side and anything else on the other is always a citation,
+so drop `PUBLICATION_XREF_PREFIXES` where the source's concord is written; the build fails on any
+that reach a concord (see
 [`../publication-xrefs/README.md`](../publication-xrefs/README.md)).
 
 Concords are fed to `glom()` as equivalence assertions, but many ontologies use

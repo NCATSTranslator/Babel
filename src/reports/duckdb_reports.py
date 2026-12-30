@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from src import util
 from src.utils.duckdb_setup import connect_duckdb, log_duckdb_settings_on_error
 from src.utils.memory import log_memory_snapshot
-from src.utils.publication_prefixes import PUBLICATION_XREF_PREFIXES
+from src.utils.publication_prefixes import is_publication_sql
 
 logger = util.get_logger(__name__)
 
@@ -527,7 +527,7 @@ def assert_no_unexpected_duplicate_clique_leaders(duplicate_clique_leaders_tsv, 
 
 
 def check_for_publication_xrefs(concord_parquet, duckdb_filename, publication_xrefs_tsv, duckdb_config=None):
-    """Write every concord row that pairs a publication CURIE with a non-publication one.
+    """Write every concord row that pairs a publication, named by CURIE or by web address, with anything else.
 
     Reads the build's `Concord.parquet` (one row per concord row, columns verbatim), so it sees every concord
     under `intermediate/`, including ones no compendium reads. A row whose subject and object are both
@@ -539,14 +539,13 @@ def check_for_publication_xrefs(concord_parquet, duckdb_filename, publication_xr
     :param duckdb_filename: A temporary DuckDB file to use.
     :param publication_xrefs_tsv: The report to write.
     """
-    prefixes = ", ".join(f"'{prefix}'" for prefix in PUBLICATION_XREF_PREFIXES)
     with connect_duckdb(duckdb_filename, duckdb_config) as db:
         with log_duckdb_settings_on_error(db, "check_for_publication_xrefs"):
             db.sql(f"""
                 SELECT regexp_replace(filename, '^.*/intermediate/', '') AS concord,
                        subj AS subject, pred AS predicate, obj AS object
                 FROM read_parquet('{concord_parquet}')
-                WHERE (upper(split_part(subj, ':', 1)) IN ({prefixes})) != (upper(split_part(obj, ':', 1)) IN ({prefixes}))
+                WHERE {is_publication_sql("subj")} != {is_publication_sql("obj")}
                 ORDER BY concord, subject, object, predicate
             """).write_csv(publication_xrefs_tsv, sep="\t", header=True)
 
@@ -573,7 +572,7 @@ def assert_no_unexpected_publication_xrefs(publication_xrefs_tsv, allowlist_tsv,
 
     Every concord row reaches glom() as an equivalence, so `HP:0032417 xref PMID:32866505` asserts that a
     phenotype *is* the paper that defines it. Ontologies write citations as `oboInOwl:hasDbXref` in the same
-    shape as mappings: in 2026jul22 EFO had 6,106 such rows, GO 2 and HP 2. None had yet merged two cliques --
+    shape as mappings: in 2026jul22 EFO had 6,110 such rows, GO 2 and HP 2. None had yet merged two cliques --
     an overuse filter or write_compendium()'s prefix check caught each -- but the first paper two sources both
     cite would merge their cliques through it, with nothing to say so. So this reads the report
     check_for_publication_xrefs() wrote and raises for every row not in `input_data/known_publication_xrefs.tsv`,
@@ -619,7 +618,7 @@ def assert_no_unexpected_publication_xrefs(publication_xrefs_tsv, allowlist_tsv,
         )
         summary.append(
             "Nothing is equivalent to a publication except another publication. Drop these where the concord is "
-            "written (see docs/sources/AGENTS.md), or, for a row an issue accepts for now, add it to the allowlist "
+            "written (see docs/publication-xrefs/README.md), or, for a row an issue accepts for now, add it to the allowlist "
             "with that issue."
         )
         raise RuntimeError("\n".join(summary))

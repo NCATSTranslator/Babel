@@ -334,6 +334,27 @@ _CONCORD_ROWS = [
     (f"{_INTERMEDIATE}/disease/concords/HP", "HP:0000030", "xref", "NCIT:C3754"),
     (f"{_INTERMEDIATE}/disease/concords/EFO", "EFO:0011031", "oboInOwl:hasDbXref", "doi:10.1111/nmo.12871"),
     (f"{_INTERMEDIATE}/process/concords/GO", "GO:0052165", "xref", "PMID:28805743"),
+    # Papers cited by web address, and a web address that isn't a paper.
+    (
+        f"{_INTERMEDIATE}/disease/concords/EFO",
+        "EFO:0600081",
+        "oboInOwl:hasDbXref",
+        "https://doi.org/10.1101/2021.09.02.21262942",
+    ),
+    (
+        f"{_INTERMEDIATE}/disease/concords/EFO",
+        "EFO:0009961",
+        "oboInOwl:hasDbXref",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/",
+    ),
+    (
+        f"{_INTERMEDIATE}/disease/concords/EFO",
+        "EFO:0020014",
+        "oboInOwl:hasDbXref",
+        "https://pubchem.ncbi.nlm.nih.gov/compound/122198213",
+    ),
+    # Synthetic: a paper's DOI and its web address name the same paper, so this pair is not reported.
+    (f"{_INTERMEDIATE}/publications/concords/PMID_DOI", "PMID:4", "eq", "https://doi.org/10.1000/example"),
     # Synthetic: the other spellings, and a publication on the subject side.
     (f"{_INTERMEDIATE}/process/concords/GO", "GO:0000001", "xref", "pmid:1"),
     (f"{_INTERMEDIATE}/process/concords/GO", "GO:0000002", "xref", "PMCID:PMC2"),
@@ -360,7 +381,14 @@ def test_publication_xrefs_reports_only_publication_to_non_publication_rows(publ
         rows = [(r["concord"], r["subject"], r["predicate"], r["object"]) for r in csv.DictReader(inf, delimiter="\t")]
     assert rows == [
         ("anatomy/concords/UBERON", "PMID:3", "xref", "UBERON:0000001"),
+        (
+            "disease/concords/EFO",
+            "EFO:0009961",
+            "oboInOwl:hasDbXref",
+            "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/",
+        ),
         ("disease/concords/EFO", "EFO:0011031", "oboInOwl:hasDbXref", "doi:10.1111/nmo.12871"),
+        ("disease/concords/EFO", "EFO:0600081", "oboInOwl:hasDbXref", "https://doi.org/10.1101/2021.09.02.21262942"),
         ("disease/concords/HP", "HP:0032417", "xref", "PMID:32866505"),
         ("process/concords/GO", "GO:0000001", "xref", "pmid:1"),
         ("process/concords/GO", "GO:0000002", "xref", "PMCID:PMC2"),
@@ -394,7 +422,7 @@ def test_unexpected_publication_xref_fails(publication_xrefs_tsv, tmp_path):
     """Should raise naming the concord and prefix pair, and write no checked file."""
     allowlist = _write_publication_allowlist(tmp_path, [])
     checked = tmp_path / "checked"
-    with pytest.raises(RuntimeError, match=r"6 unexpected[\s\S]*disease/concords/HP HP->PMID: 1"):
+    with pytest.raises(RuntimeError, match=r"8 unexpected[\s\S]*disease/concords/HP HP->PMID: 1"):
         duckdb_reports.assert_no_unexpected_publication_xrefs(str(publication_xrefs_tsv), allowlist, str(checked))
     assert not checked.exists()
 

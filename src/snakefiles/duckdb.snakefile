@@ -414,7 +414,7 @@ rule assert_no_unexpected_duplicate_clique_leaders:
 
 
 rule check_for_publication_xrefs:
-    # Every concord row that pairs a publication (PMID, PMC, PMCID, doi) with anything else; see
+    # Every concord row that pairs a publication (PMID, PMC, PMCID, doi, or a web address for one) with anything else; see
     # src.reports.duckdb_reports.check_for_publication_xrefs. A filter over one Parquet file, so it needs
     # little memory however large Concord.parquet is.
     input:
