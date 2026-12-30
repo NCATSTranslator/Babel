@@ -6,7 +6,8 @@ them, and a build made with the exclusion has none. An older build has them, but
 classes and of which ones are concorded through hasDbXref. This takes a finished build's ``intermediate/disease/`` and
 redoes, with the production functions, the files that depend on EFO:
 
-  - ``ids/EFO`` and ``concords/EFO``, from ``efo.owl``, as built today except that only MP is excluded;
+  - ``ids/EFO`` and ``concords/EFO``, from ``efo.owl``, as built today except that only MP is excluded and
+    ``EFO_ALLOWED_XREF_PREFIXES`` isn't applied, so that both exclusions can be measured;
   - ``concords/ORDO_legacy``, ``EFO_label`` and ``GARD_label``, in that order, since each label concord reads every
     concord before it;
   - ``concords/Manual``, from ``input_data/manual_concords/disease.txt``, whose rows for EFO classes change between builds;

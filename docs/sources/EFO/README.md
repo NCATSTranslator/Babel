@@ -36,12 +36,20 @@ given a build's compendium DuckDBs, it also says where that build put each root'
 
 ## Xrefs to what a class measures
 
-EFO gives some measurement classes a `hasDbXref` to the thing they measure, which a concord row
-turns into an equivalence. [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536) "multiple sclerosis
-symptom measurement" has only one xref, to
+EFO gives many measurement classes a `hasDbXref` to the thing they measure, which a concord row
+would turn into an equivalence. Most name a protein or a metabolite, and are dropped by prefix,
+along with xrefs to people and web pages: `EFO_ALLOWED_XREF_PREFIXES` keeps only xrefs to
+vocabularies of traits ([xref-allowlist/](xref-allowlist/README.md)).
+
+A few use a prefix that EFO's good mappings use too, so each needs a row in
+`input_data/efo_badxrefs.txt`. [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536) "multiple
+sclerosis symptom measurement" has only one xref, to
 [`MONDO:0005301`](http://purl.obolibrary.org/obo/MONDO_0005301) "multiple sclerosis", so it
-normalized to the disease. `input_data/efo_badxrefs.txt` drops that row, and the class has a clique
-of its own.
+normalized to the disease. With that row dropped, the class has a clique of its own.
+[`EFO:0009172`](http://www.ebi.ac.uk/efo/EFO_0009172) "thyroxine-binding globulin measurement" has
+an xref to `OMIM:300932` "Thyroxine-binding globulin quantitative trait locus", a locus that affects
+the level it measures. The pair were a clique, so the measurement was a `biolink:Disease`
+([replay](bad-xref-replays/EFO_0009172-OMIM_300932.2026-12-02-local.tsv)).
 
 The
 [replay over 2025dec11](https://github.com/NCATSTranslator/Babel/blob/04b91593/docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv)
@@ -54,7 +62,3 @@ uv run python docs/sources/MONDO/scripts/replay_bad_xref.py <build>/intermediate
     EFO EFO:0803536 MONDO:0005301 \
     --output docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv
 ```
-
-Most xrefs of this kind name a protein or a metabolite, under a prefix no disease or phenotype class
-registers, so they merge nothing today.
-[#1200](https://github.com/NCATSTranslator/Babel/issues/1200) covers those.

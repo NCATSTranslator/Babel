@@ -146,6 +146,39 @@ PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
 # same reason (HP_XREF_IGNORE_PREFIXES, below). See docs/sources/EFO/pmid-xrefs/README.md.
 EFO_EXCLUDED_XREF_PREFIXES = [MP, *PUBLICATION_XREF_PREFIXES]
 
+# The only target prefixes accepted from EFO's oboInOwl:hasDbXref: vocabularies of diseases, phenotypes, findings and
+# measurements, whose terms can be the same thing as an EFO phenotype or measurement class. EFO also uses hasDbXref for
+# what a class measures (EFO_0021878 "r-spondin-3 measurement" -> uniprot:Q9BXY4, one of 2,560 such rows in 3.95.0, and
+# HMDB, PubChem, CAS, T3DB, CHEBI, PR and GO), for who curated it (ORCID) and for web pages (http, https, Wikipedia).
+# Those changed no clique when measured, but two classes that name the same analyte would merge through it, and so
+# would a class and anything else that names it. An allowlist, like MP_XREF_ALLOWED_PREFIXES below, so that a namespace
+# EFO starts using is left out until someone decides; the concord's metadata counts what was dropped, by prefix.
+# These are EFO's spellings, compared in any case: SCTID is SNOMED CT's. An xref to the thing measured whose prefix is
+# one of these needs a row in input_data/efo_badxrefs.txt. See docs/sources/EFO/xref-allowlist/README.md.
+EFO_ALLOWED_XREF_PREFIXES = [
+    HP,
+    MONDO,
+    DOID,
+    OMIM,
+    NCIT,
+    MESH,
+    UMLS,
+    MEDDRA,
+    SNOMEDCT,
+    "SCTID",
+    ICD9,
+    ICD10,
+    "MEDGEN",
+    "SYMP",  # Symptom Ontology
+    "MPATH",  # Mouse Pathology ontology: "necrosis"
+    "SCDO",  # Sickle Cell Disease Ontology: "cancer pain"
+    "ADO",  # Alzheimer's Disease Ontology: "amyloid positivity"
+    "CMO",  # Clinical Measurement Ontology
+    "OMIT",  # Ontology for MicroRNA Target, which copies MeSH: "job satisfaction"
+    "MO",  # MGED Ontology: "age", "phenotype"
+    "NIFSTD",  # Neuroscience Information Framework: "phenotype", "duration"
+]
+
 # Target prefixes dropped from HP's UberGraph xrefs (build_sets()'s ignore_list, which matches
 # upper-cased prefixes). The publication prefixes are there because nothing is equivalent to a
 # publication except another publication: HP cites the papers a term was curated from as hasDbXref
@@ -698,6 +731,7 @@ def build_disease_efo_relationships(owlfile, idfile, outfile, metadata_yaml):
         provenance_metadata=metadata_yaml,
         excluded_target_prefixes=EFO_EXCLUDED_XREF_PREFIXES,
         exact_match_only_types=EFO_EXACT_MATCH_ONLY_TYPES,
+        allowed_xref_prefixes=EFO_ALLOWED_XREF_PREFIXES,
     )
 
 

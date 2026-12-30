@@ -1198,6 +1198,60 @@ def test_build_disease_efo_relationships_forwards_excluded_prefixes():
         diseasephenotype.build_disease_efo_relationships("efo.owl", "ids", "out", "meta.yaml")
     assert mock_make.call_count == 1
     assert mock_make.call_args.kwargs["excluded_target_prefixes"] == diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES
+    assert mock_make.call_args.kwargs["allowed_xref_prefixes"] == diseasephenotype.EFO_ALLOWED_XREF_PREFIXES
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "efo_number,xref,kept",
+    [
+        # What a measurement measures, who curated it, and web pages.
+        ("0021878", "uniprot:Q9BXY4", False),  # "r-spondin-3 measurement"
+        ("0803429", "HMDB:0035068", False),  # "melleolide M measurement"
+        ("0022198", "PubChem:1081", False),  # "blood citramalate measurement"
+        ("0022198", "CAS:1583915", False),
+        ("0803529", "T3DB:T3D1363", False),  # "phenylmercuric borate measurement"
+        ("0802448", "CHEBI:38553", False),  # "cytochrome b5 measurement"
+        ("0600091", "PR:Q92496", False),  # "complement factor H-related protein 4 measurement"
+        ("0803535", "GO:0004336", False),  # "blood galactosylceramidase activity measurement"
+        ("0010972", "ORCID:0000-0001-8222-008X", False),  # "blood phosphate measurement"
+        ("0004614", "https://www.uniprot.org/uniprotkb/P02647/entry", False),  # "apolipoprotein A 1 measurement"
+        ("0010813", "http://orcid.org/0000-0001-9043-693X", False),  # "fasting C-peptide measurement"
+        ("0803355", "Wikipedia:Calcitriol", False),  # "calcitriol measurement"
+        # The same trait, phenotype or measurement in another vocabulary, in the spellings EFO uses.
+        ("0600060", "HP:0032370", True),  # "blood group A"
+        ("0009208", "NCIT:C92258", True),  # "Hemoglobin A Measurement"
+        ("0007989", "CMO:0000374", True),  # "monocyte percentage of leukocytes"
+        ("0007053", "SCTID:370569000", True),  # "myelosuppression"
+        ("0010717", "SYMP:0000207", True),  # "afebrile"
+    ],
+)
+def test_efo_xrefs_are_kept_only_to_vocabularies_of_traits(efo_number, xref, kept):
+    """EFO's xref to what a class measures must not become a concord row, and its mappings must. Each xref is copied
+    from EFO 3.95.0's efo.owl. See docs/sources/EFO/xref-allowlist/README.md."""
+    import io
+
+    import pyoxigraph
+
+    from src.datahandlers.efo import EFOgraph
+    from tests.datahandlers.conftest import lit, make_graph_from_store, nn, quad
+
+    store = pyoxigraph.Store()
+    has_xref = nn("http://www.geneontology.org/formats/oboInOwl#hasDbXref")
+    store.add(quad(nn(f"http://www.ebi.ac.uk/efo/EFO_{efo_number}"), has_xref, lit(xref)))
+    graph = make_graph_from_store(EFOgraph, store)
+    row = f"EFO:{efo_number}\toboInOwl:hasDbXref\t{xref}\n"
+
+    unfiltered, filtered = io.StringIO(), io.StringIO()
+    graph.get_xrefs(f"EFO:{efo_number}", unfiltered)
+    assert unfiltered.getvalue() == row  # not vacuous
+    graph.get_xrefs(
+        f"EFO:{efo_number}",
+        filtered,
+        excluded_target_prefixes=diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES,
+        allowed_target_prefixes=diseasephenotype.EFO_ALLOWED_XREF_PREFIXES,
+    )
+    assert filtered.getvalue() == (row if kept else "")
 
 
 @pytest.mark.unit
@@ -1251,6 +1305,24 @@ def test_efo_badxrefs_keep_a_symptom_measurement_out_of_the_disease_it_measures(
 
     assert clique_of_measurement({}) == {"EFO:0803536", "MONDO:0005301"}  # not vacuous
     assert clique_of_measurement({"EFO": diseasephenotype.DEFAULT_BAD_XREFS["EFO"]}) == {"EFO:0803536"}
+
+
+@pytest.mark.unit
+def test_efo_badxrefs_keep_a_globulin_measurement_out_of_the_locus_that_affects_it(tmp_path):
+    """EFO:0009172 "thyroxine-binding globulin measurement" must not join OMIM:300932 "Thyroxine-binding globulin
+    quantitative trait locus", which made the measurement a biolink:Disease (#1200). The row is EFO 3.95.0's."""
+    ids = [
+        _write_lines(tmp_path / "OMIM_ids", [f"OMIM:300932\t{DISEASE}"]),
+        _write_lines(tmp_path / "EFO_ids", [f"EFO:0009172\t{CLINICAL_FINDING}"]),
+    ]
+    concord = _write_lines(tmp_path / "EFO", ["EFO:0009172\toboInOwl:hasDbXref\tOMIM:300932"])
+
+    def clique_of_measurement(badxrefs):
+        dicts, _types = diseasephenotype.compute_cliques_for_impact_report([concord], ids, badxrefs=badxrefs)
+        return set(dicts["EFO:0009172"])
+
+    assert clique_of_measurement({}) == {"EFO:0009172", "OMIM:300932"}  # not vacuous
+    assert clique_of_measurement({"EFO": diseasephenotype.DEFAULT_BAD_XREFS["EFO"]}) == {"EFO:0009172"}
 
 
 @pytest.mark.unit

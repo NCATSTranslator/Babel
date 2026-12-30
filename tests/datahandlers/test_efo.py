@@ -1,9 +1,11 @@
 """Unit tests for src/datahandlers/efo.py (EFOgraph)."""
 
 import io
+from collections import Counter
 
 import pyoxigraph
 import pytest
+import yaml
 
 from src.categories import DISEASE, PHENOTYPIC_FEATURE
 from src.datahandlers.efo import EFOgraph
@@ -348,9 +350,62 @@ def test_get_xrefs_default_keeps_mp(efograph):
     assert f"EFO:0000001\toboInOwl:hasDbXref\t{MP}:0001625" in out.getvalue()
 
 
+def _graph_with_xrefs(efo_number, *xrefs):
+    store = pyoxigraph.Store()
+    for xref in xrefs:
+        store.add(quad(nn(f"{_EFO_NS}{efo_number}"), nn(f"{_OBO_NS}hasDbXref"), lit(xref)))
+    return make_graph_from_store(EFOgraph, store)
+
+
+@pytest.mark.unit
+def test_get_xrefs_keeps_only_allowed_prefixes():
+    """With an allowlist, any other target is skipped and counted under its upper-cased prefix, whichever case the
+    source or the caller writes. The xrefs are EFO 3.95.0's for EFO_0009172 "thyroxine-binding globulin measurement",
+    plus a namespace it doesn't use."""
+    graph = _graph_with_xrefs("0009172", "uniprot:P05543", "OMIM:300932", "NEWDB:1")
+    out, not_allowed = io.StringIO(), Counter()
+    assert graph.get_xrefs("EFO:0009172", out, allowed_target_prefixes=["omim"], not_allowed=not_allowed) == 0
+    assert out.getvalue() == "EFO:0009172\toboInOwl:hasDbXref\tOMIM:300932\n"
+    assert not_allowed == {"UNIPROT": 1, "NEWDB": 1}
+
+
+@pytest.mark.unit
+def test_get_xrefs_exclusion_applies_to_allowed_prefixes(efograph):
+    """An excluded prefix stays out even if it is allowed, and isn't counted as one that wasn't."""
+    out, not_allowed = io.StringIO(), Counter()
+    efograph.get_xrefs(
+        "EFO:0000001",
+        out,
+        excluded_target_prefixes=[MP],
+        allowed_target_prefixes=[MP, "MESH"],
+        not_allowed=not_allowed,
+    )
+    assert out.getvalue() == "EFO:0000001\toboInOwl:hasDbXref\tMESH:D001234\n"
+    assert not not_allowed
+
+
 # ---------------------------------------------------------------------------
 # make_concords
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_make_concords_allowlist_applies_to_xrefs_only_and_is_recorded(efograph, tmp_path, monkeypatch):
+    """exactMatches are EFO's own statement of equivalence, so the allowlist doesn't touch them. The metadata counts
+    the xrefs it dropped by prefix, so that a namespace EFO starts using can be seen."""
+    from src.datahandlers import efo as efo_module
+
+    monkeypatch.setattr(efo_module, "EFOgraph", lambda owlfile: efograph)
+    ids = tmp_path / "ids"
+    ids.write_text(f"{EFO}:0000001\t{PHENOTYPIC_FEATURE}\n{EFO}:0011048\t{PHENOTYPIC_FEATURE}\n")
+    out, metadata = tmp_path / "concord", tmp_path / "metadata.yaml"
+    efo_module.make_concords("unused.owl", str(ids), str(out), str(metadata), allowed_xref_prefixes=["NCIT"])
+    rows = [line.split("\t") for line in out.read_text().splitlines()]
+    assert {row[0] for row in rows} == {f"{EFO}:0000001"}
+    assert {row[1] for row in rows} == {"skos:exactMatch"}
+    recorded = yaml.safe_load(metadata.read_text())
+    assert recorded["counts"]["xrefs_not_allowed_by_prefix"] == {"MEDDRA": 1}
+    assert "['NCIT']" in recorded["description"]
 
 
 @pytest.mark.unit
