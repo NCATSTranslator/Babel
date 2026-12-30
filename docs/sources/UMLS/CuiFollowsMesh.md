@@ -177,6 +177,19 @@ local UMLS download. The replay itself takes about a minute. Read `VERSION.txt` 
   `taxon.write_mesh_ids()` claims those, so ownership gives their T005 CUIs to taxon
   ([#1240](https://github.com/NCATSTranslator/Babel/issues/1240)). H3N1 virus is one of the 8.
 
+## What a moved CUI leaves behind
+
+A CUI always lands in one pipeline, but an identifier that only it linked to its old pipeline may
+not. `scripts/count_lost_identifiers.py` in `cui-follows-mesh/` counts those that end up in no
+compendium ([`2026jul22-lost-identifiers.md`](cui-follows-mesh/2026jul22-lost-identifiers.md)):
+
+- **92 MeSH and 5 DrugBank identifiers**, such as `MESH:D008596` "Menotropins". Chemicals declares
+  their descriptors `biolink:Polypeptide`, a class Biolink registers neither prefix for, so
+  `write_compendium()` drops them. Until now they normalized through protein, whose UMLS concord
+  named them ([#1292](https://github.com/NCATSTranslator/Babel/issues/1292)).
+- **About 440 NCIt identifiers**, since chemicals has no NCIt concord
+  ([#1496](https://github.com/NCATSTranslator/Babel/issues/1496)).
+
 ## A CUI follows its DrugBank ingredient
 
 The same disagreement exists one step down, for CUIs MeSH placement says nothing about. Chemicals
