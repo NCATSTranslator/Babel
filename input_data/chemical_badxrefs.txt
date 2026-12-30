@@ -249,14 +249,80 @@ DrugCentral:5367 PUBCHEM.COMPOUND:132508503
 #   DrugCentral: DrugCentral:5718 "velmanase" -> PUBCHEM.COMPOUND:32051 "Zinc(2+)"
 DrugCentral:5718 PUBCHEM.COMPOUND:32051
 
-# Pairs found outside the audit. Neither side has a structure, so babel-inchikey-audit cannot see them; each names
-# the issue that found it.
+# Pairs found outside the audit, which cannot see a pair when neither side has a structure. Each names the issue that
+# found it.
 
 # CHLORDANE -- wrong upstream registry number (#1368). MeSH 2026 (supp2026.gz) gives supplementary record C112772
 # "ginsenoside compound K" the registry number A9RLM212CY, FDA's UNII for chlordane; ginsenoside compound K's UNII
 # is G8D4792Q7K. Remove this row once MeSH corrects the record (#1486 is the report to MeSH).
 #   mesh_unii: MESH:C112772 "ginsenoside compound K" -> UNII:A9RLM212CY "CHLORDANE"
 MESH:C112772 UNII:A9RLM212CY
+
+# TEN PUBCHEM COMPOUNDS WITH ANOTHER SUBSTANCE'S CAS NUMBER (#1601). PubChem files listings for each substance below
+# under the structure of an unrelated compound, so the compound gets the substance's CAS number. The mesh_cas rows that
+# then join them are right: MeSH gives each number to the substance itself. Dropping these pairs leaves every substance
+# in a clique of its own. Remove a row once PubChem corrects its record (#1602 is the report to PubChem).
+
+# FUNORAN and AMMODYTOXIN A -- misattached: a seaweed polysaccharide and a viper toxin attached to hydrogen chloride.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:313 "Hydrochloric Acid" -> CAS:9083-24-3, which is MESH:C093529 "funoran"
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:313 "Hydrochloric Acid" -> CAS:97089-72-0, which is MESH:C068117 "ammodytoxin A"
+PUBCHEM.COMPOUND:313 CAS:9083-24-3
+PUBCHEM.COMPOUND:313 CAS:97089-72-0
+
+# MET-ILE-SER-BRADYKININ -- misattached: a peptide attached to GABA methyl ester.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:18614 "Methyl 4-aminobutanoate" -> CAS:110538-07-3, which is MESH:C053343
+#   "bradykinin, Met-Ile-Ser-"
+PUBCHEM.COMPOUND:18614 CAS:110538-07-3
+
+# PHOTOCARCINORIN and METHANOCHONDROITIN -- misattached: a haematoporphyrin preparation and a bacterial polysaccharide
+# attached to 8-azaxanthine.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:135400688 "8-Azaxanthine" -> CAS:103939-18-0, which is MESH:C052552 "photocarcinorin"
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:135400688 "8-Azaxanthine" -> CAS:103939-01-1, which is MESH:C073246
+#   "methanochondroitin"
+PUBCHEM.COMPOUND:135400688 CAS:103939-18-0
+PUBCHEM.COMPOUND:135400688 CAS:103939-01-1
+
+# KERODEX -- misattached: a barrier cream attached to 2-nitrophenyl beta-D-fucoside.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:150889 "2-Nitrophenyl 6-deoxy-beta-D-galactopyranoside" -> CAS:12624-08-7, which is
+#   MESH:C044333 "Kerodex"
+PUBCHEM.COMPOUND:150889 CAS:12624-08-7
+
+# GLICENTIN -- misattached: a peptide hormone attached to beta-apopolygamatin, a lignan. PubChem titles the lignan's
+# record "Glicentin" and links it to the MeSH heading as well, so both pairs are needed. CHEBI:80272 "Glicentin" follows
+# the heading (wikipedia_mesh_chebi).
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:126332 "Glicentin" -> CAS:71567-77-6, which is MESH:D053771 "Glicentin"
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:126332 "Glicentin" -> MESH:D053771 "Glicentin"
+PUBCHEM.COMPOUND:126332 CAS:71567-77-6
+PUBCHEM.COMPOUND:126332 MESH:D053771
+
+# ANTHOPHYLLITE -- misattached: a form of asbestos attached to S-trityl-L-cysteine.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:76044 "S-Trityl-L-Cysteine" -> CAS:61029-21-8, which is MESH:C025965 "anthophyllite"
+PUBCHEM.COMPOUND:76044 CAS:61029-21-8
+
+# GLN(9)-BETA-LIPOTROPIN -- misattached: a peptide hormone analogue attached to bacillibactin, a siderophore.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:125349 "Bacillibactin" -> CAS:95536-04-2, which is MESH:C044979
+#   "beta-lipotropin, Gln(9)-"
+PUBCHEM.COMPOUND:125349 CAS:95536-04-2
+
+# IOTROCHOTIN and LODYNE S -- misattached: a sponge toxin and a fluorinated surfactant attached to nonane.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:8141 "Nonane" -> CAS:144637-82-1, which is MESH:C077893 "iotrochotin"
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:8141 "Nonane" -> CAS:66039-00-7, which is MESH:C038645 "lodyne S"
+PUBCHEM.COMPOUND:8141 CAS:144637-82-1
+PUBCHEM.COMPOUND:8141 CAS:66039-00-7
+
+# 8-CHLORO-CAMPS -- misattached: a cyclic AMP analogue attached to a platinum complex. As with glicentin, PubChem titles
+# the complex's record with the other substance's name and links it to that MeSH record, so both pairs are needed. The
+# complex keeps its own CAS:142928-30-1 and MESH:C077051 "quinato(cyclohexanediamine)platinum(II)".
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:133987 -> CAS:142754-28-7, which is MESH:C074155
+#   "8-chloroadenosine-3',5'-cyclic monophosphorothioate"
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:133987 -> MESH:C074155
+PUBCHEM.COMPOUND:133987 CAS:142754-28-7
+PUBCHEM.COMPOUND:133987 MESH:C074155
+
+# LESPEFLAN -- misattached: a flavonoid extract of Lespedeza attached to 3-hydroxypropyl phosphate.
+#   PUBCHEM_CAS: PUBCHEM.COMPOUND:151809 "1,3-Propanediol, 1-(dihydrogen phosphate)" -> CAS:146909-01-5, which is
+#   MESH:C085745 "lespeflan"
+PUBCHEM.COMPOUND:151809 CAS:146909-01-5
 
 # MENOTROPINS -- mixture attached to one of its components (#1514). Menotropins (human menopausal gonadotropin) is
 # FSH and LH together, but DrugCentral (version 56, 2026-09-02) lists ChEMBL's menotropins record among the

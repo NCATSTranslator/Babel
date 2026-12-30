@@ -1408,6 +1408,187 @@ def test_the_checked_in_chemical_badxrefs_file_parses_and_lists_each_pair_once()
     assert len(unordered) == len(set(unordered))
 
 
+# For each PubChem compound that carries another substance's CAS number (#1601): its InChIKey, the rows about it and the
+# substances, and the cliques they should make. The rows are copied from Babel 2026jul22's PUBCHEM_CAS, PUBCHEM_MESH,
+# mesh_cas and wikipedia_mesh_chebi concords (via its duckdb/Concord.parquet), as "subject object".
+_WRONG_PUBCHEM_CAS_CASES = {
+    "hydrogen chloride": (
+        "INCHIKEY:VEXZGXHMUGYJMC-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:313 CAS:7647-01-0",
+            "PUBCHEM.COMPOUND:313 CAS:9083-24-3",
+            "PUBCHEM.COMPOUND:313 CAS:97089-72-0",
+            "PUBCHEM.COMPOUND:313 MESH:D006851",
+            "MESH:C093529 CAS:9083-24-3",
+            "MESH:C068117 CAS:97089-72-0",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:313", "CAS:7647-01-0", "MESH:D006851"},
+            {"MESH:C093529", "CAS:9083-24-3"},  # funoran
+            {"MESH:C068117", "CAS:97089-72-0"},  # ammodytoxin A
+        ],
+    ),
+    "methyl 4-aminobutanoate": (
+        "INCHIKEY:KVQGGLZHHFGHPU-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:18614 CAS:110538-07-3",
+            "PUBCHEM.COMPOUND:18614 CAS:3251-07-8",
+            "MESH:C037739 CAS:3251-07-8",
+            "MESH:C053343 CAS:110538-07-3",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:18614", "CAS:3251-07-8", "MESH:C037739"},
+            {"MESH:C053343", "CAS:110538-07-3"},  # bradykinin, Met-Ile-Ser-
+        ],
+    ),
+    "8-azaxanthine": (
+        "INCHIKEY:KVGVQTOQSNJTJI-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:135400688 CAS:103939-01-1",
+            "PUBCHEM.COMPOUND:135400688 CAS:103939-18-0",
+            "PUBCHEM.COMPOUND:135400688 CAS:1468-26-4",
+            "MESH:C018221 CAS:1468-26-4",
+            "MESH:C052552 CAS:103939-18-0",
+            "MESH:C073246 CAS:103939-01-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:135400688", "CAS:1468-26-4", "MESH:C018221"},
+            {"MESH:C052552", "CAS:103939-18-0"},  # photocarcinorin
+            {"MESH:C073246", "CAS:103939-01-1"},  # methanochondroitin
+        ],
+    ),
+    "2-nitrophenyl beta-D-fucoside": (
+        "INCHIKEY:SWRPIVXPHLYETN-BVWHHUJWSA-N",
+        [
+            "PUBCHEM.COMPOUND:150889 CAS:1154-94-5",
+            "PUBCHEM.COMPOUND:150889 CAS:12624-08-7",
+            "MESH:C044333 CAS:12624-08-7",
+            "MESH:C047034 CAS:1154-94-5",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:150889", "CAS:1154-94-5", "MESH:C047034"},
+            {"MESH:C044333", "CAS:12624-08-7"},  # Kerodex
+        ],
+    ),
+    "beta-apopolygamatin": (
+        "INCHIKEY:URJOZSLMTIRWFW-QGZVFWFLSA-N",
+        [
+            "PUBCHEM.COMPOUND:126332 CAS:71567-77-6",
+            "PUBCHEM.COMPOUND:126332 CAS:71640-47-6",
+            "PUBCHEM.COMPOUND:126332 MESH:D053771",
+            "MESH:C069238 CAS:71640-47-6",
+            "MESH:D053771 CAS:71567-77-6",
+            "MESH:D053771 CHEBI:80272",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:126332", "CAS:71640-47-6", "MESH:C069238"},
+            {"MESH:D053771", "CAS:71567-77-6", "CHEBI:80272"},  # glicentin
+        ],
+    ),
+    "S-trityl-L-cysteine": (
+        "INCHIKEY:DLMYFMLKORXJPO-FQEVSTJZSA-N",
+        [
+            "PUBCHEM.COMPOUND:76044 CAS:2799-07-7",
+            "PUBCHEM.COMPOUND:76044 CAS:61029-21-8",
+            "MESH:C003724 CAS:2799-07-7",
+            "MESH:C025965 CAS:61029-21-8",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:76044", "CAS:2799-07-7", "MESH:C003724"},
+            {"MESH:C025965", "CAS:61029-21-8"},  # anthophyllite
+        ],
+    ),
+    "bacillibactin": (
+        "INCHIKEY:RCQTVEFBFUNTGM-BDVHUIKKSA-N",
+        [
+            "PUBCHEM.COMPOUND:125349 CAS:95536-04-2",
+            "PUBCHEM.COMPOUND:125349 CAS:95536-41-7",
+            "MESH:C044318 CAS:95536-41-7",
+            "MESH:C044979 CAS:95536-04-2",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:125349", "CAS:95536-41-7", "MESH:C044318"},
+            {"MESH:C044979", "CAS:95536-04-2"},  # beta-lipotropin, Gln(9)-
+        ],
+    ),
+    "nonane": (
+        "INCHIKEY:BKIMMITUMNQMOS-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:8141 CAS:111-84-2",
+            "PUBCHEM.COMPOUND:8141 CAS:144637-82-1",
+            "PUBCHEM.COMPOUND:8141 CAS:66039-00-7",
+            "PUBCHEM.COMPOUND:8141 MESH:C017573",
+            "MESH:C038645 CAS:66039-00-7",
+            "MESH:C077893 CAS:144637-82-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:8141", "CAS:111-84-2", "MESH:C017573"},
+            {"MESH:C077893", "CAS:144637-82-1"},  # iotrochotin
+            {"MESH:C038645", "CAS:66039-00-7"},  # lodyne S
+        ],
+    ),
+    "quinato(cyclohexanediamine)platinum(II)": (
+        "INCHIKEY:UEGPRVHQGWGNNY-UHFFFAOYSA-M",
+        [
+            "PUBCHEM.COMPOUND:133987 CAS:142754-28-7",
+            "PUBCHEM.COMPOUND:133987 CAS:142928-30-1",
+            "PUBCHEM.COMPOUND:133987 MESH:C074155",
+            "MESH:C074155 CAS:142754-28-7",
+            "MESH:C077051 CAS:142928-30-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:133987", "CAS:142928-30-1", "MESH:C077051"},
+            {"MESH:C074155", "CAS:142754-28-7"},  # 8-chloroadenosine-3',5'-cyclic monophosphorothioate
+        ],
+    ),
+    "3-hydroxypropyl phosphate": (
+        "INCHIKEY:HYCSHFLKPSMPGO-UHFFFAOYSA-N",
+        [
+            "PUBCHEM.COMPOUND:151809 CAS:13507-42-1",
+            "PUBCHEM.COMPOUND:151809 CAS:146909-01-5",
+            "MESH:C085745 CAS:146909-01-5",
+            "MESH:C097930 CAS:13507-42-1",
+        ],
+        [
+            {"PUBCHEM.COMPOUND:151809", "CAS:13507-42-1", "MESH:C097930"},
+            {"MESH:C085745", "CAS:146909-01-5"},  # lespeflan
+        ],
+    ),
+}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("compound", _WRONG_PUBCHEM_CAS_CASES)
+def test_a_substance_is_split_from_the_pubchem_compound_that_has_its_cas_number(tmp_path, compound):
+    """The checked-in bad xrefs should put each substance named in a comment in _WRONG_PUBCHEM_CAS_CASES in a clique of
+    its own, and lose no identifier (#1601)."""
+    from src.createcompendia.chemicals import build_untyped_compendia
+
+    inchikey, pairs, expected = _WRONG_PUBCHEM_CAS_CASES[compound]
+    (tmp_path / "UNICHEM").write_text(json.dumps([pairs[0].split()[0], inchikey]) + "\n")
+    concords = {}
+    for subject, obj in (pair.split() for pair in pairs):
+        name = f"{subject.split(':')[0]}_{obj.split(':')[0]}"
+        concords[name] = concords.get(name, "") + f"{subject}\txref\t{obj}\n"
+    for name, rows in concords.items():
+        (tmp_path / name).write_text(rows)
+    build_untyped_compendia(
+        [str(tmp_path / name) for name in concords],
+        [],
+        str(tmp_path / "UNICHEM"),
+        str(tmp_path / "untyped_compendium"),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+    )
+
+    compound_clique, *substances = expected
+    assert {frozenset(s) for s in read_untyped_compendium(tmp_path / "untyped_compendium")} == {
+        frozenset(compound_clique | {inchikey}),
+        *map(frozenset, substances),
+    }
+
+
 @pytest.mark.unit
 def test_build_untyped_compendia_writes_the_pairs_it_applied_for_the_audit(tmp_path):
     """The build should write the pairs it applied, under a header read_applied_badxrefs() requires, so the audit can
