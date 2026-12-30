@@ -67,7 +67,7 @@ Two filters exist on `ubergraph.build_sets()`:
   newly starts emitting is silently trusted (`anatomy.build_anatomy_obo_relationships`).
 - `allowed_prefixes=[...]` is the complement and **fails closed** — only listed prefixes are
   written, so a new namespace is dropped until someone reviews it. Prefer this for a source whose
-  xrefs are mostly junk (`diseasephenotype.MP_XREF_ALLOWED_PREFIXES`).
+  xrefs are mostly junk (`diseasephenotype.MP_XREF_ALLOWED_PREFIXES`, `EFO_ALLOWED_XREF_PREFIXES`).
 
 Both are matched against `Text.get_prefix_or_none()`, which **upper-cases**, so entries must be
 upper-case: `"MPATH"`, `"HTTP"` — a lower-case entry silently never matches. Worked example:

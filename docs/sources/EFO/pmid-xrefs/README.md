@@ -54,17 +54,12 @@ also named by another disease concord: `glom()` would merge the two cliques thro
 **Papers cited by URL.** The exclusion matches CURIE prefixes, and four rows name a paper by its web
 address instead: `EFO:0600081`, `EFO:0600082` and `EFO:0600085` →
 `https://doi.org/10.1101/2021.09.02.21262942`, and `EFO:0009961` →
-`https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/`. They are still written. No other disease
-source names either URL, and `write_compendium()` drops `https:` members, which no class registers.
+`https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/`. The same allowlist drops them, since
+`https` isn't on it.
 
 **Other namespaces.** The replay's first section tabulates everything else EFO's hasDbXref points
-at, and several namespaces have the same shape: measurement terms xref the analyte they measure
-(2,560 `uniprot` rows, plus `HMDB`, `PubChem`, `CAS` and `T3DB`), and a few xref their curator
-(`ORCID`). None is an equivalence, so each is a candidate for the same exclusion. They are left for
-a separate change, [#1200](https://github.com/NCATSTranslator/Babel/issues/1200), because some of
-EFO's other unusual namespaces look like genuine equivalences and need checking before anything is
-dropped, such as `CMO` (a measurement to a measurement). An allowlist there, as MP has, would also
-drop the URLs.
+at. Those that name what a class measures, its curator or a web page are dropped too, by an
+allowlist ([`../xref-allowlist/README.md`](../xref-allowlist/README.md)).
 
 **Measurements that share a clique with a disease.** The replay's last section lists them. No
 exclusion by prefix can catch a wrong one, such as
@@ -77,7 +72,7 @@ bad-xrefs row of its own ([#1461](https://github.com/NCATSTranslator/Babel/pull/
 The replay needs a `concords/EFO` that still has its publication rows, which no build with this
 exclusion does. [`scripts/assemble_current_inputs.py`](scripts/assemble_current_inputs.py) makes one
 from any finished disease build and the `babel_downloads/` it read: it rebuilds the EFO files from
-`efo.owl` with the production code, excluding only MP.
+`efo.owl` with the production code, excluding only MP and without the allowlist.
 
 ```bash
 uv run python docs/sources/EFO/pmid-xrefs/scripts/assemble_current_inputs.py \

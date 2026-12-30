@@ -1,0 +1,48 @@
+# 1. EFO's hasDbXref targets by prefix
+prefix	allowed	rows	targets	targets another concord names
+uniprot	no	2560	2558	0
+HMDB	no	90	90	0
+Wikipedia	no	26	25	0
+PubChem	no	24	24	0
+https	no	21	19	0
+CAS	no	20	20	0
+T3DB	no	9	9	0
+http	no	6	4	0
+ORCID	no	5	2	0
+CHEBI	no	1	1	0
+EFO	no	1	1	0
+GO	no	1	1	0
+PR	no	1	1	0
+NCIT	yes	269	268	60
+SNOMEDCT	yes	155	155	56
+MEDDRA	yes	152	152	105
+MESH	yes	107	107	70
+ICD10	yes	42	42	3
+UMLS	yes	34	34	5
+DOID	yes	23	23	21
+CMO	yes	19	18	0
+ICD9	yes	17	17	3
+HP	yes	10	9	4
+MO	yes	7	7	0
+OMIM	yes	7	7	5
+NIFSTD	yes	4	4	0
+SCTID	yes	3	3	0
+MONDO	yes	2	2	2
+OMIT	yes	2	2	0
+SYMP	yes	2	2	0
+ADO	yes	1	1	0
+MEDGEN	yes	1	1	0
+MPATH	yes	1	1	0
+SCDO	yes	1	1	0
+
+rows before	3664
+rows after	899
+rows dropped	2765
+
+# 2. Cliques changed (members with a dropped prefix left out)
+members with a dropped prefix, before	7469
+members with a dropped prefix, after (from other concords)	4721
+cliques before	444790
+cliques after	444790
+only before	0
+only after	0
