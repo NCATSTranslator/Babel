@@ -320,11 +320,13 @@ def build_manual_relationships(manual_file, ids_files, outfile, metadata_yaml):
     ChEBI or MeSH identifier in the clique.
 
     :param ids_files: this pipeline's ids files.
-    :raises ValueError: if a row names an identifier that isn't a chemical role. glom() would add it to the role's
-        clique all the same, which would put a chemical in ChemicalRole.txt as well as its own compendium.
+    :raises ValueError: if a row names an identifier that is neither in those files nor in MESH_ROLES_OUTSIDE_D27.
+        glom() would add it to the role's clique all the same, which would put a chemical in ChemicalRole.txt as well
+        as its own compendium. The listed descriptors are allowed because they are in no other compendium, and a row
+        here is all that would keep one normalizing if Wikidata lost its link.
     """
     rows = write_manual_concord(manual_file, outfile)
-    role_ids = set().union(*(read_identifier_file(path)[1] for path in ids_files))
+    role_ids = MESH_ROLES_OUTSIDE_D27.union(*(read_identifier_file(path)[1] for path in ids_files))
     not_roles = sorted({curie for subject, _, obj in rows for curie in (subject, obj)} - role_ids)
     if not_roles:
         raise ValueError(f"{manual_file} names identifiers that aren't chemical roles: {not_roles}")

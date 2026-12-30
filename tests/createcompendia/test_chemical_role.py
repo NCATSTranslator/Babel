@@ -294,3 +294,18 @@ def test_a_manual_row_naming_a_chemical_is_refused(tmp_path):
     ids = _write_role_ids(tmp_path, "CHEBI:35475")
     with pytest.raises(ValueError, match="CHEBI:15365"):
         chemical_role.build_manual_relationships(manual, [ids], tmp_path / "Manual", tmp_path / "m.yaml")
+
+
+@pytest.mark.unit
+def test_a_manual_row_can_name_a_mesh_role_outside_d27(tmp_path):
+    """Dietary Supplements is in no ids file, so if Wikidata lost its link to "nutraceutical", a manual row would be the
+    only way to keep it normalizing. The row should be accepted and should join the two."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("CHEBI:50733\tskos:exactMatch\tMESH:D019587\n")
+    ids = _write_role_ids(tmp_path, "CHEBI:50733")
+    concord = tmp_path / "Manual"
+    chemical_role.build_manual_relationships(manual, [ids], concord, tmp_path / "m.yaml")
+
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(concord)], [ids])
+
+    assert {frozenset(s) for s in dicts.values()} == {frozenset({"CHEBI:50733", "MESH:D019587"})}

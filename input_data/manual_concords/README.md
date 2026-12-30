@@ -126,7 +126,8 @@ the `chemical_role/concords/Manual` concord. Merges are transitive and the predi
 for disease, but two things differ:
 
 - **Both CURIEs must be chemical roles**, that is, in one of chemical role's ids files (`CHEBI`,
-  `MESH` or `UMLS`). The build fails on any other, because the row would put a chemical in
+  `MESH` or `UMLS`), or one of the MeSH descriptors in `chemical_role.MESH_ROLES_OUTSIDE_D27`, which
+  are in no ids file. The build fails on any other, because the row would put a chemical in
   `ChemicalRole.txt` as well as its own compendium.
 - **A row here wins over the sources.** `chemical_role_unique_prefixes` in `config.yaml` allows one
   ChEBI, one MeSH and one UMLS identifier per clique, and `Manual` comes first in
