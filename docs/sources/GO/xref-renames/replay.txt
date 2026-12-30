@@ -1,0 +1,94 @@
+# 1. The GO concord as written
+rows	29148
+distinct pairs	29016
+WIKIPATHWAYS: rows	505
+WIKIPATHWAYS: rows with a WP<n> local id	0
+distinct WIKIPATHWAYS: targets	480
+pairs written more than once	132
+GO terms with a pair written more than once	101
+target prefix	pairs written more than once
+REACT	114
+WIKIPATHWAYS	18
+
+# 2. Pairs that survive the overuse filter only without the Wikipedia rows
+pairs surviving as written	2063
+pairs surviving without the Wikipedia rows	1824
+pairs gained	68
+target prefix	pairs gained
+REACT	55
+MetaCyc	10
+TCDB	2
+UM-BBD_pathwayID	1
+GO term	GO label	GO type	target	target label	target's clique before	same clique before
+GO:0000050	urea cycle	biolink:BiologicalProcess	REACT:R-HSA-70635		REACT:R-HSA-70635	no
+GO:0000184	nuclear-transcribed mRNA catabolic process, nonsense-mediated decay	biolink:BiologicalProcess	REACT:R-HSA-927802		REACT:R-HSA-927802	no
+GO:0000278	mitotic cell cycle	biolink:BiologicalProcess	REACT:R-HSA-69278		REACT:R-HSA-69278	no
+GO:0000423	mitophagy	biolink:BiologicalProcess	REACT:R-HSA-5205647		REACT:R-HSA-5205647	no
+GO:0001756	somitogenesis	biolink:BiologicalProcess	REACT:R-HSA-9824272		REACT:R-HSA-9824272	no
+GO:0001822	kidney development	biolink:BiologicalProcess	REACT:R-HSA-9830369		REACT:R-HSA-9830369	no
+GO:0002250	adaptive immune response	biolink:BiologicalProcess	REACT:R-HSA-1280218		REACT:R-HSA-1280218	no
+GO:0004996		biolink:MolecularActivity	REACT:R-HSA-391375		REACT:R-HSA-391375	no
+GO:0006000	fructose metabolic process	biolink:BiologicalProcess	REACT:R-HSA-5652084		REACT:R-HSA-5652084	no
+GO:0006097	glyoxylate cycle	biolink:BiologicalProcess	MetaCyc:GLYOXYLATE-BYPASS			no
+GO:0006113	fermentation	biolink:BiologicalProcess	MetaCyc:Fermentation			no
+GO:0006281	DNA repair	biolink:BiologicalProcess	REACT:R-HSA-73894		REACT:R-HSA-73894	no
+GO:0006298	mismatch repair	biolink:BiologicalProcess	REACT:R-HSA-5358508		REACT:R-HSA-5358508	no
+GO:0006412	translation	biolink:BiologicalProcess	REACT:R-HSA-72766		REACT:R-HSA-72766	no
+GO:0006629	lipid metabolic process	biolink:BiologicalProcess	REACT:R-HSA-556833		REACT:R-HSA-556833	no
+GO:0006768	biotin metabolic process	biolink:BiologicalProcess	REACT:R-HSA-196780		REACT:R-HSA-196780	no
+GO:0006771	riboflavin metabolic process	biolink:BiologicalProcess	REACT:R-HSA-196843		REACT:R-HSA-196843	no
+GO:0006853	carnitine shuttle	biolink:BiologicalProcess	REACT:R-HSA-200425		REACT:R-HSA-200425	no
+GO:0006898	receptor-mediated endocytosis	biolink:BiologicalProcess	REACT:R-HSA-2173782		REACT:R-HSA-2173782	no
+GO:0006909	phagocytosis	biolink:BiologicalProcess	REACT:R-HSA-9664417		REACT:R-HSA-9664417	no
+GO:0006914	autophagy	biolink:BiologicalProcess	REACT:R-HSA-9612973		REACT:R-HSA-9612973	no
+GO:0006915	apoptotic process	biolink:BiologicalProcess	REACT:R-HSA-109581		REACT:R-HSA-109581	no
+GO:0006936	muscle contraction	biolink:BiologicalProcess	REACT:R-HSA-445355		REACT:R-HSA-445355	no
+GO:0007049	cell cycle	biolink:BiologicalProcess	REACT:R-HSA-1640170		REACT:R-HSA-1640170	no
+GO:0007340	acrosome reaction	biolink:BiologicalProcess	REACT:R-HSA-1300645		REACT:R-HSA-1300645	no
+GO:0007369	gastrulation	biolink:BiologicalProcess	REACT:R-HSA-9758941		REACT:R-HSA-9758941	no
+GO:0007411	axon guidance	biolink:BiologicalProcess	REACT:R-HSA-422475		REACT:R-HSA-422475	no
+GO:0007586	digestion	biolink:BiologicalProcess	REACT:R-HSA-8935690		REACT:R-HSA-8935690	no
+GO:0007596	blood coagulation	biolink:BiologicalProcess	REACT:R-HSA-109582		REACT:R-HSA-109582	no
+GO:0007600	sensory perception	biolink:BiologicalProcess	REACT:R-HSA-9709957		REACT:R-HSA-9709957	no
+GO:0007605	sensory perception of sound	biolink:BiologicalProcess	REACT:R-HSA-9659379		REACT:R-HSA-9659379	no
+GO:0007623	circadian rhythm	biolink:BiologicalProcess	REACT:R-HSA-9909396		REACT:R-HSA-9909396	no
+GO:0008152	metabolic process	biolink:BiologicalProcess	REACT:R-HSA-1430728		REACT:R-HSA-1430728	no
+GO:0008202	steroid metabolic process	biolink:BiologicalProcess	REACT:R-HSA-8957322		REACT:R-HSA-8957322	no
+GO:0008380	RNA splicing	biolink:BiologicalProcess	REACT:R-HSA-72172		REACT:R-HSA-72172	no
+GO:0009061	anaerobic respiration	biolink:BiologicalProcess	MetaCyc:ANAEROBIC-RESPIRATION			no
+GO:0009062	fatty acid catabolic process	biolink:BiologicalProcess	REACT:R-HSA-390918		REACT:R-HSA-390918	no
+GO:0009790	embryo development	biolink:BiologicalProcess	REACT:R-HSA-5619507		REACT:R-HSA-5619507	no
+GO:0009813	flavonoid biosynthetic process	biolink:BiologicalProcess	MetaCyc:PWY1F-FLAVSYN			no
+GO:0010028	xanthophyll cycle	biolink:BiologicalProcess	MetaCyc:PWY-5945			no
+GO:0012501	programmed cell death	biolink:BiologicalProcess	REACT:R-HSA-5357801		REACT:R-HSA-5357801	no
+GO:0015948	methanogenesis	biolink:BiologicalProcess	UM-BBD_pathwayID:meth			no
+GO:0016032	viral process	biolink:BiologicalProcess	REACT:R-HSA-162906		REACT:R-HSA-162906	no
+GO:0016925	protein sumoylation	biolink:BiologicalProcess	REACT:R-HSA-2990846		REACT:R-HSA-2990846	no
+GO:0019331	anaerobic respiration, using ammonium as electron donor	biolink:BiologicalProcess	MetaCyc:P303-PWY			no
+GO:0019420	dissimilatory sulfate reduction	biolink:BiologicalProcess	MetaCyc:DISSULFRED-PWY			no
+GO:0019538	protein metabolic process	biolink:BiologicalProcess	REACT:R-HSA-392499		REACT:R-HSA-392499	no
+GO:0019585	glucuronate metabolic process	biolink:BiologicalProcess	REACT:R-HSA-156588		REACT:R-HSA-156588	no
+GO:0019664	mixed acid fermentation	biolink:BiologicalProcess	MetaCyc:FERMENTATION-PWY			no
+GO:0022904	respiratory electron transport chain	biolink:BiologicalProcess	REACT:R-HSA-611105		REACT:R-HSA-611105	no
+GO:0030634	carbon fixation by acetyl-CoA pathway	biolink:BiologicalProcess	MetaCyc:CODH-PWY			no
+GO:0032259	methylation	biolink:BiologicalProcess	REACT:R-HSA-156581		REACT:R-HSA-156581	no
+GO:0034079	butanediol biosynthetic process	biolink:BiologicalProcess	MetaCyc:P125-PWY			no
+GO:0035194	regulatory ncRNA-mediated post-transcriptional gene silencing	biolink:BiologicalProcess	REACT:R-HSA-426496		REACT:R-HSA-426496	no
+GO:0036109	alpha-linolenic acid metabolic process	biolink:BiologicalProcess	REACT:R-HSA-2046106		REACT:R-HSA-2046106	no
+GO:0042423	catecholamine biosynthetic process	biolink:BiologicalProcess	REACT:R-HSA-209905		REACT:R-HSA-209905	no
+GO:0042730	fibrinolysis	biolink:BiologicalProcess	REACT:R-HSA-75205		REACT:R-HSA-75205	no
+GO:0043173	nucleotide salvage	biolink:BiologicalProcess	REACT:R-HSA-8956321		REACT:R-HSA-8956321	no
+GO:0043651	linoleic acid metabolic process	biolink:BiologicalProcess	REACT:R-HSA-2046105		REACT:R-HSA-2046105	no
+GO:0043687	post-translational protein modification	biolink:BiologicalProcess	REACT:R-HSA-597592		REACT:R-HSA-597592	no
+GO:0044238	primary metabolic process	biolink:BiologicalProcess	REACT:R-HSA-71291		REACT:R-HSA-71291	no
+GO:0045007	depurination	biolink:BiologicalProcess	REACT:R-HSA-73927		REACT:R-HSA-73927	no
+GO:0045087	innate immune response	biolink:BiologicalProcess	REACT:R-HSA-168249		REACT:R-HSA-168249	no
+GO:0046457	prostanoid biosynthetic process	biolink:BiologicalProcess	REACT:R-HSA-2162123		REACT:R-HSA-2162123	no
+GO:0050909	sensory perception of taste	biolink:BiologicalProcess	REACT:R-HSA-9717189		REACT:R-HSA-9717189	no
+GO:0061684	chaperone-mediated autophagy	biolink:BiologicalProcess	REACT:R-HSA-9613829		REACT:R-HSA-9613829	no
+GO:0140358		biolink:MolecularActivity	TCDB:3.A.3			no
+GO:0160039		biolink:MolecularActivity	TCDB:1.A.9			no
+
+# 3. Pairs that survive only as written
+pairs lost	307
+of which not Wikipedia rows	0

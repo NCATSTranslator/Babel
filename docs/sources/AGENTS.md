@@ -130,6 +130,13 @@ and many are correct, so a categorical drop destroys them and an unscoped filter
 DOID's MeSH and SNOMED rows. Scoped, it drops the 1,584 rows on codes claimed twice and nothing
 else. Reach for a categorical exclusion only when *no* row of the namespace could be an equivalence.
 
+**Any change that drops rows can also let rows through.** An overuse filter counts what is left, so
+ignoring a prefix, blocking a pair or deduplicating a concord can bring a term's or target's count
+down to one, and an xref the filter had been hiding becomes a merge. List the pairs that newly
+survive and review each by name and definition. The other vocabulary agreeing is not evidence:
+Reactome annotates "HIV Infection" with the same "viral process" term that xrefs it. Worked example:
+`docs/sources/GO/xref-renames/README.md` ("Pairs that are not equivalent").
+
 A scoped filter fails **open**: a namespace missing from the list is not policed at all. Pair it
 with a `pipeline`-marked check over the real concord asserting every spelling present is in scope —
 `tests/pipeline/test_doid.py` is the example.
