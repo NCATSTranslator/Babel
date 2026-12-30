@@ -42,7 +42,8 @@ to `PUBLICATION_URL_PATTERNS`, which changes the check and every exclusion toget
 ## What 2026jul22 contained
 
 [`publication_xrefs-2026jul22.tsv`](publication_xrefs-2026jul22.tsv) is the check's result over the
-2026jul22 build, which was made before these exclusions: 6,114 concord rows.
+2026jul22 build, which was made before these exclusions: 6,114 concord rows. That is a
+Translator-only build, so ask the maintainer for a copy of its `duckdb/Concord.parquet`.
 
 | Concord | Rows | Example |
 |---|---|---|

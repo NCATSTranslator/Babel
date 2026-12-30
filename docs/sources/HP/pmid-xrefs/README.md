@@ -61,8 +61,9 @@ its UMLS cliques, not something dropping the publication rows interacts with.
 ## Upstream
 
 By the OBO convention HP follows everywhere else, these 32 citations belong on the definition
-axioms. As of 2026-11-15 they have not been reported to HP. Babel's exclusion doesn't depend on that
-fix.
+axioms. As of 2026-11-15 they have not been reported to HP; the report is drafted in
+[#1204](https://github.com/NCATSTranslator/Babel/issues/1204). Babel's exclusion doesn't depend on
+that fix.
 
 ## Re-running
 
@@ -74,3 +75,8 @@ uv run python docs/sources/HP/pmid-xrefs/scripts/replay_drop_publication_xrefs.p
 The replay needs a concord built *before* this exclusion; with it, `concords/HP` has no publication
 rows to measure. To rebuild one, call `build_sets()` as `build_disease_obo_relationships()` does but
 with `ignore_list=["ICD"]`.
+
+An intermediate directory old enough to have those rows can also hold padded ones from EFO, such as
+`EFO:0011048` → `" MedDRA:10059516"`
+([#1198](https://github.com/NCATSTranslator/Babel/issues/1198)), and the replay stops on them with
+`MalformedConcordRowError`. Strip the padding in a copy of the directory and replay over that.
