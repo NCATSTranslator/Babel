@@ -1,0 +1,29 @@
+{
+  "rows": 1469,
+  "distinct_rows": 1469,
+  "distinct_subjects": 1397,
+  "distinct_targets": 1441,
+  "targets_claimed_by_2plus_subjects": 26,
+  "rows_on_those_targets": 54,
+  "worst_fan_out": 3,
+  "subjects_with_2plus_targets": 66,
+  "targets_by_meddra_term_type": {
+    "HG": 4,
+    "HT": 2,
+    "LLT": 450,
+    "PT": 984,
+    "SMQ": 1
+  },
+  "rows_by_provenance": {
+    "EFO": 248,
+    "MONDO:equivalentTo": 3,
+    "Orphanet exact (/e)": 1184,
+    "Orphanet, not exact": 9,
+    "no source": 10,
+    "not in mondo.obo": 2,
+    "other: DOID": 8,
+    "other: MONDO": 3,
+    "other: NCIT": 1,
+    "other: https": 1
+  }
+}

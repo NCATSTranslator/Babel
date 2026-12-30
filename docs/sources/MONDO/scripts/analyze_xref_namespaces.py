@@ -1,7 +1,7 @@
 """Tabulate MONDO's ``oboInOwl:hasDbXref`` target namespaces against what Babel actually ingests.
 
-Babel builds MONDO's concords from ``skos:exactMatch``/``closeMatch`` only, with one deliberate
-exception (``MONDO_GARD``). This script regenerates the evidence table in
+Babel builds MONDO's concords from ``skos:exactMatch``/``closeMatch`` only, with two deliberate
+exceptions (``MONDO_GARD`` and ``MONDO_MEDDRA``). This script regenerates the evidence table in
 ``docs/sources/MONDO/README.md``: for every namespace MONDO xrefs, how many rows it has, whether
 the built ``MONDO`` concord already covers it via exactMatch, and -- the question that decides
 whether a namespace *could* be ingested -- how close the mapping is to 1:1.

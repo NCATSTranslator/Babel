@@ -277,10 +277,21 @@ protein_extra_prefixes_by_biolink_class:
 
 disease_labelsandsynonyms: [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, SNOMEDCT, EFO]
 disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, OMIM, EFO]
-# MONDO_GARD is MONDO's GARD hasDbXrefs, the one hasDbXref exception in this pipeline: MONDO
-# asserts its ~15,930 GARD mappings only as hasDbXref, never as skos:exactMatch, so the MONDO
-# concord (exact matches only) sees none of them. Kept as its own file so the exception is visible
-# here and can be filtered without touching MONDO's exact matches -- docs/sources/MONDO/README.md.
+# MONDO_GARD and MONDO_MEDDRA are MONDO's GARD and MedDRA hasDbXrefs, the two hasDbXref exceptions
+# in this pipeline: MONDO asserts its ~15,930 GARD mappings only as hasDbXref, and all but 3 of its
+# ~1,470 MedDRA mappings, so the MONDO concord (exact matches only) sees none of them. Each is kept
+# as its own file so the exception is visible here and can be filtered without touching MONDO's exact
+# matches -- docs/sources/MONDO/README.md and docs/sources/MONDO/meddra/README.md.
+#
+# ORDER IS LOAD-BEARING: MONDO_MEDDRA must come after UMLS, DOID, EFO and Manual. UMLS files each
+# MedDRA code under a CUI, and 1,265 of MONDO's 1,469 MedDRA mappings already reached their MONDO
+# term that way in a replay of a 2026-12-02 build. Where the two disagree, MONDO's mapping is often the
+# broader MedDRA term Orphanet picked for a narrower disease (MEDDRA:10031291 "Osteosarcoma" on
+# MONDO:0002629 "bone osteosarcoma"), and MONDO being a unique prefix, the code stays with whichever
+# concord placed it first. Listed before UMLS, MONDO_MEDDRA took 106 codes from another MONDO term's
+# clique and moved members between 11 pairs of MONDO cliques; listed after the asserted mappings, it
+# only places codes nothing else does and joins cliques no other MONDO term claims
+# (docs/sources/MONDO/meddra/README.md). A unit test pins the relative order.
 #
 # ORDER IS LOAD-BEARING: MONDO_GARD must precede DOID. 148 of DOID's 2,208 GARD xref rows put a
 # GARD id on a different MONDO clique than MONDO itself does (e.g. DOID:0050120 -> GARD:6589, which
@@ -301,7 +312,7 @@ disease_ids:               [MONDO, DOID, ORDO, GARD, HP, MP, MESH, NCIT, UMLS, O
 # It is named for ids/ORDO, not Orphanet, so that `source-impact-report --source ORDO` drops it
 # from its before-run: diseasephenotype.compute_cliques_for_impact_report() skips a concord when a
 # `_`-separated part of its name is the excluded source.
-disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, ORDO_legacy, EFO_label, GARD_label]
+disease_concords:          [HP, MP, MONDO, MONDO_GARD, UMLS, DOID, EFO, Manual, MONDO_MEDDRA, ORDO_legacy, EFO_label, GARD_label]
 disease_outputs:           [Disease.txt, PhenotypicFeature.txt]
 # Prefixes glom() rejects a *same-prefix* merge for: if a clique would end up holding two distinct
 # identifiers of one of these prefixes (e.g. two different MONDO ids, or two different HP/MP ids),

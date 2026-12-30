@@ -1,0 +1,55 @@
+target,target_label,target_term_type,subject_count,subject,subject_label
+MEDDRA:10001843,Alport's syndrome,PT,3,MONDO:0008762,autosomal recessive Alport syndrome
+MEDDRA:10001843,Alport's syndrome,PT,3,MONDO:0010520,X-linked Alport syndrome
+MEDDRA:10001843,Alport's syndrome,PT,3,MONDO:0018965,Alport syndrome
+MEDDRA:10067399,Acute biphenotypic leukaemia,PT,3,MONDO:0019460,acute leukemia of ambiguous lineage
+MEDDRA:10067399,Acute biphenotypic leukaemia,PT,3,MONDO:0020322,acute biphenotypic leukemia
+MEDDRA:10067399,Acute biphenotypic leukaemia,PT,3,MONDO:0020743,mixed phenotype acute leukemia
+MEDDRA:10000523,Acoustic neuroma,PT,2,MONDO:0001569,acoustic neuroma
+MEDDRA:10000523,Acoustic neuroma,PT,2,MONDO:0007039,NF2-related schwannomatosis
+MEDDRA:10006537,Budd-Chiari syndrome,PT,2,MONDO:0006786,hepatic vein thrombosis
+MEDDRA:10006537,Budd-Chiari syndrome,PT,2,MONDO:0010947,Budd-Chiari syndrome
+MEDDRA:10010427,Congenital cystic disease of liver,LLT,2,MONDO:0000447,autosomal dominant polycystic liver disease
+MEDDRA:10010427,Congenital cystic disease of liver,LLT,2,MONDO:0008265,polycystic liver disease 1
+MEDDRA:10021076,Hypoplastic left heart syndrome,PT,2,MONDO:0004933,hypoplastic left heart syndrome
+MEDDRA:10021076,Hypoplastic left heart syndrome,PT,2,MONDO:0013752,hypoplastic left heart syndrome 2
+MEDDRA:10027754,Mixed connective tissue disease,PT,2,MONDO:0005854,mixed connective tissue disease
+MEDDRA:10027754,Mixed connective tissue disease,PT,2,MONDO:0016663,overlapping connective tissue disease
+MEDDRA:10035083,Pituitary dwarfism,LLT,2,MONDO:0000050,isolated congenital growth hormone deficiency
+MEDDRA:10035083,Pituitary dwarfism,LLT,2,MONDO:0006909,pituitary dwarfism
+MEDDRA:10035109,Pituitary-dependent Cushing's syndrome,PT,2,MONDO:0009050,Cushing disease due to pituitary adenoma
+MEDDRA:10035109,Pituitary-dependent Cushing's syndrome,PT,2,MONDO:0020528,ACTH-dependent Cushing syndrome
+MEDDRA:10036063,Polydactyly,PT,2,MONDO:0011348,non-syndromic polydactyly
+MEDDRA:10036063,Polydactyly,PT,2,MONDO:0021003,polydactyly
+MEDDRA:10036370,Posterior uveitis,LLT,2,MONDO:0001280,choroiditis
+MEDDRA:10036370,Posterior uveitis,LLT,2,MONDO:0006918,posterior uveitis
+MEDDRA:10037450,Pulmonary valve stenosis,PT,2,MONDO:0006936,pulmonary valve stenosis
+MEDDRA:10037450,Pulmonary valve stenosis,PT,2,MONDO:0020395,valvar pulmonary stenosis
+MEDDRA:10042778,Syndactyly,PT,2,MONDO:0019530,non-syndromic syndactyly
+MEDDRA:10042778,Syndactyly,PT,2,MONDO:0021002,syndactyly
+MEDDRA:10048063,X-linked ichthyosis,LLT,2,MONDO:0010622,recessive X-linked ichthyosis
+MEDDRA:10048063,X-linked ichthyosis,LLT,2,MONDO:0017269,X-linked ichthyosis syndrome
+MEDDRA:10048834,Polycystic liver disease,PT,2,MONDO:0000447,autosomal dominant polycystic liver disease
+MEDDRA:10048834,Polycystic liver disease,PT,2,MONDO:0008265,polycystic liver disease 1
+MEDDRA:10051456,Mandibulofacial dysostosis,PT,2,MONDO:0002457,Treacher-Collins syndrome
+MEDDRA:10051456,Mandibulofacial dysostosis,PT,2,MONDO:0015483,mandibulofacial dysostosis
+MEDDRA:10053250,Glycogen storage disease type III,PT,2,MONDO:0009291,glycogen storage disease III
+MEDDRA:10053250,Glycogen storage disease type III,PT,2,MONDO:0017699,"glycogen storage disease due to glycogen branching enzyme deficiency, childhood combined hepatic and myopathic form"
+MEDDRA:10057645,Chronic inflammatory demyelinating polyradiculoneuropathy,PT,2,MONDO:0006702,chronic inflammatory demyelinating polyradiculoneuropathy
+MEDDRA:10057645,Chronic inflammatory demyelinating polyradiculoneuropathy,PT,2,MONDO:0007691,"Guillain-Barre syndrome, familial"
+MEDDRA:10062920,Spondyloepiphyseal dysplasia,PT,2,MONDO:0008471,spondyloepiphyseal dysplasia congenita
+MEDDRA:10062920,Spondyloepiphyseal dysplasia,PT,2,MONDO:0016761,spondyloepiphyseal dysplasia
+MEDDRA:10065863,"Anaplastic large-cell lymphoma, primary cutaneous type",LLT,2,MONDO:0017598,primary cutaneous anaplastic large cell lymphoma
+MEDDRA:10065863,"Anaplastic large-cell lymphoma, primary cutaneous type",LLT,2,MONDO:0018897,primary cutaneous CD30+ T-cell lymphoproliferative disease
+MEDDRA:10067148,Aarskog-Scott syndrome,LLT,2,MONDO:0010589,"Aarskog-Scott syndrome, X-linked"
+MEDDRA:10067148,Aarskog-Scott syndrome,LLT,2,MONDO:0021005,faciodigitogenital syndrome
+MEDDRA:10067529,Sialic acid storage disease,LLT,2,MONDO:0010028,sialuria
+MEDDRA:10067529,Sialic acid storage disease,LLT,2,MONDO:0019366,free sialic acid storage disease
+MEDDRA:10067531,Salla disease,LLT,2,MONDO:0011449,Salla disease
+MEDDRA:10067531,Salla disease,LLT,2,MONDO:0019366,free sialic acid storage disease
+MEDDRA:10067866,Benign familial neonatal convulsions,PT,2,MONDO:0011904,"seizures, benign familial infantile, 3"
+MEDDRA:10067866,Benign familial neonatal convulsions,PT,2,MONDO:0016027,benign neonatal seizures
+MEDDRA:10069417,Rippling muscle disease,PT,2,MONDO:0011634,rippling muscle disease
+MEDDRA:10069417,Rippling muscle disease,PT,2,MONDO:0020704,inherited rippling muscle disease
+MEDDRA:10070904,Familial haemophagocytic lymphohistiocytosis,PT,2,MONDO:0009974,familial hemophagocytic lymphohistiocytosis type 1
+MEDDRA:10070904,Familial haemophagocytic lymphohistiocytosis,PT,2,MONDO:0015541,hereditary hemophagocytic lymphohistiocytosis

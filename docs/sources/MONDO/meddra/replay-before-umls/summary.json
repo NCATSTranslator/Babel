@@ -1,0 +1,31 @@
+{
+  "concord_rows": 1469,
+  "rows_after_bad_xrefs": 1447,
+  "rows_after_overuse_filter": 1393,
+  "outcomes": {
+    "filtered": 76,
+    "joined": 3,
+    "moved": 125,
+    "unchanged": 1265
+  },
+  "cliques_without_MONDO_MEDDRA": 444551,
+  "cliques_with_MONDO_MEDDRA": 444533,
+  "existing_cliques_joined": 27,
+  "concord_order": [
+    "HP",
+    "MP",
+    "MONDO",
+    "MONDO_GARD",
+    "MONDO_MEDDRA",
+    "UMLS",
+    "DOID",
+    "EFO",
+    "Manual",
+    "ORDO_legacy",
+    "EFO_label",
+    "GARD_label"
+  ],
+  "followers_attached": true,
+  "concord_rows_renamed": 0,
+  "repeated_MONDO_rows_dropped": 1204
+}

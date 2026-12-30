@@ -20,18 +20,20 @@ concords from UberGraph with `build_sets(..., set_type="exact")` and `set_type="
 | `MONDO` | `skos:exactMatch` | 108,230 | equivalence pairs |
 | `MONDO_close` | `skos:closeMatch` | 1,478 | `close={MONDO: ...}` |
 | `MONDO_GARD` | `oboInOwl:hasDbXref`, GARD only | 16,212 | equivalence pairs |
+| `MONDO_MEDDRA` | `oboInOwl:hasDbXref`, MedDRA only | 1,469 | equivalence pairs, glommed late |
 
 MONDO also carries **145,433 `hasDbXref` rows across 39 namespaces** on its non-deprecated terms,
-and with one exception Babel reads none of them. That is deliberate: an OBO `hasDbXref` often means
+and with two exceptions Babel reads none of them. That is deliberate: an OBO `hasDbXref` often means
 "this term is *about* that thing" rather than "this term *is* that thing" (see
 [`docs/sources/AGENTS.md`](../AGENTS.md), "An OBO `hasDbXref` is not an equivalence"). Ingesting
 them wholesale would merge on ICD family codes exactly the way DOID's did before
 [#1031](https://github.com/NCATSTranslator/Babel/issues/1031).
 
-## The exception: `MONDO_GARD`
+## The first exception: `MONDO_GARD`
 
 GARD is the one namespace that is mapped at scale, has a Babel prefix, is perfectly 1:1, and has
-**no exactMatch route at all** (MedDRA nearly qualifies — see below — but is not 1:1).
+**no exactMatch route at all** (MedDRA, the second exception, is neither 1:1 nor without another
+route; see below).
 All 15,930 of MONDO's GARD mappings are `hasDbXref`; not one is a `skos:exactMatch` or `closeMatch`
 (confirmed both against UberGraph and against the `mondo.json` release). GARD itself is a registry
 and asserts no mappings, and DOID's xrefs reach only 2,195 of its 16,214 terms — so without this
@@ -66,6 +68,19 @@ MONDO writes GARD in the registry's zero-padded form (`GARD:0022702`); the `GARD
 `disease_xref_prefixes[MONDO]` in `config.yaml` resolves to `gard.normalize_gard_curie` via
 `LOCAL_ID_DEPENDENT_RENAMES` and strips it. Without that these rows would join neither GARD's own
 ids file nor DOID's unpadded xrefs. See [`docs/sources/GARD/README.md`](../GARD/README.md).
+
+## The second exception: `MONDO_MEDDRA`
+
+MONDO maps 1,441 MedDRA codes as `hasDbXref` and only 3 as `skos:exactMatch`, so
+[#1045](https://github.com/NCATSTranslator/Babel/issues/1045) read them in as a concord of their
+own, `MONDO_MEDDRA`, with a one-prefix allowlist as for GARD. Unlike GARD's, these mappings are
+neither 1:1 nor the only route: UMLS files each MedDRA code under a CUI, and 1,265 of the 1,469 rows
+already reached their MONDO term that way. Most of the rest come from Orphanet, which maps each of
+its diseases to the nearest MedDRA term, often a broader one. So `MONDO_MEDDRA` is glommed after
+the concords that assert mappings, where it can only place codes nothing else does and join cliques
+no other MONDO term claims, with an overuse filter, a check for malformed codes and 22 rows in
+`input_data/mondo_badxrefs.txt`. [`meddra/README.md`](meddra/README.md) has the measurements, the
+replay and every clique it changes.
 
 ## The `hasDbXref` namespaces Babel does not read
 
@@ -102,7 +117,7 @@ whether a namespace could be glommed unfiltered. Counts are from the MONDO relea
 | EFO | 2,387 | 2,387 | 0 | 1 | 2,379 | covered by exactMatch |
 | NANDO | 2,244 | 2,087 | 143 | 3 | 0 | not read |
 | ICD10CM | 2,114 | 2,086 | 20 | 5 | 2,030 | covered by exactMatch |
-| MedDRA (`MEDDRA`) | 1,471 | 1,443 | 26 | 3 | 3 | not read |
+| MedDRA (`MEDDRA`) | 1,471 | 1,443 | 26 | 3 | 3 | **ingested as `MONDO_MEDDRA`** |
 | NORD | 908 | 907 | 1 | 2 | 0 | not read |
 | ICDO (`ICD0`) | 768 | 731 | 28 | 6 | 0 | not read |
 | OMIMPS (`OMIM.PS`) | 614 | 614 | 0 | 1 | 624 | covered by exactMatch |
@@ -111,8 +126,8 @@ whether a namespace could be glommed unfiltered. Counts are from the MONDO relea
 | 17 more, ≤206 rows each | 564 | | | | 0 | not read |
 
 Reading that table: **every namespace MONDO maps at scale is already covered by an exactMatch,
-except GARD.** What is left unread is either not a Babel prefix, or is a namespace we would decline
-on purpose — but two of them are worth revisiting rather than assuming:
+except GARD and MedDRA**, both now ingested. What is left unread is either not a Babel prefix, or is
+a namespace we would decline on purpose — but one of them is worth revisiting rather than assuming:
 
 - **The ICD family** (ICD9, ICDO, ICD10WHO, icd11.foundation) — the table shows exactly why an ICD
   code is not an equivalence: `ICD9:759.89` is claimed by **167** different MONDO terms, and 419 of
@@ -121,11 +136,6 @@ on purpose — but two of them are worth revisiting rather than assuming:
   ingested they need `remove_overused_xrefs` scoping from the start, not an allowlist entry.
   `icd11.foundation` is the interesting outlier — 4,568 targets with a single 2-way collision — so
   its poor reputation may be inherited from its siblings rather than earned.
-- **MedDRA** (1,471 rows) — nearly the GARD case, and currently invisible: MONDO's exact matches
-  reach only 3 MEDDRA rows, so these mappings are effectively absent from Babel. 26 of 1,443 targets
-  are claimed twice or three times, so it is not the clean 1:1 that made GARD safe to take
-  unfiltered — but a scoped overuse filter would likely make it usable, and MEDDRA is already a
-  registered `biolink:Disease` prefix.
 - **HP** (557 rows) — crosses the disease/phenotype boundary the pipeline deliberately keeps
   disjoint (`MUTUALLY_EXCLUSIVE_PREFIX_GROUPS`, `docs/sources/MP/disjointness.md`). Not a candidate.
 - **Registries with no Babel prefix** (VeNom, OMIA, NANDO, NORD, ONCOTREE, GTR, DECIPHER) — these
