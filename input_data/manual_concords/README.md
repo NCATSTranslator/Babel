@@ -14,6 +14,12 @@ and they do different things, so check which one you are editing:
 - **Look up each CURIE's clique in a finished build first** — the DuckDB `Edge` table, or Node
   Normalization with conflation off — never in the concords (root `AGENTS.md`, "Debugging"). A row
   acts on whole cliques, so what else those cliques hold is what you are really adding.
+- **Compare how each vocabulary uses the two terms, not only how it defines them.** Definitions are
+  often copied from one vocabulary to another, so matching text can hide a difference, and a term
+  can be used more broadly than its definition says. For a class, check what each vocabulary puts in
+  it. ChEBI's and MeSH's definitions of NSAIDs both name cyclooxygenase, but what showed that the
+  two match is that both also include drugs that don't inhibit it
+  ([#1618](https://github.com/NCATSTranslator/Babel/issues/1618)).
 - **Record why the row exists, where it was reported, and what would make it redundant.** A manual
   row stands in for a link a source should supply, so say what would supply it. Each file has its
   own place for this; see its section below.
