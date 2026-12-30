@@ -282,9 +282,11 @@ dropped every Orphanet CURIE
 Source-specific notes live under `docs/sources/<PREFIX>/` — see
 [`docs/sources/README.md`](docs/sources/README.md) for the index and
 [`docs/sources/AGENTS.md`](docs/sources/AGENTS.md) for cross-cutting xref/data-quality conventions
-(read it before adding or filtering a source's cross-references). Developer tools each live in
-`src/tools/<tool>/` with their own `AGENTS.md`, documented in `docs/tools/`; see
-`src/tools/AGENTS.md` for the "thin CLI frontend" convention.
+(read it before adding or filtering a source's cross-references). Notes organised by Biolink class
+rather than by source (how Babel represents, or deliberately does not represent, a class, and the
+modelling questions still open for it) live under `docs/biolink/`; `docs/biolink/ProteinFamily.md`
+is the first. Developer tools each live in `src/tools/<tool>/` with their own `AGENTS.md`,
+documented in `docs/tools/`; see `src/tools/AGENTS.md` for the "thin CLI frontend" convention.
 
 ## Running Babel
 
