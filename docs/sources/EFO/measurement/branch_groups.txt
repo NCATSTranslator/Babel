@@ -1,0 +1,13 @@
+EFO classes typed ClinicalFinding: 7,571
+Branches with a ClinicalFinding class under them: 360 (354 of them EFO's)
+  holding one class: 263; 2 to 9: 61; 10 or more: 36
+Classes by how many EFO branches they are under: {0: 14, 1: 6760, 2: 542, 3: 246, 4: 9}
+OBA:0100003 'anatomical entity attribute': 1,088 classes, 1,083 also under an EFO branch
+PATO:0000070 'amount': 1,085 classes, 1,083 also under an EFO branch
+Classes by proposed group (a class goes to the first group with a branch above it):
+  lab or biomarker assay: 6,629
+  physiological or anthropometric: 195
+  behavioural or psychological: 109
+  exposure or consumption: 94
+  temporal or population: 63
+  in no group: 481, listed in ungrouped_classes.csv

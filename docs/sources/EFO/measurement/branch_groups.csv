@@ -1,0 +1,35 @@
+group,branch,branch_label,classes,classes_in_an_earlier_group
+lab or biomarker assay,EFO:0004747,protein measurement,3812,0
+lab or biomarker assay,EFO:0004725,metabolite measurement,2212,0
+lab or biomarker assay,EFO:0005105,lipid or lipoprotein measurement,665,0
+lab or biomarker assay,EFO:0010968,phosphate measurement,226,0
+lab or biomarker assay,EFO:0007034,seropositivity measurement,128,0
+lab or biomarker assay,EFO:0004503,hematological measurement,120,0
+lab or biomarker assay,EFO:0005134,amino acid measurement,53,0
+lab or biomarker assay,EFO:0004730,hormone measurement,49,0
+lab or biomarker assay,EFO:0010514,organic anion measurement,23,0
+lab or biomarker assay,EFO:0010468,carboxylic acid measurement,21,0
+lab or biomarker assay,EFO:0004998,carbohydrate measurement,13,0
+lab or biomarker assay,EFO:0004729,vitamin measurement,12,0
+lab or biomarker assay,EFO:0004872,inflammatory biomarker measurement,21,0
+lab or biomarker assay,EFO:0005127,cancer biomarker measurement,13,0
+lab or biomarker assay,EFO:0006843,infectious disease biomarker,72,0
+lab or biomarker assay,EFO:0006841,respiratory disease biomarker,29,0
+lab or biomarker assay,EFO:0006842,diabetes mellitus biomarker,27,0
+lab or biomarker assay,EFO:0004297,clinical laboratory measurement,1,0
+physiological or anthropometric,EFO:0004298,cardiovascular measurement,169,77
+physiological or anthropometric,EFO:0004302,anthropometric measurement,71,0
+physiological or anthropometric,EFO:0004512,bone measurement,26,1
+physiological or anthropometric,EFO:0004731,eye measurement,18,15
+physiological or anthropometric,EFO:0003892,pulmonary function measurement,15,6
+physiological or anthropometric,EFO:0004303,vital signs,11,0
+physiological or anthropometric,EFO:0004346,neuroimaging measurement,1,0
+behavioural or psychological,EFO:0006848,mental or behavioural disorder biomarker,116,22
+behavioural or psychological,EFO:0007911,personality trait measurement,9,0
+behavioural or psychological,EFO:0009095,psychological measurement,9,0
+exposure or consumption,EFO:0007010,drug use measurement,34,1
+exposure or consumption,EFO:0008111,diet measurement,28,2
+exposure or consumption,EFO:0008360,environmental exposure measurement,25,2
+exposure or consumption,EFO:0010088,beverage consumption measurement,12,0
+temporal or population,EFO:0000719,temporal measurement,53,2
+temporal or population,EFO:0004557,population measurement,14,0

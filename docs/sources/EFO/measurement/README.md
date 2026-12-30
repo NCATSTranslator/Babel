@@ -96,11 +96,52 @@ doesn't register HP for ClinicalFinding.
 measurement class but aren't typed ClinicalFinding. It gives each clique's reason and every member,
 with its label and declared type.
 
+## Measurement classes outside the lab and biomarker branches
+
+Every class under "measurement" is typed ClinicalFinding, though only the lab and biomarker assays
+clearly fit Biolink's description. The rest stay ClinicalFinding rather than being dropped because
+nearly all of them normalized as PhenotypicFeature before, and ClinicalFinding is a subclass of
+that. Which of them need another type, or no place in Babel, is still to be decided in
+[#1418](https://github.com/NCATSTranslator/Babel/issues/1418).
+
+Typing each class directly under "measurement" (each *branch*) separately is the wrong unit:
+
+- Only three Biolink classes accept EFO identifiers: `Disease`, `PhenotypicFeature` and
+  `ClinicalFinding`. Any other type needs an `extra_prefixes` exemption or a Biolink change.
+- 263 of the 360 branches are a single class. Only 36 hold ten or more.
+- [`PATO:0000070`](http://purl.obolibrary.org/obo/PATO_0000070) "amount" and
+  [`OBA:0100003`](http://purl.obolibrary.org/obo/OBA_0100003) "anatomical entity attribute" aren't
+  kinds of measurement. They are a second axis across EFO's own branches: 1,083 of their 1,085 and
+  1,088 classes are also under an EFO branch, mostly protein and lipid measurements.
+
+So [`group_measurement_branches.py`](scripts/group_measurement_branches.py) proposes a handful of
+groups of EFO branches instead ([`branch_groups.txt`](branch_groups.txt)). A class goes to the first
+group with a branch above it:
+
+| Proposed group | Classes | Branches |
+|---|---|---|
+| Lab or biomarker assay | 6,629 | protein, metabolite, lipid, hematological, seropositivity and 13 more |
+| Physiological or anthropometric | 195 | cardiovascular, anthropometric, bone, eye, pulmonary function, vital signs, neuroimaging |
+| Behavioural or psychological | 109 | mental or behavioural disorder biomarker, personality trait, psychological |
+| Exposure or consumption | 94 | drug use, diet, environmental exposure, beverage consumption |
+| Temporal or population | 63 | temporal, population |
+| In no group | 481 | the single-class branches and the smaller ones |
+
+For each group, the choice is one of three: keep ClinicalFinding; give it another type, such as
+`biolink:BehavioralFeature`, which accepts no identifiers today, so it would need Biolink to
+register EFO; or leave its classes out of `ids/EFO`. That last option suits classes that describe
+an experiment rather than a person: "passage number", "collection latitude", "CASCOT confidence
+score measurement". [`branch_groups.csv`](branch_groups.csv) lists each grouped branch, and
+[`ungrouped_classes.csv`](ungrouped_classes.csv) lists the 481 ungrouped classes with their
+definitions, to sort by hand.
+
 ## Regenerating
 
 ```bash
 uv run python docs/sources/EFO/measurement/scripts/replay_clinical_finding.py \
     babel_downloads/EFO/efo.owl --duckdb-dir <build>/duckdb > docs/sources/EFO/measurement/replay_clinical_finding.txt
+uv run python docs/sources/EFO/measurement/scripts/group_measurement_branches.py \
+    babel_downloads/EFO/efo.owl > docs/sources/EFO/measurement/branch_groups.txt
 ```
 
 `efo.owl` is what `uv run snakemake --cores 1 babel_downloads/EFO/efo.owl` downloads, and
