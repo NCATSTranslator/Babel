@@ -751,7 +751,29 @@ def go_pipeline_outputs(ubergraph_connection, regenerate):
 
 
 @pytest.fixture(scope="session")
-def chebi_pipeline_outputs(ubergraph_connection, regenerate):
+def chebi_retired_id_files():
+    """Download babel_downloads/CHEBI/secondary_ids.tsv and compounds.tsv, which chemicals.write_chebi_ids() reads to
+    replace retired IDs, if either is missing. Not chebi.pull_chebi(), which would fetch the large SDF as well."""
+    from src.babel_utils import pull_via_ftp  # deferred: only needed when these files are missing
+
+    return [
+        _download_or_fail(
+            f"ChEBI {name}",
+            lambda name=name: pull_via_ftp(
+                "ftp.ebi.ac.uk",
+                "/pub/databases/chebi/flat_files",
+                f"{name}.gz",
+                decompress_data=True,
+                outfilename=f"CHEBI/{name}",
+            ),
+            make_local_name(name, subpath="CHEBI"),
+        )
+        for name in ("secondary_ids.tsv", "compounds.tsv")
+    ]
+
+
+@pytest.fixture(scope="session")
+def chebi_pipeline_outputs(ubergraph_connection, chebi_retired_id_files, regenerate):
     """Run chemicals.write_chebi_ids() and chemical_role.write_chebi_ids() via UberGraph (rules chemical_chebi_ids
     and chemical_role_chebi_ids): ChEBI's "chemical entity" branch against its "role" branch.
 
@@ -762,7 +784,12 @@ def chebi_pipeline_outputs(ubergraph_connection, regenerate):
     def p(compendium):
         return _intermediate_id_path(compendium, "CHEBI")
 
-    _maybe_run(p("chemicals"), lambda: chemicals.write_chebi_ids(p("chemicals")), regenerate)
+    _maybe_run(
+        p("chemicals"),
+        lambda: chemicals.write_chebi_ids(p("chemicals"), *chebi_retired_id_files),
+        regenerate,
+        inputs=chebi_retired_id_files,
+    )
     role_metadata = os.path.join(os.path.dirname(os.path.dirname(p("chemical_role"))), "metadata-CHEBI.yaml")
     _maybe_run(p("chemical_role"), lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata), regenerate)
 
