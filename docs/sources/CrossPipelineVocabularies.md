@@ -147,18 +147,26 @@ In rough order of preference:
 
    These identifiers still reach a second pipeline through a concord alone, with no filter yet
    ([#1126](https://github.com/NCATSTranslator/Babel/issues/1126) for the first three,
-   [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27 and
+   [#1534](https://github.com/NCATSTranslator/Babel/issues/1534) for MeSH D27,
+   [#308](https://github.com/NCATSTranslator/Babel/issues/308) for the rest of MeSH and
    [#1287](https://github.com/NCATSTranslator/Babel/issues/1287) for UMLS; all are tracked under
    [#276](https://github.com/NCATSTranslator/Babel/issues/276)):
-   - **`SNOMEDCT`** has no ids file anywhere. It comes from the anatomy and disease UMLS concords.
+   - **`SNOMEDCT`** has no ids file anywhere. It comes from anatomy's UMLS concord and HP's xrefs in
+     disease.
    - **`NCIT`** reaches Protein through `NCIT_UMLS` and `NCIT_UniProtKB`, and anatomy through its
      UMLS concord (above).
-   - **`OMIM`** gene entries, which gene claims, reach disease through MONDO's xrefs.
+   - **`OMIM`** phenotype entries, which disease claims, reach gene through its `medgen` concord:
+     NCBI's `mim2gene_medgen` calls them genes and `mim2gene.txt` doesn't
+     ([#110](https://github.com/NCATSTranslator/Babel/issues/110)).
    - **`MESH`** descriptors only in tree D27 (role descriptors such as "Protein Kinase
      Inhibitors") are in no `ids/MESH`, since no pipeline claims D27. Chemicals' Wikipedia and
      PubChem MeSH concords and protein's UMLS concord both reach some of them.
+   - **`MESH`** records that protein claims reach chemicals through concords that name them
+     directly: mostly PubChem's MeSH links, and also Wikipedia and DrugCentral. The ownership file
+     decides CUIs, so it doesn't touch these pairs.
    - **`UMLS`** CUIs that process or gene claim reach anatomy and disease through the UMLS xrefs
-     of UBERON, CL, HP and MONDO.
+     of UBERON, CL, HP and MONDO. Protein's CUIs with no owner reach chemicals through DrugCentral
+     ([#308](https://github.com/NCATSTranslator/Babel/issues/308)).
 
 4. **Relate across compendia with conflation, never with a shared identifier.** A gene and its
    protein, or a drug and its active ingredient, are different cliques in different compendia.
@@ -167,6 +175,59 @@ In rough order of preference:
 5. **Let leftovers fall to `umls.txt`.** A CUI that no pipeline claims is written by
    `rule leftover_umls` as a clique of its own, so its label survives. That is a fallback
    for CUIs no pipeline claims, not a fix for one that two pipelines claim.
+
+## Finding out how an identifier was duplicated
+
+`reports/duckdb/duplicate_curies.tsv` says that an identifier is in two compendia, not how it got
+there. Apart from ChEBI's secondary IDs, which are added as a compendium is written, an identifier
+gets into one by being in one of the pipeline's ids files or concords, and a build's
+`Identifier.parquet` and `Concord.parquet` hold both. Run this in the build's directory to group one
+prefix's duplicates by the files that carry them:
+
+```sql
+WITH duplicated AS (
+  SELECT DISTINCT curie FROM read_csv('reports/duckdb/duplicate_curies.tsv', delim = '\t', header = true)
+  WHERE curie LIKE 'OMIM:%'
+), named AS (
+  SELECT curie, filename FROM 'duckdb/Identifier.parquet'
+  UNION ALL SELECT subj, filename FROM 'duckdb/Concord.parquet'
+  UNION ALL SELECT obj, filename FROM 'duckdb/Concord.parquet'
+), routes AS (
+  SELECT curie, list(DISTINCT regexp_extract(filename, '/intermediate/(.+)$', 1)) AS files
+  FROM named SEMI JOIN duplicated USING (curie) GROUP BY curie
+)
+SELECT list_sort(files) AS files, count(*) AS curies, min(curie) AS example
+FROM routes GROUP BY ALL ORDER BY curies DESC;
+```
+
+In 2026jul22, all 47 `OMIM` duplicates are in `disease/ids/OMIM` and `gene/concords/medgen`. A file
+in the list may not be the cause, because the build can filter out a pair that the concord holds.
+For UMLS and MeSH, `src/reports/duplicate_curie_routes.py` writes a fuller report on any two
+compendia, with example pairs.
+
+Then look at some of the identifiers and decide what is wrong, since each answer needs a different
+fix. The UMLS and MeSH identifiers shared by Protein and the chemical compendia
+([`UMLS/ProteinChemicalDuplicates.md`](UMLS/ProteinChemicalDuplicates.md)) have examples of all
+three:
+
+- **The pair is right and one pipeline's claim is wrong.** Protein claimed
+  [`UMLS:C0000608`](https://uts.nlm.nih.gov/uts/umls/concept/C0000608) "Aminocaproic Acid" for its
+  semantic type, and its concord correctly joined it to a MeSH record that chemicals claims. Move
+  the claim (steps 1 and 2 above). Filtering the pair would leave two cliques for one concept.
+- **The pair is wrong.** PubChem links
+  [`MESH:D053244`](https://meshb.nlm.nih.gov/record/ui?ui=D053244) "Osteoprotegerin", a protein, to
+  7-octadecynoic acid ([#1600](https://github.com/NCATSTranslator/Babel/issues/1600)). Drop the
+  pair, with a rule if there is one or a bad-xref file if not ([`AGENTS.md`](AGENTS.md), "Bad-xref
+  files").
+- **The pair is right, and the pipelines disagree about what kind of thing it is.** Most of
+  PubChem's other links to MeSH records that protein claims are peptides with their real structure.
+  Filtering the concord would lose correct mappings, so one pipeline has to be chosen as the owner.
+
+**An ownership rule settles only the vocabulary it names.** Applied to 2026jul22, the rule that a
+CUI follows its MeSH descriptor is predicted to take the MeSH records shared by Protein and the
+chemical compendia from 17,631 to 1,061, not to zero, because chemical concords name nearly all the
+rest without going through a CUI. After adding a rule, run the query again for every prefix the
+moved identifiers were joined to, not only for their own.
 
 ## Checks
 
@@ -202,14 +263,21 @@ In rough order of preference:
 
   | Prefix     | CURIEs | Largest pair of compendia                  | Since 2026jul22                                                                         |
   |------------|-------:|--------------------------------------------|-----------------------------------------------------------------------------------------|
-  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); cross-listed descriptors (#730, #1123) and D27 (#1534) remain |
+  | `MESH`     | 17,808 | ChemicalEntity + Protein (9,814)           | CUIs follow their MeSH descriptor (#1124); cross-listed descriptors (#730, #1123), D27 (#1534) and protein's records that chemical concords name (#308) remain |
   | `ENSEMBL`  |  6,600 | Gene + Protein (6,600)                     | Protein skips yeast protein IDs that equal the gene ID                                  |
   | `DRUGBANK` |  1,145 | ChemicalEntity + Protein (678)             | They followed their CUIs (#1124); protein drugs remain (#308)                           |
-  | `UMLS`     |    577 | Protein + SmallMolecule (268)              | #1124; the process and gene CUIs remain (#1287)                                         |
+  | `UMLS`     |    577 | Protein + SmallMolecule (268)              | #1124; the process and gene CUIs (#1287) and some with no owner (#308) remain                                         |
   | `NCIT`     |    100 | AnatomicalEntity + PhenotypicFeature (49)  | Open (#1126)                                                                            |
   | `OMIM`     |     47 | Disease + Gene (47)                        | Open (#1126)                                                                            |
   | `SNOMEDCT` |      6 | CellularComponent + PhenotypicFeature (4)  | Open (#1126)                                                                            |
   | `CHEBI`    |      5 | SmallMolecule, twice (4)                   | Not investigated                                                                        |
+
+- **`tests/pipeline/test_compendia_duplicates.py`** (`--pipeline`) limits how many UMLS CUIs and
+  MeSH records a finished build has in both Protein and a chemical compendium. To write one for
+  another pair, set the limit to what the latest fix should leave, not to the last build's count:
+  under the old count, the fix could stop working for most identifiers and the test would still
+  pass. `UMLS/protein-chemical-duplicates/scripts/predict_remaining_duplicates.py` shows how to work
+  that out before a build.
 
 - **Identifiers that reach no compendium** are counted per pipeline and prefix in
   `reports/completeness_summary.tsv`. Nothing fails on it either
