@@ -20,8 +20,10 @@ measurement or phenotype *is* a paper.
 
 `diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES` includes `PUBLICATION_XREF_PREFIXES` — Babel's `PMID`,
 `PMC` and `doi`, plus `PMCID`, PubMed Central's other spelling — so `efo.make_concords()` drops
-these rows where the concord is built, alongside EFO's xrefs to MP. HP's citations are dropped with
-the same list ([`../../HP/pmid-xrefs/README.md`](../../HP/pmid-xrefs/README.md)). It is a
+these rows where the concord is built, alongside EFO's xrefs to MP. A paper cited by its web address
+is dropped by the same list, because `publication_url_prefix()`
+(`src/utils/publication_prefixes.py`) reads `https://doi.org/…` as `DOI`. HP's citations are dropped
+with the same list ([`../../HP/pmid-xrefs/README.md`](../../HP/pmid-xrefs/README.md)). It is a
 categorical exclusion, not an overuse rule, because no row naming a publication could be an
 equivalence however few terms cite the paper (see [`../../AGENTS.md`](../../AGENTS.md), "Overuse
 filtering or a prefix exclusion?").
@@ -34,28 +36,26 @@ production `compute_cliques_for_impact_report()` with and without the publicatio
 concords in `config.yaml`'s order, as a build does. Its output is
 [`replay_drop_pmid_xrefs.txt`](replay_drop_pmid_xrefs.txt).
 
-- `concords/EFO` loses 6,105 of its 9,769 rows: 6,104 naming 408 PMIDs, and one doi. None names a
-  PMC or PMCID identifier. 6,080 of them are on measurement classes and the other 25 on phenotype
-  classes; disease classes are concorded through `exactMatch` only, so they never wrote any.
+- `concords/EFO` loses 6,109 of its 9,769 rows: 6,104 naming 408 PMIDs, one doi, and four naming a
+  paper by its web address (`EFO:0600081`, `EFO:0600082` and `EFO:0600085` →
+  `https://doi.org/10.1101/2021.09.02.21262942`, and `EFO:0009961` →
+  `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/`). None names a PMC or PMCID CURIE. 6,084
+  of the rows are on measurement classes and the other 25 on phenotype classes; disease classes are
+  concorded through `exactMatch` only, so they never wrote any.
 - Nine papers account for 4,847 of those rows, all on measurements of a protein, a lipid or another
   small molecule: [`PMID:29875488`](http://www.ncbi.nlm.nih.gov/pubmed/29875488) alone is cited by
-  1,956 classes, from `EFO:0010232` "osteocalcin measurement" on. At the other end, 280 publications
+  1,956 classes, from `EFO:0010232` "osteocalcin measurement" on. At the other end, 281 publications
   are named by one class each. The replay's output has the full spread.
-- **No clique changes**, out of 444,785. The 129 PMIDs named by more than one row were already
-  removed by the unscoped overuse filter on `concords/EFO`. The other 279, and the doi, did reach
-  `glom()` as clique members, but each joined only its own EFO term, and `write_compendium()` drops
-  it, since no disease or phenotype class registers these prefixes.
+- **No clique changes**, out of 444,789. The 129 PMIDs and the doi.org address named by more than
+  one row were already removed by the unscoped overuse filter on `concords/EFO`. The other 279, the
+  doi and the PMC address did reach `glom()` as clique members, but each joined only its own EFO
+  term, and `write_compendium()` drops it, since no disease or phenotype class registers these
+  prefixes.
 
 So the defect was latent. It would have turned real the first time a paper that EFO cites once was
 also named by another disease concord: `glom()` would merge the two cliques through the paper.
 
 ## What is still open
-
-**Papers cited by URL.** The exclusion matches CURIE prefixes, and four rows name a paper by its web
-address instead: `EFO:0600081`, `EFO:0600082` and `EFO:0600085` →
-`https://doi.org/10.1101/2021.09.02.21262942`, and `EFO:0009961` →
-`https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/`. They are still written. No other disease
-source names either URL, and `write_compendium()` drops `https:` members, which no class registers.
 
 **Other namespaces.** The replay's first section tabulates everything else EFO's hasDbXref points
 at, and several namespaces have the same shape: measurement terms xref the analyte they measure
@@ -64,13 +64,14 @@ at, and several namespaces have the same shape: measurement terms xref the analy
 a separate change, [#1200](https://github.com/NCATSTranslator/Babel/issues/1200), because some of
 EFO's other unusual namespaces look like genuine equivalences and need checking before anything is
 dropped, such as `CMO` (a measurement to a measurement). An allowlist there, as MP has, would also
-drop the URLs.
+drop the web addresses that name something other than a paper.
 
 **Measurements that share a clique with a disease.** The replay's last section lists them. No
 exclusion by prefix can catch a wrong one, such as
 [`EFO:0803536`](http://www.ebi.ac.uk/efo/EFO_0803536) "multiple sclerosis symptom measurement" →
-`MONDO:0005301` "multiple sclerosis", since EFO's good mappings use the same prefixes. It needs a
-bad-xrefs row of its own ([#1461](https://github.com/NCATSTranslator/Babel/pull/1461)).
+`MONDO:0005301` "multiple sclerosis", since EFO's good mappings use the same prefixes. Each needs a
+bad-xrefs row of its own, as that one now has
+([#1461](https://github.com/NCATSTranslator/Babel/pull/1461)).
 
 ## Re-running
 

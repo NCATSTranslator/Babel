@@ -11,8 +11,8 @@ reaches `glom()` as an equivalence, so each such row asserted that a process *is
 | 2025dec11, 2026jul22, live UberGraph 2026-11-15 | [`GO:0180012`](http://purl.obolibrary.org/obo/GO_0180012) "co-transcriptional RNA 3'-end processing, cleavage and polyadenylation pathway" → `PMID:31499460` |
 | 2025dec11 only | [`GO:0050212`](http://purl.obolibrary.org/obo/GO_0050212) "progesterone 11-alpha-monooxygenase activity" → `PMID:39766209` |
 
-`GO_XREF_IGNORE_PREFIXES` (PMID, PMC, PMCID, doi) is passed as the `ignore_list` of all three
-`build_sets()` calls, so these are never written.
+`GO_XREF_IGNORE_PREFIXES` (PMID, PMC, PMCID, doi, in either CURIE or web-address form) is passed as
+the `ignore_list` of all three `build_sets()` calls, so these are never written.
 
 None of them merged anything. Each names a different paper, so no two GO terms shared one, and no
 other process concord names a publication at all (the 2026jul22 `Concord.parquet`, in
@@ -27,11 +27,11 @@ To list what live UberGraph serves:
 ```bash
 uv run python -c '
 from src.ubergraph import UberGraph
-from src.util import Text
+from src.utils.publication_prefixes import is_publication
 ug = UberGraph()
 for root in ["GO:0007165", "GO:0008150", "GO:0003674"]:
     for go, xrefs in ug.get_subclasses_and_xrefs(root).items():
         for x in xrefs:
-            if (Text.get_prefix_or_none(x) or "") in {"PMID", "PMC", "PMCID", "DOI"}:
+            if is_publication(x):
                 print(go, x, sep="\t")' | sort -u
 ```

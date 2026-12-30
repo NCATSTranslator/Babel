@@ -1,7 +1,7 @@
 # hp.owl version: <http://purl.obolibrary.org/obo/hp/releases/2026-09-01/hp.owl>
 
 # Publication xrefs on axioms of HP classes (by annotated property); UberGraph does not read these
-IAO_0000115	7115
+IAO_0000115	7119
 oboInOwl#hasExactSynonym	95
 rdf-schema#subClassOf	62
 rdf-schema#comment	54

@@ -1,7 +1,7 @@
 # HP's publication xrefs are citations, not equivalences
 
 HP cites the papers a term was curated from as `oboInOwl:hasDbXref` on the term's *definition
-axiom*, the OBO convention for a definition source. hp.owl 2026-09-01 has 7,115 such publication
+axiom*, the OBO convention for a definition source. hp.owl 2026-09-01 has 7,119 such publication
 xrefs on axioms, and UberGraph's xref query (`UberGraph.get_subclasses_and_xrefs()`) never reads
 them: it reads `?class oboInOwl:hasDbXref ?xref` only.
 

@@ -385,6 +385,7 @@ disease/concords/EFO	EFO:0009954	oboInOwl:hasDbXref	PMID:30678657
 disease/concords/EFO	EFO:0009955	oboInOwl:hasDbXref	PMID:30678657
 disease/concords/EFO	EFO:0009956	oboInOwl:hasDbXref	PMID:30678657
 disease/concords/EFO	EFO:0009961	oboInOwl:hasDbXref	PMID:23263489
+disease/concords/EFO	EFO:0009961	oboInOwl:hasDbXref	https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/
 disease/concords/EFO	EFO:0010049	oboInOwl:hasDbXref	PMID:30367910
 disease/concords/EFO	EFO:0010050	oboInOwl:hasDbXref	PMID:30929638
 disease/concords/EFO	EFO:0010066	oboInOwl:hasDbXref	PMID:31246245
@@ -2651,6 +2652,9 @@ disease/concords/EFO	EFO:0600067	oboInOwl:hasDbXref	PMID:34025683
 disease/concords/EFO	EFO:0600072	oboInOwl:hasDbXref	PMID:34532061
 disease/concords/EFO	EFO:0600076	oboInOwl:hasDbXref	PMID:34154395
 disease/concords/EFO	EFO:0600077	oboInOwl:hasDbXref	PMID:33961016
+disease/concords/EFO	EFO:0600081	oboInOwl:hasDbXref	https://doi.org/10.1101/2021.09.02.21262942
+disease/concords/EFO	EFO:0600082	oboInOwl:hasDbXref	https://doi.org/10.1101/2021.09.02.21262942
+disease/concords/EFO	EFO:0600085	oboInOwl:hasDbXref	https://doi.org/10.1101/2021.09.02.21262942
 disease/concords/EFO	EFO:0600088	oboInOwl:hasDbXref	PMID:34469753
 disease/concords/EFO	EFO:0600089	oboInOwl:hasDbXref	PMID:34197840
 disease/concords/EFO	EFO:0600091	oboInOwl:hasDbXref	PMID:34260948

@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""Measure what dropping EFO's publication xrefs (PMID, PMC, PMCID, doi) does to the disease/phenotype cliques.
+"""Measure what dropping EFO's publication xrefs does to the disease/phenotype cliques.
+
+A publication is a PMID, PMC, PMCID or doi, or the web address of one (``src/utils/publication_prefixes.py``).
 
 EFO cites the paper a term was curated from as a class-level ``oboInOwl:hasDbXref``, e.g. EFO 3.95.0
 has ``EFO_0007836`` "coenzyme Q10 measurement" ``hasDbXref "PMID:27149984 "``. ``efo.make_concords()``
@@ -39,10 +41,10 @@ from pathlib import Path
 from src.categories import CLINICAL_FINDING, DISEASE
 from src.createcompendia.diseasephenotype import (
     DEFAULT_BAD_XREFS,
-    PUBLICATION_XREF_PREFIXES,
     compute_cliques_for_impact_report,
 )
-from src.util import Text, get_config
+from src.util import get_config
+from src.utils.publication_prefixes import is_publication  # the test the build applies
 
 
 def read_rows(path):
@@ -50,16 +52,9 @@ def read_rows(path):
         return [line.rstrip("\r\n").split("\t") for line in inf if line.strip()]
 
 
-# The production list, so what this script counts as a citation is exactly what the build drops.
-PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
-
 # Section 2 names each publication with at least this many rows. Nine have 100 or more in EFO 3.95.0, and they hold
 # four-fifths of the rows; the next has 96, and then the counts fall away.
 HEAVILY_CITED = 100
-
-
-def is_publication(curie):
-    return (Text.get_prefix_or_none(curie) or "") in PUBLICATION_PREFIXES
 
 
 def cliques_without_publications(dicts):
@@ -111,7 +106,7 @@ def main(argv=None):
         print(f"{pred}\t{prefix}\t{targets.total()}\t{len(targets)}\t{single}\t{shared}")
 
     cites = Counter(obj for _subj, _pred, obj in efo_rows if is_publication(obj))
-    print("\n# 2. EFO publication xrefs (PMID, PMC, PMCID, doi)")
+    print("\n# 2. EFO publication xrefs (PMID, PMC, PMCID, doi, or a web address for one)")
     print(f"rows\t{sum(cites.values())}")
     print(f"distinct publications\t{len(cites)}")
     single = sum(1 for n in cites.values() if n == 1)
