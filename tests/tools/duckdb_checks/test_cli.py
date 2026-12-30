@@ -136,3 +136,49 @@ def test_limits_reach_run_checks(partial_build, tmp_path, monkeypatch):
     assert calls[0]["time_limit_seconds"] == cli.duckdb_checks.CHECK_TIME_LIMIT_SECONDS
     assert calls[1]["duckdb_config"] == {"memory_limit": "32GB", "threads": 4, "max_temp_directory_size": "200GB"}
     assert calls[1]["time_limit_seconds"] == 90 * 60
+
+
+# LISTING THE CHECKS
+
+
+@pytest.mark.unit
+def test_list_describes_every_committed_check(capsys):
+    """--list needs neither a build nor --out, and prints each check's expectation, issue and whole description."""
+    assert cli.main(["--list"]) == 0
+    entries = capsys.readouterr().out.strip().split("\n\n")
+    checks = cli.duckdb_checks.load_checks()
+    assert [entry.split()[0] for entry in entries] == list(checks)
+    for entry, check in zip(entries, checks.values()):
+        assert json.dumps(check["expect"]) in entry.splitlines()[0]
+        assert check.get("issue", "") in entry
+        assert " ".join(check["description"].split()) in " ".join(entry.split())
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "word", ["report-only", "https://example.org/" + "long-path/" * 10], ids=["hyphenated", "longer-than-a-line"]
+)
+def test_describe_checks_never_splits_a_word(word):
+    """A name or URL that reaches the wrap column moves to the next line whole, so it can be searched for and copied."""
+    # 86 characters after the 4-space indent leave room on the line for "report-" but not for "report-only".
+    description = "x" * 86 + f" {word} end"
+    printed = cli.describe_checks({"a_check": {"expect": "report", "description": description}})
+    assert word in printed.split()
+
+
+@pytest.mark.unit
+def test_list_with_check_names_only_those(capsys):
+    assert cli.main(["--list", "--check", "mondo_ids_have_taxa"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.startswith('mondo_ids_have_taxa  {"min_rows": 20000}\n')
+    assert "\n\n" not in printed
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("argv", [[], ["babel_outputs"], ["--out", "out"]], ids=["neither", "no-out", "no-build"])
+def test_running_checks_still_needs_a_build_and_out(argv, capsys):
+    """Only --list can do without them, so a run missing either is a usage error rather than a traceback."""
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main(argv)
+    assert excinfo.value.code == 2
+    assert "unless --list is given" in capsys.readouterr().err

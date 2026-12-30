@@ -106,10 +106,11 @@ DrugCentral record→key links, so those records only look structure-less.
   CUI-follows-MeSH rule. Leave it out for 2026jul22 and earlier.
 - **`--badxrefs`:** the build's `intermediate/chemicals/partials/applied_badxrefs.txt`, which
   `build_untyped_compendia()` writes with the pairs it applied, for builds made after
-  `input_data/chemical_badxrefs.txt` existed. Leave it out for 2026jul22 and earlier. It refuses the
-  repo's `input_data` file: pairs added after the build would relabel edges the build applied and
-  hide their components. Leaving out a filter the build did apply fails loudly, as unexplained
-  edges.
+  `input_data/chemical_badxrefs.txt` existed. A pair listed under a retired ChEBI ID is in it a
+  second time with the replacement, which is what the build's concords name. Leave it out for
+  2026jul22 and earlier. It refuses the repo's `input_data` file: pairs added after the build would
+  relabel edges the build applied and hide their components. Leaving out a filter the build did
+  apply fails loudly, as unexplained edges.
 
 ## Output
 
@@ -162,6 +163,8 @@ Each build records `bad_xref_pairs` and `bad_xref_pairs_unmatched` in the untype
 metadata, which is nested into every chemical compendium's `metadata/*.yaml`. An unmatched pair is
 usually one a source has fixed upstream and can be removed. If a source renamed an identifier
 instead, the bad xref is back under the new one, and the next audit shows its component again.
+`bad_xref_pairs_redirected` lists the pairs that name a ChEBI ID since retired, with what each
+became. They still work, so they can stay as they are or be rewritten with the new ID.
 
 The first 55 components were reviewed from 2026jul22's tier A, as 62 pairs. 56 more were kept,
 mostly polymers and mixtures whose core is PubChem's own representation of that substance (heparin,

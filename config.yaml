@@ -469,7 +469,7 @@ disease_phenotype_taxa:
 # cross-species grouping classes untaxed. diseasephenotype.write_mondo_taxa() writes
 # babel_downloads/MONDO/taxa from that; docs/sources/MONDO/README.md ("Taxa"). A clique's taxa are
 # the union of its members', so a MONDO human disease glommed with an MP term would carry both 9606
-# and 40674. Two DuckDB checks (src/reports/duckdb_checks/) fail the build on a problem here:
+# and 40674. DuckDB checks (src/reports/duckdb_checks/) fail the build on a problem here:
 # disease_cliques_have_one_taxon on any disease or phenotype clique with several taxa, and
 # mondo_ids_have_taxa if MONDO's taxa go missing. Each prefix listed here needs its own rule
 # writing <download_directory>/<PREFIX>/taxa (MONDO's is disease_mondo_taxa); listing one without a
@@ -690,6 +690,8 @@ chemical_role_extra_prefixes_by_biolink_class:
     # The KEGG compounds that ChEBI lists only under a role, such as KEGG.COMPOUND:C00028 on CHEBI:15339
     # "acceptor". They are in no other compendium, so they stop normalizing if dropped here. Issue 1546
     # doesn't ask Biolink for this one: they are compounds in KEGG, and only ChEBI makes them roles.
+    # Whether to ask, or to move them back to chemicals and retire this, is
+    # https://github.com/NCATSTranslator/Babel/issues/1585.
     - KEGG.COMPOUND
 
 genefamily_labels:  [PANTHER.FAMILY, HGNC.FAMILY]
@@ -747,7 +749,12 @@ ubergraph_iri_stem_to_prefix_map:
 # The publications pipeline (src/snakefiles/publications.snakefile). The pubmed2db export it reads is pinned
 # at the top of this file, with the other values rechecked every release; these don't change between exports.
 publications:
-  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version).
+  # Where pubmed2db publishes its exports, one directory per export (see pubmed2db_version). This is
+  # the Translator-only directory on Stars, not the public one (docs/Downloads.md), on purpose: the
+  # exports include abstracts, some of which may be under copyright, so they are not shared outside
+  # Translator. The pipeline has to download from here, so the repository names that directory only
+  # for these exports: in this file, and in the publications pipeline's code, docs and tests. #1610
+  # moves Babel to a public export without the abstracts, which it doesn't read.
   pubmed2db_base_url: "https://stars.renci.org/var/babel_outputs/pubmed2db/"
   outputs: [Publication.txt]
 
@@ -765,6 +772,13 @@ drugchemical_unique_prefixes: [INCHIKEY]
 # DrugChemical so NodeNorm can turn it on independently; listed here so the DuckDB export and the conflation
 # file check pick it up.
 chemicalparent_outputs: [ChemicalParent.txt]
+# The chemical synonym files with DrugChemical and ChemicalParent both applied (rule
+# drugchemicalparent_conflated_synonyms), so NameRes can be loaded with ChemicalParent turned on beside DrugChemical,
+# in place of DrugChemicalConflated.txt. Not in the synonym files NameRes loads by default, the Synonyms Parquet
+# export or SAPBERT (get_all_synonyms_with_drugchemicalconflated() in src/snakefiles/util.py): each holds every
+# chemical once already, and DrugChemicalConflated.txt stays the default until ChemicalParent is ready for release.
+# A stopgap until NameRes conflates at query time (NCATSTranslator/NameResolution#224).
+drugchemicalparentconflated_synonym_outputs: [DrugChemicalParentConflated.txt]
 
 preferred_name_boost_prefixes:
   biolink:ChemicalEntity: [DRUGBANK, DrugCentral, CHEBI, MESH, GTOPDB]

@@ -47,10 +47,14 @@ are replayed as one, each further row after ``--also``::
     uv run python docs/sources/MONDO/scripts/replay_bad_xref.py path/to/intermediate \\
         MONDO MONDO:0007681 UMLS:C0302859 \\
         --also UMLS UMLS:C0302859 OMIM:138800 --also UMLS UMLS:C0302859 MESH:C562732 \\
-        --output docs/sources/MONDO/bad-xref-replays/MONDO_0007681-UMLS_C0302859.2026dec02.tsv
+        --output docs/sources/MONDO/bad-xref-replays/MONDO_0007681-UMLS_C0302859.2026-12-02-local.tsv
 
 A build's ``intermediate/disease/`` and ``intermediate/umls/`` can be downloaded from
 ``https://stars.renci.org/var/babel/<build>/intermediate/``.
+
+A replay committed to ``bad-xref-replays/`` is evidence for the pull request that adds the row: the
+release built from the first build with the row deletes it, and the row's BabelTests say what it
+does from then on (``docs/sources/MONDO/README.md``, "How long a replay stays, and what lasts instead").
 """
 
 import argparse

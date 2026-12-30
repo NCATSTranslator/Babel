@@ -161,7 +161,10 @@ because it computes a clique's ancestors itself, so they still include `biolink:
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
 produced, containing the same concepts with GeneProtein conflation applied, so that NameRes can be
-loaded with that conflation turned on.
+loaded with that conflation turned on. Likewise `synonyms/DrugChemicalParentConflated.txt.gz` holds
+the chemical synonyms with both DrugChemical and ChemicalParent conflation applied, for a NameRes
+index loaded with it in place of `DrugChemicalConflated.txt.gz` (see
+[Conflation.md](Conflation.md#overlap-with-drugchemical)).
 
 ## Conflation files
 
@@ -337,6 +340,9 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
   AS p (READ_ONLY);
 ```
 
+The newest public build, 2025dec11, has no `Concord.parquet` or `Identifier.parquet`, so the first
+query needs a later one ([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
+
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories
 (`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. The index lists each partition
@@ -350,6 +356,13 @@ of `Concord.parquet` or `Identifier.parquet` takes 10–30 seconds. A scan of ev
 "Looking up CURIEs quickly" below), as does a join against the attached 20 GB Protein
 `compendium.duckdb`. This is how the [#1109](https://github.com/NCATSTranslator/Babel/issues/1109)
 malformed-CURIE survey was measured.
+
+For a query over a whole `Concord.parquet` or `Edge.parquet`, first put the few identifiers you want
+in a temporary table and filter each scan by it, rather than joining the files to each other:
+`docs/sources/CHEBI/scripts/find_ids_linked_only_to_roles.py` went from over 100 seconds to about 4
+that way. A large join also spills to disk. Plain `duckdb.connect()` spills into `.tmp/` in the
+current directory, and a query that is killed leaves the files behind (35 GB, once), so check for
+that directory afterwards, or `SET temp_directory` to a scratch folder first.
 
 ### Looking up CURIEs quickly
 
