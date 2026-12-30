@@ -106,10 +106,8 @@ def build_relationships(outfile, metadata_yaml, *, mesh_registry, mesh_rdf_sourc
             if reg.startswith("txid"):
                 ncbi_id = f"{NCBITAXON}:{reg[4:]}"
                 outf.write(f"{meshid}\txref\t{ncbi_id}\n")
-        # June 7, 2021.  We have previously found that not all mesh/ncbi links are in the mesh.nt
-        # but as of today, it appears that they ARE all in there, so we are not hitting eutil any more (thank goodness)
-        # left = list(all_mesh_taxa.difference( set([x[0] for x in regis]) ))
-        # eutil.lookup(left)
+        # There is no fallback to NCBI's E-utilities (elink, mesh_taxonomy) for MeSH taxa without a txid: MeSH once
+        # left some of these links out, but by June 2021 it appeared to have them all.
 
     write_concord_metadata(
         metadata_yaml,
