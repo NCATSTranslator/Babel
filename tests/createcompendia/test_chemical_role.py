@@ -130,7 +130,7 @@ def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp
 @pytest.mark.unit
 def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path, monkeypatch):
     """The ChEBI property file should reach write_compendium(), or a ChEBI role's secondary IDs stop normalizing
-    once the role moves out of the chemical compendia (see #1535)."""
+    once the role moves out of the chemical compendia."""
     (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
     (tmp_path / "concord").write_text("")
     writes = []
@@ -158,17 +158,17 @@ def _write_alternative_ids(path, pairs):
 
 @pytest.mark.unit
 def test_write_secondary_chebi_ids_keeps_only_the_roles_secondaries(tmp_path):
-    """Only the secondary IDs listed under a role should be written, typed ChemicalRole and sorted. The secondary
-    IDs are constructed: ChEBI's SDF lists none for a role, and secondary_ids.tsv isn't read until #1535."""
+    """Only the secondary IDs listed under a role should be written, typed ChemicalRole and sorted. The pairs are from
+    ChEBI's secondary_ids.tsv (December 2026): two roles, "acceptor" and "vitamin (role)", and "vitamin C"."""
     chebi_ids = tmp_path / "CHEBI"
-    chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\nCHEBI:33229\t{CHEMICAL_ROLE}\n")
+    chebi_ids.write_text(f"CHEBI:15339\t{CHEMICAL_ROLE}\nCHEBI:33229\t{CHEMICAL_ROLE}\n")
     props = _write_alternative_ids(
         tmp_path / "props.jsonl.gz",
-        [("CHEBI:35469", "CHEBI:9002"), ("CHEBI:33229", "CHEBI:9001"), ("CHEBI:15377", "CHEBI:9003")],  # water
+        [("CHEBI:33229", "CHEBI:27305"), ("CHEBI:15339", "CHEBI:13699"), ("CHEBI:176783", "CHEBI:21241")],
     )
     outfile = tmp_path / "secondary_CHEBI"
     chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
-    assert outfile.read_text() == f"CHEBI:9001\t{CHEMICAL_ROLE}\nCHEBI:9002\t{CHEMICAL_ROLE}\n"
+    assert outfile.read_text() == f"CHEBI:13699\t{CHEMICAL_ROLE}\nCHEBI:27305\t{CHEMICAL_ROLE}\n"
 
 
 @pytest.mark.unit
@@ -184,12 +184,11 @@ def test_write_secondary_chebi_ids_raises_on_a_secondary_shared_with_a_chemical(
 
 
 @pytest.mark.unit
-def test_write_secondary_chebi_ids_writes_an_empty_file_without_role_secondaries(tmp_path):
-    """Until #1535, the property file lists no role's secondary IDs; the file should exist and be empty, which
-    ids_owned_outright() reads as owning nothing."""
+def test_write_secondary_chebi_ids_raises_without_role_secondaries(tmp_path):
+    """ChEBI has dozens of retired roles, so a property file that lists none means something upstream broke. It should
+    fail, because an empty file would let chemicals take those IDs."""
     chebi_ids = tmp_path / "CHEBI"
     chebi_ids.write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
-    props = _write_alternative_ids(tmp_path / "props.jsonl.gz", [("CHEBI:15377", "CHEBI:9003")])
-    outfile = tmp_path / "secondary_CHEBI"
-    chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(outfile))
-    assert outfile.read_text() == ""
+    props = _write_alternative_ids(tmp_path / "props.jsonl.gz", [("CHEBI:176783", "CHEBI:21241")])
+    with pytest.raises(RuntimeError, match="No role"):
+        chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(tmp_path / "secondary_CHEBI"))

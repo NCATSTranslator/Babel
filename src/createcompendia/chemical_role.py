@@ -81,9 +81,10 @@ def write_secondary_chebi_ids(chebi_ids_file, properties_jsonl_gz_files, outfile
     chemical concord naming one would otherwise put it in a chemical clique as well. Rule umls_mesh_ownership reads
     this file with the ids files, and every other pipeline's clique build then skips a pair naming one.
 
-    Roles have no structure, so ChEBI's SDF lists none of their secondary IDs; they come from secondary_ids.tsv
-    once make_chebi_relations() reads it (#1535). Until then this file is empty.
+    make_chebi_relations() reads them from ChEBI's secondary_ids.tsv. The SDF has none, because roles have no structure.
 
+    :raises RuntimeError: if no role has a secondary ID. ChEBI's December 2026 release has 86, so finding none means the
+        property files or the ids file are wrong, and chemicals could take those IDs with nothing to stop it.
     :raises ValueError: if a role's secondary ID is also listed under an entry that is not a role, which would put
         it in a chemical clique through that entry's properties and in a role clique through the role's.
     """
@@ -101,6 +102,8 @@ def write_secondary_chebi_ids(chebi_ids_file, properties_jsonl_gz_files, outfile
             f"{len(shared)} ChEBI secondary IDs of roles are also a role's primary ID or another entry's secondary ID, "
             f"so they would be in two cliques: {shared[:10]}"
         )
+    if not role_secondaries:
+        raise RuntimeError(f"No role in {chebi_ids_file} has a ChEBI secondary ID in {properties_jsonl_gz_files}")
     with open(outfile, "w") as idfile:
         for curie in sorted(role_secondaries):
             idfile.write(f"{curie}\t{CHEMICAL_ROLE}\n")
@@ -306,9 +309,8 @@ def build_compendia(
     """Build ChemicalRole.txt from the id lists and concords.
 
     properties_jsonl_gz_files carries the ChEBI secondary IDs (the chemicals pipeline's get_chebi_concord property
-    file); write_compendium() adds each one after its primary CURIE. ChEBI roles have no structure, so their secondary
-    IDs come only from ChEBI's secondary_ids.tsv, which make_chebi_relations() reads once #1535 merges. Chemical role
-    owns them outright (write_secondary_chebi_ids()), so no chemical clique can take one too.
+    file); write_compendium() adds each one after its primary CURIE. Chemical role owns them outright
+    (write_secondary_chebi_ids()), so no chemical clique can take one too.
     """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
