@@ -176,12 +176,10 @@ Everything else in a build directory, on purpose:
 
 - `reports/duckdb/**/*.tsv{,.gz}` — the duplicate-CURIE, identically-labelled-clique and
   shared-synonym (`shared_synonyms/<group>.tsv.gz`) dumps, up to ~200 MB each, regenerable from the
-  compendia. (`duplicate_clique_leaders.tsv` is also a build control: every row must be in
-  `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build has no
-  unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked` summary
-  beside it says so. `publication_xrefs.tsv`, every concord row that pairs a publication with
-  something else, is a control in the same way, with `input_data/known_publication_xrefs.tsv` and
-  `publication_xrefs.checked`.)
+  compendia. (`duplicate_clique_leaders.tsv` is also a build control: every row
+  must be in `input_data/known_duplicate_clique_leaders.tsv` or the build fails, so a released build
+  has no unexpected duplicate leaders by construction; the tiny `duplicate_clique_leaders.checked`
+  summary beside it says so.)
 - `reports/duckdb/checks/<check>.tsv` — each declarative check's full result; `summary.json`
   beside it keeps the first 20 rows of each.
 - `benchmarks/` and `reports/slurm/` — per-run resource data. Useful while sizing a run with

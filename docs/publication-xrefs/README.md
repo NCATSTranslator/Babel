@@ -6,23 +6,12 @@ reaches `glom()` as an equivalence assertion whatever the source meant by it. So
 with a publication on one side and anything else on the other always says something false: that a
 disease, phenotype or process *is* a paper.
 
-## The build control
-
-- `rule check_for_publication_xrefs` (`src/snakefiles/duckdb.snakefile`) runs
-  `src.reports.duckdb_reports.check_for_publication_xrefs()` over the build's
-  `duckdb/Concord.parquet` and writes every row with a publication CURIE on exactly one side to
-  `reports/duckdb/publication_xrefs.tsv` (`concord`, `subject`, `predicate`, `object`). A
-  publication is any of `PUBLICATION_XREF_PREFIXES` (`src/utils/publication_prefixes.py`): PMID, PMC
-  and doi — the prefixes Babel's own Publication compendium uses — plus PMCID, matched
-  case-insensitively, or a web address at doi.org, PubMed or PubMed Central
-  (`PUBLICATION_URL_PATTERNS`, in the same file). The exclusions below use the same definition. Rows
-  with a publication on both sides, such as `publications/concords/PMID_DOI`, are fine and not
-  reported.
-- `rule assert_no_unexpected_publication_xrefs` raises for every row of that report not in
-  `input_data/known_publication_xrefs.tsv`, and refuses an allowlist row that names no issue. Like
-  the duplicate-clique-leader check (`docs/Architecture.md`, "Build controls"), the report is
-  written first, and the failure stops `reports/duckdb/done` and `rule all` while every other output
-  completes.
+The DuckDB check `publication_xrefs`
+([`publication_xrefs.yaml`](../../src/reports/duckdb_checks/publication_xrefs.yaml)) fails the build
+on any such row. Its `description` says what it returns, and
+[`../DuckDBChecks.md`](../DuckDBChecks.md) how checks run. What counts as a publication is defined
+once, in `src/utils/publication_prefixes.py`, for the check and the exclusions below: the prefixes
+in `PUBLICATION_XREF_PREFIXES`, in any case, and the web addresses in `PUBLICATION_URL_PATTERNS`.
 
 ## Fixing a failure
 
@@ -39,8 +28,9 @@ publication's address as the prefix it stands for (`publication_url_prefix()`), 
 in it also drops `https://doi.org/…`. For an `ubergraph.build_sets()` concord that is its
 `ignore_list` (upper-case entries, since it compares upper-cased prefixes); for a source with its
 own handler, its exclusion argument. Before dropping, record the rows and check what dropping them
-does to cliques — each record above has a replay or an argument for why none is needed. Allowlist a
-row only when an issue accepts it for now.
+does to cliques — each record above has a replay or an argument for why none is needed. If an issue
+accepts a row for now, exclude it in the check itself
+([`../DuckDBChecks.md`](../DuckDBChecks.md#writing-a-check)).
 
 ## What the check can't see
 
@@ -51,8 +41,8 @@ to `PUBLICATION_URL_PATTERNS`, which changes the check and every exclusion toget
 
 ## What 2026jul22 contained
 
-[`publication_xrefs-2026jul22.tsv`](publication_xrefs-2026jul22.tsv) is
-`check_for_publication_xrefs()` over the 2026jul22 build's `Concord.parquet`: 6,114 rows.
+[`publication_xrefs-2026jul22.tsv`](publication_xrefs-2026jul22.tsv) is the check's result over the
+2026jul22 build, which was made before these exclusions: 6,114 concord rows.
 
 | Concord | Rows | Example |
 |---|---|---|
@@ -65,14 +55,20 @@ and `write_compendium()` dropped the rest, since no class those compendia hold r
 publication prefix. But the first paper two sources both cited would have merged their cliques
 through it, with nothing in the build to say so.
 
-To regenerate it against another build:
+To run it over another build that has a `Concord.parquet` (about a minute from a local copy of
+2026jul22, with the result in `publication_xrefs.tsv` in the `--out` directory):
+
+```bash
+uv run babel-duckdb-checks <build> --check publication_xrefs --out data/duckdb-checks/<build>
+```
+
+The result is counts and examples. To list every row, query the `Concord.parquet` with the same
+definition of a publication:
 
 ```bash
 uv run python -c '
-import src.reports.duckdb_reports as d
-d.check_for_publication_xrefs("<build>/duckdb/Concord.parquet", "publication_xrefs.duckdb",
-                              "publication_xrefs-<build>.tsv", {"memory_limit": "8GB"})'
+import duckdb
+from src.utils.publication_prefixes import is_publication_sql as pub
+duckdb.sql(f"""SELECT * FROM "<build>/duckdb/Concord.parquet"
+               WHERE {pub("subj")} != {pub("obj")}""").write_csv("publication_xrefs.tsv", sep="\t")'
 ```
-
-A remote `https://` path to a published build's `Concord.parquet` works too, without downloading
-it (about two minutes for 2026jul22).

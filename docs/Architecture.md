@@ -235,20 +235,11 @@ a build unusable downstream fail it instead:
   ([#1288](https://github.com/NCATSTranslator/Babel/issues/1288)).
   [`sources/CrossPipelineVocabularies.md`](sources/CrossPipelineVocabularies.md) lists the prefixes
   several pipelines write, which is where these duplicates come from, and how each is split.
-- **Publication xrefs.** Nothing is equivalent to a publication except another publication, but
-  ontologies cite the paper a term was curated from as an `oboInOwl:hasDbXref`, and a concord row
-  reaches `glom()` as an equivalence whatever it meant. `rule check_for_publication_xrefs` writes
-  every `Concord.parquet` row with a PMID, PMC, PMCID or doi, or its web address, on exactly one
-  side to `reports/duckdb/publication_xrefs.tsv`, and `rule assert_no_unexpected_publication_xrefs`
-  raises for any row not in `input_data/known_publication_xrefs.tsv`, in the same way as the
-  duplicate clique leader check. Drop the prefixes where the concord is written
-  (`EFO_EXCLUDED_XREF_PREFIXES`, `HP_XREF_IGNORE_PREFIXES`, `GO_XREF_IGNORE_PREFIXES`) rather than
-  allowlisting. See [`docs/publication-xrefs/README.md`](publication-xrefs/README.md).
 - **A MeSH dump behind UMLS.** When `mesh_year` lags `umls_version`, UMLS's MSH codes point at
   MeSH records the dump doesn't have, so their CUIs reach the compendia without a MeSH label, type
   or tree position. `rule check_umls_mesh_skew` (`src/snakefiles/reports.snakefile`) reads
   `reports/umls_mesh_skew.json` and raises when more codes are missing than
-  `umls_mesh_skew_max_missing_codes`. Unlike the checks above, it runs early: `rule
+  `umls_mesh_skew_max_missing_codes`. Unlike the check above, it runs early: `rule
   umls_mesh_ownership` waits for it, so the five MeSH-owning pipelines stop before building their
   compendia. See [`docs/sources/MeSH/Ingestion.md`](sources/MeSH/Ingestion.md#source-data).
 
