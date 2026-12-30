@@ -172,8 +172,9 @@ clique with no other member. Those 379 were everything in that build's
 "CUIs in a process clique with GO, by the clique's Biolink type".
 
 The entry is temporary. [#1286](https://github.com/NCATSTranslator/Babel/issues/1286) asks the
-Biolink Model to register `UMLS` for `biolink:Pathway`, and a `network`-marked test in
-`tests/createcompendia/test_processactivitypathway.py` fails once it does.
+Biolink Model to register `UMLS` for `biolink:Pathway`, and
+`test_no_entry_is_already_registered_in_biolink` in `tests/test_extra_prefixes.py` fails once it
+does.
 
 ## Which GO atoms become UMLS synonyms
 
