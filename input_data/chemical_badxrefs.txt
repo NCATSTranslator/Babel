@@ -305,3 +305,19 @@ CHEBI:231692 PUBCHEM.COMPOUND:131953088
 #   PUBCHEM_CAS: PUBCHEM.COMPOUND:475825 "Streptothricin" -> CAS:54003-27-9
 PUBCHEM.COMPOUND:475825 MESH:D013309
 PUBCHEM.COMPOUND:475825 CAS:54003-27-9
+
+# ANGIOTENSINS, BACTERIOCINS, ECHINOCANDIN B -- correct mappings, dropped because the MeSH record is protein's (#1292).
+# MESH:D000809, MESH:D001430 and MESH:C007572 are in the Protein compendium with their UMLS CUIs (UMLS:C0003018,
+# UMLS:C0004641, UMLS:C0058920) and need no chemical clique, like calmodulin's above. ChEBI types all three entries as
+# polypeptides, and config.yaml's chemical_extra_prefixes_by_biolink_class keeps MESH in Polypeptide cliques, so each of
+# these rows would put the MeSH record in Polypeptide.txt as well. Echinocandin B needs both of its rows dropped: with
+# only Wikidata's gone, PubChem's would take it to that compound's clique. Remove these once a MeSH record that another
+# pipeline owns is kept out of the chemical concords in general (#1497).
+#   wikipedia_mesh_chebi: MESH:D000809 "Angiotensins" -> CHEBI:48433 "angiotensin"
+#   wikipedia_mesh_chebi: MESH:D001430 "Bacteriocins" -> CHEBI:48081 "bacteriocin"
+#   wikipedia_mesh_chebi: MESH:C007572 "echinocandin B" -> CHEBI:315018 "echinocandin B"
+#   PUBCHEM_MESH: PUBCHEM.COMPOUND:9898144 -> MESH:C007572 "echinocandin B"
+MESH:D000809 CHEBI:48433
+MESH:D001430 CHEBI:48081
+MESH:C007572 CHEBI:315018
+PUBCHEM.COMPOUND:9898144 MESH:C007572
