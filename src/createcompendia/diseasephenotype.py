@@ -608,7 +608,7 @@ def write_mondo_concord(filename, set_type, target_local_id_pattern=None, **buil
     rows, malformed = [], []
     for row in dict.fromkeys(buffer):
         subject, _predicate, target = row.rstrip("\n").split("\t")
-        if target_local_id_pattern is None or target_local_id_pattern.fullmatch(Text.un_curie(target)):
+        if target_local_id_pattern is None or target_local_id_pattern.fullmatch(Text.curie_suffix(target)):
             rows.append(row)
         else:
             malformed.append((subject, target))

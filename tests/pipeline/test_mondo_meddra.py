@@ -50,7 +50,7 @@ def test_mondo_meddra_maps_mondo_to_well_formed_meddra_codes(mondo_meddra_pairs)
     """
     subject_prefixes = {Text.get_prefix(s) for s, _ in mondo_meddra_pairs}
     target_prefixes = {o.split(":", 1)[0] for _, o in mondo_meddra_pairs}
-    malformed = [o for _, o in mondo_meddra_pairs if not MEDDRA_CODE_PATTERN.fullmatch(Text.un_curie(o))]
+    malformed = [o for _, o in mondo_meddra_pairs if not MEDDRA_CODE_PATTERN.fullmatch(Text.curie_suffix(o))]
     assert subject_prefixes == {MONDO}, f"unexpected subject prefixes: {sorted(subject_prefixes)}"
     assert target_prefixes == {MEDDRA}, f"unexpected target prefixes: {sorted(target_prefixes)}"
     assert not malformed, f"{len(malformed)} malformed MedDRA codes: {malformed[:5]}"
