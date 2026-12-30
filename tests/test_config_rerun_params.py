@@ -46,12 +46,6 @@ UNDECLARED_ON_PURPOSE = {
     ("download_umls", "umls"): "declared by #1241",
     ("download_umls", "umls_version"): "declared by #1241",
     ("download_rxnorm", "rxnorm_version"): "declared by #1241",
-    ("chemical_compendia", "chemical_extra_prefixes_by_biolink_class"): "declared by #1135",
-    ("disease_compendia", "disease_extra_prefixes_by_biolink_class"): "declared by #1135",
-    ("process_compendia", "process_extra_prefixes_by_biolink_class"): "declared by #1135",
-    ("protein_compendia", "protein_extra_prefixes_by_biolink_class"): "declared by #1135",
-    ("get_disease_obo_relationships", "disease_xref_prefixes"): "declared by #1135",
-    ("get_disease_doid_relationships", "disease_xref_prefixes"): "declared by #1135",
 }
 
 # Rules whose reads tests/config_reads.py can't follow, and why that is acceptable.

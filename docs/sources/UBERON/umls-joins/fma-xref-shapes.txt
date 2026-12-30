@@ -1,0 +1,82 @@
+UBERON FMA xrefs flagged: 903 on 835 UBERON terms
+  UMLS concept holds other FMA codes: 795
+  UBERON term reaches several UMLS concepts: 126
+
+Lumped UMLS concepts those xrefs reach: 710
+  holding an FMA collective term (Set/Pair/Group/... of X) beside its member: 392
+  others: 318; a seeded sample of 20:
+    UMLS:C0018283: FMA:326838 Epiphyseal plate | FMA:75427 Epiphysial plate
+    UMLS:C0039485: FMA:312872 Temporal region | FMA:61825 Temporal lobe
+    UMLS:C0222718: FMA:328036 Squamous part of fetal occipital bone | FMA:52860 Squamous part of occipital bone
+    UMLS:C0225557: FMA:51773 Cartilage of cuneiform bone | FMA:55111 Cuneiform cartilage
+    UMLS:C0227348: FMA:14592 Lumen of segment of colon | FMA:18374 Lumen of colon
+    UMLS:C0227496: FMA:14472 Perivascular fibrous sheath of liver | FMA:15813 Fibrous capsule of liver
+    UMLS:C0228448: FMA:272295 Pontine nucleus | FMA:302191 Nucleus of pons | FMA:72512 Pontine nuclear group
+    UMLS:C0229749: FMA:233091 Pulmonary lymph node group | FMA:5968 Pulmonary lymph node | FMA:71770 Intrapulmonary lymph node group
+    UMLS:C0229809: FMA:16642 Intermediate common iliac lymph node | FMA:71821 Intermediate common iliac lymph node group
+    UMLS:C0229850: FMA:44225 Deep inguinal lymph node | FMA:71850 Deep inguinal lymph node group
+    UMLS:C0230321: FMA:24037 Left inguinal part of abdomen | FMA:321949 Left inguinal region
+    UMLS:C0348070: FMA:55654 Secondary tooth | FMA:75152 Secondary dentition
+    UMLS:C0588058: FMA:12787 Parietal lymph node of abdomen | FMA:265333 Lymph node of abdomen | FMA:277233 Lymph node of abdomen proper | FMA:278485 Lymph node group of abdomen | FMA:71773 Lymph node group of abdomen proper
+    UMLS:C0729596: FMA:44226 Inguinal lymph node | FMA:71844 Inguinal lymph node group
+    UMLS:C0817744: FMA:25055 Trunk proper | FMA:326538 Front of trunk
+    UMLS:C0828919: FMA:37368 Muscle of free lower limb | FMA:50399 Musculature of free lower limb
+    UMLS:C0935037: FMA:66193 Parietal lymph node of pelvis | FMA:71818 Parietal pelvic lymph node group
+    UMLS:C2331344: FMA:293123 Embryonic endoderm | FMA:293873 Hypoblast | FMA:85519 Definitive endoderm
+    UMLS:C3266841: FMA:55655 Primary tooth | FMA:75151 Primary dentition
+    UMLS:C5979906: FMA:66187 Splenic lymph node | FMA:71796 Splenic lymph node group
+
+Wrong FMA xrefs in anatomy_badxrefs.txt: 53, of which flagged: 10
+  UBERON:0002002 FMA:10425 Interchondral syndesmosis: not flagged
+  UBERON:0003453 FMA:15658 Solitary lymphoid follicle of subdivision of large intestine: not flagged
+  UBERON:0004760 FMA:15724 Rectal gland: UBERON term reaches several UMLS concepts
+  UBERON:8930040 FMA:18306 Isthmus of uterine tube: not flagged
+  UBERON:8930070 FMA:18306 Isthmus of uterine tube: not flagged
+  UBERON:8930088 FMA:18306 Isthmus of uterine tube: not flagged
+  UBERON:8930054 FMA:18319 Mucosa of uterine tube: not flagged
+  UBERON:8930047 FMA:18336 Muscle layer of infundibulum of uterine tube: not flagged
+  UBERON:8930078 FMA:18336 Muscle layer of infundibulum of uterine tube: not flagged
+  UBERON:0006610 FMA:19631 Tunica albuginea of corpus spongiosum of penis: not flagged
+  UBERON:0012327 FMA:19653 Preputial gland of penis: not flagged
+  UBERON:0001349 FMA:20192 Vestibule: not flagged
+  UBERON:0002782 FMA:226223 Superior paraolivary nucleus: UBERON term reaches several UMLS concepts
+  UBERON:0008930 FMA:242642 Somatic sensory cortex: not flagged
+  UBERON:0000411 FMA:242644 Secondary visual cortex: not flagged
+  UBERON:0005358 FMA:242770 Region of wall of ventricular system of neuraxis: not flagged
+  UBERON:0002513 FMA:24321 Cartilage of bone: not flagged
+  UBERON:0022352 FMA:273320 Gray matter of medial frontal gyrus: not flagged
+  UBERON:0006904 FMA:293859 Head mesoderm: not flagged
+  UBERON:0010232 FMA:293966 Ectodermal placode: not flagged
+  UBERON:0004876 FMA:321919 Urogenital ridge: not flagged
+  UBERON:0008202 FMA:42854 Bone of hip bone: not flagged
+  UBERON:0001551 FMA:44561 Sural vein: UMLS concept holds other FMA codes
+  UBERON:0003277 FMA:54397 Upper jaw: not flagged
+  UBERON:0003278 FMA:54398 Lower jaw: UMLS concept holds other FMA codes
+  UBERON:0000019 FMA:54448 Eye: not flagged
+  UBERON:0019210 FMA:58067 Zone of lens: not flagged
+  UBERON:0004090 FMA:59351 Periorbita: not flagged
+  UBERON:0001850 FMA:61063 Lacrimal duct: not flagged
+  UBERON:0007589 FMA:62016 Epithelium of uterine tube: not flagged
+  UBERON:0005200 FMA:62088 Lactiferous gland: UMLS concept holds other FMA codes
+  UBERON:0008883 FMA:66830 Bone matrix: not flagged
+  UBERON:0000061 FMA:67135 Postnatal anatomical structure: UBERON term reaches several UMLS concepts
+  UBERON:0004529 FMA:67601 Bone process: not flagged
+  UBERON:0009976 FMA:70860 Set of portal veins of hypophysis: UMLS concept holds other FMA codes
+  UBERON:0010366 FMA:70887 Set of conjunctival veins: not flagged
+  UBERON:0012426 FMA:70979 Short microvillus: not flagged
+  UBERON:0002090 FMA:71221 Axial skeleton: not flagged
+  UBERON:0003691 FMA:71228 Cranial epidural space: not flagged
+  UBERON:0004177 FMA:7143 Lymphoid organ: not flagged
+  UBERON:0005171 FMA:71891 Hepatic biliary tree: not flagged
+  UBERON:0000082 FMA:7203 Kidney: not flagged
+  UBERON:0007709 FMA:72495 Superior cerebellar peduncle: not flagged
+  UBERON:0000366 FMA:74559 Flexor: UBERON term reaches several UMLS concepts
+  UBERON:0014764 FMA:75037 Anatomical fissure: not flagged
+  UBERON:0003241 FMA:75604 Epithelium of macula of utricle of membranous labyrinth: not flagged
+  UBERON:0003242 FMA:75605 Epithelium of macula of saccule of membranous labyrinth: not flagged
+  UBERON:0035122 FMA:75777 Incisive suture: not flagged
+  UBERON:0010375 FMA:79793 Dorsal pancreas: not flagged
+  UBERON:0010376 FMA:79794 Ventral pancreas: not flagged
+  UBERON:0002211 FMA:82524 Central zone of nerve: UBERON term reaches several UMLS concepts
+  UBERON:0018391 FMA:85604 Chemoreceptor: not flagged
+  UBERON:0018143 FMA:9913 Cervical rib: UBERON term reaches several UMLS concepts
