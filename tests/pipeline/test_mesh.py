@@ -120,6 +120,7 @@ def test_chemical_role_takes_d27_descriptors_no_other_pipeline_has(mesh_pipeline
     assert "MESH:D005938" in get_curies_from_ids_file(mesh_pipeline_outputs["chemicals"])
 
 
+@pytest.mark.pipeline
 def test_every_scr_mapped_to_both_a_protein_and_a_nucleic_acid_has_been_judged(mesh_scrs_on_both_sides):
     """The SCR_Chemical records MeSH maps to both a protein tree and D13.444 Nucleic Acids should be exactly the ones
     in NUCLEIC_ACID_SCRS and REVIEWED_NOT_NUCLEIC_ACIDS, under the same names (#567). A new record needs adding to one
