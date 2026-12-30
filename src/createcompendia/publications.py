@@ -651,7 +651,7 @@ def _lower_pmid(a, b):
     """The numerically lower of two ``PMID:n`` CURIEs (``None`` loses)."""
     if a is None:
         return b
-    return a if int(a.split(":")[1]) <= int(b.split(":")[1]) else b
+    return a if int(Text.curie_suffix(a)) <= int(Text.curie_suffix(b)) else b
 
 
 class _PublicationCliques:

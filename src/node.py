@@ -722,9 +722,9 @@ class NodeFactory:
 def _pubchem_cid(curie):
     """Return a PUBCHEM.COMPOUND CURIE's CID as a number; raises ValueError if it isn't one.
 
-    The CID is the part after the colon, so this needs Text.un_curie(), not Text.get_prefix(). Speed doesn't matter
+    The CID is the part after the colon, so this needs Text.curie_suffix(), not Text.get_prefix(). Speed doesn't matter
     here: pubchemsort() only calls this when two CIDs share a label."""
-    return int(Text.un_curie(curie))
+    return int(Text.curie_suffix(curie))
 
 
 def pubchemsort(pc_ids, labeled_ids):

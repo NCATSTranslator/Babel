@@ -93,7 +93,7 @@ def read_ncit_semantic_types(mrconso, mrsty, ncit_curies):
     UNII as ``CODE``), but there these products are all FDA drug ingredients, so that route reports
     ``T121`` "Pharmacologic Substance" for even the plainest food.
     """
-    codes = {Text.un_curie(curie) for curie in ncit_curies if curie}
+    codes = {Text.curie_suffix(curie) for curie in ncit_curies if curie}
     cui_to_codes = defaultdict(set)
     with open(mrconso) as inf:
         for line in inf:

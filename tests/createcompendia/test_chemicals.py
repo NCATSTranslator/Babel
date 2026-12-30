@@ -41,6 +41,7 @@ from src.createcompendia.chemicals import (
     make_chebi_relations,
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
+    make_pubchem_mesh_concord,
     read_chebi_compound_names,
     read_chebi_lookup_ids,
     read_chebi_replacements,
@@ -51,6 +52,7 @@ from src.createcompendia.chemicals import (
     redirect_retired_chebi_ids,
     split_chebi_sdf_values,
     write_chebi_ids,
+    write_pubchem_ids,
     write_unichem_concords,
     write_untyped_compendium,
 )
@@ -1920,6 +1922,43 @@ def test_check_no_ids_owned_elsewhere_raises_for_an_owned_id_in_the_ids_files():
     check_no_ids_owned_elsewhere(dicts, frozenset({"MESH:D000928"}))
     with pytest.raises(ValueError, match="CHEBI:35469"):
         check_no_ids_owned_elsewhere(dicts, frozenset({"CHEBI:35469", "MESH:D000928"}))
+
+
+@pytest.mark.unit
+def test_write_pubchem_ids_types_each_cid_from_its_smiles(tmp_path):
+    """Each labelled CID should be typed from its own SMILES row, matching CIDs as numbers: a CID with no SMILES
+    becomes a ChemicalEntity, and a SMILES row with no label is passed over. The SMILES are minimal stand-ins, since
+    only the "." that separates a mixture's components matters."""
+    labels = tmp_path / "labels"
+    labels.write_text("".join(f"{PUBCHEMCOMPOUND}:{cid}\tlabel {cid}\n" for cid in (2, 9, 10, 1000)))
+    smiles = tmp_path / "CID-SMILES.gz"
+    with gzip.open(smiles, "wt") as outf:
+        outf.write("2\tC\n5\tCC\n10\tC.O\n")
+    outfile = tmp_path / "ids"
+
+    write_pubchem_ids(str(labels), str(smiles), str(outfile))
+
+    assert outfile.read_text().splitlines() == [
+        f"{PUBCHEMCOMPOUND}:2\t{SMALL_MOLECULE}",
+        f"{PUBCHEMCOMPOUND}:9\t{CHEMICAL_ENTITY}",
+        f"{PUBCHEMCOMPOUND}:10\t{MOLECULAR_MIXTURE}",
+        f"{PUBCHEMCOMPOUND}:1000\t{CHEMICAL_ENTITY}",
+    ]
+
+
+@pytest.mark.unit
+def test_make_pubchem_mesh_concord_matches_only_descriptors_and_scrs(tmp_path):
+    """A label shared by a MeSH descriptor and a concept (M...) should map to the descriptor, though the concept comes
+    later in the file, and only a CID's first mapping should be used."""
+    mesh_labels = tmp_path / "labels"
+    mesh_labels.write_text("MESH:D014867\tWater\nMESH:C000730045\tfoliglurax\nMESH:M0022883\tWater\n")
+    pubchem_mesh = tmp_path / "CID-MeSH"
+    pubchem_mesh.write_text("962\tWater\n962\tfoliglurax\n1\tnot a MeSH label\n")
+    outfile = tmp_path / "PUBCHEM_MESH"
+
+    make_pubchem_mesh_concord(str(pubchem_mesh), str(mesh_labels), str(outfile), str(tmp_path / "metadata.yaml"))
+
+    assert outfile.read_text() == f"{PUBCHEMCOMPOUND}:962\txref\tMESH:D014867\n"
 
 
 # CHEBI POLYMER RECORDS (#1394)

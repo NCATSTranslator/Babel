@@ -83,7 +83,7 @@ ROOT_TAXON = "NCBITaxon:1"
 # ORPHANET (ORDO) adds `Orphanet_` to the local id as well as renaming the prefix: Biolink writes
 # ORDO:Orphanet_558, where MONDO and HP write Orphanet:558 and DOID ORDO:558 (docs/sources/Orphanet/README.md).
 LOCAL_ID_DEPENDENT_RENAMES = {
-    OMIM: lambda curie: Text.omim_curie(Text.un_curie(curie)),
+    OMIM: lambda curie: Text.omim_curie(Text.curie_suffix(curie)),
     GARD: normalize_gard_curie,
     ORPHANET: normalize_orphanet_curie,
 }
