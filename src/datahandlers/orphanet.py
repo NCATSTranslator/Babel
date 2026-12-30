@@ -5,15 +5,19 @@ as the Biolink Model (v4.4.5 and later) does, ``ORDO:Orphanet_<n>``; sources spe
 normalize_orphanet_curie()). docs/sources/Orphanet/README.md has the history.
 """
 
+import gzip
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
+from pathlib import Path
 from typing import NamedTuple
 from zipfile import ZipFile
 
 from src.babel_utils import pull_via_urllib
 from src.metadata.provenance import write_metadata
+from src.predicates import OWL_DEPRECATED
 from src.prefixes import OIO, ORPHANET, ORPHANET_LEGACY
+from src.properties import Property
 from src.util import get_logger
 
 logger = get_logger(__name__)
@@ -281,3 +285,33 @@ def pull_orphanet_labels_and_synonyms(infile, labelfile, synonymfile, metadata_y
             "synonyms": synonym_count,
         },
     )
+
+
+def write_orphanet_deprecated_properties(infile, outfile):
+    """Write OWL_DEPRECATED properties for every inactive Orphanet code in the nomenclature pack ``infile``.
+
+    Each inactive code (status in INACTIVE_STATUSES) is written under Babel's ``ORDO:Orphanet_<n>`` CURIE
+    (normalize_orphanet_curie()), with the Totalstatus as the property value and source="Orphanet".
+    Written as gzipped JSONL, matching the properties file ChEBI writes
+    (src/createcompendia/chemicals.py, get_chebi_concord.jsonl.gz).
+    """
+    with ZipFile(infile, "r") as myzip:
+        member = find_nomenclature_xml(myzip.namelist())
+        root = ET.fromstring(myzip.read(member))
+    records = parse_nomenclature(root)
+    Path(outfile).parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with gzip.open(outfile, "wt") as f:
+        for orphacode, status, _name, _synonyms in records:
+            if status not in INACTIVE_STATUSES:
+                continue
+            curie = normalize_orphanet_curie(f"{ORPHANET}:{orphacode}")
+            prop = Property(
+                curie=curie,
+                predicate=OWL_DEPRECATED,
+                value=status,
+                source="Orphanet",
+            )
+            f.write(prop.to_json_line() + "\n")
+            count += 1
+    logger.info("Wrote %d OWL_DEPRECATED properties for inactive Orphanet codes to %s", count, outfile)

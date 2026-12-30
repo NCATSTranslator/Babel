@@ -702,6 +702,17 @@ rule get_orphanet_labels_and_synonyms:
         )
 
 
+rule get_orphanet_deprecated_properties:
+    input:
+        infile=config["download_directory"] + "/ORDO/Orphanet_Nomenclature_Pack_EN.zip",
+    output:
+        outfile=config["intermediate_directory"] + "/disease/properties/ORDO_deprecated.jsonl.gz",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_orphanet_deprecated_properties.tsv"
+    run:
+        orphanet.write_orphanet_deprecated_properties(input.infile, output.outfile)
+
+
 ### GARD
 
 
