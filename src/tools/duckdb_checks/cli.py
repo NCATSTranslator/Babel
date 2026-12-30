@@ -62,7 +62,17 @@ def describe_checks(checks: dict) -> str:
         lines = [f"{name}  {json.dumps(check['expect'])}"]
         if check.get("issue"):
             lines.append(f"    {check['issue']}")
-        lines.append(textwrap.fill(check["description"], width=100, initial_indent="    ", subsequent_indent="    "))
+        # Only break at spaces, so that a hyphenated name, path or URL can be searched for and copied.
+        lines.append(
+            textwrap.fill(
+                check["description"],
+                width=100,
+                initial_indent="    ",
+                subsequent_indent="    ",
+                break_on_hyphens=False,
+                break_long_words=False,
+            )
+        )
         paragraphs.append("\n".join(lines))
     return "\n\n".join(paragraphs)
 

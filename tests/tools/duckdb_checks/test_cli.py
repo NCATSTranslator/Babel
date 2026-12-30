@@ -155,6 +155,18 @@ def test_list_describes_every_committed_check(capsys):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "word", ["report-only", "https://example.org/" + "long-path/" * 10], ids=["hyphenated", "longer-than-a-line"]
+)
+def test_describe_checks_never_splits_a_word(word):
+    """A name or URL that reaches the wrap column moves to the next line whole, so it can be searched for and copied."""
+    # 86 characters after the 4-space indent leave room on the line for "report-" but not for "report-only".
+    description = "x" * 86 + f" {word} end"
+    printed = cli.describe_checks({"a_check": {"expect": "report", "description": description}})
+    assert word in printed.split()
+
+
+@pytest.mark.unit
 def test_list_with_check_names_only_those(capsys):
     assert cli.main(["--list", "--check", "mondo_ids_have_taxa"]) == 0
     printed = capsys.readouterr().out
