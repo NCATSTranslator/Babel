@@ -52,7 +52,11 @@ This build against the release pinned as `previous_release` when it ran, at thre
 a Markdown summary naming the baseline and flagging notable changes, per-compendium totals, and one
 row per (compendium, clique-leader prefix, CURIE prefix). Written by `generate_prefix_comparison` →
 `src/reports/prefix_comparison.py:generate_prefix_comparison()`. The `_overall.csv` is what the
-release note's compendium-size table is built from.
+release note's compendium-size table is built from. Every per-compendium row in it counts
+**CURIEs**, not cliques: the CSV says so (`Drug CURIEs`), but `draft_release_notes.py` drops that
+suffix from the row labels, so in the note only the "Count of cliques" row counts cliques. Explain a
+row's movement in CURIEs, or say that a clique count from elsewhere (a clique diff, `metadata/`)
+is in different units.
 
 Note the baseline is whatever was pinned at build time, which is not necessarily the previous
 *deployed* release — the Markdown file states which release it actually compared against.

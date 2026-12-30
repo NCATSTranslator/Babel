@@ -1,0 +1,17 @@
+description: >
+  ChEBI identifiers in more than one clique. Each is most likely an ID that ChEBI has retired: Babel
+  adds it to its replacement's clique as a secondary ID, and a source that still uses it has given it
+  a clique of its own as well, so NodeNorm returns whichever clique it loaded last. Find the concord
+  or ids file that names it, and make the function that writes that file replace or drop retired IDs
+  with read_chebi_replacements() (src/createcompendia/chemicals.py). 2026jul22, built before that
+  function existed, has five.
+issue: https://github.com/NCATSTranslator/Babel/issues/1125
+sql: |
+  SELECT curie, list_sort(list(DISTINCT filename || ': ' || clique_leader)) AS cliques
+  FROM Edge
+  WHERE starts_with(curie, 'CHEBI:') AND conflation = 'None'
+  GROUP BY curie
+  HAVING count(DISTINCT filename || ': ' || clique_leader) > 1
+  ORDER BY curie
+expect:
+  rows: 0

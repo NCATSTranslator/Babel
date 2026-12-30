@@ -91,6 +91,9 @@ WHERE regexp_matches(subj, '^\s|\s$') OR regexp_matches(pred, '^\s|\s$') OR rege
 GROUP BY ALL;
 ```
 
+The newest public build, 2025dec11, has no `Concord.parquet`, so this needs a later one
+([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
+
 It found the same two writers: 440 padded DOIs in `PMID_DOI` and 2 padded xrefs in `EFO`, and no
 empty columns, across 51 files and 231,483,535 rows. It cannot show wrong-column-count rows,
 because that build's export dropped them (see `docs/DataFormats.md`).

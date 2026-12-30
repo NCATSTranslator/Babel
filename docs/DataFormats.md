@@ -161,7 +161,10 @@ because it computes a clique's ancestors itself, so they still include `biolink:
 Note that the per-type synonym files are generated with DrugChemical conflation turned on, but
 GeneProtein conflation turned off. A separate `synonyms/GeneProteinConflated.txt.gz` is also
 produced, containing the same concepts with GeneProtein conflation applied, so that NameRes can be
-loaded with that conflation turned on.
+loaded with that conflation turned on. Likewise `synonyms/DrugChemicalParentConflated.txt.gz` holds
+the chemical synonyms with both DrugChemical and ChemicalParent conflation applied, for a NameRes
+index loaded with it in place of `DrugChemicalConflated.txt.gz` (see
+[Conflation.md](Conflation.md#overlap-with-drugchemical)).
 
 ## Conflation files
 
@@ -336,6 +339,9 @@ WHERE obj LIKE 'UniProtKB:%|%';
 ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein/compendium.duckdb'
   AS p (READ_ONLY);
 ```
+
+The newest public build, 2025dec11, has no `Concord.parquet` or `Identifier.parquet`, so the first
+query needs a later one ([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
 
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories

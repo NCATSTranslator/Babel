@@ -218,6 +218,22 @@ DOID is in `OVERUSE_FILTERED_CONCORDS` **scoped to ICD**, so overuse outside ICD
       codes that unifying the spellings would newly merge, and why `diseasephenotype.py`'s HP
       `ignore_list=["ICD"]` — a latent no-op — must not be "fixed" before that question is settled.
 
+## Individual wrong xrefs
+
+`input_data/doid_badxrefs.txt` drops single DOID xrefs that survive the ICD filter but name a
+different disease, such as the three that equate
+[`DOID:5112`](http://purl.obolibrary.org/obo/DOID_5112) "copper deficiency myelopathy" with
+swayback of lambs ([#1352](https://github.com/NCATSTranslator/Babel/issues/1352)). Dropping a term's
+only xrefs leaves it in a clique of its own, so look for the concept it should have named: UMLS has
+`UMLS:C5568667` "Myelopathy due to copper deficiency", and a row of
+[`manual_concords/disease.txt`](../../../input_data/manual_concords/README.md) joins `DOID:5112` to
+it.
+
+The file's pairs match the concord as the next build writes it, after `norm()`, so a SNOMED object
+is `SNOMEDCT:`, not DOID's release-stamped `SNOMEDCT_US_<date>:`. Measure a row before adding it
+with `docs/sources/MONDO/scripts/replay_bad_xref.py`, as the
+[MONDO README](../MONDO/README.md#measuring-a-row-of-mondo_badxrefstxt) describes.
+
 ## Prefixes DOID spells its own way
 
 Beyond ICD, every xref target has to reach the Babel prefix its clique uses, or it is a merge hazard

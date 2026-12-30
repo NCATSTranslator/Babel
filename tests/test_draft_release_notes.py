@@ -218,7 +218,7 @@ def test_a_note_drafts_from_the_archive_with_no_build_dir(monkeypatch, capsys):
     archive exists to prevent. Assert the real numbers arrive.
     """
     monkeypatch.setattr(drn, "fetch_pull_requests", lambda *_args: [])
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     previous = {"id": "2025sep1", "title": "Babel 2025sep1", "build": "2025sep1"}
     monkeypatch.setattr(drn, "find_release", lambda *_args: (entry, previous))
 
@@ -359,7 +359,9 @@ def test_provenance_block_records_the_deployed_service_versions():
     entry, previous = drn.find_release(manifest, "2026jul22")
     block = "\n".join(drn.provenance_block(entry, previous))
 
-    assert "https://stars.renci.org/var/babel_outputs/2026jul22/" in block
+    # 2026jul22 is a Translator-only release, so its build is named without a link.
+    assert "- Babel: 2026jul22, a Translator-only build (" in block
+    assert "stars.renci.org" not in block
     assert "branch `babel-1.18.1`" in block
     assert "Biolink Model v4.4.3" in block
     # Both NodeNorm versions deployed against this build are listed, not just the latest.
@@ -408,9 +410,46 @@ def test_provenance_does_not_link_a_build_that_was_never_tagged():
 
     assert "releases/tag/2024aug18" not in block
     assert "untagged in this repository as of drafting (`2024aug18`)" in block
-    # The build's own output directory is still linked: the drafter links every build, and a
-    # note whose build is later deleted from Stars is edited by hand (releases/README.md).
-    assert "https://stars.renci.org/var/babel_outputs/2024aug18/" in block
+    # And the build itself isn't linked either: it is a Translator-only release.
+    assert "- Babel: 2024aug18, a Translator-only build (" in block
+
+
+@pytest.mark.unit
+def test_provenance_links_only_a_public_build_to_the_public_download_directory():
+    """A Translator-only release's outputs go to Translator teams alone, so only `public: true` links.
+
+    No release in releases.yaml is public yet (#1365), so this marks a copy of 2026jul22's entry.
+    """
+    manifest = drn.load_manifest(get_repo_root() / "releases" / "releases.yaml")
+    entry, previous = drn.find_release(manifest, "2026jul22")
+    block = "\n".join(drn.provenance_block({**entry, "public": True}, previous))
+
+    assert "- Babel: [2026jul22](https://stars.renci.org/var/babel/2026jul22/) (" in block
+    assert "Translator-only" not in block
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("public", ["", "    public:\n", "    public: 'false'\n", "    public: maybe\n"])
+def test_a_build_must_say_whether_it_is_public(tmp_path, public):
+    """Should reject a build whose `public` is missing or isn't true or false, naming the release.
+
+    A default would publish a false statement about the build: "a Translator-only build" with no link for a
+    public release, or a link to a page that doesn't exist for a Translator-only one.
+    """
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text(f"releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n{public}")
+
+    with pytest.raises(ValueError, match="'2027jan'.*public"):
+        drn.load_manifest(manifest)
+
+
+@pytest.mark.unit
+def test_a_release_with_no_build_need_not_say_whether_it_is_public(tmp_path):
+    """Should accept an entry such as v1.11, which was tagged but never built, without `public`."""
+    manifest = tmp_path / "releases.yaml"
+    manifest.write_text("releases:\n  - id: v9\n    title: Babel v9\n    deployed: false\n")
+
+    assert [entry["id"] for entry in drn.load_manifest(manifest)] == ["v9"]
 
 
 @pytest.mark.unit
@@ -586,7 +625,13 @@ def test_a_failed_compare_degrades_like_a_missing_baseline(monkeypatch, capsys):
         return []
 
     monkeypatch.setattr(drn, "fetch_pull_requests", fake_fetch)
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "nodenorm": ["v1.1.0"]}
+    entry = {
+        "id": "2026jul22",
+        "title": "Babel 2026jul22",
+        "build": "2026jul22",
+        "public": False,
+        "nodenorm": ["v1.1.0"],
+    }
     previous = {"id": "2024aug18", "title": "Old", "build": "2024aug18", "nodenorm": ["v1.0.0"]}
 
     text = drn.draft(entry, previous, None, drn.REPO_ROOT)
@@ -619,7 +664,7 @@ def test_draft_emits_the_house_section_order():
     The section is only emitted when there is a build directory to draw movements from, so the
     second case below passes the committed 2026jul22 archive.
     """
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     text = drn.draft(entry, None, None, drn.REPO_ROOT)
     headings = [line for line in text.splitlines() if line.startswith("#")]
 
@@ -735,7 +780,7 @@ def test_draft_lists_missing_identifiers_under_known_issues():
     """A draft made from a build with a completeness summary should carry its bullets in "Known issues and
     caveats", before the next top-level section. 2026jul22's archived summary has the process pipeline's 379
     UMLS identifiers (#1285)."""
-    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22"}
+    entry = {"id": "2026jul22", "title": "Babel 2026jul22", "build": "2026jul22", "public": False}
     text = drn.draft(entry, None, drn.REPO_ROOT / "releases" / "2026jul22", drn.REPO_ROOT)
     known_issues = text.split("### Known issues and caveats", 1)[1].split("\n## ", 1)[0]
     assert "- process: 379 UMLS identifiers are in its ids files but in none of its compendia" in known_issues
@@ -827,7 +872,7 @@ def tagged_build_repo(tmp_path, monkeypatch):
     (repo / "config.yaml").write_text("{}\n")
     _unreleased_file(releases)
     (releases / "releases.yaml").write_text(
-        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+        "releases:\n  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n    public: false\n"
     )
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.org")
@@ -918,8 +963,8 @@ def _tag_next_build(repo, extra=""):
     """
     releases = repo / "releases"
     (releases / "releases.yaml").write_text(
-        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n"
-        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n"
+        "releases:\n  - id: 2027feb\n    title: Babel 2027feb\n    build: 2027feb\n    public: false\n"
+        "  - id: 2027jan\n    title: Babel 2027jan\n    build: 2027jan\n    public: false\n"
     )
     path = releases / drn.UNRELEASED_DIR / "1110.md"
     path.write_text(_UNRELEASED + extra)
@@ -996,8 +1041,9 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     """Should add the tag's post-build BabelTest files to the `git rm`, and a check for each one.
 
     The check is what has a post-build file run against the build before the `git rm` deletes it. A
-    no-issue file gets a check to move its BabelTests onto an issue. A long-term file, and a
-    post-build one added after the tag, are left alone.
+    no-issue file gets a check to move its BabelTests onto an issue, and a long-term file a check
+    that it still passes, since nothing else runs it; neither is deleted. A post-build file added
+    after the tag is left alone.
     """
     _babel_test_file(tagged_build_repo, 1109, "post-build")
     _babel_test_file(tagged_build_repo, 1200, "no-issue")
@@ -1013,7 +1059,7 @@ def test_the_newest_note_deletes_post_build_babel_tests_and_asks_to_move_no_issu
     assert "- [ ] `tests/babel_tests/1109.yaml` passes on this build (Why 1109 is here.)" in out
     assert out.index("## To check before this note is finished") < out.index("`tests/babel_tests/1109.yaml` passes")
     assert "- [ ] `tests/babel_tests/1200.yaml` has no issue: move its BabelTests onto one" in out
-    assert "1300.yaml" not in out
+    assert "- [ ] `tests/babel_tests/1300.yaml` passes on this build, and stays (Why 1300 is here.)" in out
     assert "1500.yaml" not in out
 
 
@@ -1039,6 +1085,95 @@ def test_a_post_build_file_changed_since_the_tag_is_left_for_a_person_to_trim(ta
     assert f"- tests/babel_tests/1109.yaml: {drn.KEPT_CHANGED_TESTS} -->" in captured.out
     assert "1110.yaml" not in captured.out
     assert "deleted since: tests/babel_tests/1110.yaml" in captured.err
+
+
+@pytest.mark.unit
+def test_a_long_term_file_changed_since_the_tag_says_so_in_its_check(tagged_build_repo, capsys):
+    """Should say to check the tagged copy of a long-term file that gained an assertion after the tag.
+
+    The build may not satisfy the new assertion, and without the note its failure reads as a bug in the
+    build. The file stays whatever happens, so it isn't among those to edit by hand; an unchanged one
+    gets no note.
+    """
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _babel_test_file(tagged_build_repo, 1301, "long-term")
+    _git(tagged_build_repo, "add", "tests")
+    _git(tagged_build_repo, "commit", "-q", "-m", "BabelTests")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    path = tagged_build_repo / "tests" / "babel_tests" / "1300.yaml"
+    path.write_text(path.read_text() + "    - MONDO:0005015\n")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    stays = "passes on this build, and stays"
+    assert f"`tests/babel_tests/1300.yaml` {stays} (Why 1300 is here.) Note: {drn.LONG_TERM_CHANGED}.\n" in captured.out
+    assert f"`tests/babel_tests/1301.yaml` {stays} (Why 1301 is here.)\n" in captured.out
+    assert f"tests/babel_tests/1300.yaml is {drn.LONG_TERM_CHANGED}" in captured.err
+    assert "Edit these by hand" not in captured.out
+
+
+@pytest.mark.unit
+def test_an_untagged_builds_long_term_check_says_a_failure_may_not_be_the_builds(tagged_build_repo, capsys):
+    """Should note on a long-term file's check that, with no tag, it may assert something the build doesn't contain."""
+    _babel_test_file(tagged_build_repo, 1300, "long-term")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    assert f"and stays (Why 1300 is here.) Note: {drn.LONG_TERM_UNTAGGED}.\n" in captured.out
+    assert "- tests/babel_tests/1300.yaml:" not in captured.out
+    assert "every post-build file and long-term file in tests/babel_tests/" in captured.err
+
+
+def _replay(repo, source, name, text="run\tclique\tclique_size\tcurie\tlabel\n"):
+    directory = repo / "docs" / "sources" / source / "bad-xref-replays"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_text(text)
+    return directory / name
+
+
+@pytest.mark.unit
+def test_the_newest_note_deletes_the_bad_xref_replays_committed_at_its_builds_tag(tagged_build_repo, capsys):
+    """Should add every bad-xref replay committed at the tag to the `git rm`, and nothing else from docs/sources/.
+
+    The build contains those rows, so its output and their BabelTests now answer what each replay
+    predicted. A replay added after the tag waits for the next release; one changed since the tag
+    is kept for a person to check; a script beside the replays is never deleted. No replay gets a
+    checklist item.
+    """
+    _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")
+    changed = _replay(tagged_build_repo, "EFO", "EFO_0803536-MONDO_0005301.2025dec11.tsv")
+    script = tagged_build_repo / "docs" / "sources" / "MONDO" / "scripts" / "replay_bad_xref.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("")
+    _git(tagged_build_repo, "add", "docs")
+    _git(tagged_build_repo, "commit", "-q", "-m", "replays")
+    _git(tagged_build_repo, "tag", "-f", "2027jan")
+    changed.write_text(changed.read_text() + "with_row\t1\t2\tEFO:0803536\t\n")
+    _replay(tagged_build_repo, "MONDO", "MONDO_0004979-SNOMEDCT_31387002.2027feb-local.tsv")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    captured = capsys.readouterr()
+    replay = "docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv"
+    assert f"git rm releases/unreleased/1110.md {replay}\n" in captured.out
+    efo = "docs/sources/EFO/bad-xref-replays/EFO_0803536-MONDO_0005301.2025dec11.tsv"
+    assert f"- {efo}: {drn.KEPT_CHANGED_REPLAY} -->" in captured.out
+    assert "2027feb-local" not in captured.out
+    assert "replay_bad_xref.py" not in captured.out
+    assert "- [ ] `docs/sources" not in captured.out
+
+
+@pytest.mark.unit
+def test_an_untagged_build_deletes_no_bad_xref_replay(tagged_build_repo, capsys):
+    """Should keep every replay out of the `git rm` when there is no tag to say which rows the build has."""
+    _replay(tagged_build_repo, "MONDO", "MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv")
+    _git(tagged_build_repo, "tag", "-d", "2027jan")
+
+    assert drn.main(["2027jan", "--offline"]) == 0
+    out = capsys.readouterr().out
+    assert "     git rm " not in out
+    replay = "docs/sources/MONDO/bad-xref-replays/MONDO_0003280-SNOMEDCT_61960001.2026jul22.tsv"
+    assert f"- {replay}: {drn.KEPT_UNTAGGED}" in out
 
 
 @pytest.mark.unit
@@ -1075,7 +1210,7 @@ def test_committed_unreleased_files_parse():
 @pytest.mark.unit
 def test_draft_starts_from_the_unreleased_files(tmp_path):
     """Should put the checks at the top as a checklist and the changes under Bugfixes, each naming its pull request."""
-    entry = {"id": "x", "title": "Babel X", "build": "x", "babel": "v9"}
+    entry = {"id": "x", "title": "Babel X", "build": "x", "public": False, "babel": "v9"}
     unreleased = [drn.read_unreleased_file(_unreleased_file(tmp_path))]
     text = drn.draft(entry, None, None, drn.REPO_ROOT, unreleased=unreleased)
     assert "- [ ] #1110: The BabelTests on #1109 pass." in text
