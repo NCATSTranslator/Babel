@@ -6,36 +6,54 @@ teams alone, in another directory on the same server. #1540 took that directory'
 repository. A branch written before then can bring it back when it merges, and nothing else would notice.
 
 The pubmed2db exports are the one exception, because the publications pipeline has to download them from
-there (`config.yaml: publications.pubmed2db_base_url` says why).
+there (`config.yaml: publications.pubmed2db_base_url` says why). #1610 moves Babel to a public export, and
+should then remove the exception.
+
+This file is scanned like any other, so it never writes the address out: the examples are built from
+`TRANSLATOR_ONLY_DIR`, and name builds and files that don't exist. Links to the public directory can be real.
 """
 
 import re
-from pathlib import Path
 
 import pytest
 
+from src.util import get_config
 from tests.conftest import REPO_ROOT, tracked_files
 
 pytestmark = pytest.mark.unit
 
+# The directory's path on the server, in two pieces so that this file doesn't give it. The second piece alone is
+# where a local build writes, so only the two together count.
+TRANSLATOR_ONLY_DIR = "/".join(["var", "babel_outputs"])
+
 # The directory, with whatever follows it up to the end of the path, unless that is the pubmed2db exports'
-# own subdirectory. `babel_outputs/` alone is where a local build writes, so only `var/babel_outputs` counts.
-# #1610 moves Babel to a public pubmed2db export, and should then remove the exception.
-TRANSLATOR_ONLY_ADDRESS_RE = re.compile(r"var/babel_outputs(?![\w-])(?!/pubmed2db(?![\w-]))[\w./-]*")
+# own subdirectory.
+TRANSLATOR_ONLY_ADDRESS_RE = re.compile(re.escape(TRANSLATOR_ONLY_DIR) + r"(?![\w-])(?!/pubmed2db(?![\w-]))[\w./-]*")
+
+
+def test_translator_only_dir_is_the_real_one():
+    """Should be the directory the pubmed2db exports are in: every other test here would pass with a typo in it.
+
+    Remove this with the pubmed2db exception (#1610), when `config.yaml` stops giving the directory.
+    """
+    base_url = get_config()["publications"]["pubmed2db_base_url"]
+    assert base_url == f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/pubmed2db/"
 
 
 @pytest.mark.parametrize(
     "text, expected",
     [
-        ("https://stars.renci.org/var/babel_outputs/2026jul22/", ["var/babel_outputs/2026jul22/"]),
-        ("url_prefix='https://stars.renci.org/var/babel_outputs/',", ["var/babel_outputs/"]),
-        ("under `var/babel_outputs`", ["var/babel_outputs"]),
-        ("https://stars.renci.org/var/babel_outputs/foodb/Food.csv", ["var/babel_outputs/foodb/Food.csv"]),
-        ("https://stars.renci.org/var/babel_outputs/pubmed2db-old/", ["var/babel_outputs/pubmed2db-old/"]),
+        (f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/2099jan1/", [f"{TRANSLATOR_ONLY_DIR}/2099jan1/"]),
+        (f"url_prefix='https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/',", [f"{TRANSLATOR_ONLY_DIR}/"]),
+        (f"under `{TRANSLATOR_ONLY_DIR}`", [TRANSLATOR_ONLY_DIR]),
+        (f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/a-b/c.csv", [f"{TRANSLATOR_ONLY_DIR}/a-b/c.csv"]),
+        (f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/pubmed2db-old/", [f"{TRANSLATOR_ONLY_DIR}/pubmed2db-old/"]),
         # The exception, the public directory, and a local build's output.
-        ("https://stars.renci.org/var/babel_outputs/pubmed2db/2026dec16/", []),
-        ("https://stars.renci.org/var/babel_outputs/pubmed2db", []),
+        (f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/pubmed2db/2026dec16/", []),
+        (f"https://stars.renci.org/{TRANSLATOR_ONLY_DIR}/pubmed2db", []),
+        ("https://stars.renci.org/var/babel/", []),
         ("https://stars.renci.org/var/babel/2025dec11/", []),
+        ("https://stars.renci.org/var/babel/pubmed2db/", []),
         ("babel_outputs/intermediate/disease/ids/UMLS", []),
     ],
 )
@@ -48,8 +66,6 @@ def test_no_file_gives_the_translator_only_address():
     """No tracked text file should give the Translator-only directory's address, except for the pubmed2db exports."""
     found = []
     for file in tracked_files():
-        if file == Path(__file__).resolve():
-            continue  # the examples above
         try:
             text = file.read_text(encoding="utf-8")
         except UnicodeDecodeError:
