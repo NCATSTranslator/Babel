@@ -53,6 +53,45 @@ from src.util import get_config  # noqa: E402
 MERGES_CSV_ROWS = 200
 
 
+def build_concord(umls_dir, unii_records, ids_dir, tmpdir):
+    """Rebuild chemicals' ids/UMLS under the ownership rules and run the production concord builder over it.
+
+    :param ids_dir: Directory with the build's <pipeline>/{MESH,UMLS,DRUGBANK,UNII} ids files.
+    :param tmpdir: Where the files it returns are written.
+    :return: (the builder's Counter of candidate pairs, its (CUI, UNII) pairs in order, the ids/UMLS path, the
+        ownership file's path).
+    """
+    cfg = get_config()
+    mrconso = os.path.join(umls_dir, "MRCONSO.RRF")
+    non_mesh = [mesh_replay.run_writer(p, umls_dir, tmpdir, None) for p in ["gene", "process"]]
+    ownership = os.path.join(tmpdir, "ownership.tsv")
+    # The same call rule umls_mesh_ownership makes.
+    umls.write_mesh_ownership(
+        mrconso,
+        {p: os.path.join(ids_dir, p, "MESH") for p in cfg["umls_mesh_owning_pipelines"]},
+        ownership,
+        blocklist_files_by_pipeline={"disease": os.path.join(cfg["input_directory"], "badumls")},
+        non_mesh_umls_ids_files=non_mesh,
+        drugbank_ids_files_by_pipeline={
+            p: os.path.join(ids_dir, p, "DRUGBANK") for p in cfg["umls_drugbank_owning_pipelines"]
+        },
+    )
+    umls_ids = mesh_replay.run_writer("chemicals", umls_dir, tmpdir, ownership)
+    concord = os.path.join(tmpdir, "UMLS_UNII")
+    # The same call rule get_chemical_umls_unii_relationships makes.
+    outcome = chemicals.build_umls_unii_relationships(
+        mrconso,
+        unii_records,
+        umls_ids,
+        os.path.join(ids_dir, "chemicals", "UNII"),
+        concord,
+        os.path.join(tmpdir, "metadata.yaml"),
+    )
+    with open(concord) as inf:
+        pairs = [tuple(line.rstrip("\n").split("\teq\t")) for line in inf]
+    return outcome, pairs, umls_ids, ownership
+
+
 def load_cliques(edge_parquet, curies):
     """For the cliques holding any of ``curies``: curie -> leader, and leader -> (size, has INCHIKEY, type, the
     UNIIs it holds)."""
@@ -107,34 +146,8 @@ def main():
     args = ap.parse_args()
 
     mrconso = os.path.join(args.umls_dir, "MRCONSO.RRF")
-    mesh_pipelines = cfg["umls_mesh_owning_pipelines"]
     with tempfile.TemporaryDirectory() as tmpdir:
-        non_mesh = [mesh_replay.run_writer(p, args.umls_dir, tmpdir, None) for p in ["gene", "process"]]
-        ownership = os.path.join(tmpdir, "ownership.tsv")
-        # The same call rule umls_mesh_ownership makes.
-        umls.write_mesh_ownership(
-            mrconso,
-            {p: os.path.join(args.ids_dir, p, "MESH") for p in mesh_pipelines},
-            ownership,
-            blocklist_files_by_pipeline={"disease": os.path.join(cfg["input_directory"], "badumls")},
-            non_mesh_umls_ids_files=non_mesh,
-            drugbank_ids_files_by_pipeline={
-                p: os.path.join(args.ids_dir, p, "DRUGBANK") for p in cfg["umls_drugbank_owning_pipelines"]
-            },
-        )
-        umls_ids = mesh_replay.run_writer("chemicals", args.umls_dir, tmpdir, ownership)
-        concord = os.path.join(tmpdir, "UMLS_UNII")
-        # The same call rule get_chemical_umls_unii_relationships makes.
-        outcome = chemicals.build_umls_unii_relationships(
-            mrconso,
-            args.unii_records,
-            umls_ids,
-            os.path.join(args.ids_dir, "chemicals", "UNII"),
-            concord,
-            os.path.join(tmpdir, "metadata.yaml"),
-        )
-        with open(concord) as inf:
-            pairs = [tuple(line.rstrip("\n").split("\teq\t")) for line in inf]
+        outcome, pairs, _, _ = build_concord(args.umls_dir, args.unii_records, args.ids_dir, tmpdir)
 
     unii_name = {f"UNII:{row['UNII']}": row["DISPLAY_NAME"] for row in read_unii_records(args.unii_records)}
     unii_kind = {f"UNII:{row['UNII']}": row["SUBSTANCE_TYPE"] for row in read_unii_records(args.unii_records)}

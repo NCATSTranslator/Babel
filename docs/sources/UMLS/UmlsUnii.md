@@ -93,13 +93,35 @@ review shows:
   graphite pair is then refused, because the clique now holds a UNII. Which of the two joins depends
   on concord order, which is sorted. `UMLS:C0675992` "ginsenoside compound K" sits in the clique of
   `UNII:A9RLM212CY` "CHLORDANE" in the build, an error that predates the concord; its pair is
-  refused for the same reason.
+  refused for the same reason. [#1369](https://github.com/NCATSTranslator/Babel/pull/1369) has since
+  removed that error, so builds after 2026jul22 should join the pair.
 - Many name differences are unspecified against specific forms ("zinc sulfate" and "ZINC SULFATE,
   UNSPECIFIED FORM") or UMLS groupings looser than FDA's ("cellulose" and ".ALPHA.-CELLULOSE").
 
 The replay judges each pair against cliques built without the concord, and `Drug.txt` and
 `Food.txt` carry no INCHIKEY, so their cliques count as structureless. Confirm with
 `babel-clique-diff` after the first build.
+
+## What the replay over finished cliques can't show
+
+[`umls-unii/2026jul22-neighbourhoods.md`](umls-unii/2026jul22-neighbourhoods.md), from
+`umls-unii/scripts/replay_neighbourhoods.py`, reruns the pipeline's own glom and typing around the
+pairs where two effects are out of the first replay's sight:
+
+- **A UNII can end in a `biolink:Polypeptide` clique.** A CUI's MeSH descriptor can make the clique
+  a Polypeptide, the one chemical output class Biolink doesn't register UNII for, so
+  `write_compendium()` would drop the UNII. The concord moves five UNIIs there that normalize alone
+  without it, such as `UNII:5Y9QQM372Q` "MENOTROPINS". `config.yaml:
+  chemical_extra_prefixes_by_biolink_class` keeps UNII for that class for this reason.
+- **ChEBI polymers no longer carry their repeat unit's structure**
+  ([#1395](https://github.com/NCATSTranslator/Babel/pull/1395)), which 2026jul22's cliques still
+  do. That changes the outcome of two pairs, both from refused to merged:
+  `UNII:I355QGZ19A` ".ALPHA.-CELLULOSE" and `UNII:532B59J990` "POLYVINYL ALCOHOL, UNSPECIFIED" join
+  the CUIs for cellulose and polyvinyl alcohol.
+
+The concord's writer raises if the UNII records have no `NCIT` column, or if either source links no
+CUI to a UNII. Without one route, guard 1 can't see that route's ambiguities, so the other route
+would write pairs it should refuse.
 
 ## What it does not link
 
