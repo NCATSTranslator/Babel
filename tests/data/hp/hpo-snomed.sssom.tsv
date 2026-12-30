@@ -1,0 +1,13 @@
+# curie_map:
+#   HP: http://purl.obolibrary.org/obo/HP_
+#   SCTID: http://purl.obolibrary.org/obo/SCTID_
+#   MONARCHPROP: https://data.monarchinitiative.org/property/
+#   biolink: http://w3id.org/biolink/vocab/
+# comment: Work in progress (Updated 2025-02-18). This is the beginning of a mapping file between HPO and SNOMED-CT.
+# license: https://creativecommons.org/licenses/by/4.0/
+# mapping_set_id: http://w3id.org/sssom/commons/monarch/hpo-snomed.sssom.tsv
+# see_also: https://www.snomed.org/news/snomed-and-the-monarch-initiative-collaborate-to-develop-two-way-maps-for-hpo
+subject_id	subject_label	subject_category	predicate_id	object_id	object_label	object_category	ext_custom_predicate_id	mapping_justification	ext_comment_tg	ext_comment_sm
+HP:0000016	Urinary retention	biolink:PhenotypicFeature	skos:exactMatch	SCTID:267064002	Retention of urine (disorder)	biolink:Disease	semapv:findingToDisorderExactMatch	semapv:ManualMappingCuration		
+HP:0000122	Unilateral renal agenesis	biolink:PhenotypicFeature	skos:broadMatch	SCTID:204942005	Renal agenesis (disorder)	biolink:Disease	semapv:findingToDisorderBroadMatch	semapv:ManualMappingCuration	SNOMED defines concrete terms for laterality 762907005 | Agenesis of left kidney (disorder) and 762908000 | Agenesis of right kidney (disorder)	
+HP:0000294	Low anterior hairline	biolink:PhenotypicFeature	skos:exactMatch	sssom:NoTermFound			skos:mappingRelation	semapv:ManualMappingCuration		

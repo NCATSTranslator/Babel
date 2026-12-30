@@ -221,3 +221,38 @@ def test_list_http_directory_reads_a_live_listing():
         "https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/"
     )
     assert "9606.tsv" in entries
+
+
+@pytest.mark.unit
+def test_download_pinned_url_keeps_a_file_with_the_pinned_sha256(tmp_path):
+    """A file already there with the pinned SHA-256 should be kept, without asking the server."""
+    out_path = tmp_path / "pinned.tsv"
+    out_path.write_bytes(b"HP:0000016\tSCTID:267064002\n")
+    http_download.download_pinned_url(
+        (tmp_path / "gone.tsv").as_uri(), str(out_path), hashlib.sha256(out_path.read_bytes()).hexdigest()
+    )
+    assert out_path.read_bytes() == b"HP:0000016\tSCTID:267064002\n"
+
+
+@pytest.mark.unit
+def test_download_pinned_url_replaces_a_file_the_pin_has_moved_from(tmp_path):
+    """A file already there with another SHA-256 was downloaded for an older pin, so it should be replaced."""
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"new\n")
+    out_path = tmp_path / "sub" / "pinned.tsv"
+    out_path.parent.mkdir()
+    out_path.write_bytes(b"old\n")
+    http_download.download_pinned_url(source.as_uri(), str(out_path), hashlib.sha256(b"new\n").hexdigest())
+    assert out_path.read_bytes() == b"new\n"
+
+
+@pytest.mark.unit
+def test_download_pinned_url_rejects_a_file_with_another_sha256(tmp_path, sleeps):
+    """Should raise, leave nothing behind, and not retry, if the server sends a file other than the pinned one."""
+    source = tmp_path / "source.tsv"
+    source.write_bytes(b"changed upstream\n")
+    out_path = tmp_path / "sub" / "pinned.tsv"
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        http_download.download_pinned_url(source.as_uri(), str(out_path), "0" * 64)
+    assert not out_path.exists()
+    assert sleeps == []
