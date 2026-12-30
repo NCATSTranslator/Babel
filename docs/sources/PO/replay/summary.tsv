@@ -1,0 +1,11 @@
+measure	value
+unique prefixes, restricted run	UBERON GO PO
+unique prefixes, unrestricted run	UBERON GO
+cliques with two or more PO terms without the PO restriction	0
+CURIEs whose clique differs between the two runs	0
+PO CURIEs in a clique with another identifier	62
+PO CURIEs alone in their clique	1301
+PO CURIEs in biolink:AnatomicalEntity cliques	52
+PO CURIEs in biolink:Cell cliques	206
+PO CURIEs in biolink:GrossAnatomicalStructure cliques	1105
+PO CURIEs whose clique type does not register PO	0

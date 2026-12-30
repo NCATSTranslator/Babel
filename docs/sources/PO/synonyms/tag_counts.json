@@ -1,0 +1,41 @@
+{
+  "synonyms": 5606,
+  "no_tag": 1,
+  "more_than_one_tag": 11,
+  "dropped_by_clean_po_synonym": 2804,
+  "by_shape": {
+    "(<Language>, exact)": 2709,
+    "(related)": 1399,
+    "(exact)": 715,
+    "(narrow)": 334,
+    "(broad)": 210,
+    "(exact, plural)": 97,
+    "(exact, <Language>)": 52,
+    "(<Language>, related)": 25,
+    "(narrow, plural)": 23,
+    "(broad, plural)": 13,
+    "(related, plural)": 10,
+    "(<Language>, exact) (exact)": 7,
+    "(<Language>, broad)": 6,
+    "(<Language>, exact) (related)": 3,
+    "(broad, <Language>)": 1,
+    "(broad, <Language>) (broad)": 1
+  },
+  "languages": {
+    "Spanish": 1401,
+    "Japanese": 1376,
+    "German": 27
+  },
+  "parentheticals_kept": [
+    "3.4 late vegetative (maize)",
+    "Solanaceae whole plant growth stages (SGN:0000001)",
+    "VT (maize)",
+    "VT vegetative tasseling in maize (US cornbelt)",
+    "cereal plant growth stage ontology (GRO:0007199)",
+    "maize growth stage (GRO:0007002)",
+    "plant growth stages in Arabidopsis (TAIR:0000021)",
+    "rice growth stage (GRO:0007040)",
+    "sorghum growth stage (GRO:0007124)",
+    "wheat, barley and oat growth stage (GRO:0007156)"
+  ]
+}

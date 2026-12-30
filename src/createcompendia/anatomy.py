@@ -1,3 +1,4 @@
+import re
 from collections import Counter, defaultdict
 
 import requests
@@ -15,9 +16,18 @@ from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_AN
 from src.metadata.provenance import write_concord_metadata
 from src.model.cliques import glom_from_files
 from src.model.compendia import write_typed_compendia
-from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS, WIKIDATA
-from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
-from src.util import Text, get_logger, get_repo_root
+from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, PO, SNOMEDCT, UBERON, UMLS, WIKIDATA
+from src.ubergraph import (
+    ANNOTATION_EXACT_SYNONYM,
+    ANNOTATION_LABEL,
+    ANNOTATION_NCIT_FDA_UNII_CODE,
+    ANNOTATION_NCIT_SEMANTIC_TYPE,
+    HIERARCHY_PART_OF,
+    UberGraph,
+    build_sets,
+)
+from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
+from src.utils.curie_prefix import prefix_or_whole
 from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
@@ -41,7 +51,11 @@ ANATOMY_BAD_XREFS = str(get_repo_root() / "input_data/anatomy_badxrefs.txt")
 # "root" is the traversal root: the term whose descendants define the source's contribution, and
 # the type every term below it gets by default. "subtype_roots" names the subtrees that override
 # that default — UBERON's dedicated gross-anatomy branch, EMAPA's organ and tissue branches. A term
-# at or below a subtype root takes the subtype's type; the subtype root itself is included.
+# at or below a subtype root takes the subtype's type; the subtype root itself is included. That
+# holds only for a subtype more specific than the root's type: every term is also under the root,
+# and write_obo_ids() gives a term under several roots the type that comes first in its order
+# (CellularComponent, Cell, GrossAnatomicalStructure, AnatomicalEntity). So the root takes the
+# least specific type a source needs, as PO's AnatomicalEntity root does.
 #
 # This is meant to be the one place to look for "which parts of this ontology does anatomy take,
 # and as what". MESH and UMLS are not here: they span many Biolink types and are keyed by tree
@@ -63,7 +77,33 @@ ANATOMY_OBO_SOURCES = {
             f"{EMAPA}:35868": GROSS_ANATOMICAL_STRUCTURE,  # "tissue"
         },
     },
+    # The Plant Ontology's anatomy branch. Its other branch, PO:0009012 "plant structure development
+    # stage", is not anatomy and is not taken. Typed like UBERON: 1,311 of the root's 1,363 terms sit
+    # under PO:0009011 "plant structure" (tissues, organs, whole plants) and are gross structures or
+    # cells. The rest are neither: PO:0025117 "plant anatomical space" (35 terms), PO:0025161 "portion
+    # of plant substance" (16: sap, resin, cuticle) and the root, so they take the root's
+    # AnatomicalEntity. Biolink registers PO for AnatomicalEntity from 4.6.0
+    # (https://github.com/biolink/biolink-model/pull/1862); check_po_curies_are_kept() fails the build
+    # if an older pin would drop them.
+    PO: {
+        "root": f"{PO}:0025131",  # "plant anatomical entity"
+        "type": ANATOMICAL_ENTITY,
+        "subtype_roots": {
+            f"{PO}:0009011": GROSS_ANATOMICAL_STRUCTURE,  # "plant structure"
+            f"{PO}:0009002": CELL,  # "plant cell"
+        },
+    },
 }
+
+# Which NCIt terms are plant anatomy. NCIt files plant parts under "Plant Part", a branch of
+# "Plant-based Natural Product" that holds FDA's vocabulary for naming the part of a plant a botanical
+# drug is made from. It mixes 576 terms of two kinds: structures ("Bark", "Sepal", "Flower Bud") and
+# materials ("Acer rubrum Pollen", "Oat", "Psyllium Husk"). No sub-branch separates them, but two of
+# NCIt's own annotations do: a material carries an FDA UNII (FDA has registered it as a substance),
+# and a structure has Semantic_Type "Plant". Taking the terms with no UNII and type "Plant" selects
+# 71. docs/sources/PO/mappings.md compares that with a term-by-term curation of the branch.
+NCIT_PLANT_PART_ROOT = f"{NCIT}:C79611"  # "Plant Part"
+NCIT_PLANT_SEMANTIC_TYPE = "Plant"
 
 
 def _obo_id_roots(prefix):
@@ -141,6 +181,50 @@ def write_ncit_ids(outfile):
     docs/sources/NCIT/anatomy-exclusions/.
     """
     write_obo_ids(NCIT_ANATOMY_ROOTS, outfile, exclude=list(NCIT_ANATOMY_EXCLUDED_BRANCHES))
+
+    # Plant parts are a separate branch, selected by annotation rather than by subtree. They are typed
+    # AnatomicalEntity, like the rest of NCIt's anatomy: a term that joins a PO clique takes PO's
+    # more specific type there (classify_anatomy_clique()).
+    with open(outfile) as inf:
+        already_written = {line.split("\t")[0] for line in inf}
+    with open(outfile, "a") as outf:
+        for curie in sorted(set(fetch_ncit_plant_parts()) - already_written):
+            outf.write(f"{curie}\t{ANATOMICAL_ENTITY}\n")
+
+
+def fetch_ncit_plant_parts():
+    """Return ``{curie: label}`` for the NCIt "Plant Part" terms that are plant structures.
+
+    A term qualifies when NCIt gives it Semantic_Type "Plant" and no FDA UNII code; see the comment on
+    NCIT_PLANT_PART_ROOT for why those two annotations separate structures from materials. Queries
+    UberGraph.
+    """
+    annotations = UberGraph().get_subclass_annotations(
+        NCIT_PLANT_PART_ROOT, [ANNOTATION_LABEL, ANNOTATION_NCIT_SEMANTIC_TYPE, ANNOTATION_NCIT_FDA_UNII_CODE]
+    )
+    plant_parts = {}
+    for curie, values in annotations.items():
+        if (
+            values[ANNOTATION_NCIT_FDA_UNII_CODE]
+            or NCIT_PLANT_SEMANTIC_TYPE not in values[ANNOTATION_NCIT_SEMANTIC_TYPE]
+        ):
+            continue
+        labels = sorted(values[ANNOTATION_LABEL])
+        if len(labels) != 1:
+            raise RuntimeError(f"Expected exactly one label for NCIt plant part {curie}, got {labels}.")
+        plant_parts[curie] = labels[0]
+    if not plant_parts:
+        raise RuntimeError(
+            f"No plant parts found under {NCIT_PLANT_PART_ROOT}: has UberGraph dropped NCIt's annotations?"
+        )
+    return plant_parts
+
+
+def write_po_ids(outfile):
+    """Write the Plant Ontology's anatomy terms: plant cells as biolink:Cell, other plant structures as
+    biolink:GrossAnatomicalStructure, and spaces and substances as biolink:AnatomicalEntity
+    (ANATOMY_OBO_SOURCES)."""
+    write_obo_ids(_obo_id_roots(PO), outfile)
 
 
 def write_uberon_ids(outfile):
@@ -340,6 +424,239 @@ def build_anatomy_obo_relationships(outdir, metadata_yamls):
         )
 
 
+# How normalize_plant_part_name() turns a plural word into its singular: the first suffix that matches
+# is replaced. Crude on purpose. It only has to send a name and its plural to the same key
+# ("Plant Leaves" and "leaf", "Seeds" and "seed", "Plant Stomata" and "stoma"); "epidermis" becoming
+# "epidermi" is harmless because both vocabularies get the same treatment.
+PLANT_PART_SINGULAR_SUFFIXES = (("leaves", "leaf"), ("ies", "y"), ("ata", "a"), ("ae", "a"), ("es", "e"), ("s", ""))
+_PLANT_WORD = re.compile(r"\bplants?\b")
+_NOT_A_LETTER = re.compile(r"[^a-z]+")
+
+# Anatomy ontologies that describe animals only. Neither has a plant term, so a cross-reference from
+# one of them to a plant structure (a MeSH Plant Structures descriptor, an NCIt plant part, or the UMLS
+# concept holding either) is a homonym, not an equivalence: UBERON:0010008
+# "placental cotyledon" cites MESH:D018548 "Cotyledon" (the seed leaf), and UBERON:0000312 "inner
+# cambium layer of periosteum" cites MESH:D058506 "Cambium". Those two merged a plant structure into an
+# animal clique, and the PO term for it followed (#1272). GO and CL are not listed: a cellular component
+# such as GO:0090406 "pollen tube" really is the MeSH plant structure.
+ANIMAL_ANATOMY_PREFIXES = frozenset({UBERON, EMAPA})
+
+# The predicate written to concords/PO, so the provenance metadata says how each pair was found.
+PO_LABEL_MATCH_PREDICATE = "label_match"
+
+# Name matches that are not equivalences, as ``(MeSH or NCIt CURIE, PO CURIE)``. match_plant_part_names()
+# skips them, so build_po_label_relationships() leaves them out of concords/PO. Each one is a pair the
+# curation in docs/sources/PO/curation/ decided differently, and a name alone cannot tell it apart;
+# docs/sources/PO/mappings.md discusses them. They are blocked here, beside the rule that finds them,
+# rather than in input_data/anatomy_badxrefs.txt, which is for an ontology's own wrong xrefs: blocked
+# here, concords/PO itself agrees with the curation.
+PO_LABEL_MATCH_REJECTED_PAIRS = frozenset(
+    {
+        # NCIt "Fiber" has no definition, and the curator left it out of anatomy as a product (dietary
+        # fiber). PO:0025407 "plant fiber cell" has "fiber" as an exact synonym, so the pair would type
+        # dietary fiber as a plant cell.
+        (f"{NCIT}:C1502", f"{PO}:0025407"),
+        # NCIt "Stalk" is "Caulis Principalis", the main stem; the curator chose no PO term for it.
+        (f"{NCIT}:C79690", f"{PO}:0025066"),  # PO "stalk"
+        # NCIt "Blade" is the leaf blade. The curator chose PO:0020039 "leaf lamina" over this generic
+        # "lamina"; leaf lamina has a different name, so the rule cannot find it.
+        (f"{NCIT}:C79619", f"{PO}:0025060"),  # PO "lamina"
+    }
+)
+# The MeSH tree whose descriptor names are matched against PO.
+MESH_PLANT_STRUCTURES_TREE = "A18"  # "Plant Structures"
+
+
+def normalize_plant_part_name(name):
+    """Reduce a plant-part name to the key match_plant_part_names() compares.
+
+    Lower-cases, drops the word "plant" (MeSH and NCIt say "Plant Leaves", "Bulb, Plant" where PO says
+    "leaf", "bulb"), drops punctuation, and singularizes each word longer than three letters with
+    PLANT_PART_SINGULAR_SUFFIXES. Word order is kept.
+    """
+    words = []
+    for word in _NOT_A_LETTER.sub(" ", _PLANT_WORD.sub(" ", name.lower())).split():
+        if len(word) > 3:
+            for suffix, singular in PLANT_PART_SINGULAR_SUFFIXES:
+                if word.endswith(suffix):
+                    word = word[: -len(suffix)] + singular
+                    break
+        words.append(word)
+    return " ".join(words)
+
+
+def match_plant_part_names(po_names, vocabulary_names, rejected=frozenset()):
+    """Pair terms of one plant-part vocabulary with Plant Ontology terms of the same name.
+
+    :param po_names: ``{PO CURIE: iterable of names}``, each term's label and exact synonyms
+    :param vocabulary_names: ``{CURIE: preferred name}`` for one vocabulary (MeSH A18, or NCIt plant parts)
+    :param rejected: ``(vocabulary CURIE, PO CURIE)`` pairs never to write (PO_LABEL_MATCH_REJECTED_PAIRS)
+    :returns: ``{vocabulary CURIE: PO CURIE}``, one-to-one
+
+    Names are compared after normalize_plant_part_name(). A pair is kept only when it is unambiguous
+    both ways: a vocabulary term whose name fits two PO terms is left unmatched, and so is every
+    vocabulary term claiming a PO term that another one claims too. Nothing picks a winner. A rejected
+    pair is removed before that count, so it does not stop another term from claiming the PO term.
+
+    Only a vocabulary's preferred name is used, never its entry terms or synonyms: MeSH lists parts as
+    entry terms of the whole ("Anther, Plant" and "Petal, Plant" under "Flowers"), so matching them
+    would map the whole to its parts.
+
+    This is safe only because both sides are plant vocabularies. Against all of anatomy the same
+    comparison pairs PO "root" with "tooth root" and PO "placenta" with the animal organ, which is why
+    the callers pass MeSH's Plant Structures tree and NCIt's plant parts and nothing wider.
+    """
+    po_by_name = defaultdict(set)
+    for po_curie, names in po_names.items():
+        for name in names:
+            key = normalize_plant_part_name(name)
+            if key:
+                po_by_name[key].add(po_curie)
+    candidates = {}
+    for curie, name in vocabulary_names.items():
+        matches = po_by_name.get(normalize_plant_part_name(name), ())
+        if len(matches) == 1:
+            (po_curie,) = matches
+            if (curie, po_curie) not in rejected:
+                candidates[curie] = po_curie
+    claims = Counter(candidates.values())
+    return {curie: po_curie for curie, po_curie in candidates.items() if claims[po_curie] == 1}
+
+
+def fetch_po_names(po_curies):
+    """Return ``{PO CURIE: set of names}`` (label plus English exact synonyms) for ``po_curies``, from UberGraph.
+
+    Raises RuntimeError if UberGraph no longer has one of ``po_curies`` under the PO root, which means
+    ``po_curies`` came from an older UberGraph than this query reads. Rule
+    get_anatomy_po_label_relationships writes ids/PO itself just before calling this, so in a build that
+    takes UberGraph changing between the two queries; an ids/PO from anywhere else can be older.
+    """
+    annotations = UberGraph().get_subclass_annotations(
+        ANATOMY_OBO_SOURCES[PO]["root"], [ANNOTATION_LABEL, ANNOTATION_EXACT_SYNONYM]
+    )
+    missing = sorted(set(po_curies) - set(annotations))
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} PO terms in ids/PO are no longer under {ANATOMY_OBO_SOURCES[PO]['root']} in UberGraph "
+            f"(first: {missing[:5]}). ids/PO is older than UberGraph's PO: rewrite it with write_po_ids(), as rule "
+            "get_anatomy_po_label_relationships does."
+        )
+    po_names = {}
+    for curie in po_curies:
+        synonyms = {obo.clean_po_synonym(synonym) for synonym in annotations[curie][ANNOTATION_EXACT_SYNONYM]}
+        po_names[curie] = annotations[curie][ANNOTATION_LABEL] | (synonyms - {None})
+    return po_names
+
+
+def _read_id_column(idfile):
+    with open(idfile) as inf:
+        return {line.split("\t")[0] for line in inf if line.strip()}
+
+
+def read_plant_structure_ids(plant_structures, mesh_ownership):
+    """Return the plant structures anatomy holds, plus the UMLS CUIs that follow its MeSH descriptors.
+
+    :param plant_structures: write_plant_structures()'s file, or None (an empty set)
+    :param mesh_ownership: the umls_mesh_ownership rule's file, which says which CUI follows which
+        descriptor; None adds no CUIs
+    """
+    if plant_structures is None:
+        return frozenset()
+    structures = _read_id_column(plant_structures)
+    cuis = set()
+    if mesh_ownership is not None:
+        cuis = {
+            cui
+            for cui, (_, descriptor, _) in umls.read_mesh_ownership(mesh_ownership).items()
+            if descriptor in structures
+        }
+    return frozenset(structures | cuis)
+
+
+def joins_animal_anatomy_to_plant_structure(subject, obj, plant_structure_ids):
+    """True for a concord pair linking an ANIMAL_ANATOMY_PREFIXES term to a plant structure, which the
+    anatomy build skips; see the comment on ANIMAL_ANATOMY_PREFIXES."""
+    for curie, other in ((subject, obj), (obj, subject)):
+        if other in plant_structure_ids and prefix_or_whole(curie) in ANIMAL_ANATOMY_PREFIXES:
+            return True
+    return False
+
+
+def write_plant_structures(outfile, mesh_names, ncit_names, ncit_cuis):
+    """Write the plant structures no ANIMAL_ANATOMY_PREFIXES term may be merged with, as ``CURIE<tab>name``.
+
+    :param mesh_names: ``{CURIE: name}`` for the anatomy MeSH descriptors in the Plant Structures tree
+    :param ncit_names: ``{CURIE: name}`` for the anatomy NCIt plant parts
+    :param ncit_cuis: ``{NCIt CURIE: CUI}``, umls.read_follower_codes() for NCI; each plant part's CUI is
+        written too, under the plant part's name. A CUI that follows a MeSH descriptor needs no row:
+        read_plant_structure_ids() adds those from the MeSH ownership file.
+    """
+    rows = dict(mesh_names) | dict(ncit_names)
+    for curie, name in ncit_names.items():
+        if curie in ncit_cuis:
+            rows.setdefault(ncit_cuis[curie], name)
+    with open(outfile, "w") as outf:
+        for curie, name in sorted(rows.items()):
+            outf.write(f"{curie}\t{name}\n")
+
+
+def build_po_label_relationships(
+    po_ids, mesh_ids, ncit_ids, mrconso, outfile, metadata_yaml, plant_structures, mesh_nt=None
+):
+    """Write concords/PO: Plant Ontology terms paired by name with MeSH plant structures and NCIt plant parts.
+
+    No source Babel reads maps PO to anything: PO's own xrefs are citations and image links, NCIt's
+    plant parts have no xrefs at all, and UMLS has no PO source (docs/sources/PO/mappings.md has the
+    search). Without this concord PO would sit beside the MeSH and NCIt cliques for "Xylem", "Pollen"
+    and "Bark" instead of joining them. match_plant_part_names() is the rule and says why it is safe.
+
+    Each side is limited to what the anatomy ids files hold (``po_ids``, ``mesh_ids``, ``ncit_ids``), so
+    the concord cannot bring in a term another rule left out, such as a MeSH record taxon owns. The
+    pairs in PO_LABEL_MATCH_REJECTED_PAIRS are left out too.
+
+    Also writes ``plant_structures`` (write_plant_structures()), for read_plant_structure_ids(): the
+    MeSH descriptors and NCIt plant parts it matches against, and the CUIs that hold those plant parts,
+    read from ``mrconso``. It is written here because this rule already knows which those are.
+
+    :param mrconso: path to MRCONSO.RRF
+    :param mesh_nt: path to mesh.nt; None reads babel_downloads/MESH/mesh.nt
+    """
+    po_names = fetch_po_names(_read_id_column(po_ids))
+    anatomy_mesh = _read_id_column(mesh_ids)
+    anatomy_ncit = _read_id_column(ncit_ids)
+    mesh_names = {
+        curie: name
+        for curie, name in mesh.Mesh(mesh_nt).get_labels_in_tree(MESH_PLANT_STRUCTURES_TREE).items()
+        if curie in anatomy_mesh
+    }
+    ncit_names = {curie: name for curie, name in fetch_ncit_plant_parts().items() if curie in anatomy_ncit}
+    write_plant_structures(
+        plant_structures, mesh_names, ncit_names, umls.read_follower_codes(mrconso, sources={"NCI": NCIT})
+    )
+    pairs = []
+    for vocabulary_names in (mesh_names, ncit_names):
+        matches = match_plant_part_names(po_names, vocabulary_names, rejected=PO_LABEL_MATCH_REJECTED_PAIRS)
+        pairs += [(po_curie, curie) for curie, po_curie in matches.items()]
+    with open(outfile, "w") as outf:
+        for po_curie, curie in sorted(pairs):
+            outf.write(f"{po_curie}\t{PO_LABEL_MATCH_PREDICATE}\t{curie}\n")
+    write_concord_metadata(
+        metadata_yaml,
+        name="build_po_label_relationships()",
+        sources=[
+            {"type": "UberGraph", "name": "PO"},
+            {"type": "UberGraph", "name": "NCIT"},
+            {"type": "MESH", "name": f"MeSH tree {MESH_PLANT_STRUCTURES_TREE}"},
+        ],
+        description=(
+            f"Name matches between the label and exact synonyms of PO terms under {ANATOMY_OBO_SOURCES[PO]['root']} "
+            f"and the preferred names of MeSH tree {MESH_PLANT_STRUCTURES_TREE} descriptors and of NCIt plant parts "
+            f"under {NCIT_PLANT_PART_ROOT}; see match_plant_part_names()."
+        ),
+        concord_filename=outfile,
+    )
+
+
 def build_wikidata_cell_relationships(outdir, metadata_yaml):
     # This sparql returns all the wikidata items that have a UMLS identifier and a CL identifier
     sparql = """PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -399,13 +716,17 @@ def build_anatomy_umls_relationships(mrconso, idfile, outfile, umls_metadata):
     )
 
 
-def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), dropped=None):
+def _make_anatomy_concord_pair_filter(
+    bad_pairs, owned_elsewhere=frozenset(), plant_structure_ids=frozenset(), dropped=None
+):
     """Build the ``(parts, infile, dicts) -> bool`` hook glom_from_files applies to every pair.
 
     ``bad_pairs`` is a set of frozensets, so a listed pair is dropped whichever way round the
     concord happens to write it. It is captured in a closure because the hook runs once per
     concord row and the file must not be re-read that many times. ``owned_elsewhere`` is
     umls.read_cuis_owned_elsewhere(): a pair naming one of those CUIs is dropped too.
+    ``plant_structure_ids`` is read_plant_structure_ids(): a pair linking one of those to an
+    animal-only ontology is dropped (joins_animal_anatomy_to_plant_structure()).
 
     ``dropped``, if given, is a Counter the hook adds each dropped pair to, keyed by
     ``(infile, reason)``. compute_cliques_for_impact_report() logs it once the cliques are built,
@@ -416,6 +737,8 @@ def _make_anatomy_concord_pair_filter(bad_pairs, owned_elsewhere=frozenset(), dr
     def _drop_reason(parts, infile, dicts):
         if umls.names_cui_owned_elsewhere(parts[0], parts[2], owned_elsewhere):
             return "names an identifier another pipeline owns"
+        if joins_animal_anatomy_to_plant_structure(parts[0], parts[2], plant_structure_ids):
+            return "links an animal anatomy term to a plant structure"
         if frozenset((parts[0], parts[2])) in bad_pairs:
             logger.debug("Skipping bad xref pair %s from %s (see %s)", parts, infile, ANATOMY_BAD_XREFS)
             return "listed in the bad-xrefs file"
@@ -440,7 +763,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
     trust the other concords to retrieve decent identifiers. Returns True to keep the pair.
     """
     bs = frozenset([UMLS, GO])
-    prefixes = frozenset(xi.split(":")[0] for xi in parts[0:3:2])  # leave out the predicate
+    prefixes = frozenset(prefix_or_whole(xi) for xi in parts[0:3:2])  # leave out the predicate
     if prefixes != bs:
         return True
     for xi in (parts[0], parts[2]):
@@ -456,7 +779,7 @@ def _anatomy_concord_pair_filter(parts, infile, dicts):
 
 
 def compute_cliques_for_impact_report(
-    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None
+    concordances, identifiers, excluded_sources=(), badxrefs=None, *, mesh_ownership=None, plant_structures=None
 ):
     """Load anatomy identifier and concord files and return the union-find clique state
     without writing compendia.
@@ -477,6 +800,8 @@ def compute_cliques_for_impact_report(
         empty string to disable the filter (used by tests).
     :param mesh_ownership: the umls_mesh_ownership rule's file; concord pairs naming a CUI another
         pipeline owns are skipped (umls.read_cuis_owned_elsewhere). None skips nothing.
+    :param plant_structures: write_plant_structures()'s file; concord pairs linking a plant structure in
+        it (or a CUI that follows one) to an animal-only ontology are skipped. None skips nothing.
     :returns: (dicts, types) where dicts is the glom dict-of-sets and types maps CURIE
         to its declared biolink type
     """
@@ -490,7 +815,10 @@ def compute_cliques_for_impact_report(
         identifiers,
         unique_prefixes=unique_prefixes_from_config("anatomy_unique_prefixes"),
         concord_pair_filter=_make_anatomy_concord_pair_filter(
-            bad_pairs, umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy"), dropped
+            bad_pairs,
+            umls.read_cuis_owned_elsewhere(mesh_ownership, "anatomy"),
+            read_plant_structure_ids(plant_structures, mesh_ownership),
+            dropped,
         ),
         overused_xref_remover=lambda pairs, infile: remove_overused_xrefs(pairs),
         excluded_sources=excluded_sources,
@@ -500,21 +828,77 @@ def compute_cliques_for_impact_report(
     return result
 
 
-def build_compendia(concordances, metadata_yamls, identifiers, icrdf_filename, badxrefs=None, mesh_ownership=None):
+def build_compendia(
+    concordances,
+    metadata_yamls,
+    identifiers,
+    icrdf_filename,
+    badxrefs=None,
+    mesh_ownership=None,
+    plant_structures=None,
+):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
     :badxrefs: path to a bad-xrefs file; defaults to ``ANATOMY_BAD_XREFS``
-    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)"""
+    :mesh_ownership: the umls_mesh_ownership rule's file (see compute_cliques_for_impact_report)
+    :plant_structures: write_plant_structures()'s file (see compute_cliques_for_impact_report)"""
     dicts, types = compute_cliques_for_impact_report(
-        concordances, identifiers, badxrefs=badxrefs, mesh_ownership=mesh_ownership
+        concordances,
+        identifiers,
+        badxrefs=badxrefs,
+        mesh_ownership=mesh_ownership,
+        plant_structures=plant_structures,
     )
     typed_sets = create_typed_sets(set([frozenset(x) for x in dicts.values()]), types)
+    check_po_curies_are_kept(typed_sets, biolink_types_registering(PO, typed_sets))
     write_typed_compendia(metadata_yamls, typed_sets, icrdf_filename)
+
+
+def biolink_types_registering(prefix, biolink_types):
+    """Return the members of ``biolink_types`` whose ``id_prefixes`` include ``prefix`` in the Biolink Model
+    config.yaml pins (biolink_version)."""
+    toolkit = get_biolink_model_toolkit(get_config()["biolink_version"])
+    return frozenset(t for t in biolink_types if prefix in (toolkit.get_element(t).id_prefixes or []))
+
+
+def check_po_curies_are_kept(typed_sets, po_types):
+    """Raise RuntimeError if a PO CURIE is in a clique whose type does not register PO.
+
+    write_compendium() drops a clique member whose prefix the clique's type does not register, and
+    says so only in one log line per prefix and type. classify_anatomy_clique() trusts GO, CL, UBERON
+    and EMAPA before PO, so a PO term joined to a clique holding a GO term is typed CellularComponent,
+    which does not register PO, and would vanish from the output. PO reaches another ontology's clique
+    only through concords/PO, Babel's own name match, so the fix is to add the pair that brought it in
+    to PO_LABEL_MATCH_REJECTED_PAIRS (or the bad xref that merged the clique to
+    input_data/anatomy_badxrefs.txt). Typing such a clique by PO instead was rejected: it would drop
+    the GO member in place of the PO one, and an ``extra_prefixes`` exemption would serve a plant
+    structure as a cellular component. This also fails a Biolink pin older than 4.6.0, which does not
+    register PO for AnatomicalEntity (ANATOMY_OBO_SOURCES).
+
+    :param typed_sets: create_typed_sets()'s ``{biolink type: cliques}``
+    :param po_types: the types that register PO, from biolink_types_registering()
+    """
+    dropped = sorted(
+        (curie, biolink_type, sorted(clique))
+        for biolink_type, cliques in typed_sets.items()
+        if biolink_type not in po_types
+        for clique in cliques
+        for curie in clique
+        if prefix_or_whole(curie) == PO
+    )
+    if dropped:
+        lines = "\n".join(f"  {curie} in a {biolink_type} clique: {clique}" for curie, biolink_type, clique in dropped)
+        raise RuntimeError(
+            f"{len(dropped)} PO CURIEs are in cliques whose Biolink type does not register PO, so "
+            f"write_compendium() would drop them:\n{lines}\n"
+            "Reject the concords/PO pair that brought each one in (PO_LABEL_MATCH_REJECTED_PAIRS in "
+            "src/createcompendia/anatomy.py); see check_po_curies_are_kept()."
+        )
 
 
 def classify_anatomy_clique(equivalent_ids, types):
     """Pick a biolink type for one anatomy clique using the same precedence as
-    ``create_typed_sets``: trust GO/CL/UBERON/EMAPA in that order, then fall back to a
+    ``create_typed_sets``: trust GO/CL/UBERON/EMAPA/PO in that order, then fall back to a
     majority vote over the declared types of the clique's members, breaking ties by
     most-specific type.
 
@@ -523,7 +907,7 @@ def classify_anatomy_clique(equivalent_ids, types):
     """
     order = [CELLULAR_COMPONENT, CELL, GROSS_ANATOMICAL_STRUCTURE, ANATOMICAL_ENTITY]
     prefixes = get_prefixes(equivalent_ids)
-    for prefix in [GO, CL, UBERON, EMAPA]:
+    for prefix in [GO, CL, UBERON, EMAPA, PO]:
         if prefix in prefixes and prefixes[prefix][0] in types:
             return types[prefixes[prefix][0]]
     typecounts = defaultdict(int)

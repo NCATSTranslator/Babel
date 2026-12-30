@@ -8,12 +8,22 @@ from src.babel_utils import Text, glom, read_identifier_file, unique_prefixes_fr
 from src.categories import PROTEIN
 from src.metadata.provenance import write_concord_metadata
 from src.model.intermediates import read_concord_pairs
-from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UNIPROTKB
+from src.prefixes import DRUGBANK, ENSEMBL, MESH, NCBITAXON, NCIT, PR, UMLS, UNIPROTKB
 from src.ubergraph import UberGraph
 from src.util import get_logger, get_memory_usage_summary
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
+
+# UMLS-to-NCIt pairs left out of concords/NCIT_UMLS because UMLS files a term that is not a protein under a
+# protein's CUI: ``{UMLS CURIE: {NCIt CURIEs}}``, the shape umls.build_sets() takes as ``bad_mappings``.
+PROTEIN_UMLS_NCIT_BAD_MAPPINGS = {
+    # UMLS:C0074529 "Silk" is the silkworm protein (MESH:D047011). NCIT:C79671 "Silk" is corn silk: NCIt files it
+    # under "Plant Part" with the synonym "Stylus Sericeus". Anatomy takes it with PO:0006488 "silk", so keeping
+    # this pair would put it in two compendia. Remove once UMLS no longer has an NCI C79671 atom on C0074529.
+    # https://github.com/NCATSTranslator/Babel/issues/1558
+    f"{UMLS}:C0074529": {f"{NCIT}:C79671"},
+}
 
 
 def extract_taxon_ids_from_uniprotkb(idmapping_filename, uniprotkb_taxa_filename):
@@ -226,7 +236,15 @@ def build_ncit_uniprot_relationships(infile, outfile, metadata_yaml):
 
 
 def build_umls_ncit_relationships(mrconso, idfile, outfile, metadata_yaml):
-    umls.build_sets(mrconso, idfile, outfile, {"NCI": NCIT}, provenance_metadata_yaml=metadata_yaml)
+    """Write concords/NCIT_UMLS: each protein CUI with its NCIt codes, minus PROTEIN_UMLS_NCIT_BAD_MAPPINGS."""
+    umls.build_sets(
+        mrconso,
+        idfile,
+        outfile,
+        {"NCI": NCIT},
+        bad_mappings=PROTEIN_UMLS_NCIT_BAD_MAPPINGS,
+        provenance_metadata_yaml=metadata_yaml,
+    )
 
 
 def build_umls_relationships(mrconso, idfile, outfile, metadata_yaml):

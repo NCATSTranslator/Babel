@@ -235,8 +235,9 @@ In `src/snakefiles/<pipeline>.snakefile`:
   `tests/test_config_rerun_params.py` follows each rule's code to the config values it reads, and
   fails for one that isn't declared. It can only follow a key written as a string literal, so write
   `get_config()["mesh_year"]`, not a key worked out at run time. If a rerun would do harm, list the
-  value in that file's `UNDECLARED_ON_PURPOSE` with the reason. The test doesn't check Python
-  constants.
+  value in that file's `UNDECLARED_ON_PURPOSE` with the reason. It can't find Python constants for
+  you: add one that maintainers edit by hand, such as a list of bad pairs, to
+  `test_editing_a_hand_kept_list_of_bad_pairs_reruns_its_rule` in the same file.
 
 ### 5. Update `config.yaml`
 
