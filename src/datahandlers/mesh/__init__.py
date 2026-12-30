@@ -424,7 +424,7 @@ class Mesh:
         ["D08.211.589", "D03.633.100.759.646.138.694"] sorted alphabetically.
         Returns an empty list for SCR terms, which have no tree numbers of their own.
         """
-        raw_id = Text.un_curie(mesh_id)
+        raw_id = Text.curie_suffix(mesh_id)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
 
@@ -444,7 +444,7 @@ class Mesh:
           - "label":        descriptor rdfs:label, or "" if absent
           - "tree_numbers": sorted list of tree-number strings for that descriptor
         """
-        raw_id = Text.un_curie(scr_id)
+        raw_id = Text.curie_suffix(scr_id)
         s = f"""PREFIX meshv: <http://id.nlm.nih.gov/mesh/vocab#>
                 PREFIX mesh: <http://id.nlm.nih.gov/mesh/>
                 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>

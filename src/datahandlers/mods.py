@@ -37,5 +37,5 @@ def write_labels(dd):
             j = json.load(inf)
         with open(f"{dd}/{prefix}/labels", "w") as outf:
             for gene in j["data"]:
-                gid = Text.un_curie(gene["gene_id"])
+                gid = Text.curie_suffix(gene["gene_id"])
                 outf.write(f"{prefix}:{gid}\t{gene['gene_name']}\n")

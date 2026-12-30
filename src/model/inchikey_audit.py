@@ -245,7 +245,7 @@ def read_inchis(structure_file: str, inchikeys: Iterable[str]) -> dict[str, str]
     The file is ~12 GB, so it is read once, line by line, keeping only the keys asked for. A key absent from the
     file is absent from the result; callers report it rather than guessing a size.
     """
-    wanted = {Text.un_curie(k) for k in inchikeys}
+    wanted = {Text.curie_suffix(k) for k in inchikeys}
     found: dict[str, str] = {}
     with gzip.open(structure_file, "rt") as inf:
         header = inf.readline()

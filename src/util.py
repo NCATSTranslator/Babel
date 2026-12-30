@@ -237,17 +237,18 @@ class Text:
             except KeyError:
                 new_prefix = p
         if isinstance(text, LabeledID):
-            newident = f"{new_prefix}:{Text.un_curie(text.identifier)}"
+            newident = f"{new_prefix}:{Text.curie_suffix(text.identifier)}"
             return LabeledID(newident, text.label)
-        return f"{new_prefix}:{Text.un_curie(text)}"
+        return f"{new_prefix}:{Text.curie_suffix(text)}"
 
     @staticmethod
-    def un_curie(text):
-        """Return the local ID of a CURIE string: the text after the first colon.
+    def curie_suffix(text):
+        """Return the suffix (local ID) of a CURIE string: the text after the first colon, always as a string.
 
         A string with no colon comes back whole, so a caller can pass a bare local ID (``D009243``) as well as a CURIE
         (``MESH:D009243``). get_prefix(), the other half of a CURIE, raises instead. Takes a ``str`` only, not a
-        ``LabeledID``.
+        ``LabeledID``. For a suffix as an integer, or None if it isn't one, as in the ``curie_suffix`` field of the
+        synonym files, use get_numerical_curie_suffix() in src/babel_utils.py.
 
         Written for speed, since create_node() reaches it through recurie() once per identifier: find() returns -1 when
         there is no colon, so one slice covers both cases. It takes about half as long as splitting and rejoining the

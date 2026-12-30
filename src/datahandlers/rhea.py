@@ -41,7 +41,7 @@ class Rhea:
                 iterm = str(row["acc"])[1:-1]  # strip "
                 label = str(row["label"])[1:-1]
                 # The rhea ids in the rdf use the currently approved prefix, but just to be sure...
-                rheaid = Text.un_curie(iterm)
+                rheaid = Text.curie_suffix(iterm)
                 outf.write(f"{RHEA}:{rheaid}\t{label}\n")
 
     def pull_rhea_ec_concs(self, ofname, metadata_yaml):
@@ -59,7 +59,7 @@ class Rhea:
                 ec = f"{EC}:{str(row['ec']).split('/')[-1][:-1]}"
                 # The rhea ids in the rdf use the currently approved prefix, but just to be sure...
                 iterm = str(row["acc"])[1:-1]  # strip "
-                rheaid = Text.un_curie(iterm)
+                rheaid = Text.curie_suffix(iterm)
                 outf.write(f"{RHEA}:{rheaid}\toio:equivalent\t{ec}\n")
 
         write_concord_metadata(

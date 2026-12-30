@@ -266,6 +266,6 @@ def test_get_prefix_raises_without_a_colon():
         ("", ""),
     ],
 )
-def test_un_curie(curie, local_id):
+def test_curie_suffix(curie, local_id):
     """Should return the text after the first colon, or a colonless string whole rather than raising."""
-    assert Text.un_curie(curie) == local_id
+    assert Text.curie_suffix(curie) == local_id

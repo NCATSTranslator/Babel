@@ -65,7 +65,7 @@ def test_norm_accepts_a_callable_rename():
     OMIM is the case that needs it: DOID's `MIM:PS303350` is a phenotypic series, which Babel
     spells `OMIM.PS:303350` (the "PS" belongs to the prefix), while `MIM:115210` is a plain entry.
     """
-    rename = {"MIM": lambda curie: Text.omim_curie(Text.un_curie(curie))}
+    rename = {"MIM": lambda curie: Text.omim_curie(Text.curie_suffix(curie))}
     assert norm("MIM:PS303350", rename) == f"{OMIMPS}:303350"
     assert norm("MIM:115210", rename) == f"{OMIM}:115210"
 
