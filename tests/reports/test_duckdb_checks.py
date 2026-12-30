@@ -173,6 +173,60 @@ def test_mondo_ids_have_taxa_fails_below_its_bound(committed_results):
     assert not result["passed"]
 
 
+# PUBLICATION XREFS (docs/publication-xrefs/README.md)
+
+
+@pytest.mark.unit
+def test_publication_xrefs_groups_every_row_with_one_publication(committed_results):
+    """Every row with a publication on exactly one side is counted, in any spelling and on either side, by concord
+    and prefix pair. Rows between two publications, other xrefs and other web addresses aren't. The build fails."""
+    result = committed_results[0]["publication_xrefs"]
+    assert [tuple(row.values()) for row in result["sample"]] == [
+        (
+            "disease/concords/EFO",
+            "EFO",
+            "https",
+            2,
+            [
+                "EFO:0009961 oboInOwl:hasDbXref https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/",
+                "EFO:0600081 oboInOwl:hasDbXref https://doi.org/10.1101/2021.09.02.21262942",
+            ],
+        ),
+        (
+            "process/concords/GO",
+            "GO",
+            "PMID",
+            2,
+            ["GO:0052165 xref PMID:28805743", "GO:0180012 xref PMID:31499460"],
+        ),
+        ("anatomy/concords/UBERON", "PMID", "UBERON", 1, ["PMID:3 xref UBERON:0000001"]),
+        ("disease/concords/EFO", "EFO", "doi", 1, ["EFO:0011031 oboInOwl:hasDbXref doi:10.1111/nmo.12871"]),
+        ("disease/concords/HP", "HP", "PMID", 1, ["HP:0032417 xref PMID:32866505"]),
+        ("process/concords/GO", "GO", "PMCID", 1, ["GO:0000002 xref PMCID:PMC2"]),
+        ("process/concords/GO", "GO", "pmid", 1, ["GO:0000001 xref pmid:1"]),
+    ]
+    assert not result["passed"]
+
+
+@pytest.mark.unit
+def test_publication_xrefs_passes_without_citations(parquet_root, tmp_path):
+    """Concords holding only ordinary xrefs and publication-to-publication rows pass, so a clean build does."""
+    _export_concords(
+        tmp_path,
+        {
+            "publications/concords/PMID_DOI": _CONCORDS["publications/concords/PMID_DOI"],
+            "disease/concords/HP": [("HP:0000030", "xref", "NCIT:C3754")],
+        },
+    )
+    files = {**duckdb_checks.find_parquet_files(parquet_root), "Concord": [str(tmp_path / "Concord.parquet")]}
+    checks = {"publication_xrefs": duckdb_checks.load_checks()["publication_xrefs"]}
+    summary = duckdb_checks.run_checks(
+        parquet_root, ":memory:", str(tmp_path / "out"), checks=checks, files_by_table=files
+    )
+    assert summary["publication_xrefs"]["row_count"] == 0
+    assert summary["publication_xrefs"]["passed"]
+
+
 # CHEBI POLYMERS (issue #1394)
 
 # Chemical cliques, as lists of (CURIE, label). The identifiers and labels are 2026jul22's, a few from each clique.

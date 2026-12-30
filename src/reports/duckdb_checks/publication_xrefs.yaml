@@ -1,0 +1,23 @@
+description: >
+  Concord rows that pair a publication with something that isn't one, counted per concord and pair
+  of prefixes, with up to five examples each. A publication is a PMID, PMC, PMCID or doi, or its
+  address at doi.org, PubMed or PubMed Central. Every concord row is read as an equivalence, so each
+  of these says that a disease, phenotype or process is a paper, and two sources citing the same
+  paper would have their cliques merged through it. Most likely an ontology cites the paper a term
+  was curated from as a hasDbXref. Drop PUBLICATION_XREF_PREFIXES where the concord named here is
+  written, as docs/publication-xrefs/README.md ("Fixing a failure") describes. 2026jul22, built
+  before EFO's, HP's and GO's were dropped, has 6,114 such rows in five groups.
+# Grouped, because summary.json keeps only the first 20 rows of a result: listed one by one, a
+# source with thousands of citations would hide every other source's. is_publication() is
+# src/utils/publication_prefixes.py's definition, which the concord writers use too.
+sql: |
+  SELECT regexp_replace(filename, '^.*/intermediate/', '') AS concord,
+         split_part(subj, ':', 1) AS subject_prefix, split_part(obj, ':', 1) AS object_prefix,
+         count(*) AS concord_rows,
+         list_sort(list(subj || ' ' || pred || ' ' || obj))[1:5] AS examples
+  FROM Concord
+  WHERE is_publication(subj) != is_publication(obj)
+  GROUP BY ALL
+  ORDER BY concord_rows DESC, concord, subject_prefix, object_prefix
+expect:
+  rows: 0

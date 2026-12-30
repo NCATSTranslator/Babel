@@ -75,7 +75,7 @@ def build_process_umls_relationships(mrconso, idfile, outfile, metadata_yaml):
 # processing, cleavage and polyadenylation pathway" -> PMID:31499460 "Mechanistic insights into mRNA 3'-end
 # processing". Two such rows in 2026jul22 (three in 2025dec11), each naming a different paper no other
 # process concord names, so they merged nothing; but the build now fails on any concord row pairing a
-# publication with anything else (src.reports.duckdb_reports.assert_no_unexpected_publication_xrefs).
+# publication with anything else (src/reports/duckdb_checks/publication_xrefs.yaml).
 GO_XREF_IGNORE_PREFIXES = PUBLICATION_XREF_PREFIXES
 
 

@@ -3,8 +3,8 @@
 Nothing is equivalent to a publication except another publication, but ontologies cite the paper a term was curated
 from as an ``oboInOwl:hasDbXref``, in the same shape as a mapping. The pipelines that write such a source's concord
 exclude these prefixes, and the build fails on any concord row that pairs one with something else
-(``src.reports.duckdb_reports.assert_no_unexpected_publication_xrefs()``). Both read this module, so a spelling the check
-rejects is always one the pipelines drop, and the analysis scripts in ``docs/sources/EFO/pmid-xrefs/`` and
+(``src/reports/duckdb_checks/publication_xrefs.yaml``). Both read this module, so a spelling the check rejects is
+always one the pipelines drop, and the analysis scripts in ``docs/sources/EFO/pmid-xrefs/`` and
 ``docs/sources/HP/pmid-xrefs/`` count as citations exactly what the build drops. See ``docs/publication-xrefs/README.md``.
 
 It isn't in ``src/prefixes.py`` because ``Text.prefixmap`` takes every value in that module to be a prefix string.
@@ -59,7 +59,8 @@ def is_publication(identifier):
 
 
 def is_publication_sql(column):
-    """is_publication() as a DuckDB expression over ``column``, for the build check."""
+    """is_publication() as a DuckDB expression over ``column``. src/reports/duckdb_checks.py makes it the
+    ``is_publication()`` macro that the build's checks call."""
     prefixes = ", ".join(f"'{prefix}'" for prefix in PUBLICATION_XREF_PREFIXES)
     urls = "|".join(f"({pattern})" for pattern in PUBLICATION_URL_PATTERNS.values())
     return f"(upper(split_part({column}, ':', 1)) IN ({prefixes}) OR regexp_matches({column}, '{urls}', 'i'))"
