@@ -296,6 +296,10 @@ rule's resource requirements to decide. A public release there holds only the id
 cross-references that may be shared outside Translator, so a rule run on its intermediates can miss
 some that a full build has (`docs/FeedbackTriage.md`, "Checking a build").
 
+Never write the address of the Translator-only copies of a build in this repository: name the build
+and say to ask the maintainer for a copy. `tests/test_translator_only_address.py` checks this, with
+the pubmed2db exports as the one exception.
+
 A killed run can leave `LockException: Directory cannot be locked` on the next invocation; clear it
 with `uv run snakemake --unlock`.
 
