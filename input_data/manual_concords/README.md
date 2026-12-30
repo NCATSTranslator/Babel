@@ -135,3 +135,10 @@ for disease, but two things differ:
   the row decides which one it joins. It also means a row can't add a second UMLS concept to a role
   that has one ([#1573](https://github.com/NCATSTranslator/Babel/issues/1573)): the row would take
   the place of the concept that is there.
+
+A build doesn't say when Wikidata changes under a row. If Wikidata links the same two identifiers
+again, the row changes nothing and can be deleted. If it links either one to something else, the row
+still wins and Wikidata's pair is dropped without a warning, even when Wikidata is right. So the
+network test `test_manual_rows_are_still_needed` (`tests/createcompendia/test_chemical_role.py`),
+which runs weekly, compares every row with Wikidata and fails in both cases. If you review a pair
+and the row is still right, add the pair to `OVERRULED_WIKIDATA_PAIRS` there and say why.

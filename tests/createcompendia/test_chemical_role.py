@@ -11,6 +11,8 @@ import pytest
 
 from src.categories import CHEMICAL_ROLE
 from src.createcompendia import chemical_role
+from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
+from src.model.intermediates import write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.properties import Property
 from src.util import get_config, get_repo_root
@@ -309,3 +311,50 @@ def test_a_manual_row_can_name_a_mesh_role_outside_d27(tmp_path):
     dicts, _ = chemical_role.compute_cliques_for_impact_report([str(concord)], [ids])
 
     assert {frozenset(s) for s in dicts.values()} == {frozenset({"CHEBI:50733", "MESH:D019587"})}
+
+
+# Wikidata pairs that disagree with a row of chemical_role.txt and that someone has reviewed and overruled, as
+# (MESH, CHEBI). test_manual_rows_are_still_needed() skips them. Say beside each one why the row is right.
+OVERRULED_WIKIDATA_PAIRS = frozenset()
+
+
+def _rows_to_review(rows, wikidata_pairs):
+    """Return a message for each Wikidata pair that makes a manual row redundant or disagrees with it."""
+    problems = []
+    for subject, _, obj in rows:
+        for pair in sorted(set(wikidata_pairs) - OVERRULED_WIKIDATA_PAIRS):
+            if set(pair) == {subject, obj}:
+                problems.append(f"{subject} - {obj} is redundant: Wikidata links the two again. Delete the row.")
+            elif subject in pair or obj in pair:
+                problems.append(
+                    f"{subject} - {obj} overrides Wikidata, which now links {pair[0]} to {pair[1]}. If Wikidata is "
+                    "right, change or delete the row; if not, add the pair to OVERRULED_WIKIDATA_PAIRS."
+                )
+    return problems
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "wikidata_pairs, expected",
+    [
+        pytest.param([("MESH:D000928", "CHEBI:35469")], [], id="neither-id-in-wikidata"),
+        pytest.param([("MESH:D000894", "CHEBI:35475")], ["is redundant"], id="same-link"),
+        pytest.param([("MESH:D000894", "CHEBI:35469")], ["overrides Wikidata"], id="mesh-id-linked-elsewhere"),
+        pytest.param([("MESH:D000928", "CHEBI:35475")], ["overrides Wikidata"], id="chebi-id-linked-elsewhere"),
+    ],
+)
+def test_rows_to_review(wikidata_pairs, expected):
+    """A row should be reported when Wikidata has its link or links either identifier to something else. The pairs that
+    differ from the NSAID row are constructed, but for antidepressants' (MESH:D000928, CHEBI:35469)."""
+    problems = _rows_to_review([("CHEBI:35475", "skos:exactMatch", "MESH:D000894")], wikidata_pairs)
+    assert len(problems) == len(expected)
+    assert all(text in problem for text, problem in zip(expected, problems))
+
+
+@pytest.mark.network
+def test_manual_rows_are_still_needed(tmp_path):
+    """No row of chemical_role.txt should repeat or contradict Wikidata as it is now. A build shows neither: a repeated
+    link merges nothing new, and glom() drops the pair that loses to a manual row without a warning."""
+    rows = write_manual_concord(MANUAL_FILE, tmp_path / "Manual")
+    problems = _rows_to_review(rows, fetch_wikidata_mesh_chebi_pairs())
+    assert not problems, f"Review {MANUAL_FILE}:\n" + "\n".join(problems)
