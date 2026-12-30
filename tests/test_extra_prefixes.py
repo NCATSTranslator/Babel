@@ -12,8 +12,9 @@ import re
 
 import pytest
 
-from src.categories import DRUG, PROTEIN
-from src.prefixes import DRUGBANK, RXCUI
+from src.categories import DRUG, POLYPEPTIDE, PROTEIN
+from src.createcompendia.chemicals import CONCORDS_JOINING_ONE_PER_CLIQUE
+from src.prefixes import DRUGBANK, RXCUI, UNII
 from src.util import get_biolink_model_toolkit, get_config, get_repo_root
 from src.utils import extra_prefixes
 from src.utils.extra_prefixes import EXTRA_PREFIXES_CONFIG_SUFFIX, extra_prefixes_from_config
@@ -74,15 +75,35 @@ def test_a_malformed_map_is_refused(monkeypatch, key, value, message):
 
 
 @pytest.mark.unit
-def test_chemical_map_keeps_rxcui_for_every_output_but_drug():
-    """Every chemical_outputs class except Drug should list RXCUI and nothing else: Biolink registers RXCUI for Drug
-    only, and registers MESH and UNII for Drug already. Any other entry overrides Biolink without a reason on record."""
+def test_chemical_map_keeps_rxcui_for_every_output_but_drug_and_unii_for_polypeptide():
+    """Every chemical_outputs class except Drug should list RXCUI, Polypeptide should list UNII as well, and nothing
+    else should be listed: Biolink registers RXCUI for Drug only, and UNII for every class but Polypeptide. Any other
+    entry overrides Biolink without a reason on record."""
     output_classes = {f"biolink:{name.removesuffix('.txt')}" for name in get_config()["chemical_outputs"]}
-    expected = {cls: [RXCUI] for cls in output_classes - {DRUG}}
+    expected = {cls: [RXCUI] for cls in output_classes - {DRUG}} | {POLYPEPTIDE: [RXCUI, UNII]}
 
     assert get_config()["chemical_extra_prefixes_by_biolink_class"] == expected, (
         "adding a prefix here overrides Biolink; say why in config.yaml first, with the issue that removes it"
     )
+
+
+@pytest.mark.unit
+def test_every_chemical_output_keeps_the_prefixes_a_concord_is_guarded_by():
+    """Every chemical_outputs class should write the prefixes in CONCORDS_JOINING_ONE_PER_CLIQUE.
+
+    src/model/glom_edges.py reads from the finished cliques which of them hold such a prefix, to explain a pair
+    glom_without_joining_two() refused. A class that dropped it on output would make babel-inchikey-audit raise on a
+    correct build."""
+    config = get_config()
+    toolkit = get_biolink_model_toolkit(config["biolink_version"])
+    extra = extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class")
+    dropped = [
+        (cls, prefix)
+        for cls in (f"biolink:{name.removesuffix('.txt')}" for name in config["chemical_outputs"])
+        for prefix in CONCORDS_JOINING_ONE_PER_CLIQUE.values()
+        if prefix not in toolkit.get_element(cls).id_prefixes + extra(cls)
+    ]
+    assert dropped == []
 
 
 @pytest.mark.unit

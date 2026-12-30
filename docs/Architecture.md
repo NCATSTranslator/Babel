@@ -205,7 +205,8 @@ the evidence was an override instead (issue
 wildly between builds. Neither `CHEBI` nor `MESH` is registered in `biolink:Polypeptide`'s
 `id_prefixes`, so `write_compendium()` silently drops every identifier Babel types as a polypeptide;
 what lands in the file is the handful of cliques that also picked up a `UMLS` CURIE through
-`glom()`. Read a movement in this file as noise, not as a lost ingest — the cliques are still
+`glom()`, or a `UNII` or `RXCUI`, which `config.yaml: chemical_extra_prefixes_by_biolink_class`
+keeps there. Read a movement in this file as noise, not as a lost ingest — the cliques are still
 counted in the content report and mostly live in `compendia/umls.txt`. Details and the two candidate
 fixes are in [issue #1015](https://github.com/NCATSTranslator/Babel/issues/1015); delete this note
 once it is closed.

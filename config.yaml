@@ -557,6 +557,12 @@ chemical_unique_prefixes: [INCHIKEY]
 # entry: it used to list MESH and UNII, but Biolink 4.4.3 registers both (and RXCUI) for Drug, so the
 # entry did nothing. Retire with https://github.com/NCATSTranslator/Babel/issues/1404, which asks
 # Biolink to register RXCUI for these classes.
+# biolink:Polypeptide also lists UNII, which Biolink registers for every other class here: the UMLS_UNII
+# concord joins a UNII to a CUI whose MeSH descriptor makes the clique a Polypeptide, and without the
+# entry five UNIIs that normalize alone, such as UNII:5Y9QQM372Q "MENOTROPINS", would stop normalizing
+# (docs/sources/UMLS/umls-unii/2026jul22-neighbourhoods.md). babel-inchikey-audit needs it as well: it
+# finds the pairs the UNII guard refused by the UNIIs in the finished cliques. Retire with
+# https://github.com/NCATSTranslator/Babel/issues/1015, which decides what a Polypeptide clique keeps.
 chemical_extra_prefixes_by_biolink_class:
   biolink:ChemicalEntity: [RXCUI]           # 16,967
   biolink:MolecularMixture: [RXCUI]         # 4,549
@@ -564,7 +570,7 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:ComplexMolecularMixture: [RXCUI]  # 377
   biolink:Food: [RXCUI]                     # 284
   biolink:ChemicalMixture: [RXCUI]          # 0
-  biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
+  biolink:Polypeptide: [RXCUI, UNII]        # 0; #1292 asks for the other chemical prefixes here too
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/
 # chemicals.py) uses it in two places: as the tie-break when a clique's members vote for several types

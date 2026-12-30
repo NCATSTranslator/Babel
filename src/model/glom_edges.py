@@ -35,7 +35,9 @@ Three steps outside ``glom()`` also have to be modelled for the fates above to h
   ``chemicals.CONCORDS_JOINING_ONE_PER_CLIQUE`` (``UMLS_UNII`` -> ``UNII``): it refuses a pair whose two sets both
   already hold a CURIE of that prefix. Sets only grow, so such a refused edge still joins two sets that each hold
   one when the build finishes, and a cross-set edge of that concord that is not an InChIKey refusal can only have
-  been refused this way;
+  been refused this way. This reads the prefix from the finished cliques, so every chemical output class must keep it:
+  ``config.yaml: chemical_extra_prefixes_by_biolink_class`` keeps UNII for Polypeptide, and a test in
+  tests/test_extra_prefixes.py checks them all;
 * ``write_compendium()`` dropping the InChIKey from the output types whose Biolink class does not register the
   ``INCHIKEY`` prefix (``KEY_DROPPING_TYPES``: Drug and Food). Such a clique did hold its key when ``glom()`` ran, so
   an unfiltered record->key edge (UniChem, PubChem or GtoPdb) whose record sits in one of these cliques and whose key is in no
@@ -107,8 +109,7 @@ def classify_chemical_glom_edges(
     """Create table ``glom_edge`` in ``con``: one row per chemical concord edge with its verdict and pre-split sets.
 
     :param con: A DuckDB connection; the tables ``glom_node``, ``glom_clique``, ``guarded_clique``, ``keyed_clique``,
-        ``presplit`` and
-        ``glom_edge`` are (re)created in it.
+        ``presplit`` and ``glom_edge`` are (re)created in it.
     :param concord_parquet: The build's ``duckdb/Concord.parquet``.
     :param edge_parquets: Output type (a ``chemical_outputs`` name without ``.txt``) -> that compendium's
         ``Edge.parquet``, for every chemical output type.
@@ -158,11 +159,11 @@ def classify_chemical_glom_edges(
         SELECT c, any_value(leader) AS leader, any_value(typ) AS typ, bool_or(is_key) AS has_key
         FROM member_row GROUP BY c
     """)
-    # A CURIE in more than one clique has no single fate; it is flagged here once instead of re-tested per join.
     con.sql("""
         CREATE OR REPLACE TABLE guarded_clique AS
         SELECT DISTINCT c, guarded AS prefix FROM member_row WHERE guarded IS NOT NULL
     """)
+    # A CURIE in more than one clique has no single fate; it is flagged here once instead of re-tested per join.
     con.sql("""
         CREATE OR REPLACE TABLE glom_node AS
         SELECT h, CASE WHEN count(DISTINCT c) = 1 THEN any_value(c) END AS c, count(DISTINCT c) > 1 AS ambiguous
