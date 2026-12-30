@@ -12,6 +12,7 @@ EFO:0803536 MONDO:0005301
 
 # "thyroxine-binding globulin measurement" -> OMIM "Thyroxine-binding globulin quantitative trait locus", a locus that
 # affects the level it measures. The two had a clique of their own, so the measurement was a biolink:Disease named by
-# the locus. Its only other xref is to the protein, which diseasephenotype.EFO_ALLOWED_XREF_PREFIXES drops. Not yet
-# reported to EFO (NCATSTranslator/Babel#1200).
+# the locus. EFO created the class as that locus, and kept the xref when it changed it into a measurement in 2018
+# (EBISPOT/efo#328). Its only other xref is to the protein, which diseasephenotype.EFO_ALLOWED_XREF_PREFIXES drops.
+# NCATSTranslator/Babel#1615 holds the report to EFO; remove this row once EFO drops the xref.
 EFO:0009172 OMIM:300932
