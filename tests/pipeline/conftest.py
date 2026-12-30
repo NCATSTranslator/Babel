@@ -442,11 +442,13 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
 
     The five MeSH-owning pipelines (config.yaml: umls_mesh_owning_pipelines) apply MeSH ownership, so this
     writes gene's, process's and chemical role's ids/UMLS first, then the umls_mesh_ownership rule's file from
-    those and the MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other five. Chemical role's ChEBI
-    roles (from UberGraph) are not passed to the ownership file here: these tests check CUI and MeSH placement,
-    which they don't affect. Output files are written to
-    the Snakemake paths and reused on subsequent runs unless --regenerate is passed or an input is newer: in
+    those and the MeSH ids files (mesh_pipeline_outputs, i.e. mesh.nt), then the other five. The ids files are written
+    to the Snakemake paths and reused on subsequent runs unless --regenerate is passed or an input is newer: in
     particular an ids/UMLS written before the ownership file existed is regenerated.
+
+    The ownership file has a name of its own, not the rule's mesh_ownership.tsv. It leaves out chemical role's ChEBI
+    roles and their secondary IDs, which don't affect where a CUI goes and would need UberGraph and the ChEBI SDF.
+    Under the rule's name, Snakemake would take it as up to date and build chemical cliques with roles in them.
     """
     from src.createcompendia import (  # deferred: gene and processactivitypathway are not in the module-level imports to avoid loading every compendium at collection time; they are only needed for UMLS
         gene,
@@ -459,7 +461,7 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     mrsty = umls_rrf_files["mrsty"]
     cfg = get_config()
     badumlsfile = os.path.join(cfg["input_directory"], "badumls")
-    ownership = os.path.join(cfg["intermediate_directory"], "umls", "mesh_ownership.tsv")
+    ownership = os.path.join(cfg["intermediate_directory"], "umls", "mesh_ownership_pipeline_tests.tsv")
 
     def p(compendium):
         return _intermediate_id_path(compendium, "UMLS")
@@ -492,7 +494,8 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
         inputs=[mrsty, labels],
     )
 
-    # The same arguments rule umls_mesh_ownership passes, keyed by the config's pipeline (directory) names.
+    # The arguments rule umls_mesh_ownership passes, but for the ChEBI roles (see the docstring), keyed by the config's
+    # pipeline (directory) names.
     mesh_ids_by_dir = {_snakemake_dir(name): path for name, path in mesh_pipeline_outputs.items()}
     mesh_ids_by_pipeline = {pipeline: mesh_ids_by_dir[pipeline] for pipeline in cfg["umls_mesh_owning_pipelines"]}
     non_mesh_umls_ids = [p("gene"), p("processactivitypathway")]
@@ -752,7 +755,7 @@ def go_pipeline_outputs(ubergraph_connection, regenerate):
 
 @pytest.fixture(scope="session")
 def chebi_retired_id_files():
-    """Download babel_downloads/CHEBI/secondary_ids.tsv and compounds.tsv, which chemicals.write_chebi_ids() reads to
+    """Download babel_downloads/CHEBI/secondary_ids.tsv and compounds.tsv, which both write_chebi_ids() read to
     replace retired IDs, if either is missing. Not chebi.pull_chebi(), which would fetch the large SDF as well."""
     from src.babel_utils import pull_via_ftp  # deferred: only needed when these files are missing
 
@@ -791,7 +794,12 @@ def chebi_pipeline_outputs(ubergraph_connection, chebi_retired_id_files, regener
         inputs=chebi_retired_id_files,
     )
     role_metadata = os.path.join(os.path.dirname(os.path.dirname(p("chemical_role"))), "metadata-CHEBI.yaml")
-    _maybe_run(p("chemical_role"), lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata), regenerate)
+    _maybe_run(
+        p("chemical_role"),
+        lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata, *chebi_retired_id_files),
+        regenerate,
+        inputs=chebi_retired_id_files,
+    )
 
     return {"chemicals": p("chemicals"), "chemical_role": p("chemical_role")}
 

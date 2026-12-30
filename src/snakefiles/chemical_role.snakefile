@@ -9,6 +9,10 @@ import src.snakefiles.util as util
 
 
 rule chemical_role_chebi_ids:
+    input:
+        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
         metadata_yaml=config["intermediate_directory"] + "/chemical_role/metadata-CHEBI.yaml",
@@ -16,7 +20,9 @@ rule chemical_role_chebi_ids:
         config["output_directory"] + "/benchmarks/chemical_role_chebi_ids.tsv"
     retries: 3  # UberGraph sometimes fails mid-query and needs a retry.
     run:
-        chemical_role.write_chebi_ids(output.outfile, output.metadata_yaml)
+        chemical_role.write_chebi_ids(
+            output.outfile, output.metadata_yaml, input.chebi_secondary_ids, input.chebi_compounds
+        )
 
 
 rule chemical_role_chebi_secondary_ids:
@@ -81,6 +87,9 @@ rule get_chemical_role_wikidata_relationships:
     input:
         chebi_ids=config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
         mesh_ids=config["intermediate_directory"] + "/chemical_role/ids/MESH",
+        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemical_role/concords/wikidata_mesh_chebi",
         metadata_yaml=config["intermediate_directory"] + "/chemical_role/concords/metadata-wikidata_mesh_chebi.yaml",
@@ -89,7 +98,12 @@ rule get_chemical_role_wikidata_relationships:
     retries: 3  # Wikidata's SPARQL endpoint occasionally times out.
     run:
         chemical_role.build_wikidata_relationships(
-            input.chebi_ids, input.mesh_ids, output.outfile, output.metadata_yaml
+            input.chebi_ids,
+            input.mesh_ids,
+            output.outfile,
+            output.metadata_yaml,
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
         )
 
 
