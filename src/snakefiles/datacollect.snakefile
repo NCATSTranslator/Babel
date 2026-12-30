@@ -352,7 +352,24 @@ rule get_umls_labels_and_synonyms:
 ### OBO Ontologies
 
 
+rule get_ubergraph_deprecated:
+    # Every CURIE UberGraph marks owl:deprecated. The labels, synonyms and descriptions rules below leave these
+    # out, so a retired term never supplies a name (#1039); see obo.pull_uber_deprecated().
+    output:
+        deprecated=config["download_directory"] + "/common/ubergraph/deprecated",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_ubergraph_deprecated.tsv"
+    retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    resources:
+        mem="2G",
+        cpus_per_task=1,
+    run:
+        obo.pull_uber_deprecated(output.deprecated)
+
+
 rule get_obo_labels:
+    input:
+        deprecated=config["download_directory"] + "/common/ubergraph/deprecated",
     output:
         obo_labels=config["download_directory"] + "/common/ubergraph/labels",
         # A bunch of files depend on UberGraph labels being created in prefix directories (e.g. babel_downloads/GO/labels),
@@ -370,10 +387,12 @@ rule get_obo_labels:
         mem="8G",
         cpus_per_task=1,
     run:
-        obo.pull_uber_labels(output.obo_labels, output.generated_labels)
+        obo.pull_uber_labels(output.obo_labels, output.generated_labels, input.deprecated)
 
 
 rule get_obo_synonyms:
+    input:
+        deprecated=config["download_directory"] + "/common/ubergraph/deprecated",
     output:
         obo_synonyms=config["download_directory"] + "/common/ubergraph/synonyms.jsonl",
         # A bunch of files depend on UberGraph labels being created in prefix directories (e.g. babel_downloads/GO/labels),
@@ -391,10 +410,12 @@ rule get_obo_synonyms:
         mem="8G",
         cpus_per_task=1,
     run:
-        obo.pull_uber_synonyms(output.obo_synonyms, output.generated_synonyms)
+        obo.pull_uber_synonyms(output.obo_synonyms, output.generated_synonyms, input.deprecated)
 
 
 rule get_obo_descriptions:
+    input:
+        deprecated=config["download_directory"] + "/common/ubergraph/deprecated",
     output:
         obo_descriptions=config["download_directory"] + "/common/ubergraph/descriptions.jsonl",
     benchmark:
@@ -404,7 +425,7 @@ rule get_obo_descriptions:
         mem="8G",
         cpus_per_task=1,
     run:
-        obo.pull_uber_descriptions(output.obo_descriptions)
+        obo.pull_uber_descriptions(output.obo_descriptions, input.deprecated)
 
 
 rule get_icrdf:

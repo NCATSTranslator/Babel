@@ -12,6 +12,14 @@ MRCONSO and a finished build's `intermediate/` directory. It writes
 intermediates, and GO labels and UberGraph synonyms downloaded on 2026-11-18. The synonym counts
 depend on those GO names; the clique counts don't. The full command is in the script's docstring.
 
+Those GO names include deprecated terms', as 2026jul22's did. The labels and synonyms downloads now
+leave them out ([`UberGraph/README.md`](../UberGraph/README.md)), so a rerun gives slightly
+different synonym counts: a string that only a deprecated GO term has counts as "not a current GO
+name". With the terms deprecated on 2026-12-22 taken out of the same files (`--deprecated
+babel_downloads/common/ubergraph/deprecated`), the shipped rule still
+drops 168 and 18 strings, but it keeps 31 wrong-term strings rather than 43, and dropping every GO
+atom would remove 3,420 strings that are no longer GO names rather than 2,860.
+
 ## Summary
 
 A GO atom is one GO name that UMLS files under a CUI, with the GO code of the term it came from and

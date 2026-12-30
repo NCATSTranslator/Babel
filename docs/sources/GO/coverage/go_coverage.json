@@ -1,31 +1,33 @@
 {
   "prefix": "GO",
-  "identifiers with a label": 48340,
+  "current terms (labelled, not deprecated)": 38092,
+  "deprecated in UberGraph (retired terms and merged terms' alternate IDs)": 13894,
   "in an ids file": 38263,
   "in an ids file, by pipeline": {
     "anatomy": 4075,
     "process": 34188
   },
   "in more than one pipeline's ids file": 0,
-  "in an ids file but with no label": 0,
-  "labelled but in no ids file": 10077,
-  "labelled but in no ids file, by reason": {
-    "label starts with 'obsolete'": 10058,
-    "not labelled obsolete": 19
+  "in an ids file, but deprecated in UberGraph": 190,
+  "in an ids file, but with no label and not deprecated": 0,
+  "in no ids file": 13723,
+  "in no ids file, by reason": {
+    "deprecated in UberGraph": 13704,
+    "not deprecated": 19
   },
-  "examples: label starts with 'obsolete'": [
-    "GO:0000002 'obsolete mitochondrial genome maintenance'",
-    "GO:0006875 'obsolete intracellular metal ion homeostasis'",
-    "GO:0017155 'obsolete sodium:hydrogen antiporter regulator activity'",
-    "GO:0030173 'obsolete integral component of Golgi membrane'",
-    "GO:0035829 'obsolete renal rubidium ion absorption'",
-    "GO:0046264 'obsolete thiocyanate biosynthetic process'",
-    "GO:0052802 'obsolete nitroimidazole metabolic process'",
-    "GO:0090532 'obsolete L-ascorbic acid biosynthetic process via UDP-alpha-D-glucuronate'",
-    "GO:0110129 'obsolete SHREC2 complex'",
-    "GO:1903206 'obsolete negative regulation of hydrogen peroxide-induced cell death'"
+  "examples: in no ids file, deprecated in UberGraph": [
+    "GO:0000002",
+    "GO:0006057",
+    "GO:0015428",
+    "GO:0019518",
+    "GO:0034788",
+    "GO:0044455",
+    "GO:0051828",
+    "GO:0071854",
+    "GO:0102676",
+    "GO:1902591"
   ],
-  "examples: not labelled obsolete": [
+  "examples: in no ids file, not deprecated": [
     "GO:0044646 'venom-mediated perturbation of complement activation'",
     "GO:0140428 'venom-mediated perturbation of immune response'",
     "GO:0140436 'mitochondrial signal sequence receptor activity'",
@@ -37,6 +39,18 @@
     "GO:7770077 'negative regulation of PKR/eIFalpha signaling'",
     "GO:7770079 'positive regulation of cytogamy'"
   ],
-  "examples: in an ids file but with no label": [],
+  "examples: in an ids file, but deprecated in UberGraph": [
+    "GO:0000433",
+    "GO:0018011",
+    "GO:0018231",
+    "GO:0018929",
+    "GO:0035570",
+    "GO:0051114",
+    "GO:0106395",
+    "GO:1900797",
+    "GO:1900935",
+    "GO:1901266"
+  ],
+  "examples: in an ids file, but with no label and not deprecated": [],
   "in the build's compendia (prefix_report.json curie_count)": 38263
 }
