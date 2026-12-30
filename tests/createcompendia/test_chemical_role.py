@@ -15,12 +15,31 @@ from src.predicates import HAS_ALTERNATIVE_ID
 from src.properties import Property
 from tests.conftest import assert_ids_file_valid
 
+# Two rows of ChEBI's secondary_ids.tsv, verbatim (fetched 2026-12-24): the IDs merged into the role CHEBI:15339
+# "acceptor". Its row of compounds.tsv follows, verbatim (fetched 2026-12-28).
+RETIRED_ROLES_TSV = "compound_id\tsecondary_id\n15339\t2377\n15339\t13699\n"
+ROLE_COMPOUNDS_TSV = (
+    "id\tname\tstatus_id\tsource\tparent_id\tmerge_type\tchebi_accession\tdefinition\tascii_name\tstars\tmodif"
+    "ied_on\trelease_date\tsubmitted_by\n"
+    "15339\tacceptor\t1\tChEBI\t\tC\tCHEBI:15339\tA molecular entity that can accept an electron, a pair of electr"
+    "ons, an atom or a group from another molecular entity.\tacceptor\t3\t2018-12-21T09:49:12.000000+0000\t\tMarc"
+    "us Ennis\n"
+)
+
+
+def _write_retired_roles(tmp_path):
+    """Write a secondary_ids.tsv and a compounds.tsv and return their paths, in the order the writers take them."""
+    secondary_ids, compounds = tmp_path / "secondary_ids.tsv", tmp_path / "compounds.tsv"
+    secondary_ids.write_text(RETIRED_ROLES_TSV)
+    compounds.write_text(ROLE_COMPOUNDS_TSV)
+    return str(secondary_ids), str(compounds)
+
 
 @pytest.mark.network
 def test_write_chebi_ids(tmp_path):
     """ChEBI ids should include the role root and its descendants, and no chemical entity."""
     outfile = tmp_path / "CHEBI"
-    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"))
+    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"), *_write_retired_roles(tmp_path))
     assert_ids_file_valid(outfile)
     rows = [line.split("\t") for line in outfile.read_text().splitlines()]
     ids = [curie for curie, _ in rows]
@@ -31,6 +50,22 @@ def test_write_chebi_ids(tmp_path):
     assert "CHEBI:15377" not in ids  # water
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("listed", [("CHEBI:2377", "CHEBI:15339"), ("CHEBI:2377", "CHEBI:13699")])
+def test_write_chebi_ids_writes_a_retired_role_as_its_replacement(tmp_path, monkeypatch, listed):
+    """A retired role that UberGraph still lists should be written as its replacement, once, whether or not UberGraph
+    lists that too. Otherwise it would be in its own clique as well as its replacement's."""
+
+    class FakeUberGraph:
+        def get_subclasses_of(self, curie):
+            return [{"descendent": c} for c in ("CHEBI:50906", *listed)]
+
+    monkeypatch.setattr(chemical_role, "UberGraph", FakeUberGraph)
+    outfile = tmp_path / "CHEBI"
+    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"), *_write_retired_roles(tmp_path))
+    assert outfile.read_text() == f"CHEBI:15339\t{CHEMICAL_ROLE}\nCHEBI:50906\t{CHEMICAL_ROLE}\n"
+
+
 @pytest.mark.network
 def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
     """Only Wikidata MeSH<->ChEBI pairs with both sides in the chemical role id lists should be written."""
@@ -39,7 +74,9 @@ def test_build_wikidata_relationships_keeps_only_role_to_role_pairs(tmp_path):
     mesh_ids = tmp_path / "MESH"
     mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
     outfile = tmp_path / "wikidata_mesh_chebi"
-    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    chemical_role.build_wikidata_relationships(
+        str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"), *_write_retired_roles(tmp_path)
+    )
     assert outfile.read_text() == "MESH:D000928\txref\tCHEBI:35469\n"
 
 
@@ -62,8 +99,30 @@ def test_build_wikidata_relationships_keeps_the_listed_mesh_roles_outside_d27(tm
         ],
     )
     outfile = tmp_path / "wikidata_mesh_chebi"
-    chemical_role.build_wikidata_relationships(str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"))
+    chemical_role.build_wikidata_relationships(
+        str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"), *_write_retired_roles(tmp_path)
+    )
     assert outfile.read_text() == "MESH:D000078622\txref\tCHEBI:33284\nMESH:D000928\txref\tCHEBI:35469\n"
+
+
+@pytest.mark.unit
+def test_build_wikidata_relationships_redirects_a_retired_role(tmp_path, monkeypatch):
+    """A MeSH role paired only with a retired ChEBI role should be linked to the replacement, even when a chemical is
+    paired with that replacement. The pairs are constructed: Wikidata named no retired role on 2026-12-30."""
+    chebi_ids = tmp_path / "CHEBI"
+    chebi_ids.write_text(f"CHEBI:15339\t{CHEMICAL_ROLE}\n")
+    mesh_ids = tmp_path / "MESH"
+    mesh_ids.write_text(f"MESH:D000928\t{CHEMICAL_ROLE}\n")
+    monkeypatch.setattr(
+        chemical_role,
+        "fetch_wikidata_mesh_chebi_pairs",
+        lambda: [("MESH:D014867", "CHEBI:15339"), ("MESH:D000928", "CHEBI:2377")],  # Water, a chemical, comes first
+    )
+    outfile = tmp_path / "wikidata_mesh_chebi"
+    chemical_role.build_wikidata_relationships(
+        str(chebi_ids), str(mesh_ids), str(outfile), str(tmp_path / "m.yaml"), *_write_retired_roles(tmp_path)
+    )
+    assert outfile.read_text() == "MESH:D000928\txref\tCHEBI:15339\n"
 
 
 # Rows of 2026jul22's chemicals/concords/CHEBI. CHEBI:15339 "acceptor" and CHEBI:18282 "nucleobase" are roles;

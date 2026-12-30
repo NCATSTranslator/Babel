@@ -246,14 +246,16 @@ checking whether the ID is already in another clique. So if a source that lags b
 sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
 (`read_chebi_replacements()`):
 
-- **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
-  its replacement, unless that is listed too. If two retired IDs have the same replacement, it is
-  written once, with the type `chemical_type_order` in `config.yaml` prefers.
+- **UberGraph** (chemicals' and chemical role's `ids/CHEBI`) still lists some retired IDs as current
+  entries. Each is written as its replacement, unless that is listed too. For chemicals, if two
+  retired IDs have the same replacement, it is written once, with the type `chemical_type_order` in
+  `config.yaml` prefers.
 - **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
   redirects a row to the replacement, unless the same source already has a row for the replacement.
   Then the retired ID's row is dropped. A Wikidata or DrugCentral row listed in
   `input_data/chemical_badxrefs.txt` doesn't count, because the build skips it: dropping the retired
-  ID's row as well would leave neither.
+  ID's row as well would leave neither. Chemical role reads Wikidata for itself, and counts only
+  rows that join two roles.
 
 Redirecting keeps links that would otherwise be lost: Wikidata gives
 [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired

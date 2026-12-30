@@ -33,7 +33,11 @@ import src.datahandlers.mesh as mesh
 import src.datahandlers.umls as umls
 from src.babel_utils import read_identifier_file, unique_prefixes_from_config, write_compendium
 from src.categories import CHEMICAL_ROLE
-from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
+from src.createcompendia.chemicals import (
+    fetch_wikidata_mesh_chebi_pairs,
+    read_chebi_replacements,
+    redirect_retired_chebi_ids,
+)
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
 from src.model.intermediates import read_concord_pairs
@@ -53,13 +57,26 @@ PIPELINE = "chemical_role"
 CHEBI_ROLE = f"{CHEBI}:50906"
 
 
-def write_chebi_ids(outfile, metadata_yaml):
-    """Write CHEBI:50906 "role" and every ChEBI descendant of it as a ChemicalRole identifier, sorted."""
+def write_chebi_ids(outfile, metadata_yaml, secondary_ids, compounds):
+    """Write CHEBI:50906 "role" and every ChEBI descendant of it as a ChemicalRole identifier, sorted.
+
+    A role that UberGraph still lists but ChEBI has retired is written as its replacement, as chemicals.write_chebi_ids()
+    does. write_compendium() adds the retired ID to its replacement's clique, so listing it here too would put it in two
+    cliques (#1125), and write_secondary_chebi_ids() would raise. If ChEBI merged the role into a chemical, the
+    replacement is in chemicals' ids/CHEBI too, and chemicals.check_no_ids_owned_elsewhere() fails the build.
+
+    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    :param compounds: ChEBI's compounds.tsv (likewise).
+    """
     descendants = UberGraph().get_subclasses_of(CHEBI_ROLE)
-    role_ids = sorted({d["descendent"] for d in descendants if d["descendent"].startswith(f"{CHEBI}:")})
+    listed = {d["descendent"] for d in descendants if d["descendent"].startswith(f"{CHEBI}:")}
     # An UberGraph query for a renamed class returns no rows rather than an error (docs/sources/AGENTS.md).
-    if CHEBI_ROLE not in role_ids:
+    if CHEBI_ROLE not in listed:
         raise RuntimeError(f"UberGraph returned no ChEBI descendants of {CHEBI_ROLE}, not even itself")
+    replacements = read_chebi_replacements(secondary_ids, compounds)
+    retired = {curie: replacements[curie] for curie in sorted(listed) if curie in replacements}
+    logger.info("Replaced %d retired ChEBI role(s) that UberGraph still lists: %s", len(retired), retired)
+    role_ids = sorted({replacements.get(curie, curie) for curie in listed})
     with open(outfile, "w") as idfile:
         for curie in role_ids:
             idfile.write(f"{curie}\t{CHEMICAL_ROLE}\n")
@@ -255,23 +272,35 @@ MESH_ROLES_OUTSIDE_D27 = frozenset(
 )
 
 
-def build_wikidata_relationships(chebi_ids_file, mesh_ids_file, outfile, metadata_yaml):
+def build_wikidata_relationships(
+    chebi_ids_file, mesh_ids_file, outfile, metadata_yaml, chebi_secondary_ids, chebi_compounds
+):
     """Write the Wikidata MeSH<->ChEBI cross-references whose MeSH and ChEBI ids are both chemical roles.
 
     A MeSH id is a role if it is in this pipeline's ids/MESH or in MESH_ROLES_OUTSIDE_D27. A pair with one side a role
     and the other not (a substance's ChEBI id beside its D27 action class, say) is a cross-reference between a chemical
     and a role, not an equivalence, and is left out.
+
+    A pair naming a ChEBI ID that a role has replaced is redirected to the role (redirect_retired_chebi_ids(), given
+    ChEBI's secondary_ids.tsv and compounds.tsv). Chemicals redirects it too and then skips it, because chemical role owns
+    the replacement, so without this the MeSH role would lose its ChEBI role.
     """
     chebi_roles = set(read_identifier_file(chebi_ids_file)[1])
     mesh_roles = set(read_identifier_file(mesh_ids_file)[1]) | MESH_ROLES_OUTSIDE_D27
-    kept = 0
-    with open(outfile, "w") as outf:
-        for mesh_id, chebi_id in sorted(fetch_wikidata_mesh_chebi_pairs()):
-            if mesh_id in mesh_roles and chebi_id in chebi_roles:
-                outf.write(f"{mesh_id}\txref\t{chebi_id}\n")
-                kept += 1
-    if not kept:
+    replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
+    # Chosen before redirecting: redirect_retired_chebi_ids() drops a retired ID's pair if any pair names the
+    # replacement, and a chemical's pair with the role, which is left out here, must not count.
+    role_pairs = [
+        (mesh_id, chebi_id)
+        for mesh_id, chebi_id in fetch_wikidata_mesh_chebi_pairs()
+        if mesh_id in mesh_roles and replacements.get(chebi_id, chebi_id) in chebi_roles
+    ]
+    if not role_pairs:
         raise RuntimeError("No Wikidata MeSH<->ChEBI cross-reference joins two chemical roles")
+    with open(outfile, "w") as outf:
+        # No bad pairs: chemical_badxrefs.txt applies only to the chemicals pipeline's concords.
+        for mesh_id, chebi_id in sorted(redirect_retired_chebi_ids(role_pairs, replacements, bad_pairs=())):
+            outf.write(f"{mesh_id}\txref\t{chebi_id}\n")
 
     write_concord_metadata(
         metadata_yaml,
