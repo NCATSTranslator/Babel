@@ -1,4 +1,5 @@
 import logging
+from collections import Counter
 
 import pyoxigraph
 
@@ -166,10 +167,20 @@ class EFOgraph:
             nwrite += 1
         return nwrite
 
-    def get_xrefs(self, iri, outfile, excluded_target_prefixes=()):
+    def get_xrefs(
+        self,
+        iri,
+        outfile,
+        excluded_target_prefixes=(),
+        allowed_target_prefixes=None,
+        not_allowed: Counter | None = None,
+    ):
         """Write ``iri``'s oboInOwl:hasDbXref targets to ``outfile`` as concord rows.
 
-        Returns how many xrefs were skipped as malformed CURIEs (see the comment at the check).
+        :param allowed_target_prefixes: if given, only targets with one of these CURIE prefixes (in any case) are
+            written, and of those, only the ones ``excluded_target_prefixes`` doesn't drop.
+        :param not_allowed: if given, counts the targets the allowlist dropped, by upper-cased prefix.
+        :return: how many xrefs were skipped as malformed CURIEs (see the comment at the check).
         """
         query = f"""
          prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -182,6 +193,7 @@ class EFOgraph:
          """
         qres = self.m.query(query)
         excluded_upper = self._upper_prefixes(excluded_target_prefixes)
+        allowed_upper = None if allowed_target_prefixes is None else self._upper_prefixes(allowed_target_prefixes)
         skipped_malformed = 0
         for row in list(qres):
             other = str(row["match"])
@@ -213,6 +225,12 @@ class EFOgraph:
                 logger.debug("Skipping malformed xref %r in EFOgraph.get_xrefs(%s): %s", other_id, iri, problem)
                 skipped_malformed += 1
                 continue
+            # A well-formed CURIE has a colon, so this split always finds a prefix.
+            prefix = other_id.split(":", 1)[0].upper()
+            if allowed_upper is not None and prefix not in allowed_upper:
+                if not_allowed is not None:
+                    not_allowed[prefix] += 1
+                continue
             outfile.write(f"{iri}\toboInOwl:hasDbXref\t{other_id}\n")
         return skipped_malformed
 
@@ -234,6 +252,7 @@ def make_concords(
     provenance_metadata=None,
     excluded_target_prefixes=(),
     exact_match_only_types=(),
+    allowed_xref_prefixes=None,
 ):
     """Given a list of identifiers, find out all of the equivalent identifiers from the owl.
 
@@ -246,16 +265,24 @@ def make_concords(
         the concord — see docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/README.md.
     :param exact_match_only_types: Biolink types (the ids file's second column) whose EFO ids are concorded
         through exactMatches only, never falling back to xrefs. See diseasephenotype.EFO_EXACT_MATCH_ONLY_TYPES.
+    :param allowed_xref_prefixes: if given, xrefs to any other CURIE prefix are dropped, and counted by prefix in the
+        metadata. exactMatches are not affected: they say the two are equivalent, which an xref doesn't. See
+        diseasephenotype.EFO_ALLOWED_XREF_PREFIXES.
     """
     m = EFOgraph(owlfile)
     skipped_malformed_xrefs = 0
+    not_allowed = Counter()
     with open(idfilename) as inf, open(outfilename, "w") as concfile:
         for line in inf:
             efo_id, _, efo_type = line.rstrip("\n").partition("\t")
             nexacts = m.get_exacts(efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes)
             if nexacts == 0 and efo_type not in exact_match_only_types:
                 skipped_malformed_xrefs += m.get_xrefs(
-                    efo_id, concfile, excluded_target_prefixes=excluded_target_prefixes
+                    efo_id,
+                    concfile,
+                    excluded_target_prefixes=excluded_target_prefixes,
+                    allowed_target_prefixes=allowed_xref_prefixes,
+                    not_allowed=not_allowed,
                 )
 
     if provenance_metadata is not None:
@@ -264,6 +291,8 @@ def make_concords(
             if excluded_target_prefixes
             else ""
         )
+        if allowed_xref_prefixes is not None:
+            excluded_note += f" Only hasDbXref targets with these prefixes were kept: {sorted(allowed_xref_prefixes)}."
         write_concord_metadata(
             provenance_metadata,
             name="Experimental Factor Ontology (EFO) cross-references",
@@ -274,6 +303,9 @@ def make_concords(
                     "url": "http://www.ebi.ac.uk/efo/efo.owl",
                 }
             ],
-            counts={"skipped_malformed_xrefs": skipped_malformed_xrefs},
+            counts={
+                "skipped_malformed_xrefs": skipped_malformed_xrefs,
+                "xrefs_not_allowed_by_prefix": dict(not_allowed.most_common()),
+            },
             concord_filename=outfilename,
         )

@@ -9,3 +9,9 @@
 # Replayed over 2025dec11 in NCATSTranslator/Babel#1461 (docs/sources/EFO/README.md, "Xrefs to what a class measures").
 # NCATSTranslator/Babel#1490 holds the report to EFO; remove this row once EFO drops the xref.
 EFO:0803536 MONDO:0005301
+
+# "thyroxine-binding globulin measurement" -> OMIM "Thyroxine-binding globulin quantitative trait locus", a locus that
+# affects the level it measures. The two had a clique of their own, so the measurement was a biolink:Disease named by
+# the locus. Its only other xref is to the protein, which diseasephenotype.EFO_ALLOWED_XREF_PREFIXES drops. Not yet
+# reported to EFO (NCATSTranslator/Babel#1200).
+EFO:0009172 OMIM:300932
