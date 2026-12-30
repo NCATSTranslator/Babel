@@ -26,6 +26,18 @@ The UNIIs the concord moves there:
 | `UNII:HWY7IW877I` | LUTROPIN SUBUNIT BETA | `UMLS:C0065261` | `(a clique of its own)` |
 | `UNII:N7U7BXP2OI` | AMINO ACIDS, ESSENTIAL | `UMLS:C0002525` | `(a clique of its own)` |
 
+## CUIs new to chemicals
+
+403 written pairs have a CUI that is in none of the 2026jul22 chemical cliques, because that build
+did not apply the ownership rules. With the CUI's own MeSH, DrugBank and RxNorm links applied first,
+as builds now do, the concord's effect on them is:
+
+| Effect | Pairs |
+|---|---|
+| already in one clique | 348 |
+| merges cliques | 45 |
+| refused by a guard | 10 |
+
 ## Pairs around ChEBI polymers
 
 31 written pairs have a CUI or a UNII in one of the 2026jul22 cliques that hold a ChEBI polymer

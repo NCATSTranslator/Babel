@@ -3,8 +3,10 @@
 A UNII with no structure (a biologic, polymer, oligonucleotide or mixture) had no link to its UMLS
 CUI. UniChem matches on structure only, and the chemical UMLS concord reads MeSH, DrugBank and
 RxNorm atoms. So the CUI and the UNII sat in separate cliques under the same name:
-[`UMLS:C2716826`](https://uts.nlm.nih.gov/uts/umls/concept/C2716826) "taspoglutide" and
-`UNII:2PHK27IP3B` "TASPOGLUTIDE".
+[`UMLS:C0070203`](https://uts.nlm.nih.gov/uts/umls/concept/C0070203) "pectin" and
+`UNII:89NA02M4RX` "PECTIN". A UNII that has a structure was no better off when its CUI had none of
+those mappings: `UMLS:C0282378` "warfarin potassium" was apart from `UNII:I47IU4FOCO`
+([#466](https://github.com/NCATSTranslator/Babel/issues/466)).
 
 `chemicals.build_umls_unii_relationships()` (`rule get_chemical_umls_unii_relationships`) writes
 `chemicals/concords/UMLS_UNII` from two links that UMLS and FDA assert themselves:
@@ -68,6 +70,12 @@ the pairs in order as the build does. Of 32,733 candidate pairs, 20,453 are writ
 | refused: both cliques already hold a UNII (guard 4) | 231 |
 | refused by the INCHIKEY guard | 293 |
 
+This counts 358 merges too many. 2026jul22 was built before CUIs followed their MeSH descriptors, so
+403 of the pairs have a CUI that no chemical clique held, and the replay takes each for a merge. In
+348 of them the CUI's own MeSH and DrugBank links already lead to the UNII's clique, as for
+`UMLS:C2716826` "taspoglutide", and a guard refuses 10. So the concord itself makes 9,956 merges
+([`2026jul22-neighbourhoods.md`](umls-unii/2026jul22-neighbourhoods.md), "CUIs new to chemicals").
+
 Guard 4 refuses 189 pairs the INCHIKEY guard would have refused anyway, and 42 that would have
 merged two FDA substances: an unspecified form and a specific one (`UNII:F94OW58Y8V` "AZITHROMYCIN,
 UNSPECIFIED FORM" into the clique of `UNII:J2KLZ20U1M` "AZITHROMYCIN ANHYDROUS"), a salt and its
@@ -106,7 +114,7 @@ The replay judges each pair against cliques built without the concord, and `Drug
 
 [`umls-unii/2026jul22-neighbourhoods.md`](umls-unii/2026jul22-neighbourhoods.md), from
 `umls-unii/scripts/replay_neighbourhoods.py`, reruns the pipeline's own glom and typing around the
-pairs where two effects are out of the first replay's sight:
+pairs where something is out of the first replay's sight. Besides the 403 CUIs above:
 
 - **A UNII can end in a `biolink:Polypeptide` clique.** A CUI's MeSH descriptor can make the clique
   a Polypeptide, the one chemical output class Biolink doesn't register UNII for, so

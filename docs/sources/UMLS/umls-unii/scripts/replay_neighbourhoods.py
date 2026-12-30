@@ -1,7 +1,7 @@
 """Rerun the chemical pipeline's glom and typing around some UMLS-UNII pairs, for what replay_umls_unii.py can't show.
 
-``replay_umls_unii.py`` judges each pair against a build's finished cliques. Two effects of the concord are out of its
-sight, and this script measures them by running ``combine_unichem()``, ``build_untyped_compendia()`` and
+``replay_umls_unii.py`` judges each pair against a build's finished cliques. Three things are out of its sight, and this
+script measures them by running ``combine_unichem()``, ``build_untyped_compendia()`` and
 ``create_typed_sets()`` over a slice of the build's concords, with ``UMLS_UNII`` and without it:
 
 - **UNIIs that end in a clique whose class doesn't register UNII.** ``write_compendium()`` drops them, so a UNII that
@@ -9,6 +9,9 @@ sight, and this script measures them by running ``combine_unichem()``, ``build_u
   class but ``biolink:Polypeptide``. A finished build can't show which cliques are of that type: the MESH and CHEBI
   members that make them so are dropped as well. ``config.yaml: chemical_extra_prefixes_by_biolink_class`` keeps UNII
   there, and the report lists the UNIIs that depend on it.
+- **CUIs new to chemicals.** Ownership moves some CUIs into chemicals that a build without it had elsewhere. The first
+  replay takes each for a clique of its own, so it counts its pair as a merge even where the CUI's MeSH descriptor or
+  DrugBank ingredient, whose links the CUI brings with it, is in the UNII's clique already.
 - **ChEBI polymers.** Builds up to 2026jul22 merged some polymers with the molecule they are drawn from (#1394), and a
   structure decides what the INCHIKEY guard refuses. The report compares the pairs around those polymers with and
   without the links ``find_unit_structure_chebis()`` now leaves out. A later build's concords lack them already.
@@ -154,6 +157,17 @@ def pairs_near(concords, identifiers, biolink_types, pairs):
     return [pair for pair in pairs if near.intersection(pair)]
 
 
+def without_a_chemical_clique(edge_files, curies):
+    """The CURIEs that are in none of the build's chemical cliques."""
+    con = duckdb.connect()
+    con.execute("CREATE TEMP TABLE wanted AS SELECT unnest(?) AS curie", [sorted(curies)])
+    found = con.execute(
+        "SELECT DISTINCT curie FROM read_parquet(?, union_by_name = true) WHERE curie IN (SELECT curie FROM wanted)",
+        [edge_files],
+    ).fetchall()
+    return set(curies) - {curie for (curie,) in found}
+
+
 def outcomes(pairs, without, with_pairs):
     """{pair: what the concord did with it}, from the cliques glommed without it and with it."""
     found = {}
@@ -224,6 +238,10 @@ def main():
         }
         near_polymers = [pair for pair in pairs if polymer_cliques.intersection(pair)]
         con = slice_around(concords, polymer_cliques | {c for pair in near_polymers for c in pair}, owned_elsewhere)
+        new_cuis = without_a_chemical_clique(edge_files, {cui for cui, _ in pairs})
+        new_pairs = [pair for pair in pairs if pair[0] in new_cuis]
+        new_con = slice_around(concords, {curie for pair in new_pairs for curie in pair}, owned_elsewhere)
+        new_outcomes = outcomes(new_pairs, *glom_both_ways(new_con))
         merged_polymers = outcomes(near_polymers, *glom_both_ways(con))
         split_polymers = outcomes(near_polymers, *glom_both_ways(con, unit))
 
@@ -277,6 +295,16 @@ def main():
             ],
         )
     )
+    out += ["", "## CUIs new to chemicals", ""]
+    out.append(
+        fill(
+            f"{len(new_pairs):,} written pairs have a CUI that is in none of the {args.build} chemical cliques, because "
+            "that build did not apply the ownership rules. With the CUI's own MeSH, DrugBank and RxNorm links applied "
+            "first, as builds now do, the concord's effect on them is:"
+        )
+    )
+    new_counts = Counter(new_outcomes.values())
+    out += ["", md_table(["Effect", "Pairs"], [[effect, f"{n:,}"] for effect, n in sorted(new_counts.items())])]
     out += ["", "## Pairs around ChEBI polymers", ""]
     changed = [pair for pair in near_polymers if merged_polymers[pair] != split_polymers[pair]]
     out.append(
