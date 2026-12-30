@@ -66,3 +66,5 @@ not the data:
   build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet`). A check that
   hits its spill cap or time limit is reported the same way. The build itself stops at such an
   error, because there it means a broken check; here it is reported and the other checks run.
+  [#1609](https://github.com/NCATSTranslator/Babel/issues/1609) tracks updating these examples once
+  a newer public release is out.

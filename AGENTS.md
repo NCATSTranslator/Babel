@@ -292,7 +292,13 @@ Run a particular rule with `uv run snakemake -c all --rerun-incomplete [rulename
 are easiest run through Snakemake directly; for a rule that needs intermediate files, it's often
 faster to pull them from a cluster run's output, e.g.
 <https://stars.renci.org/var/babel/2025dec11/>, than to rebuild every upstream source — check the
-rule's resource requirements to decide.
+rule's resource requirements to decide. A public release there holds only the identifiers and
+cross-references that may be shared outside Translator, so a rule run on its intermediates can miss
+some that a full build has (`docs/FeedbackTriage.md`, "Checking a build").
+
+Never write the address of the Translator-only copies of a build in this repository: name the build
+and say to ask the maintainer for a copy. `tests/test_translator_only_address.py` checks this, with
+the pubmed2db exports as the one exception.
 
 A killed run can leave `LockException: Directory cannot be locked` on the next invocation; clear it
 with `uv run snakemake --unlock`.

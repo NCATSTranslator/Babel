@@ -20,7 +20,10 @@ right is what makes the PR ranges correct.
 You need, and must ask the user for rather than guess:
 
 - the build name (also the git tag in this repo) and the Babel version it was cut from;
-- the NodeNorm and NameRes versions deployed against this build, **in deployment order**.
+- the NodeNorm and NameRes versions deployed against this build, **in deployment order**;
+- whether it is a public release (`public: true`) or a Translator-only one (`public: false`). The
+  note links a public build and calls the other "a Translator-only build", so the drafter stops if
+  the entry doesn't say.
 
 The version lists matter. NameRes v1.5.2 was cut in April 2026, *after* v1.6.0/v1.6.1/v1.6.2, as a
 maintenance release on the v1.5 line — so "everything since v1.5.2" is neither "everything numbered

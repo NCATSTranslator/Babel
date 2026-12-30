@@ -61,11 +61,11 @@ REPOS: dict[str, str] = {
     "NameRes": "NCATSTranslator/NameResolution",
 }
 
-# Where a deployed build's outputs live, by build name. This is not the public download directory
-# (https://stars.renci.org/var/babel/, which docs/Downloads.md names) because a Translator-only release
-# is never published there, so one URL can't serve both kinds of release; #1365 records each release's
-# kind so that a public release's note can link there.
-BUILD_URL = "https://stars.renci.org/var/babel_outputs/{build}/"
+# Where a public release's outputs live, by build name: the public download directory that
+# docs/Downloads.md names. Only an entry marked `public: true` in releases.yaml is linked there. A
+# Translator-only release is shared with Translator teams alone, so its note names the build without a
+# link, and no note gives the address of that copy.
+PUBLIC_BUILD_URL = "https://stars.renci.org/var/babel/{build}/"
 
 # config.yaml keys that record an upstream data version, and how to name them in prose. Diffing
 # these between the baseline tag and now turns "Updated RxNorm from 01062025 to 03032025" -- written
@@ -599,9 +599,21 @@ def unreleased_changes(unreleased: list[UnreleasedEntry]) -> list[str]:
 
 
 def load_manifest(path: Path) -> list[dict]:
-    """Read ``releases/releases.yaml`` into a newest-first list of release entries."""
+    """Read ``releases/releases.yaml`` into a newest-first list of release entries.
+
+    :raises ValueError: if an entry with a ``build`` doesn't say whether it is ``public``. There is no
+        default because either one would be published as fact: a public release's note would call it a
+        Translator-only build and give no link, or a Translator-only one's would link to a 404.
+    """
     with open(path) as f:
-        return yaml.safe_load(f)["releases"]
+        manifest = yaml.safe_load(f)["releases"]
+    for entry in manifest:
+        if entry.get("build") and not isinstance(entry.get("public"), bool):
+            raise ValueError(
+                f"Release {entry['id']!r} in {path} must set `public: true` if its build is published in the public "
+                "download directory (docs/Downloads.md), or `public: false` if it is a Translator-only release."
+            )
+    return manifest
 
 
 def find_release(manifest: list[dict], release_id: str) -> tuple[dict, dict | None]:
@@ -1057,7 +1069,12 @@ def provenance_block(entry: dict, previous: dict | None, repo_root: Path = REPO_
         babel_bits.append(f"{approx}[Babel {version}](https://github.com/{REPOS['Babel']}/releases/tag/{version})")
     if entry.get("branch"):
         babel_bits.append(f"branch `{entry['branch']}`")
-    target = f"[{build}]({BUILD_URL.format(build=build)})" if build else release_id
+    if not build:
+        target = release_id
+    elif entry["public"]:
+        target = f"[{build}]({PUBLIC_BUILD_URL.format(build=build)})"
+    else:
+        target = f"{build}, a Translator-only build"
     lines.append(f"- Babel: {target}" + (f" ({', '.join(babel_bits)})" if babel_bits else ""))
     if entry.get("biolink"):
         lines.append(f"  - Built against Biolink Model {entry['biolink']}")
