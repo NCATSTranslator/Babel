@@ -65,13 +65,17 @@ def pytest_addoption(parser):
             "write_X_ids() even when their output files already exist."
         ),
     )
+    # Pytest parses the command line once before it has loaded this file, and takes the value of an option it doesn't
+    # know yet for a test path. So `--build-dir <path>` makes it load the conftest.py files above <path>, and if that is
+    # inside another checkout of this repository, their options clash with these ("option names {'--network'} already
+    # added"). With `=`, the value can't be mistaken for a path.
     parser.addoption(
         "--build-dir",
         default=None,
         help=(
             "A finished build directory (compendia/, reports/, ...) for pipeline tests that read a "
             "build's outputs rather than produce them. Defaults to config.yaml's output_directory; "
-            "pass e.g. data/2026jul22 to test the reports copied from a published build."
+            "pass e.g. --build-dir=data/2026jul22, with the '=', to test a copy of a build's reports."
         ),
     )
 

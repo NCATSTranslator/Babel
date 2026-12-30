@@ -201,7 +201,7 @@ def build_dir(request):
 
     For tests over a build's *outputs* (its reports, compendia), as opposed to the processing
     fixtures above, which produce intermediate files. Lets the same test run against a local
-    ``babel_outputs/`` or against a build's files copied from stars.renci.org into ``data/``.
+    ``babel_outputs/`` or against a copy of a build's files in ``data/`` (``--build-dir=data/<build>``).
     """
     from src.util import get_config  # deferred: same rationale as _snakemake_dir
 
