@@ -97,6 +97,28 @@ def slice_around(concords, seeds, owned_elsewhere):
     return con
 
 
+def slice_holding_whole_cliques(concords, seeds, owned_elsewhere, exclusions=(frozenset(),)):
+    """slice_around(), widened until every member of every seed's clique is a seed.
+
+    load_slice() stops two edges from a seed, and a clique cut off there can be wrong either way: a member that decides
+    its type may be missing, or a record may join that its own InChIKey, one edge further, would have kept out. PubChem's
+    anidulafungin has another InChIKey than ChEBI's, and with that edge missing it made a Polypeptide clique a
+    SmallMolecule. Once every member is a seed, the slice has each member's neighbours and those neighbours' keys.
+
+    :param exclusions: the ``excluded`` sets the slice will be replayed with; it is widened for each.
+    """
+    seeds = set(seeds)
+    while True:
+        con = slice_around(concords, seeds, owned_elsewhere)
+        members = set()
+        for excluded in exclusions:
+            cliques = replay(con, excluded, chemicals.CHEMICAL_BAD_XREFS)
+            members.update(curie for seed in seeds for curie in cliques.get(seed, ()))
+        if members <= seeds:
+            return con
+        seeds |= members
+
+
 def glom_both_ways(con, excluded=frozenset()):
     """replay()'s cliques without the UMLS_UNII concord, and with it."""
     con.execute("CREATE OR REPLACE TEMP TABLE all_edges AS SELECT * FROM slice")
@@ -210,12 +232,6 @@ def main():
         concords = [os.path.join(args.duckdb_dir, "Concord.parquet"), fresh]
 
         near_unregistered = pairs_near(concords, identifiers, unregistered, pairs)
-        con = slice_around(concords, {curie for pair in near_unregistered for curie in pair}, owned_elsewhere)
-        without, with_pairs = glom_both_ways(con)
-        types, food_types = read_types(identifiers, set(without) | set(with_pairs), umls_ids)
-        type_without = type_of_each(without, types, food_types)
-        type_with = type_of_each(with_pairs, types, food_types)
-
         records = read_sdf(args.sdf, chemicals.CHEBI_SDF_KEYS | {POLYMER_SGROUP_KEY})
         unit = chemicals.find_unit_structure_chebis(records)
         edge_files = [
@@ -237,13 +253,17 @@ def main():
             .fetchall()
         }
         near_polymers = [pair for pair in pairs if polymer_cliques.intersection(pair)]
-        con = slice_around(concords, polymer_cliques | {c for pair in near_polymers for c in pair}, owned_elsewhere)
         new_cuis = without_a_chemical_clique(edge_files, {cui for cui, _ in pairs})
         new_pairs = [pair for pair in pairs if pair[0] in new_cuis]
-        new_con = slice_around(concords, {curie for pair in new_pairs for curie in pair}, owned_elsewhere)
-        new_outcomes = outcomes(new_pairs, *glom_both_ways(new_con))
-        merged_polymers = outcomes(near_polymers, *glom_both_ways(con))
-        split_polymers = outcomes(near_polymers, *glom_both_ways(con, unit))
+        seeds = polymer_cliques | {c for pair in [*near_unregistered, *new_pairs, *near_polymers] for c in pair}
+        con = slice_holding_whole_cliques(concords, seeds, owned_elsewhere, (frozenset(), unit))
+        without_apart, with_apart = glom_both_ways(con, unit)
+        without, with_pairs = glom_both_ways(con)
+        type_without = type_of_each(without, *read_types(identifiers, set(without), umls_ids))
+        type_with = type_of_each(with_pairs, *read_types(identifiers, set(with_pairs), umls_ids))
+        new_outcomes = outcomes(new_pairs, without, with_pairs)
+        merged_polymers = outcomes(near_polymers, without, with_pairs)
+        split_polymers = outcomes(near_polymers, without_apart, with_apart)
 
     rows = {f"{UNII}:{row['UNII']}": row for row in read_unii_records(args.unii_records)}
     cui_of = {unii: cui for cui, unii in pairs}

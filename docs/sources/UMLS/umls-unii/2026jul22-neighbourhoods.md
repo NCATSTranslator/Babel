@@ -11,8 +11,8 @@ within two concord edges of an identifier typed that way. In the cliques around 
 
 | UNIIs in a clique of such a class | Count |
 |---|---|
-| without the concord | 1 |
-| with the concord | 6 |
+| without the concord | 2 |
+| with the concord | 7 |
 | ... of which the concord moves there | 5 |
 | ... that `chemical_extra_prefixes_by_biolink_class` doesn't keep | 0 |
 
@@ -34,9 +34,9 @@ as builds now do, the concord's effect on them is:
 
 | Effect | Pairs |
 |---|---|
-| already in one clique | 348 |
-| merges cliques | 45 |
-| refused by a guard | 10 |
+| already in one clique | 340 |
+| merges cliques | 40 |
+| refused by a guard | 23 |
 
 ## Pairs around ChEBI polymers
 

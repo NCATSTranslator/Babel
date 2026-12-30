@@ -70,10 +70,10 @@ the pairs in order as the build does. Of 32,733 candidate pairs, 20,453 are writ
 | refused: both cliques already hold a UNII (guard 4) | 231 |
 | refused by the INCHIKEY guard | 293 |
 
-This counts 358 merges too many. 2026jul22 was built before CUIs followed their MeSH descriptors, so
+This counts 363 merges too many. 2026jul22 was built before CUIs followed their MeSH descriptors, so
 403 of the pairs have a CUI that no chemical clique held, and the replay takes each for a merge. In
-348 of them the CUI's own MeSH and DrugBank links already lead to the UNII's clique, as for
-`UMLS:C2716826` "taspoglutide", and a guard refuses 10. So the concord itself makes 9,956 merges
+340 of them the CUI's own MeSH and DrugBank links already lead to the UNII's clique, as for
+`UMLS:C2716826` "taspoglutide", and a guard refuses 23. So the concord itself makes 9,951 merges
 ([`2026jul22-neighbourhoods.md`](umls-unii/2026jul22-neighbourhoods.md), "CUIs new to chemicals").
 
 Guard 4 refuses 189 pairs the INCHIKEY guard would have refused anyway, and 42 that would have
