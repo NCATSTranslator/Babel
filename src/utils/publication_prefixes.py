@@ -63,4 +63,6 @@ def is_publication_sql(column):
     ``is_publication()`` macro that the build's checks call."""
     prefixes = ", ".join(f"'{prefix}'" for prefix in PUBLICATION_XREF_PREFIXES)
     urls = "|".join(f"({pattern})" for pattern in PUBLICATION_URL_PATTERNS.values())
-    return f"(upper(split_part({column}, ':', 1)) IN ({prefixes}) OR regexp_matches({column}, '{urls}', 'i'))"
+    # split_part() returns a string with no colon whole, so a bare "PMID" needs the contains() to be left out.
+    curie = f"(upper(split_part({column}, ':', 1)) IN ({prefixes}) AND contains({column}, ':'))"
+    return f"({curie} OR regexp_matches({column}, '{urls}', 'i'))"
