@@ -25,12 +25,15 @@ import os
 import pathlib
 import re
 import threading
+import urllib.error
+import urllib.parse
 
 import duckdb
 
 from src.util import get_logger, safe_load_yaml_unique_keys
-from src.utils.directory_listing import crawl_directory_listing
+from src.utils.directory_listing import crawl_directory_listing, fetch_directory_listing
 from src.utils.duckdb_setup import connect_duckdb, log_duckdb_settings_on_error
+from src.utils.publication_prefixes import is_publication_sql
 
 logger = get_logger(__name__)
 
@@ -40,6 +43,11 @@ CHECKS_DIRECTORY = os.path.join(os.path.dirname(__file__), "duckdb_checks")
 # The Parquet tables a check can name, each a view over every compendium's (or conflation's) file of that name in
 # the build's duckdb/parquet/filename=<name>/ tree, with that `filename` as a column (docs/DataFormats.md).
 TABLES = ("Node", "Clique", "Edge", "Synonyms", "Conflation")
+
+# The tables a check can also name that are one file each, beside the duckdb/parquet/ tree rather than in it. Their own
+# `filename` column is the path of the intermediate file a row came from. export_intermediates_to_parquet() writes
+# Identifier.parquet and Metadata.parquet there too: add one here when a check needs it.
+INTERMEDIATE_TABLES = ("Concord",)
 
 # The tables export_compendia_to_parquet() writes together for every compendium, so one without the others is a gap.
 COMPENDIUM_TABLES = ("Node", "Clique", "Edge")
@@ -115,12 +123,30 @@ def load_checks(directory=CHECKS_DIRECTORY):
     return checks
 
 
+def _list_directory_above(parquet_root):
+    """Return the paths or URLs of the entries in the directory that holds ``parquet_root``, a build's ``duckdb/``.
+
+    Over HTTP this reads that one listing page. A server that has no such page, or refuses to list it, offers no
+    files there, so that is an empty list; any other failure is raised."""
+    if parquet_root.startswith(("http://", "https://")):
+        above = urllib.parse.urljoin(parquet_root.rstrip("/") + "/", "../")
+        try:
+            return [above + entry for entry in fetch_directory_listing(above)]
+        except urllib.error.HTTPError as exc:
+            if exc.code in (403, 404):
+                return []
+            raise
+    # resolve(), because the parent of "." is "."
+    return [path.as_posix() for path in pathlib.Path(parquet_root).resolve().parent.glob("*.parquet")]
+
+
 def find_parquet_files(parquet_root):
-    """Return {table -> sorted paths or URLs of its files} for each table in TABLES under ``parquet_root``.
+    """Return {table -> sorted paths or URLs of its files} for each table in TABLES and INTERMEDIATE_TABLES.
 
     ``parquet_root`` is a build's ``duckdb/parquet/`` directory, either local or an ``http(s)://`` URL whose
-    directory listing is crawled (HTTP has no globbing). A table with no files maps to an empty list. Raises
-    ``ValueError`` if no table has any file, so a mistyped root can't look like a clean result.
+    directory listing is crawled (HTTP has no globbing). TABLES are looked for under it, and INTERMEDIATE_TABLES in
+    the directory above. A table with no files maps to an empty list. Raises ``ValueError`` if none of TABLES has any
+    file, so a mistyped root can't look like a clean result.
     """
     if parquet_root.startswith(("http://", "https://")):
         root = parquet_root if parquet_root.endswith("/") else parquet_root + "/"
@@ -132,6 +158,9 @@ def find_parquet_files(parquet_root):
     files_by_table = {table: sorted(f for f in files if f.rsplit("/", 1)[-1] == f"{table}.parquet") for table in TABLES}
     if not any(files_by_table.values()):
         raise ValueError(f"No Parquet tables ({', '.join(TABLES)}) found under {parquet_root}")
+    above = _list_directory_above(parquet_root)
+    for table in INTERMEDIATE_TABLES:
+        files_by_table[table] = [f for f in above if f.rsplit("/", 1)[-1] == f"{table}.parquet"]
     return files_by_table
 
 
@@ -157,7 +186,7 @@ def find_missing_compendium_tables(files_by_table):
 
 
 def _register_views(db, files_by_table):
-    """Create one view per table in TABLES over its files, with hive partitioning so each row carries its
+    """Create one view per table over its files, with hive partitioning so each row of a table in TABLES carries its
     ``filename``. A table with no files gets no view, so a check that names it fails on the missing table."""
     for table, files in files_by_table.items():
         if not files:
@@ -167,6 +196,14 @@ def _register_views(db, files_by_table):
         db.execute(
             f"CREATE OR REPLACE VIEW {table} AS SELECT * FROM read_parquet([{file_list}], hive_partitioning = true)"
         )
+
+
+def _register_macros(db):
+    """Create the functions a check can call besides DuckDB's own (docs/DuckDBChecks.md, "Writing a check").
+
+    ``is_publication(curie)`` is src/utils/publication_prefixes.py's definition, which the concord writers use to drop
+    citations, so a check can't disagree with them about what a publication is."""
+    db.execute(f"CREATE OR REPLACE MACRO is_publication(curie) AS {is_publication_sql('curie')}")
 
 
 def evaluate(expect, row_count):
@@ -213,6 +250,7 @@ def run_checks(
     summary = {}
     with connect_duckdb(duckdb_filename, {**CHECKS_DUCKDB_CONFIG, **(duckdb_config or {})}) as db:
         _register_views(db, files_by_table)
+        _register_macros(db)
         for name, check in checks.items():
             tsv_path = os.path.join(output_directory, f"{name}.tsv")
             entry = {

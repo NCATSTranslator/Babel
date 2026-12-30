@@ -68,3 +68,11 @@ def test_crawl_does_not_loop_or_leave_the_listing(serve):
 def test_crawl_requires_a_directory_url():
     with pytest.raises(ValueError, match="must end in '/'"):
         directory_listing.crawl_directory_listing("https://example.org/build")
+
+
+@pytest.mark.unit
+def test_fetch_reads_one_page_only(serve):
+    """Subdirectories are named but not read: `serve` has no page for them, so reading one would fail."""
+    base = "https://example.org/build/duckdb/"
+    serve({base: '<a href="../">../</a><a href="parquet/">p</a><a href="Concord.parquet">c</a>'})
+    assert directory_listing.fetch_directory_listing(base) == ["Concord.parquet", "parquet/"]

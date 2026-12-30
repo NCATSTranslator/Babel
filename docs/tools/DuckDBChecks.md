@@ -31,6 +31,9 @@ It reads no build and writes nothing, so it needs neither `<build>` nor `--out`.
 - a local build directory, its `duckdb/` directory, or the `duckdb/parquet/` directory itself;
 - the URL of any other `duckdb/parquet/` directory listing.
 
+`Concord.parquet` is one level up, in the build's `duckdb/` directory, so the tool looks for it
+beside `parquet/`.
+
 A name that is also a local path is read as the path. `--check NAME` (repeatable) runs only the
 named checks; the default is every check.
 
@@ -69,8 +72,9 @@ not the data:
   three isn't listed, because nothing in the copy shows that it exists.
 - **`ERROR: …`** — the check's query failed. Usually an older build's schema lacks a column the
   check reads (2026jul22's `Clique` has no `taxa`; 2025dec11's `Node` has no `curie_prefix`), or the
-  build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet`). A check that
-  hits its spill cap or time limit is reported the same way. The build itself stops at such an
-  error, because there it means a broken check; here it is reported and the other checks run.
+  build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet` or
+  `Concord.parquet`). A check that hits its spill cap or time limit is reported the same way. The
+  build itself stops at such an error, because there it means a broken check; here it is reported
+  and the other checks run.
   [#1609](https://github.com/NCATSTranslator/Babel/issues/1609) tracks updating these examples once
   a newer public release is out.

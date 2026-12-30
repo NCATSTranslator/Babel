@@ -38,13 +38,26 @@ expect:
   min_rows: 20000
 ```
 
-The check's name is the file name without `.yaml`. A query can read five views, one per table in
-[`DataFormats.md`](DataFormats.md#duckdb-and-parquet-exports): `Node`, `Clique`, `Edge`, `Synonyms`
-and `Conflation`. Each view covers every compendium's (or conflation's) file of that name and adds
-a `filename` column naming it (`Disease`, `GeneProtein`, …). A clique's own taxa are in
-`Clique.taxa`. `Node` has no `clique_leader`, so to get from a clique to its identifiers' labels or
-taxa, join `Edge` to `Node` on both `curie` and `filename`, keeping `Edge.conflation = 'None'`, but
-see "Keeping a check cheap" before joining them across every compendium.
+The check's name is the file name without `.yaml`. A query can read six views, each named after its
+table in [`DataFormats.md`](DataFormats.md#duckdb-and-parquet-exports). Five hold the build's
+output: `Node`, `Clique`, `Edge`, `Synonyms` and `Conflation`. Each of these covers every
+compendium's (or conflation's) file of that name and adds a `filename` column naming it (`Disease`,
+`GeneProtein`, …). A clique's own taxa are in `Clique.taxa`. `Node` has no `clique_leader`, so to
+get from a clique to its identifiers' labels or taxa, join `Edge` to `Node` on both `curie` and
+`filename`, keeping `Edge.conflation = 'None'`, but see "Keeping a check cheap" before joining them
+across every compendium.
+
+The sixth, `Concord`, holds the cross-references the compendia were built from, one row per concord
+row (`subj`, `pred`, `obj`). Its `filename` is the full path of the concord file, not a compendium's
+name: `regexp_replace(filename, '^.*/intermediate/', '')` shortens it to `disease/concords/HP`. Use
+it to ask about what a source said, and the other five to ask what the build made of it: cliques
+merge transitively, so a concord row can't say which identifiers share a clique.
+
+A query can also call `is_publication(curie)`, which is true for a PMID, PMC, PMCID or doi and for a
+paper's address at doi.org, PubMed or PubMed Central. It is
+`src/utils/publication_prefixes.py`'s definition, made a DuckDB macro by `_register_macros()` in
+`src/reports/duckdb_checks.py`. Do the same for any other definition a check shares with the
+pipeline, so that the two can't come to disagree.
 
 `expect` takes one of four forms:
 
@@ -66,6 +79,11 @@ Because the YAML is the only description, and is what a failed build prints:
 Start an audit as `report` when you don't yet know its normal level, then give it a bound once a
 build shows what normal is. A bound that a release legitimately moves past should be changed in the
 same PR as the change that moves it, with the reason in `description`.
+
+To accept a row for now that a `{rows: 0}` check would fail on, exclude it by name in the check's
+`WHERE`, with a comment linking the issue that accepts it, and remove the condition when the issue
+is fixed. A check that collects more than a few of these needs an allowlist and a rule of its own,
+as the duplicate clique leaders have.
 
 Keep the result small when you can: aggregate (`GROUP BY` with a `count(*)` and a few examples)
 rather than returning every matching row. A `{min_rows: N}` check has to return rows to count them,
