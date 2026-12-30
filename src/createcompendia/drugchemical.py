@@ -946,9 +946,9 @@ def conflation_member_sort_key(curie, prefix_sort_order, clique_ic, clique_size)
 
 def sort_by_curie_suffix(curie):
     """
-    Sort function to sort by curie suffix. We can't just use get_curie_suffix() because it returns None for CURIEs
-    without a suffix. However, we can return a tuple with either a True or False as the first value to sort Nones
-    after non-None values. As suggested by https://stackoverflow.com/a/72138073/27310
+    Sort function to sort by curie suffix. We can't just use get_numerical_curie_suffix() because it returns None
+    for CURIEs without a numerical suffix. However, we can return a tuple with either a True or False as the first
+    value to sort Nones after non-None values. As suggested by https://stackoverflow.com/a/72138073/27310
 
     :param curie: The CURIE to sort.
     :return: A tuple of either (False, None) if the CURIE doesn't have a numerical suffix or (True, suffix) if it does.

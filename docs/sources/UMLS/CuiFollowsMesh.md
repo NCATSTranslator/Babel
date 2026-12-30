@@ -156,7 +156,9 @@ The replay needs the build's `ids/MESH` and `ids/UMLS` files and its duplicate r
 `reports/duckdb/` in under a minute; its `Concord.parquet`, read over https (see "Querying a
 published build without downloading it" in [`docs/DataFormats.md`](../../DataFormats.md)); and a
 local UMLS download. The replay itself takes about a minute. Read `VERSION.txt` before assuming
-`var/babel/latest/` is the build you want.
+`var/babel/latest/` is the build you want: 2025dec11, the newest public build, has neither
+`Identifier.parquet` nor `Concord.parquet`
+([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
 
 ## What it does not fix
 

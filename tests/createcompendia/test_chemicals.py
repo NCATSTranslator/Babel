@@ -11,6 +11,7 @@ and build_untyped_compendia()'s handling of a concord that leaves no pairs to gl
 import gzip
 import json
 from pathlib import Path
+from types import MappingProxyType, SimpleNamespace
 
 import pytest
 
@@ -29,15 +30,28 @@ from src.categories import (
 )
 from src.createcompendia.chemicals import (
     CHEBI_DBX_SOURCE_NAMES,
+    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE,
+    build_drugcentral_relations,
     build_untyped_compendia,
     combine_unichem,
     create_typed_sets,
+    find_unit_structure_chebis,
+    get_wikipedia_relationships,
     make_chebi_relations,
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
+    make_pubchem_mesh_concord,
+    read_chebi_compound_names,
     read_chebi_lookup_ids,
+    read_chebi_replacements,
+    read_chebi_secondary_ids,
+    read_missing_chebi_labels,
+    read_unit_structure_chebis,
     read_untyped_compendium,
+    redirect_retired_chebi_ids,
     split_chebi_sdf_values,
+    write_chebi_ids,
+    write_pubchem_ids,
     write_unichem_concords,
     write_untyped_compendium,
 )
@@ -45,6 +59,7 @@ from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUC
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, RXCUI
+from src.sdfreader import POLYMER_SGROUP_KEY, is_polymer_sgroup_line, read_sdf
 from src.util import get_config, get_repo_root
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
@@ -67,6 +82,50 @@ def _write_struct(path):
         out.write("1\tInChI=1S/H2O/h1H2\tXLYOFNOQVPJJNP-UHFFFAOYSA-N\n")
 
 
+# Rows of ChEBI's secondary_ids.tsv, verbatim (fetched 2026-12-24), for retired IDs that other sources still used
+# in 2026jul22: CHEBI:23652 (now CHEBI:28675 "dextrin"), CHEBI:80509 (now CHEBI:747450 "trans-geranoyl-CoA"),
+# CHEBI:92913 (now CHEBI:180480), CHEBI:32011 (now CHEBI:94770) and CHEBI:47343 (now CHEBI:8673 "Pyrimethamine").
+RETIRED_IDS_TSV = "compound_id\tsecondary_id\n8673\t47343\n28675\t23652\n94770\t32011\n180480\t92913\n747450\t80509\n"
+
+
+# Rows of ChEBI's compounds.tsv, verbatim (fetched 2026-12-28), for those five replacements, and one whose
+# definition holds a line break (CHEBI:746965 "Holo-transferrin").
+COMPOUNDS_TSV = (
+    "id\tname\tstatus_id\tsource\tparent_id\tmerge_type\tchebi_accession\tdefinition\tascii_name\tstars\tmodif"
+    "ied_on\trelease_date\tsubmitted_by\n"
+    "8673\tpyrimethamine\t1\tKEGG COMPOUND\t\t\tCHEBI:8673\tAn aminopyrimidine that is pyrimidine-2,4-diami"
+    "ne which is substituted at position 5 by a <em>p</em>-chlorophenyl group and at position 6 by a"
+    "n ethyl group. It is a folic acid antagonist used as an antimalarial or with a sulfonamide to t"
+    "reat toxoplasmosis.\tpyrimethamine\t3\t2026-05-18T13:34:23.346341+0100\t\tAnonymous\n"
+    "28675\tdextrin\t1\tChEBI\t\tC\tCHEBI:28675\tGlucans produced by the hydrolysis of starch or glycogen. "
+    "They are mixtures of polymers of <small>D</small>-glucose units linked by α(1→4) or α(1→6) glyc"
+    "osidic bonds.\tdextrin\t3\t2023-09-15T12:10:21.000000+0100\t\tAnonymous\n"
+    "94770\tpirarubicin\t1\tLINCS\t\tC\tCHEBI:94770\tAn anthracycline that is doxorubicin in which the hydr"
+    "oxy group at position 4' is replaced by a (2<i>R</i>)-tetrahydro-2<em>H</em>-pyran-2-yloxy grou"
+    "p.\tpirarubicin\t3\t2025-06-09T16:47:22.000000+0100\t\tAnonymous\n"
+    "180480\tamperozide\t1\tChEBI\t\tC\tCHEBI:180480\tA member of the class of ureas that is urea in which "
+    "three of the four hydrogens are replaced by ethyl and 4-[4,4-bis(4-fluorophenyl)butyl]piperazin"
+    "-1-yl groups. An atypical antipsychotic which was in clinical development for the treatment of "
+    "schizophrenia and substance-related disorders. It is a potent 5-HT<small><sub>2A</sub></small> "
+    "antagonist and used in veterinary medicine because of its sedative effect on pigs.\tamperozide\t3"
+    "\t2021-09-20T10:26:42.000000+0100\t\tAdnan\n"
+    "747450\t<i>trans</i>-geranoyl-CoA\t9\tChEBI\t\t\tCHEBI:747450\tA <i>trans</i>-2-enoyl-CoA that results"
+    " from the formal condensation of the thiol group of coenzyme A with the carboxy group geranic a"
+    "cid.\ttrans-geranoyl-CoA\t3\t2026-08-20T12:53:28.601078+0100\t\tAdnan\n"
+    '746965\tHolo-transferrin\t9\tSUBMITTER\t\t\tCHEBI:746965\t"Holo-Transferrin is a glycoprotein with hom'
+    'ologous\nN-terminal and C-terminal iron-binding domains"\tHolo-transferrin\t2\t2025-11-24T20:21:29.'
+    "551520+0000\t2025-11-24\tcyan\n"
+)
+
+
+def _write_retired_ids(tmp_path, contents=RETIRED_IDS_TSV, compounds=COMPOUNDS_TSV):
+    """Write a ChEBI secondary_ids.tsv and a compounds.tsv and return their paths, in the order the writers take them."""
+    secondary_ids, compounds_tsv = tmp_path / "retired_ids.tsv", tmp_path / "compounds.tsv"
+    secondary_ids.write_text(contents)
+    compounds_tsv.write_text(compounds)
+    return str(secondary_ids), str(compounds_tsv)
+
+
 def _write_ref(path, rows):
     """Write a UniChem reference file; rows are (uci, src_id, compound_id) tuples (assignment is always '1')."""
     with open(path, "w") as out:
@@ -83,11 +142,68 @@ def test_write_unichem_concords_strips_embedded_chebi_prefix(tmp_path):
     _write_struct(struct)
     _write_ref(ref, [("1", CHEBI_SRC_ID, "CHEBI:12345"), *_bare_rows_for_other_sources()])
 
-    write_unichem_concords(str(struct), str(ref), str(tmp_path))
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set())
 
     content = (tmp_path / f"UNICHEM_{CHEBI}").read_text()
     assert "CHEBI:12345\t" in content
     assert "CHEBI:CHEBI" not in content
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("retired_id", ["80509", "CHEBI:80509"])
+def test_write_unichem_concords_drops_retired_chebi_ids(tmp_path, retired_id):
+    """UniChem's row for a retired ChEBI ID is dropped when the replacement has a row of its own: it gives
+    CHEBI:80509 a different InChIKey from CHEBI:747450, the entry ChEBI merged it into (#1125)."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.tsv"
+    _write_struct(struct)
+    rows = [("1", CHEBI_SRC_ID, retired_id), ("1", CHEBI_SRC_ID, "747450"), *_bare_rows_for_other_sources()]
+    _write_ref(ref, rows)
+
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set())
+
+    lines = (tmp_path / f"UNICHEM_{CHEBI}").read_text().splitlines()
+    assert [line.split("\t")[0] for line in lines] == ["CHEBI:747450"]
+
+
+@pytest.mark.unit
+def test_write_unichem_concords_moves_a_retired_row_when_the_replacement_has_none(tmp_path):
+    """If UniChem predates a merge into a new entry, the retired ID's row is the structure's only link to ChEBI, so
+    it must go to the replacement rather than be dropped."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.tsv"
+    _write_struct(struct)
+    _write_ref(ref, [("1", CHEBI_SRC_ID, "80509"), *_bare_rows_for_other_sources()])
+
+    write_unichem_concords(str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set())
+
+    concord = (tmp_path / f"UNICHEM_{CHEBI}").read_text()
+    assert concord == "CHEBI:747450\toio:equivalent\tINCHIKEY:XLYOFNOQVPJJNP-UHFFFAOYSA-N\n"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("reverse", [False, True])
+def test_write_unichem_concords_drops_retired_rows_that_disagree_on_the_structure(tmp_path, reverse):
+    """CHEBI:23651 and CHEBI:23652 are both now CHEBI:28675. If UniChem gives them different structures and
+    CHEBI:28675 none, neither can be trusted: INCHIKEY is a unique prefix, so glom() would keep whichever row came
+    first. Rows that agree are written once."""
+    struct = tmp_path / "structure.tsv.gz"
+    with gzip.open(struct, "wt") as out:
+        out.write(UNICHEM_STRUCT_TSV_HEADER)
+        out.write("1\tInChI=1S/H2O/h1H2\tXLYOFNOQVPJJNP-UHFFFAOYSA-N\n")
+        out.write("2\tInChI=1S/CH4/h1H4\tVNWKTOKETHGBQD-UHFFFAOYSA-N\n")
+    ref = tmp_path / "reference.tsv"
+    # Verbatim from secondary_ids.tsv, 2026-12-24.
+    retired = _write_retired_ids(tmp_path, RETIRED_IDS_TSV + "28675\t23651\n")
+
+    def concord(uci_of_second):
+        rows = [("1", CHEBI_SRC_ID, "23652"), (uci_of_second, CHEBI_SRC_ID, "23651"), ("1", CHEBI_SRC_ID, "15377")]
+        _write_ref(ref, [*(rows[::-1] if reverse else rows), *_bare_rows_for_other_sources()])
+        write_unichem_concords(str(struct), str(ref), str(tmp_path), *retired, excluded_records=set())
+        return sorted(line.split("\t")[0] for line in (tmp_path / f"UNICHEM_{CHEBI}").read_text().splitlines())
+
+    assert concord("2") == ["CHEBI:15377"]
+    assert concord("1") == ["CHEBI:15377", "CHEBI:28675"]
 
 
 @pytest.mark.unit
@@ -99,7 +215,9 @@ def test_write_unichem_concords_raises_on_unexpected_embedded_prefix(tmp_path):
     _write_ref(ref, [("1", CHEBI_SRC_ID, "FOO:9")])
 
     with pytest.raises(ValueError, match="unexpected embedded prefix"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(
+            str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set()
+        )
 
 
 @pytest.mark.unit
@@ -113,7 +231,9 @@ def test_write_unichem_concords_raises_when_source_produces_no_entries(tmp_path)
     _write_ref(ref, rows)
 
     with pytest.raises(RuntimeError, match="no entries for the following sources"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(
+            str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set()
+        )
 
 
 @pytest.mark.unit
@@ -128,7 +248,61 @@ def test_write_unichem_concords_raises_on_a_source_it_does_not_know(tmp_path):
     _write_ref(ref, [*_bare_rows_for_other_sources(), ("1", CHEBI_SRC_ID, "100"), ("1", "4", "5688")])
 
     with pytest.raises(RuntimeError, match="re-run rule filter_unichem"):
-        write_unichem_concords(str(struct), str(ref), str(tmp_path))
+        write_unichem_concords(
+            str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records=set()
+        )
+
+
+@pytest.mark.unit
+def test_write_unichem_concords_leaves_out_excluded_records(tmp_path):
+    """An excluded record (a ChEBI polymer, #1394) should get no UniChem InChIKey row, and a source whose only rows
+    are excluded still counts as present rather than tripping the empty-source guard."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.tsv"
+    _write_struct(struct)
+    _write_ref(ref, [("1", CHEBI_SRC_ID, "16838"), ("1", CHEBI_SRC_ID, "12345"), *_bare_rows_for_other_sources()])
+
+    write_unichem_concords(
+        str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records={f"{CHEBI}:16838"}
+    )
+    assert (tmp_path / f"UNICHEM_{CHEBI}").read_text().splitlines() == [
+        f"{CHEBI}:12345\toio:equivalent\t{INCHIKEY}:XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+    ]
+
+    _write_ref(ref, [("1", CHEBI_SRC_ID, "16838"), *_bare_rows_for_other_sources()])
+    write_unichem_concords(
+        str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records={f"{CHEBI}:16838"}
+    )
+    assert (tmp_path / f"UNICHEM_{CHEBI}").read_text() == ""
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("unichem_ids", [["23652"], ["23652", "28675"], ["28675", "23652"]])
+def test_write_unichem_concords_leaves_out_an_excluded_records_retired_id(tmp_path, unichem_ids):
+    """A polymer's repeat-unit InChIKey must not come back through the retired ID that ChEBI merged into it, whether
+    or not UniChem also has a row for the polymer itself. CHEBI:23652 is now CHEBI:28675 "dextrin"."""
+    struct = tmp_path / "structure.tsv.gz"
+    ref = tmp_path / "reference.tsv"
+    _write_struct(struct)
+    _write_ref(ref, [*(("1", CHEBI_SRC_ID, i) for i in unichem_ids), *_bare_rows_for_other_sources()])
+
+    write_unichem_concords(
+        str(struct), str(ref), str(tmp_path), *_write_retired_ids(tmp_path), excluded_records={"CHEBI:28675"}
+    )
+
+    assert (tmp_path / f"UNICHEM_{CHEBI}").read_text() == ""
+
+
+@pytest.mark.unit
+def test_read_unit_structure_chebis_checks_its_header(tmp_path):
+    """The list of excluded polymers should load into a set of CURIEs, and a file without its header should raise."""
+    good = tmp_path / "good.tsv"
+    good.write_text("chebi_id\nCHEBI:16838\nCHEBI:3814\n")
+    assert read_unit_structure_chebis(str(good)) == {"CHEBI:16838", "CHEBI:3814"}
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("CHEBI:16838\n")
+    with pytest.raises(ValueError, match="expected header"):
+        read_unit_structure_chebis(str(bad))
 
 
 # ----
@@ -296,6 +470,17 @@ def test_create_typed_sets_leaves_a_clique_without_food_evidence_untouched():
 # tag holds CHEBI:421707.
 ABACAVIR_SDF = get_repo_root() / "tests" / "data" / "chebi_abacavir.sdf"
 
+# tests/data/chebi_polyphosphate.sdf is the CHEBI:16838 "polyphosphate" entry copied verbatim out of the ChEBI SDF
+# downloaded 2026-12-14 (re-derive it as for abacavir). Its molfile draws one phosphate inside an SRU bracket, so its
+# INCHIKEY and PubChem Compound link (CID 3681305) are hydrogenphosphate's (#1394). Copied verbatim from the SDF
+# downloaded 2026-12-24 are CHEBI:43474 "hydrogenphosphate", the record they belong to, and CHEBI:7935 "paromomycin
+# sulfate", which also has an SRU bracket, around its sulfate, but whose InChIKey and CID are its own.
+# make_chebi_relations() raises on an SDF with no polymer that shares a structure, so _run_make_chebi_relations()
+# reads all four entries unless a test passes its own SDF.
+POLYPHOSPHATE_SDF = get_repo_root() / "tests" / "data" / "chebi_polyphosphate.sdf"
+HYDROGENPHOSPHATE_SDF = get_repo_root() / "tests" / "data" / "chebi_hydrogenphosphate.sdf"
+PAROMOMYCIN_SULFATE_SDF = get_repo_root() / "tests" / "data" / "chebi_paromomycin_sulfate.sdf"
+
 # The header of database_accession.tsv, copied verbatim from
 # https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/database_accession.tsv.gz (fetched 2026-07-21).
 # Passing it alone gives a dbx with no usable rows, which make_chebi_relations() now rejects -- so
@@ -331,21 +516,45 @@ STATUS_TSV = "id\tname\n1\tCHECKED\n3\tOK\n9\tSUBMITTED\n"
 # Verbatim from database_accession.tsv; 793 KEGG rows look like this and none are ingested.
 DBX_SUBMITTED_KEGG_ROW = "1071122\t1690\tC05478\tMANUAL_X_REF\t9\t45\n"
 
+# secondary_ids.tsv's header and the rows for two entries, verbatim from
+# https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/secondary_ids.tsv.gz (fetched 2026-12-20).
+# CHEBI:421707 "abacavir" is in the SDF too, which lists the same five secondary IDs; CHEBI:176783
+# "vitamin C" has no structure, so it is not in the SDF, and its CHEBI:21241 is the one #621 reported
+# missing.
+SECONDARY_IDS_HEADER = "compound_id\tsecondary_id\n"
+SECONDARY_IDS_ROWS = "176783\t21241\n421707\t2360\n421707\t193608\n421707\t441792\n421707\t520984\n421707\t525912\n"
+
+
+def _join_sdfs(tmp_path, *sdfs):
+    """Write the given fixture SDFs one after another into one file, returning its path."""
+    joined = tmp_path / "joined.sdf"
+    joined.write_text("".join(sdf.read_text() for sdf in sdfs))
+    return joined
+
 
 def _run_make_chebi_relations(
     tmp_path,
-    sdf=ABACAVIR_SDF,
+    sdf=None,
     dbx_contents=DBX_HEADER + DBX_KEGG_ROW,
     source_contents=SOURCE_TSV,
     status_contents=STATUS_TSV,
+    secondary_ids_contents=SECONDARY_IDS_HEADER + SECONDARY_IDS_ROWS,
 ):
-    """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts)."""
+    """Run make_chebi_relations() over a fixture SDF, returning (concord lines, Property dicts).
+
+    ``sdf`` defaults to the four fixture entries above. The list of excluded polymers is written to
+    ``chebi_unit_structures.tsv`` in ``tmp_path``.
+    """
+    if sdf is None:
+        sdf = _join_sdfs(tmp_path, ABACAVIR_SDF, POLYPHOSPHATE_SDF, HYDROGENPHOSPHATE_SDF, PAROMOMYCIN_SULFATE_SDF)
     dbx = tmp_path / "database_accession.tsv"
     dbx.write_text(dbx_contents)
     dbx_source = tmp_path / "source.tsv"
     dbx_source.write_text(source_contents)
     dbx_status = tmp_path / "status.tsv"
     dbx_status.write_text(status_contents)
+    secondary_ids = tmp_path / "secondary_ids.tsv"
+    secondary_ids.write_text(secondary_ids_contents)
     concord = tmp_path / "CHEBI"
     propfile = tmp_path / "props.jsonl.gz"
 
@@ -354,9 +563,11 @@ def _run_make_chebi_relations(
         str(dbx),
         str(dbx_source),
         str(dbx_status),
+        str(secondary_ids),
         str(concord),
         propfile_gz=str(propfile),
         metadata_yaml=str(tmp_path / "metadata.yaml"),
+        unit_structures_outfile=str(tmp_path / "chebi_unit_structures.tsv"),
     )
 
     with gzip.open(propfile, "rt") as inf:
@@ -366,17 +577,373 @@ def _run_make_chebi_relations(
 
 @pytest.mark.unit
 def test_make_chebi_relations_emits_secondary_chebi_ids(tmp_path):
-    """Every ID in a SECONDARY_ID tag should become a hasAlternativeId property on the primary CURIE.
+    """Every row of secondary_ids.tsv should become a hasAlternativeId property on its primary CURIE.
 
-    ChEBI packs them semicolon-delimited onto one line, so a parser that treats the line as a single
-    value emits one nonsense CURIE instead of five real ones. CHEBI:520984 is the secondary ID that
-    stopped normalizing in babel-1.18 when this ingest broke.
+    CHEBI:520984 is the secondary ID that stopped normalizing in babel-1.18, when the SDF tag holding
+    it was renamed. CHEBI:21241 of CHEBI:176783 "vitamin C" is #621: vitamin C has no structure, so it
+    isn't in the SDF at all, and reading secondary IDs from the SDF never found it.
     """
     _, props = _run_make_chebi_relations(tmp_path)
 
-    secondary_ids = {p["value"] for p in props if p["predicate"] == HAS_ALTERNATIVE_ID}
-    assert secondary_ids == {"CHEBI:193608", "CHEBI:441792", "CHEBI:2360", "CHEBI:525912", "CHEBI:520984"}
-    assert {p["curie"] for p in props} == {"CHEBI:421707"}
+    secondary_ids = {(p["curie"], p["value"]) for p in props if p["predicate"] == HAS_ALTERNATIVE_ID}
+    assert secondary_ids == {
+        ("CHEBI:176783", "CHEBI:21241"),
+        ("CHEBI:421707", "CHEBI:193608"),
+        ("CHEBI:421707", "CHEBI:441792"),
+        ("CHEBI:421707", "CHEBI:2360"),
+        ("CHEBI:421707", "CHEBI:525912"),
+        ("CHEBI:421707", "CHEBI:520984"),
+    }
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_reads_gzipped_secondary_ids(tmp_path):
+    """secondary_ids.tsv may arrive as ChEBI publishes it, gzipped, as well as decompressed."""
+    gzipped = tmp_path / "secondary_ids.tsv.gz"
+    with gzip.open(gzipped, "wt") as outf:
+        outf.write(SECONDARY_IDS_HEADER + SECONDARY_IDS_ROWS)
+
+    assert list(read_chebi_secondary_ids(str(gzipped)))[0] == ("CHEBI:176783", "CHEBI:21241")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "contents,expected_message",
+    [
+        # ChEBI renamed or reordered the columns.
+        ("secondary_id\tcompound_id\n" + SECONDARY_IDS_ROWS, "header"),
+        # A row that isn't two bare ChEBI numbers, e.g. already-prefixed CURIEs.
+        (SECONDARY_IDS_HEADER + "176783\tCHEBI:21241\n", "line 2"),
+        (SECONDARY_IDS_HEADER + "176783\n", "line 2"),
+    ],
+)
+def test_make_chebi_relations_raises_on_reshaped_secondary_ids(tmp_path, contents, expected_message):
+    """A secondary_ids.tsv in a shape the reader doesn't know should fail the build, not drop rows."""
+    with pytest.raises(ValueError, match=expected_message):
+        _run_make_chebi_relations(tmp_path, secondary_ids_contents=contents)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "rows,expected_message",
+    [
+        ("28675\t23652\n8673\t23652\n", "CHEBI:23652 two replacements"),
+        ("28675\t23652\n8673\t28675\n", "itself retired"),
+    ],
+)
+def test_read_chebi_replacements_raises_on_an_ambiguous_replacement(tmp_path, rows, expected_message):
+    """A retired ID with two replacements, or a retired replacement, would still end up in two cliques."""
+    with pytest.raises(ValueError, match=expected_message):
+        read_chebi_replacements(*_write_retired_ids(tmp_path, SECONDARY_IDS_HEADER + rows))
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_leaves_out_a_pair_already_present(tmp_path):
+    """A redirected pair must not repeat one that is there already, before or after it: remove_overused_xrefs()
+    counts rows, so it would drop both copies and MESH:C049058 would lose its ChEBI entry."""
+    replacements = read_chebi_replacements(*_write_retired_ids(tmp_path))
+    # Wikidata's rows for Q4748133, and the same two the other way round.
+    pairs = [("MESH:C049058", "CHEBI:92913"), ("MESH:C049058", "CHEBI:180480")]
+
+    for ordering in (pairs, pairs[::-1]):
+        redirected = redirect_retired_chebi_ids(ordering, replacements, bad_pairs=())
+        assert redirected == [("MESH:C049058", "CHEBI:180480")]
+        assert chemicals.remove_overused_xrefs(redirected) == redirected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("retired_first", [True, False])
+def test_redirect_retired_chebi_ids_keeps_another_subjects_row_for_the_replacement(tmp_path, retired_first):
+    """When another subject already names the replacement, only the retired ID's row goes. Redirecting it would make
+    two subjects claim one ChEBI ID, and remove_overused_xrefs() would drop the correct row too."""
+    replacements = read_chebi_replacements(*_write_retired_ids(tmp_path))
+    correct, retired = ("MESH:A", "CHEBI:28675"), ("MESH:B", "CHEBI:23652")
+    pairs = [retired, correct] if retired_first else [correct, retired]
+
+    redirected = redirect_retired_chebi_ids(pairs, replacements, bad_pairs=())
+
+    assert redirected == [correct]
+    assert chemicals.remove_overused_xrefs(redirected) == [correct]
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_writes_one_row_for_two_retired_ids_with_one_replacement(tmp_path):
+    """Two retired IDs merged into one entry become one row: as two, remove_overused_xrefs() would drop both."""
+    # Verbatim from secondary_ids.tsv, 2026-12-24: both were merged into CHEBI:28675 "dextrin".
+    contents = RETIRED_IDS_TSV + "28675\t23651\n"
+    replacements = read_chebi_replacements(*_write_retired_ids(tmp_path, contents))
+    pairs = [("MESH:D003912", "CHEBI:23651"), ("MESH:D003912", "CHEBI:23652")]
+
+    assert redirect_retired_chebi_ids(pairs, replacements, bad_pairs=()) == [("MESH:D003912", "CHEBI:28675")]
+
+
+# The listed bad pair MESH:D002809 "Chondroitin Sulfates" -> CHEBI:18250 "chondroitin 4'-sulfate", and a retired ID that
+# ChEBI merged into CHEBI:18250 (verbatim from secondary_ids.tsv, 2026-12-24). MESH:X stands for any other record: no
+# source in 2026jul22 gives one of CHEBI:18250's retired IDs to anything.
+CHONDROITIN_REPLACEMENTS = {"CHEBI:3674": "CHEBI:18250"}
+CHONDROITIN_BAD_ROW = ("MESH:D002809", "CHEBI:18250")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "bad_pair",
+    [
+        ("MESH:D002809", "CHEBI:18250"),
+        # Bad pairs match in either direction, and under a retired ID's replacement, as in build_untyped_compendia().
+        ("CHEBI:18250", "MESH:D002809"),
+        ("MESH:D002809", "CHEBI:3674"),
+    ],
+)
+@pytest.mark.parametrize("retired_first", [True, False])
+def test_redirect_retired_chebi_ids_ignores_a_bad_pair_naming_the_replacement(bad_pair, retired_first):
+    """A listed bad pair is skipped before glom(), so it is no reason to leave out a retired ID's row: with both gone,
+    MESH:X would lose its ChEBI entry. The bad row itself stays, for build_untyped_compendia() to skip and count."""
+    retired = ("MESH:X", "CHEBI:3674")
+    pairs = [retired, CHONDROITIN_BAD_ROW] if retired_first else [CHONDROITIN_BAD_ROW, retired]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={bad_pair})
+
+    assert sorted(redirected) == [CHONDROITIN_BAD_ROW, ("MESH:X", "CHEBI:18250")]
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_counts_a_good_pair_beside_a_bad_one():
+    """A row that will be kept still names the replacement, whatever bad pair names it too, so the retired ID's row
+    is left out: remove_overused_xrefs() would otherwise drop the good row with it."""
+    good = ("MESH:Y", "CHEBI:18250")
+    pairs = [CHONDROITIN_BAD_ROW, good, ("MESH:X", "CHEBI:3674")]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={CHONDROITIN_BAD_ROW})
+
+    assert redirected == [CHONDROITIN_BAD_ROW, good]
+
+
+@pytest.mark.unit
+def test_redirect_retired_chebi_ids_does_not_repeat_a_bad_pair():
+    """A bad row's own retired ID is redirected onto the row already there, so it is left out, not written twice."""
+    pairs = [CHONDROITIN_BAD_ROW, ("MESH:D002809", "CHEBI:3674")]
+
+    redirected = redirect_retired_chebi_ids(pairs, CHONDROITIN_REPLACEMENTS, bad_pairs={CHONDROITIN_BAD_ROW})
+
+    assert redirected == [CHONDROITIN_BAD_ROW]
+
+
+@pytest.mark.unit
+def test_read_chebi_replacements_leaves_out_a_replacement_chebi_does_not_publish(tmp_path):
+    """CHEBI:3324 was merged into CHEBI:16203, which is not in compounds.tsv, so it has no label and no page. The
+    retired ID is left alone, or CHEBI:16203 would lead MESH:D002147's clique without a name."""
+    # Verbatim from secondary_ids.tsv, 2026-12-24.
+    contents = RETIRED_IDS_TSV + "16203\t3324\n"
+    replacements = read_chebi_replacements(*_write_retired_ids(tmp_path, contents))
+
+    assert "CHEBI:3324" not in replacements
+    assert replacements["CHEBI:23652"] == "CHEBI:28675"
+    pairs = [("MESH:D002147", "CHEBI:3324")]
+    assert redirect_retired_chebi_ids(pairs, replacements, bad_pairs=()) == pairs
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "compounds,expected_message",
+    [
+        (COMPOUNDS_TSV.replace("id\t", "compound\t", 1), "header"),
+        (COMPOUNDS_TSV.replace("ascii_name", "plain_name", 1), "header"),
+        (COMPOUNDS_TSV.split("\n")[0] + "\n", "no compounds"),
+        (COMPOUNDS_TSV + "CHEBI:1\tx\n", "CHEBI:1"),
+    ],
+)
+def test_read_chebi_replacements_raises_on_a_reshaped_compounds_file(tmp_path, compounds, expected_message):
+    """Unread compounds would make every replacement look unpublished, and turn the redirecting off."""
+    with pytest.raises(ValueError, match=expected_message):
+        read_chebi_replacements(*_write_retired_ids(tmp_path, compounds=compounds))
+
+
+@pytest.mark.unit
+def test_read_chebi_compound_names_reads_a_definition_with_a_line_break(tmp_path):
+    """The second line of such a definition is not a compound. The names are the plain-text ones, without the markup
+    in CHEBI:747450's `name` column."""
+    _, compounds = _write_retired_ids(tmp_path)
+    assert read_chebi_compound_names(compounds) == {
+        "CHEBI:8673": "pyrimethamine",
+        "CHEBI:28675": "dextrin",
+        "CHEBI:94770": "pirarubicin",
+        "CHEBI:180480": "amperozide",
+        "CHEBI:747450": "trans-geranoyl-CoA",
+        "CHEBI:746965": "Holo-transferrin",
+    }
+
+
+@pytest.mark.unit
+def test_read_missing_chebi_labels_names_only_replacements_without_a_label(tmp_path):
+    """When UberGraph's ChEBI predates a merge into a new entry, the entry's name must come from compounds.tsv. An
+    entry with a label keeps it, and one that replaced nothing (CHEBI:746965) is not touched."""
+    labels = tmp_path / "labels"
+    labels.write_text("CHEBI:8673\tPyrimethamine\nCHEBI:94770\tpirarubicin\nCHEBI:180480\t\nCHEBI:23652\tdextrins\n")
+
+    assert read_missing_chebi_labels(str(labels), *_write_retired_ids(tmp_path)) == {
+        "CHEBI:28675": "dextrin",
+        "CHEBI:180480": "amperozide",
+        "CHEBI:747450": "trans-geranoyl-CoA",
+    }
+
+
+@pytest.mark.unit
+def test_get_wikipedia_relationships_redirects_retired_chebi_ids(tmp_path, monkeypatch):
+    """Wikidata gives MESH:D003912 "Dextrins" only the retired CHEBI:23652, so the row must name its replacement,
+    CHEBI:28675 "dextrin": dropping it would leave MeSH's dextrins without a ChEBI entry."""
+    # Values from Wikidata's live query service, 2026-12-24 (Q191978, Q4748133).
+    values = [("D003912", "23652"), ("C049058", "92913"), ("C049058", "180480")]
+    bindings = [{"mesh": {"value": mesh}, "chebi": {"value": chebi}} for mesh, chebi in values]
+
+    class FakeResponse:
+        def json(self):
+            return {"results": {"bindings": bindings}}
+
+    monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: FakeResponse())
+    concord = tmp_path / "wikipedia_mesh_chebi"
+    get_wikipedia_relationships(
+        str(concord),
+        None,
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path),
+    )
+
+    assert concord.read_text() == "MESH:D003912\txref\tCHEBI:28675\nMESH:C049058\txref\tCHEBI:180480\n"
+
+
+@pytest.mark.unit
+def test_build_drugcentral_relations_redirects_retired_chebi_ids(tmp_path):
+    """DrugCentral:2198 names the retired CHEBI:32011; its other xrefs must come through unchanged."""
+    # DrugCentral:2198's identifiers in 2026jul22's concord, in the column layout pull_drugcentral() writes.
+    xrefs = tmp_path / "xrefs"
+    xrefs.write_text("1\t32011\tCHEBI\t2198\tNone\n2\tD58G680W0G\tUNII\t2198\tNone\n")
+    concord = tmp_path / "DrugCentral"
+    build_drugcentral_relations(
+        str(xrefs),
+        str(concord),
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path),
+    )
+
+    assert concord.read_text() == "DrugCentral:2198\txref\tCHEBI:94770\nDrugCentral:2198\txref\tUNII:D58G680W0G\n"
+
+
+def _write_badxrefs(tmp_path, contents=""):
+    """Write a bad xrefs file, empty unless given contents, and return its path."""
+    path = tmp_path / "badxrefs.txt"
+    path.write_text(contents)
+    return str(path)
+
+
+@pytest.mark.unit
+def test_get_wikipedia_relationships_does_not_count_a_bad_pair_as_naming_the_replacement(tmp_path, monkeypatch):
+    """The writer must pass its bad xrefs on, or MESH:X loses its ChEBI entry to a row the build then skips."""
+    # Made up: see CHONDROITIN_REPLACEMENTS for why no real rows show this. CHEBI:92913 is now CHEBI:180480.
+    bindings = [
+        {"mesh": {"value": "X"}, "chebi": {"value": "92913"}},
+        {"mesh": {"value": "Y"}, "chebi": {"value": "180480"}},
+    ]
+    response = SimpleNamespace(json=lambda: {"results": {"bindings": bindings}})
+    monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: response)
+    concord = tmp_path / "wikipedia_mesh_chebi"
+    get_wikipedia_relationships(
+        str(concord),
+        None,
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path, "MESH:Y CHEBI:180480\n"),
+    )
+
+    assert concord.read_text() == "MESH:X\txref\tCHEBI:180480\nMESH:Y\txref\tCHEBI:180480\n"
+
+
+@pytest.mark.unit
+def test_build_drugcentral_relations_does_not_count_a_bad_pair_as_naming_the_replacement(tmp_path):
+    """As for Wikidata: DrugCentral:1 must keep its ChEBI entry when the only other row for it is a bad pair."""
+    # Made up. CHEBI:32011 is now CHEBI:94770.
+    xrefs = tmp_path / "xrefs"
+    xrefs.write_text("1\t32011\tCHEBI\t1\tNone\n2\t94770\tCHEBI\t2\tNone\n")
+    concord = tmp_path / "DrugCentral"
+    build_drugcentral_relations(
+        str(xrefs),
+        str(concord),
+        str(tmp_path / "metadata.yaml"),
+        *_write_retired_ids(tmp_path),
+        badxrefs=_write_badxrefs(tmp_path, "DrugCentral:2 CHEBI:94770\n"),
+    )
+
+    assert concord.read_text() == "DrugCentral:1\txref\tCHEBI:94770\nDrugCentral:2\txref\tCHEBI:94770\n"
+
+
+@pytest.mark.unit
+def test_write_chebi_ids_writes_a_retired_id_as_its_replacement(tmp_path, monkeypatch):
+    """UberGraph lists CHEBI:47343 beside CHEBI:8673, which replaced it, so only CHEBI:8673 is written. When it
+    lists a retired ID alone (its copy of ChEBI predates the merge), the replacement is written instead."""
+
+    class FakeUberGraph:
+        def get_subclasses_and_smiles(self, curie):
+            return [{"descendent": c} for c in ("CHEBI:47343", "CHEBI:8673", "CHEBI:23652", "CHEBI:15377")]
+
+        def get_subclasses_of(self, curie):
+            return []
+
+    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+    ids = tmp_path / "CHEBI"
+    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path))
+
+    assert [line.split("\t")[0] for line in ids.read_text().splitlines()] == [
+        "CHEBI:8673",
+        "CHEBI:28675",
+        "CHEBI:15377",
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("reverse", [False, True])
+def test_write_chebi_ids_writes_one_type_for_two_retired_ids_with_one_replacement(tmp_path, monkeypatch, reverse):
+    """If UberGraph lists two retired IDs but not the entry both became, that entry is written once, with the type
+    chemical_type_order prefers, whatever order UberGraph returns them in."""
+    rows = [{"descendent": "CHEBI:23652", "SMILES": "OCC1OC(O)C(O)C(O)C1O"}, {"descendent": "CHEBI:23651"}]
+
+    class FakeUberGraph:
+        def get_subclasses_and_smiles(self, curie):
+            return rows[::-1] if reverse else rows
+
+        def get_subclasses_of(self, curie):
+            return []
+
+    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+    ids = tmp_path / "CHEBI"
+    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "28675\t23651\n"))
+
+    assert ids.read_text() == f"CHEBI:28675\t{SMALL_MOLECULE}\n"
+
+
+@pytest.mark.unit
+def test_write_chebi_ids_keeps_a_retired_id_whose_replacement_is_not_published(tmp_path, monkeypatch):
+    """If UberGraph lists CHEBI:3324, it is written as it is: ChEBI doesn't publish CHEBI:16203, its replacement."""
+
+    class FakeUberGraph:
+        def get_subclasses_and_smiles(self, curie):
+            return [{"descendent": "CHEBI:3324"}]
+
+        def get_subclasses_of(self, curie):
+            return []
+
+    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+    ids = tmp_path / "CHEBI"
+    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "16203\t3324\n"))
+
+    assert ids.read_text() == f"CHEBI:3324\t{CHEMICAL_ENTITY}\n"
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_secondary_ids_is_empty(tmp_path):
+    """A secondary_ids.tsv with a header and no rows (a truncated download) should fail the build."""
+    with pytest.raises(ValueError, match="secondary_ids.tsv"):
+        _run_make_chebi_relations(tmp_path, secondary_ids_contents=SECONDARY_IDS_HEADER)
 
 
 @pytest.mark.unit
@@ -412,14 +979,13 @@ def test_make_chebi_relations_splits_multivalue_tags(tmp_path):
 @pytest.mark.parametrize(
     "renamed_tag,expected_key",
     [
-        # The rename that actually happened: `Secondary ChEBI ID` became `SECONDARY_ID` in
-        # babel-1.18, every secondary identifier vanished from the release, and nothing complained.
-        ("> <SECONDARY_ID>", "secondary_id"),
         ("> <KEGG COMPOUND Database Links>", "keggcompounddatabaselinks"),
         ("> <PubChem Compound Database Links>", "pubchemcompounddatabaselinks"),
         # The canary keys. make_chebi_relations() reads none of these, but a rename landing on one
         # means ChEBI has reworked the file and the tags we do consume need re-auditing, so the
-        # check must fail the build for them too.
+        # check must fail the build for them too. SECONDARY_ID is the rename that actually happened
+        # (`Secondary ChEBI ID` in babel-1.18); secondary IDs are now read from secondary_ids.tsv.
+        ("> <SECONDARY_ID>", "secondary_id"),
         ("> <ChEBI NAME>", "chebiname"),
         ("> <INCHIKEY>", "inchikey"),
         ("> <SMILES>", "smiles"),
@@ -442,7 +1008,6 @@ def test_make_chebi_relations_raises_when_chebi_renames_a_tag(tmp_path, renamed_
 @pytest.mark.parametrize(
     "emptied_value,expected_key",
     [
-        ("CHEBI:193608;CHEBI:441792;CHEBI:2360;CHEBI:525912;CHEBI:520984", "secondary_id"),
         ("> <KEGG COMPOUND Database Links>\nC07624", "keggcompounddatabaselinks"),
         ("> <PubChem Compound Database Links>\n441300", "pubchemcompounddatabaselinks"),
     ],
@@ -780,8 +1345,10 @@ _OFATUMUMAB_DRUGCENTRAL_ROWS = (
 _DIMETHYL_ETHER_UNICHEM_SET = ["PUBCHEM.COMPOUND:8254", "INCHIKEY:LCGLNKUTAGEVQW-UHFFFAOYSA-N"]
 
 
-def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
-    """Run build_untyped_compendia() over the ofatumumab rows with the given bad-xrefs file; return its sets.
+def _untyped_sets(
+    tmp_path, badxrefs_text, rows=_OFATUMUMAB_DRUGCENTRAL_ROWS, chebi_replacements=MappingProxyType({}), **kwargs
+):
+    """Run build_untyped_compendia() over DrugCentral `rows` (ofatumumab's by default) with the given bad-xrefs file; return its sets.
 
     ``kwargs`` go to build_untyped_compendia(); the metadata YAML is written to ``tmp_path / "metadata.yaml"``."""
     from src.createcompendia.chemicals import build_untyped_compendia
@@ -789,7 +1356,7 @@ def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
     partial = tmp_path / "UNICHEM"
     partial.write_text(json.dumps(_DIMETHYL_ETHER_UNICHEM_SET) + "\n")
     concord = tmp_path / "DrugCentral"
-    concord.write_text(_OFATUMUMAB_DRUGCENTRAL_ROWS)
+    concord.write_text(rows)
     badxrefs = tmp_path / "chemical_badxrefs.txt"
     badxrefs.write_text(badxrefs_text)
     untyped = tmp_path / "untyped_compendium"
@@ -802,6 +1369,7 @@ def _untyped_sets(tmp_path, badxrefs_text, **kwargs):
         str(tmp_path / "metadata.yaml"),
         [],
         badxrefs=str(badxrefs),
+        chebi_replacements=chebi_replacements,
         **kwargs,
     )
     return list(read_untyped_compendium(untyped))
@@ -856,6 +1424,38 @@ def test_build_untyped_compendia_writes_the_pairs_it_applied_for_the_audit(tmp_p
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("listed", ["DrugCentral:4951 CHEBI:23652", "CHEBI:23652 DrugCentral:4951"])
+def test_build_untyped_compendia_drops_a_bad_xref_listed_under_a_retired_chebi_id(tmp_path, listed):
+    """The concord writers replace retired ChEBI IDs, so a pair listed before ChEBI retired its ID has to match the
+    replacement too, or the bad xref comes back. The audit has to be given the pair that was matched, and the listed
+    pair is not unmatched. The DrugCentral row is made up: no pair in chemical_badxrefs.txt is redirected today."""
+    import yaml
+
+    from src.createcompendia.chemicals import read_applied_badxrefs
+
+    applied = tmp_path / "applied_badxrefs.txt"
+    sets = _untyped_sets(
+        tmp_path,
+        f"{listed}\n",
+        rows="DrugCentral:4951\toio:equivalent\tCHEBI:28675\nDrugCentral:4951\toio:equivalent\tDRUGBANK:DB06650\n",
+        chebi_replacements=read_chebi_replacements(*_write_retired_ids(tmp_path)),
+        applied_badxrefs=str(applied),
+    )
+
+    assert {"DrugCentral:4951", "DRUGBANK:DB06650"} in sets
+    assert not any("CHEBI:28675" in clique for clique in sets)
+    listed_pair = tuple(listed.split())
+    current_pair = tuple(curie.replace("CHEBI:23652", "CHEBI:28675") for curie in listed_pair)
+    assert read_applied_badxrefs(str(applied)) == {listed_pair, current_pair}
+    counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
+    assert counts == {
+        "bad_xref_pairs": 1,
+        "bad_xref_pairs_unmatched": [],
+        "bad_xref_pairs_redirected": [f"{listed} -> {' '.join(current_pair)}"],
+    }
+
+
+@pytest.mark.unit
 def test_read_applied_badxrefs_refuses_the_input_data_file():
     """Handing the audit the repo's chemical_badxrefs.txt, which may list pairs a build never applied, should fail."""
     from src.createcompendia.chemicals import CHEMICAL_BAD_XREFS, read_applied_badxrefs
@@ -873,7 +1473,19 @@ def test_build_untyped_compendia_records_unmatched_bad_pairs_in_its_metadata(tmp
     _untyped_sets(tmp_path, "PUBCHEM.COMPOUND:8254 DrugCentral:4951\nDrugCentral:1 PUBCHEM.COMPOUND:2\n")
     counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
 
-    assert counts == {"bad_xref_pairs": 2, "bad_xref_pairs_unmatched": ["DrugCentral:1 PUBCHEM.COMPOUND:2"]}
+    assert counts == {
+        "bad_xref_pairs": 2,
+        "bad_xref_pairs_unmatched": ["DrugCentral:1 PUBCHEM.COMPOUND:2"],
+        "bad_xref_pairs_redirected": [],
+    }
+
+
+@pytest.mark.unit
+def test_build_untyped_compendia_requires_the_chebi_replacements(tmp_path):
+    """A caller that leaves them out would silently let a bad xref back in once ChEBI retires its ID, so it should
+    raise instead."""
+    with pytest.raises(TypeError, match="chebi_replacements"):
+        build_untyped_compendia([], [], "", "", "", "", [])
 
 
 @pytest.mark.unit
@@ -985,6 +1597,7 @@ def test_build_untyped_compendia_survives_a_concord_with_no_pairs_left(tmp_path,
         str(tmp_path / "metadata.yaml"),
         [],
         mesh_ownership=str(mesh_ownership),
+        chebi_replacements={},
     )
 
     assert untyped_concord.read_text().count("\n") == 1
@@ -1015,6 +1628,7 @@ def test_build_untyped_compendia_skips_a_pair_naming_a_taxon_owned_mesh_record(t
             str(tmp_path / "metadata.yaml"),
             [],
             mesh_ownership=ownership,
+            chebi_replacements={},
         )
         return set().union(*read_untyped_compendium(untyped))
 
@@ -1136,6 +1750,59 @@ def test_build_compendia_keeps_rxcui_for_every_class_but_drug(tmp_path, monkeypa
     assert extra_prefixes_for(DRUG) == []
 
 
+@pytest.mark.unit
+def test_build_compendia_passes_labels_to_every_compendium(tmp_path, monkeypatch):
+    """The labels read_missing_chebi_labels() finds must reach write_compendium(), or an entry that UberGraph has
+    no label for leaves its clique without a preferred name."""
+    type_file = tmp_path / "types"
+    type_file.write_text(f"CHEBI:28675\t{CHEMICAL_ENTITY}\nCHEBI:15377\t{SMALL_MOLECULE}\n")
+    untyped = tmp_path / "untyped_compendium"
+    write_untyped_compendium(untyped, [frozenset({"CHEBI:28675"}), frozenset({"CHEBI:15377"})])
+    food_types = tmp_path / "food_types"
+    food_types.write_text("")
+    labels = {"CHEBI:28675": "dextrin"}
+
+    received = []
+
+    def fake_write_compendium(metadata_yamls, synonym_list, ofname, node_type, labels=None, **kwargs):
+        received.append(labels)
+
+    monkeypatch.setattr(compendia, "InformationContentFactory", lambda ic_file: None)
+    monkeypatch.setattr(compendia, "write_compendium", fake_write_compendium)
+
+    chemicals.build_compendia(
+        str(type_file), str(untyped), [], [], str(tmp_path / "icRDF.tsv"), [str(food_types)], labels=labels
+    )
+
+    assert received == [labels, labels]
+
+
+@pytest.mark.unit
+def test_calmodulin_leaves_the_chemical_cliques(tmp_path):
+    """MESH:D002147 "Calmodulin" is a protein, and is in the Protein compendium. Both chemical concord rows that name
+    it must be skipped: with only PubChem's gone, Wikidata's puts it in a clique led by the withdrawn CHEBI:3324."""
+    # Both rows as they are in 2026jul22's concords.
+    pubchem, wikidata = tmp_path / "PUBCHEM_MESH", tmp_path / "wikipedia_mesh_chebi"
+    pubchem.write_text("PUBCHEM.COMPOUND:25244460\txref\tMESH:D002147\n")
+    wikidata.write_text("MESH:D002147\txref\tCHEBI:3324\n")
+    ids, partial, untyped = tmp_path / "ids", tmp_path / "partial", tmp_path / "untyped"
+    ids.write_text(f"PUBCHEM.COMPOUND:25244460\t{SMALL_MOLECULE}\n")
+    write_untyped_compendium(partial, [])
+
+    build_untyped_compendia(
+        [str(wikidata), str(pubchem)],
+        [str(ids)],
+        str(partial),
+        str(untyped),
+        str(tmp_path / "types"),
+        str(tmp_path / "metadata.yaml"),
+        [],
+        chebi_replacements={},
+    )
+
+    assert read_untyped_compendium(untyped) == {frozenset({"PUBCHEM.COMPOUND:25244460"})}
+
+
 # ----
 # PARSE_SMIFILE (GtoPdb ligands)
 # ----
@@ -1237,3 +1904,151 @@ def test_parse_smifile_skips_blank_lines(tmp_path):
     write_gtopdb_ids(str(infile), str(outfile))
 
     assert outfile.read_text() == f"GTOPDB:2299\t{SMALL_MOLECULE}\n"
+
+
+@pytest.mark.unit
+def test_write_pubchem_ids_types_each_cid_from_its_smiles(tmp_path):
+    """Each labelled CID should be typed from its own SMILES row, matching CIDs as numbers: a CID with no SMILES
+    becomes a ChemicalEntity, and a SMILES row with no label is passed over. The SMILES are minimal stand-ins, since
+    only the "." that separates a mixture's components matters."""
+    labels = tmp_path / "labels"
+    labels.write_text("".join(f"{PUBCHEMCOMPOUND}:{cid}\tlabel {cid}\n" for cid in (2, 9, 10, 1000)))
+    smiles = tmp_path / "CID-SMILES.gz"
+    with gzip.open(smiles, "wt") as outf:
+        outf.write("2\tC\n5\tCC\n10\tC.O\n")
+    outfile = tmp_path / "ids"
+
+    write_pubchem_ids(str(labels), str(smiles), str(outfile))
+
+    assert outfile.read_text().splitlines() == [
+        f"{PUBCHEMCOMPOUND}:2\t{SMALL_MOLECULE}",
+        f"{PUBCHEMCOMPOUND}:9\t{CHEMICAL_ENTITY}",
+        f"{PUBCHEMCOMPOUND}:10\t{MOLECULAR_MIXTURE}",
+        f"{PUBCHEMCOMPOUND}:1000\t{CHEMICAL_ENTITY}",
+    ]
+
+
+@pytest.mark.unit
+def test_make_pubchem_mesh_concord_matches_only_descriptors_and_scrs(tmp_path):
+    """A label shared by a MeSH descriptor and a concept (M...) should map to the descriptor, though the concept comes
+    later in the file, and only a CID's first mapping should be used."""
+    mesh_labels = tmp_path / "labels"
+    mesh_labels.write_text("MESH:D014867\tWater\nMESH:C000730045\tfoliglurax\nMESH:M0022883\tWater\n")
+    pubchem_mesh = tmp_path / "CID-MeSH"
+    pubchem_mesh.write_text("962\tWater\n962\tfoliglurax\n1\tnot a MeSH label\n")
+    outfile = tmp_path / "PUBCHEM_MESH"
+
+    make_pubchem_mesh_concord(str(pubchem_mesh), str(mesh_labels), str(outfile), str(tmp_path / "metadata.yaml"))
+
+    assert outfile.read_text() == f"{PUBCHEMCOMPOUND}:962\txref\tMESH:D014867\n"
+
+
+# CHEBI POLYMER RECORDS (#1394)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("M  STY  1   1 SRU", True),  # CHEBI:16838 polyphosphate
+        ("M  STY  2   1 MON   2 MON", True),  # CHEBI:3814 colestipol
+        ("M  STY  3   1 SRU   2 MOD   3 MOD", True),  # CHEBI:5699 hexadimethrine bromide
+        ("M  STY  1   1 GEN", False),  # CHEBI:31193, a generic group, not a polymer
+        ("M  STY  1   1 SUP", False),  # a superatom abbreviation
+        ("M  SLB  1   1   1", False),  # another Sgroup line, not the type line
+    ],
+)
+def test_is_polymer_sgroup_line(line, expected):
+    """SRU, COP and MON Sgroups mark a polymer; the other Sgroup types ChEBI uses don't. Lines are from the ChEBI SDF
+    downloaded 2026-12-14."""
+    assert is_polymer_sgroup_line(line) is expected
+
+
+@pytest.mark.unit
+def test_read_sdf_flags_a_polymer_record_from_its_molfile():
+    """Polyphosphate's SRU bracket should be found in its molfile; abacavir has none."""
+    assert POLYMER_SGROUP_KEY in read_sdf(str(POLYPHOSPHATE_SDF), {"chebiid", POLYMER_SGROUP_KEY})["CHEBI:16838"]
+    assert POLYMER_SGROUP_KEY not in read_sdf(str(ABACAVIR_SDF), {"chebiid", POLYMER_SGROUP_KEY})["CHEBI:421707"]
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_skips_a_polymers_pubchem_link_and_lists_it(tmp_path):
+    """Polyphosphate's PubChem link (hydrogenphosphate's CID) must not become an xref, but its curated KEGG link
+    should, and it should be listed for write_unichem_concords() to exclude. Hydrogenphosphate keeps the CID."""
+    concord_lines, _ = _run_make_chebi_relations(tmp_path)
+    assert f"{CHEBI}:16838\txref\t{PUBCHEMCOMPOUND}:3681305" not in concord_lines
+    assert f"{CHEBI}:16838\txref\t{KEGGCOMPOUND}:C00404" in concord_lines
+    assert f"{CHEBI}:43474\txref\t{PUBCHEMCOMPOUND}:3681305" in concord_lines
+    assert any(line.startswith(f"{CHEBI}:421707\txref\t{PUBCHEMCOMPOUND}:") for line in concord_lines)
+    assert read_unit_structure_chebis(str(tmp_path / "chebi_unit_structures.tsv")) == {f"{CHEBI}:16838"}
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_keeps_the_links_of_a_bracketed_record_with_its_own_structure(tmp_path):
+    """Paromomycin sulfate has an SRU bracket, around a sulfate of unspecified count, but no other ChEBI record has
+    its InChIKey: CID 441375 is "Paromomycin Sulfate" too, so the link should be kept and the record not excluded."""
+    concord_lines, _ = _run_make_chebi_relations(tmp_path)
+    assert f"{CHEBI}:7935\txref\t{PUBCHEMCOMPOUND}:441375" in concord_lines
+    assert f"{CHEBI}:7935" not in read_unit_structure_chebis(str(tmp_path / "chebi_unit_structures.tsv"))
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_it_finds_no_polymer(tmp_path):
+    """ChEBI always has about a thousand polymer records; finding none means the molfile parse broke, and the merges
+    of #1394 would silently come back."""
+    with pytest.raises(ValueError, match="no polymer records"):
+        _run_make_chebi_relations(tmp_path, sdf=ABACAVIR_SDF)
+
+
+@pytest.mark.unit
+def test_make_chebi_relations_raises_when_no_polymer_shares_a_structure(tmp_path):
+    """Over a hundred ChEBI polymers share a non-polymer's InChIKey; none means the InChIKeys are no longer read."""
+    with pytest.raises(ValueError, match="none of them shares its InChIKey"):
+        _run_make_chebi_relations(tmp_path, sdf=_join_sdfs(tmp_path, ABACAVIR_SDF, PAROMOMYCIN_SULFATE_SDF))
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis():
+    """A polymer should be found if a non-polymer has its InChIKey, or if it is on the reviewed list, and not if only
+    another polymer has the key. A listed record that ChEBI no longer draws as a polymer is left alone."""
+    listed, listed_not_polymer = sorted(CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE)[:2]
+    shared, polymers_only = "AAAAAAAAAAAAAA-UHFFFAOYSA-N", "BBBBBBBBBBBBBB-UHFFFAOYSA-N"
+    sdf_dat = {
+        "CHEBI:1": {"inchikey": [shared], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:2": {"inchikey": [shared]},
+        "CHEBI:3": {"inchikey": [polymers_only], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:4": {"inchikey": [polymers_only], POLYMER_SGROUP_KEY: ["M  STY  1   1 COP"]},
+        "CHEBI:5": {POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:6": {},
+        listed: {"inchikey": ["CCCCCCCCCCCCCC-UHFFFAOYSA-N"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        listed_not_polymer: {"inchikey": ["DDDDDDDDDDDDDD-UHFFFAOYSA-N"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:1", listed}
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis_ignores_protonation_but_not_stereochemistry():
+    """A polymer anion should be found when only the neutral molecule is a ChEBI record, since ChemicalParent would
+    otherwise group it with that molecule. A stereoisomer's key is another substance's. The InChIKeys are ChEBI's
+    (SDF downloaded 2026-12-24)."""
+    sdf_dat = {
+        # hyaluronate, and the disaccharide beta-D-GlcpA-(1->3)-beta-D-GlcpNAc it is drawn as
+        "CHEBI:132153": {"inchikey": ["LJORHONFMDUUHP-VOGNPWKQSA-M"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+        "CHEBI:61029": {"inchikey": ["LJORHONFMDUUHP-VOGNPWKQSA-N"]},
+        # dermatan, whose unit differs from CHEBI:61029 only in stereochemistry
+        "CHEBI:4439": {"inchikey": ["LJORHONFMDUUHP-ILWVTJRESA-N"], POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:132153"}
+
+
+@pytest.mark.unit
+def test_find_unit_structure_chebis_keeps_dermatan_sulfate_polyanion():
+    """CHEBI:58465 should keep its links although it shares its structure with a disaccharide, because PubChem and
+    DrugBank give dermatan sulfate itself that InChIKey; its acid, CHEBI:18376, has no such link and is found."""
+    polymer = {POLYMER_SGROUP_KEY: ["M  STY  1   1 SRU"]}
+    sdf_dat = {
+        "CHEBI:58465": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-L"], **polymer},
+        "CHEBI:18376": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-N"], **polymer},
+        "CHEBI:145592": {"inchikey": ["AVJBPWGFOQAPRH-FWMKGIEWSA-N"]},
+    }
+    assert find_unit_structure_chebis(sdf_dat) == {"CHEBI:18376"}

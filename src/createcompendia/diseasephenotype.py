@@ -84,7 +84,7 @@ ROOT_TAXON = "NCBITaxon:1"
 # ORPHANET (ORDO) adds `Orphanet_` to the local id as well as renaming the prefix: Biolink writes
 # ORDO:Orphanet_558, where MONDO and HP write Orphanet:558 and DOID ORDO:558 (docs/sources/Orphanet/README.md).
 LOCAL_ID_DEPENDENT_RENAMES = {
-    OMIM: lambda curie: Text.omim_curie(Text.un_curie(curie)),
+    OMIM: lambda curie: Text.omim_curie(Text.curie_suffix(curie)),
     GARD: normalize_gard_curie,
     ORPHANET: normalize_orphanet_curie,
 }
@@ -252,6 +252,7 @@ MEDDRA_CODE_PATTERN = re.compile(r"[0-9]{8}")
 # passed in simply never filters anything; a key that matches no concord basename (a typo, or the
 # two dicts drifting apart) is caught by the guard in compute_cliques_for_impact_report().
 DEFAULT_BAD_XREFS = {
+    "DOID": str(get_repo_root() / "input_data/doid_badxrefs.txt"),
     "EFO": str(get_repo_root() / "input_data/efo_badxrefs.txt"),
     "HP": str(get_repo_root() / "input_data/badHPx.txt"),
     "MONDO": str(get_repo_root() / "input_data/mondo_badxrefs.txt"),

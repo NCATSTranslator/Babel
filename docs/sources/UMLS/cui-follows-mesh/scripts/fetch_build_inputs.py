@@ -5,7 +5,8 @@
 ``ids/UMLS`` files and its duplicate reports. A published build has no ``intermediate/`` tree, but its
 ``duckdb/Identifier.parquet`` holds every ids file row with the file's path, so this exports the seven
 pipelines' MESH and UMLS ids files from it (one filtered read over https, under a minute) and downloads
-``reports/duckdb/duplicate_clique_leaders.tsv`` and ``duplicate_curies.tsv``. It writes:
+``reports/duckdb/duplicate_clique_leaders.tsv`` and ``duplicate_curies.tsv``. The newest public build, 2025dec11,
+has no ``Identifier.parquet``, so this needs a later one (#1609). It writes:
 
     <output-dir>/ids/<pipeline>/MESH, <output-dir>/ids/<pipeline>/UMLS   (CURIE<tab>biolink type)
     <output-dir>/duplicate_clique_leaders.tsv, <output-dir>/duplicate_curies.tsv
