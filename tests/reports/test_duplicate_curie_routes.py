@@ -12,8 +12,10 @@ import textwrap
 
 import duckdb
 import pytest
+import requests
 
 from src.reports import duplicate_curie_routes as routes
+from src.util import get_config
 
 pytestmark = pytest.mark.unit
 
@@ -162,11 +164,126 @@ def test_main_reads_a_local_build_and_names_its_files_relative_to_it(build, tmp_
     assert "://" not in report
 
 
-def test_build_source_falls_back_to_the_published_build(tmp_path):
+class FakeResponse:
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}")
+
+
+def test_build_source_falls_back_to_the_published_build(tmp_path, monkeypatch):
     """A Parquet export with no local copy should be read in place from the server."""
+    monkeypatch.setattr(routes.requests, "head", lambda url, **kwargs: FakeResponse(200))
     assert routes.build_source(str(tmp_path), routes.CONCORD_PARQUET, "https://example.org/builds", "b1") == (
         "https://example.org/builds/b1/duckdb/Concord.parquet"
     )
+
+
+@pytest.mark.parametrize(
+    "method, find, path",
+    [
+        ("get", routes.fetch_build_file, routes.UMLS_DUPLICATES_REPORT),
+        ("head", routes.build_source, routes.IDENTIFIER_PARQUET),
+    ],
+)
+def test_a_file_the_published_build_lacks_is_named(tmp_path, monkeypatch, method, find, path):
+    """A build published without one of the files (2025dec11 has neither Parquet export) should be reported as that,
+    with the file, the build and where to put a copy, not as a bare HTTP 404."""
+    monkeypatch.setattr(routes.requests, method, lambda url, **kwargs: FakeResponse(404))
+    with pytest.raises(FileNotFoundError) as error:
+        find(str(tmp_path), path, "https://example.org/builds", "b1")
+    for expected in (path, "b1", str(tmp_path)):
+        assert expected in str(error.value)
+    assert not (tmp_path / path).exists()
+
+
+def test_a_server_error_is_not_reported_as_a_missing_file(tmp_path, monkeypatch):
+    """Only a 404 means the build lacks the file: any other failure should stay an HTTP error."""
+    monkeypatch.setattr(routes.requests, "get", lambda url, **kwargs: FakeResponse(503))
+    with pytest.raises(requests.HTTPError):
+        routes.fetch_build_file(str(tmp_path), routes.UMLS_DUPLICATES_REPORT, "https://example.org/builds", "b1")
+
+
+def test_a_pair_that_shares_nothing_is_reported_as_zero(build, tmp_path, no_network):
+    """No duplicates is the result a fix is meant to give, so it should be a report of zero, not a DuckDB error."""
+    output = tmp_path / "report.md"
+    argv = ["--build", "testbuild", "--build-dir", build["dir"], "--output", str(output)]
+    routes.main([*argv, "--side-a", "Protein", "--side-b", "OrganismTaxon"])
+    report = output.read_text()
+    assert "### The 0 CUIs shared between Protein and OrganismTaxon" in report
+    assert "### The 0 MeSH descriptors" in report
+
+
+def test_touched_by_counts_use_the_pipeline_directory(build, tmp_path, no_network):
+    """A compendium is built in its pipeline's directory, not one named after it: PhenotypicFeature in ``disease/``
+    and Cell in ``anatomy/``. Read as directory names, both sides count 0."""
+    inter = "/runs/x/babel_outputs/intermediate"
+    _write_parquet(
+        duckdb.connect(),
+        build["concord"],
+        ["filename", "subj", "pred", "obj"],
+        [
+            (f"{inter}/anatomy/concords/UMLS", "UMLS:C0016390", "eq", "MESH:D005487"),
+            (f"{inter}/disease/concords/HP", "HP:0003651", "xref", "UMLS:C0016390"),
+        ],
+    )
+    output = tmp_path / "report.md"
+    argv = ["--build", "testbuild", "--build-dir", build["dir"], "--output", str(output)]
+    routes.main([*argv, "--side-a", "PhenotypicFeature", "--side-b", "Cell"])
+    assert "Touched by a `disease/` concord: 1; by a `anatomy/` concord: 1; by no concord at all: 0." in (
+        output.read_text()
+    )
+
+
+def test_every_compendium_has_a_pipeline_directory():
+    """Every compendium a ``config.yaml`` ``*_outputs`` list names should map to its pipeline's directory, so that a
+    new semantic type can't be traced with counts of 0. Conflations and synonym files are not compendia."""
+    config = get_config()
+    not_compendia = {"geneprotein_outputs", "drugchemical_outputs", "chemicalparent_outputs"}
+    keys = {k for k in config if k.endswith("_outputs") and not k.endswith("_synonym_outputs")} - not_compendia
+    assert keys == set(routes.PIPELINE_DIRECTORIES)
+    assert routes.pipeline_directory("SmallMolecule") == "chemicals"
+    assert routes.pipeline_directory("Pathway") == "process"
+
+
+def test_an_unknown_compendium_is_rejected():
+    with pytest.raises(ValueError, match="protein"):
+        routes.pipeline_directory("protein")
+
+
+def test_a_chemical_side_a_is_not_compared_with_itself(build, tmp_path, no_network):
+    """By default side B is the *other* chemical compendia. With SmallMolecule on both sides, every duplicate it has
+    with any compendium counted as shared with "the chemical compendia"."""
+    output = tmp_path / "report.md"
+    argv = ["--build", "testbuild", "--build-dir", build["dir"], "--output", str(output)]
+    routes.main([*argv, "--side-a", "SmallMolecule"])
+    report = output.read_text()
+    assert "### The 0 CUIs shared between SmallMolecule and the other chemical compendia" in report
+
+
+def test_analyze_rejects_a_compendium_on_both_sides(build):
+    with pytest.raises(ValueError, match="Protein"):
+        routes.analyze([], [], build["identifier"], build["concord"], "Protein", {"Protein", "SmallMolecule"})
+
+
+def test_two_compendia_of_one_pipeline_share_one_touched_by_count(build, tmp_path, no_network):
+    """SmallMolecule and ChemicalEntity are both built in ``chemicals/``, whose concords can't be split by side."""
+    umls_csv = tmp_path / routes.UMLS_DUPLICATES_REPORT
+    umls_csv.write_text(umls_csv.read_text().replace("Protein", "ChemicalEntity"))
+    output = tmp_path / "report.md"
+    argv = ["--build", "testbuild", "--build-dir", build["dir"], "--output", str(output)]
+    routes.main([*argv, "--side-a", "SmallMolecule", "--side-b", "ChemicalEntity"])
+    assert "Touched by a `chemicals/` concord: 1; by no concord at all: 0." in output.read_text()
+
+
+def test_the_build_must_be_named(build, capsys):
+    """The report's title and the URLs of missing files come from --build, so a --build-dir alone must not be labelled
+    with some default build's name."""
+    with pytest.raises(SystemExit):
+        routes.main(["--build-dir", build["dir"]])
+    assert "--build" in capsys.readouterr().err
 
 
 def test_trace_routes_samples_the_same_edges_on_every_run(build, tmp_path):
