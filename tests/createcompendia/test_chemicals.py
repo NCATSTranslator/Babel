@@ -1199,9 +1199,11 @@ UMLS_UNII_CUIS = ["UMLS:C0011777", "UMLS:C0740057", "UMLS:C0972333", "UMLS:C1960
 UMLS_UNII_UNIIS = ["UNII:7S5I7G3JQL", "UNII:5M8S2CU0TS", "UNII:IF61NL91H3"]
 
 
-def run_umls_unii(tmp_path, cuis=UMLS_UNII_CUIS, uniis=UMLS_UNII_UNIIS):
-    (tmp_path / "MRCONSO.RRF").write_text(UMLS_UNII_MRCONSO)
-    (tmp_path / "unii_records").write_text(UNII_RECORDS, encoding="windows-1252")
+def run_umls_unii(
+    tmp_path, cuis=UMLS_UNII_CUIS, uniis=UMLS_UNII_UNIIS, mrconso=UMLS_UNII_MRCONSO, unii_records=UNII_RECORDS
+):
+    (tmp_path / "MRCONSO.RRF").write_text(mrconso)
+    (tmp_path / "unii_records").write_text(unii_records, encoding="windows-1252")
     (tmp_path / "ids_UMLS").write_text("".join(f"{cui}\t{CHEMICAL_ENTITY}\n" for cui in cuis))
     (tmp_path / "ids_UNII").write_text("".join(f"{unii}\t{CHEMICAL_ENTITY}\n" for unii in uniis))
     build_umls_unii_relationships(
@@ -1237,6 +1239,23 @@ def test_umls_unii_concord_is_limited_to_the_pipelines_ids(tmp_path):
     another pipeline claims."""
     assert run_umls_unii(tmp_path, uniis=["UNII:5M8S2CU0TS"]) == ""
     assert run_umls_unii(tmp_path, cuis=["UMLS:C0972333"]) == ""
+
+
+@pytest.mark.unit
+def test_umls_unii_concord_raises_without_the_ncit_column(tmp_path):
+    """Read as empty, a renamed column would also hide the NCIt half of an ambiguity, so the one-to-one guard would
+    pass pairs it should refuse."""
+    with pytest.raises(RuntimeError, match="no NCIT column"):
+        run_umls_unii(tmp_path, unii_records=UNII_RECORDS.replace("\tNCIT\t", "\tNCI_THESAURUS\t", 1))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("source", ["MTHSPL", "NCI"])
+def test_umls_unii_concord_raises_when_a_route_links_nothing(tmp_path, source):
+    """A source UMLS renames or stops shipping should fail the build, not halve the concord."""
+    mrconso = "".join(line for line in UMLS_UNII_MRCONSO.splitlines(keepends=True) if f"|{source}|" not in line)
+    with pytest.raises(RuntimeError, match=f"{source} atoms link no CUI"):
+        run_umls_unii(tmp_path, mrconso=mrconso)
 
 
 # THE UMLS-UNII JOIN GUARD

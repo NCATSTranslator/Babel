@@ -432,25 +432,43 @@ def build_umls_unii_relationships(mrconso, unii_records, umls_ids, unii_ids, out
     :param outfile: The concord to write, ``CUI<tab>eq<tab>UNII``, sorted.
     :param metadata_yaml: Where to write the concord's provenance.
     :return: A Counter of candidate pairs by outcome ("written", or "dropped: <reason>").
+    :raises RuntimeError: if the UNII records have no NCIT column, or either route links no CUI to a UNII. Half the
+        concord would be missing, and the one-to-one count would miss that half's ambiguities, so the other half
+        would write pairs it should refuse.
     """
     known_uniis = set()
     ncit_to_uniis = defaultdict(set)
     for row in read_unii_records(unii_records):
+        if "NCIT" not in row:
+            raise RuntimeError(
+                f"{unii_records} has no NCIT column (its columns: {list(row)}). If FDA renamed it, update the readers "
+                f"of read_unii_records() that use it."
+            )
         unii = f"{UNII}:{row['UNII']}"
         known_uniis.add(unii)
-        ncit = (row.get("NCIT") or "").strip()
+        ncit = (row["NCIT"] or "").strip()  # None if the row is short.
         if ncit:
             ncit_to_uniis[ncit].add(unii)
     atoms = umls.read_cui_to_source_ids(
         mrconso, {"MTHSPL": (UNII, UMLS_UNII_MTHSPL_TTYS), "NCI": (NCIT, UMLS_UNII_NCI_TTYS)}
     )
-    cui_to_uniis = defaultdict(set)
-    for cui, codes in atoms["MTHSPL"].items():
+    routes = {
         # Drops NOCODE and the few SU codes that are not UNIIs.
-        cui_to_uniis[cui] |= codes & known_uniis
-    for cui, codes in atoms["NCI"].items():
-        for code in codes:
-            cui_to_uniis[cui] |= ncit_to_uniis.get(code.split(":", 1)[1], set())
+        "MTHSPL": {cui: codes & known_uniis for cui, codes in atoms["MTHSPL"].items()},
+        "NCI": {
+            cui: set().union(*(ncit_to_uniis.get(code.split(":", 1)[1], ()) for code in codes))
+            for cui, codes in atoms["NCI"].items()
+        },
+    }
+    cui_to_uniis = defaultdict(set)
+    for source, linked in routes.items():
+        if not any(linked.values()):
+            raise RuntimeError(
+                f"{mrconso}'s {source} atoms link no CUI to a UNII in {unii_records}. UMLS may have renamed the source "
+                f"or its term types (UMLS_UNII_MTHSPL_TTYS, UMLS_UNII_NCI_TTYS), or FDA the codes it is matched to."
+            )
+        for cui, uniis in linked.items():
+            cui_to_uniis[cui] |= uniis
     unii_to_cuis = defaultdict(set)
     for cui, uniis in cui_to_uniis.items():
         for unii in uniis:
