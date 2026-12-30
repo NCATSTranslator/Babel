@@ -795,6 +795,9 @@ def test_get_wikipedia_relationships_redirects_retired_chebi_ids(tmp_path, monke
     bindings = [{"mesh": {"value": mesh}, "chebi": {"value": chebi}} for mesh, chebi in values]
 
     class FakeResponse:
+        def raise_for_status(self):
+            pass
+
         def json(self):
             return {"results": {"bindings": bindings}}
 
@@ -844,7 +847,7 @@ def test_get_wikipedia_relationships_does_not_count_a_bad_pair_as_naming_the_rep
         {"mesh": {"value": "X"}, "chebi": {"value": "92913"}},
         {"mesh": {"value": "Y"}, "chebi": {"value": "180480"}},
     ]
-    response = SimpleNamespace(json=lambda: {"results": {"bindings": bindings}})
+    response = SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"results": {"bindings": bindings}})
     monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: response)
     concord = tmp_path / "wikipedia_mesh_chebi"
     get_wikipedia_relationships(
