@@ -544,6 +544,14 @@ chemical_unique_prefixes: [INCHIKEY]
 # entry: it used to list MESH and UNII, but Biolink 4.4.3 registers both (and RXCUI) for Drug, so the
 # entry did nothing. Retire with https://github.com/NCATSTranslator/Babel/issues/1404, which asks
 # Biolink to register RXCUI for these classes.
+# biolink:Polypeptide also lists MESH and DRUGBANK, which Biolink registers for every other class here
+# but not for it. A UMLS CUI follows its MeSH descriptor (docs/sources/UMLS/CuiFollowsMesh.md), so the
+# CUIs of the descriptors chemicals types as Polypeptide are chemicals' alone, and protein's UMLS concord
+# no longer names those descriptors: dropped here, they would be in no compendium. Without the two,
+# 92 MESH and 5 DRUGBANK identifiers that normalize in 2026jul22 would stop, such as MESH:D008596
+# "Menotropins" (#1292 says how to list them). CHEBI is left out until
+# https://github.com/NCATSTranslator/Babel/issues/1015 decides what a Polypeptide clique should be;
+# retire this entry with it.
 chemical_extra_prefixes_by_biolink_class:
   biolink:ChemicalEntity: [RXCUI]           # 16,967
   biolink:MolecularMixture: [RXCUI]         # 4,549
@@ -551,7 +559,7 @@ chemical_extra_prefixes_by_biolink_class:
   biolink:ComplexMolecularMixture: [RXCUI]  # 377
   biolink:Food: [RXCUI]                     # 284
   biolink:ChemicalMixture: [RXCUI]          # 0
-  biolink:Polypeptide: [RXCUI]              # 0; #1292 asks for the other chemical prefixes here too
+  biolink:Polypeptide: [MESH, DRUGBANK, RXCUI]  # 0 of each; #1292 asks for the other chemical prefixes too
 
 # Chemical clique type precedence, most preferred first. create_typed_sets() (src/createcompendia/
 # chemicals.py) uses it in two places: as the tie-break when a clique's members vote for several types
