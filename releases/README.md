@@ -7,10 +7,15 @@ most releases — an archive of that build's summary tables and provenance metad
 For the Translator-named releases the build name is not the release name (`TranslatorFuguJuly2024`
 was built as `2024jul13`); the note's own title still names the release.
 
+A note links its build only when the build is a public release, in the public download directory
+that [`../docs/Downloads.md`](../docs/Downloads.md) names, and `releases.yaml` marks it
+`public: true`. A Translator-only release (`public: false`) has its outputs shared with Translator
+teams alone, so its note names the build without a link.
+
 A build's outputs on Stars are deleted to save space after a time (see the retention policy in
 [`../slurm/README.md`](../slurm/README.md#retention-policy)). When one is, keep the build's name in
-its note but replace the link with "(deleted from Stars to save space)", so the note doesn't link to
-a 404.
+its note and write "(deleted from Stars to save space)" after it, in place of a public release's
+link or of "a Translator-only build", so the note doesn't offer a build that is gone.
 
 ## General releases
 
@@ -59,7 +64,16 @@ The same goes for [`tests/babel_tests/`](../tests/babel_tests/), the BabelTests 
 repository rather than only on an issue. Each file there says why in its `purpose`. The draft's
 `git rm` also names the build's `post-build` files, and each becomes a checklist item to check
 the build against it first, so none is deleted without having been run. Each `no-issue` file
-becomes a checklist item to move its BabelTests onto an issue.
+becomes a checklist item to move its BabelTests onto an issue. Each `long-term` file becomes a
+checklist item to check the build against it too, and stays: nothing else runs those files. The item
+says so when the file changed after the build's tag, or the build has no tag here, since the build
+may then lack what the file asserts.
+
+The `git rm` also names every bad-xref replay (`docs/sources/<SOURCE>/bad-xref-replays/`) committed
+at the build's tag. A replay is evidence for the pull request that added its row, and once the build
+has the row, the build's output and the row's BabelTests show what it does
+([`docs/sources/MONDO/README.md`](../docs/sources/MONDO/README.md#how-long-a-replay-stays-and-what-lasts-instead)).
+A replay added or changed after the tag stays, as the other files do.
 
 ## Preparing a release note
 
@@ -74,10 +88,12 @@ uv run python releases/scripts/draft_release_notes.py 2026jul22 \
 ```
 
 Add the new release to `releases.yaml` first; the entry below it supplies the comparison baselines,
-so the pull request ranges are derived rather than remembered. Then triage: every PR comes out as an
-unchecked checklist item, to be promoted into the section it belongs in or deleted. `## Bugfixes`
-leads the note and is deliberately empty: it is for behaviour a consumer may have relied on that was
-wrong before and is right now, so they can check whether it affected their analyses.
+so the pull request ranges are derived rather than remembered. The entry must say whether the build
+is a public release (`public: true` or `public: false`), or the drafter stops. Then triage: every PR
+comes out as an unchecked checklist item, to be promoted into the section it belongs in or deleted.
+`## Bugfixes` leads the note and is deliberately empty: it is for behaviour a consumer may have
+relied on that was wrong before and is right now, so they can check whether it affected their
+analyses.
 
 Archive the build's reports under the release name in the same pass, which is also what commits the
 baseline the *next* release will be compared against:
@@ -90,7 +106,21 @@ While the archive is open, check `bad_xref_pairs_unmatched` in any chemical comp
 `metadata/*.yaml`: entries of `input_data/chemical_badxrefs.txt` that no concord row named in this
 build. Most were fixed upstream and can be removed. One whose source renamed an identifier has come
 back under the new one, which a `babel-inchikey-audit` run on the build shows
-([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)).
+([`docs/tools/InchikeyAudit.md`](../docs/tools/InchikeyAudit.md)). `bad_xref_pairs_redirected`,
+beside it, lists entries that name a ChEBI ID since retired. They still work; check that each one's
+comment is still true of the entry that replaced it.
+
+Read the report-only DuckDB checks too, the ones whose `expect` is `report` in the build's
+`reports/duckdb/checks/summary.json`. They can't fail a build, so nobody sees their results
+otherwise. Each check's `description` says what to look for. Compare the row counts with the
+previous release's, and explain or file whatever is new. The summary keeps only the first 20 rows of
+each check, and the full results aren't archived, so to see which rows are new in a longer one, run
+the checks over the previous release's build and diff the TSVs
+([`docs/tools/DuckDBChecks.md`](../docs/tools/DuckDBChecks.md)):
+
+```bash
+uv run babel-duckdb-checks <previous build> --check <name> --out data/duckdb-checks/<previous build>
+```
 
 The remaining steps -- bumping `release_name` and `previous_release` in `config.yaml`, adding the
 index line above, and setting the previous note's `Next release:` link -- are listed in

@@ -30,9 +30,11 @@ with, their type or their label) records one or two things:
 
 Where the BabelTests go depends on the issue:
 
-- **A reported problem** gets them on the reporter's issue. If you can't edit it, file a sub-issue
-  that carries the block and close both: `Closes #<parent>, closes #<sub-issue>` (Triage.md,
-  "Adding automated tests to issues").
+- **A reported problem** gets them on the reporter's issue, appended at the end of its description
+  below a `---` line
+  ([Tests added to someone else's issue](Triage.md#tests-added-to-someone-elses-issue)). If you
+  can't edit it, or someone removed its tests, file a sub-issue that carries the block and close
+  both: `Closes #<parent>, closes #<sub-issue>`.
 - **A change with no issue**: suggest one to the maintainer rather than filing it unasked. A
   change nobody would file an issue about, such as moving to a source's new release, may do
   without BabelTests and record its checks in the `releases/unreleased/` file alone.
@@ -41,12 +43,40 @@ Where the BabelTests go depends on the issue:
   next build and what value means it passed.
 
 A pull request that doesn't change the output (a refactor, a logging change, a new report, docs,
-tests, developer tools, CI) records nothing.
+tests, developer tools, CI) records nothing, with one exception: removing an override that no
+longer does anything, as the next section describes.
 
 [#1213](https://github.com/NCATSTranslator/Babel/pull/1213) is the worked example. It closes
 [#1165](https://github.com/NCATSTranslator/Babel/issues/1165) and
 [#1207](https://github.com/NCATSTranslator/Babel/issues/1207), whose descriptions carry the
 assertions, and [`releases/unreleased/1213.md`](../releases/unreleased/1213.md) names both issues.
+
+## Removing an override that no longer does anything
+
+A bad-xref row that matches nothing, a manual concord row that is skipped or a type override that
+never applies can be removed without changing the output. But once it is gone, nothing in the
+repository would notice the error it was for coming back, or say why it was safe to remove. So the
+pull request closes an issue for that error, which holds the explanation and the BabelTests. If
+the error returns, the failing test leads straight to both.
+
+- **One issue for each error**, not for each row: two rows that cut one wrong mapping share an
+  issue. Search closed issues first, since the error may already have one with the right tests.
+- **The issue says** what the error was; why the override is dead, which is usually that the source
+  fixed it, that Babel now filters it out, or that an identifier was renamed (in which case the
+  error may be back under the new one); how that was checked; and where to look if a test fails.
+- **Find the cause rather than inferring it from the row matching nothing.** Whether the source
+  fixed the error or only a filter of Babel's hides it decides what to do if it returns.
+- **The tests assert the output without the error**: `DoesNotResolveWith` for the pair, and
+  `ResolvesWith` for where each identifier belongs. They should already pass on dev. One that
+  fails means the error reaches the output by another route, which needs its own fix.
+- **Close it through the pull request** (`Closes #N`). Until the merge, babel-validation reports it
+  as `[XPASS(strict)]`, which is expected. Don't put these tests on an issue that stays open: it is
+  one strict expected failure, so nobody would see one of them break.
+
+[#1555](https://github.com/NCATSTranslator/Babel/issues/1555) (fixed by the source),
+[#1556](https://github.com/NCATSTranslator/Babel/issues/1556) (filtered out by Babel) and
+[#1484](https://github.com/NCATSTranslator/Babel/issues/1484) (manual DrugChemical rows that were
+skipped) are examples.
 
 ## BabelTests in the repository
 
@@ -179,6 +209,7 @@ one place, and `tests/test_draft_release_notes.py` checks that every file parses
    commit satisfies it, and this one has just been shown not to. The pull request that fixes it
    adds the file back.
 4. **Release.** The entries move from `releases/unreleased/` into the note of the first release
-   whose build contains the pull request, and the build's `post-build` BabelTest files are deleted
-   with them ([`releases/README.md`](../releases/README.md)). The BabelTests on the issues stay,
-   as regression tests for every later deployment.
+   whose build contains the pull request, and the build's `post-build` BabelTest files and
+   bad-xref replays are deleted with them ([`releases/README.md`](../releases/README.md)). The
+   BabelTests on the issues stay, as regression tests for every later deployment, and so do the
+   `long-term` files, which each release's draft has checked against its build.

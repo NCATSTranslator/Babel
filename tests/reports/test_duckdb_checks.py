@@ -124,6 +124,81 @@ def test_mondo_ids_have_taxa_fails_below_its_bound(committed_results):
     assert not result["passed"]
 
 
+# CHEBI POLYMERS (issue #1394)
+
+# Chemical cliques, as lists of (CURIE, label). The identifiers and labels are 2026jul22's, a few from each clique.
+_POLYMER_CLIQUES = [
+    # A polymer in another ChEBI compound's clique, which other sources also name as one molecule. CHEBI:14296 is a
+    # secondary ID: it has no label, so it isn't a second compound.
+    [
+        ("CHEBI:137934", "polyprenal"),
+        ("CHEBI:16980", "geranial"),
+        ("CHEBI:14296", ""),
+        ("UNII:758ZMW724E", "GERANIAL"),
+        ("UNII:T7EU0O9VPP", "CITRAL"),
+        ("PUBCHEM.COMPOUND:638011", "Citral"),
+        ("INCHIKEY:WTEVQBCEXWBHNA-JXMROGBWSA-N", ""),
+    ],
+    # A polymer with the structure of a molecule only another source has.
+    [
+        ("CHEBI:53379", "poly(ethylene glycol diacrylate)"),
+        ("UNII:42Q902RIYE", "ETHYLENE GLYCOL DIACRYLATE"),
+        ("INCHIKEY:KUDUQBURMYMBIJ-UHFFFAOYSA-N", ""),
+    ],
+    # A polymer with its own records and no structure, as #1394's fix leaves it.
+    [("CHEBI:46793", "poly(ethylene glycol)"), ("DrugCentral:4253", "macrogol")],
+    # Two ChEBI compounds, neither of them a polymer.
+    [
+        ("CHEBI:15428", "glycine"),
+        ("CHEBI:57305", "glycine zwitterion"),
+        ("UNII:TE7660XO1C", "GLYCINE"),
+        ("INCHIKEY:DHMQDGOQFOQNFH-UHFFFAOYSA-N", ""),
+    ],
+]
+
+
+@pytest.fixture(scope="module")
+def polymer_results(tmp_path_factory):
+    """The two ChEBI polymer checks, run over _POLYMER_CLIQUES as a SmallMolecule compendium."""
+    tmp = tmp_path_factory.mktemp("polymer_checks")
+    compendium = tmp / "SmallMolecule.txt"
+    with open(compendium, "w") as outf:
+        for members in _POLYMER_CLIQUES:
+            identifiers = [{"i": curie, "l": label, "d": [], "t": []} for curie, label in members]
+            record = {"type": "biolink:SmallMolecule", "ic": None, "identifiers": identifiers, "taxa": []}
+            outf.write(json.dumps({**record, "preferred_name": members[0][1]}) + "\n")
+    partition = tmp / "parquet" / "filename=SmallMolecule"
+    export_compendia_to_parquet(
+        str(compendium),
+        str(partition / "Clique.parquet"),
+        str(partition / "Edge.parquet"),
+        str(tmp / "compendium.duckdb"),
+    )
+    checks = {name: check for name, check in duckdb_checks.load_checks().items() if name.startswith("chebi_polymers_")}
+    return duckdb_checks.run_checks(str(tmp / "parquet"), ":memory:", str(tmp / "out"), checks=checks)
+
+
+@pytest.mark.unit
+def test_chebi_polymers_merged_with_chebi_compounds(polymer_results):
+    """Only the clique holding a polymer and another labelled ChEBI compound is listed, with both of their names."""
+    result = polymer_results["chebi_polymers_merged_with_chebi_compounds"]
+    assert [(row["clique_leader"], row["polymers"], row["compounds"]) for row in result["sample"]] == [
+        ("CHEBI:137934", ["CHEBI:137934 polyprenal"], ["CHEBI:16980 geranial"])
+    ]
+
+
+@pytest.mark.unit
+def test_chebi_polymers_merged_with_other_sources_molecules(polymer_results):
+    """A polymer in a clique with an InChIKey is listed with the names other sources give that clique, leaving out
+    PubChem's. One whose clique has no structure isn't, whatever its other records are called."""
+    result = polymer_results["chebi_polymers_merged_with_other_sources_molecules"]
+    assert [(row["curie"], row["other_names"]) for row in result["sample"]] == [
+        ("CHEBI:137934", ["UNII:758ZMW724E GERANIAL", "UNII:T7EU0O9VPP CITRAL"]),
+        ("CHEBI:53379", ["UNII:42Q902RIYE ETHYLENE GLYCOL DIACRYLATE"]),
+    ]
+    assert result["passed"]
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize(
     "expect,row_count,passed",

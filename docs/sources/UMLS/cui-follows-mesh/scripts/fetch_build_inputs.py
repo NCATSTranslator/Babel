@@ -4,8 +4,10 @@
 and ``docs/sources/MeSH/cross-listed/scripts/list_cross_listed_descriptors.py`` read a build's ``ids/MESH`` and
 ``ids/UMLS`` files and its duplicate reports. A published build has no ``intermediate/`` tree, but its
 ``duckdb/Identifier.parquet`` holds every ids file row with the file's path, so this exports the seven
-pipelines' MESH and UMLS ids files (and the DrugBank-owning pipelines' DRUGBANK ids file) from it (one filtered read over https, under a minute) and downloads
-``reports/duckdb/duplicate_clique_leaders.tsv`` and ``duplicate_curies.tsv``. It writes:
+pipelines' MESH and UMLS ids files, and the DrugBank-owning pipelines' DRUGBANK ids file, from it (one filtered
+read over https, under a minute) and downloads ``reports/duckdb/duplicate_clique_leaders.tsv`` and
+``duplicate_curies.tsv``. The newest public build, 2025dec11, has no ``Identifier.parquet``, so this needs a later
+one (#1609). It writes:
 
     <output-dir>/ids/<pipeline>/MESH, <output-dir>/ids/<pipeline>/UMLS   (CURIE<tab>biolink type)
     <output-dir>/ids/chemicals/DRUGBANK                                   (config: umls_drugbank_owning_pipelines)

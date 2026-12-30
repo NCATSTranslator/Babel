@@ -1,0 +1,39 @@
+description: >
+  ChEBI records named as a polymer whose clique has an InChIKey and a record from another source
+  that isn't named as one, with up to five of those names. Each is a candidate for a wrong merge
+  that chemicals.find_unit_structure_chebis() can't find by itself, because ChEBI has no record of
+  the molecule, or draws the polymer without a polymer bracket ("Polyoxyethylene dioleate", merged
+  with ethylene glycol dioleate in 2026jul22). Report-only, because some are right: polihexanide is
+  polyhexamethylene biguanide. 2026jul22, built before the fix, has 48. Compare it with the last
+  release's, by running babel-duckdb-checks over that build, since only 20 rows of each check are
+  archived. For a new row, see whether the names are of the repeat unit, and if so whether the
+  record belongs in CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE (docs/sources/CHEBI/README.md,
+  "Polymers drawn as another substance").
+issue: https://github.com/NCATSTranslator/Babel/issues/1394
+# PubChem's names are left out: it makes a CID of any structure it is sent, a repeat unit included.
+# Each clique's names are tested after the join, in the FILTER: as a WHERE condition, DuckDB runs the pattern over every
+# label in the build first, and the check took 2 minutes over 2026jul22 instead of 36 seconds.
+sql: |
+  WITH polymer AS (
+    SELECT DISTINCT filename, clique_leader, curie, label
+    FROM Edge JOIN Node USING (filename, curie, curie_prefix)
+    WHERE curie_prefix = 'CHEBI' AND conflation = 'None'
+      AND regexp_matches(lower(label), '^poly|poly[(\[]|polypren|\(n\)|macromolecule|polymer')
+  ), member AS (
+    SELECT DISTINCT filename, clique_leader, curie, curie_prefix
+    FROM Edge
+    WHERE conflation = 'None' AND clique_leader IN (SELECT clique_leader FROM polymer)
+  ), named AS (
+    SELECT DISTINCT member.filename, member.clique_leader, member.curie_prefix, member.curie, Node.label
+    FROM member JOIN Node USING (filename, curie)
+  )
+  SELECT filename, clique_leader, polymer.curie, polymer.label,
+         list_sort(list(named.curie || ' ' || named.label) FILTER (
+           named.curie_prefix NOT IN ('CHEBI', 'INCHIKEY', 'PUBCHEM.COMPOUND') AND named.label <> ''
+           AND NOT regexp_matches(lower(named.label), '^poly|poly[(\[]|polypren|\(n\)|macromolecule|polymer')
+         ))[1:5] AS other_names
+  FROM polymer JOIN named USING (filename, clique_leader)
+  GROUP BY filename, clique_leader, polymer.curie, polymer.label
+  HAVING len(other_names) > 0 AND bool_or(named.curie_prefix = 'INCHIKEY')
+  ORDER BY polymer.curie
+expect: report

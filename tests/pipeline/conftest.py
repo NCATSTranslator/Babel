@@ -287,24 +287,32 @@ def mesh_nt():
 
 
 @pytest.fixture(scope="session")
-def mesh_registry(mesh_nt, regenerate):
-    """Build babel_downloads/MESH/registry.tsv as rule get_mesh_registry does, downloading the MeSH XML and
-    writing MESH/labels first if they are missing. Every ids/MESH and the ownership file read it (#1240)."""
+def mesh_labels(mesh_nt, regenerate):
+    """Write babel_downloads/MESH/labels as rule get_mesh_labels does, if it is missing or older than mesh.nt.
+
+    Any fixture that reads the labels file should take its path from here, not from make_local_name(): otherwise,
+    run on its own after a new mesh.nt, it finds no labels or the previous release's."""
+    return _maybe_run(make_local_name("labels", subpath="MESH"), pull_mesh_labels, regenerate, inputs=[mesh_nt])
+
+
+@pytest.fixture(scope="session")
+def mesh_registry(mesh_labels, regenerate):
+    """Build babel_downloads/MESH/registry.tsv as rule get_mesh_registry does, downloading the MeSH XML first if it
+    is missing. Every ids/MESH and the ownership file read it (#1240)."""
     from src.util import get_config  # deferred: same rationale as _snakemake_dir
 
     desc, supp = (make_local_name(f"{prefix}.xml.gz", subpath="MESH") for prefix in ("desc", "supp"))
     xml_sources = make_local_name("xml_sources.json", subpath="MESH")
     _download_or_fail("MeSH XML", lambda: pull_mesh_xml(get_config()["mesh_year"], xml_sources), xml_sources)
-    labels = _maybe_run(make_local_name("labels", subpath="MESH"), pull_mesh_labels, regenerate, inputs=[mesh_nt])
     rdf_source = make_local_name("rdf_source.json", subpath="MESH")
     registry = make_local_name("registry.tsv", subpath="MESH")
     return _maybe_run(
         registry,
         lambda: write_mesh_registry(
-            desc, supp, labels, registry, rdf_source_file=rdf_source, xml_sources_file=xml_sources
+            desc, supp, mesh_labels, registry, rdf_source_file=rdf_source, xml_sources_file=xml_sources
         ),
         regenerate,
-        inputs=[desc, supp, labels, rdf_source, xml_sources],
+        inputs=[desc, supp, mesh_labels, rdf_source, xml_sources],
     )
 
 
@@ -359,6 +367,24 @@ def mesh_tree_terms(mesh_nt):
         return {tree: set(mesh.get_terms_in_tree(tree)) for tree in sorted(trees)}
     finally:
         del mesh
+
+
+@pytest.fixture(scope="session")
+def mesh_scrs_on_both_sides(mesh_nt, mesh_labels):
+    """{MeSH ID: name} of every SCR_Chemical mapped to both a tree protein owns and D13.444 Nucleic Acids.
+
+    Loads its own Mesh and deletes it before returning, for the reason mesh_tree_terms gives.
+    """
+    mesh = Mesh(mesh_nt)
+    try:
+        protein_trees = [a.tree for a in tree_numbers.MESH_PARTITION["protein"].trees]
+        both = mesh.get_scr_terms_mapped_to_trees(protein_trees) & mesh.get_scr_terms_mapped_to_trees(["D13.444"])
+        both &= set(mesh.get_terms_with_type("SCR_Chemical"))
+    finally:
+        del mesh
+    with open(mesh_labels, encoding="utf-8") as inf:
+        labels = dict(line.rstrip("\n").split("\t", 1) for line in inf)
+    return {scr: labels[scr] for scr in both}
 
 
 @pytest.fixture(scope="session")
