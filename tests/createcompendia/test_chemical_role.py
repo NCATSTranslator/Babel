@@ -11,8 +11,11 @@ import pytest
 
 from src.categories import CHEMICAL_ROLE
 from src.createcompendia import chemical_role
+from src.createcompendia.chemicals import fetch_wikidata_mesh_chebi_pairs
+from src.model.intermediates import write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.properties import Property
+from src.util import get_config, get_repo_root
 from tests.conftest import assert_ids_file_valid
 
 # Two rows of ChEBI's secondary_ids.tsv, verbatim (fetched 2026-12-24): the IDs merged into the role CHEBI:15339
@@ -251,3 +254,107 @@ def test_write_secondary_chebi_ids_raises_without_role_secondaries(tmp_path):
     props = _write_alternative_ids(tmp_path / "props.jsonl.gz", [("CHEBI:176783", "CHEBI:21241")])
     with pytest.raises(RuntimeError, match="No role"):
         chemical_role.write_secondary_chebi_ids(str(chebi_ids), [props], str(tmp_path / "secondary_CHEBI"))
+
+
+# MANUAL CONCORD
+
+MANUAL_FILE = get_repo_root() / "input_data" / "manual_concords" / "chemical_role.txt"
+
+
+def _write_role_ids(tmp_path, *curies):
+    path = tmp_path / "ids"
+    path.write_text("".join(f"{curie}\t{CHEMICAL_ROLE}\n" for curie in curies))
+    return str(path)
+
+
+@pytest.mark.unit
+def test_the_manual_concord_joins_nsaids_whatever_wikidata_says(tmp_path):
+    """The checked-in file should join CHEBI:35475 to MESH:D000894, which Wikidata stopped doing on 2026-10-25, and with
+    the concords in config.yaml's order should win over a Wikidata pair (constructed) giving the MeSH ID another role."""
+    ids = _write_role_ids(tmp_path, "CHEBI:35475", "CHEBI:35469", "MESH:D000894")
+    build = {
+        "Manual": lambda out: chemical_role.build_manual_relationships(MANUAL_FILE, [ids], out, tmp_path / "m.yaml"),
+        "wikidata_mesh_chebi": lambda out: out.write_text("MESH:D000894\txref\tCHEBI:35469\n"),
+    }
+    concords = [tmp_path / name for name in get_config()["chemical_role_concords"] if name in build]
+    for path in concords:
+        build[path.name](path)
+
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(path) for path in concords], [ids])
+
+    assert {frozenset(s) for s in dicts.values()} == {
+        frozenset({"CHEBI:35475", "MESH:D000894"}),
+        frozenset({"CHEBI:35469"}),
+    }
+
+
+@pytest.mark.unit
+def test_a_manual_row_naming_a_chemical_is_refused(tmp_path):
+    """glom() would add the chemical to the role's clique, so it would be in two compendia."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("CHEBI:35475\txref\tCHEBI:15365\n")  # aspirin
+    ids = _write_role_ids(tmp_path, "CHEBI:35475")
+    with pytest.raises(ValueError, match="CHEBI:15365"):
+        chemical_role.build_manual_relationships(manual, [ids], tmp_path / "Manual", tmp_path / "m.yaml")
+
+
+@pytest.mark.unit
+def test_a_manual_row_can_name_a_mesh_role_outside_d27(tmp_path):
+    """Dietary Supplements is in no ids file, so if Wikidata lost its link to "nutraceutical", a manual row would be the
+    only way to keep it normalizing. The row should be accepted and should join the two."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("CHEBI:50733\tskos:exactMatch\tMESH:D019587\n")
+    ids = _write_role_ids(tmp_path, "CHEBI:50733")
+    concord = tmp_path / "Manual"
+    chemical_role.build_manual_relationships(manual, [ids], concord, tmp_path / "m.yaml")
+
+    dicts, _ = chemical_role.compute_cliques_for_impact_report([str(concord)], [ids])
+
+    assert {frozenset(s) for s in dicts.values()} == {frozenset({"CHEBI:50733", "MESH:D019587"})}
+
+
+# Wikidata pairs that disagree with a row of chemical_role.txt and that someone has reviewed and overruled, as
+# (MESH, CHEBI). test_manual_rows_are_still_needed() skips them. Say beside each one why the row is right.
+OVERRULED_WIKIDATA_PAIRS = frozenset()
+
+
+def _rows_to_review(rows, wikidata_pairs):
+    """Return a message for each Wikidata pair that makes a manual row redundant or disagrees with it."""
+    problems = []
+    for subject, _, obj in rows:
+        for pair in sorted(set(wikidata_pairs) - OVERRULED_WIKIDATA_PAIRS):
+            if set(pair) == {subject, obj}:
+                problems.append(f"{subject} - {obj} is redundant: Wikidata links the two again. Delete the row.")
+            elif subject in pair or obj in pair:
+                problems.append(
+                    f"{subject} - {obj} overrides Wikidata, which now links {pair[0]} to {pair[1]}. If Wikidata is "
+                    "right, change or delete the row; if not, add the pair to OVERRULED_WIKIDATA_PAIRS."
+                )
+    return problems
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "wikidata_pairs, expected",
+    [
+        pytest.param([("MESH:D000928", "CHEBI:35469")], [], id="neither-id-in-wikidata"),
+        pytest.param([("MESH:D000894", "CHEBI:35475")], ["is redundant"], id="same-link"),
+        pytest.param([("MESH:D000894", "CHEBI:35469")], ["overrides Wikidata"], id="mesh-id-linked-elsewhere"),
+        pytest.param([("MESH:D000928", "CHEBI:35475")], ["overrides Wikidata"], id="chebi-id-linked-elsewhere"),
+    ],
+)
+def test_rows_to_review(wikidata_pairs, expected):
+    """A row should be reported when Wikidata has its link or links either identifier to something else. The pairs that
+    differ from the NSAID row are constructed, but for antidepressants' (MESH:D000928, CHEBI:35469)."""
+    problems = _rows_to_review([("CHEBI:35475", "skos:exactMatch", "MESH:D000894")], wikidata_pairs)
+    assert len(problems) == len(expected)
+    assert all(text in problem for text, problem in zip(expected, problems))
+
+
+@pytest.mark.network
+def test_manual_rows_are_still_needed(tmp_path):
+    """No row of chemical_role.txt should repeat or contradict Wikidata as it is now. A build shows neither: a repeated
+    link merges nothing new, and glom() drops the pair that loses to a manual row without a warning."""
+    rows = write_manual_concord(MANUAL_FILE, tmp_path / "Manual")
+    problems = _rows_to_review(rows, fetch_wikidata_mesh_chebi_pairs())
+    assert not problems, f"Review {MANUAL_FILE}:\n" + "\n".join(problems)

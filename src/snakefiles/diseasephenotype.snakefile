@@ -3,7 +3,7 @@ import src.assess_compendia as assessments
 import src.snakefiles.util as util
 import src.datahandlers.orphanet as orphanet
 from src.metadata.provenance import write_concord_metadata
-from src.model.intermediates import parse_concord_line
+from src.model.intermediates import write_manual_concord
 
 ### Disease / Phenotypic Feature
 
@@ -297,17 +297,7 @@ rule disease_manual_concord:
     benchmark:
         config["output_directory"] + "/benchmarks/disease_manual_concord.tsv"
     run:
-        count_manual_concords = 0
-        with open(input.infile, "r") as inp, open(output.outfile, "w") as outp:
-            for line_number, line in enumerate(inp, start=1):
-                # Skip blank lines and '#' comments, which only the hand-curated file has.
-                if line.strip() == "" or line.lstrip().startswith("#"):
-                    continue
-                # Every other line must be a valid concord row by the same rule every concord reader
-                # applies, so a curation mistake is reported against input_data/, not the copy.
-                subject, predicate, obj = parse_concord_line(line, input.infile, line_number)
-                outp.write(f"{subject}\t{predicate}\t{obj}\n")
-                count_manual_concords += 1
+        write_manual_concord(input.infile, output.outfile)
         write_concord_metadata(
             output.metadata_yaml,
             name="Manual Disease/Phenotype Concords",

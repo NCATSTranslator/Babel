@@ -27,7 +27,7 @@ from pathlib import Path
 
 from src.createcompendia import diseasephenotype
 from src.datahandlers import efo, orphanet
-from src.model.intermediates import parse_concord_line
+from src.model.intermediates import write_manual_concord
 from src.prefixes import MP
 from src.util import Text, get_config
 
@@ -65,12 +65,8 @@ def main(argv=None):
         if name not in rebuilt:
             shutil.copy(args.intermediate / "disease" / "concords" / name, concords)
 
-    # As rule disease_manual_concord does: every line but blanks and '#' comments.
-    manual = "input_data/manual_concords/disease.txt"
-    with open(manual) as inf, open(concords / "Manual", "w") as outf:
-        for line_number, line in enumerate(inf, start=1):
-            if line.strip() and not line.lstrip().startswith("#"):
-                outf.write("\t".join(parse_concord_line(line, manual, line_number)) + "\n")
+    # As rule disease_manual_concord does.
+    write_manual_concord("input_data/manual_concords/disease.txt", concords / "Manual")
 
     hp_rows = (concords / "HP").read_text().splitlines(keepends=True)
     kept = [row for row in hp_rows if not names_publication(row)]
