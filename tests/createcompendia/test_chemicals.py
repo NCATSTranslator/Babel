@@ -1311,6 +1311,7 @@ def run_untyped_compendia(tmp_path, concords):
         str(tmp_path / "types"),
         str(tmp_path / "metadata.yaml"),
         [],
+        chebi_replacements={},
     )
     return sorted(sorted(ast.literal_eval(line)) for line in (tmp_path / "untyped").read_text().splitlines())
 
