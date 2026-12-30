@@ -246,7 +246,10 @@ dropped every Orphanet CURIE
   `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
   fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
   `uv run babel-duckdb-checks <build> --out data/duckdb-checks/<build>` runs them over an earlier
-  or published build, to try a check on real data before committing it.
+  or published build, to try a check on real data before committing it. Before adding one, read what
+  the existing ones ask (`uv run babel-duckdb-checks --list`, or the YAML files), and extend one
+  that already covers the question. Describe a check only in its YAML `description`, never in a list
+  in the docs.
 - **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
   out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
   have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws
@@ -292,7 +295,13 @@ Run a particular rule with `uv run snakemake -c all --rerun-incomplete [rulename
 are easiest run through Snakemake directly; for a rule that needs intermediate files, it's often
 faster to pull them from a cluster run's output, e.g.
 <https://stars.renci.org/var/babel/2025dec11/>, than to rebuild every upstream source — check the
-rule's resource requirements to decide.
+rule's resource requirements to decide. A public release there holds only the identifiers and
+cross-references that may be shared outside Translator, so a rule run on its intermediates can miss
+some that a full build has (`docs/FeedbackTriage.md`, "Checking a build").
+
+Never write the address of the Translator-only copies of a build in this repository: name the build
+and say to ask the maintainer for a copy. `tests/test_translator_only_address.py` checks this, with
+the pubmed2db exports as the one exception.
 
 A killed run can leave `LockException: Directory cannot be locked` on the next invocation; clear it
 with `uv run snakemake --unlock`.
@@ -591,22 +600,49 @@ of this repo's issues for `babel_tests:` YAML blocks (or one-line `BabelTest` ma
 against live NodeNorm and NameRes; its README documents the assertion types. NodeNorm assertions run
 with GeneProtein and DrugChemical conflation both on, so an assertion about a clique itself needs
 `conflations=none` as its last parameter. The harness never reads comments, so add or fix a block by
-editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a
-block copied there (below) is corrected in both places. For an issue you
-can't edit, file a sub-issue that carries the block and close that sub-issue with its parent
-(`docs/Triage.md`, "Adding automated tests to issues"). Assert the state the fix should produce
-(`DoesNotResolve`, `ResolvesWith`, `HasLabel`, …), plus `Resolves` guards for what the fix must not
-break. Leave out an interim state that the final fix will undo (#1038's `ICD10CM:` mappings, ahead
-of unifying on `ICD10:`): once the fix lands it fails, and the issue never reads as closeable. An
-open issue is one strict expected failure, so pytest reports it as FAILED `[XPASS(strict)]` once
-*every* assertion passes. That red result means the issue can be closed, not that the block is
-broken, so don't weaken its assertions to make it go away. A closed issue's assertions become
-regression tests, whatever it was closed as, so move them into the issue that stays open, or delete
-them, before closing one as a duplicate or not planned. Check a new block with
+editing the issue description, not by commenting. Nor does it read `tests/babel_tests/`, so a block
+copied there (below) is corrected in both places. Someone else's issue has rules of its own (next
+paragraph). Assert the state the fix should produce (`DoesNotResolve`, `ResolvesWith`, `HasLabel`,
+…), plus `Resolves` guards for what the fix must not break. Leave out an interim state that the
+final fix will undo (#1038's `ICD10CM:` mappings, ahead of unifying on `ICD10:`): once the fix lands
+it fails, and the issue never reads as closeable. An open issue is one strict expected failure, so
+pytest reports it as FAILED `[XPASS(strict)]` once *every* assertion passes. That red result means
+the issue can be closed, not that the block is broken, so don't weaken its assertions to make it go
+away. A closed issue's assertions become regression tests, whatever it was closed as, so move them
+into the issue that stays open, or delete them, before closing one as a duplicate or not planned.
+Check a new block with
 `uv run pytest tests/github_issues --target dev --issue 'NCATSTranslator/Babel#N'` from
 babel-validation, which needs `GITHUB_TOKEN` (`gh auth token` works). Never put a complete marker in
 prose that only explains the syntax: the harness runs it wherever it appears in the
 description. #1109 and #1111 are worked examples.
+
+**On someone else's issue, append tests below a line, and leave the author's text alone.** Someone
+else's means that its author (`gh issue view <N> --json author`) isn't the person you are working
+for; that person's own issues can be edited as needed. The rule holds in every repository the
+harness scans. `docs/Triage.md` ("Tests added to someone else's issue") has it in full, and
+`docs/issues/AGENTS.md` ("Write BabelTests") has the commands for the first and last steps here, so
+use those rather than writing your own:
+
+- **Check the edit history first.** If someone took tests out, don't put them back. File a sub-issue
+  that carries them, as for an issue you can't edit, and close it with its parent.
+
+- **Append at the end of the description**: a blank line, `---`, another blank line, then this line
+  with the login of whoever you are working for. Keep the full URL, since in an issue a bare `#…`
+  link points at the issue itself. Follow it with a sentence or two on what the tests expect, and
+  then the block.
+
+  ```markdown
+  BabelTests added by @<login> to [make this issue testable](https://github.com/NCATSTranslator/Babel/blob/main/docs/Triage.md#tests-added-to-someone-elses-issue). Nothing above the line was changed. Please correct these tests, add to them or delete them if this isn't what should be tested.
+  ```
+
+- **Change nothing above the line**, mistakes included: put a correction in a comment. The one
+  exception is a BabelTest that can't work as written, or whose issue is being closed as a duplicate
+  or not planned. Fix, move or delete only that test, say so in a comment, and have the opening line
+  say "Only the BabelTest above the line was changed" instead.
+
+- **Send the edit only if the description is still the one you read.** `gh issue edit` replaces all
+  of it, so an old copy undoes the author's own edits, and a copy from a failed read deletes the
+  report.
 
 **When a pull request will change Babel's output, record the effect.** A pull request is tested
 alone, and the pipeline only runs whole at a full build, so a claim about the output stays
@@ -624,8 +660,8 @@ unverified for months. Nothing checks for these, so it is on you to add them:
   entries, and since each release deletes the files it used, what is left is what no note covers.
 - **BabelTests on the issue it closes** (`Closes #N`), stating the effect, above all when someone
   reported the wrong result: babel-validation then says when the fix reaches NodeNorm and NameRes,
-  and, once the issue closes, whether the problem comes back. For an issue you can't edit, use a
-  sub-issue as above; with no issue at all, suggest one to the maintainer.
+  and, once the issue closes, whether the problem comes back. On someone else's issue, append them
+  below a `---` line as above; with no issue at all, suggest one to the maintainer.
 - **`tests/babel_tests/N.yaml` only by exception**: an assumption worth checking against the
   build's own output as soon as it finishes (`purpose: post-build`), a test that couldn't be put
   on an issue (`no-issue`), or another reason to keep it here (`long-term`). Each file says which,

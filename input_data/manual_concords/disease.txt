@@ -156,3 +156,11 @@ EFO:0009020	oio:exactMatch	MONDO:0010992
 # which leaves out tumors. See NCATSTranslator/Babel#1430. Redundant once EFO gives the class an exactMatch to
 # Orphanet:68419, or UMLS separates the two names.
 EFO:0700100	oio:closeMatch	ORDO:Orphanet_68419
+
+# DOID:5112 "copper deficiency myelopathy" is UMLS:C5568667 "Myelopathy due to copper deficiency" (SNOMEDCT:1186884006,
+# also "Disorder of spinal cord due to copper deficiency"): DOID defines it as a disease of copper deficiency with spastic
+# gait and ataxia. DOID xrefs it only to swayback of lambs instead, which input_data/doid_badxrefs.txt drops, and MONDO has
+# no term for the human disease, so nothing else links the two. See
+# https://github.com/NCATSTranslator/Babel/issues/1352. Redundant once DOID xrefs UMLS:C5568667 or SNOMEDCT:1186884006:
+# NCATSTranslator/Babel#1354 has the report to DOID (not yet sent).
+DOID:5112	oio:exactMatch	UMLS:C5568667

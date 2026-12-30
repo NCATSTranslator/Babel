@@ -63,8 +63,9 @@ These numbers favour training on `Gene` and `Protein` separately.
 
 The script needs four Parquet files of the build, in the layout the build publishes them:
 `duckdb/parquet/filename=GeneProtein/Conflation.parquet`, `filename=Gene/Synonyms.parquet`,
-`filename=Gene/Edge.parquet` and `filename=Protein/Synonyms.parquet`. For 2026jul22 they total
-28 GB; download them from the published build first.
+`filename=Gene/Edge.parquet` and `filename=Protein/Synonyms.parquet`. For 2026jul22 they total 28
+GB. 2026jul22 is a Translator-only release, so ask the maintainer for a copy
+([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
 
 ```bash
 uv run python docs/conflation/geneprotein-sapbert-pairs/scripts/analyze_cross_pairs.py \

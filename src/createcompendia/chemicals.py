@@ -1,3 +1,4 @@
+import csv
 import gzip
 import hashlib
 import json
@@ -25,6 +26,7 @@ from src.categories import (
     POLYPEPTIDE,
     SMALL_MOLECULE,
 )
+from src.createcompendia.chemicalparent import split_inchikey
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
@@ -46,7 +48,7 @@ from src.prefixes import (
     UNII,
 )
 from src.properties import HAS_ALTERNATIVE_ID, Property
-from src.sdfreader import read_sdf
+from src.sdfreader import POLYMER_SGROUP_KEY, POLYMER_SGROUP_TYPES, read_sdf
 from src.ubergraph import UberGraph
 from src.util import (
     Text,
@@ -66,7 +68,8 @@ logger = get_logger(__name__)
 # Each attaches a record with no structure of its own -- a biologic, polymer, mixture or conjugate -- to the clique of
 # a structure it is not; glom()'s INCHIKEY guard cannot stop that because the record has no key. Found with
 # babel-inchikey-audit and reviewed by hand (docs/tools/InchikeyAudit.md); each entry states its reason. The
-# untyped_chemical_compendia rule declares the file as an input through this constant, so an edit re-runs the rule.
+# untyped_chemical_compendia rule declares the file as an input through this constant, so an edit re-runs the rule. So
+# do the rules for the DrugCentral and Wikidata concords, whose writers give it to redirect_retired_chebi_ids().
 CHEMICAL_BAD_XREFS = str(get_repo_root() / "input_data/chemical_badxrefs.txt")
 
 # First line of the copy of the bad xref pairs that build_untyped_compendia() writes to
@@ -79,13 +82,15 @@ APPLIED_BADXREFS_HEADER = "# Bad xref pairs applied by chemicals.build_untyped_c
 
 def write_applied_badxrefs(path, pairs, source):
     """Write the bad xref ``pairs`` a build applied to ``path``, headed by ``APPLIED_BADXREFS_HEADER`` and the
-    ``source`` file's path and SHA-256, in the format :func:`src.babel_utils.read_badxrefs` reads."""
+    ``source`` file's path and SHA-256, in the format :func:`src.babel_utils.read_badxrefs` reads. ``pairs`` is every
+    pair in ``source``, and again with the replacement for a ChEBI ID that a published one has replaced."""
     ensure_parent_dir(path)
     with open(source, "rb") as f:
         sha256 = hashlib.sha256(f.read()).hexdigest()
     with open(path, "w") as outf:
         outf.write(f"{APPLIED_BADXREFS_HEADER}\n")
         outf.write(f"# Copied from {source} (sha256 {sha256}). Pass this file to babel-inchikey-audit --badxrefs.\n")
+        outf.write("# A pair naming a ChEBI ID that a published one has replaced is here twice, once with each ID.\n")
         for subj, obj in sorted(pairs):
             outf.write(f"{subj} {obj}\n")
 
@@ -117,13 +122,19 @@ def read_applied_badxrefs(path):
 # stopped matching anything. `check_chebi_sdf_keys()` below now fails the build instead.
 #
 # Re-audit these against a new SDF with docs/sources/CHEBI/sdf_tags/audit_sdf_tags.py.
-CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
 CHEBI_SDF_KEY_KEGG = "keggcompounddatabaselinks"
 CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
+CHEBI_SDF_KEY_INCHIKEY = "inchikey"
 
-# Only the three keys above are consumed by make_chebi_relations(). chebiid is what read_sdf() keys
-# its entries by, and chebiname/inchikey/smiles are carried purely as canaries: they cost nothing to
-# watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
+# The SDF's SECONDARY_ID tag is watched as a canary but no longer read: secondary IDs come from
+# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER), because the SDF lists only ChEBI
+# entries that have a structure. Reading the SDF lost every secondary ID of a structureless entry,
+# such as CHEBI:21241 of CHEBI:176783 "vitamin C" (#621).
+CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
+
+# Only the KEGG, PubChem and InChIKey keys are consumed by make_chebi_relations(). chebiid is what
+# read_sdf() keys its entries by, and secondary_id/chebiname/smiles are carried purely as canaries: they
+# cost nothing to watch, and a rename that trips one of them says "ChEBI has reworked this file, re-audit all of it"
 # well before the rename lands on a tag we do consume. check_chebi_sdf_keys() fails the build on any
 # key in this set, canaries included -- that is deliberate. To stop watching one, delete it from here
 # rather than softening the check.
@@ -131,11 +142,76 @@ CHEBI_SDF_KEYS = frozenset(
     {
         "chebiid",
         "chebiname",
-        "inchikey",
         "smiles",
         CHEBI_SDF_KEY_SECONDARY_ID,
         CHEBI_SDF_KEY_KEGG,
         CHEBI_SDF_KEY_PUBCHEM,
+        CHEBI_SDF_KEY_INCHIKEY,
+    }
+)
+
+# Header of the file listing the ChEBI polymers whose structure is another substance's (find_unit_structure_chebis()),
+# written by make_chebi_relations() and read by read_unit_structure_chebis().
+UNIT_STRUCTURE_CHEBIS_TSV_HEADER = "chebi_id"
+
+# ChEBI polymers whose InChIKey is that of a single molecule ChEBI has no record of, but another source does.
+# find_unit_structure_chebis() finds a polymer that shares its InChIKey with another ChEBI record by itself; it can't
+# see these. In 2026jul22 each led the molecule's clique, so CID 75282 and UNII:42Q902RIYE "ethylene glycol
+# diacrylate" normalized to "poly(ethylene glycol diacrylate)" (#1394).
+#
+# Reviewed by hand on 2026-12-27, from the 375 polymers that have an InChIKey or PubChem link and share neither with a
+# non-polymer ChEBI record. One is listed only if UNII, HMDB, MeSH or CAS (through PubChem) has the molecule as
+# drawn, under that molecule's own name. The rest keep their structure because it leads to the right records:
+# PubChem's own record of the polymer, or a drug's (polysorbate 80, colestipol, paromomycin sulfate). A name given by
+# PubChem alone is not enough, since PubChem makes a CID of any structure it is sent, this one included. To review them
+# again: docs/sources/CHEBI/scripts/polymer_inchikeys.py lists them with what each is merged with. In every build, the
+# DuckDB check chebi_polymers_merged_with_other_sources_molecules reports new candidates, going by their names.
+#
+# List a polymer's acid and anion together: ChemicalParent groups cliques whose InChIKeys differ only in protonation, so
+# the one left with its structure would be grouped with the molecule.
+#
+# Rerun that script after adding one, and read the cliques it says are joined: glom() refuses to put two InChIKeys in
+# one clique, so a polymer without one can go where its key kept it out. CHEBI:16374 "menaquinone" is not listed for
+# that reason, although its key is menaquinone-1's (CID 276204): without it, DrugCentral's mapping of menatetrenone
+# (DrugCentral:1685) to it puts every menaquinone in menaquinone-4's clique.
+CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE = frozenset(
+    {
+        "CHEBI:468",  # poly[(1->4)-beta-D-mannuronic acid]: UNII:A625BAU59G beta-D-mannopyranuronic acid
+        "CHEBI:1269",  # 2-polyprenylphenol: UNII:DSD6L5GGZ9 2-(3-methyl-2-buten-1-yl)phenol
+        "CHEBI:13796",  # S-polyprenyl-L-cysteine: CAS:71050-10-7, S-geranyl-L-cysteine (CID 88843433)
+        "CHEBI:28624",  # tetrahydrofolyl-poly(glutamic acid): HMDB:HMDB0006825 tetrahydrofolyl-[Glu](2)
+        "CHEBI:29379",  # metasilicic acid: CAS:57956-13-5, trisilicic acid (CID 11966309)
+        "CHEBI:35414",  # N-monoacetylalkane-alpha,omega-diamine: CAS:4078-13-1, N-(3-aminopropyl)acetamide
+        "CHEBI:53360",  # poly(ethylene glycol) methyl ether methacrylate: CAS:6976-93-8, 2-methoxyethyl methacrylate
+        "CHEBI:53379",  # poly(ethylene glycol diacrylate): UNII:42Q902RIYE ethylene glycol diacrylate
+        "CHEBI:53541",  # diamino-poly(ethylene glycol): UNII:FFW1773ZZ6 bis(2-aminoethyl) ether
+        "CHEBI:53774",  # tergitol: UNII:ZMD36H3ESX 2-(p-nonylphenoxy)ethanol
+        "CHEBI:60473",  # 5,10-methylenetetrahydrofolate polyglutamate: HMDB:HMDB0304209 5,10-methylenetetrahydrofolate
+        "CHEBI:62731",  # 2-methoxy-6-(all-trans-polyprenyl)phenol: CAS:28012-18-2, the prenyl phenol (CID 14636489)
+        "CHEBI:63044",  # jeffamine monoamine: CAS:1038338-13-4, 1-(2-aminopropoxy)-2-methoxyethane
+        "CHEBI:64921",  # 3,4-dihydroxy-5-polyprenylbenzoic acid: CAS:101330-67-0, the prenyl acid (CID 57339269)
+        "CHEBI:64694",  # 3,4-dihydroxy-5-polyprenylbenzoate: the anion of CHEBI:64921, whose key differs only in charge
+        "CHEBI:84443",  # 3-methoxy-4-hydroxy-5-all-trans-polyprenylbenzoate: the anion of CHEBI:84442
+        "CHEBI:85311",  # poly[(1->4)-beta-D-mannuronate]: the anion of CHEBI:468
+        "CHEBI:84442",  # 3-methoxy-4-hydroxy-5-all-trans-polyprenylbenzoic acid: MESH:C080719 proglobeflowery acid
+        "CHEBI:137935",  # S-polyprenyl-L-cysteine zwitterion: as CHEBI:13796
+        "CHEBI:139326",  # methoxypoly(ethylene glycol)-maleimide: CAS:79364-17-3, 1-(2-methoxyethyl)maleimide
+        "CHEBI:140522",  # [(1->4)-alpha-D-galacturonosyl methyl ester](n): UNII:JTJ6J39PVG methyl galacturonate
+        "CHEBI:231819",  # 2-methoxy-6-all-trans-polyprenyl-1,4-benzoquinone: CAS:130223-26-6, the prenyl quinone
+        "CHEBI:231829",  # 2-methoxy-5-methyl-6-all-trans-polyprenylbenzoquinone: CAS:1619244-01-7, the prenyl quinone
+    }
+)
+
+# ChEBI polymers that keep their InChIKey and PubChem link although a non-polymer ChEBI record has the same structure,
+# because other sources give the polymer itself that structure. Leaving the links out would not take the InChIKey out of
+# the polymer's clique, only the ChEBI record. Check that with docs/sources/CHEBI/scripts/polymer_inchikeys.py before
+# adding one.
+CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE = frozenset(
+    {
+        # dermatan sulfate polyanion: PubChem's and DrugBank's dermatan sulfate (CID 32756, DB15880) have its InChIKey,
+        # and its PubChem link is to that CID. The disaccharide's neutral form is CHEBI:145592.
+        # Which of these records are the polysaccharide is a question for a chemist (#1604).
+        "CHEBI:58465",
     }
 )
 
@@ -174,6 +250,14 @@ CHEBI_DBX_ACCESSION_TYPE = "MANUAL_X_REF"
 # Whether SUBMITTED is in fact reviewed by some other route is issue #957; if it turns out to be
 # trustworthy, adding it here is the whole change.
 CHEBI_DBX_ACCEPTED_STATUSES = frozenset({"CHECKED", "OK"})
+
+# The header of ChEBI's flat_files/secondary_ids.tsv: one row per secondary ID, both columns bare
+# ChEBI numbers (`176783  21241` makes CHEBI:21241 a secondary ID of CHEBI:176783 "vitamin C"). It
+# covers every ChEBI entry, with or without a structure, where the SDF's SECONDARY_ID tag covers only
+# the entries with one: in the 2026-12 release the two agree on every entry in the SDF, and the flat
+# file adds 2,401 secondary IDs on 1,185 structureless entries (#621;
+# docs/sources/CHEBI/scripts/compare_secondary_ids.py recounts this).
+CHEBI_SECONDARY_IDS_HEADER = ["compound_id", "secondary_id"]
 
 
 def write_untyped_compendium(path, cliques):
@@ -374,7 +458,19 @@ def write_mesh_ids(outfile, mesh_registry):
 #    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
 
 
-def write_chebi_ids(outfile):
+def write_chebi_ids(outfile, secondary_ids, compounds):
+    """Write every ChEBI chemical entity in UberGraph, with its Biolink type, to `outfile`.
+
+    UberGraph still lists some IDs that ChEBI has retired (17 in 2026jul22), each of which would lead a clique
+    of its own while write_compendium() also adds it to its replacement's clique (#1125). So a retired ID is
+    written as its replacement, unless UberGraph lists that too. Writing the replacement, rather than only
+    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge
+    (replace_retired_chebi_types()).
+
+    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    :param compounds: ChEBI's compounds.tsv (likewise).
+    """
+    replacements = read_chebi_replacements(secondary_ids, compounds)
     # We're not using obo.write_obo_ids here because we need to 1) grab smiles as well and 2) figure out the types
     chemical_entity_id = f"{CHEBI}:24431"
     racimate_id = f"{CHEBI}:60911"
@@ -385,24 +481,50 @@ def write_chebi_ids(outfile):
     uberres_racimates = set([x["descendent"] for x in uber.get_subclasses_of(racimate_id)])  # no smiles for this one
     uberres_mixtures = set([x["descendent"] for x in uber.get_subclasses_of(mixture_id)])  # no smiles for this one
     uberres_peptides = set([x["descendent"] for x in uber.get_subclasses_of(peptide_id)])  # no smiles for this one
+    rows = []
+    for k in uberres_chems:
+        desc = k["descendent"]
+        if not desc.startswith("CHEBI"):
+            continue
+        if desc in uberres_racimates:
+            ctype = MOLECULAR_MIXTURE
+        elif desc in uberres_peptides:
+            ctype = POLYPEPTIDE
+        elif desc in uberres_mixtures:
+            ctype = CHEMICAL_MIXTURE
+        elif "SMILES" in k:
+            # Is it a mixture?
+            ctype = get_type_from_smiles(k["SMILES"])
+        else:
+            # What is it?
+            ctype = CHEMICAL_ENTITY
+        rows.append((desc, ctype))
     with open(outfile, "w") as idfile:
-        for k in uberres_chems:
-            desc = k["descendent"]
-            if not desc.startswith("CHEBI"):
-                continue
-            if desc in uberres_racimates:
-                ctype = MOLECULAR_MIXTURE
-            elif desc in uberres_peptides:
-                ctype = POLYPEPTIDE
-            elif desc in uberres_mixtures:
-                ctype = CHEMICAL_MIXTURE
-            elif "SMILES" in k:
-                # Is it a mixture?
-                ctype = get_type_from_smiles(k["SMILES"])
-            else:
-                # What is it?
-                ctype = CHEMICAL_ENTITY
-            idfile.write(f"{k['descendent']}\t{ctype}\n")
+        for curie, ctype in replace_retired_chebi_types(rows, replacements):
+            idfile.write(f"{curie}\t{ctype}\n")
+
+
+def replace_retired_chebi_types(rows, replacements):
+    """
+    Return the (CURIE, Biolink type) `rows` of ids/CHEBI with each retired ID changed to its replacement, or left out
+    if the replacement has a row of its own.
+
+    Each CURIE is returned once. If two retired IDs with one replacement have different types, it gets the one
+    config.yaml's chemical_type_order prefers, as a clique would. With a row for each, read_identifier_file() would
+    keep the last, so the type would depend on the order UberGraph returned them in.
+
+    :param rows: A list of (CURIE, Biolink type) pairs.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    order = get_config()["chemical_type_order"]
+    listed = {curie for curie, _ in rows}
+    types = {}
+    for curie, biolink_type in rows:
+        current = replacements.get(curie, curie)
+        if current != curie and current in listed:
+            continue
+        types[current] = min(types.get(current, biolink_type), biolink_type, key=order.index)
+    return list(types.items())
 
 
 def write_unii_ids(infile, outfile):
@@ -547,10 +669,44 @@ def write_gtopdb_ids(infile, outfile):
     parse_smifile(infile, outfile, '"SMILES"', '"Ligand ID"', GTOPDB, stripquotes=True)
 
 
-def write_unichem_concords(structfile, reffile, outdir):
+def read_unit_structure_chebis(filename):
+    """Read the ChEBI IDs make_chebi_relations() writes to its unit_structures_outfile, checking the header."""
+    with open(filename) as inf:
+        header = inf.readline().rstrip("\n")
+        if header != UNIT_STRUCTURE_CHEBIS_TSV_HEADER:
+            raise ValueError(f"{filename}: expected header {UNIT_STRUCTURE_CHEBIS_TSV_HEADER!r}, got {header!r}")
+        return {line.rstrip("\n") for line in inf if line.strip()}
+
+
+def write_unichem_concords(structfile, reffile, outdir, chebi_secondary_ids, chebi_compounds, *, excluded_records):
+    """Write one UNICHEM_<source> concord per UniChem source: each record's CURIE -> its InChIKey.
+
+    A row for a ChEBI ID that ChEBI has retired is dropped if UniChem has a row for the replacement, and moved to
+    the replacement if not (redirect_retired_unichem_rows()). UniChem's structure for a retired ID is often one that
+    ChEBI has since corrected: in 2026jul22 there were 15 such rows, every replacement had a row of its own, and 11
+    of the 15 gave a different InChIKey from it. INCHIKEY is a unique prefix, so moving those could give the
+    replacement the superseded structure, depending on row order (#1125). But when UniChem predates a merge into a
+    new entry, the retired ID's row is all that links the structure to ChEBI.
+
+    `excluded_records` are left out only after that. Leaving out a polymer's own row first would make its retired
+    ID's row look like the only one, and move the repeat unit's InChIKey back onto the polymer.
+
+    :param chebi_secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    :param chebi_compounds: ChEBI's compounds.tsv (likewise).
+    :param excluded_records: CURIEs whose UniChem InChIKey describes something other than the record, left out of
+        the concords: the ChEBI polymers find_unit_structure_chebis() finds, whose InChIKey is that of the repeat
+        unit drawn inside the polymer bracket, a substance of its own. CHEBI:16838 "polyphosphate" has
+        hydrogenphosphate's, and the row merged it into hydrogenphosphate's clique (issue #1394). Dropped here rather
+        than in combine_unichem() so the concord files hold only what is glommed, as src/model/glom_edges.py assumes
+        when it models the build.
+    """
+    chebi_replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
     inchikeys = read_inchikeys(structfile)
+    excluded_counts = Counter()
     concfiles = {}
     row_counts = {}
+    # Held back until the whole file is read, which is when we know whether a replacement has a row of its own.
+    chebi_pairs = []
     double_prefix_warned = set()  # sources where we already logged the strip-warning
     for num, name in unichem_data_sources.items():
         concname = f"{outdir}/UNICHEM_{name}"
@@ -604,8 +760,23 @@ def write_unichem_concords(structfile, reffile, outdir):
                             f"has changed its identifier scheme."
                         )
 
-                outf.write(f"{expected_prefix}:{compound_id}\toio:equivalent\t{inchikeys[x[0]]}\n")
+                curie = f"{expected_prefix}:{compound_id}"
+                # Counted before any row is left out, so a source whose rows are all left out isn't reported as gone.
                 row_counts[src_id] += 1
+                if expected_prefix == CHEBI:
+                    chebi_pairs.append((curie, inchikeys[x[0]]))
+                    continue
+                if curie in excluded_records:
+                    excluded_counts[expected_prefix] += 1
+                    continue
+                outf.write(f"{curie}\toio:equivalent\t{inchikeys[x[0]]}\n")
+        for num, name in unichem_data_sources.items():
+            if name == CHEBI:
+                for curie, inchikey in redirect_retired_unichem_rows(chebi_pairs, chebi_replacements):
+                    if curie in excluded_records:
+                        excluded_counts[CHEBI] += 1
+                        continue
+                    concfiles[num].write(f"{curie}\toio:equivalent\t{inchikey}\n")
     finally:
         for outf in concfiles.values():
             outf.close()
@@ -620,6 +791,9 @@ def write_unichem_concords(structfile, reffile, outdir):
             f"from unichem_datasources (and chemical_labels/chemical_ids if present) in config.yaml, "
             f"then rerun this step."
         )
+    logger.info(
+        f"Left {sum(excluded_counts.values()):,} excluded records out of the UniChem concords: {dict(excluded_counts)}"
+    )
 
 
 def read_inchikeys(struct_file):
@@ -780,7 +954,10 @@ def make_pubchem_mesh_concord(pubcheminput, meshlabels, outfile, metadata_yaml):
     )
 
 
-def build_drugcentral_relations(infile, outfile, metadata_yaml):
+def build_drugcentral_relations(infile, outfile, metadata_yaml, chebi_secondary_ids, chebi_compounds, *, badxrefs):
+    """Write DrugCentral's xrefs as a concord, naming the current ChEBI entry where DrugCentral names one that
+    ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` and `chebi_compounds` are ChEBI's
+    secondary_ids.tsv and compounds.tsv, and `badxrefs` is the file build_untyped_compendia() will be given)."""
     prefixmap = {
         "CHEBI": CHEBI,
         "ChEMBL_ID": CHEMBLCOMPOUND,
@@ -794,7 +971,8 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
     external_id_col = 1
     external_ns_col = 2
     drugcentral_id_col = 3
-    with open(infile) as inf, open(outfile, "w") as outf:
+    pairs = []
+    with open(infile) as inf:
         for line in inf:
             parts = line.strip().split("\t")
             # print(parts)
@@ -804,9 +982,13 @@ def build_drugcentral_relations(infile, outfile, metadata_yaml):
             if external_ns not in prefixmap:
                 continue
             # print('ok')
-            outf.write(
-                f"{DRUGCENTRAL}:{parts[drugcentral_id_col]}\txref\t{prefixmap[external_ns]}:{parts[external_id_col]}\n"
+            pairs.append(
+                (f"{DRUGCENTRAL}:{parts[drugcentral_id_col]}", f"{prefixmap[external_ns]}:{parts[external_id_col]}")
             )
+    replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
+    with open(outfile, "w") as outf:
+        for drugcentral_id, xref in redirect_retired_chebi_ids(pairs, replacements, bad_pairs=read_badxrefs(badxrefs)):
+            outf.write(f"{drugcentral_id}\txref\t{xref}\n")
 
     write_concord_metadata(
         metadata_yaml,
@@ -965,15 +1147,295 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz, metadata_yaml):
+def read_chebi_secondary_ids(secondary_ids_tsv):
+    """
+    Yield (primary CURIE, secondary CURIE) pairs from ChEBI's secondary_ids.tsv.
+
+    Raises rather than skipping a row it can't read: the file is small (~19,000 rows) and every row in
+    the 2026-12 release is two bare integers, so anything else means ChEBI changed the format, and a
+    skipped row is a secondary ID that silently stops normalizing.
+
+    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
+    :raise ValueError: If the header isn't CHEBI_SECONDARY_IDS_HEADER, or a row isn't two integers.
+    """
+    with open_maybe_gzipped(secondary_ids_tsv) as inf:
+        header = inf.readline().rstrip("\n").split("\t")
+        if header != CHEBI_SECONDARY_IDS_HEADER:
+            raise ValueError(
+                f"ChEBI secondary ID file {secondary_ids_tsv} has header {header}, not "
+                f"{CHEBI_SECONDARY_IDS_HEADER}. ChEBI has probably changed its layout; update "
+                f"read_chebi_secondary_ids() to match."
+            )
+        for line_number, line in enumerate(inf, start=2):
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            columns = line.split("\t")
+            if len(columns) != 2 or not all(column.isdigit() for column in columns):
+                raise ValueError(
+                    f"ChEBI secondary ID file {secondary_ids_tsv} line {line_number} is {line!r}, not "
+                    f"two tab-separated ChEBI numbers."
+                )
+            yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
+
+
+def read_chebi_compound_names(compounds_tsv):
+    """
+    Return {CURIE: name} for every entry in ChEBI's compounds.tsv, which lists all the entries ChEBI publishes, with
+    or without a structure, and no retired ones.
+
+    The name is the ascii_name column, which is the text UberGraph has as the label (the same for all but 19 of the
+    218,531 entries in both, December 2026 against UberGraph in November). The name column has HTML markup.
+
+    :param compounds_tsv: The path to compounds.tsv, gzipped or not.
+    :raise ValueError: If the file isn't in the layout this expects, or lists nothing. read_chebi_replacements()
+        would otherwise take every replacement for unpublished.
+    """
+    with open_maybe_gzipped(compounds_tsv) as inf:
+        # csv, not split("\t"): a quoted definition can hold a line break.
+        reader = csv.reader(inf, delimiter="\t")
+        header = next(reader, [])
+        if header[:1] != ["id"] or "ascii_name" not in header:
+            raise ValueError(
+                f"ChEBI compounds file {compounds_tsv} has header {header}, which doesn't start with id or has no "
+                f"ascii_name."
+            )
+        name_column = header.index("ascii_name")
+        names = {}
+        for row in reader:
+            if not row:
+                continue
+            if not row[0].isdigit():
+                raise ValueError(
+                    f"ChEBI compounds file {compounds_tsv} line {reader.line_num} has ID {row[0]!r}, not a ChEBI number."
+                )
+            names[f"{CHEBI}:{row[0]}"] = row[name_column].strip()
+    if not names:
+        raise ValueError(f"ChEBI compounds file {compounds_tsv} lists no compounds.")
+    return names
+
+
+def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
+    """
+    Return {CURIE: ChEBI's name} for each entry that replaced a retired ID but has no label in `labels`.
+
+    ChEBI's labels come from UberGraph, whose copy of ChEBI can predate a merge into a new entry. The functions that
+    use read_chebi_replacements() then write an entry with no label where a labelled one was, and if nothing else in
+    its clique has a label, write_compendium() gives the clique no preferred name and no synonym record: it reads the
+    retired ID's label only after choosing the name. Keeping the retired ID instead is not safe, since ChEBI's own
+    concord may already name the replacement, and the retired ID would be in two cliques.
+
+    :param labels: UberGraph's ChEBI labels (babel_downloads/CHEBI/labels).
+    :param secondary_ids_tsv: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
+    :param compounds_tsv: ChEBI's compounds.tsv (likewise).
+    """
+    labelled = set()
+    with open(labels) as inf:
+        for line in inf:
+            curie, _, label = line.rstrip("\n").partition("\t")
+            if label.strip():
+                labelled.add(curie)
+    names = read_chebi_compound_names(compounds_tsv)
+    replacements = set(read_chebi_replacements(secondary_ids_tsv, compounds_tsv).values())
+    missing = {curie: names[curie] for curie in sorted(replacements - labelled) if names[curie]}
+    logger.info("Took %d ChEBI label(s) missing from %s from %s: %s", len(missing), labels, compounds_tsv, missing)
+    return missing
+
+
+def read_chebi_replacements(secondary_ids_tsv, compounds_tsv):
+    """
+    Return {retired ChEBI CURIE: the CURIE of the entry ChEBI merged it into}, for entries ChEBI still publishes.
+
+    write_compendium() adds each retired ID to its replacement's clique, after glom() and without checking whether
+    the ID is already in another. So nothing that feeds glom() may name a retired ID, or it ends up in two cliques
+    and NodeNorm returns whichever it loaded last (#1125). Each function that writes ChEBI CURIEs from a source
+    that can lag behind ChEBI uses this to replace or drop them. The build check chebi_ids_in_one_clique
+    (src/reports/duckdb_checks/) fails if one gets through.
+
+    A retired ID whose replacement is not in compounds.tsv is left out, so callers keep it as it is. ChEBI has
+    withdrawn both: 288 replacements in the 2026-12 release, such as the CHEBI:16203 that CHEBI:3324 was merged
+    into. Nothing gives such a replacement a label (read_missing_chebi_labels() can name only a published one), and as
+    the lower-sorting CURIE it could become the leader of a clique that has a published ChEBI ID. No source in
+    2026jul22 names such a replacement, so keeping the retired ID doesn't put it in two cliques;
+    chebi_ids_in_one_clique fails if one does.
+
+    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
+    :param compounds_tsv: The path to compounds.tsv, gzipped or not, from the same ChEBI release.
+    :raise ValueError: If a retired ID has two replacements, or its replacement is itself retired. Neither happens
+        in the 2026-12 release, and either would leave a retired ID in two cliques.
+    """
+    replacements = {}
+    for current, retired in read_chebi_secondary_ids(secondary_ids_tsv):
+        if replacements.setdefault(retired, current) != current:
+            raise ValueError(
+                f"ChEBI secondary ID file {secondary_ids_tsv} gives {retired} two replacements: "
+                f"{replacements[retired]} and {current}."
+            )
+    chained = sorted(retired for retired, current in replacements.items() if current in replacements)
+    if chained:
+        raise ValueError(
+            f"ChEBI secondary ID file {secondary_ids_tsv} replaces these IDs with one that is itself retired: "
+            f"{chained[:10]}."
+        )
+    published = read_chebi_compound_names(compounds_tsv)
+    return {retired: current for retired, current in replacements.items() if current in published}
+
+
+def redirect_retired_chebi_ids(pairs, replacements, *, bad_pairs):
+    """
+    Return the (subject, object) `pairs`, with each retired ChEBI ID in either column changed to its replacement.
+
+    If any pair already names the replacement, the retired ID's pair is left out instead: the source's own row for
+    the current entry is the better evidence, and a second one can do harm.
+
+    - In a concord that maps to ChEBI, remove_overused_xrefs() drops every row for an object that appears more than
+      once, so the redirected row would take the correct one with it. Wikidata gives MESH:C049058 both CHEBI:92913
+      and the CHEBI:180480 that replaced it; the same would happen with two different subjects.
+    - In UniChem's, the redirected row could give the replacement a structure ChEBI has since corrected.
+
+    Two subjects whose different retired IDs have the same replacement both get it, and remove_overused_xrefs() then
+    drops both, as it does for any two subjects that claim one ChEBI ID.
+
+    A pair in `bad_pairs` doesn't count as naming the replacement: build_untyped_compendia() skips it before glom(), so
+    leaving out the retired ID's row because of it would lose both. It is still returned, because that function has to
+    see a bad pair to record it as matched. The concord pairs that function skips for naming an identifier another
+    pipeline owns (umls.skip_pairs_owned_elsewhere()) do still count, as the writers don't know the owners.
+
+    :param pairs: A list of (subject, object) CURIE pairs. Pairs without a retired ID are returned as they are.
+    :param replacements: read_chebi_replacements()'s mapping.
+    :param bad_pairs: The bad xref pairs that will be skipped when `pairs` is read back, as read_badxrefs() returns
+        them. As in build_untyped_compendia(), they match in either direction, and one listed under a retired ID
+        matches its replacement too. Required, because a caller that left it out would lose rows without a sign; pass
+        () for a concord that no bad xrefs file applies to.
+    """
+
+    def current(pair):
+        return tuple(replacements.get(curie, curie) for curie in pair)
+
+    skipped_later = {frozenset(current(pair)) for pair in bad_pairs}
+    named = {curie for pair in pairs if frozenset(current(pair)) not in skipped_later for curie in pair}
+    seen = set(pairs)
+    redirected = []
+    moved, left_out = [], []
+    for pair in pairs:
+        retired = [curie for curie in pair if curie in replacements]
+        if not retired:
+            redirected.append(pair)
+            continue
+        new_pair = current(pair)
+        if new_pair in seen or any(replacements[curie] in named for curie in retired):
+            left_out.append(pair)
+            continue
+        seen.add(new_pair)
+        redirected.append(new_pair)
+        moved.append(pair)
+    logger.info(
+        "Retired ChEBI IDs: redirected %d row(s) %s; left out %d %s", len(moved), moved, len(left_out), left_out
+    )
+    return redirected
+
+
+def redirect_retired_unichem_rows(pairs, replacements):
+    """
+    Return UniChem's (ChEBI CURIE, InChIKey) `pairs` with retired ChEBI IDs handled by redirect_retired_chebi_ids(),
+    minus any redirected rows that would give one entry several InChIKeys.
+
+    That happens when UniChem has rows for two IDs merged into one entry, but none for the entry itself. INCHIKEY is a
+    unique prefix, so glom() would keep whichever row came first, and nothing here says which structure is current.
+    Without them, the entry has no link to a structure until UniChem adds its own row.
+
+    :param pairs: A list of (ChEBI CURIE, InChIKey) pairs.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    # No bad pairs: combine_unichem() reads this concord, and applies no bad xrefs file.
+    redirected = redirect_retired_chebi_ids(pairs, replacements, bad_pairs=())
+    unmoved = {chebi_id for chebi_id, _ in pairs}
+    inchikeys = defaultdict(set)
+    for chebi_id, inchikey in redirected:
+        if chebi_id not in unmoved:
+            inchikeys[chebi_id].add(inchikey)
+    ambiguous = {chebi_id: sorted(keys) for chebi_id, keys in inchikeys.items() if len(keys) > 1}
+    logger.info(
+        "ChEBI entries left without a UniChem structure, because the IDs they replaced have different ones: %d %s",
+        len(ambiguous),
+        ambiguous,
+    )
+    return [pair for pair in redirected if pair[0] not in ambiguous]
+
+
+def find_unit_structure_chebis(chebi_sdf_dat):
+    """Find the ChEBI polymers whose InChIKey and PubChem link belong to another substance: the unit they are drawn as.
+
+    ChEBI draws a polymer as its repeat unit inside a polymer Sgroup (sdfreader.POLYMER_SGROUP_TYPES), which InChI
+    ignores, so the record's InChIKey is the bare unit's. That is wrong only where the unit is a substance of its own,
+    so this returns the polymers whose InChIKey a non-polymer ChEBI record has too, and those in
+    CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE, but none in CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE.
+
+    Keys are compared without their last letter, the protonation, as the ChemicalParent conflation groups cliques
+    (chemicalparent.split_inchikey()). ChEBI often has a polymer as both acid and anion but its unit only as the acid:
+    comparing whole keys left CHEBI:58422 "chondroitin 4'-sulfate anion" its structure, so ChemicalParent grouped it
+    with the disaccharide CHEBI:145591 and not with its own acid. Stereochemistry is compared, because a polymer
+    whose unit differs from a molecule in that is not drawn as that molecule.
+
+    Not every record with such an Sgroup, because for most of them the structure leads to the right records. ChEBI
+    also brackets a drug's counter-ions when their number isn't specified: CHEBI:7935 "paromomycin sulfate" is
+    (H2O4S)n.C23H45N5O14, and its InChIKey is what joins it to UNII, ChEMBL and PubChem's paromomycin sulfate.
+    CHEBI:82570 "Styrene-butadiene copolymer" reaches MeSH's record through PubChem's CID for the copolymer. Whether a
+    bond crosses the bracket (an "M  SBL" line) doesn't tell the two kinds apart: it is missing from CHEBI:3814
+    "colestipol" and CHEBI:17976 "ubiquinol" as well as from the salts.
+
+    :param chebi_sdf_dat: the SDF as read_sdf() returns it, read with CHEBI_SDF_KEYS and POLYMER_SGROUP_KEY.
+    :return: a set of ChEBI CURIEs.
+    """
+
+    def parent_keys(props):
+        """A record's InChIKeys without their protonation block. A key not from InChI v1 has none, and is kept whole."""
+        inchikeys = props.get(CHEBI_SDF_KEY_INCHIKEY, [])
+        return {(split_inchikey(f"{INCHIKEY}:{key}") or (key,))[0] for key in inchikeys}
+
+    polymers = {cid for cid, props in chebi_sdf_dat.items() if POLYMER_SGROUP_KEY in props}
+    non_polymer_parent_keys = {
+        key for cid, props in chebi_sdf_dat.items() if cid not in polymers for key in parent_keys(props)
+    }
+    return {
+        cid
+        for cid in polymers - CHEBI_POLYMERS_KEEPING_A_SHARED_STRUCTURE
+        if cid in CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE
+        or not non_polymer_parent_keys.isdisjoint(parent_keys(chebi_sdf_dat[cid]))
+    }
+
+
+def make_chebi_relations(
+    sdf,
+    dbx,
+    dbx_source,
+    dbx_status,
+    secondary_ids,
+    outfile,
+    propfile_gz,
+    metadata_yaml,
+    *,
+    unit_structures_outfile,
+):
     """CHEBI contains relations both about chemicals with and without inchikeys.  You might think that because
     everything is based on unichem, we could avoid the with structures part, but history has shown that we lose
-    links in that case, so we will use both the structured and unstructured chemical entries."""
+    links in that case, so we will use both the structured and unstructured chemical entries.
+
+    Secondary IDs come from `secondary_ids` (ChEBI's secondary_ids.tsv), not from the SDF, which lists only
+    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER.
+
+    A polymer whose structure is another substance's (find_unit_structure_chebis()) gets no PubChem Compound xref:
+    ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate" links to
+    hydrogenphosphate's CID (issue #1394). Its KEGG COMPOUND links are curated and kept (C00404 is "Polyphosphate").
+    The IDs of these polymers are written to ``unit_structures_outfile`` so that write_unichem_concords() can leave out
+    UniChem's InChIKey for them, which has the same problem."""
     # THE SDF and XREF stuff are handled in the same function because knowing what we found in the SDF impacts
     # what we want to get out of the xrefs. But the function is quite unwieldy
     # READ SDF
-    chebi_sdf_dat = read_sdf(sdf, CHEBI_SDF_KEYS)
+    chebi_sdf_dat = read_sdf(sdf, CHEBI_SDF_KEYS | {POLYMER_SGROUP_KEY})
     check_chebi_sdf_keys(chebi_sdf_dat, sdf)
+    polymer_count = sum(POLYMER_SGROUP_KEY in props for props in chebi_sdf_dat.values())
+    unit_structure_chebis = find_unit_structure_chebis(chebi_sdf_dat)
     # CHEBIs in the sdf by definition have structure (the sdf is a structure file)
     structured_chebi = set(chebi_sdf_dat.keys())
     # READ xrefs
@@ -986,7 +1448,7 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
         dbxdata = inf.read()
     kk = CHEBI_SDF_KEY_KEGG
     pk = CHEBI_SDF_KEY_PUBCHEM
-    secondary_chebi_id = CHEBI_SDF_KEY_SECONDARY_ID
+    secondary_ids_key = "secondary_ids.tsv"
 
     # What if we don't have a propfile directory?
     ensure_parent_dir(propfile_gz)
@@ -1002,27 +1464,27 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
     dbx_key = "database_accession.tsv"
 
     with open(outfile, "w") as outf, gzip.open(propfile_gz, "wt") as propf:
+        # Secondary IDs, for every ChEBI entry with or without a structure.
+        for cid, secondary_id in read_chebi_secondary_ids(secondary_ids):
+            propf.write(
+                Property(
+                    curie=cid,
+                    predicate=HAS_ALTERNATIVE_ID,
+                    value=secondary_id,
+                    source=f"Listed as a CHEBI secondary ID in ChEBI's secondary ID file ({secondary_ids})",
+                ).to_json_line()
+            )
+            counts[secondary_ids_key] += 1
         # Write SDF structured things
         for cid, props in chebi_sdf_dat.items():
-            if secondary_chebi_id in props:
-                # SECONDARY_ID holds already-prefixed CURIEs, semicolon-delimited on one line, e.g.
-                # CHEBI:421707 "abacavir" carries
-                # "CHEBI:193608;CHEBI:441792;CHEBI:2360;CHEBI:525912;CHEBI:520984".
-                for secondary_id in split_chebi_sdf_values(props[secondary_chebi_id]):
-                    propf.write(
-                        Property(
-                            curie=cid,
-                            predicate=HAS_ALTERNATIVE_ID,
-                            value=secondary_id,
-                            source=f"Listed as a CHEBI secondary ID in the ChEBI SDF file ({sdf})",
-                        ).to_json_line()
-                    )
-                    counts[secondary_chebi_id] += 1
             if kk in props:
                 for kegg_id in split_chebi_sdf_values(props[kk]):
                     outf.write(f"{cid}\txref\t{KEGGCOMPOUND}:{kegg_id}\n")
                     counts[kk] += 1
-            if pk in props:
+            if cid in unit_structure_chebis:
+                if pk in props:
+                    counts["unit_structure_pubchem_links_skipped"] += len(split_chebi_sdf_values(props[pk]))
+            elif pk in props:
                 # Bare compound IDs, semicolon-delimited. This used to be a single "PubChem Database
                 # Links" tag holding "SID: nnn CID: nnn" pairs, which is why older code here parsed
                 # on those labels; ChEBI now splits substances and compounds into separate tags.
@@ -1069,14 +1531,33 @@ def make_chebi_relations(sdf, dbx, dbx_source, dbx_status, outfile, propfile_gz,
     # Both files have already been written and closed by this point, so the empty file exists on
     # disk when we raise; Snakemake deletes a failed job's outputs, but a direct call leaves it
     # behind. Hence "wrote an empty ..." rather than "refusing to write".
-    empty_keys = sorted(key for key in (secondary_chebi_id, kk, pk, dbx_key) if counts[key] == 0)
+    empty_keys = sorted(key for key in (secondary_ids_key, kk, pk, dbx_key) if counts[key] == 0)
     if empty_keys:
         raise ValueError(
-            f"ChEBI ingest from {sdf} and {dbx} produced no rows at all for: {empty_keys}. The SDF "
-            f"tags themselves are present, so this is not a rename -- look for a changed value "
-            f"format, a changed column layout, or a truncated download. Wrote empty output to "
+            f"ChEBI ingest from {sdf}, {dbx} and {secondary_ids} produced no rows at all for: {empty_keys}. "
+            f"The SDF tags and flat-file headers are present, so this is not a rename -- look for a "
+            f"changed value format, a changed column layout, or a truncated download. Wrote empty output to "
             f"{outfile} and {propfile_gz}; delete both and re-run once the cause is fixed."
         )
+    # The SDF has about a thousand polymer records in every release; none means the molfile parse has stopped finding
+    # them (a V3000 molfile, say), which would silently bring back the merges issue #1394 removed. So would finding
+    # none with a non-polymer's InChIKey, which over a hundred have.
+    if polymer_count == 0:
+        raise ValueError(
+            f"Found no polymer records (molfile Sgroups of type {sorted(POLYMER_SGROUP_TYPES)}) in {sdf}. ChEBI has "
+            f"about a thousand; check whether its molfiles have changed format (see src/sdfreader.py)."
+        )
+    if not unit_structure_chebis - CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE:
+        raise ValueError(
+            f"Found {polymer_count:,} polymer records in {sdf}, but none of them shares its InChIKey with a "
+            f"non-polymer record. Over a hundred do in ChEBI; check whether its InChIKeys are still being read."
+        )
+    counts["polymers"] = polymer_count
+    counts["unit_structure_polymers"] = len(unit_structure_chebis)
+    ensure_parent_dir(unit_structures_outfile)
+    with open(unit_structures_outfile, "w") as outf:
+        outf.write(UNIT_STRUCTURE_CHEBIS_TSV_HEADER + "\n")
+        outf.writelines(f"{cid}\n" for cid in sorted(unit_structure_chebis))
     logger.info(f"make_chebi_relations() wrote {dict(counts)}.")
 
     write_concord_metadata(
@@ -1144,7 +1625,10 @@ def get_mesh_relationships(
     )
 
 
-def get_wikipedia_relationships(outfile, config, metadata_yaml):
+def get_wikipedia_relationships(outfile, config, metadata_yaml, chebi_secondary_ids, chebi_compounds, *, badxrefs):
+    """Write Wikidata's MeSH-ChEBI pairs as a concord, naming the current ChEBI entry where Wikidata names one
+    that ChEBI has retired (redirect_retired_chebi_ids(); `chebi_secondary_ids` and `chebi_compounds` are ChEBI's
+    secondary_ids.tsv and compounds.tsv, and `badxrefs` is the file build_untyped_compendia() will be given)."""
     url = "https://query.wikidata.org/sparql?format=json&query=SELECT ?chebi ?mesh WHERE { ?compound wdt:P683 ?chebi . ?compound wdt:P486 ?mesh. }"
     results = requests.get(url, headers={"User-Agent": get_user_agent()}, timeout=HTTP_TIMEOUT_SECS).json()
     pairs = [
@@ -1158,9 +1642,10 @@ def get_wikipedia_relationships(outfile, config, metadata_yaml):
     # we wouldn't have the mesh associated with anything. A spot check makes it seem like
     # cases of this type usually also have a UNII.  So we can perhaps remove ugly pairs without
     # a problem. We leave them in at this point, and they will get filtered out on reading
+    replacements = read_chebi_replacements(chebi_secondary_ids, chebi_compounds)
     with open(outfile, "w") as outf:
         # m2c = defaultdict(list)
-        for m, c in pairs:
+        for m, c in redirect_retired_chebi_ids(pairs, replacements, bad_pairs=read_badxrefs(badxrefs)):
             outf.write(f"{m}\txref\t{c}\n")
 
     write_concord_metadata(
@@ -1188,6 +1673,8 @@ def build_untyped_compendia(
     mesh_ownership=None,
     badxrefs=None,
     applied_badxrefs=None,
+    *,
+    chebi_replacements,
 ):
     """:concordances: a list of files from which to read relationships
     :identifiers: a list of files from which to read identifiers and optional categories
@@ -1197,30 +1684,51 @@ def build_untyped_compendia(
     :badxrefs: a read_badxrefs() file of concord pairs to skip, matched in either direction; defaults to
         ``CHEMICAL_BAD_XREFS``. Like owned-elsewhere pairs, they are skipped before remove_overused_xrefs() counts
         overuse, so src/model/glom_edges.py models them the same way.
-    :applied_badxrefs: where to write the pairs read from ``badxrefs`` (:func:`write_applied_badxrefs`), so that
+    :applied_badxrefs: where to write the pairs that were skipped (:func:`write_applied_badxrefs`), so that
         babel-inchikey-audit can model this build with the pairs it applied rather than the repo's current file.
         None writes nothing.
+    :chebi_replacements: read_chebi_replacements()'s mapping. The concords name the entry that replaced a retired
+        ChEBI ID, so a bad xref pair listed under the retired ID is skipped under its replacement too: the record is
+        no more that substance after the merge than before it. Required, because a caller that left it out would let
+        those bad xrefs back in without a sign; pass {} for concords whose retired IDs have not been replaced.
 
     The metadata YAML counts the bad xref pairs loaded and lists those that matched no concord row. Such a pair is
     usually harmless -- the source dropped the bad xref -- but if a source renamed an identifier, the xref is back
-    under the new one; the next babel-inchikey-audit run shows it as a component again."""
+    under the new one; the next babel-inchikey-audit run shows it as a component again. It also lists the pairs that
+    name a ChEBI ID since retired, with what each became. Those still work, so nothing needs doing, but the comment
+    beside such a pair describes an entry ChEBI no longer has."""
     owned_elsewhere = umls.read_cuis_owned_elsewhere(mesh_ownership, "chemicals")
     unique_prefixes = unique_prefixes_from_config("chemical_unique_prefixes")
     if badxrefs is None:
         badxrefs = CHEMICAL_BAD_XREFS
     listed_pairs = read_badxrefs(badxrefs)
     bad_pairs = {frozenset(pair) for pair in listed_pairs}
-    logger.info("Loaded %d bad xref pair(s) from %s", len(bad_pairs), badxrefs)
+    # {a pair to skip: the listed pairs it stands for}, so that a pair seen only under its replacement ID still counts
+    # as matched.
+    listed_as = {pair: {pair} for pair in bad_pairs}
+    redirected_pairs = {}
+    for pair in listed_pairs:
+        current = tuple(chebi_replacements.get(curie, curie) for curie in pair)
+        if current != pair:
+            redirected_pairs[pair] = current
+            listed_as.setdefault(frozenset(current), set()).add(frozenset(pair))
+    redirections = sorted(f"{' '.join(pair)} -> {' '.join(current)}" for pair, current in redirected_pairs.items())
+    logger.info(
+        "Loaded %d bad xref pair(s) from %s; also skipping, for retired ChEBI IDs: %s",
+        len(bad_pairs),
+        badxrefs,
+        redirections,
+    )
     if applied_badxrefs is not None:
-        write_applied_badxrefs(applied_badxrefs, listed_pairs, badxrefs)
+        write_applied_badxrefs(applied_badxrefs, listed_pairs | set(redirected_pairs.values()), badxrefs)
     bad_pairs_seen = set()
 
     def skip_bad_pairs(pairs):
-        """Yield the pairs not in ``bad_pairs`` (either direction), recording each listed pair that is seen."""
+        """Yield the pairs not in ``listed_as`` (either direction), recording each listed pair that is seen."""
         for pair in pairs:
             unordered = frozenset(pair)
-            if unordered in bad_pairs:
-                bad_pairs_seen.add(unordered)
+            if unordered in listed_as:
+                bad_pairs_seen.update(listed_as[unordered])
             else:
                 yield pair
 
@@ -1263,6 +1771,7 @@ def build_untyped_compendia(
         counts={
             "bad_xref_pairs": len(bad_pairs),
             "bad_xref_pairs_unmatched": [" ".join(pair) for pair in unseen],
+            "bad_xref_pairs_redirected": redirections,
         },
         combined_from_filenames=input_metadata_yamls,
     )
@@ -1275,7 +1784,13 @@ def build_compendia(
     metadata_yamls,
     icrdf_filename,
     food_type_files,
+    labels=None,
 ):
+    """Type the untyped chemical cliques and write one compendium per Biolink type.
+
+    :param labels: {CURIE: label} for identifiers whose labels file has none (read_missing_chebi_labels()). It
+        overrides the labels files, so it must hold nothing else.
+    """
     types = {}
     with open(type_file) as inf:
         for line in inf:
@@ -1321,6 +1836,7 @@ def build_compendia(
         icrdf_filename,
         extra_prefixes_for=extra_prefixes_from_config("chemical_extra_prefixes_by_biolink_class"),
         properties_jsonl_gz_files=properties_jsonl_gz_files,
+        labels=labels,
     )
 
 

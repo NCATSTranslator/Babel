@@ -70,7 +70,8 @@ class TypedClique(NamedTuple):
     :param identifiers: The list of CURIEs that belong to this clique.
     :param labels: Optional ``{curie: label}`` for this clique only, consulted before the ``labels``
         mapping passed to :func:`write_compendium`. Lets a caller stream tens of millions of cliques
-        (Publication: one title per PMID) without first building one global labels dict.
+        (Publication: one title per PMID) without first building one global labels dict. Unlike that
+        mapping's, these labels are not written to the synonym file.
     """
 
     node_type: str
@@ -759,8 +760,11 @@ def write_compendium(
     :param ofname: Output filename. A file with this filename will be created in both the `compendia` and `synonyms` output directories.
     :param node_type: The Biolink type of this compendium (including `biolink:` prefix). Set this to None
         only if every item in synonym_list is a TypedClique with its own node_type.
-    :param labels: A map of identifiers
+    :param labels: A map of identifiers to labels, used instead of the labels files for the identifiers in it.
         Not needed if each identifier will have a label in the correct directory (i.e. downloads/PMID/labels for PMID:xxx).
+        Each is also written among the names in its clique's synonym record, which is what Name Resolver searches. A
+        TypedClique's own labels are not: Publication passes its titles that way, and its synonym file is meant to be
+        empty (docs/sources/PubMed/README.md).
     :param extra_prefixes: We default to only allowing the prefixes allowed for a particular type in Biolink.
         If you want to allow additional prefixes, list them here. They are appended *after* the
         Biolink-registered ones, so an extra prefix keeps its identifiers alive in the clique but can
@@ -962,6 +966,7 @@ def write_compendium(
                 # We will attempt to retrieve a label or description for this ID as well.
                 current_curies = set()
                 identifier_list = []
+                alternative_ids = []
                 curie_labels = dict()
                 for nid in node["identifiers"]:
                     iid = nid["identifier"]
@@ -994,6 +999,7 @@ def write_compendium(
                             additional_curie = Text.get_curie(label)
                             if additional_curie not in current_curies:
                                 identifier_list.append(additional_curie)
+                                alternative_ids.append(additional_curie)
                                 current_curies.add(additional_curie)
                                 if problem := curie_format_problem(additional_curie):
                                     malformed_curies.append(
@@ -1005,6 +1011,13 @@ def write_compendium(
 
                                 if isinstance(label, LabeledID) and label.label:
                                     curie_labels[additional_curie] = label.label
+
+                # An ontology merge newer than UberGraph leaves the replacement without an information content that the
+                # retired ID still has. Only use the retired IDs' when no other member has one: UberGraph gives every ID
+                # it knows to be retired 100, the maximum, because nothing is below it. get_ic() takes the lowest, so
+                # an ID that UberGraph still thinks is current wins over those.
+                if nw["ic"] is None and alternative_ids:
+                    nw["ic"] = ic_factory.get_ic({"identifiers": [{"identifier": iid} for iid in alternative_ids]})
 
                 # Add description and taxon information and construct the final nw object.
                 logger.debug(f"Getting descriptions and taxa for {len(identifier_list)} identifiers: {identifier_list}")
@@ -1053,6 +1066,13 @@ def write_compendium(
                 synonyms = [
                     result[1] for result in synonym_factory.get_synonyms(identifier_list, node_types=types) if result[1]
                 ]
+                # The factory reads only the labels and synonyms files, so a label the caller supplied has to be added.
+                # `labels`, not `clique_labels`: see the labels parameter. Taken from curie_labels, where a label that
+                # SynonymFilter suppresses is blank.
+                if labels:
+                    synonyms.extend(
+                        curie_labels[iid] for iid in identifier_list if iid in labels and curie_labels.get(iid)
+                    )
                 synonyms_list = sorted(set(synonyms), key=_by_length_then_text)
 
                 try:
