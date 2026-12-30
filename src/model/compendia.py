@@ -19,6 +19,7 @@ def write_typed_compendia(
     typed_sets: Mapping[str, Iterable],
     icrdf_filename,
     extra_prefixes_for: Callable[[str], list] | None = None,
+    labels: Mapping[str, str] | None = None,
     **write_kwargs,
 ):
     """Write ``<BareType>.txt`` for each ``{biolink_type: cliques}`` entry of `typed_sets`, loading icRDF.tsv once.
@@ -37,6 +38,7 @@ def write_typed_compendia(
         It is a function of the type, not one list, because ``extra_prefixes`` is a per-class allowlist
         (see ``write_compendium``): one list passed to every output grants each class the exemptions
         argued for the others.
+    :param labels: ``{curie: label}`` passed to every ``write_compendium`` call, where it overrides the labels files.
     :param write_kwargs: Any other ``write_compendium`` keyword argument, passed to every call
         (e.g. ``properties_jsonl_gz_files``).
     """
@@ -54,7 +56,7 @@ def write_typed_compendia(
             sets,
             f"{baretype}.txt",
             biotype,
-            {},
+            labels or {},
             extra_prefixes=extra_prefixes_for(biotype) if extra_prefixes_for else None,
             icrdf_filename=icrdf_filename,
             ic_factory=ic_factory,

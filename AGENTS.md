@@ -251,7 +251,10 @@ dropped every Orphanet CURIE
   `src/reports/duckdb_checks/`, not a new rule: `run_duckdb_checks` runs every file and the build
   fails on any check that misses its `expect` ([`docs/DuckDBChecks.md`](docs/DuckDBChecks.md)).
   `uv run babel-duckdb-checks <build> --out data/duckdb-checks/<build>` runs them over an earlier
-  or published build, to try a check on real data before committing it.
+  or published build, to try a check on real data before committing it. Before adding one, read what
+  the existing ones ask (`uv run babel-duckdb-checks --list`, or the YAML files), and extend one
+  that already covers the question. Describe a check only in its YAML `description`, never in a list
+  in the docs.
 - **SAPBERT export** — `config.yaml: sapbert_excluded_synonym_outputs` keeps `GeneProteinConflated`
   out of `sapbert-training-data/` (#1263). Builds made before that setting, 2026jul22 among them,
   have it, and there it repeats every record of `Gene.txt.gz` and `Protein.txt.gz`. Each file draws
@@ -297,7 +300,13 @@ Run a particular rule with `uv run snakemake -c all --rerun-incomplete [rulename
 are easiest run through Snakemake directly; for a rule that needs intermediate files, it's often
 faster to pull them from a cluster run's output, e.g.
 <https://stars.renci.org/var/babel/2025dec11/>, than to rebuild every upstream source — check the
-rule's resource requirements to decide.
+rule's resource requirements to decide. A public release there holds only the identifiers and
+cross-references that may be shared outside Translator, so a rule run on its intermediates can miss
+some that a full build has (`docs/FeedbackTriage.md`, "Checking a build").
+
+Never write the address of the Translator-only copies of a build in this repository: name the build
+and say to ask the maintainer for a copy. `tests/test_translator_only_address.py` checks this, with
+the pubmed2db exports as the one exception.
 
 A killed run can leave `LockException: Directory cannot be locked` on the next invocation; clear it
 with `uv run snakemake --unlock`.

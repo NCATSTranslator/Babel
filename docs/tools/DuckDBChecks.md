@@ -2,6 +2,7 @@
 
 ```bash
 uv run babel-duckdb-checks <build> --out <dir> [--check NAME ...]
+uv run babel-duckdb-checks --list [--check NAME ...]
 ```
 
 Answers: **what do the build's DuckDB checks say about this earlier or published build?**
@@ -14,6 +15,11 @@ Rule `run_duckdb_checks` runs every check in `src/reports/duckdb_checks/` at the
   fixture tree;
 - to see what a report-only check returns on a real build before giving it a bound;
 - to compare a release with the one before it.
+
+## Listing the checks
+
+`--list` prints each check's name, expectation, issue and description, straight from the YAML files.
+It reads no build and writes nothing, so it needs neither `<build>` nor `--out`.
 
 ## Usage
 
@@ -66,3 +72,5 @@ not the data:
   build has no file of a table it reads (2025dec11 publishes no `Conflation.parquet`). A check that
   hits its spill cap or time limit is reported the same way. The build itself stops at such an
   error, because there it means a broken check; here it is reported and the other checks run.
+  [#1609](https://github.com/NCATSTranslator/Babel/issues/1609) tracks updating these examples once
+  a newer public release is out.

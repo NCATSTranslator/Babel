@@ -171,6 +171,9 @@ def replay(con, excluded, badxrefs):
                 os.path.join(tmp, "metadata.yaml"),
                 [],
                 badxrefs=badxrefs,
+                # The slice names the IDs the build did. For a build that replaced retired ones, its
+                # applied_badxrefs.txt lists the pairs under both IDs.
+                chebi_replacements={},
             )
         with jsonlines.open(untyped) as reader:
             cliques = [frozenset(clique) for clique in reader]

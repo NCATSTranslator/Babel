@@ -340,6 +340,9 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
   AS p (READ_ONLY);
 ```
 
+The newest public build, 2025dec11, has no `Concord.parquet` or `Identifier.parquet`, so the first
+query needs a later one ([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
+
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories
 (`DrugChemical`, `GeneProtein`), which have no `Edge.parquet`. The index lists each partition

@@ -1,11 +1,17 @@
 # CHEBI
 
-ChEBI is ingested from two files pulled by `src/datahandlers/chebi.py`:
+ChEBI is ingested from these files pulled by `src/datahandlers/chebi.py`:
 
-- `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for secondary
-  identifiers and KEGG COMPOUND / PubChem Compound cross-references. (Labels come from the OBO
-  ontology via UberGraph, not from here; the SDF's `ChEBI NAME` tag is read only as a canary — see
-  `CHEBI_SDF_KEYS`.)
+- `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for KEGG COMPOUND /
+  PubChem Compound cross-references, and for the InChIKeys that show which polymers are
+  [drawn as another substance](#polymers-drawn-as-another-substance-get-no-inchikey-or-pubchem-link).
+  (Labels come from the OBO ontology via UberGraph, not from here, except the few described under
+  [Retired IDs that other sources still use](#retired-ids-that-other-sources-still-use); the SDF's
+  `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see `CHEBI_SDF_KEYS`.)
+- `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
+  [Secondary identifiers](#secondary-identifiers).
+- `compounds.tsv` — every entry ChEBI publishes, read only to tell which of `secondary_ids.tsv`'s
+  replacements still exist, and to name those that UberGraph has no label for.
 - `database_accession.tsv` — the flat cross-reference table, covering the ChEBI entries that have no
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
@@ -120,6 +126,115 @@ compound tag is read. Consider first whether substance-level equivalence is stro
 Note that this is not a behaviour change from before the babel-1.18 tag renames. ChEBI previously
 published both under a single `PubChem Database Links` tag holding `SID: nnn CID: nnn` pairs, and
 the code that parsed it extracted only the CIDs. ChEBI now does that separation for us.
+
+## Secondary identifiers
+
+ChEBI publishes each entry's secondary identifiers in two places: the SDF's `SECONDARY_ID` tag and
+the `secondary_ids.tsv` flat file (`compound_id`, `secondary_id`, both bare numbers). Babel reads
+the flat file, which `make_chebi_relations()` turns into `hasAlternativeId` properties that
+`write_compendium()` adds to the clique after their primary CURIE.
+
+The SDF holds only entries with a structure, so reading it lost every secondary ID of a
+structureless entry: [`CHEBI:21241`](http://purl.obolibrary.org/obo/CHEBI_21241), a secondary ID of
+[`CHEBI:176783`](http://purl.obolibrary.org/obo/CHEBI_176783) "vitamin C", is the reported case
+([#621](https://github.com/NCATSTranslator/Babel/issues/621)). In the December 2026 release the two
+files agree on every entry the SDF lists, and the flat file adds 2,401 secondary IDs on 1,185
+entries the SDF leaves out, 840 of them chemical entities and 57 of them roles
+([`secondary_ids_2026-12-20.md`](./secondary_ids_2026-12-20.md)). Re-run the comparison against a
+new release with:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/compare_secondary_ids.py \
+    babel_downloads/CHEBI/ChEBI_complete.sdf babel_downloads/CHEBI/secondary_ids.tsv \
+    babel_downloads/CHEBI/compounds.tsv relation.tsv.gz relation_type.tsv.gz
+```
+
+The last two are in <https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files/>; the pipeline does
+not download them.
+
+### Retired IDs that other sources still use
+
+`write_compendium()` adds a secondary ID to its replacement's clique after `glom()`, without
+checking whether the ID is already in another clique. So if a source that lags behind ChEBI gives
+`glom()` a retired ID, that ID ends up in two cliques
+([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). The functions that write such
+sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
+(`read_chebi_replacements()`):
+
+- **UberGraph** (`ids/CHEBI`) still lists some retired IDs as chemical entities. Each is written as
+  its replacement, unless that is listed too. If two retired IDs have the same replacement, it is
+  written once, with the type `chemical_type_order` in `config.yaml` prefers.
+- **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
+  redirects a row to the replacement, unless the same source already has a row for the replacement.
+  Then the retired ID's row is dropped. A Wikidata or DrugCentral row listed in
+  `input_data/chemical_badxrefs.txt` doesn't count, because the build skips it: dropping the retired
+  ID's row as well would leave neither.
+
+Redirecting keeps links that would otherwise be lost: Wikidata gives
+[`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
+`CHEBI:23652`, now [`CHEBI:28675`](http://purl.obolibrary.org/obo/CHEBI_28675) "dextrin". The
+exception is there because a second row for the replacement does harm:
+
+- In Wikidata's and DrugCentral's concords, `remove_overused_xrefs()` drops every row for a ChEBI ID
+  that has more than one, so the redirected row would take the correct one with it.
+- In UniChem's, the retired ID's structure is often one ChEBI has since corrected. All 15 such rows
+  in 2026jul22 are dropped, and 11 of them give a different InChIKey from the replacement's own row.
+  For the same reason, if UniChem has no row for the replacement but gives the IDs it replaced
+  different InChIKeys, all of their rows are dropped (`redirect_retired_unichem_rows()`).
+
+**A replacement that is newer than UberGraph's copy of ChEBI has no label there**, which would leave
+its clique without a preferred name if nothing else in it has one. `read_missing_chebi_labels()`
+takes its name from `compounds.tsv` instead, and `write_compendium()` writes it both as the label
+and among the names Name Resolver searches. No replacement in the December 2026 release needs this
+with UberGraph's labels from November.
+
+It has no information content either. `write_compendium()` then takes the lowest of its retired
+IDs', if nothing else in the clique has one. It is only a fallback because UberGraph gives every ID
+it knows to be retired an information content of 100, the maximum: all 19,428 of them in November
+2026. An ID that UberGraph still has as a current entry keeps its real value, so the lowest is the
+one to use. No published replacement in the December 2026 release needs this either. To count both
+again:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/count_retired_ic.py \
+    babel_downloads/icRDF.tsv babel_downloads/CHEBI/secondary_ids.tsv \
+    babel_downloads/CHEBI/compounds.tsv
+```
+
+**A pair in `input_data/chemical_badxrefs.txt` still applies after ChEBI retires its ID.** The
+concords name the replacement, so `build_untyped_compendia()` skips each listed pair under the
+replacement as well as under the ID it lists, and the file needs no edit when ChEBI merges an entry.
+The untyped compendium's metadata lists such pairs as `bad_xref_pairs_redirected`.
+
+**A retired ID whose replacement ChEBI no longer publishes is left as it is.** `secondary_ids.tsv`
+has 288 replacements that are not in `compounds.tsv`, such as `CHEBI:16203`, which replaced the
+`CHEBI:3324` that Wikidata gives [`MESH:D002147`](https://id.nlm.nih.gov/mesh/D002147.html)
+"Calmodulin". Such an ID has no label, and redirecting to it could make it the clique's leader. The
+retired ID can lead a clique too, so a concord row that names one is worth checking by hand: that
+one, the only one in 2026jul22, is in `input_data/chemical_badxrefs.txt`, since calmodulin is a
+protein.
+
+Replayed over 2026jul22 with the December 2026 `secondary_ids.tsv`, this takes the retired IDs in
+two cliques from 14 to none ([`retired_ids_2026jul22.md`](./retired_ids_2026jul22.md)). To repeat it
+for another build:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/replay_retired_ids.py \
+    <build>/duckdb babel_downloads/CHEBI/secondary_ids.tsv babel_downloads/CHEBI/compounds.tsv
+```
+
+A new source of ChEBI IDs needs the same treatment. The build check `chebi_ids_in_one_clique`
+([`docs/DuckDBChecks.md`](../../DuckDBChecks.md)) fails the build if a retired ID gets through.
+
+### Reproducing the December 2026 reports
+
+The December 2026 counts on this page, and the reports it links to that name that month's ChEBI
+files, come from the release whose files ChEBI dated 2026-12-17. The pipeline downloads whichever
+release is current. ChEBI moves each earlier one, with its `flat_files/` and `SDF/`, to
+<https://ftp.ebi.ac.uk/pub/databases/chebi/archive/>, under a release number (`relNNN`), so look
+there for the folder whose files have that date. Unlike ChEBI's files, UberGraph's `icRDF.tsv` has
+no archive that we know of, so `count_retired_ic.py` can only be run on a current copy, and its
+counts may differ a little.
 
 ## Polymers drawn as another substance get no InChIKey or PubChem link
 
