@@ -24,13 +24,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-
-from src.createcompendia import diseasephenotype  # noqa: E402
-from src.datahandlers import orphanet  # noqa: E402
-from src.prefixes import ORPHANET_LEGACY  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.createcompendia import diseasephenotype
+from src.datahandlers import orphanet
+from src.prefixes import ORPHANET_LEGACY
+from src.util import get_config
 
 LEGACY_CONCORD = "ORDO_legacy"
 

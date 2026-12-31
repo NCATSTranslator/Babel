@@ -18,12 +18,9 @@ MRCONSO pass per year):
 
 import argparse
 import os
-import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..")))
-
-from src.datahandlers.mesh import Mesh, fetch_mesh_nt  # noqa: E402
-from src.reports.umls_mesh_skew import generate_umls_mesh_skew_report  # noqa: E402
+from src.datahandlers.mesh import Mesh, fetch_mesh_nt
+from src.reports.umls_mesh_skew import generate_umls_mesh_skew_report
 
 
 def fetch_mesh_labels_into(year, work_dir) -> str:

@@ -20,12 +20,9 @@ copy of the 2026jul22 sbatch logs, and counting them twice inflates every figure
 """
 
 import statistics
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from src.tools.slurm.parse import (  # noqa: E402
+from src.tools.slurm.parse import (
     _ERROR_RE,
     _SUBMIT_RE,
     _parse_ts,

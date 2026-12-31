@@ -42,7 +42,7 @@ UberGraph serves, and the 18 HP terms newer than 2025dec11's `ids/HP` added to i
 vanish for want of an ids row, which reads as a clique change). Output:
 [`replay_drop_publication_xrefs.txt`](replay_drop_publication_xrefs.txt).
 
-- **No clique changes**, out of 241,197.
+- **No clique changes**, out of 241,120.
 - 6 of the 24 PMIDs are named by two or more HP rows and were already removed by the unscoped
   overuse filter on `concords/HP`. The other 18 reach `glom()` as clique members, each joined only
   to its own HP term, and `write_compendium()` drops them, since no disease or phenotype class

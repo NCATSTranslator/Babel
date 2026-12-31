@@ -26,14 +26,11 @@ mostly the two MRCONSO passes; ``<build-url>`` is the published build's root, e.
 import argparse
 import csv
 import os
-import sys
 import tempfile
 import textwrap
 from collections import Counter, defaultdict
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..")))
-
-from src.createcompendia import (  # noqa: E402
+from src.createcompendia import (
     anatomy,
     chemicals,
     diseasephenotype,
@@ -42,9 +39,9 @@ from src.createcompendia import (  # noqa: E402
     protein,
     taxon,
 )
-from src.datahandlers import umls  # noqa: E402
-from src.reports.duckdb_reports import _parse_filenames  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.datahandlers import umls
+from src.reports.duckdb_reports import _parse_filenames
+from src.util import get_config
 
 WRITERS = {
     "anatomy": anatomy.write_umls_ids,

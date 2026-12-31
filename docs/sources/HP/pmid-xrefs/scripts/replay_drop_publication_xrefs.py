@@ -24,21 +24,16 @@ generalises.
 """
 
 import argparse
-import shutil
-import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-
-from src.createcompendia.diseasephenotype import (  # noqa: E402
+from src.createcompendia.diseasephenotype import (
     DEFAULT_BAD_XREFS,
     PUBLICATION_XREF_PREFIXES,
     compute_cliques_for_impact_report,
 )
-from src.util import Text  # noqa: E402
+from src.util import Text, get_config
 
 # The production list, so what this script counts as a citation is exactly what the build drops.
 PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
@@ -53,8 +48,30 @@ def read_rows(path):
         return [line.rstrip("\r\n").split("\t") for line in inf if line.strip()]
 
 
-def data_files(directory):
-    return sorted(p for p in directory.iterdir() if p.is_file() and not p.name.startswith("metadata"))
+def data_files(directory, configured):
+    """The files of a build's ids/ or concords/ in the order the build reads them: ``configured``, from config.yaml.
+
+    Concord order decides which unique-prefix merges win, so the clique total depends on it. A file an older build has
+    under a name today's config.yaml doesn't list (2025dec11's ids/Orphanet, now ORDO) is kept, after the listed ones.
+    """
+    found = {p.name: p for p in sorted(directory.iterdir()) if p.is_file() and not p.name.startswith("metadata")}
+    return [found.pop(name) for name in configured if name in found] + list(found.values())
+
+
+def copy_concords(concords, outdir, dropped_from=None):
+    """Copy ``concords`` into ``outdir`` and return the new paths, without ``dropped_from``'s publication rows.
+
+    Each column is stripped, as today's handlers write it: builds up to 2026jul22 have a few padded xrefs in
+    concords/EFO, which the concord parser now rejects.
+    """
+    outdir.mkdir()
+    for concord in concords:
+        with open(outdir / concord.name, "w") as outf:
+            for row in read_rows(concord):
+                if concord.name == dropped_from and (is_publication(row[0]) or is_publication(row[-1])):
+                    continue
+                outf.write("\t".join(column.strip() for column in row) + "\n")
+    return [outdir / concord.name for concord in concords]
 
 
 def cliques_without_publications(dicts):
@@ -67,14 +84,14 @@ def cliques_without_publications(dicts):
     }
 
 
-def replay(concords_dir, ids_dir):
-    concords = [str(p) for p in data_files(concords_dir)]
-    ids = [str(p) for p in data_files(ids_dir)]
+def replay(concords, ids):
     # An older build lacks some concords today's bad-xrefs files name (2025dec11 has no MP), and the
     # replay refuses a key that names no concord, so pass only the keys this build can use.
-    names = {Path(c).name for c in concords}
+    names = {concord.name for concord in concords}
     badxrefs = {name: path for name, path in DEFAULT_BAD_XREFS.items() if name in names}
-    dicts, _types = compute_cliques_for_impact_report(concords, ids, badxrefs=badxrefs)
+    dicts, _types = compute_cliques_for_impact_report(
+        [str(p) for p in concords], [str(p) for p in ids], badxrefs=badxrefs
+    )
     return cliques_without_publications(dicts), sum(1 for curie in dicts if is_publication(curie))
 
 
@@ -84,7 +101,10 @@ def main(argv=None):
     parser.add_argument("--concord", required=True, help="Basename of the disease concord to strip, e.g. HP.")
     args = parser.parse_args(argv)
     concords_dir = args.intermediate / "disease" / "concords"
-    ids_dir = args.intermediate / "disease" / "ids"
+    config = get_config()
+    # disease_concords leaves out MONDO_close, which the build hands to glom() separately; replay() finds it by name.
+    concords = data_files(concords_dir, [*config["disease_concords"], "MONDO_close"])
+    ids = data_files(args.intermediate / "disease" / "ids", config["disease_ids"])
 
     rows = read_rows(concords_dir / args.concord)
     publication_rows = [row for row in rows if is_publication(row[0]) or is_publication(row[-1])]
@@ -101,7 +121,7 @@ def main(argv=None):
 
     print(f"\n# 2. {args.concord} publications that another disease concord also names")
     shared = Counter()
-    for other in data_files(concords_dir):
+    for other in concords:
         if other.name == args.concord:
             continue
         for row in read_rows(other):
@@ -113,15 +133,9 @@ def main(argv=None):
         print(f"{name}\t{curie}\t{n}")
 
     print(f"\n# 3. Cliques changed by dropping {args.concord}'s publication rows (publication members ignored)")
-    before, publications_before = replay(concords_dir, ids_dir)
     with tempfile.TemporaryDirectory() as tmp:
-        tmp_concords = Path(tmp) / "concords"
-        shutil.copytree(concords_dir, tmp_concords)
-        with open(tmp_concords / args.concord, "w") as outf:
-            for row in rows:
-                if not (is_publication(row[0]) or is_publication(row[-1])):
-                    outf.write("\t".join(row) + "\n")
-        after, publications_after = replay(tmp_concords, ids_dir)
+        before, publications_before = replay(copy_concords(concords, Path(tmp) / "before"), ids)
+        after, publications_after = replay(copy_concords(concords, Path(tmp) / "after", args.concord), ids)
     only_before, only_after = before - after, after - before
     print(f"publication members of cliques before\t{publications_before}")
     print(f"publication members of cliques after\t{publications_after}")

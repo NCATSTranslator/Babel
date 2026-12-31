@@ -65,13 +65,10 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-
-from src.babel_utils import VERSION_STAMPED_PREFIX, norm  # noqa: E402
-from src.createcompendia import diseasephenotype  # noqa: E402
-from src.prefixes import GARD, MONDO  # noqa: E402
-from src.util import Text, get_config  # noqa: E402
+from src.babel_utils import VERSION_STAMPED_PREFIX, norm
+from src.createcompendia import diseasephenotype
+from src.prefixes import GARD, MONDO
+from src.util import Text, get_config
 
 # The concords diseasephenotype.write_mondo_concord() writes, each row once. An older build's copies can repeat rows
 # (#1054), which copy_concords() drops. Every other concord is copied with its repeats, as the next build writes them.

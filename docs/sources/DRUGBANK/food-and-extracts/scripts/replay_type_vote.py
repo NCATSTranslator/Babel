@@ -23,7 +23,7 @@ already has on disk. It reports three things, and asserts the first two:
 
 Usage (against a directory holding a build's ``compendia/`` and ``intermediate/``)::
 
-    python replay_type_vote.py path/to/babel_outputs
+    uv run python docs/sources/DRUGBANK/food-and-extracts/scripts/replay_type_vote.py path/to/babel_outputs
 
 Reading the ~6 GB ``partials/types`` takes a couple of minutes; only the types of identifiers that
 appear in Food.txt are kept.
@@ -31,15 +31,11 @@ appear in Food.txt are kept.
 
 import argparse
 import json
-import sys
 from collections import Counter
 from pathlib import Path
 
-# Allow running this script directly from a checkout without installing the package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-
-from src.categories import DRUG, FOOD, MOLECULAR_MIXTURE, SMALL_MOLECULE  # noqa: E402
-from src.createcompendia.chemicals import create_typed_sets  # noqa: E402
+from src.categories import DRUG, FOOD, MOLECULAR_MIXTURE, SMALL_MOLECULE
+from src.createcompendia.chemicals import create_typed_sets
 
 # The D-glucose clique from babel-1.18: DRUGBANK:DB09341 "Dextrose, unspecified form" is the
 # structureless DrugBank food row whose evidence wrongly typed the whole clique biolink:Food.

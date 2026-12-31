@@ -68,10 +68,13 @@ def get_repo_root():
 
     That includes the analysis scripts under ``docs/``: ``uv run`` installs this project in
     editable mode (``[tool.uv] package = true`` in ``pyproject.toml``), so ``from src.util import
-    ...`` works from any script and any working directory, and a script needs no
-    ``sys.path.insert`` of a root counted up from ``__file__``. The exception is
-    ``releases/scripts/``, which deliberately imports nothing from ``src/`` because release tooling
-    is kept independent of pipeline code, and so computes the root itself.
+    ...`` works in any script run from inside its own checkout, and a script needs no
+    ``sys.path.insert`` of a root counted up from ``__file__``. From anywhere else, pass ``uv run
+    --project <checkout>``: uv picks the project from the current directory, not the script's path,
+    so from another clone or worktree both the import and this function would silently use that
+    checkout instead. The exception is ``releases/scripts/``, which deliberately imports nothing
+    from ``src/`` because release tooling is kept independent of pipeline code, and so computes the
+    root itself.
     """
     return Path(__file__).resolve().parents[1]
 
