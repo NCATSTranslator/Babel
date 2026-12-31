@@ -46,8 +46,14 @@ They arrived by two routes, in opposite directions:
   looking at the CUI's semantic types, and DrugCentral's entries are approved drugs with UNII and
   ChEBI structures, so the CUI landed in a chemical clique led by one of those.
 - **16 CUIs claimed by `chemicals/ids/UMLS` and pulled into a UniProtKB-led Protein clique by
-  `protein/concords/UMLS_UniProtKB`**, the UMLS to UniProtKB mapping from [#361]. These are protein
-  drugs, such as `UMLS:C1144523` "Glucarpidase".
+  `protein/concords/UMLS_UniProtKB`**, the UMLS to UniProtKB mapping from [#361]. These are ordinary
+  human proteins, such as `UMLS:C1144523` "TNRC6A protein, human", not protein drugs. Chemicals
+  claimed them because UMLS gives them only other semantic types: 7 are Immunologic Factor (T129), 8
+  are Organic Chemical (T109), and `UMLS:C5226505` "GASK1B protein, human" is Nucleic Acid,
+  Nucleoside, or Nucleotide (T114). The pair with UniProtKB is right, so each CUI belongs in the
+  Protein clique. The rule puts it there when Protein's `ids/MESH` claims the CUI's MeSH record.
+  When chemicals claims the record, as for `UMLS:C3883873` "SPAG7 protein, human", the rule splits
+  the CUI from its accession ([#1497]).
 
 ### 17,631 MeSH descriptors
 
