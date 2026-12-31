@@ -18,14 +18,10 @@ enough for a measurement; say which one the report used.
 """
 
 import argparse
-import os
-import sys
 from collections import Counter
 from itertools import chain
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
-
-from src.createcompendia.inchi_components import (  # noqa: E402
+from src.createcompendia.inchi_components import (
     _note_carbon_free,
     _standard_only,
     read_gtopdb_inchis,

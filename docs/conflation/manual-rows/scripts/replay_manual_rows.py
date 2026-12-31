@@ -28,18 +28,14 @@ import io
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import textwrap
 from urllib.parse import quote
 
 import duckdb
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-sys.path.insert(0, REPO_ROOT)
-
-from src.createcompendia.drugchemical import build_conflation  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.createcompendia.drugchemical import build_conflation
+from src.util import get_config, get_repo_root
 
 MANUAL_TSV = "input_data/manual_concords/drugchemical.tsv"
 
@@ -246,14 +242,14 @@ def main():
     parser.add_argument("--duckdb-dir", required=True, help="The build's duckdb/ directory, a path or a URL")
     parser.add_argument("--icrdf", required=True, help="Path to icRDF.tsv")
     parser.add_argument("--build-ref", required=True, help="Git ref the build was made from, e.g. 2026jul22")
-    parser.add_argument("--manual", default=os.path.join(REPO_ROOT, MANUAL_TSV), help="The rows to replay")
+    parser.add_argument("--manual", default=get_repo_root() / MANUAL_TSV, help="The rows to replay")
     parser.add_argument("--output", required=True, help="Markdown report to write")
     args = parser.parse_args()
 
     with open(args.manual, newline="") as inf:
         manual = inf.read()
     at_build = subprocess.run(
-        ["git", "show", f"{args.build_ref}:{MANUAL_TSV}"], cwd=REPO_ROOT, check=True, capture_output=True
+        ["git", "show", f"{args.build_ref}:{MANUAL_TSV}"], cwd=get_repo_root(), check=True, capture_output=True
     ).stdout.decode()
     rows, build_rows = parse_rows(manual), parse_rows(at_build)
 

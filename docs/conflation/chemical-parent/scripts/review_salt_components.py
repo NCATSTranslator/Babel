@@ -38,15 +38,12 @@ import argparse
 import csv
 import glob
 import os
-import sys
 import textwrap
 from collections import Counter
 
 import duckdb
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
-
-from src.createcompendia.inchi_components import (  # noqa: E402
+from src.createcompendia.inchi_components import (
     BLOCKED,
     DECISIONS_TSV_HEADER,
     DROP,

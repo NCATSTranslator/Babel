@@ -21,14 +21,9 @@ import concurrent.futures
 import csv
 import gzip
 import json
-import os
-import sys
 import urllib.request
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-sys.path.insert(0, REPO_ROOT)
-
-from src.synonyms.record_types import BIOLINK_PREFIX, synonym_record_types  # noqa: E402
+from src.synonyms.record_types import BIOLINK_PREFIX, synonym_record_types
 
 TYPES_KEY = b'"types": ['
 
