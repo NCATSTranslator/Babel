@@ -26,7 +26,7 @@ from src.categories import (
     SMALL_MOLECULE,
 )
 from src.createcompendia.chemicalparent import split_inchikey
-from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_secondary_ids
+from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_ontology, read_chebi_secondary_ids
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
@@ -49,7 +49,6 @@ from src.prefixes import (
 )
 from src.properties import HAS_ALTERNATIVE_ID, Property
 from src.sdfreader import POLYMER_SGROUP_KEY, POLYMER_SGROUP_TYPES, read_sdf
-from src.ubergraph import UberGraph
 from src.util import (
     Text,
     ensure_parent_dir,
@@ -466,73 +465,38 @@ def write_mesh_ids(outfile, mesh_registry):
 #    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
 
 
-def write_chebi_ids(outfile, secondary_ids, compounds):
-    """Write every ChEBI chemical entity in UberGraph, with its Biolink type, to `outfile`.
+def write_chebi_ids(outfile, chebi_ontology):
+    """Write every ChEBI chemical entity, with its Biolink type, to `outfile`, sorted.
 
-    UberGraph still lists some IDs that ChEBI has retired (17 in 2026jul22), each of which would lead a clique
-    of its own while write_compendium() also adds it to its replacement's clique (#1125). So a retired ID is
-    written as its replacement, unless UberGraph lists that too. Writing the replacement, rather than only
-    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge
-    (replace_retired_chebi_types()).
+    Read from ChEBI's own ontology file rather than UberGraph, whose copy can be a release or more older than the ChEBI
+    files the concords and secondary IDs come from. A chemical it lacked had no row here, and a role it lacked wasn't kept
+    out of chemical cliques (#1557). chemical_role.write_chebi_ids() has to read the same file: a term that ChEBI had
+    moved between the two branches could otherwise be in both ids files, or in neither.
 
-    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
-    :param compounds: ChEBI's compounds.tsv (likewise).
+    No retired ID needs replacing here, because chebi.check_chebi_release() fails the download if the ontology still has
+    one.
+
+    A ChEBI entry gets no type from its structure: one that isn't a racemate, peptide or mixture is a ChemicalEntity,
+    and its clique's type comes from the other members. This used to ask UberGraph for SMILES, and got none once their
+    predicate was renamed. #1086 is to read them from ChEBI's SDF, which changes the type of some cliques.
+
+    :param chebi_ontology: ChEBI's chebi_lite.obo.gz (chebi.read_chebi_ontology()).
     """
-    replacements = read_chebi_replacements(secondary_ids, compounds)
-    # We're not using obo.write_obo_ids here because we need to 1) grab smiles as well and 2) figure out the types
-    chemical_entity_id = f"{CHEBI}:24431"
-    racimate_id = f"{CHEBI}:60911"
-    mixture_id = f"{CHEBI}:60004"
-    peptide_id = f"{CHEBI}:16670"
-    uber = UberGraph()
-    uberres_chems = uber.get_subclasses_and_smiles(chemical_entity_id)
-    uberres_racimates = set([x["descendent"] for x in uber.get_subclasses_of(racimate_id)])  # no smiles for this one
-    uberres_mixtures = set([x["descendent"] for x in uber.get_subclasses_of(mixture_id)])  # no smiles for this one
-    uberres_peptides = set([x["descendent"] for x in uber.get_subclasses_of(peptide_id)])  # no smiles for this one
-    rows = []
-    for k in uberres_chems:
-        desc = k["descendent"]
-        if not desc.startswith("CHEBI"):
-            continue
-        if desc in uberres_racimates:
-            ctype = MOLECULAR_MIXTURE
-        elif desc in uberres_peptides:
-            ctype = POLYPEPTIDE
-        elif desc in uberres_mixtures:
-            ctype = CHEMICAL_MIXTURE
-        elif "SMILES" in k:
-            # Is it a mixture?
-            ctype = get_type_from_smiles(k["SMILES"])
-        else:
-            # What is it?
-            ctype = CHEMICAL_ENTITY
-        rows.append((desc, ctype))
+    ontology = read_chebi_ontology(chebi_ontology)
+    racemates = ontology.descendants(f"{CHEBI}:60911")
+    peptides = ontology.descendants(f"{CHEBI}:16670")
+    mixtures = ontology.descendants(f"{CHEBI}:60004")
     with open(outfile, "w") as idfile:
-        for curie, ctype in replace_retired_chebi_types(rows, replacements):
+        for curie in sorted(ontology.descendants(f"{CHEBI}:24431")):  # chemical entity
+            if curie in racemates:  # Before mixtures, which include every racemate.
+                ctype = MOLECULAR_MIXTURE
+            elif curie in peptides:
+                ctype = POLYPEPTIDE
+            elif curie in mixtures:
+                ctype = CHEMICAL_MIXTURE
+            else:
+                ctype = CHEMICAL_ENTITY
             idfile.write(f"{curie}\t{ctype}\n")
-
-
-def replace_retired_chebi_types(rows, replacements):
-    """
-    Return the (CURIE, Biolink type) `rows` of ids/CHEBI with each retired ID changed to its replacement, or left out
-    if the replacement has a row of its own.
-
-    Each CURIE is returned once. If two retired IDs with one replacement have different types, it gets the one
-    config.yaml's chemical_type_order prefers, as a clique would. With a row for each, read_identifier_file() would
-    keep the last, so the type would depend on the order UberGraph returned them in.
-
-    :param rows: A list of (CURIE, Biolink type) pairs.
-    :param replacements: read_chebi_replacements()'s mapping.
-    """
-    order = get_config()["chemical_type_order"]
-    listed = {curie for curie, _ in rows}
-    types = {}
-    for curie, biolink_type in rows:
-        current = replacements.get(curie, curie)
-        if current != curie and current in listed:
-            continue
-        types[current] = min(types.get(current, biolink_type), biolink_type, key=order.index)
-    return list(types.items())
 
 
 def write_unii_ids(infile, outfile):

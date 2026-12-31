@@ -137,19 +137,13 @@ rule chemical_drugcentral_ids:
 
 rule chemical_chebi_ids:
     input:
-        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
-        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
-        compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        chebi_ontology=config["download_directory"] + "/CHEBI/chebi_lite.obo.gz",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/CHEBI",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_chebi_ids.tsv"
-    retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
-    params:
-        # Rerun trigger only: write_chebi_ids() reads it from config.yaml itself.
-        type_order=config["chemical_type_order"],
     run:
-        chemicals.write_chebi_ids(output.outfile, input.secondary_ids, input.compounds)
+        chemicals.write_chebi_ids(output.outfile, input.chebi_ontology)
 
 
 rule chemical_drugbank_ids:
@@ -484,7 +478,9 @@ rule untyped_chemical_compendia:
             "{dd}/chemicals/concords/metadata-{cc}.yaml",
             dd=config["intermediate_directory"],
             cc=config["chemical_concords"],
-        ),
+        )
+        # Which ChEBI release the ChEBI ids, concord and secondary IDs are from.
+        + [config["download_directory"] + "/CHEBI/metadata.yaml"],
         idlists=expand("{dd}/chemicals/ids/{ap}", dd=config["intermediate_directory"], ap=config["chemical_ids"]),
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
         # Declared as an input so editing the file re-triggers this rule.

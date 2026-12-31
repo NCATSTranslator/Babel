@@ -10,19 +10,14 @@ import src.snakefiles.util as util
 
 rule chemical_role_chebi_ids:
     input:
-        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
-        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
-        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        chebi_ontology=config["download_directory"] + "/CHEBI/chebi_lite.obo.gz",
     output:
         outfile=config["intermediate_directory"] + "/chemical_role/ids/CHEBI",
         metadata_yaml=config["intermediate_directory"] + "/chemical_role/metadata-CHEBI.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_role_chebi_ids.tsv"
-    retries: 3  # UberGraph sometimes fails mid-query and needs a retry.
     run:
-        chemical_role.write_chebi_ids(
-            output.outfile, output.metadata_yaml, input.chebi_secondary_ids, input.chebi_compounds
-        )
+        chemical_role.write_chebi_ids(output.outfile, output.metadata_yaml, input.chebi_ontology)
 
 
 rule chemical_role_chebi_secondary_ids:
@@ -153,7 +148,11 @@ rule chemical_role_compendia:
             dd=config["intermediate_directory"],
             cc=config["chemical_role_concords"],
         )
-        + [config["intermediate_directory"] + "/chemical_role/metadata-CHEBI.yaml"],
+        + [
+            config["intermediate_directory"] + "/chemical_role/metadata-CHEBI.yaml",
+            # Which ChEBI release the roles and their secondary IDs are from.
+            config["download_directory"] + "/CHEBI/metadata.yaml",
+        ],
         idlists=expand(
             "{dd}/chemical_role/ids/{ap}", dd=config["intermediate_directory"], ap=config["chemical_role_ids"]
         ),

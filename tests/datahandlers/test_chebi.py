@@ -3,19 +3,13 @@
 import gzip
 import shutil
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 import yaml
 
 from src.datahandlers import chebi
 from src.datahandlers.chebi import check_chebi_release, read_chebi_ontology
-
-# The header of chebi_lite.obo, 41 of its terms and one Typedef, verbatim from release 258 (dated 2026-12-17): a racemate, a
-# mixture, a peptide, CHEBI:28675 "dextrin" and the role CHEBI:15339 "acceptor" with every term above them;
-# CHEBI:36342 "subatomic particle", which is under neither root; CHEBI:13218, one of the entries ChEBI has withdrawn
-# but still lists, without a name, because other IDs were merged into it; and the obsolete CHEBI:27189.
-CHEBI_LITE_EXCERPT = Path(__file__).parent.parent / "data" / "chebi" / "chebi_lite_excerpt.obo"
+from tests.conftest import CHEBI_LITE_EXCERPT
 
 
 @pytest.fixture(scope="module")

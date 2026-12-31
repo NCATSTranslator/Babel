@@ -39,13 +39,13 @@ from src.createcompendia.chemicals import (
     read_chebi_replacements,
     redirect_retired_chebi_ids,
 )
+from src.datahandlers.chebi import CHEBI_ONTOLOGY_URL, read_chebi_ontology
 from src.metadata.provenance import write_concord_metadata, write_metadata
 from src.model.cliques import glom_from_files
 from src.model.intermediates import read_concord_pairs, write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, KEGGCOMPOUND, MESH, UMLS
 from src.properties import PropertyList
-from src.ubergraph import UberGraph
 from src.util import get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
@@ -58,26 +58,16 @@ PIPELINE = "chemical_role"
 CHEBI_ROLE = f"{CHEBI}:50906"
 
 
-def write_chebi_ids(outfile, metadata_yaml, secondary_ids, compounds):
+def write_chebi_ids(outfile, metadata_yaml, chebi_ontology):
     """Write CHEBI:50906 "role" and every ChEBI descendant of it as a ChemicalRole identifier, sorted.
 
-    A role that UberGraph still lists but ChEBI has retired is written as its replacement, as chemicals.write_chebi_ids()
-    does. write_compendium() adds the retired ID to its replacement's clique, so listing it here too would put it in two
-    cliques (#1125), and write_secondary_chebi_ids() would raise. If ChEBI merged the role into a chemical, the
-    replacement is in chemicals' ids/CHEBI too, and chemicals.check_no_ids_owned_elsewhere() fails the build.
+    chemicals.write_chebi_ids() reads the same ontology file, and says why it has to be ChEBI's own and why no retired
+    ID needs replacing.
 
-    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
-    :param compounds: ChEBI's compounds.tsv (likewise).
+    :param chebi_ontology: ChEBI's chebi_lite.obo.gz (chebi.read_chebi_ontology()).
     """
-    descendants = UberGraph().get_subclasses_of(CHEBI_ROLE)
-    listed = {d["descendent"] for d in descendants if d["descendent"].startswith(f"{CHEBI}:")}
-    # An UberGraph query for a renamed class returns no rows rather than an error (docs/sources/AGENTS.md).
-    if CHEBI_ROLE not in listed:
-        raise RuntimeError(f"UberGraph returned no ChEBI descendants of {CHEBI_ROLE}, not even itself")
-    replacements = read_chebi_replacements(secondary_ids, compounds)
-    retired = {curie: replacements[curie] for curie in sorted(listed) if curie in replacements}
-    logger.info("Replaced %d retired ChEBI role(s) that UberGraph still lists: %s", len(retired), retired)
-    role_ids = sorted({replacements.get(curie, curie) for curie in listed})
+    ontology = read_chebi_ontology(chebi_ontology)
+    role_ids = sorted(ontology.descendants(CHEBI_ROLE))
     with open(outfile, "w") as idfile:
         for curie in role_ids:
             idfile.write(f"{curie}\t{CHEMICAL_ROLE}\n")
@@ -86,8 +76,8 @@ def write_chebi_ids(outfile, metadata_yaml, secondary_ids, compounds):
         metadata_yaml,
         typ="transform",
         name="ChEBI roles",
-        description=f"All ChEBI descendants of {CHEBI_ROLE} (role), retrieved from UberGraph",
-        sources=[{"type": "UberGraph", "name": "ChEBI via UberGraph", "url": "https://ubergraph.apps.renci.org/"}],
+        description=f"All ChEBI descendants of {CHEBI_ROLE} (role), from ChEBI's ontology file",
+        sources=[{"type": "download", "name": "ChEBI", "version": ontology.version, "url": CHEBI_ONTOLOGY_URL}],
         counts={"count_ids": len(role_ids)},
     )
 
