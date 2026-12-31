@@ -19,6 +19,7 @@ from src.prefixes import CL, EMAPA, FMA, GO, MESH, NCIT, SNOMEDCT, UBERON, UMLS,
 from src.ubergraph import HIERARCHY_PART_OF, UberGraph, build_sets
 from src.util import Text, get_logger, get_repo_root
 from src.utils.download import HTTP_TIMEOUT_SECS
+from src.utils.publication_prefixes import PUBLICATION_XREF_PREFIXES
 
 logger = get_logger(__name__)
 
@@ -257,14 +258,19 @@ def write_umls_ids(mrsty, outfile, *, umls_labels, mesh_ownership=None):
 # NIF_Subcellular leads to a weird mashup between a GO term and a bunch of other stuff.
 # CL only shows up as an xref once in uberon, and it's a mistake.  It doesn't show up in anything else.
 # GO only shows up as an xref once in uberon, and it's a mistake.  It doesn't show up in anything else.
-# PMID is just wrong
-# Target prefixes never written to an anatomy OBO concord: citations (PMID), ontologies Babel
+# Target prefixes never written to an anatomy OBO concord: citations (PUBLICATION_XREF_PREFIXES,
+# since nothing is equivalent to a publication except another publication), ontologies Babel
 # does not ingest for anatomy (BTO, BAMS, FMA, CALOHA, OPENCYC, NIF_SUBCELLULAR), bare URLs
 # (HTTP, WIKIPEDIA.EN), provenance annotations (GOC), and CL/GO, whose cliques are built from
 # their own roots rather than from a cross-reference. Matched against Text.get_prefix_or_none(),
-# which upper-cases, so every entry must be upper-case.
+# which upper-cases, so every entry must be upper-case. "HTTP" doesn't cover a paper's web address,
+# which build_sets() matches as DOI, PMC or PMID, so the publication prefixes have to be here too:
+# one such row fails the build (src/reports/duckdb_checks/publication_xrefs.yaml). UBERON, GO and
+# EMAPA cited no paper by DOI, PMC or web address when UberGraph was queried on 2026-12-30, but
+# CL:0000239 "brush border epithelial cell" had https://doi.org/10.1152/ajpgi.00005.2011, which
+# would arrive if CL's xrefs were read from UberGraph again.
 ANATOMY_OBO_IGNORE_LIST = [
-    "PMID",
+    *PUBLICATION_XREF_PREFIXES,
     "BTO",
     "BAMS",
     "FMA",

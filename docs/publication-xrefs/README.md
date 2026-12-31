@@ -22,6 +22,7 @@ Drop the publication prefixes where the concord is written, as these do:
 | `disease/concords/EFO` | `diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES` | [`../sources/EFO/pmid-xrefs/`](../sources/EFO/pmid-xrefs/README.md) ([#1199](https://github.com/NCATSTranslator/Babel/issues/1199)) |
 | `disease/concords/HP` | `diseasephenotype.HP_XREF_IGNORE_PREFIXES` | [`../sources/HP/pmid-xrefs/`](../sources/HP/pmid-xrefs/README.md) ([#1201](https://github.com/NCATSTranslator/Babel/issues/1201)) |
 | `process/concords/GO` | `processactivitypathway.GO_XREF_IGNORE_PREFIXES` | [`../sources/GO/publication-xrefs.md`](../sources/GO/publication-xrefs.md) |
+| `anatomy/concords/UBERON`, `GO` and `EMAPA` | `anatomy.ANATOMY_OBO_IGNORE_LIST` | None: 2026jul22's list named only `PMID` and `HTTP`, and its concords have no such rows |
 
 Naming the prefixes is enough to drop the web addresses too: both of the functions below read a
 publication's address as the prefix it stands for (`publication_url_prefix()`), so a list with `DOI`
