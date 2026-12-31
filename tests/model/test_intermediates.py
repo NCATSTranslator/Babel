@@ -9,6 +9,7 @@ Sections:
 - ``# --- scan_concord_lines ---`` checks the tally behind ``babel-check-concords``.
 - ``# --- metadata sidecars ---`` pins which files in a ``concords/`` or ``ids/`` directory are
   metadata rather than data, the rule the DuckDB export, the checker and the source-impact report share.
+- ``# --- write_manual_concord ---`` checks how a hand-curated concord is copied into a build.
 """
 
 import pytest
@@ -21,6 +22,7 @@ from src.model.intermediates import (
     read_concord_pairs,
     read_concords,
     scan_concord_lines,
+    write_manual_concord,
 )
 
 # --- parse_concord_line / read_concords ---
@@ -152,3 +154,25 @@ def test_metadata_subject_filename(filename, expected):
     returns None so the caller treats it as data."""
     assert metadata_subject_filename(filename) == expected
     assert is_metadata_sidecar(filename) == (expected is not None)
+
+
+# --- write_manual_concord ---
+
+
+@pytest.mark.unit
+def test_write_manual_concord_drops_comments_and_blank_lines(tmp_path):
+    """Only the rows should reach the concord, which its readers would otherwise reject, and they should be returned."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("# NSAIDS\n\n  # indented\nCHEBI:35475\tskos:exactMatch\tMESH:D000894\n")
+    outfile = tmp_path / "Manual"
+    assert write_manual_concord(manual, outfile) == [("CHEBI:35475", "skos:exactMatch", "MESH:D000894")]
+    assert outfile.read_text() == "CHEBI:35475\tskos:exactMatch\tMESH:D000894\n"
+
+
+@pytest.mark.unit
+def test_write_manual_concord_reports_a_bad_row_against_the_curated_file(tmp_path):
+    """A row separated by spaces should raise with the curated file's own line number, comments counted."""
+    manual = tmp_path / "manual.txt"
+    manual.write_text("# NSAIDS\nCHEBI:35475 skos:exactMatch MESH:D000894\n")
+    with pytest.raises(MalformedConcordRowError, match=r"manual\.txt.*2"):
+        write_manual_concord(manual, tmp_path / "Manual")

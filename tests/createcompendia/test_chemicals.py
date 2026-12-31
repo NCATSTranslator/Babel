@@ -33,6 +33,7 @@ from src.createcompendia.chemicals import (
     CHEBI_POLYMERS_WITH_ANOTHER_SOURCES_STRUCTURE,
     build_drugcentral_relations,
     build_untyped_compendia,
+    check_no_ids_owned_elsewhere,
     combine_unichem,
     create_typed_sets,
     find_unit_structure_chebis,
@@ -796,6 +797,9 @@ def test_get_wikipedia_relationships_redirects_retired_chebi_ids(tmp_path, monke
     bindings = [{"mesh": {"value": mesh}, "chebi": {"value": chebi}} for mesh, chebi in values]
 
     class FakeResponse:
+        def raise_for_status(self):
+            pass
+
         def json(self):
             return {"results": {"bindings": bindings}}
 
@@ -845,7 +849,7 @@ def test_get_wikipedia_relationships_does_not_count_a_bad_pair_as_naming_the_rep
         {"mesh": {"value": "X"}, "chebi": {"value": "92913"}},
         {"mesh": {"value": "Y"}, "chebi": {"value": "180480"}},
     ]
-    response = SimpleNamespace(json=lambda: {"results": {"bindings": bindings}})
+    response = SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"results": {"bindings": bindings}})
     monkeypatch.setattr(chemicals.requests, "get", lambda *args, **kwargs: response)
     concord = tmp_path / "wikipedia_mesh_chebi"
     get_wikipedia_relationships(
@@ -1497,8 +1501,9 @@ def test_a_bad_pair_naming_a_cui_owned_elsewhere_still_counts_as_matched(tmp_pat
     from src.createcompendia import chemicals
 
     # The build skips any pair naming a member of this set, whatever its prefix; the ofatumumab rows name no CUI, so
-    # CID 8254 stands in for one.
-    monkeypatch.setattr(chemicals.umls, "read_cuis_owned_elsewhere", lambda *_: frozenset({"PUBCHEM.COMPOUND:8254"}))
+    # DrugCentral:4951 stands in for one. (Not CID 8254: it is in the UniChem partial, and an owned identifier there
+    # fails the build, check_no_ids_owned_elsewhere().)
+    monkeypatch.setattr(chemicals.umls, "read_cuis_owned_elsewhere", lambda *_: frozenset({"DrugCentral:4951"}))
     _untyped_sets(tmp_path, "PUBCHEM.COMPOUND:8254 DrugCentral:4951\n")
     counts = yaml.safe_load((tmp_path / "metadata.yaml").read_text())["counts"]
 
@@ -1904,6 +1909,19 @@ def test_parse_smifile_skips_blank_lines(tmp_path):
     write_gtopdb_ids(str(infile), str(outfile))
 
     assert outfile.read_text() == f"GTOPDB:2299\t{SMALL_MOLECULE}\n"
+
+
+# IDENTIFIERS ANOTHER PIPELINE OWNS
+
+
+@pytest.mark.unit
+def test_check_no_ids_owned_elsewhere_raises_for_an_owned_id_in_the_ids_files():
+    """An ids file or UniChem partial that lists a chemical role (or a CUI another pipeline owns) would put it in
+    two compendia, since skipping concord pairs cannot remove it; the build should stop and name it."""
+    dicts = {"CHEBI:15377": {"CHEBI:15377"}, "CHEBI:35469": {"CHEBI:35469"}}
+    check_no_ids_owned_elsewhere(dicts, frozenset({"MESH:D000928"}))
+    with pytest.raises(ValueError, match="CHEBI:35469"):
+        check_no_ids_owned_elsewhere(dicts, frozenset({"CHEBI:35469", "MESH:D000928"}))
 
 
 @pytest.mark.unit

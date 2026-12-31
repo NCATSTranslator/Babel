@@ -323,6 +323,24 @@ def test_report_tables_consume_prefix_report(parquet_root, tmp_path, monkeypatch
     assert foo_rows and "CHEBI" in foo_rows[0]["Clique leader prefixes"]
 
 
+@pytest.mark.unit
+def test_every_compendium_has_a_pipeline_description():
+    """Every compendium in config.yaml should be in report_tables.pipeline_descriptions, or the release's cliques
+    table lists it under pipeline "**NONE**"."""
+    from src.reports.report_tables import pipeline_descriptions
+    from src.util import get_config
+
+    not_compendia = {"drugchemical_outputs", "geneprotein_outputs", "chemicalparent_outputs"}  # conflations
+    compendia = {
+        filename.removesuffix(".txt")
+        for key, filenames in get_config().items()
+        if key.endswith("_outputs") and not key.endswith("_synonym_outputs") and key not in not_compendia
+        for filename in filenames
+    }
+    described = {filename for entry in pipeline_descriptions.values() for filename in entry["filenames"]}
+    assert compendia - described == set()
+
+
 # SHARED SYNONYMS
 
 

@@ -72,12 +72,12 @@ exists it is reused — `write_umls_ids()` is not called again. This means:
 
 - **`test_umls.py`** (`pipeline`) — UMLS-specific targeted tests. Requires `UMLS_API_KEY` for the
   initial download (or cached files), and `mesh.nt`, because the five MeSH-owning pipelines'
-  `write_umls_ids()` read the MeSH ownership file, built from the five `ids/MESH` files and gene's
-  and process's `ids/UMLS` (`umls_pipeline_outputs` depends on `mesh_pipeline_outputs`). Two tests:
-  a CUI follows its MeSH descriptor's pipeline (`UMLS:C0242726` → anatomy, `UMLS:C0000608` →
-  chemicals) unless the gene pipeline selects it (`UMLS:C1413234` stays in gene), and chemicals must
-  not contain any UMLS IDs that the protein compendium claimed (semantic type tree A1.4.1.2.1.7,
-  Amino Acid/Peptide/Protein).
+  `write_umls_ids()` read the MeSH ownership file, built from the six `ids/MESH` files, chemical
+  role's `ids/UMLS` and gene's and process's `ids/UMLS` (`umls_pipeline_outputs` depends on
+  `mesh_pipeline_outputs`). Two tests: a CUI follows its MeSH descriptor's pipeline (`UMLS:C0242726`
+  → anatomy, `UMLS:C0000608` → chemicals) unless the gene pipeline selects it (`UMLS:C1413234` stays
+  in gene), and chemicals must not contain any UMLS IDs that the protein compendium claimed
+  (semantic type tree A1.4.1.2.1.7, Amino Acid/Peptide/Protein).
 
 - **`test_rxnorm.py`** (`pipeline`) — RxNorm-specific tests. The `rxnorm_rrf_files` fixture
   downloads `config.yaml`'s `rxnorm_version` into `babel_downloads/RxNorm/` (needs `UMLS_API_KEY`

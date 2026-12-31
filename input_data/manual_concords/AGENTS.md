@@ -1,7 +1,7 @@
 # Manual concords: agent notes
 
 Read [`README.md`](README.md) in this directory before adding, changing or removing a row in any
-file here. It says which code reads each file and what a row really merges, and the two files look
+file here. It says which code reads each file and what a row really merges, and the files look
 alike but behave differently.
 
 Keep the guide in `README.md`, which curators read too, and this file a pointer to it.
