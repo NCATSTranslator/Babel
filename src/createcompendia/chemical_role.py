@@ -46,7 +46,7 @@ from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, KEGGCOMPOUND, MESH, UMLS
 from src.properties import PropertyList
 from src.ubergraph import UberGraph
-from src.util import get_logger
+from src.util import Text, get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
@@ -191,7 +191,7 @@ def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
     """
     mesh_role_cuis = get_role_mapped_cuis(mrconso, mesh_ids_file)
     # Every MeSH atom of a CUI in mesh_role_cuis is on a role descriptor, so its main heading, if any, is one too.
-    main_heading_cuis = {curie.split(":", 1)[1] for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
+    main_heading_cuis = {Text.curie_suffix(curie) for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
     semantic_type_trees = defaultdict(set)
     with open(mrsty) as inf:
         for line in inf:
