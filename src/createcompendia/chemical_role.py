@@ -46,7 +46,7 @@ from src.model.intermediates import read_concord_pairs, write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, KEGGCOMPOUND, MESH, UMLS
 from src.properties import PropertyList
-from src.util import get_logger
+from src.util import Text, get_logger
 from src.utils.extra_prefixes import extra_prefixes_from_config
 
 logger = get_logger(__name__)
@@ -181,7 +181,7 @@ def write_umls_ids(mrconso, mrsty, mesh_ids_file, outfile):
     """
     mesh_role_cuis = get_role_mapped_cuis(mrconso, mesh_ids_file)
     # Every MeSH atom of a CUI in mesh_role_cuis is on a role descriptor, so its main heading, if any, is one too.
-    main_heading_cuis = {curie.split(":", 1)[1] for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
+    main_heading_cuis = {Text.curie_suffix(curie) for curie in umls.read_cui_to_mesh_descriptors(mrconso)}
     semantic_type_trees = defaultdict(set)
     with open(mrsty) as inf:
         for line in inf:
@@ -353,14 +353,7 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
 
 
 def build_compendia(
-    concordances,
-    metadata_yamls,
-    identifiers,
-    icrdf_filename,
-    *,
-    mesh_ownership,
-    properties_jsonl_gz_files=None,
-    labels=None,
+    concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership, labels, properties_jsonl_gz_files=None
 ):
     """Build ChemicalRole.txt from the id lists and concords.
 
@@ -368,7 +361,10 @@ def build_compendia(
     file); write_compendium() adds each one after its primary CURIE. Chemical role owns them outright
     (write_secondary_chebi_ids()), so no chemical clique can take one too.
 
-    labels is {CURIE: label} for ChEBI entries that UberGraph has no label for (chemicals.read_missing_chebi_labels()).
+    labels is {CURIE: label} for the ChEBI entries newer than UberGraph's copy of ChEBI
+    (chemicals.read_missing_chebi_labels()). write_chebi_ids() writes such an entry as soon as ChEBI publishes it, and
+    without this a clique with no other label would have no preferred name and no synonym record. It is required so that
+    a caller can't leave it out unnoticed. It overrides the labels files, so it must hold nothing else.
     """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
@@ -378,12 +374,11 @@ def build_compendia(
         idsets,
         f"{CHEMICAL_ROLE.split(':')[-1]}.txt",
         CHEMICAL_ROLE,
-        {},
+        labels=labels,
         # Biolink registers only CHEBI for ChemicalRole; without the others, write_compendium() would silently drop
         # those members, and every clique with no ChEBI role along with them. See config.yaml:
         # chemical_role_extra_prefixes_by_biolink_class.
         extra_prefixes=extra_prefixes_from_config("chemical_role_extra_prefixes_by_biolink_class")(CHEMICAL_ROLE),
         icrdf_filename=icrdf_filename,
         properties_jsonl_gz_files=properties_jsonl_gz_files,
-        labels=labels,
     )

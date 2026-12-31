@@ -187,8 +187,8 @@ rule chemical_role_compendia:
             input.idlists,
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
-            properties_jsonl_gz_files=input.properties_jsonl_gz,
             labels=chemicals.read_missing_chebi_labels(input.chebi_labels, input.chebi_compounds),
+            properties_jsonl_gz_files=input.properties_jsonl_gz,
         )
 
 
