@@ -42,7 +42,7 @@ from collections import Counter, defaultdict
 import duckdb
 import requests
 
-from src.util import ensure_parent_dir, get_config, get_logger
+from src.util import ensure_parent_dir, get_config, get_logger, sql_str
 
 logger = get_logger(__name__)
 
@@ -222,7 +222,7 @@ def trace_routes(curie_sets, identifier_parquet, concord_parquet, connection=Non
     logger.info(f"Looking up {sum(len(c) for c in curie_sets.values())} CURIEs in {identifier_parquet}")
     ids_rows = con.execute(
         f"""SELECT p.label, i.filename, i.curie
-            FROM read_parquet('{identifier_parquet}') i JOIN probe p ON i.curie = p.curie
+            FROM read_parquet({sql_str(identifier_parquet)}) i JOIN probe p ON i.curie = p.curie
             ORDER BY ALL"""
     ).fetchall()
     for label, filename, curie in ids_rows:
@@ -231,7 +231,7 @@ def trace_routes(curie_sets, identifier_parquet, concord_parquet, connection=Non
     logger.info(f"Looking up the same CURIEs in {concord_parquet}")
     concord_rows = con.execute(
         f"""SELECT filename, subj, pred, obj
-            FROM read_parquet('{concord_parquet}')
+            FROM read_parquet({sql_str(concord_parquet)})
             WHERE subj IN (SELECT curie FROM probe) OR obj IN (SELECT curie FROM probe)
             ORDER BY ALL"""
     ).fetchall()

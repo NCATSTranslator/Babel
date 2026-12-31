@@ -8,6 +8,7 @@ write them (a `Protein.txt[biolink:Protein, leader=..., name=...]; ...` occurren
 DuckDB's list reprs), since the parsers are the part most likely to drift.
 """
 
+import shutil
 import textwrap
 
 import duckdb
@@ -171,6 +172,16 @@ class FakeResponse:
     def raise_for_status(self):
         if self.status_code >= 400:
             raise requests.HTTPError(f"{self.status_code}")
+
+
+def test_a_build_path_with_an_apostrophe_is_traced(build, tmp_path):
+    """The Parquet paths are inlined in the SQL, so a quote in the build's path must not end the literal early."""
+    directory = tmp_path / "it's a build"
+    directory.mkdir()
+    identifier, concord = (shutil.copy(build[name], directory) for name in ("identifier", "concord"))
+    traced = routes.trace_routes({"umls": {"UMLS:C0000578"}}, identifier, concord)
+    assert traced["umls"]["ids_files"] == {"protein/ids/UMLS": 1}
+    assert traced["umls"]["concord_files"]["chemicals/concords/DrugCentral"] == 1
 
 
 def test_build_source_falls_back_to_the_published_build(tmp_path, monkeypatch):

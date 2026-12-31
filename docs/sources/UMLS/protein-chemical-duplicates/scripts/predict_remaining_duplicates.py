@@ -45,7 +45,7 @@ from src.reports.duplicate_curie_routes import (  # noqa: E402
     load_umls_duplicates,
     spans_pair,
 )
-from src.util import get_config  # noqa: E402
+from src.util import get_config, sql_str  # noqa: E402
 
 # The two pipelines whose compendia are compared, by their directory under intermediate/.
 PIPELINES = ("protein", "chemicals")
@@ -60,9 +60,9 @@ def write_ownership(con, identifier_parquet, umls_dir, tmpdir):
     def export(ids_file):
         path = os.path.join(tmpdir, ids_file.replace("/", "_"))
         con.execute(
-            f"""COPY (SELECT curie, coalesce(biolink_type, '') FROM read_parquet('{identifier_parquet}')
-                      WHERE {RELATIVE_PATH_SQL} = '{ids_file}' ORDER BY curie)
-                TO '{path}' (FORMAT csv, DELIMITER '\t', HEADER false)"""
+            f"""COPY (SELECT curie, coalesce(biolink_type, '') FROM read_parquet({sql_str(identifier_parquet)})
+                      WHERE {RELATIVE_PATH_SQL} = {sql_str(ids_file)} ORDER BY curie)
+                TO {sql_str(path)} (FORMAT csv, DELIMITER '\t', HEADER false)"""
         )
         if not os.path.getsize(path):
             raise RuntimeError(f"{identifier_parquet} has no rows for {ids_file}")
@@ -89,13 +89,13 @@ def find_remaining(con, curies, owners, identifier_parquet, concord_parquet):
     con.execute("CREATE OR REPLACE TEMP TABLE probe(curie VARCHAR)")
     con.executemany("INSERT INTO probe VALUES (?)", [(curie,) for curie in curies])
     for file, curie in con.execute(
-        f"SELECT {RELATIVE_PATH_SQL}, curie FROM read_parquet('{identifier_parquet}') JOIN probe USING (curie)"
+        f"SELECT {RELATIVE_PATH_SQL}, curie FROM read_parquet({sql_str(identifier_parquet)}) JOIN probe USING (curie)"
     ).fetchall():
         pipeline = file.split("/", 1)[0]
         if pipeline in PIPELINES and not owned_elsewhere(curie, pipeline):
             reached[curie][pipeline].add(file)
     for file, subj, obj in con.execute(
-        f"""SELECT {RELATIVE_PATH_SQL}, subj, obj FROM read_parquet('{concord_parquet}')
+        f"""SELECT {RELATIVE_PATH_SQL}, subj, obj FROM read_parquet({sql_str(concord_parquet)})
             WHERE subj IN (SELECT curie FROM probe) OR obj IN (SELECT curie FROM probe)"""
     ).fetchall():
         pipeline = file.split("/", 1)[0]
