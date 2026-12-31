@@ -24,7 +24,6 @@ from src.metadata.provenance import write_concord_metadata
 from src.model.compendia import write_typed_compendia
 from src.model.intermediates import read_concords
 from src.prefixes import (
-    DOI,
     DOID,
     EFO,
     GARD,
@@ -41,14 +40,13 @@ from src.prefixes import (
     NCIT,
     OMIM,
     ORPHANET,
-    PMC,
-    PMID,
     SNOMEDCT,
     UMLS,
 )
 from src.ubergraph import UberGraph, build_sets
 from src.util import Text, get_biolink_model_toolkit, get_config, get_logger, get_repo_root
 from src.utils.extra_prefixes import extra_prefixes_from_config
+from src.utils.publication_prefixes import PUBLICATION_XREF_PREFIXES
 
 logger = get_logger(__name__)
 
@@ -119,14 +117,6 @@ def get_xref_prefix_map(source):
 # that splits off. MP may still merge with non-HP disease ids (MONDO/MESH); only HP triggers
 # a split. See docs/sources/MP/disjointness.md.
 MUTUALLY_EXCLUSIVE_PREFIX_GROUPS = [[HP, MP]]
-
-# Every spelling of a publication identifier a disease source might use as an xref target, upper-cased
-# as Text.get_prefix_or_none() returns them: Babel's PMID, PMC and doi, plus "PMCID", the spelling
-# publications.py writes for PubMed Central ids. An ignore_list fails open, so a spelling missing here
-# would reach glom() as an equivalence; the analysis scripts in docs/sources/HP/pmid-xrefs/ and
-# docs/sources/EFO/pmid-xrefs/ import this list rather than keeping their own, so what they count as a
-# citation is what the build drops.
-PUBLICATION_XREF_PREFIXES = [PMID.upper(), PMC.upper(), DOI.upper(), "PMCID"]
 
 # EFO's direct xrefs to MP are dropped when building concords/EFO. EFO is a species-agnostic /
 # human-leaning ontology, so an EFO phenotype term xref'd to an MP term is ambiguous: it may be

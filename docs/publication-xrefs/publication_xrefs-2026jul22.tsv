@@ -1,0 +1,6 @@
+concord	subject_prefix	object_prefix	concord_rows	examples
+disease/concords/EFO	EFO	PMID	6105	['EFO:0002546 oboInOwl:hasDbXref PMID:15367171', 'EFO:0004771 oboInOwl:hasDbXref PMID:22343285', 'EFO:0005128 oboInOwl:hasDbXref PMID:29403010', 'EFO:0005197 oboInOwl:hasDbXref PMID:28240269', 'EFO:0006347 oboInOwl:hasDbXref PMID:25101718']
+disease/concords/EFO	EFO	https	4	['EFO:0009961 oboInOwl:hasDbXref https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/', 'EFO:0600081 oboInOwl:hasDbXref https://doi.org/10.1101/2021.09.02.21262942', 'EFO:0600082 oboInOwl:hasDbXref https://doi.org/10.1101/2021.09.02.21262942', 'EFO:0600085 oboInOwl:hasDbXref https://doi.org/10.1101/2021.09.02.21262942']
+disease/concords/HP	HP	PMID	2	['HP:0032417 xref PMID:32866505', 'HP:0034421 xref PMID:21250045']
+process/concords/GO	GO	PMID	2	['GO:0052165 xref PMID:28805743', 'GO:0180012 xref PMID:31499460']
+disease/concords/EFO	EFO	doi	1	['EFO:0011031 oboInOwl:hasDbXref doi:10.1111/nmo.12871']

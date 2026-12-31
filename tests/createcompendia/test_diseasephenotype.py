@@ -1154,6 +1154,10 @@ def test_efo_excluded_xref_prefixes_are_mp_and_publications():
         ("0020008", "PMID:11432711"),
         # EFO_0011031 cites one paper twice, as PMID:31251335 and as this doi.
         ("0011031", "doi:10.1111/nmo.12871"),
+        # EFO_0600081 "time spent outdoors measurement" and EFO_0009961 "Insulinogenic index measurement"
+        # cite papers by web address.
+        ("0600081", "https://doi.org/10.1101/2021.09.02.21262942"),
+        ("0009961", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/"),
     ],
 )
 def test_efo_publication_citation_is_not_written_to_the_concord(efo_number, citation):
@@ -1462,7 +1466,8 @@ def test_hp_concord_drops_publication_xrefs(tmp_path):
     hp.owl 2026-09-01 puts a few PMIDs on HP classes themselves rather than on their definition
     axioms, and UberGraph serves those as xrefs. The two below are the ones 2025dec11's concord
     carried, copied from it verbatim, beside a real NCIT mapping that must survive. A doi and a PMC
-    citation (synthetic; HP has none today) check the other two publication prefixes. Exercises
+    citation (synthetic; HP has none today) check the other two publication prefixes, and a doi.org
+    address the URL spelling. Exercises
     the real call site, because the ignore_list it passes is the whole fix.
     See docs/sources/HP/pmid-xrefs/README.md.
     """
@@ -1470,6 +1475,7 @@ def test_hp_concord_drops_publication_xrefs(tmp_path):
         "HP:0032417": {"PMID:32866505"},  # "Periglomerular fibrosis" -> its definition's source paper
         "HP:0034421": {"PMID:21250045"},  # "Ejection click" -> ditto
         "HP:0000030": {"NCIT:C3754", "doi:10.1000/example", "PMC:PMC0000001"},  # "Testicular gonadoblastoma"
+        "HP:0000031": {"https://doi.org/10.1000/example"},  # synthetic: a citation by web address
     }
     fake_uber = MagicMock()
     fake_uber.get_subclasses_and_xrefs.return_value = xrefs

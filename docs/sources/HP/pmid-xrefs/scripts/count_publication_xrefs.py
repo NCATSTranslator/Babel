@@ -26,11 +26,8 @@ import pyoxigraph
 # Allow running this script directly from a checkout without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-from src.createcompendia.diseasephenotype import PUBLICATION_XREF_PREFIXES  # noqa: E402
-from src.util import Text  # noqa: E402
+from src.utils.publication_prefixes import is_publication  # noqa: E402  # the test the build applies
 
-# The production list, so what this script counts as a citation is exactly what the build drops.
-PUBLICATION_PREFIXES = set(PUBLICATION_XREF_PREFIXES)
 HP_IRI = "http://purl.obolibrary.org/obo/HP_"
 
 CLASS_LEVEL = """
@@ -56,10 +53,6 @@ SELECT ?property ?xref WHERE {
 """
 
 
-def is_publication(xref):
-    return (Text.get_prefix_or_none(xref.strip()) or "") in PUBLICATION_PREFIXES
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("hp_owl", type=Path)
@@ -76,7 +69,7 @@ def main(argv=None):
     axiom_counts = Counter()
     for row in store.query(AXIOM_LEVEL):
         xref = row["xref"].value
-        if is_publication(xref):
+        if is_publication(xref.strip()):
             axiom_counts[row["property"].value.rsplit("/", 1)[-1]] += 1
     print("\n# Publication xrefs on axioms of HP classes (by annotated property); UberGraph does not read these")
     for prop, n in sorted(axiom_counts.items(), key=lambda kv: (-kv[1], kv[0])):
@@ -85,7 +78,7 @@ def main(argv=None):
     class_level = sorted(
         (row["class"].value.replace(HP_IRI, "HP:"), row["xref"].value, row["label"].value if row["label"] else "")
         for row in store.query(CLASS_LEVEL)
-        if row["class"].value.startswith(HP_IRI) and is_publication(row["xref"].value)
+        if row["class"].value.startswith(HP_IRI) and is_publication(row["xref"].value.strip())
     )
     print("\n# Publication xrefs on HP classes themselves; UberGraph reads these as mappings")
     print(f"count\t{len(class_level)}")

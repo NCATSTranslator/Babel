@@ -7,6 +7,7 @@ All tests run offline (``unit``) by monkeypatching the UberGraph-facing calls.
 import pytest
 
 import src.createcompendia.anatomy as anatomy
+import src.ubergraph as ubergraph
 from src.babel_utils import read_badxrefs
 from src.categories import ANATOMICAL_ENTITY, CELL, CELLULAR_COMPONENT, GROSS_ANATOMICAL_STRUCTURE
 from src.prefixes import CL, EMAPA, GO, UBERON
@@ -111,6 +112,39 @@ def test_build_emapa_obo_relationships_walks_part_of_with_ignore_list(monkeypatc
     assert captured["hierarchy_predicate"] == HIERARCHY_PART_OF
     assert captured["ignore_list"] == anatomy.ANATOMY_OBO_IGNORE_LIST
     assert captured["concordfiles"] == {EMAPA: sentinel}
+
+
+@pytest.mark.unit
+def test_anatomy_obo_concords_never_hold_a_publication(tmp_path, monkeypatch):
+    """UBERON, GO and EMAPA should write no xref to a paper, whether it is a CURIE or a web address.
+
+    build_sets() reads a paper's address as the prefix it stands for, so "HTTP" in
+    ANATOMY_OBO_IGNORE_LIST doesn't cover ``http://dx.doi.org/...``: the list has to name every
+    publication prefix. One row left in fails the whole build at the publication_xrefs check. The
+    ajpgi address is CL:0000239's real xref; the others are synthetic, one for each way of citing.
+    """
+    publications = {
+        "PMID:1",
+        "PMC:PMC1",
+        "PMCID:PMC1",
+        "DOI:10.1000/example",
+        "https://doi.org/10.1152/ajpgi.00005.2011",
+        "http://dx.doi.org/10.1000/example",
+        "http://www.ncbi.nlm.nih.gov/pubmed/1",
+        "http://www.ncbi.nlm.nih.gov/pmc/articles/PMC1/",
+    }
+
+    class _CitingUberGraph:
+        def get_subclasses_and_xrefs(self, iri, hierarchy_predicate=None):
+            return {iri: {*publications, "http://example.org/page", "MESH:D000001"}}
+
+    monkeypatch.setattr(ubergraph, "UberGraph", _CitingUberGraph)
+    metadata_yamls = {prefix: str(tmp_path / f"metadata-{prefix}.yaml") for prefix in [UBERON, GO, CL, EMAPA]}
+    anatomy.build_anatomy_obo_relationships(str(tmp_path), metadata_yamls)
+
+    for prefix in [UBERON, GO, EMAPA]:
+        root = anatomy.ANATOMY_OBO_SOURCES[prefix]["root"]
+        assert (tmp_path / prefix).read_text() == f"{root}\txref\tMESH:D000001\n"
 
 
 # --- Bad-xref filtering ---

@@ -1,7 +1,7 @@
 # HP's publication xrefs are citations, not equivalences
 
 HP cites the papers a term was curated from as `oboInOwl:hasDbXref` on the term's *definition
-axiom*, the OBO convention for a definition source. hp.owl 2026-09-01 has 7,115 such publication
+axiom*, the OBO convention for a definition source. hp.owl 2026-09-01 has 7,119 such publication
 xrefs on axioms, and UberGraph's xref query (`UberGraph.get_subclasses_and_xrefs()`) never reads
 them: it reads `?class oboInOwl:hasDbXref ?xref` only.
 
@@ -61,8 +61,9 @@ its UMLS cliques, not something dropping the publication rows interacts with.
 ## Upstream
 
 By the OBO convention HP follows everywhere else, these 32 citations belong on the definition
-axioms. As of 2026-11-15 they have not been reported to HP. Babel's exclusion doesn't depend on that
-fix.
+axioms. As of 2026-11-15 they have not been reported to HP; the report is drafted in
+[#1204](https://github.com/NCATSTranslator/Babel/issues/1204). Babel's exclusion doesn't depend on
+that fix.
 
 ## Re-running
 
@@ -74,3 +75,8 @@ uv run python docs/sources/HP/pmid-xrefs/scripts/replay_drop_publication_xrefs.p
 The replay needs a concord built *before* this exclusion; with it, `concords/HP` has no publication
 rows to measure. To rebuild one, call `build_sets()` as `build_disease_obo_relationships()` does but
 with `ignore_list=["ICD"]`.
+
+An intermediate directory old enough to have those rows can also hold padded ones from EFO, such as
+`EFO:0011048` → `" MedDRA:10059516"`
+([#1198](https://github.com/NCATSTranslator/Babel/issues/1198)), and the replay stops on them with
+`MalformedConcordRowError`. Strip the padding in a copy of the directory and replay over that.

@@ -29,16 +29,14 @@ from src.createcompendia import diseasephenotype
 from src.datahandlers import efo, orphanet
 from src.model.intermediates import parse_concord_line
 from src.prefixes import MP
-from src.util import Text, get_config
+from src.util import get_config
+from src.utils.publication_prefixes import is_publication
 
 
 def names_publication(line):
-    """True if either end of a concord row is a publication, by the list the build drops."""
+    """True if either end of a concord row is a publication, by the test the build applies."""
     fields = line.rstrip("\n").split("\t")
-    return any(
-        (Text.get_prefix_or_none(curie) or "") in diseasephenotype.PUBLICATION_XREF_PREFIXES
-        for curie in (fields[0], fields[-1])
-    )
+    return is_publication(fields[0]) or is_publication(fields[-1])
 
 
 def main(argv=None):

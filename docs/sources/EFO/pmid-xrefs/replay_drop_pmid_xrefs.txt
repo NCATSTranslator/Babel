@@ -44,15 +44,15 @@ oboInOwl:hasDbXref	SCDO	1	1	1	0
 oboInOwl:hasDbXref	doi	1	1	1	0
 skos:exactMatch	OMIM	1	1	1	1
 
-# 2. EFO publication xrefs (PMID, PMC, PMCID, doi)
-rows	6105
-distinct publications	409
-publications named by one EFO row (survive the overuse filter)	280
-publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)	129
+# 2. EFO publication xrefs (PMID, PMC, PMCID, doi, or a web address for one)
+rows	6109
+distinct publications	411
+publications named by one EFO row (survive the overuse filter)	281
+publications named by 2+ EFO rows (dropped by the overuse filter, which counts rows)	130
 
 rows naming it	publications	rows
-1	280	280
-2-9	95	328
+1	281	281
+2-9	96	331
 10-99	25	650
 100+	9	4847
 
@@ -71,10 +71,10 @@ PMID:26068415	100	EFO:0801231
 shared	0
 
 # 3. Cliques changed by dropping EFO's publication rows (publication members ignored)
-publication members of cliques before	280
+publication members of cliques before	281
 publication members of cliques after	0
-cliques before	444785
-cliques after	444785
+cliques before	444789
+cliques after	444789
 only before	0
 only after	0
 
@@ -83,4 +83,3 @@ EFO:0003965	UMLS:C0282667
 EFO:0009172	OMIM:300932
 EFO:0020902	OMIM:616754
 EFO:0020980	UMLS:C0015333
-EFO:0803536	DOID:2377	MESH:D009103	MONDO:0005301	NCIT:C3243	UMLS:C0026769

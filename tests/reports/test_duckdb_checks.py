@@ -7,6 +7,7 @@ that doesn't exist fails here, not at the end of a build.
 
 import gzip
 import json
+import urllib.error
 
 import duckdb
 import pytest
@@ -14,6 +15,7 @@ import pytest
 from src.exporters.duckdb_exporters import (
     export_compendia_to_parquet,
     export_conflation_to_parquet,
+    export_intermediates_to_parquet,
     export_synonyms_to_parquet,
 )
 from src.reports import duckdb_checks
@@ -42,11 +44,58 @@ _DISEASE_COMPENDIUM = [
 ]
 
 
+# Concord rows by file under intermediate/, copied from 2026jul22's Concord.parquet unless marked synthetic.
+_CONCORDS = {
+    # A publication on both sides, which is what a publication concord is for.
+    "publications/concords/PMID_DOI": [
+        ("PMID:1081497", "eq", "doi:10.1002/ijc.2910160615"),
+        ("PMID:1081492", "eq", "PMC:PMC1446036"),
+        # Synthetic: a paper's PMID and the web address of its DOI.
+        ("PMID:4", "eq", "https://doi.org/10.1000/example"),
+    ],
+    "disease/concords/HP": [("HP:0032417", "xref", "PMID:32866505"), ("HP:0000030", "xref", "NCIT:C3754")],
+    "disease/concords/EFO": [
+        ("EFO:0011031", "oboInOwl:hasDbXref", "doi:10.1111/nmo.12871"),
+        # Papers cited by web address, and a web address that isn't a paper.
+        ("EFO:0600081", "oboInOwl:hasDbXref", "https://doi.org/10.1101/2021.09.02.21262942"),
+        ("EFO:0009961", "oboInOwl:hasDbXref", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/"),
+        ("EFO:0020014", "oboInOwl:hasDbXref", "https://pubchem.ncbi.nlm.nih.gov/compound/122198213"),
+    ],
+    "process/concords/GO": [
+        ("GO:0052165", "xref", "PMID:28805743"),
+        ("GO:0180012", "xref", "PMID:31499460"),
+        # Synthetic: the other spellings.
+        ("GO:0000001", "xref", "pmid:1"),
+        ("GO:0000002", "xref", "PMCID:PMC2"),
+    ],
+    # Synthetic: the publication as the subject.
+    "anatomy/concords/UBERON": [("PMID:3", "xref", "UBERON:0000001")],
+}
+
+
+def _export_concords(tmp, concords):
+    """Write ``concords`` as an intermediate/ tree under ``tmp`` and export it to ``tmp``/Concord.parquet, which is
+    beside ``tmp``/parquet/ as in a build's duckdb/ directory."""
+    for name, rows in concords.items():
+        concord = tmp / "intermediate" / name
+        concord.parent.mkdir(parents=True, exist_ok=True)
+        concord.write_text("".join("\t".join(row) + "\n" for row in rows))
+    export_intermediates_to_parquet(
+        str(tmp / "intermediate"),
+        str(tmp / "concords.duckdb"),
+        str(tmp / "Identifier.parquet"),
+        str(tmp / "Concord.parquet"),
+        str(tmp / "Metadata.parquet"),
+    )
+
+
 @pytest.fixture(scope="module")
 def parquet_root(tmp_path_factory):
-    """A duckdb/parquet/ tree with every table the checks can name, written by the build's own exporters."""
+    """A duckdb/parquet/ tree with every table the checks can name, Concord.parquet beside it, written by the build's
+    own exporters."""
     tmp = tmp_path_factory.mktemp("duckdb_checks")
     root = tmp / "parquet"
+    _export_concords(tmp, _CONCORDS)
 
     compendium = tmp / "Disease.txt"
     compendium.write_text("".join(json.dumps(record) + "\n" for record in _DISEASE_COMPENDIUM))
@@ -122,6 +171,60 @@ def test_mondo_ids_have_taxa_fails_below_its_bound(committed_results):
     result = committed_results[0]["mondo_ids_have_taxa"]
     assert result["row_count"] == 4
     assert not result["passed"]
+
+
+# PUBLICATION XREFS (docs/publication-xrefs/README.md)
+
+
+@pytest.mark.unit
+def test_publication_xrefs_groups_every_row_with_one_publication(committed_results):
+    """Every row with a publication on exactly one side is counted, in any spelling and on either side, by concord
+    and prefix pair. Rows between two publications, other xrefs and other web addresses aren't. The build fails."""
+    result = committed_results[0]["publication_xrefs"]
+    assert [tuple(row.values()) for row in result["sample"]] == [
+        (
+            "disease/concords/EFO",
+            "EFO",
+            "https",
+            2,
+            [
+                "EFO:0009961 oboInOwl:hasDbXref https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3083884/",
+                "EFO:0600081 oboInOwl:hasDbXref https://doi.org/10.1101/2021.09.02.21262942",
+            ],
+        ),
+        (
+            "process/concords/GO",
+            "GO",
+            "PMID",
+            2,
+            ["GO:0052165 xref PMID:28805743", "GO:0180012 xref PMID:31499460"],
+        ),
+        ("anatomy/concords/UBERON", "PMID", "UBERON", 1, ["PMID:3 xref UBERON:0000001"]),
+        ("disease/concords/EFO", "EFO", "doi", 1, ["EFO:0011031 oboInOwl:hasDbXref doi:10.1111/nmo.12871"]),
+        ("disease/concords/HP", "HP", "PMID", 1, ["HP:0032417 xref PMID:32866505"]),
+        ("process/concords/GO", "GO", "PMCID", 1, ["GO:0000002 xref PMCID:PMC2"]),
+        ("process/concords/GO", "GO", "pmid", 1, ["GO:0000001 xref pmid:1"]),
+    ]
+    assert not result["passed"]
+
+
+@pytest.mark.unit
+def test_publication_xrefs_passes_without_citations(parquet_root, tmp_path):
+    """Concords holding only ordinary xrefs and publication-to-publication rows pass, so a clean build does."""
+    _export_concords(
+        tmp_path,
+        {
+            "publications/concords/PMID_DOI": _CONCORDS["publications/concords/PMID_DOI"],
+            "disease/concords/HP": [("HP:0000030", "xref", "NCIT:C3754")],
+        },
+    )
+    files = {**duckdb_checks.find_parquet_files(parquet_root), "Concord": [str(tmp_path / "Concord.parquet")]}
+    checks = {"publication_xrefs": duckdb_checks.load_checks()["publication_xrefs"]}
+    summary = duckdb_checks.run_checks(
+        parquet_root, ":memory:", str(tmp_path / "out"), checks=checks, files_by_table=files
+    )
+    assert summary["publication_xrefs"]["row_count"] == 0
+    assert summary["publication_xrefs"]["passed"]
 
 
 # CHEBI POLYMERS (issue #1394)
@@ -272,7 +375,7 @@ def test_assert_checks_pass(tmp_path):
 def test_find_parquet_files_in_a_local_tree(parquet_root):
     """Each table maps to its files, and only to files with exactly that table's name."""
     files = duckdb_checks.find_parquet_files(parquet_root)
-    assert set(files) == set(duckdb_checks.TABLES)
+    assert set(files) == {*duckdb_checks.TABLES, *duckdb_checks.INTERMEDIATE_TABLES}
     assert files["Node"] == [f"{parquet_root}/filename=Disease/Node.parquet"]
     assert files["Conflation"] == [f"{parquet_root}/filename=GeneProtein/Conflation.parquet"]
 
@@ -284,10 +387,74 @@ def test_find_parquet_files_decodes_nginx_listings(monkeypatch):
     root = "https://example.org/babel/2025dec11/duckdb/parquet/"
     listed = [root + "done", root + "filename%3DCell/Node.parquet", root + "filename%3dCell/Edge.parquet"]
     monkeypatch.setattr(duckdb_checks, "crawl_directory_listing", lambda url: listed)
+    monkeypatch.setattr(duckdb_checks, "fetch_directory_listing", lambda url: ["parquet/"])
     files = duckdb_checks.find_parquet_files(root.rstrip("/"))
     assert files["Node"] == [root + "filename=Cell/Node.parquet"]
     assert files["Edge"] == [root + "filename=Cell/Edge.parquet"]
     assert files["Clique"] == []
+
+
+@pytest.mark.unit
+def test_find_parquet_files_finds_concords_beside_a_local_tree(parquet_root, monkeypatch):
+    """Concord.parquet is one level above the tree, including when the tree is named as the current directory."""
+    concord = parquet_root.removesuffix("parquet") + "Concord.parquet"
+    assert duckdb_checks.find_parquet_files(parquet_root)["Concord"] == [concord]
+    monkeypatch.chdir(parquet_root)
+    assert duckdb_checks.find_parquet_files(".")["Concord"] == [concord]
+
+
+@pytest.mark.unit
+def test_find_parquet_files_without_concords(tmp_path):
+    """A build with no Concord.parquet, such as 2025dec11, has an empty list for it, like any other absent table."""
+    (tmp_path / "parquet" / "filename=Cell").mkdir(parents=True)
+    (tmp_path / "parquet" / "filename=Cell" / "Node.parquet").touch()
+    assert duckdb_checks.find_parquet_files(str(tmp_path / "parquet"))["Concord"] == []
+
+
+def _http_error(code):
+    return urllib.error.HTTPError("https://example.org/", code, "", None, None)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "listing,found",
+    [
+        (["Concord.parquet", "Identifier.parquet", "parquet/"], True),
+        (["parquet/"], False),
+        (_http_error(403), False),
+        (_http_error(404), False),
+    ],
+    ids=["listed", "not-listed", "listing-forbidden", "listing-missing"],
+)
+def test_find_parquet_files_finds_concords_over_http(monkeypatch, listing, found):
+    """Over HTTP only the page above parquet/ is read. A server that doesn't list it has no concords to offer."""
+    duckdb_url = "https://example.org/babel/2026jul22/duckdb/"
+    fetched = []
+
+    def fetch(url):
+        fetched.append(url)
+        if isinstance(listing, Exception):
+            raise listing
+        return listing
+
+    monkeypatch.setattr(duckdb_checks, "crawl_directory_listing", lambda url: [url + "filename=Cell/Node.parquet"])
+    monkeypatch.setattr(duckdb_checks, "fetch_directory_listing", fetch)
+    files = duckdb_checks.find_parquet_files(duckdb_url + "parquet")
+    assert files["Concord"] == ([duckdb_url + "Concord.parquet"] if found else [])
+    assert fetched == [duckdb_url]
+
+
+@pytest.mark.unit
+def test_find_parquet_files_raises_on_a_server_error(monkeypatch):
+    """A server failure isn't an answer: read as "no concords", it would hide a table the build has."""
+
+    def fetch(url):
+        raise _http_error(503)
+
+    monkeypatch.setattr(duckdb_checks, "crawl_directory_listing", lambda url: [url + "filename=Cell/Node.parquet"])
+    monkeypatch.setattr(duckdb_checks, "fetch_directory_listing", fetch)
+    with pytest.raises(urllib.error.HTTPError):
+        duckdb_checks.find_parquet_files("https://example.org/duckdb/parquet/")
 
 
 @pytest.mark.unit

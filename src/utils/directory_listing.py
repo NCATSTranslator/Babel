@@ -46,6 +46,12 @@ def parse_directory_listing(html: str) -> list[str]:
     return sorted(entries)
 
 
+def fetch_directory_listing(url: str, timeout: float = LISTING_TIMEOUT_SECONDS) -> list[str]:
+    """Return the entries of the one listing page at ``url``, as parse_directory_listing() does, without descending."""
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
+        return parse_directory_listing(resp.read().decode("utf-8"))
+
+
 def crawl_directory_listing(url: str, timeout: float = LISTING_TIMEOUT_SECONDS) -> list[str]:
     """Return the URL of every file in the directory listing at ``url`` and in its subdirectories, sorted.
 
@@ -60,9 +66,7 @@ def crawl_directory_listing(url: str, timeout: float = LISTING_TIMEOUT_SECONDS) 
     seen = {url}
     while pending:
         listing_url = pending.pop()
-        with urllib.request.urlopen(listing_url, timeout=timeout) as resp:
-            listing = resp.read().decode("utf-8")
-        for entry in parse_directory_listing(listing):
+        for entry in fetch_directory_listing(listing_url, timeout):
             child = urllib.parse.urljoin(listing_url, entry)
             if not child.startswith(listing_url):
                 continue
