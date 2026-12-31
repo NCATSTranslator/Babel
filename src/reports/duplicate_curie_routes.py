@@ -131,8 +131,15 @@ def fetch_build_file(build_dir, relative_path, base_url, build):
 
 
 def parse_umls_occurrences(occurrences):
-    """Parse the UMLS report's ``occurrences`` column into ``{compendium: clique_leader}``."""
-    return {compendium: leader for compendium, leader in _OCCURRENCE_RE.findall(occurrences)}
+    """Parse the UMLS report's ``occurrences`` column into ``{compendium: [clique_leader, ...]}``.
+
+    A list, because the report also has CUIs in two cliques of one compendium (``duplicate_scope`` ``within-file`` or
+    ``both``).
+    """
+    leaders = defaultdict(list)
+    for compendium, leader in _OCCURRENCE_RE.findall(occurrences):
+        leaders[compendium].append(leader)
+    return dict(leaders)
 
 
 def load_umls_duplicates(path):
@@ -263,11 +270,17 @@ def analyze(umls_rows, duckdb_rows, identifier_parquet, concord_parquet, side_a,
         raise ValueError(f"{side_a} is on both sides of the pair.")
     for compendium in (side_a, *side_b):
         pipeline_directory(compendium)
-    umls_pairs = Counter(tuple(sorted(row["compendia"])) for row in umls_rows)
-    umls_selected = [row for row in umls_rows if spans_pair(row["compendia"], side_a, side_b)]
-    side_a_leaders = Counter(_prefix(row["compendia"][side_a]) for row in umls_selected)
+    # A CUI in two cliques of one compendium is in the UMLS report too, but isn't shared between compendia.
+    umls_shared = [row for row in umls_rows if len(row["compendia"]) > 1]
+    umls_pairs = Counter(tuple(sorted(row["compendia"])) for row in umls_shared)
+    umls_selected = [row for row in umls_shared if spans_pair(row["compendia"], side_a, side_b)]
+    side_a_leaders = Counter(_prefix(leader) for row in umls_selected for leader in row["compendia"][side_a])
     side_b_leaders = Counter(
-        _prefix(leader) for row in umls_selected for name, leader in row["compendia"].items() if name in side_b
+        _prefix(leader)
+        for row in umls_selected
+        for name, leaders in row["compendia"].items()
+        if name in side_b
+        for leader in leaders
     )
     tui_sets = Counter(row["tui_set_labels"] for row in umls_selected)
 
@@ -287,7 +300,8 @@ def analyze(umls_rows, duckdb_rows, identifier_parquet, concord_parquet, side_a,
     return {
         "side_a": side_a,
         "side_b": sorted(side_b),
-        "umls_total": len(umls_rows),
+        "umls_total": len(umls_shared),
+        "umls_within_one_compendium": len(umls_rows) - len(umls_shared),
         "umls_pairs": umls_pairs,
         "umls_selected": umls_selected,
         "side_a_leaders": side_a_leaders,
@@ -333,6 +347,12 @@ def render_report(analysis, build):
         "|---|---:|",
     ]
     lines += [f"| {' + '.join(pair)} | {n} |" for pair, n in analysis["umls_pairs"].most_common()]
+    if within := analysis["umls_within_one_compendium"]:
+        sentence = (
+            f"{within} more {'is' if within == 1 else 'are'} in two or more cliques of a single compendium, and not "
+            "counted here."
+        )
+        lines += ["", _wrap(sentence)]
     lines += [
         "",
         f"### The {len(umls_selected)} CUIs shared between {side_a} and {side_b_label}",

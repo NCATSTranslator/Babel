@@ -91,7 +91,31 @@ def test_parse_umls_occurrences_ignores_names():
         "Cell.txt[biolink:Cell, leader=CL:0000517, name=a; b]; PhenotypicFeature.txt[biolink:PhenotypicFeature, "
         "leader=HP:0003651, name=x]y]"
     )
-    assert parsed == {"Cell": "CL:0000517", "PhenotypicFeature": "HP:0003651"}
+    assert parsed == {"Cell": ["CL:0000517"], "PhenotypicFeature": ["HP:0003651"]}
+
+
+def test_two_cliques_of_one_compendium_are_both_counted(build, tmp_path, no_network):
+    """The UMLS report also lists CUIs in two cliques of one compendium (``duplicate_scope`` ``within-file`` or
+    ``both``). Every leader should be counted, and a CUI in only one compendium should not be reported as in two."""
+    umls_csv = tmp_path / routes.UMLS_DUPLICATES_REPORT
+    with open(umls_csv, "a") as f:
+        f.write(
+            'UMLS:C0000001,within,T116,"Amino Acid, Peptide, or Protein",1,2,within-file,"Protein.txt[biolink:Protein, '
+            'leader=UMLS:C0000001, name=a]; Protein.txt[biolink:Protein, leader=UniProtKB:P00001, name=b]"\n'
+            'UMLS:C0000002,both,T116,"Amino Acid, Peptide, or Protein",2,3,both,"Protein.txt[biolink:Protein, '
+            "leader=UMLS:C0000002, name=a]; Protein.txt[biolink:Protein, leader=UniProtKB:P00002, name=b]; "
+            'SmallMolecule.txt[biolink:SmallMolecule, leader=CHEBI:2, name=c]"\n'
+        )
+    analysis = routes.analyze(
+        routes.load_umls_duplicates(umls_csv), [], build["identifier"], build["concord"], "Protein", {"SmallMolecule"}
+    )
+    assert [row["umls_curie"] for row in analysis["umls_selected"]] == ["UMLS:C0000578", "UMLS:C0000002"]
+    assert analysis["side_a_leaders"] == {"UMLS": 2, "UniProtKB": 1}
+    assert analysis["side_b_leaders"] == {"CHEBI": 2}
+    assert analysis["umls_pairs"] == {("Protein", "SmallMolecule"): 2, ("Cell", "PhenotypicFeature"): 1}
+    report = routes.render_report(analysis, "testbuild")
+    assert "3 UMLS CUIs are in two or more compendia" in report
+    assert "1 more is in two or more cliques of a single compendium" in " ".join(report.split())
 
 
 def test_load_duckdb_duplicates_parses_list_reprs(build):
