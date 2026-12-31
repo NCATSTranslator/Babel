@@ -2,28 +2,77 @@
 
 ChEBI is ingested from UberGraph and from these files pulled by `src/datahandlers/chebi.py`:
 
+- `chebi_lite.obo.gz` — ChEBI's own ontology, which says which entries there are and which are
+  chemicals or roles; see
+  [Which entries Babel takes](#which-entries-babel-takes-and-from-which-release).
 - `ChEBI_complete.sdf` — the structure file, read by `make_chebi_relations()` for KEGG COMPOUND /
   PubChem Compound cross-references, and for the InChIKeys that show which polymers are
   [drawn as another substance](#polymers-drawn-as-another-substance-get-no-inchikey-or-pubchem-link).
-  (Labels come from the OBO ontology via UberGraph, not from here, except the few described under
-  [Retired IDs that other sources still use](#retired-ids-that-other-sources-still-use); the SDF's
-  `ChEBI NAME` and `SECONDARY_ID` tags are read only as canaries — see `CHEBI_SDF_KEYS`.)
+  (Labels don't come from here; the SDF's `ChEBI NAME` and `SECONDARY_ID` tags are read only as
+  canaries — see `CHEBI_SDF_KEYS`.)
 - `secondary_ids.tsv` — every entry's secondary (obsoleted) identifiers; see
   [Secondary identifiers](#secondary-identifiers).
-- `compounds.tsv` — every entry ChEBI publishes, read only to tell which of `secondary_ids.tsv`'s
-  replacements still exist, and to name those that UberGraph has no label for.
+- `compounds.tsv` — every entry ChEBI publishes, read to tell which of `secondary_ids.tsv`'s
+  replacements still exist, to name entries that UberGraph has no label for, and to check the
+  ontology's release.
 - `database_accession.tsv` — the flat cross-reference table, covering the ChEBI entries that have no
   structure and so never appear in the SDF.
 - `source.tsv` and `status.tsv` — the lookup tables that turn `database_accession.tsv`'s numeric
   `source_id` and `status_id` into a database name and a curation state.
 
-Which ChEBI terms exist, and which are chemicals or roles, comes from UberGraph: both `ids/CHEBI`
-files (chemicals' and chemical role's), the labels and the synonyms. UberGraph's copy can be older
-than the files above, and nothing checks. A chemical it lacks has no ids row or label, and a role it
-lacks isn't recognized as one, so a cross-reference can put it in a chemical clique.
-[#1557](https://github.com/NCATSTranslator/Babel/issues/1557) plans to read both ids files from
-ChEBI's own ontology file, and has a script that lists what UberGraph is missing. Move both ids
-files together: a term ChEBI has reclassified could otherwise be in both, or in neither.
+Labels and synonyms come from UberGraph.
+
+## Which entries Babel takes, and from which release
+
+Both `ids/CHEBI` files, chemicals' and chemical role's, are written from `chebi_lite.obo.gz`: every
+entry under [`CHEBI:24431`](http://purl.obolibrary.org/obo/CHEBI_24431) "chemical entity" or
+[`CHEBI:50906`](http://purl.obolibrary.org/obo/CHEBI_50906) "role". They used to come from
+UberGraph, whose copy of ChEBI can be older than the other files here
+([#1557](https://github.com/NCATSTranslator/Babel/issues/1557)). A chemical it lacked had no ids
+row, and a role it lacked wasn't recognized as one, so a cross-reference could put it in a chemical
+clique. Keep the two ids files on the same source: a term ChEBI has reclassified could otherwise be
+in both, or in neither.
+
+UberGraph still supplies the labels and synonyms. For an entry it doesn't have,
+`read_missing_chebi_labels()` takes the name from `compounds.tsv`, and `write_compendium()` writes
+it both as the label and among the names Name Resolver searches. Such an entry has no other
+synonyms, and no information content, until UberGraph catches up. On 2026-12-30 there were 433, all
+chemicals. To count them again:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/compare_ubergraph_ids.py \
+    babel_downloads/CHEBI/chebi_lite.obo.gz
+```
+
+An entry's Biolink type comes only from its place in the ontology: racemate, peptide, mixture, or
+else `biolink:ChemicalEntity`. `chebi_lite.obo.gz` has no structures.
+[#1086](https://github.com/NCATSTranslator/Babel/issues/1086) is to type the rest by the SMILES in
+the SDF.
+
+### Checking that the files are one release
+
+ChEBI replaces its files over a few hours on release day, and only the ontology says which release
+it is. So `check_chebi_release()` compares what the files list, and `rule get_chebi` fails, and
+downloads them again, if they disagree:
+
+- The ontology's entries are exactly those in `compounds.tsv`, and its `alt_id`s exactly the pairs
+  in `secondary_ids.tsv`. The ontology also has 288 entries that ChEBI has withdrawn, which have no
+  name; those are not counted as entries.
+- No entry is also a secondary ID. One that was would be in two cliques, as
+  [Retired IDs that other sources still use](#retired-ids-that-other-sources-still-use) explains.
+- Every entry in the SDF is in the ontology. This is weaker, because nothing says which entries
+  should be in the SDF: an SDF one release older passes unless ChEBI has withdrawn an entry since.
+
+The first two hold exactly in each of releases 254 to 258. If a new release fails the check however
+often it is downloaded, see whether ChEBI has changed what it publishes, and compare it with
+archived releases:
+
+```bash
+uv run python docs/sources/CHEBI/scripts/check_archived_releases.py 254 255 256 257
+```
+
+`babel_downloads/CHEBI/metadata.yaml` records the release (`chebi/258`), and each chemical
+compendium's metadata includes it.
 
 ## Roles
 
@@ -248,19 +297,15 @@ not download them.
 checking whether the ID is already in another clique. So if a source that lags behind ChEBI gives
 `glom()` a retired ID, that ID ends up in two cliques
 ([#1125](https://github.com/NCATSTranslator/Babel/issues/1125)). The functions that write such
-sources' files therefore look every ChEBI ID up in `secondary_ids.tsv`
-(`read_chebi_replacements()`):
+sources' concords (Wikidata, DrugCentral and UniChem) therefore look every ChEBI ID up in
+`secondary_ids.tsv` (`read_chebi_replacements()`). The `ids/CHEBI` files need no such step, since
+`check_chebi_release()` fails the download if the ontology still has a retired ID.
 
-- **UberGraph** (chemicals' and chemical role's `ids/CHEBI`) still lists some retired IDs as current
-  entries. Each is written as its replacement, unless that is listed too. For chemicals, if two
-  retired IDs have the same replacement, it is written once, with the type `chemical_type_order` in
-  `config.yaml` prefers.
-- **Concords** (Wikidata, DrugCentral and UniChem) go through `redirect_retired_chebi_ids()`, which
-  redirects a row to the replacement, unless the same source already has a row for the replacement.
-  Then the retired ID's row is dropped. A Wikidata or DrugCentral row listed in
-  `input_data/chemical_badxrefs.txt` doesn't count, because the build skips it: dropping the retired
-  ID's row as well would leave neither. Chemical role reads Wikidata for itself, and counts only
-  rows that join two roles.
+The concords go through `redirect_retired_chebi_ids()`, which redirects a row to the replacement,
+unless the same source already has a row for the replacement. Then the retired ID's row is dropped.
+A Wikidata or DrugCentral row listed in `input_data/chemical_badxrefs.txt` doesn't count, because
+the build skips it: dropping the retired ID's row as well would leave neither. Chemical role reads
+Wikidata for itself, and counts only rows that join two roles.
 
 Redirecting keeps links that would otherwise be lost: Wikidata gives
 [`MESH:D003912`](https://id.nlm.nih.gov/mesh/D003912.html) "Dextrins" only the retired
@@ -274,18 +319,12 @@ exception is there because a second row for the replacement does harm:
   For the same reason, if UniChem has no row for the replacement but gives the IDs it replaced
   different InChIKeys, all of their rows are dropped (`redirect_retired_unichem_rows()`).
 
-**A replacement that is newer than UberGraph's copy of ChEBI has no label there**, which would leave
-its clique without a preferred name if nothing else in it has one. `read_missing_chebi_labels()`
-takes its name from `compounds.tsv` instead, and `write_compendium()` writes it both as the label
-and among the names Name Resolver searches. No replacement in the December 2026 release needs this
-with UberGraph's labels from November.
-
-It has no information content either. `write_compendium()` then takes the lowest of its retired
-IDs', if nothing else in the clique has one. It is only a fallback because UberGraph gives every ID
-it knows to be retired an information content of 100, the maximum: all 19,428 of them in November
-2026. An ID that UberGraph still has as a current entry keeps its real value, so the lowest is the
-one to use. No published replacement in the December 2026 release needs this either. To count both
-again:
+**A replacement that is newer than UberGraph's copy of ChEBI has no information content there.**
+`write_compendium()` then takes the lowest of its retired IDs', if nothing else in the clique has
+one. It is only a fallback because UberGraph gives every ID it knows to be retired an information
+content of 100, the maximum: all 19,428 of them in November 2026. An ID that UberGraph still has as
+a current entry keeps its real value, so the lowest is the one to use. No published replacement in
+the December 2026 release needs this. To count both again:
 
 ```bash
 uv run python docs/sources/CHEBI/scripts/count_retired_ic.py \
