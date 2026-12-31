@@ -1124,7 +1124,7 @@ def read_missing_chebi_labels(labels, compounds_tsv):
     Return {CURIE: ChEBI's name} for each entry ChEBI publishes, chemical or role, that has no label in `labels`.
 
     ChEBI's labels come from UberGraph, whose copy of ChEBI can be older than the ontology file ids/CHEBI is written from.
-    An entry it lacks (433 on 2026-12-30) would have no label, and if nothing else in its clique has one,
+    An entry it lacks usually has no label there (427 didn't on 2026-12-30), and if nothing else in its clique has one,
     write_compendium() gives the clique no preferred name and no synonym record.
 
     :param labels: UberGraph's ChEBI labels (babel_downloads/CHEBI/labels).

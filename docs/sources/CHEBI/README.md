@@ -33,11 +33,12 @@ row, and a role it lacked wasn't recognized as one, so a cross-reference could p
 clique. Keep the two ids files on the same source: a term ChEBI has reclassified could otherwise be
 in both, or in neither.
 
-UberGraph still supplies the labels and synonyms. For an entry it doesn't have,
+UberGraph still supplies the labels and synonyms. For an entry it has no label for,
 `read_missing_chebi_labels()` takes the name from `compounds.tsv`, and `write_compendium()` writes
 it both as the label and among the names Name Resolver searches. Such an entry has no other
-synonyms, and no information content, until UberGraph catches up. On 2026-12-30 there were 433, all
-chemicals. To count them again:
+synonyms, and no information content, until UberGraph catches up. On 2026-12-30
+UberGraph lacked 433 entries, all chemicals, and had no label for 427 of them. To count the entries
+it lacks again:
 
 ```bash
 uv run python docs/sources/CHEBI/scripts/compare_ubergraph_ids.py \
