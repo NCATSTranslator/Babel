@@ -363,13 +363,18 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
 
 
 def build_compendia(
-    concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership, properties_jsonl_gz_files=None
+    concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership, labels, properties_jsonl_gz_files=None
 ):
     """Build ChemicalRole.txt from the id lists and concords.
 
     properties_jsonl_gz_files carries the ChEBI secondary IDs (the chemicals pipeline's get_chebi_concord property
     file); write_compendium() adds each one after its primary CURIE. Chemical role owns them outright
     (write_secondary_chebi_ids()), so no chemical clique can take one too.
+
+    labels is {CURIE: label} for the ChEBI entries newer than UberGraph's copy of ChEBI
+    (chemicals.read_missing_chebi_labels()). write_chebi_ids() can write such an entry in place of a retired role, and
+    without this a clique with no other label would have no preferred name and no synonym record. It is required so that
+    a caller can't leave it out unnoticed. It overrides the labels files, so it must hold nothing else.
     """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
@@ -379,7 +384,7 @@ def build_compendia(
         idsets,
         f"{CHEMICAL_ROLE.split(':')[-1]}.txt",
         CHEMICAL_ROLE,
-        {},
+        labels=labels,
         # Biolink registers only CHEBI for ChemicalRole; without the others, write_compendium() would silently drop
         # those members, and every clique with no ChEBI role along with them. See config.yaml:
         # chemical_role_extra_prefixes_by_biolink_class.

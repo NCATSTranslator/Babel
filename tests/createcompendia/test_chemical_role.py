@@ -190,12 +190,14 @@ def test_cliques_join_a_mesh_role_to_its_chebi_role_and_keep_mesh_only_roles(tmp
 
 
 @pytest.mark.unit
-def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path, monkeypatch):
+def test_build_compendia_passes_chebi_secondary_ids_and_labels_to_write_compendium(tmp_path, monkeypatch):
     """The ChEBI property file should reach write_compendium(), or a ChEBI role's secondary IDs stop normalizing
-    once the role moves out of the chemical compendia."""
+    once the role moves out of the chemical compendia. So should the labels read_missing_chebi_labels() finds, or a
+    role newer than UberGraph's copy of ChEBI can be written with no name and no synonym record."""
     (tmp_path / "CHEBI").write_text(f"CHEBI:35469\t{CHEMICAL_ROLE}\n")
     (tmp_path / "concord").write_text("")
     writes = []
+    labels = {"CHEBI:35469": "antidepressant"}
     monkeypatch.setattr(chemical_role, "write_compendium", lambda *args, **kwargs: writes.append(kwargs))
 
     chemical_role.build_compendia(
@@ -204,10 +206,12 @@ def test_build_compendia_passes_chebi_secondary_ids_to_write_compendium(tmp_path
         [str(tmp_path / "CHEBI")],
         "icRDF.tsv",
         mesh_ownership=None,
+        labels=labels,
         properties_jsonl_gz_files=["get_chebi_concord.jsonl.gz"],
     )
 
     assert [kwargs["properties_jsonl_gz_files"] for kwargs in writes] == [["get_chebi_concord.jsonl.gz"]]
+    assert [kwargs["labels"] for kwargs in writes] == [labels]
 
 
 def _write_alternative_ids(path, pairs):

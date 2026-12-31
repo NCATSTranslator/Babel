@@ -276,9 +276,9 @@ exception is there because a second row for the replacement does harm:
 
 **A replacement that is newer than UberGraph's copy of ChEBI has no label there**, which would leave
 its clique without a preferred name if nothing else in it has one. `read_missing_chebi_labels()`
-takes its name from `compounds.tsv` instead, and `write_compendium()` writes it both as the label
-and among the names Name Resolver searches. No replacement in the December 2026 release needs this
-with UberGraph's labels from November.
+takes its name from `compounds.tsv` instead, for chemicals and chemical roles alike, and
+`write_compendium()` writes it both as the label and among the names Name Resolver searches. No
+replacement in the December 2026 release needs this with UberGraph's labels from November.
 
 It has no information content either. `write_compendium()` then takes the lowest of its retired
 IDs', if nothing else in the clique has one. It is only a fallback because UberGraph gives every ID

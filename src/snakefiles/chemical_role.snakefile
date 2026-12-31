@@ -1,4 +1,5 @@
 import src.createcompendia.chemical_role as chemical_role
+import src.createcompendia.chemicals as chemicals
 import src.assess_compendia as assessments
 import src.snakefiles.util as util
 
@@ -162,6 +163,10 @@ rule chemical_role_compendia:
         # ChEBI secondary IDs, written by the chemicals pipeline's get_chebi_concord for every ChEBI entry,
         # roles included; without it, a ChEBI role's secondary IDs stop normalizing once it moves here.
         properties_jsonl_gz=[config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz"],
+        # For the names of ChEBI entries newer than UberGraph's copy of ChEBI (chemicals.read_missing_chebi_labels()).
+        chebi_labels=config["download_directory"] + "/CHEBI/labels",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["chemical_role_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["chemical_role_outputs"])),
@@ -184,6 +189,9 @@ rule chemical_role_compendia:
             input.idlists,
             input.icrdf_filename,
             mesh_ownership=input.mesh_ownership,
+            labels=chemicals.read_missing_chebi_labels(
+                input.chebi_labels, input.chebi_secondary_ids, input.chebi_compounds
+            ),
             properties_jsonl_gz_files=input.properties_jsonl_gz,
         )
 
