@@ -1119,19 +1119,16 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
+def read_missing_chebi_labels(labels, compounds_tsv):
     """
-    Return {CURIE: ChEBI's name} for each entry that replaced a retired ID but has no label in `labels`.
+    Return {CURIE: ChEBI's name} for each entry ChEBI publishes, chemical or role, that has no label in `labels`.
 
-    ChEBI's labels come from UberGraph, whose copy of ChEBI can predate a merge into a new entry. The functions that
-    use read_chebi_replacements() then write an entry with no label where a labelled one was, and if nothing else in
-    its clique has a label, write_compendium() gives the clique no preferred name and no synonym record: it reads the
-    retired ID's label only after choosing the name. Keeping the retired ID instead is not safe, since ChEBI's own
-    concord may already name the replacement, and the retired ID would be in two cliques.
+    ChEBI's labels come from UberGraph, whose copy of ChEBI can be older than the ontology file ids/CHEBI is written from.
+    An entry it lacks (433 on 2026-12-30) would have no label, and if nothing else in its clique has one,
+    write_compendium() gives the clique no preferred name and no synonym record.
 
     :param labels: UberGraph's ChEBI labels (babel_downloads/CHEBI/labels).
-    :param secondary_ids_tsv: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
-    :param compounds_tsv: ChEBI's compounds.tsv (likewise).
+    :param compounds_tsv: ChEBI's compounds.tsv (chebi.read_chebi_compound_names()).
     """
     labelled = set()
     with open(labels) as inf:
@@ -1140,9 +1137,14 @@ def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
             if label.strip():
                 labelled.add(curie)
     names = read_chebi_compound_names(compounds_tsv)
-    replacements = set(read_chebi_replacements(secondary_ids_tsv, compounds_tsv).values())
-    missing = {curie: names[curie] for curie in sorted(replacements - labelled) if names[curie]}
-    logger.info("Took %d ChEBI label(s) missing from %s from %s: %s", len(missing), labels, compounds_tsv, missing)
+    missing = {curie: names[curie] for curie in sorted(names.keys() - labelled) if names[curie]}
+    logger.info(
+        "Took %d ChEBI label(s) missing from %s from %s, such as %s",
+        len(missing),
+        labels,
+        compounds_tsv,
+        list(missing.items())[:10],
+    )
     return missing
 
 

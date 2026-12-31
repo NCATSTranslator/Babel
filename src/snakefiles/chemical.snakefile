@@ -536,7 +536,6 @@ rule chemical_compendia:
         food_type_files=[config["intermediate_directory"] + "/chemicals/ids/DRUGBANK_food_extracts"],
         # For the names of ChEBI entries newer than UberGraph's copy of ChEBI (read_missing_chebi_labels()).
         chebi_labels=config["download_directory"] + "/CHEBI/labels",
-        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
         chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["chemical_outputs"]),
@@ -560,9 +559,7 @@ rule chemical_compendia:
             input.metadata_yamls,
             input.icrdf_filename,
             input.food_type_files,
-            labels=chemicals.read_missing_chebi_labels(
-                input.chebi_labels, input.chebi_secondary_ids, input.chebi_compounds
-            ),
+            labels=chemicals.read_missing_chebi_labels(input.chebi_labels, input.chebi_compounds),
         )
 
 

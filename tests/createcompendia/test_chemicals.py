@@ -775,15 +775,17 @@ def test_read_chebi_compound_names_reads_a_definition_with_a_line_break(tmp_path
 
 
 @pytest.mark.unit
-def test_read_missing_chebi_labels_names_only_replacements_without_a_label(tmp_path):
-    """When UberGraph's ChEBI predates a merge into a new entry, the entry's name must come from compounds.tsv. An
-    entry with a label keeps it, and one that replaced nothing (CHEBI:746965) is not touched."""
+def test_read_missing_chebi_labels_names_every_entry_without_a_label(tmp_path):
+    """An entry newer than UberGraph's copy of ChEBI must get its name from compounds.tsv, whether it replaced a retired
+    ID (CHEBI:747450) or not (CHEBI:746965). An entry with a label keeps it, and an empty label is none."""
     labels = tmp_path / "labels"
     labels.write_text("CHEBI:8673\tPyrimethamine\nCHEBI:94770\tpirarubicin\nCHEBI:180480\t\nCHEBI:23652\tdextrins\n")
 
-    assert read_missing_chebi_labels(str(labels), *_write_retired_ids(tmp_path)) == {
+    _, compounds = _write_retired_ids(tmp_path)
+    assert read_missing_chebi_labels(str(labels), compounds) == {
         "CHEBI:28675": "dextrin",
         "CHEBI:180480": "amperozide",
+        "CHEBI:746965": "Holo-transferrin",
         "CHEBI:747450": "trans-geranoyl-CoA",
     }
 

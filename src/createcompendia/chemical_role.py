@@ -353,13 +353,22 @@ def compute_cliques_for_impact_report(concordances, identifiers, excluded_source
 
 
 def build_compendia(
-    concordances, metadata_yamls, identifiers, icrdf_filename, *, mesh_ownership, properties_jsonl_gz_files=None
+    concordances,
+    metadata_yamls,
+    identifiers,
+    icrdf_filename,
+    *,
+    mesh_ownership,
+    properties_jsonl_gz_files=None,
+    labels=None,
 ):
     """Build ChemicalRole.txt from the id lists and concords.
 
     properties_jsonl_gz_files carries the ChEBI secondary IDs (the chemicals pipeline's get_chebi_concord property
     file); write_compendium() adds each one after its primary CURIE. Chemical role owns them outright
     (write_secondary_chebi_ids()), so no chemical clique can take one too.
+
+    labels is {CURIE: label} for ChEBI entries that UberGraph has no label for (chemicals.read_missing_chebi_labels()).
     """
     dicts, _ = compute_cliques_for_impact_report(concordances, identifiers, mesh_ownership=mesh_ownership)
     idsets = {frozenset(x) for x in dicts.values()}
@@ -376,4 +385,5 @@ def build_compendia(
         extra_prefixes=extra_prefixes_from_config("chemical_role_extra_prefixes_by_biolink_class")(CHEMICAL_ROLE),
         icrdf_filename=icrdf_filename,
         properties_jsonl_gz_files=properties_jsonl_gz_files,
+        labels=labels,
     )
