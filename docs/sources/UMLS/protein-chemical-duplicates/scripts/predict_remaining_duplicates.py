@@ -25,17 +25,14 @@ needs ``UMLS_API_KEY``). It takes under a minute:
 
 import argparse
 import os
-import sys
 import tempfile
 from collections import defaultdict
 
 import duckdb
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..")))
-
-from src.datahandlers import umls  # noqa: E402
-from src.prefixes import MESH  # noqa: E402
-from src.reports.duplicate_curie_routes import (  # noqa: E402
+from src.datahandlers import umls
+from src.prefixes import MESH
+from src.reports.duplicate_curie_routes import (
     CONCORD_PARQUET,
     DUCKDB_DUPLICATES_REPORT,
     IDENTIFIER_PARQUET,
@@ -45,7 +42,7 @@ from src.reports.duplicate_curie_routes import (  # noqa: E402
     load_umls_duplicates,
     spans_pair,
 )
-from src.util import get_config, sql_str  # noqa: E402
+from src.util import get_config, sql_str
 
 # The two pipelines whose compendia are compared, by their directory under intermediate/.
 PIPELINES = ("protein", "chemicals")
