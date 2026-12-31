@@ -120,9 +120,9 @@ def test_no_pipeline_hard_codes_an_extra_prefixes_list():
 # STALE ENTRIES
 
 
-@pytest.mark.network
+@pytest.mark.unit
 @pytest.mark.parametrize("config_key", _extra_prefix_keys())
-def test_no_entry_is_already_registered_in_biolink(config_key):
+def test_no_entry_is_already_registered_in_biolink(config_key, no_network):
     """Every exempted prefix should still be unregistered for its class in the pinned biolink_version, and every class
     should be one Biolink knows. When a biolink_version bump registers one, this fails and names the entry to delete:
     a stale entry is not harmless, since an extra prefix is ordered after the registered ones and so can never lead

@@ -195,6 +195,19 @@ def regenerate(request):
     return request.config.getoption("--regenerate")
 
 
+@pytest.fixture(scope="session")
+def build_dir(request):
+    """The finished build directory a test should read: ``--build-dir``, else config.yaml's ``output_directory``.
+
+    For tests over a build's *outputs* (its reports, compendia), as opposed to the processing
+    fixtures above, which produce intermediate files. Lets the same test run against a local
+    ``babel_outputs/`` or against a copy of a build's files in ``data/`` (``--build-dir=data/<build>``).
+    """
+    from src.util import get_config  # deferred: same rationale as _snakemake_dir
+
+    return request.config.getoption("--build-dir") or get_config()["output_directory"]
+
+
 # ---------------------------------------------------------------------------
 # Snakemake-backed pipeline output fixture
 # ---------------------------------------------------------------------------
@@ -287,24 +300,32 @@ def mesh_nt():
 
 
 @pytest.fixture(scope="session")
-def mesh_registry(mesh_nt, regenerate):
-    """Build babel_downloads/MESH/registry.tsv as rule get_mesh_registry does, downloading the MeSH XML and
-    writing MESH/labels first if they are missing. Every ids/MESH and the ownership file read it (#1240)."""
+def mesh_labels(mesh_nt, regenerate):
+    """Write babel_downloads/MESH/labels as rule get_mesh_labels does, if it is missing or older than mesh.nt.
+
+    Any fixture that reads the labels file should take its path from here, not from make_local_name(): otherwise,
+    run on its own after a new mesh.nt, it finds no labels or the previous release's."""
+    return _maybe_run(make_local_name("labels", subpath="MESH"), pull_mesh_labels, regenerate, inputs=[mesh_nt])
+
+
+@pytest.fixture(scope="session")
+def mesh_registry(mesh_labels, regenerate):
+    """Build babel_downloads/MESH/registry.tsv as rule get_mesh_registry does, downloading the MeSH XML first if it
+    is missing. Every ids/MESH and the ownership file read it (#1240)."""
     from src.util import get_config  # deferred: same rationale as _snakemake_dir
 
     desc, supp = (make_local_name(f"{prefix}.xml.gz", subpath="MESH") for prefix in ("desc", "supp"))
     xml_sources = make_local_name("xml_sources.json", subpath="MESH")
     _download_or_fail("MeSH XML", lambda: pull_mesh_xml(get_config()["mesh_year"], xml_sources), xml_sources)
-    labels = _maybe_run(make_local_name("labels", subpath="MESH"), pull_mesh_labels, regenerate, inputs=[mesh_nt])
     rdf_source = make_local_name("rdf_source.json", subpath="MESH")
     registry = make_local_name("registry.tsv", subpath="MESH")
     return _maybe_run(
         registry,
         lambda: write_mesh_registry(
-            desc, supp, labels, registry, rdf_source_file=rdf_source, xml_sources_file=xml_sources
+            desc, supp, mesh_labels, registry, rdf_source_file=rdf_source, xml_sources_file=xml_sources
         ),
         regenerate,
-        inputs=[desc, supp, labels, rdf_source, xml_sources],
+        inputs=[desc, supp, mesh_labels, rdf_source, xml_sources],
     )
 
 
@@ -359,6 +380,24 @@ def mesh_tree_terms(mesh_nt):
         return {tree: set(mesh.get_terms_in_tree(tree)) for tree in sorted(trees)}
     finally:
         del mesh
+
+
+@pytest.fixture(scope="session")
+def mesh_scrs_on_both_sides(mesh_nt, mesh_labels):
+    """{MeSH ID: name} of every SCR_Chemical mapped to both a tree protein owns and D13.444 Nucleic Acids.
+
+    Loads its own Mesh and deletes it before returning, for the reason mesh_tree_terms gives.
+    """
+    mesh = Mesh(mesh_nt)
+    try:
+        protein_trees = [a.tree for a in tree_numbers.MESH_PARTITION["protein"].trees]
+        both = mesh.get_scr_terms_mapped_to_trees(protein_trees) & mesh.get_scr_terms_mapped_to_trees(["D13.444"])
+        both &= set(mesh.get_terms_with_type("SCR_Chemical"))
+    finally:
+        del mesh
+    with open(mesh_labels, encoding="utf-8") as inf:
+        labels = dict(line.rstrip("\n").split("\t", 1) for line in inf)
+    return {scr: labels[scr] for scr in both}
 
 
 @pytest.fixture(scope="session")
@@ -434,12 +473,32 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     def p(compendium):
         return _intermediate_id_path(compendium, "UMLS")
 
+    # rule get_umls_labels_and_synonyms: write_umls_ids() keeps only CUIs with a label here.
+    labels = make_local_name("labels", subpath="UMLS")
+    _maybe_run(
+        [
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ],
+        lambda: umls.pull_umls(
+            mrconso,
+            labels,
+            make_local_name("synonyms", subpath="UMLS"),
+            make_local_name("labels", subpath="SNOMEDCT"),
+            make_local_name("synonyms", subpath="SNOMEDCT"),
+        ),
+        regenerate,
+        inputs=[mrconso],
+    )
+
     _maybe_run(p("gene"), lambda: gene.write_umls_ids(mrconso, mrsty, p("gene")), regenerate, inputs=[mrconso, mrsty])
     _maybe_run(
         p("processactivitypathway"),
-        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway")),
+        lambda: processactivitypathway.write_umls_ids(mrsty, p("processactivitypathway"), umls_labels=labels),
         regenerate,
-        inputs=[mrsty],
+        inputs=[mrsty, labels],
     )
 
     # The same arguments rule umls_mesh_ownership passes, keyed by the config's pipeline (directory) names.
@@ -461,18 +520,57 @@ def umls_pipeline_outputs(umls_rrf_files, mesh_pipeline_outputs, mesh_registry, 
     )
 
     writers = {
-        "chemicals": lambda: chemicals.write_umls_ids(mrsty, p("chemicals"), mesh_ownership=ownership),
-        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), mesh_ownership=ownership),
-        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), mesh_ownership=ownership),
-        "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
-            mrsty, p("diseasephenotype"), badumlsfile, mesh_ownership=ownership
+        "chemicals": lambda: chemicals.write_umls_ids(
+            mrsty, p("chemicals"), umls_labels=labels, mesh_ownership=ownership
         ),
-        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), mesh_ownership=ownership),
+        "protein": lambda: protein.write_umls_ids(mrsty, p("protein"), umls_labels=labels, mesh_ownership=ownership),
+        "anatomy": lambda: anatomy.write_umls_ids(mrsty, p("anatomy"), umls_labels=labels, mesh_ownership=ownership),
+        "diseasephenotype": lambda: diseasephenotype.write_umls_ids(
+            mrsty, p("diseasephenotype"), badumlsfile, umls_labels=labels, mesh_ownership=ownership
+        ),
+        "taxon": lambda: taxon.write_umls_ids(mrsty, p("taxon"), umls_labels=labels, mesh_ownership=ownership),
     }
     for name, write in writers.items():
-        _maybe_run(p(name), write, regenerate, inputs=[mrsty, ownership])
+        _maybe_run(p(name), write, regenerate, inputs=[mrsty, labels, ownership])
 
     return {name: p(name) for name in [*writers, "gene", "processactivitypathway"]}
+
+
+# ---------------------------------------------------------------------------
+# RxNorm download + processing fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def rxnorm_rrf_files():
+    """Ensure RXNCONSO.RRF is present, downloading config.yaml's rxnorm_version as rule download_rxnorm does.
+
+    Like UMLS, the download needs UMLS_API_KEY; skip if it is unset and the file is not cached.
+    """
+    rxnconso = make_local_name("RXNCONSO.RRF", subpath="RxNorm")
+    if not os.path.exists(rxnconso):
+        if not os.environ.get("UMLS_API_KEY"):
+            pytest.skip("UMLS_API_KEY not set and RxNorm files not cached; cannot download RxNorm")
+        try:
+            from src.datahandlers import (
+                umls as umls_handler,  # deferred: same rationale as umls_rrf_files
+            )
+            from src.util import get_config  # deferred: same rationale as _snakemake_dir
+
+            cfg = get_config()
+            umls_handler.download_rxnorm(cfg["rxnorm_version"], cfg["download_directory"] + "/RxNorm")
+        except Exception as e:
+            pytest.skip(f"Could not download RxNorm: {e}")
+    return {"rxnconso": rxnconso}
+
+
+@pytest.fixture(scope="session")
+def rxnorm_pipeline_outputs(rxnorm_rrf_files, regenerate):
+    """Run chemicals.write_rxnorm_ids() (rule chemical_rxnorm_ids); returns {"chemicals": path}."""
+    rxnconso = rxnorm_rrf_files["rxnconso"]
+    out = _intermediate_id_path("chemicals", "RXNORM")
+    _maybe_run(out, lambda: chemicals.write_rxnorm_ids(rxnconso, out), regenerate, inputs=[rxnconso])
+    return {"chemicals": out}
 
 
 # ---------------------------------------------------------------------------

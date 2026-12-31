@@ -31,6 +31,7 @@ from src.datahandlers.gard import (
 from src.node import NodeFactory
 from src.prefixes import GARD, OIO
 from src.util import get_config
+from src.utils.download import HTTP_TIMEOUT_SECS
 from tests.conftest import REPO_ROOT, assert_labels_file_valid, assert_synonyms_file_valid
 
 FIXTURE = REPO_ROOT / "tests" / "data" / "gard_sample.csv"
@@ -175,7 +176,11 @@ class _FakeResponse:
 
 
 def _patch_opener(monkeypatch, response):
-    opener = type("Opener", (), {"open": lambda self, request: response})()
+    def open_request(self, request, timeout):
+        assert timeout == HTTP_TIMEOUT_SECS, "pull_gard() must pass a timeout (#1478)"
+        return response
+
+    opener = type("Opener", (), {"open": open_request})()
     monkeypatch.setattr("src.datahandlers.gard.urllib.request.build_opener", lambda *handlers: opener)
 
 
@@ -250,11 +255,11 @@ def test_pull_gard_labels_and_synonyms_raises_when_no_terms_parsed(tmp_path):
 # as an extra prefix. The test below asserts NodeFactory keeps a GARD CURIE for biolink:Disease only
 # when it does (the failure mode the leftover-UMLS analogue catches in test_leftover_umls.py). The
 # precondition -- that Biolink still does not register GARD -- is checked for every exempted prefix by
-# test_no_entry_is_already_registered_in_biolink in tests/test_extra_prefixes.py. Network-marked because
-# building the Biolink Model Toolkit fetches biolink-model.yaml on first use.
+# test_no_entry_is_already_registered_in_biolink in tests/test_extra_prefixes.py. It reads the Biolink Model
+# vendored in input_data/biolink_model/ (for the biolink_version pinned in config.yaml), so it runs offline.
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_disease_node_factory_keeps_gard_only_with_extra_prefixes():
     """A GARD CURIE survives NodeFactory.create_node() for biolink:Disease only when the build's
     extra_prefixes=[GARD] escape hatch is passed; without it the identifier is dropped and the

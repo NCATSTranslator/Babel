@@ -29,7 +29,45 @@ def _prepare_duckdb_output(duckdb_filename):
     ensure_parent_dir(duckdb_filename)
 
 
-def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, edge_parquet_filename, duckdb_filename):
+def _write_sorted_parquet(db, table, sort_column, parquet_filename):
+    """Write ``table`` to a Parquet file sorted by ``sort_column``, the column it is looked up by.
+
+    Parquet records each row group's minimum and maximum for every column, and DuckDB skips a row group whose range
+    can't hold the value a query asks for. Most compendia are ordered by each clique's smallest CURIE, which scatters the
+    clique's other CURIEs (a ``PUBCHEM.COMPOUND:`` CURIE lands wherever its clique's InChIKey sorts), so most ranges
+    are wide and a lookup of one CURIE reads much of the file. Sorted, it reads one or two row groups, which is what
+    makes querying a published build over HTTP practical (#1374). docs/parquet-sort-order/ measures the difference.
+
+    The cost is that listing a clique's identifiers from Edge.parquet by ``clique_leader`` gets slower: its rows are no
+    longer next to each other. A file can be sorted only one way, and "which clique is this CURIE in?" is the question
+    Edge.parquet is mainly for.
+
+    The sort happens here, on the way out, rather than when the table is filled, so the Edge and Clique tables in the
+    .duckdb file keep the compendium's order. Apart from the leader, Edge's row order is the only place these exports
+    record which of a clique's identifiers the Biolink Model prefers. (Node's rows are in no useful order there: the
+    join that unpacks the identifiers shuffles them.) Sorting the tables would also gain little with DuckDB 1.5.6,
+    which keeps only the first 8 bytes of a string's minimum and maximum in its own format, so it can't tell one
+    ``PUBCHEM.COMPOUND:`` CURIE from another. DuckDB 2.0 may well do better there, but the order would still be lost.
+
+    The other exports are left unsorted on purpose:
+
+    - Conflation: row order is the only record of the order of a conflation's members.
+    - Concord: it is looked up by ``subj`` or ``obj``, and a sort can serve only one of them.
+    - Identifier: most ids files hold one prefix each, so a lookup can already skip most of the row groups.
+    - Synonyms: it is looked up by ``label_lc`` or by ``clique_leader``, and it is streamed to Parquet to keep its
+      memory down, which a sort would undo.
+
+    :param db: The DuckDB connection holding the table.
+    :param table: The table to write.
+    :param sort_column: The column to sort by.
+    :param parquet_filename: The Parquet file to write.
+    """
+    db.sql(f"SELECT * FROM {table} ORDER BY {sort_column}").write_parquet(parquet_filename)
+
+
+def export_compendia_to_parquet(
+    compendium_filename, clique_parquet_filename, edge_parquet_filename, duckdb_filename, memory_limit_mb=None
+):
     """
     Export a compendium to a Parquet file via a DuckDB.
 
@@ -37,6 +75,11 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
     :param clique_parquet_filename: The filename for the Clique.parquet file.
     :param edge_parquet_filename: The filename for the Edge.parquet file.
     :param duckdb_filename: The DuckDB filename to write.
+    :param memory_limit_mb: DuckDB memory limit in MB, beyond which the sorts spill to disk. When set, overrides
+        DuckDB's default (most of the system's RAM), which can exceed the SLURM allocation on shared HPC nodes.
+
+    Node.parquet and Edge.parquet are sorted by curie and Clique.parquet by clique_leader, while the Edge and Clique
+    tables in the DuckDB file keep the compendium's order: see _write_sorted_parquet().
 
     The Node.parquet file is written alongside clique_parquet_filename (same directory); the
     Clique and Edge Parquet paths are passed explicitly so the Snakemake rule and this function
@@ -52,8 +95,12 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
     ensure_parent_dir(edge_parquet_filename)
     node_parquet_filename = os.path.join(parquet_dir, "Node.parquet")
 
+    duckdb_config = {}
+    if memory_limit_mb is not None:
+        duckdb_config["memory_limit"] = f"{memory_limit_mb}MB"
+
     compendium_basename = os.path.basename(compendium_filename)
-    with connect_duckdb(duckdb_filename) as db:
+    with connect_duckdb(duckdb_filename, duckdb_config=duckdb_config) as db:
         # Step 1. Create a Nodes table with all the nodes from compendium_filename.
         db.sql(
             """CREATE TABLE Node (curie STRING, curie_prefix STRING, label STRING, label_lc STRING, description STRING[], taxa STRING[])"""
@@ -147,12 +194,12 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
         with log_duckdb_settings_on_error(
             db, f"export_compendia_to_parquet: write Node Parquet for {compendium_basename}"
         ):
-            db.table("Node").write_parquet(node_parquet_filename)
+            _write_sorted_parquet(db, "Node", "curie", node_parquet_filename)
 
         # Step 2. Create a Cliques table with all the cliques from this file.
         db.sql("""CREATE TABLE Clique
                 (clique_leader STRING, preferred_name STRING, clique_identifier_count INT, biolink_type STRING,
-                information_content FLOAT)""")
+                information_content FLOAT, taxa STRING[])""")
         with log_duckdb_settings_on_error(
             db, f"export_compendia_to_parquet: build and write Clique table for {compendium_basename}"
         ):
@@ -162,11 +209,17 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                             preferred_name,
                             len(identifiers) AS clique_identifier_count,
                             type AS biolink_type,
-                            ic AS information_content
+                            ic AS information_content,
+                            -- The clique's taxa: write_compendium() writes the union of its identifiers' taxa,
+                            -- an empty list if none, so a question about a clique's taxa needs no Edge-Node join.
+                            -- Extracted as strings rather than cast, because read_json infers the type from the first
+                            -- records: if none of those has a taxon it is JSON[], and a cast to STRING[] would keep
+                            -- each CURIE's JSON quotes.
+                            json_extract_string(to_json(taxa), '$[*]') AS taxa
                         FROM read_json(?, format='newline_delimited')""",
                 [compendium_filename],
             )
-            db.table("Clique").write_parquet(clique_parquet_filename)
+            _write_sorted_parquet(db, "Clique", "clique_leader", clique_parquet_filename)
 
         # Step 2. Create an Edge table with all the clique/CURIE relationships from this file.
         #
@@ -203,7 +256,7 @@ def export_compendia_to_parquet(compendium_filename, clique_parquet_filename, ed
                     FROM unnested""",
                 [compendium_filename],
             )
-            db.table("Edge").write_parquet(edge_parquet_filename)
+            _write_sorted_parquet(db, "Edge", "curie", edge_parquet_filename)
 
 
 def export_conflation_to_parquet(conflation_filename, conflation_type, duckdb_filename, parquet_filename):

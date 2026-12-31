@@ -43,9 +43,9 @@ answers a missing file with a redirect to an HTML error page that returns 200, n
 `_open_mesh_url()` raises `MeshFileMissing` for any response not served from the URL asked for,
 including an HTTP error from the error page itself. It checks the request that downloads the file,
 so an error page is never saved in its place. A check that a file exists without downloading it
-(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request,
-which NLM redirects the same way. Every request times out after `MESH_HTTP_TIMEOUT` seconds, so a
-stalled one fails and Snakemake retries it.
+(choosing the XML directory, telling a missing dump from a missing `.sha1`) is a HEAD request, which
+NLM redirects the same way. Every request times out after `HTTP_TIMEOUT_SECS`
+(`src/utils/download.py`) seconds, so a stalled one fails and Snakemake retries it.
 
 - **RDF**: `rdf/{mesh_year}/mesh{mesh_year}.nt.gz`, checked against NLM's `.sha1` and
   decompressed to `babel_downloads/MESH/mesh.nt` (a few GB) by `fetch_mesh_nt()`, which hashes the
@@ -254,6 +254,17 @@ and routes them by gating their mapped descriptors against a tree list:
 
 The two options are mutually exclusive. `get_scr_terms_mapped_to_trees()` does the
 descriptor → tree lookup.
+
+One mapped descriptor in protein's trees is enough to send a record to protein, which is wrong for
+an RNA or DNA that MeSH also maps to a protein:
+[`MESH:C115990`](https://meshb.nlm.nih.gov/record/ui?ui=C115990) "7SL RNA" is mapped to both "Signal
+Recognition Particle" and "RNA, Small Cytoplasmic"
+([#567](https://github.com/NCATSTranslator/Babel/issues/567)). In MeSH 2026, 61 `SCR_Chemical`
+records are mapped to both a protein tree and D13.444 Nucleic Acids. The 41 that are nucleic
+acids, mostly ribozymes and DNAzymes, are listed in `tree_numbers.NUCLEIC_ACID_SCRS`, which sends
+them to chemicals. The other 20 are proteins, peptides, complexes or mixtures and stay with protein.
+`tests/pipeline/test_mesh.py` fails when a new MeSH release adds a record nobody has judged. The
+list goes away with [#1497](https://github.com/NCATSTranslator/Babel/issues/1497).
 
 Because SCRs are typed by class and not by tree, **a "MeSH X is missing" bug is frequently an
 unconsumed SCR class rather than a typing error** — the record is dropped before any type is

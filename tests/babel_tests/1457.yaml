@@ -1,0 +1,17 @@
+# PANTHER 20.0 renumbered superoxide dismutase [Cu-Zn] from PTHR10003:SF71 to PTHR10003:SF112, so only a build that
+# loads 20.0 or later has the second. The family, in 19.0 and 20.0 alike, is a guard.
+#
+# Named for the pull request, which has no issue of its own: `issue` is its number too. Nothing here says that
+# PTHR10003:SF71 stops normalizing, though it does, because #25 asks for older releases to be loaded as well.
+#
+# A later PANTHER release may renumber SF112 in turn (docs/sources/PANTHER/README.md, "Moving to a new release").
+issue: 1457
+pull_request: 1457
+purpose: no-issue
+justification: >-
+  Pull request #1457 moved to PANTHER 20.0 and had no issue to carry these. Move them onto an
+  issue about the PANTHER release, or delete them once a build has confirmed SF112.
+babel_tests:
+  ResolvesWithType:
+    - ["biolink:GeneFamily", "PANTHER.FAMILY:PTHR10003:SF112"]
+    - ["biolink:GeneFamily", "PANTHER.FAMILY:PTHR10003"]

@@ -11,7 +11,7 @@ examples of the classes concerned, so that the choice can be reviewed.
 
 EFO's measurement classes are what the GWAS Catalog reports associations for: blood levels of
 proteins and metabolites, anthropometric and cardiovascular measures, questionnaire scores.
-Biolink 4.4.3 describes ClinicalFinding as "broad enough to tag clinical lab measurements and other
+Biolink 4.6.0 describes ClinicalFinding as "broad enough to tag clinical lab measurements and other
 biological attributes taken as 'clinical traits' with some statistical score, for example, a p value
 in genetic associations", and registers EFO for it. #569 moved UMLS's "Finding" and "Laboratory or
 Test Result" off PhenotypicFeature for the same reason.
@@ -62,7 +62,7 @@ A ClinicalFinding member votes as a PhenotypicFeature, so it never changes wheth
 Disease. A clique the vote makes a PhenotypicFeature becomes a ClinicalFinding only if:
 
 - its ClinicalFinding members are at least as many as its PhenotypicFeature members; and
-- Biolink registers every member's prefix for ClinicalFinding (LOINC, NCIT and EFO in 4.4.3).
+- Biolink registers every member's prefix for ClinicalFinding (LOINC, NCIT and EFO in 4.6.0).
 
 Otherwise it stays a PhenotypicFeature, as it was. Typing it ClinicalFinding would make
 `write_compendium()` drop the members Biolink doesn't register for ClinicalFinding: UMLS, MeSH,

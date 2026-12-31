@@ -4,44 +4,67 @@ This file documents recurring patterns and trade-offs that appear across multipl
 `src/datahandlers/`. Prefer adding source-specific notes to that source's own directory; put
 guidance here only when the same pattern applies to several sources.
 
-## HTTP directory listing vs FTP for file discovery
+## FTP and HTTPS
 
-Several upstream sources (EBI FTP, NCBI FTP, etc.) expose their file listings both as a native FTP
-service and as an HTTP mirror whose URLs look like
-`https://ftp.example.org/pub/databases/source/current/`.
+Several upstream sources (EBI, NCBI, UniProt) serve the same files over FTP and over HTTPS, at URLs
+like `https://ftp.example.org/pub/databases/source/current/`. Babel uses both, and neither is to be
+avoided. FTP works on the HPC cluster that runs the builds: ChEBI, ChEMBL and NCBI Taxonomy
+are downloaded over FTP with no fallback. Don't move a working FTP download to HTTPS, or
+the other way round, without a problem to fix.
 
-**Current approach in Babel** — when a handler only needs to discover which files exist in a
-directory and then download them, we parse the HTTP directory listing rather than connecting via
-FTP. For EBI's server, `src/utils/ebi_ftp.py` does both: `list_ebi_directory()` scrapes the
-`<a href>` tags of the Apache autoindex page, and `download_ebi_file()` downloads a file over
-HTTPS. `src/datahandlers/complexportal.py` is the example caller, which lists the ComplexTAB TSVs
-and downloads each one.
+- **FTP is the easier way to find out which files exist.** `NLST` or `MLSD` returns a listing meant
+  for programs, where over HTTPS the only listing is an HTML index page to parse.
+  `get_latest_chembl_name()` in `src/datahandlers/chembl.py` is the example. `pull_via_ftp()`
+  downloads a file whose name is known. Anything else that opens an FTP connection should do it with
+  `connect_ftp()` in `src/utils/download.py`, which sets a timeout: `ftplib.FTP()` alone waits for
+  ever for a server that has stopped responding.
+- **HTTPS is the more reliable for large files.** FTP can be slower, and its connections can stall
+  or time out on a transfer of hundreds of megabytes. `download_url()` in
+  `src/utils/http_download.py` retries, and checks the file against a published checksum if given
+  one.
+- **Where a source offers both, a handler can use both**: list over FTP and download over HTTPS, or
+  fall back from one to the other.
+- **Every HTTP request sets a timeout.** Neither `requests` nor `urllib` sets one of its own, so a
+  server that stops responding partway through a file hangs the rule, and its `retries:` never run
+  ([#1478](https://github.com/NCATSTranslator/Babel/issues/1478)). Pass `timeout=HTTP_TIMEOUT_SECS`
+  from `src/utils/download.py`. It limits each wait for the server, not the whole download, so a
+  large file needs no longer one. Ruff's `S113` rule fails a `requests.get()` or `requests.post()`
+  without it, but doesn't check a `requests.Session` call or `urllib`. `pull_via_urllib()`,
+  `pull_via_wget()` and `src/utils/http_download.py` already set one; for a source that needs
+  longer, pass `timeout=` to `pull_via_urllib()` (or `pull_via_ftp()`, whose default is
+  `FTP_TIMEOUT_SECS`) rather than changing the shared constant.
 
-**Why HTTP over FTP for the actual download** — FTP connections can stall or time out on large
-files, especially through firewalls and NAT. HTTPS is more reliable for multi-hundred-megabyte
-transfers.
+If one host's FTP stops answering, check that host before concluding that FTP is blocked where you
+are: `curl --list-only ftp://ftp.ebi.ac.uk/pub/databases/` tells the two apart. PANTHER is the
+example ([`PANTHER/README.md`](./PANTHER/README.md#download)).
 
-**Why HTTP listing instead of FTP `NLST`/`MLSD`** — EBI's autoindex format has been stable for
-years and the parser is a handful of lines. `ftplib` adds a second protocol dependency and
-occasional auth/passive-mode headaches. The risk is that EBI (or another host) switches to a
-different listing format (e.g. Nginx JSON autoindex, a JavaScript SPA) and the parser silently
-returns an empty list. The existing `fetch_complexportal_tsv_filenames()` guard (`if not
-tsv_filenames: raise RuntimeError(...)`) catches this immediately at runtime.
-
-**If the HTML listing breaks** — switch `list_ebi_directory()` (and equivalent functions for
-other hosts) to use `ftplib.FTP.nlst()` or `MLSD` for discovery while keeping HTTPS for the actual
-download. That combination gives structured directory listings without sacrificing download
-reliability. The FTP URL for EBI is
+**Listing over HTTPS** — ComplexPortal (`src/datahandlers/complexportal.py`) lists its directory
+this way, through the retries below that ride out EBI's refused connections.
+`list_http_directory()` in `src/utils/http_download.py` scrapes the `<a href>` tags of the
+Apache autoindex page. EBI's format has been stable for years, but a host could switch to one the
+parser can't read (a JSON autoindex, a JavaScript page), and it would then return an empty list. So
+a caller must raise when it finds no files, as `fetch_complexportal_tsv_filenames()` does. If that
+happens, or a host has no autoindex page, list over FTP instead. EBI's FTP path for ComplexPortal is
 `ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/`.
 
 **Retry EBI's refused connections** — `ftp.ebi.ac.uk` refuses connections in bursts that can last
-minutes, so every request `src/utils/ebi_ftp.py` makes is retried with doubling waits, up to about
-seven and a half minutes; its module comments give the numbers. A new handler that downloads from
-EBI should go through it rather than through `pull_via_urllib`, whose few-second retries don't
-outlast a burst.
+minutes, so every request `src/utils/http_download.py` makes is retried with doubling waits, up to
+about seven and a half minutes; its module comments give the numbers. A new handler that downloads
+from EBI over HTTPS should go through it rather than through `pull_via_urllib`, whose few-second
+retries don't outlast a burst. Nothing in it is EBI-specific: `pantherfamily.py` also uses
+`download_url()` for PANTHER's families.
 
-**When to prefer FTP listing from the start** — if the HTTP mirror does not serve an Apache-style
-autoindex (no `<a href>` links to files), use FTP `NLST`/`MLSD` for discovery instead.
+## Files named for a version under `current_release/`
+
+Some sources publish the newest release under a fixed path such as `current_release/`, with the
+version in the file name. A URL built from the two works until the next release, when the file
+disappears and the build stops with a 404. That happened to PANTHER's families when 20.0 replaced
+19.0 in 2026 ([#1457](https://github.com/NCATSTranslator/Babel/pull/1457)).
+
+Where the source also keeps each release in a directory of its own, download from there, with the
+version in `config.yaml` beside the other values rechecked every release. A build on a superseded
+release then succeeds without saying so, so add a network test that compares the pin with the newest
+release. [`PANTHER/README.md`](./PANTHER/README.md) is the worked example.
 
 ## Sources behind a Cloudflare bot challenge
 
@@ -68,6 +91,13 @@ every attempt, so a handler whose error message says "put it here and re-run" mu
 download when the file is already present, or the manual copy is wiped and the rule fails
 identically forever. `pull_hmdb()` (`src/datahandlers/hmdb.py`) is the worked example; copy that
 shape rather than relying on `pull_via_urllib()` alone.
+
+The instructions also have to create *every* output the rule declares. If one is missing, Snakemake
+reruns the rule, and first deletes the file that was placed by hand. A command should make the
+directory too, since Snakemake removes an empty one when the rule fails, and should rename the file
+into place, since a failed `wget -O` leaves an empty file that Snakemake would accept.
+`pull_pantherfamily()` (`src/datahandlers/pantherfamily.py`) prints such a command, and its unit
+test runs it.
 
 **A challenge still burns the rule's Snakemake `retries`.** Snakemake has no way to mark a failure
 as non-retryable from inside the rule, so `get_HMDB` re-runs its three times. Each one fails in

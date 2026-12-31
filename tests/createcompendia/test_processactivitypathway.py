@@ -157,7 +157,7 @@ def test_build_compendia_passes_extra_prefixes_per_biolink_class():
     assert by_type == {PATHWAY: [UMLS], BIOLOGICAL_PROCESS: [], MOLECULAR_ACTIVITY: []}
 
 
-@pytest.mark.network
+@pytest.mark.unit
 def test_pathway_clique_keeps_its_cui_only_with_the_extra_prefix(node_factory):
     """A Pathway clique of a GO term and a CUI should keep both, GO leading, when UMLS is passed as an extra
     prefix, and should lose the CUI without it."""

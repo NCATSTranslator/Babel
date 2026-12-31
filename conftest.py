@@ -1,4 +1,4 @@
-"""Run-wide pytest hooks: the --network/--pipeline/--all/--regenerate options, mark-based skipping,
+"""Run-wide pytest hooks: the --network/--pipeline/--all/--regenerate/--build-dir options, mark-based skipping,
 per-mark timeouts, the min_memory_gb guard, and xdist handling.
 
 They live at the repository root rather than in tests/conftest.py because pytest loads a conftest.py
@@ -63,6 +63,19 @@ def pytest_addoption(parser):
             "(in babel_outputs/intermediate/) are up-to-date and can be reused. "
             "Use --regenerate to force pipeline processing fixtures to re-run "
             "write_X_ids() even when their output files already exist."
+        ),
+    )
+    # Pytest parses the command line once before it has loaded this file, and takes the value of an option it doesn't
+    # know yet for a test path. So `--build-dir <path>` makes it load the conftest.py files above <path>, and if that is
+    # inside another checkout of this repository, their options clash with these ("option names {'--network'} already
+    # added"). With `=`, the value can't be mistaken for a path.
+    parser.addoption(
+        "--build-dir",
+        default=None,
+        help=(
+            "A finished build directory (compendia/, reports/, ...) for pipeline tests that read a "
+            "build's outputs rather than produce them. Defaults to config.yaml's output_directory; "
+            "pass e.g. --build-dir=data/2026jul22, with the '=', to test a copy of a build's reports."
         ),
     )
 

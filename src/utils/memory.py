@@ -5,6 +5,8 @@ import os.path
 import resource
 import sys
 
+import psutil
+
 from src.util import get_logger
 
 logger = get_logger(__name__)
@@ -117,6 +119,17 @@ def cgroup_memory_hard_limit_bytes():
         ("memory.max", "memory.limit_in_bytes"),
         ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"),
     )
+
+
+def available_memory_bytes():
+    """The most memory this process could use: physical RAM, or the cgroup hard limit if that is lower.
+
+    This is the whole amount, not what is free now. The cgroup limit matters in a container or a SLURM job, where
+    physical RAM is the whole node's.
+    """
+    physical = psutil.virtual_memory().total
+    cgroup_limit = cgroup_memory_hard_limit_bytes()
+    return physical if cgroup_limit is None else min(physical, cgroup_limit)
 
 
 def cgroup_memory_current_bytes():

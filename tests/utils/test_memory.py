@@ -1,9 +1,12 @@
+from types import SimpleNamespace
+
 import pytest
 
 from src.utils.memory import (
     _parse_cgroup_memory_value,
     _parse_kv_kb_bytes,
     _parse_proc_cgroup,
+    available_memory_bytes,
     bytes_to_gib,
     log_memory_snapshot,
     process_peak_rss_bytes,
@@ -71,3 +74,19 @@ def test_log_memory_snapshot_never_raises_with_db_none(caplog):
         log_memory_snapshot(None, "snapshot-test")
     assert "Memory snapshot (snapshot-test)" in caplog.text
     assert "process peak RSS=" in caplog.text
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "cgroup_limit,expected",
+    [
+        (None, 32 * 1024**3),  # no cgroup limit (macOS, or a Linux machine outside a container)
+        (8 * 1024**3, 8 * 1024**3),  # a container or SLURM job given less than the machine has
+        (64 * 1024**3, 32 * 1024**3),  # a limit above physical RAM adds no memory
+    ],
+)
+def test_available_memory_bytes_is_the_lower_of_ram_and_cgroup_limit(monkeypatch, cgroup_limit, expected):
+    """Should return physical RAM, unless a cgroup holds this process to less."""
+    monkeypatch.setattr("src.utils.memory.psutil.virtual_memory", lambda: SimpleNamespace(total=32 * 1024**3))
+    monkeypatch.setattr("src.utils.memory.cgroup_memory_hard_limit_bytes", lambda: cgroup_limit)
+    assert available_memory_bytes() == expected

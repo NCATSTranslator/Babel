@@ -29,7 +29,8 @@ the obvious next sources of concords or enrichment if we want them.
 ## File discovery and download
 
 File discovery scrapes the Apache autoindex HTML listing (`fetch_complexportal_tsv_filenames`)
-rather than using FTP `NLST`, and downloads each file over HTTPS with `pull_via_urllib`. The
+rather than using FTP `NLST`, and downloads each file over HTTPS with `download_url()` from
+`src/utils/http_download.py`. The
 rationale and the FTP fallback plan are in the cross-cutting
 [DownloadPatterns.md](../DownloadPatterns.md). `fetch_complexportal_tsv_filenames` raises if the
 listing yields zero `.tsv` files, so a format change surfaces immediately instead of silently

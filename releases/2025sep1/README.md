@@ -1,6 +1,6 @@
 # Babel 2025sep1
 
-- Babel: [2025sep1](https://stars.renci.org/var/babel_outputs/2025sep1/)
+- Babel: 2025sep1, a Translator-only build
   ([tagged 2025sep1](https://github.com/NCATSTranslator/Babel/releases/tag/2025sep1),
   [Babel v1.13](https://github.com/NCATSTranslator/Babel/releases/tag/v1.13))
   - Built against Biolink Model v4.2.6-rc5

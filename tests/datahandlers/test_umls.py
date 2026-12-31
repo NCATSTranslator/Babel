@@ -55,7 +55,16 @@ PROTEIN_STY_TREES = {"A1.4.1.2.1.7"}
 def rrf(tmp_path):
     (tmp_path / "MRSTY.RRF").write_text(MRSTY)
     (tmp_path / "MRCONSO.RRF").write_text(MRCONSO)
+    write_labels(tmp_path, ["UMLS:C0242726", "UMLS:C0000608", "UMLS:C0000005"])
     return tmp_path
+
+
+def write_labels(directory, curies):
+    """Write a UMLS labels file (pull_umls()'s format) naming these CUIs, and return its path. write_umls_ids()
+    keeps only CUIs that have a label; the label text itself is never read."""
+    path = directory / "labels"
+    path.write_text("".join(f"{curie}\tlabel of {curie}\n" for curie in curies))
+    return str(path)
 
 
 def mesh_ids(tmp_path, name, rows):
@@ -94,7 +103,13 @@ def ownership(rrf, mesh_ids_by_pipeline, blocklists=None, non_mesh_cuis=()):
 def run(rrf, category_map, mesh_ownership, pipeline, **kwargs):
     out = rrf / "UMLS"
     umls.write_umls_ids(
-        str(rrf / "MRSTY.RRF"), category_map, str(out), mesh_ownership=mesh_ownership, pipeline=pipeline, **kwargs
+        str(rrf / "MRSTY.RRF"),
+        category_map,
+        str(out),
+        umls_labels=str(rrf / "labels"),
+        mesh_ownership=mesh_ownership,
+        pipeline=pipeline,
+        **kwargs,
     )
     return read_ids(out)
 
@@ -313,15 +328,64 @@ def test_ownership_computed_without_the_blocklist_raises(rrf):
 def test_mesh_ownership_needs_the_pipeline(rrf):
     """Passing an ownership file without naming the pipeline it applies to should raise rather than guess."""
     with pytest.raises(ValueError):
-        umls.write_umls_ids(str(rrf / "MRSTY.RRF"), TAXON_MAP, str(rrf / "UMLS"), mesh_ownership=str(rrf / "x"))
+        umls.write_umls_ids(
+            str(rrf / "MRSTY.RRF"),
+            TAXON_MAP,
+            str(rrf / "UMLS"),
+            umls_labels=str(rrf / "labels"),
+            mesh_ownership=str(rrf / "x"),
+        )
 
 
 @pytest.mark.unit
 def test_without_mesh_ownership_semantic_types_alone_decide(rrf):
     """The rule is optional: the classic call writes exactly what the category map selects."""
     out = rrf / "UMLS"
-    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out))
+    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out), umls_labels=str(rrf / "labels"))
     assert read_ids(out) == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
+# CUIS WITH NO USABLE ATOM (#70)
+
+# C0650607 "Basal insulin": T116 (protein) + T121, and both of its English atoms are obsolete (SUPPRESS=O)
+# SNOMED CT atoms. Its two Spanish SCTSPA atoms are left out.
+BASAL_INSULIN_MRSTY = (
+    "C0650607|T116|A1.4.1.2.1.7|Amino Acid, Peptide, or Protein|AT08337354||\n"
+    "C0650607|T121|A1.4.1.1.1|Pharmacologic Substance|AT58084036||\n"
+)
+BASAL_INSULIN_MRCONSO = (
+    "C0650607|ENG|P|L0194049|PF|S6349936|Y|A29488709|2548811012|416303005||SNOMEDCT_US|OAP|416303005|Basal insulin|9|O||\n"
+    "C0650607|ENG|S|L5542753|PF|S6349935|Y|A29566276|2546513010|416303005||SNOMEDCT_US|OAF|416303005|Basal insulin (product)|9|O||\n"
+)
+
+
+@pytest.mark.unit
+def test_cui_with_only_suppressed_atoms_is_left_out(rrf):
+    """A CUI whose English atoms are all suppressed gets no label from pull_umls(), so write_umls_ids() should
+    leave it out rather than make it a clique with no name (#70), while keeping the CUIs that have a label."""
+    (rrf / "MRSTY.RRF").write_text(MRSTY + BASAL_INSULIN_MRSTY)
+    (rrf / "MRCONSO.RRF").write_text(MRCONSO + BASAL_INSULIN_MRCONSO)
+    pull_umls(
+        str(rrf / "MRCONSO.RRF"),
+        str(rrf / "labels"),
+        str(rrf / "synonyms"),
+        str(rrf / "snomed_labels"),
+        str(rrf / "snomed_synonyms"),
+    )
+    assert "UMLS:C0650607" not in (rrf / "labels").read_text()
+
+    out = rrf / "UMLS"
+    umls.write_umls_ids(str(rrf / "MRSTY.RRF"), PROTEIN_MAP, str(out), umls_labels=str(rrf / "labels"))
+    assert read_ids(out) == {"UMLS:C0000608": PROTEIN, "UMLS:C0000005": PROTEIN}
+
+
+@pytest.mark.unit
+def test_cui_without_label_is_left_out_even_when_owned(rrf):
+    """MeSH ownership only adds CUIs with a usable MSH atom, so it never adds one without a label; but the label
+    check runs after it, so even an ownership file that names such a CUI can't put it back."""
+    (rrf / "MRSTY.RRF").write_text(MRSTY + BASAL_INSULIN_MRSTY)
+    (rrf / "own").write_text("UMLS:C0650607\ttaxon\tMESH:D007328\tbiolink:Protein\n")
+    assert run(rrf, TAXON_MAP, str(rrf / "own"), "taxon") == {"UMLS:C0242726": ORGANISM_TAXON}
 
 
 # PIPELINE WRAPPERS
@@ -334,14 +398,28 @@ UNSELECTED_MRSTY = "C0000722|T170|A2.4|Intellectual Product|AT17737160||\n"
 @pytest.mark.parametrize(
     "pipeline,write",
     [
-        ("anatomy", lambda mrsty, out, own, badumls: anatomy.write_umls_ids(mrsty, out, mesh_ownership=own)),
-        ("chemicals", lambda mrsty, out, own, badumls: chemicals.write_umls_ids(mrsty, out, mesh_ownership=own)),
+        (
+            "anatomy",
+            lambda mrsty, out, own, badumls, labels: anatomy.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
+        (
+            "chemicals",
+            lambda mrsty, out, own, badumls, labels: chemicals.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
         (
             "disease",
-            lambda mrsty, out, own, badumls: diseasephenotype.write_umls_ids(mrsty, out, badumls, mesh_ownership=own),
+            lambda mrsty, out, own, badumls, labels: diseasephenotype.write_umls_ids(
+                mrsty, out, badumls, **labels, mesh_ownership=own
+            ),
         ),
-        ("protein", lambda mrsty, out, own, badumls: protein.write_umls_ids(mrsty, out, mesh_ownership=own)),
-        ("taxon", lambda mrsty, out, own, badumls: taxon.write_umls_ids(mrsty, out, mesh_ownership=own)),
+        (
+            "protein",
+            lambda mrsty, out, own, badumls, labels: protein.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
+        (
+            "taxon",
+            lambda mrsty, out, own, badumls, labels: taxon.write_umls_ids(mrsty, out, **labels, mesh_ownership=own),
+        ),
     ],
 )
 def test_each_mesh_owning_wrapper_applies_ownership_under_its_config_name(tmp_path, pipeline, write):
@@ -352,7 +430,8 @@ def test_each_mesh_owning_wrapper_applies_ownership_under_its_config_name(tmp_pa
     (tmp_path / "MRSTY.RRF").write_text(UNSELECTED_MRSTY)
     (tmp_path / "badumls").write_text("#nothing blocked\n")
     (tmp_path / "own").write_text(f"UMLS:C0000722\t{pipeline}\tMESH:D015998\tbiolink:Thing\n")
-    write(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "UMLS"), str(tmp_path / "own"), str(tmp_path / "badumls"))
+    labels = {"umls_labels": write_labels(tmp_path, ["UMLS:C0000722"])}
+    write(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "UMLS"), str(tmp_path / "own"), str(tmp_path / "badumls"), labels)
     assert read_ids(tmp_path / "UMLS") == {"UMLS:C0000722": "biolink:Thing"}
 
 
@@ -390,13 +469,33 @@ def test_gene_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     }
 
 
+# C0017338 "ARAC gene": T028 Gene or Genome, with one of its nine English atoms, an obsolete (SUPPRESS=O) SNOMED CT
+# atom. In UMLS 2026AA every gene CUI has a usable atom, so this subset stands in for one that has none.
+SUPPRESSED_GENE_MRSTY = "C0017338|T028|A1.2.3.5|Gene or Genome|AT17632144||\n"
+SUPPRESSED_GENE_MRCONSO = "C0017338|ENG|S|L2846719|PF|S3194162|Y|A4964973|793544019|55226005||SNOMEDCT_US|OF|55226005|ARAC gene (function)|9|O||\n"
+
+
+@pytest.mark.unit
+def test_gene_cui_with_only_suppressed_atoms_is_left_out(tmp_path):
+    """The gene pipeline reads MRCONSO itself rather than the labels file, and should leave out a CUI with no
+    English, unsuppressed atom just as umls.write_umls_ids() does (#70)."""
+    (tmp_path / "MRSTY.RRF").write_text(GENE_MRSTY + SUPPRESSED_GENE_MRSTY)
+    (tmp_path / "MRCONSO.RRF").write_text(GENE_MRCONSO + SUPPRESSED_GENE_MRCONSO)
+    gene.write_umls_ids(str(tmp_path / "MRCONSO.RRF"), str(tmp_path / "MRSTY.RRF"), str(tmp_path / "gene_UMLS"))
+    assert read_ids(tmp_path / "gene_UMLS") == {"UMLS:C1413234": "biolink:Gene"}
+
+
 @pytest.mark.unit
 def test_process_cui_is_not_given_to_the_descriptors_owner(tmp_path):
     """Process concords UMLS only to GO, so C0004372 "Autolysis" should not go to disease, the sole claimant of
     D001329, once the process pipeline's CUIs are passed to the ownership rule."""
     (tmp_path / "MRSTY.RRF").write_text(PROCESS_MRSTY)
     (tmp_path / "MRCONSO.RRF").write_text(PROCESS_MRCONSO)
-    processactivitypathway.write_umls_ids(str(tmp_path / "MRSTY.RRF"), str(tmp_path / "process_UMLS"))
+    processactivitypathway.write_umls_ids(
+        str(tmp_path / "MRSTY.RRF"),
+        str(tmp_path / "process_UMLS"),
+        umls_labels=write_labels(tmp_path, ["UMLS:C0004372"]),
+    )
     assert read_ids(tmp_path / "process_UMLS") == {"UMLS:C0004372": "biolink:BiologicalProcess"}
 
     claims = {"disease": [("MESH:D001329", "biolink:PhenotypicFeature")]}
@@ -683,3 +782,138 @@ def test_mesh_rows_never_reach_an_ids_umls_file(rrf):
     as a UMLS identifier, and no other pipeline loses anything for it."""
     path = ownership_with_registry(rrf, {"taxon": [(MAIZE_VIRUS, ORGANISM_TAXON)]})
     assert MAIZE_VIRUS not in run(rrf, TAXON_MAP, path, "taxon")
+
+
+# MEDDRA FOLLOWS ITS CUI (#1169)
+
+# The MDR atoms of two T033 "Finding" CUIs, copied verbatim from UMLS 2026AA MRCONSO: C0852908 "Drug ineffective"
+# (two codes, each with a PT and an LLT atom) and C0085639 "Falls" (three codes). Then C0000737's suppressed (O) OL
+# atom for 10000039 "Abd. pain", which check_mrconso_line() drops.
+FOLLOWER_MRCONSO = (
+    "C0852908|ENG|P|L1378428|PF|S1636461|N|A25701480|||10013709|MDR|LLT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|N|A35788245|||10087930|MDR|LLT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0852908|ENG|S|L18257239|PF|S21940876|Y|A35789411|||10087930|MDR|PT|10087930|Lack of concomitant drug effect|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A0004512|||10016173|MDR|PT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0001737|N|A25710085|||10016173|MDR|LLT|10016173|Fall|3|N||\n"
+    "C0085639|ENG|P|L0085163|VO|S0372190|Y|A25734980|||10016173|MDR|LLT|10016177|Falling|3|N||\n"
+    "C0085639|ENG|S|L1016910|PF|S1636361|Y|A25701755|||10016173|MDR|LLT|10016178|Falling down|3|N||\n"
+    "C0000737|ENG|S|L1366088|PF|S1616696|Y|A10926383|||10000081|MDR|OL|10000039|Abd. pain|3|O||\n"
+)
+
+
+@pytest.mark.unit
+def test_read_follower_codes_maps_each_meddra_code_to_its_cui(tmp_path):
+    """read_follower_codes() should map every English, unsuppressed MDR code to the one CUI it is on, whatever the
+    atom's term type, and leave out a suppressed atom's code."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    assert umls.read_follower_codes(str(mrconso)) == {
+        "MEDDRA:10013709": "UMLS:C0852908",
+        "MEDDRA:10087930": "UMLS:C0852908",
+        "MEDDRA:10016173": "UMLS:C0085639",
+        "MEDDRA:10016177": "UMLS:C0085639",
+        "MEDDRA:10016178": "UMLS:C0085639",
+    }
+
+
+@pytest.mark.unit
+def test_read_follower_codes_skips_a_code_on_two_cuis(tmp_path):
+    """A code MRCONSO puts on two CUIs should follow neither, since following both would merge their cliques. No
+    MedDRA code is on two CUIs in UMLS 2026AA, so this row is constructed: C0852908's PT atom for 10013709, moved
+    to C0085639."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        FOLLOWER_MRCONSO
+        + "C0085639|ENG|P|L1378428|PF|S1636461|Y|A1596635|||10013709|MDR|PT|10013709|Drug ineffective|3|N||\n"
+    )
+    codes = umls.read_follower_codes(str(mrconso))
+    assert "MEDDRA:10013709" not in codes
+    assert codes["MEDDRA:10087930"] == "UMLS:C0852908"
+
+
+@pytest.mark.unit
+def test_write_follower_concord_covers_only_unclaimed_cuis(tmp_path):
+    """write_follower_concord() should write sorted UMLS->MEDDRA rows for the CUIs the ids file doesn't list, and
+    none for a claimed CUI, whose codes build_sets() concords already."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    ids = tmp_path / "UMLS"
+    ids.write_text("UMLS:C0852908\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "UMLS_followers"
+    umls.write_follower_concord(str(mrconso), str(ids), str(outfile))
+    assert_concordance_file_valid(outfile)
+    assert outfile.read_text() == (
+        "UMLS:C0085639\teq\tMEDDRA:10016173\nUMLS:C0085639\teq\tMEDDRA:10016177\nUMLS:C0085639\teq\tMEDDRA:10016178\n"
+    )
+
+
+# AN UNCLAIMED FINDING CUI FOLLOWS ITS HP TERM (#1493)
+
+# HPO atoms copied verbatim from UMLS 2026AA MRCONSO: C0085639 "Falls" holds HP:0002527's PT atom and an SY atom for
+# the same term; C0029883 holds the PT atoms of two HP terms, HP:0031353 "Otitis media with effusion" and HP:0040262
+# "Glue ear", and an SY atom of the first.
+HPO_MRCONSO = (
+    "C0085639|ENG|P|L0085163|PF|S0005838|N|A24668641|||HP:0002527|HPO|PT|HP:0002527|Falls|0|N||\n"
+    "C0085639|ENG|P|L0085163|PF|S0005838|N|A28254242|||HP:0002527|HPO|SY|HP:0002527|Falls|0|N||\n"
+    "C0029883|ENG|P|L0029883|VC|S0392498|Y|A28681202|||HP:0031353|HPO|PT|HP:0031353|Otitis media with effusion|0|N||\n"
+    "C0029883|ENG|S|L0298426|PF|S0487494|Y|A27329547|||HP:0040262|HPO|PT|HP:0040262|Glue ear|0|N||\n"
+    "C0029883|ENG|S|L0822963|VO|S23637900|Y|A37187764|||HP:0031353|HPO|SY|HP:0031353|Middle ear effusions|0|N||\n"
+)
+
+
+@pytest.mark.unit
+def test_read_hpo_preferred_cuis_takes_only_unambiguous_pt_atoms(tmp_path):
+    """read_hpo_preferred_cuis() should map an HP term to the CUI holding its PT atom, ignore SY atoms, and leave out
+    a CUI holding two HP terms' PT atoms, since attaching it to either would be a guess."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(HPO_MRCONSO)
+    assert umls.read_hpo_preferred_cuis(str(mrconso)) == {"HP:0002527": "UMLS:C0085639"}
+
+
+@pytest.mark.unit
+def test_read_hpo_preferred_cuis_skips_a_term_on_two_cuis(tmp_path):
+    """An HP term whose PT atom is on two CUIs should map to neither. No HP term is filed so in UMLS 2026AA, so the
+    second row is constructed: C0085639's PT atom for HP:0002527, moved to C0000001."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(
+        HPO_MRCONSO + "C0000001|ENG|P|L0085163|PF|S0005838|N|A24668641|||HP:0002527|HPO|PT|HP:0002527|Falls|0|N||\n"
+    )
+    assert umls.read_hpo_preferred_cuis(str(mrconso)) == {}
+
+
+@pytest.mark.unit
+def test_read_cuis_with_only_semantic_types(tmp_path):
+    """read_cuis_with_only_semantic_types() should return a CUI whose every MRSTY type is in the set, and not one with
+    another type as well. C0085639 (T033) and C0029883 (T047) are verbatim UMLS 2026AA rows; no T033 CUI has a second
+    type in 2026AA, so C0000001's two rows are constructed from C0085639's and C0029883's."""
+    mrsty = tmp_path / "MRSTY.RRF"
+    mrsty.write_text(
+        "C0085639|T033|A2.2|Finding|AT45587757|2048|\n"
+        "C0029883|T047|B2.2.1.2.1|Disease or Syndrome|AT08567817||\n"
+        "C0000001|T033|A2.2|Finding|AT45587757|2048|\n"
+        "C0000001|T047|B2.2.1.2.1|Disease or Syndrome|AT08567817||\n"
+    )
+    assert umls.read_cuis_with_only_semantic_types(str(mrsty), {"T033", "T034"}) == {"UMLS:C0085639"}
+
+
+@pytest.mark.unit
+def test_write_follower_concord_places_cuis_before_their_codes(tmp_path):
+    """The CUI rows should come first, each block sorted: attach_followers() applies rows in order, so a CUI has to
+    join its HP term's clique before its MedDRA codes can follow it. The made-up XPO anchor sorts after every UMLS
+    row, so sorting the file as a whole would fail this."""
+    mrconso = tmp_path / "MRCONSO.RRF"
+    mrconso.write_text(FOLLOWER_MRCONSO)
+    ids = tmp_path / "UMLS"
+    ids.write_text("UMLS:C0852908\tbiolink:PhenotypicFeature\n")
+    outfile = tmp_path / "UMLS_followers"
+    umls.write_follower_concord(
+        str(mrconso), str(ids), str(outfile), cuis_to_attach={"XPO:0000001": "UMLS:C9", "HP:0002527": "UMLS:C0085639"}
+    )
+    assert outfile.read_text().splitlines() == [
+        "HP:0002527\teq\tUMLS:C0085639",
+        "XPO:0000001\teq\tUMLS:C9",
+        "UMLS:C0085639\teq\tMEDDRA:10016173",
+        "UMLS:C0085639\teq\tMEDDRA:10016177",
+        "UMLS:C0085639\teq\tMEDDRA:10016178",
+    ]

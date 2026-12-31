@@ -1,7 +1,7 @@
 # Operator scripts
 
 Bash scripts you invoke by path to *operate* a Babel run: launch a build, stage its inputs,
-publish its outputs, or tidy a release branch.
+publish its outputs, or tidy a release branch. One more runs a tool from another repository.
 
 ## What lives here, and what doesn't
 
@@ -21,6 +21,8 @@ The short version: `scripts/` *runs* Babel, `src/tools/` *analyses* what Babel p
   [`docs/RunningBabel.md`](../docs/RunningBabel.md).
 - `copy-babel-private.sh` — rsync the private input data from a remote host into
   `input_data/private/` before a build. Set `USERNAME`/`HOSTNAME` at the top first.
+- `feedback-triage.sh` — run babel-validation's Feedback triage tool from a Babel checkout or
+  worktree. Documented in [`docs/FeedbackTriage.md`](../docs/FeedbackTriage.md).
 - `rsync-to-server.sh` — rsync `babel_outputs/` to another server after a build, excluding the
   large DuckDB databases. Takes the destination as its one argument.
 - `commit-split/` — verify that a release branch's commits were split into themed PRs completely

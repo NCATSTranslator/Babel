@@ -61,6 +61,7 @@ from src.babel_utils import get_user_agent
 from src.metadata.provenance import write_download_metadata
 from src.prefixes import GARD, OIO
 from src.util import get_logger
+from src.utils.download import HTTP_TIMEOUT_SECS
 
 logger = get_logger(__name__)
 
@@ -112,7 +113,7 @@ def find_gard_download_links(page_html):
 def fetch_gard_about_page():
     """Download the GARD About page HTML (the only place the list's download link is published)."""
     request = urllib.request.Request(GARD_ABOUT_PAGE_URL, headers={"User-Agent": get_user_agent()})
-    with urllib.request.urlopen(request) as response:
+    with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECS) as response:
         return response.read().decode("utf-8", errors="replace")
 
 
@@ -193,7 +194,7 @@ def pull_gard(url, outfile, metadata_yaml=None):
     opener = urllib.request.build_opener(urllib.request.HTTPRedirectHandler())
     request = urllib.request.Request(url, headers={"User-Agent": get_user_agent()})
     logger.info("Downloading GARD term list from %s", url)
-    with opener.open(request) as response:
+    with opener.open(request, timeout=HTTP_TIMEOUT_SECS) as response:
         content_type = response.headers.get_content_type()
         if content_type == "text/html":
             raise RuntimeError(

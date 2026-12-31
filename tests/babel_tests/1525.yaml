@@ -1,0 +1,19 @@
+# DrugCentral lists ChEMBL's menotropins record (FSH and LH together) under its structure 4928 "follitropin" (FSH
+# alone), which put menotropins in the follitropin clique (#1514); input_data/chemical_badxrefs.txt drops that pair.
+# #1514 is someone else's report, so its BabelTests are on the sub-issue #1525. The DoesNotResolveWith check leaves
+# conflation on, so that no conflation joins the two either; the ResolvesWith guard checks that the rest of the
+# follitropin clique stays together. It names only identifiers that no other compendium also holds: FSH's MeSH and
+# DrugBank records are copied into the Protein compendium too (#308), and NodeNorm serves either copy.
+issue: 1525
+pull_request: 1515
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that menotropins no longer normalizes to follitropin (#1515);
+  the assertions stay on #1525.
+babel_tests:
+  DoesNotResolveWith:
+    - ["CHEMBL.COMPOUND:CHEMBL2108427", "CHEBI:81569"]
+  ResolvesWith:
+    - ["CHEMBL.COMPOUND:CHEMBL4297955", "CHEBI:81569", "UNII:076WHW89TW", "GTOPDB:1157", "conflations=none"]
+  Resolves:
+    - "CHEMBL.COMPOUND:CHEMBL2108427"

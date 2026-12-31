@@ -38,7 +38,7 @@ def test_fetch_complexportal_tsv_filenames_selects_tsv_links():
     """Only .tsv entries of the real ComplexTAB listing are returned, sorted."""
     listing = COMPLEXTAB_LISTING.read_bytes()
 
-    with patch("src.utils.ebi_ftp.fetch_ebi_bytes", return_value=listing) as mock_fetch:
+    with patch("src.utils.http_download.fetch_url_bytes", return_value=listing) as mock_fetch:
         filenames = complexportal.fetch_complexportal_tsv_filenames("https://example.org/complextab/")
 
     mock_fetch.assert_called_once_with("https://example.org/complextab/")
@@ -52,7 +52,7 @@ def test_fetch_complexportal_tsv_filenames_selects_tsv_links():
 def test_fetch_complexportal_tsv_filenames_raises_on_a_listing_without_tsvs():
     """A listing with no TSV (most likely a changed listing format) fails rather than download nothing."""
     with (
-        patch("src.utils.ebi_ftp.fetch_ebi_bytes", return_value=b'<a href="README.htm">README</a>'),
+        patch("src.utils.http_download.fetch_url_bytes", return_value=b'<a href="README.htm">README</a>'),
         pytest.raises(RuntimeError, match="No ComplexPortal TSV files"),
     ):
         complexportal.fetch_complexportal_tsv_filenames("https://example.org/complextab/")
@@ -68,7 +68,7 @@ def test_pull_complexportal_downloads_all_discovered_tsvs_and_writes_manifest(tm
         patch(
             "src.datahandlers.complexportal.fetch_complexportal_tsv_filenames", return_value=["10090.tsv", "559292.tsv"]
         ),
-        patch("src.datahandlers.complexportal.download_ebi_file") as mock_download,
+        patch("src.datahandlers.complexportal.download_url") as mock_download,
     ):
         complexportal.pull_complexportal(str(manifest))
 

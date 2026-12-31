@@ -1,6 +1,6 @@
 # Babel Translator May 2024 Release
 
-* Babel: [2024mar24](https://stars.renci.org/var/babel_outputs/2024mar24/) (approx
+* Babel: 2024mar24 (deleted from Stars to save space) (approx
   [Babel v1.5.0](https://github.com/NCATSTranslator/Babel/releases/tag/v1.5.0))
   * [CURIE summary](./reports/content/compendia_report.json)
 

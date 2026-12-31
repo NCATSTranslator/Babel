@@ -15,6 +15,10 @@
 # that must not resolve.
 issue: 1039
 pull_request: 1306
+purpose: post-build
+justification: >-
+  Check on the next build, before it is deployed, that retired Orphanet codes stop normalizing
+  (#1306); the assertions stay on #1039.
 babel_tests:
   DoesNotResolve:
     - "orphanet:295185"  # Inactive: Obsolete, "OBSOLETE: Central polydactyly of toes, bilateral"

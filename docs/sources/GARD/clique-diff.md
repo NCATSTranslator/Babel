@@ -104,12 +104,17 @@ The 29 `regrouped` rows are in
 [`on-addition/clique-diff-regrouped.csv`](./on-addition/clique-diff-regrouped.csv) and fall into two
 shapes.
 
+In both, a MONDO term had no other identifier in its clique, and for 26 of the 29 rows that was
+Babel's doing, not MONDO's: the term is one of the 261 whose exactMatches were written twice and
+then dropped by the overuse filter ([#1054](https://github.com/NCATSTranslator/Babel/issues/1054)).
+With that fixed, those terms keep their own mappings, and GARD is a second route to the same result.
+
 #### Shape 1 — a stranded MONDO term rejoins its disease (19 rows)
 
 A DOID-led clique gains exactly two members: a MONDO identifier and a GARD one. These are cliques
-where MONDO and DOID describe the same disease but MONDO asserted no `skos:exactMatch` to it, so the
-MONDO term sat alone in its own clique. GARD is the bridge: DOID xrefs the GARD id, MONDO xrefs the
-same GARD id, and the two cliques join. The labels agree on both sides:
+where MONDO and DOID describe the same disease but none of MONDO's mappings reached it, so the MONDO
+term sat alone in its own clique. GARD is the bridge: DOID xrefs the GARD id, MONDO xrefs the same
+GARD id, and the two cliques join. The labels agree on both sides:
 
 | before leader | joins | after size |
 | --- | --- | ---: |

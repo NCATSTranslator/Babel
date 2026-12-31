@@ -19,7 +19,9 @@ different code and do different things, so check which one you are editing:
 - **Name issues and PRs unambiguously.** Rows here come from both the `TranslatorSRI` and
   `NCATSTranslator` organizations, so a bare `#N` is ambiguous: in a `disease.txt` comment or a
   `drugchemical.tsv` note write `owner/repo#N` or the full URL, and in `drugchemical.tsv`'s `url`
-  column always the full URL.
+  column always the full URL. The exception is a report in Translator's private Feedback tracker:
+  write "Translator Feedback report N", without the tracker's address
+  ([`docs/FeedbackTriage.md`](../../docs/FeedbackTriage.md), "Rules that come with the reports").
 
 ## `drugchemical.tsv`
 
@@ -39,6 +41,22 @@ row) and groups by `subject` and `object` alone. The columns are `subject`, `pre
   restricted by `drugchemical_unique_prefixes` in `config.yaml` (`INCHIKEY`). A pair whose merge
   would put two different `INCHIKEY` clique leaders in one conflation is dropped, so a manual row
   loses to an RxNorm or UMLS pair that got there first, and wins over a PubChem one.
+- **A row doesn't choose which clique leads the conflation, so check that the right one will.** The
+  leader gives the group its identifier and, in name lookup, its preferred name.
+  `build_conflation()` picks it by the prefix of each clique's preferred CURIE, in the Biolink
+  Model's prefix order for `ChemicalEntity` (`CHEBI` comes before `UNII`), then by lowest
+  information content, then by largest clique. Which side of the row is the subject makes no
+  difference. So a drug whose clique has no `CHEBI` CURIE loses to a vaguer record that has one.
+  That is why cyclosporin D has no row: it would put the stereo-unspecified `CHEBI:201420` ahead of
+  the drug, `UNII:8ZD3I5M2HF` ([#1232](https://github.com/NCATSTranslator/Babel/issues/1232)).
+  Between two `CHEBI` cliques the information content decides, and it can be close: the conjugate
+  base N-acetyl-L-cysteinate (`CHEBI:78236`) is a little more general than the drug,
+  N-acetyl-L-cysteine (`CHEBI:28939`), in 2026jul22's `icRDF.tsv`, so a row joining them would serve
+  the drug as its anion, and there is none
+  ([#1186](https://github.com/NCATSTranslator/Babel/issues/1186)).
+- **To see what a row does before a build**, replay `build_conflation()` over a finished one with
+  [`docs/conflation/manual-rows/`](../../docs/conflation/manual-rows/README.md). It says which rows
+  are skipped and why, and which clique leads each group.
 - **Pin each identifier you need with its own row**, paired with a CURIE from the *other* clique.
   One that reaches the conflation only through a clique it happens to share today drops out when
   that clique is fixed. A row that repeats an existing cross-clique pair after normalization
@@ -76,9 +94,10 @@ then reads it like every other disease concord.
   cliques that each hold one should be one, that is a MONDO issue.
 - **Concord order decides which pair wins.** `glom()` applies the concords in `disease_concords`
   order, and `Manual` comes after `HP`, `MP`, `MONDO`, `MONDO_GARD`, `UMLS`, `DOID` and `EFO` but
-  before `GARD_label`. So a manual row loses to an earlier source that already put a different
-  MONDO, HP or MP term in either clique, and once applied it can block a later `GARD_label` pair
-  that would bring in a second one. Neither shows up as a warning.
+  before the two label-match concords, `EFO_label` and `GARD_label`. So a manual row loses to an
+  earlier source that already put a different MONDO, HP or MP term in either clique, and once
+  applied it can block a later label-match pair that would bring in a second one. Neither shows up
+  as a warning. A manual row naming an EFO disease class also keeps `EFO_label` from matching it.
 - **A CURIE whose prefix Biolink doesn't register for the clique's class is dropped from the
   output**, but only by `write_compendium()`, after it has already merged cliques in `glom()`. So
   the row's merge happens and the CURIE itself is missing from `Disease.txt` or

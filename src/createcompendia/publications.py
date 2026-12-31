@@ -651,7 +651,7 @@ def _lower_pmid(a, b):
     """The numerically lower of two ``PMID:n`` CURIEs (``None`` loses)."""
     if a is None:
         return b
-    return a if int(a.split(":")[1]) <= int(b.split(":")[1]) else b
+    return a if int(Text.curie_suffix(a)) <= int(Text.curie_suffix(b)) else b
 
 
 class _PublicationCliques:
@@ -713,4 +713,7 @@ def generate_compendium(
         # No extra_prefixes: the export spells PubMed Central ids PMC:, which Biolink registers on
         # biolink:Publication. A PMCID: would need extra_prefixes (see PUBMED2DB_DATA_MODEL_MAJOR).
         icrdf_filename=icrdf_filename,
+        # Sorting would load every publication into memory, and the stream is already in a reproducible order:
+        # shards in expected_shard_counts()'s sorted order, records in each shard's own order.
+        sort_cliques=False,
     )

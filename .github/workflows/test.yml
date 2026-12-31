@@ -50,3 +50,7 @@ jobs:
           python-version: "3.12"
       - run: uv sync --frozen
       - run: uv run pytest --network -m "unit or network or slow" --no-cov -q
+        env:
+          # tests/test_biolink_model_vendoring.py looks up Biolink Model releases with `gh api`, which
+          # needs a token; unauthenticated, a shared runner address soon hits the 60-an-hour limit.
+          GH_TOKEN: ${{ github.token }}

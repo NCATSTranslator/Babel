@@ -37,14 +37,28 @@ class EFOgraph:
         logger.info(f"EFO loading complete in {end - start}.")
 
     def pull_EFO_labels_and_synonyms(self, lname, sname):
+        """Write every EFO term's labels and synonyms, except those of deprecated terms.
+
+        A term marked ``owl:deprecated true`` supplies neither: EFO renames each one "obsolete_<old name>"
+        (EFO_0003063 "obsolete_polymyositis"), and before this filter 2,378 such names shipped as clique members'
+        labels in 2026jul22 (#1039). The terms arrive as members through other sources' xrefs (MONDO:0019127
+        exactMatch EFO:0003063), and that membership is kept, since a retired EFO id is still a valid identifier
+        for its replacement's clique (#913); only the name goes. The filter is on the flag rather than the
+        "obsolete" text because the flag also covers 16 deprecated measurement terms with ordinary names, and
+        text-matching would also catch real names such as NCIT's "Germ Cell Tumor by Obsolete Classification".
+        EFO_0002302 "obsolete_H720" is not flagged and so keeps its label.
+        """
         with open(lname, "w") as labelfile, open(sname, "w") as synfile:
-            # for labeltype in ['skos:prefLabel','skos:altLabel','rdfs:label']:
             for labeltype in ["skos:prefLabel", "skos:altLabel", "rdfs:label"]:
                 s = f"""   PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+                        PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
                         SELECT DISTINCT ?x ?label
-                        WHERE {{ ?x {labeltype} ?label }}
+                        WHERE {{
+                            ?x {labeltype} ?label .
+                            FILTER NOT EXISTS {{ ?x owl:deprecated true }}
+                        }}
                 """
                 qres = self.m.query(s)
                 for row in list(qres):
@@ -226,9 +240,10 @@ def make_concords(
     Each EFO id is concorded through its exactMatches, or, if it has none, through its oboInOwl:hasDbXref xrefs.
 
     :param excluded_target_prefixes: xref/exactMatch targets whose CURIE prefix is in this
-        collection are dropped. The disease/phenotype build passes ``[MP]`` here so EFO's
-        (untrusted) direct xrefs to Mammalian Phenotype terms never enter the concord — see
-        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES and docs/sources/MP/disjointness.md.
+        collection are dropped. The disease/phenotype build passes
+        diseasephenotype.EFO_EXCLUDED_XREF_PREFIXES here, so that EFO's (untrusted) direct xrefs to
+        Mammalian Phenotype terms and its citations of the papers a term was curated from never enter
+        the concord — see docs/sources/MP/disjointness.md and docs/sources/EFO/pmid-xrefs/README.md.
     :param exact_match_only_types: Biolink types (the ids file's second column) whose EFO ids are concorded
         through exactMatches only, never falling back to xrefs. See diseasephenotype.EFO_EXACT_MATCH_ONLY_TYPES.
     """

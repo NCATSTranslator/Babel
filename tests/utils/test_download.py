@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 from src.babel_utils import pull_via_ftp
-from src.utils.download import retrieve_ftp_file
+from src.utils.download import atomic_hashed_write, retrieve_ftp_file
 
 
 class _FakeFTP:
@@ -20,7 +20,8 @@ class _FakeFTP:
         self.files = files
         self.fail_after_bytes = fail_after_bytes  # drop the connection after sending this many bytes
 
-    def __call__(self, site):
+    def __call__(self, site, timeout=None):
+        """Stand in for connect_ftp(), so this has its signature."""
         return self
 
     def login(self):
@@ -38,6 +39,20 @@ class _FakeFTP:
             if self.fail_after_bytes is not None and i >= self.fail_after_bytes:
                 raise EOFError("connection dropped")
             callback(data[i : i + 4])
+
+
+# atomic_hashed_write()
+
+
+@pytest.mark.unit
+def test_atomic_hashed_write_hashes_with_the_requested_algorithm(tmp_path):
+    """Should hash with SHA-1 by default and with any hashlib algorithm named, e.g. MD5 for Ensembl's checksums."""
+    out = tmp_path / "out"
+    for algorithm, expected in [(None, hashlib.sha1(b"abc")), ("md5", hashlib.md5(b"abc"))]:
+        with atomic_hashed_write(out, *([algorithm] if algorithm else [])) as (write, digest):
+            write(b"abc")
+        assert digest.hexdigest() == expected.hexdigest()
+        assert out.read_bytes() == b"abc"
 
 
 # retrieve_ftp_file()
@@ -73,13 +88,13 @@ def test_pull_via_ftp_writes_complete_files_only(tmp_path, decompress):
     data = gzip.compress(text.encode()) if decompress else text.encode()
     config = {"download_directory": str(tmp_path)}
     with patch("src.babel_utils.get_config", return_value=config):
-        with patch("src.babel_utils.FTP", _FakeFTP({"f": data})):
+        with patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data})):
             out = pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=decompress, outfilename="SRC/out")
         assert open(out).read() == text
         assert sorted(p.name for p in (tmp_path / "SRC").iterdir()) == ["out"]
 
         (tmp_path / "SRC" / "out").unlink()
-        with patch("src.babel_utils.FTP", _FakeFTP({"f": data}, fail_after_bytes=8)):
+        with patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data}, fail_after_bytes=8)):
             with pytest.raises(EOFError):
                 pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=decompress, outfilename="SRC/out")
         assert list((tmp_path / "SRC").iterdir()) == []
@@ -92,7 +107,7 @@ def test_pull_via_ftp_decompresses_bytes_unchanged(tmp_path):
     config = {"download_directory": str(tmp_path)}
     with (
         patch("src.babel_utils.get_config", return_value=config),
-        patch("src.babel_utils.FTP", _FakeFTP({"f": gzip.compress(raw)})),
+        patch("src.babel_utils.connect_ftp", _FakeFTP({"f": gzip.compress(raw)})),
     ):
         out = pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")
     assert open(out, "rb").read() == raw
@@ -106,7 +121,7 @@ def test_pull_via_ftp_leaves_nothing_when_decompression_fails(tmp_path):
     config = {"download_directory": str(tmp_path)}
     with (
         patch("src.babel_utils.get_config", return_value=config),
-        patch("src.babel_utils.FTP", _FakeFTP({"f": data})),
+        patch("src.babel_utils.connect_ftp", _FakeFTP({"f": data})),
     ):
         with pytest.raises(EOFError):
             pull_via_ftp("ftp.example.org", "/dir", "f", decompress_data=True, outfilename="SRC/out")

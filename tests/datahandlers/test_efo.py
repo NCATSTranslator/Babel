@@ -111,6 +111,66 @@ def test_pull_EFO_labels_skips_non_efo_prefix(efo_output):
     assert "Something else" not in efo_output["labels"]
 
 
+# Two classes copied verbatim from EFO 3.95.0's efo.owl: EFO_0003063 "obsolete_polymyositis", deprecated in
+# EFO 3.88.0 and replaced by MONDO_0019127, and EFO_0000409 "disease free survival", a live term. The real file's
+# owl:deprecated is an xsd:boolean literal, which the label query's `owl:deprecated true` has to match.
+_DEPRECATED_AND_LIVE_RDF_XML = """<?xml version="1.0"?>
+<rdf:RDF xmlns:efo="http://www.ebi.ac.uk/efo/"
+     xmlns:obo="http://purl.obolibrary.org/obo/"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     xmlns:oboInOwl="http://www.geneontology.org/formats/oboInOwl#">
+    <owl:Class rdf:about="http://www.ebi.ac.uk/efo/EFO_0003063">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <obo:IAO_0000115>Polymyositis (PM)(&quot;inflammation of many muscles&quot;) is a type of chronic inflammation of the muscles (inflammatory myopathy) related to dermatomyositis and inclusion body myositis.</obo:IAO_0000115>
+        <obo:IAO_0000117>Gautier Koscielny</obo:IAO_0000117>
+        <obo:IAO_0000117>Sirarat Sarntivijai</obo:IAO_0000117>
+        <obo:IAO_0000117>Tomasz Adamusiak</obo:IAO_0000117>
+        <obo:IAO_0100001>http://purl.obolibrary.org/obo/MONDO_0019127</obo:IAO_0100001>
+        <efo:gwas_trait rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</efo:gwas_trait>
+        <efo:obsoleted_in_version>3.88.0</efo:obsoleted_in_version>
+        <efo:reason_for_obsolescence>Replaced by Mondo term MONDO_0019127, with which this term was previously merged. Use: http://purl.obolibrary.org/obo/MONDO_0019127</efo:reason_for_obsolescence>
+        <oboInOwl:hasDbXref>ICD9:710.4</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>MESH:D017285</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>MedDRA:10036102</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>NCIt:C26925</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>SNOMEDCT:31384009</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>UMLS:C0085655</oboInOwl:hasDbXref>
+        <oboInOwl:hasDbXref>Wikipedia:Polymyositis</oboInOwl:hasDbXref>
+        <oboInOwl:hasExactSynonym>Myositis, Multiple</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis (disorder)</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis Ossificans</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>Polymyositis, Idiopathic</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>multiple myositis</oboInOwl:hasExactSynonym>
+        <rdfs:label>obsolete_polymyositis</rdfs:label>
+        <owl:deprecated rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</owl:deprecated>
+    </owl:Class>
+    <owl:Class rdf:about="http://www.ebi.ac.uk/efo/EFO_0000409">
+        <rdfs:subClassOf rdf:resource="http://www.ebi.ac.uk/efo/EFO_0000482"/>
+        <obo:IAO_0000115>A temporal measurement of the period after successful treatment in which there is no appearance of the symptoms or effects of the disease.</obo:IAO_0000115>
+        <obo:IAO_0000117>James Malone</obo:IAO_0000117>
+        <efo:gwas_trait rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</efo:gwas_trait>
+        <oboInOwl:hasDbXref>MESH:D018572</oboInOwl:hasDbXref>
+        <oboInOwl:hasExactSynonym>Disease-Free Survival</oboInOwl:hasExactSynonym>
+        <oboInOwl:hasExactSynonym>morbidity-free survival</oboInOwl:hasExactSynonym>
+        <rdfs:label>disease free survival</rdfs:label>
+    </owl:Class>
+</rdf:RDF>
+"""
+
+
+@pytest.mark.unit
+def test_pull_EFO_labels_skips_deprecated_terms(tmp_path):
+    """A deprecated term supplies no label or synonym (#1039); a live one still does."""
+    store = pyoxigraph.Store()
+    store.load(input=io.BytesIO(_DEPRECATED_AND_LIVE_RDF_XML.encode()), format=pyoxigraph.RdfFormat.RDF_XML)
+    labels, synonyms = tmp_path / "labels", tmp_path / "synonyms"
+    make_graph_from_store(EFOgraph, store).pull_EFO_labels_and_synonyms(str(labels), str(synonyms))
+    assert labels.read_text() == f"{EFO}:0000409\tdisease free survival\n"
+    assert synonyms.read_text() == f"{EFO}:0000409\trdfs:label\tdisease free survival\n"
+
+
 # ---------------------------------------------------------------------------
 # pull_EFO_ids
 # ---------------------------------------------------------------------------

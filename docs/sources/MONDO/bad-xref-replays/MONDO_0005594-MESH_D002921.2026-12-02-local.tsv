@@ -1,0 +1,31 @@
+run	clique	clique_size	curie	label
+without_row	1	15	EFO:0006346	obsolete_severe cutaneous adverse reaction
+without_row	1	15	HP:0100699	Scarring
+without_row	1	15	MEDDRA:10039580	
+without_row	1	15	MEDDRA:10039589	
+without_row	1	15	MEDDRA:10085778	
+without_row	1	15	MEDGEN:1843455	
+without_row	1	15	MESH:D002921	Cicatrix
+without_row	1	15	MONDO:0005594	severe cutaneous adverse reaction
+without_row	1	15	NCIT:C34483	Scar
+without_row	1	15	SNOMEDCT:12402003	
+without_row	1	15	SNOMEDCT:275322007	
+without_row	1	15	SNOMEDCT:48677004	
+without_row	1	15	UMLS:C0008767	Cicatrization
+without_row	1	15	UMLS:C2004491	Cicatrix
+without_row	1	15	UMLS:C5554042	Severe cutaneous adverse reaction
+with_row	1	5	EFO:0006346	obsolete_severe cutaneous adverse reaction
+with_row	1	5	MEDDRA:10085778	
+with_row	1	5	MEDGEN:1843455	
+with_row	1	5	MONDO:0005594	severe cutaneous adverse reaction
+with_row	1	5	UMLS:C5554042	Severe cutaneous adverse reaction
+with_row	2	10	HP:0100699	Scarring
+with_row	2	10	MEDDRA:10039580	
+with_row	2	10	MEDDRA:10039589	
+with_row	2	10	MESH:D002921	Cicatrix
+with_row	2	10	NCIT:C34483	Scar
+with_row	2	10	SNOMEDCT:12402003	
+with_row	2	10	SNOMEDCT:275322007	
+with_row	2	10	SNOMEDCT:48677004	
+with_row	2	10	UMLS:C0008767	Cicatrization
+with_row	2	10	UMLS:C2004491	Cicatrix

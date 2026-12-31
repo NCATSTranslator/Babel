@@ -81,8 +81,8 @@ def test_remote_listing_is_crawled_for_concords(monkeypatch):
         # A self link ("./"), or an absolute one back up the tree, must not make the crawl loop.
         base + "protein/": '<a href="./">.</a><a href="concords/">concords/</a><a href="ids/">ids/</a>',
         base + "protein/ids/": '<a href="PR">PR</a>',
-        # "../concords/" gets past _HREF but resolves to this same listing, so only the crawl's own
-        # guard (descend only, never revisit) stops it looping.
+        # "x/../" gets past the listing parser but resolves to this same listing, so only the crawl's
+        # own guard (descend only, never revisit) stops it looping.
         base + "protein/concords/": '<a href="UniProtKB">UniProtKB</a><a href="metadata-UniProtKB.yaml">m</a>'
         '<a href="x/../">self</a><a href="x/../../">up</a>',
     }

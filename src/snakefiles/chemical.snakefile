@@ -8,13 +8,16 @@ import src.snakefiles.util as util
 rule chemical_umls_ids:
     input:
         mrsty=config["download_directory"] + "/UMLS/MRSTY.RRF",
+        umls_labels=config["download_directory"] + "/UMLS/labels",
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/UMLS",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_umls_ids.tsv"
     run:
-        chemicals.write_umls_ids(input.mrsty, output.outfile, mesh_ownership=input.mesh_ownership)
+        chemicals.write_umls_ids(
+            input.mrsty, output.outfile, umls_labels=input.umls_labels, mesh_ownership=input.mesh_ownership
+        )
 
 
 rule chemical_rxnorm_ids:
@@ -125,13 +128,20 @@ rule chemical_drugcentral_ids:
 
 
 rule chemical_chebi_ids:
+    input:
+        # Retired ChEBI IDs, which must not reach glom() (chemicals.read_chebi_replacements(), #1125).
+        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/ids/CHEBI",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_chebi_ids.tsv"
     retries: 3  # Ubergraph sometimes fails mid-download and needs a retry.
+    params:
+        # Rerun trigger only: write_chebi_ids() reads it from config.yaml itself.
+        type_order=config["chemical_type_order"],
     run:
-        chemicals.write_chebi_ids(output.outfile)
+        chemicals.write_chebi_ids(output.outfile, input.secondary_ids, input.compounds)
 
 
 rule chemical_drugbank_ids:
@@ -153,8 +163,11 @@ rule chemical_ncit_food_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_food_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing food_ncit_roots reruns the query.
+        ncit_roots=config["food_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["food_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_ncit_nonfood_codes:
@@ -166,8 +179,11 @@ rule chemical_ncit_nonfood_codes:
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_ncit_nonfood_codes.tsv"
     retries: 3  # UberGraph sometimes fails mid-download and needs a retry.
+    params:
+        # A param, so that changing nonfood_ncit_roots reruns the query.
+        ncit_roots=config["nonfood_ncit_roots"],
     run:
-        ncit.write_ncit_descendant_codes(config["nonfood_ncit_roots"], output.outfile)
+        ncit.write_ncit_descendant_codes(params.ncit_roots, output.outfile)
 
 
 rule chemical_drugbank_food_extracts:
@@ -186,13 +202,16 @@ rule chemical_drugbank_food_extracts:
         outfile=config["intermediate_directory"] + "/chemicals/ids/DRUGBANK_food_extracts",
     benchmark:
         config["output_directory"] + "/benchmarks/chemical_drugbank_food_extracts.tsv"
+    params:
+        # A param, so that changing drugbank_extract_markers retypes the extracts.
+        extract_markers=config["drugbank_extract_markers"],
     run:
         drugbank.write_drugbank_food_extract_types(
             input.vocab_csv,
             input.unii_records,
             input.food_ncit_codes,
             input.nonfood_ncit_codes,
-            config["drugbank_extract_markers"],
+            params.extract_markers,
             output.outfile,
         )
 
@@ -203,13 +222,24 @@ rule chemical_drugbank_food_extracts:
 rule get_chemical_drugcentral_relationships:
     input:
         xreffile=config["download_directory"] + "/DrugCentral/xrefs",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # To tell which rows the build will skip (chemicals.redirect_retired_chebi_ids()).
+        badxrefs=chemicals.CHEMICAL_BAD_XREFS,
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/DrugCentral",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-DrugCentral.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chemical_drugcentral_relationships.tsv"
     run:
-        chemicals.build_drugcentral_relations(input.xreffile, output.outfile, output.metadata_yaml)
+        chemicals.build_drugcentral_relations(
+            input.xreffile,
+            output.outfile,
+            output.metadata_yaml,
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
+            badxrefs=input.badxrefs,
+        )
 
 
 rule get_chemical_umls_relationships:
@@ -239,13 +269,25 @@ rule get_chemical_rxnorm_relationships:
 
 
 rule get_chemical_wikipedia_relationships:
+    input:
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # To tell which rows the build will skip (chemicals.redirect_retired_chebi_ids()).
+        badxrefs=chemicals.CHEMICAL_BAD_XREFS,
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/wikipedia_mesh_chebi",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-wikipedia_mesh_chebi.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chemical_wikipedia_relationships.tsv"
     run:
-        chemicals.get_wikipedia_relationships(output.outfile, config, output.metadata_yaml)
+        chemicals.get_wikipedia_relationships(
+            output.outfile,
+            config,
+            output.metadata_yaml,
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
+            badxrefs=input.badxrefs,
+        )
 
 
 rule get_chemical_mesh_relationships:
@@ -279,6 +321,11 @@ rule get_chemical_unichem_relationships:
     input:
         structfile=config["download_directory"] + "/UNICHEM/structure.tsv.gz",
         reffile=config["download_directory"] + "/UNICHEM/reference.filtered.tsv",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
+        # ChEBI polymers whose UniChem InChIKey is another substance's, their repeat unit (#1394): left out of
+        # UNICHEM_CHEBI.
+        chebi_unit_structures=config["intermediate_directory"] + "/chemicals/partials/chebi_unit_structures.tsv",
     output:
         outfiles=expand(
             "{dd}/chemicals/concords/UNICHEM/UNICHEM_{ucc}",
@@ -296,7 +343,12 @@ rule get_chemical_unichem_relationships:
         # write_concord_metadata()'s read_concords() pass here: a malformed row surfaces later, when
         # chemical_unichem_concordia reads it. Adding metadata per UNICHEM_* file would fix both (#648).
         chemicals.write_unichem_concords(
-            input.structfile, input.reffile, config["intermediate_directory"] + "/chemicals/concords/UNICHEM"
+            input.structfile,
+            input.reffile,
+            config["intermediate_directory"] + "/chemicals/concords/UNICHEM",
+            input.chebi_secondary_ids,
+            input.chebi_compounds,
+            excluded_records=chemicals.read_unit_structure_chebis(input.chebi_unit_structures),
         )
 
 
@@ -325,6 +377,22 @@ rule get_chemical_pubchem_cas_concord:
         chemicals.make_pubchem_cas_concord(input.pubchemsynonyms, output.outfile, output.metadata_yaml)
 
 
+# PubChem's own InChIKeys. This is the only source of PubChem structures: UniChem's keys for 2.47 million
+# CIDs stopped matching PubChem's in 2026 and are no longer read (#1207). Listed in config.yaml's
+# chemical_structure_concords, so chemical_unichem_concordia gloms it with the UniChem structures. It
+# writes no metadata, as the UNICHEM_* concords do not (#648): write_concord_metadata() counts distinct
+# CURIEs in memory, which 250 million of them would not survive.
+rule get_pubchem_inchikey_concord:
+    input:
+        infile=config["download_directory"] + "/PUBCHEM.COMPOUND/CID-InChI-Key.gz",
+    output:
+        outfile=config["intermediate_directory"] + "/chemicals/concords/PUBCHEM_INCHIKEY",
+    benchmark:
+        config["output_directory"] + "/benchmarks/get_pubchem_inchikey_concord.tsv"
+    run:
+        chemicals.make_pubchem_inchikey_concord(input.infile, output.outfile)
+
+
 # GtoPdb's own InChIKeys, from ligands.tsv. This is the only source of GtoPdb structures: UniChem's
 # GtoPdb assignments lost their stereochemistry in 2026 and are no longer read (#1206). The concord is
 # listed in config.yaml's chemical_structure_concords, so chemical_unichem_concordia gloms it with the
@@ -347,10 +415,12 @@ rule get_chebi_concord:
         dbx=config["download_directory"] + "/CHEBI/database_accession.tsv",
         dbx_source=config["download_directory"] + "/CHEBI/source.tsv",
         dbx_status=config["download_directory"] + "/CHEBI/status.tsv",
+        secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
     output:
         outfile=config["intermediate_directory"] + "/chemicals/concords/CHEBI",
         propfile=config["intermediate_directory"] + "/chemicals/properties/get_chebi_concord.jsonl.gz",
         metadata_yaml=config["intermediate_directory"] + "/chemicals/concords/metadata-CHEBI.yaml",
+        unit_structures=config["intermediate_directory"] + "/chemicals/partials/chebi_unit_structures.tsv",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chebi_concord.tsv"
     run:
@@ -359,9 +429,11 @@ rule get_chebi_concord:
             input.dbx,
             input.dbx_source,
             input.dbx_status,
+            input.secondary_ids,
             output.outfile,
             propfile_gz=output.propfile,
             metadata_yaml=output.metadata_yaml,
+            unit_structures_outfile=output.unit_structures,
         )
 
 
@@ -372,7 +444,7 @@ rule chemical_unichem_concordia:
             dd=config["intermediate_directory"],
             ucc=config["unichem_datasources"],
         ),
-        # Sources whose own InChIKeys we trust over UniChem's (GtoPdb, #1206).
+        # Sources whose own InChIKeys we trust over UniChem's (PubChem #1207, GtoPdb #1206).
         structure_concords=expand(
             "{dd}/chemicals/concords/{cc}",
             dd=config["intermediate_directory"],
@@ -409,6 +481,9 @@ rule untyped_chemical_compendia:
         mesh_ownership=config["intermediate_directory"] + "/umls/mesh_ownership.tsv",
         # Declared as an input so editing the file re-triggers this rule.
         badxrefs=chemicals.CHEMICAL_BAD_XREFS,
+        # To skip a bad xref listed under a ChEBI ID that ChEBI has since retired: the concords name its replacement.
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         typesfile=config["intermediate_directory"] + "/chemicals/partials/types",
         untyped_file=config["intermediate_directory"] + "/chemicals/partials/untyped_compendium",
@@ -440,6 +515,7 @@ rule untyped_chemical_compendia:
             mesh_ownership=input.mesh_ownership,
             badxrefs=input.badxrefs,
             applied_badxrefs=output.applied_badxrefs,
+            chebi_replacements=chemicals.read_chebi_replacements(input.chebi_secondary_ids, input.chebi_compounds),
         )
 
 
@@ -454,6 +530,10 @@ rule chemical_compendia:
         # CURIE->biolink:Type file here; today that is only the DRUGBANK food-and-extract retype
         # (issues #828, #935).
         food_type_files=[config["intermediate_directory"] + "/chemicals/ids/DRUGBANK_food_extracts"],
+        # For the names of ChEBI entries newer than UberGraph's copy of ChEBI (read_missing_chebi_labels()).
+        chebi_labels=config["download_directory"] + "/CHEBI/labels",
+        chebi_secondary_ids=config["download_directory"] + "/CHEBI/secondary_ids.tsv",
+        chebi_compounds=config["download_directory"] + "/CHEBI/compounds.tsv",
     output:
         expand("{od}/compendia/{ap}", od=config["output_directory"], ap=config["chemical_outputs"]),
         temp(expand("{od}/synonyms/{ap}", od=config["output_directory"], ap=config["chemical_outputs"])),
@@ -463,6 +543,11 @@ rule chemical_compendia:
     resources:
         mem="512G",
         runtime="7h",  # This used to fully happen inside 6h, but after adding Food.txt it takes 5.5h, so let's give it a bit more time.
+    params:
+        # Rerun triggers only: see get_write_compendium_config() in src/snakefiles/util.py.
+        **util.get_write_compendium_config(config),
+        # Rerun trigger only: build_compendia() and create_typed_sets() read it from config.yaml themselves.
+        type_order=config["chemical_type_order"],
     run:
         chemicals.build_compendia(
             input.typesfile,
@@ -471,6 +556,9 @@ rule chemical_compendia:
             input.metadata_yamls,
             input.icrdf_filename,
             input.food_type_files,
+            labels=chemicals.read_missing_chebi_labels(
+                input.chebi_labels, input.chebi_secondary_ids, input.chebi_compounds
+            ),
         )
 
 
