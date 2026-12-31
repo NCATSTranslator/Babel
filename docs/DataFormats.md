@@ -342,6 +342,14 @@ ATTACH 'https://stars.renci.org/var/babel/latest/duckdb/duckdbs/filename=Protein
 
 The newest public build, 2025dec11, has no `Concord.parquet` or `Identifier.parquet`, so the first
 query needs a later one ([#1609](https://github.com/NCATSTranslator/Babel/issues/1609)).
+A Translator-only release, such as 2026jul22, isn't published there at all: ask the maintainer for a
+copy, which the same queries read by its path.
+
+`Identifier.parquet` and `Concord.parquet` answer "which ids file claimed this CURIE, and which
+concord edges name it" without the build's `intermediate/` tree.
+`src/reports/duplicate_curie_routes.py` is a worked example: it joins a build's duplicate-CURIE
+reports to the two files to say how each duplicated identifier reached each compendium
+([`sources/UMLS/ProteinChemicalDuplicates.md`](sources/UMLS/ProteinChemicalDuplicates.md)).
 
 HTTP has no directory globbing, so list the files you want before passing them to
 `read_parquet([...])`: fetch the directory index with `curl`, and skip the conflation directories

@@ -143,6 +143,12 @@ letting it accumulate in `AGENTS.md` — `AGENTS.md` should point here, not dupl
   [UMLS/cuis-without-usable-atom/](./UMLS/cuis-without-usable-atom/README.md) — the CUIs whose
   English atoms are all suppressed, which no `ids/UMLS` includes because they have no name, and how
   many unnamed cliques they made in 2026jul22.
+  [UMLS/ProteinChemicalDuplicates.md](./UMLS/ProteinChemicalDuplicates.md) — why 542 UMLS CUIs and
+  17,631 MeSH descriptors are in both Protein and a chemical compendium in 2026jul22
+  ([#308](https://github.com/NCATSTranslator/Babel/issues/308),
+  [#513](https://github.com/NCATSTranslator/Babel/issues/513)), the last build before a CUI followed
+  its MeSH descriptor, and which of them that rule should leave. Includes the tracer that says how
+  each duplicated identifier reached each compendium, and the script behind the prediction.
 - **UMLS / GO** ([UMLS/GO.md](./UMLS/GO.md)) — a summary of how UMLS's GO atoms reach the process
   and anatomy compendia (or are rejected), how duplicates are handled, and which atoms become UMLS
   synonyms, with the rejected alternatives and a replay script that measures each against a
