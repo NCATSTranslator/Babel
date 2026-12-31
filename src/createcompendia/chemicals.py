@@ -1,4 +1,3 @@
-import csv
 import gzip
 import hashlib
 import json
@@ -27,6 +26,7 @@ from src.categories import (
     SMALL_MOLECULE,
 )
 from src.createcompendia.chemicalparent import split_inchikey
+from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_secondary_ids
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
@@ -127,7 +127,7 @@ CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
 CHEBI_SDF_KEY_INCHIKEY = "inchikey"
 
 # The SDF's SECONDARY_ID tag is watched as a canary but no longer read: secondary IDs come from
-# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER), because the SDF lists only ChEBI
+# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER in src/datahandlers/chebi.py), because the SDF lists only ChEBI
 # entries that have a structure. Reading the SDF lost every secondary ID of a structureless entry,
 # such as CHEBI:21241 of CHEBI:176783 "vitamin C" (#621).
 CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
@@ -250,14 +250,6 @@ CHEBI_DBX_ACCESSION_TYPE = "MANUAL_X_REF"
 # Whether SUBMITTED is in fact reviewed by some other route is issue #957; if it turns out to be
 # trustworthy, adding it here is the whole change.
 CHEBI_DBX_ACCEPTED_STATUSES = frozenset({"CHECKED", "OK"})
-
-# The header of ChEBI's flat_files/secondary_ids.tsv: one row per secondary ID, both columns bare
-# ChEBI numbers (`176783  21241` makes CHEBI:21241 a secondary ID of CHEBI:176783 "vitamin C"). It
-# covers every ChEBI entry, with or without a structure, where the SDF's SECONDARY_ID tag covers only
-# the entries with one: in the 2026-12 release the two agree on every entry in the SDF, and the flat
-# file adds 2,401 secondary IDs on 1,185 structureless entries (#621;
-# docs/sources/CHEBI/scripts/compare_secondary_ids.py recounts this).
-CHEBI_SECONDARY_IDS_HEADER = ["compound_id", "secondary_id"]
 
 
 def write_untyped_compendium(path, cliques):
@@ -1163,74 +1155,6 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def read_chebi_secondary_ids(secondary_ids_tsv):
-    """
-    Yield (primary CURIE, secondary CURIE) pairs from ChEBI's secondary_ids.tsv.
-
-    Raises rather than skipping a row it can't read: the file is small (~19,000 rows) and every row in
-    the 2026-12 release is two bare integers, so anything else means ChEBI changed the format, and a
-    skipped row is a secondary ID that silently stops normalizing.
-
-    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
-    :raise ValueError: If the header isn't CHEBI_SECONDARY_IDS_HEADER, or a row isn't two integers.
-    """
-    with open_maybe_gzipped(secondary_ids_tsv) as inf:
-        header = inf.readline().rstrip("\n").split("\t")
-        if header != CHEBI_SECONDARY_IDS_HEADER:
-            raise ValueError(
-                f"ChEBI secondary ID file {secondary_ids_tsv} has header {header}, not "
-                f"{CHEBI_SECONDARY_IDS_HEADER}. ChEBI has probably changed its layout; update "
-                f"read_chebi_secondary_ids() to match."
-            )
-        for line_number, line in enumerate(inf, start=2):
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            columns = line.split("\t")
-            if len(columns) != 2 or not all(column.isdigit() for column in columns):
-                raise ValueError(
-                    f"ChEBI secondary ID file {secondary_ids_tsv} line {line_number} is {line!r}, not "
-                    f"two tab-separated ChEBI numbers."
-                )
-            yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
-
-
-def read_chebi_compound_names(compounds_tsv):
-    """
-    Return {CURIE: name} for every entry in ChEBI's compounds.tsv, which lists all the entries ChEBI publishes, with
-    or without a structure, and no retired ones.
-
-    The name is the ascii_name column, which is the text UberGraph has as the label (the same for all but 19 of the
-    218,531 entries in both, December 2026 against UberGraph in November). The name column has HTML markup.
-
-    :param compounds_tsv: The path to compounds.tsv, gzipped or not.
-    :raise ValueError: If the file isn't in the layout this expects, or lists nothing. read_chebi_replacements()
-        would otherwise take every replacement for unpublished.
-    """
-    with open_maybe_gzipped(compounds_tsv) as inf:
-        # csv, not split("\t"): a quoted definition can hold a line break.
-        reader = csv.reader(inf, delimiter="\t")
-        header = next(reader, [])
-        if header[:1] != ["id"] or "ascii_name" not in header:
-            raise ValueError(
-                f"ChEBI compounds file {compounds_tsv} has header {header}, which doesn't start with id or has no "
-                f"ascii_name."
-            )
-        name_column = header.index("ascii_name")
-        names = {}
-        for row in reader:
-            if not row:
-                continue
-            if not row[0].isdigit():
-                raise ValueError(
-                    f"ChEBI compounds file {compounds_tsv} line {reader.line_num} has ID {row[0]!r}, not a ChEBI number."
-                )
-            names[f"{CHEBI}:{row[0]}"] = row[name_column].strip()
-    if not names:
-        raise ValueError(f"ChEBI compounds file {compounds_tsv} lists no compounds.")
-    return names
-
-
 def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
     """
     Return {CURIE: ChEBI's name} for each entry that replaced a retired ID but has no label in `labels`.
@@ -1438,7 +1362,7 @@ def make_chebi_relations(
     links in that case, so we will use both the structured and unstructured chemical entries.
 
     Secondary IDs come from `secondary_ids` (ChEBI's secondary_ids.tsv), not from the SDF, which lists only
-    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER.
+    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER in src/datahandlers/chebi.py.
 
     A polymer whose structure is another substance's (find_unit_structure_chebis()) gets no PubChem Compound xref:
     ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate" links to

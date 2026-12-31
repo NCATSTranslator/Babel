@@ -1,0 +1,352 @@
+format-version: 1.2
+data-version: chebi/258
+date: 17:12:2026 14:26
+saved-by: chebi
+subsetdef: 1:STAR "Preliminary entries"
+subsetdef: 2:STAR "Annotated by 3rd party"
+subsetdef: 3:STAR "Manually annotated by ChEBI Team"
+synonymtypedef: BRAND:NAME "BRAND NAME"
+synonymtypedef: http://purl.obolibrary.org/obo/chebi/INN "INN"
+synonymtypedef: IUPAC:NAME "IUPAC NAME"
+default-namespace: chebi_ontology
+idspace: chemrof https://w3id.org/chemrof/ 
+idspace: foaf http://xmlns.com/foaf/0.1/ 
+idspace: oboInOwl http://www.geneontology.org/formats/oboInOwl# 
+idspace: terms http://purl.org/dc/terms/ 
+remark: ChEBI subsumes and replaces the Chemical Ontology first. This ontology was developed by Michael Ashburner and Pankaj Jaiswal. Data was cuarated by The ChEBI Curation Team. For any queries contact chebi-help@ebi.ac.uk
+ontology: chebi_lite
+property_value: foaf:homepage "https://www.ebi.ac.uk/chebi" xsd:anyURI
+property_value: owl:versionInfo "258" xsd:string
+property_value: terms:description "Chemical Entities of Biological Interest, also known as ChEBI, is a chemical database and ontology of molecular entities focused on 'small' chemical compounds, that is part of the Open Biomedical Ontologies (OBO) effort at the European Bioinformatics Institute (EBI)." xsd:string
+property_value: terms:license https://creativecommons.org/licenses/by/4.0/
+property_value: terms:title "ChEBI Ontology" xsd:string
+
+[Term]
+id: CHEBI:13218
+alt_id: CHEBI:13668
+
+[Term]
+id: CHEBI:15339
+name: acceptor
+alt_id: CHEBI:13699
+alt_id: CHEBI:2377
+def: "A molecular entity that can accept an electron, a pair of electrons, an atom or a group from another molecular entity." []
+subset: 3:STAR
+is_a: CHEBI:51086 ! chemical role
+
+[Term]
+id: CHEBI:16646
+name: carbohydrate
+alt_id: CHEBI:15131
+alt_id: CHEBI:23008
+alt_id: CHEBI:9318
+def: "Any member of the class of organooxygen compounds that is a polyhydroxy-aldehyde or -ketone or a lactol resulting from their intramolecular condensation (monosaccharides); substances derived from these by reduction of the carbonyl group (alditols), by oxidation of one or more hydroxy groups to afford the corresponding aldehydes, ketones, or carboxylic acids, or by replacement of one or more hydroxy group(s) by a hydrogen atom; and polymeric products arising by intermolecular acetal formation between two or more such molecules (disaccharides, polysaccharides and oligosaccharides). Carbohydrates contain only carbon, hydrogen and oxygen atoms; prior to any oxidation or reduction, most have the empirical formula C<small><sub><em>m</em></sub></small>(H<small><sub>2</sub></small>O)<small><sub><em>n</em></sub></small>. Compounds obtained from carbohydrates by substitution, etc., are known as carbohydrate derivatives and may contain other elements. Cyclitols are generally not regarded as carbohydrates." []
+subset: 3:STAR
+is_a: CHEBI:78616 ! carbohydrates and carbohydrate derivatives
+
+[Term]
+id: CHEBI:16670
+name: peptide
+alt_id: CHEBI:14753
+alt_id: CHEBI:25906
+alt_id: CHEBI:7990
+def: "Amide derived from two or more amino carboxylic acid molecules (the same or different) by formation of a covalent bond from the carbonyl carbon of one to the nitrogen atom of another with formal loss of water. The term is usually applied to structures formed from α-amino acids, but it includes those derived from any amino carboxylic acid. X = OH, OR, NH2, NHR, etc." []
+subset: 3:STAR
+is_a: CHEBI:37622 ! carboxamide
+is_a: CHEBI:50047 ! organic amino compound
+relationship: BFO:0000051 CHEBI:33708 ! has part amino-acid residue
+relationship: RO:0018036 CHEBI:60466 ! is tautomer of peptide zwitterion
+
+[Term]
+id: CHEBI:167559
+name: glycan
+def: "Any oligosaccharide, polysaccharide or their derivatives consisting of monosaccharides or monosaccharide derivatives linked by glycosidic bonds. See also <a href=\"http://www.ontobee.org/ontology/GNO?iri=http://purl.obolibrary.org/obo/GNO_00000001\" target=\"_blank\">http://www.ontobee.org/ontology/GNO?iri=http://purl.obolibrary.org/obo/GNO_00000001</a>." []
+subset: 3:STAR
+is_a: CHEBI:78616 ! carbohydrates and carbohydrate derivatives
+
+[Term]
+id: CHEBI:18154
+name: polysaccharide
+alt_id: CHEBI:14864
+alt_id: CHEBI:26205
+alt_id: CHEBI:8322
+def: "A biomacromolecule consisting of large numbers of monosaccharide residues linked glycosidically. This term is commonly used only for those containing more than ten monosaccharide residues." []
+subset: 3:STAR
+is_a: CHEBI:16646 ! carbohydrate
+is_a: CHEBI:167559 ! glycan
+is_a: CHEBI:33694 ! biomacromolecule
+
+[Term]
+id: CHEBI:194215
+name: pEH
+subset: 2:STAR
+is_a: CHEBI:16670 ! peptide
+
+[Term]
+id: CHEBI:23367
+name: molecular entity
+def: "Any constitutionally or isotopically distinct atom, molecule, ion, ion pair, radical, radical ion, complex, conformer etc., identifiable as a separately distinguishable entity." []
+subset: 3:STAR
+is_a: CHEBI:24431 ! chemical entity
+
+[Term]
+id: CHEBI:24431
+name: chemical entity
+def: "A chemical entity is a physical entity of interest in chemistry including molecular entities, parts thereof, and chemical substances." []
+subset: 3:STAR
+
+[Term]
+id: CHEBI:25806
+name: oxygen molecular entity
+subset: 3:STAR
+is_a: CHEBI:33304 ! chalcogen molecular entity
+relationship: BFO:0000051 CHEBI:25805 ! has part oxygen atom
+
+[Term]
+id: CHEBI:27189
+is_obsolete: true
+
+[Term]
+id: CHEBI:28675
+name: dextrin
+alt_id: CHEBI:23651
+alt_id: CHEBI:23652
+alt_id: CHEBI:4468
+def: "Glucans produced by the hydrolysis of starch or glycogen. They are mixtures of polymers of <small>D</small>-glucose units linked by α(1→4) or α(1→6) glycosidic bonds." []
+subset: 3:STAR
+is_a: CHEBI:37163 ! glucan
+relationship: RO:0000087 CHEBI:35554 ! has role cardiovascular drug
+relationship: RO:0000087 CHEBI:35610 ! has role antineoplastic agent
+relationship: RO:0000087 CHEBI:64946 ! has role anti-HIV agent
+
+[Term]
+id: CHEBI:32988
+name: amide
+alt_id: CHEBI:22473
+alt_id: CHEBI:2633
+def: "An amide is a derivative of an oxoacid R<small><sub><em>k</em></sub></small>E(=O)<small><sub><em>l</em></sub></small>(OH)<small><sub><em>m</em></sub></small> (<em>l</em> ≠ 0) in which an acidic hydroxy group has been replaced by an amino or substituted amino group." []
+subset: 3:STAR
+is_a: CHEBI:51143 ! nitrogen molecular entity
+
+[Term]
+id: CHEBI:33256
+name: primary amide
+def: "A derivative of an oxoacid R<small><sub><em>k</em></sub></small>E(=O)<small><sub><em>l</em></sub></small>(OH)<small><sub><em>m</em></sub></small> (<em>l</em> ≠ 0) in which an acidic hydroxy group has been replaced by an amino or substituted amino group." []
+subset: 3:STAR
+is_a: CHEBI:32988 ! amide
+
+[Term]
+id: CHEBI:33285
+name: heteroorganic entity
+def: "A heteroorganic entity is an organic molecular entity in which carbon atoms or organic groups are bonded directly to one or more heteroatoms." []
+subset: 3:STAR
+is_a: CHEBI:50860 ! organic molecular entity
+
+[Term]
+id: CHEBI:33302
+name: pnictogen molecular entity
+def: "A p-block molecular entity containing any pnictogen." []
+subset: 3:STAR
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33300 ! has part pnictogen
+
+[Term]
+id: CHEBI:33304
+name: chalcogen molecular entity
+def: "Any p-block molecular entity containing a chalcogen." []
+subset: 3:STAR
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33303 ! has part chalcogen
+
+[Term]
+id: CHEBI:33579
+name: main group molecular entity
+def: "A molecular entity containing one or more atoms from any of groups 1, 2, 13, 14, 15, 16, 17, and 18 of the periodic table." []
+subset: 3:STAR
+is_a: CHEBI:23367 ! molecular entity
+relationship: BFO:0000051 CHEBI:33318 ! has part main group element atom
+
+[Term]
+id: CHEBI:33582
+name: carbon group molecular entity
+subset: 3:STAR
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33306 ! has part carbon group element atom
+
+[Term]
+id: CHEBI:33675
+name: p-block molecular entity
+def: "A main group molecular entity that contains one or more atoms of a p-block element." []
+subset: 3:STAR
+is_a: CHEBI:33579 ! main group molecular entity
+relationship: BFO:0000051 CHEBI:33560 ! has part p-block element atom
+
+[Term]
+id: CHEBI:33694
+name: biomacromolecule
+def: "A macromolecule formed by a living organism." []
+subset: 3:STAR
+is_a: CHEBI:33839 ! macromolecule
+is_a: CHEBI:50860 ! organic molecular entity
+
+[Term]
+id: CHEBI:33839
+name: macromolecule
+def: "A macromolecule is a molecule of high relative molecular mass, the structure of which essentially comprises the multiple repetition of units derived, actually or conceptually, from molecules of low relative molecular mass." []
+subset: 3:STAR
+is_a: CHEBI:36357 ! polyatomic entity
+
+[Term]
+id: CHEBI:35352
+name: organonitrogen compound
+def: "Any heteroorganic entity containing at least one carbon-nitrogen bond." []
+subset: 3:STAR
+is_a: CHEBI:33285 ! heteroorganic entity
+is_a: CHEBI:51143 ! nitrogen molecular entity
+
+[Term]
+id: CHEBI:36342
+name: subatomic particle
+def: "A particle smaller than an atom." []
+subset: 3:STAR
+
+[Term]
+id: CHEBI:36357
+name: polyatomic entity
+def: "Any molecular entity consisting of more than one atom." []
+subset: 3:STAR
+is_a: CHEBI:23367 ! molecular entity
+relationship: BFO:0000051 CHEBI:24433 ! has part group
+
+[Term]
+id: CHEBI:36962
+name: organochalcogen compound
+def: "An organochalcogen compound is a compound containing at least one carbon-chalcogen bond." []
+subset: 3:STAR
+is_a: CHEBI:33285 ! heteroorganic entity
+is_a: CHEBI:33304 ! chalcogen molecular entity
+
+[Term]
+id: CHEBI:36963
+name: organooxygen compound
+def: "An organochalcogen compound containing at least one carbon-oxygen bond." []
+subset: 3:STAR
+is_a: CHEBI:25806 ! oxygen molecular entity
+is_a: CHEBI:36962 ! organochalcogen compound
+
+[Term]
+id: CHEBI:37163
+name: glucan
+alt_id: CHEBI:24255
+alt_id: CHEBI:5392
+def: "A polysaccharide composed of glucose residues." []
+subset: 3:STAR
+is_a: CHEBI:37164 ! homopolysaccharide
+
+[Term]
+id: CHEBI:37164
+name: homopolysaccharide
+def: "Glycans composed of a single type of monosaccharide residue. They are named by replacing the ending '-ose' of the sugar by '-an'." []
+subset: 3:STAR
+is_a: CHEBI:18154 ! polysaccharide
+
+[Term]
+id: CHEBI:37622
+name: carboxamide
+alt_id: CHEBI:35354
+alt_id: CHEBI:35355
+def: "An amide of a carboxylic acid, having the structure RC(=O)NR<small><sub>2</sub></small>. The term is used as a suffix in systematic name formation to denote the ‒C(=O)NH<small><sub>2</sub></small> group including its carbon atom." []
+subset: 3:STAR
+is_a: CHEBI:33256 ! primary amide
+is_a: CHEBI:35352 ! organonitrogen compound
+is_a: CHEBI:36963 ! organooxygen compound
+relationship: BFO:0000051 CHEBI:23004 ! has part carbamoyl group
+
+[Term]
+id: CHEBI:50047
+name: organic amino compound
+def: "A compound formally derived from ammonia by replacing one, two or three hydrogen atoms by organyl groups." []
+subset: 3:STAR
+is_a: CHEBI:35352 ! organonitrogen compound
+is_a: CHEBI:50860 ! organic molecular entity
+relationship: RO:0000087 CHEBI:39142 ! has role Bronsted base
+relationship: RO:0018040 CHEBI:16134 ! has parent hydride ammonia
+
+[Term]
+id: CHEBI:50860
+name: organic molecular entity
+alt_id: CHEBI:25700
+alt_id: CHEBI:33244
+def: "Any molecular entity that contains carbon." []
+subset: 3:STAR
+is_a: CHEBI:33582 ! carbon group molecular entity
+relationship: BFO:0000051 CHEBI:27594 ! has part carbon atom
+
+[Term]
+id: CHEBI:50906
+name: role
+def: "A role is particular behaviour which a material entity may exhibit." []
+subset: 3:STAR
+
+[Term]
+id: CHEBI:51086
+name: chemical role
+def: "A role played by the molecular entity or part thereof within a chemical context." []
+subset: 3:STAR
+is_a: CHEBI:50906 ! role
+
+[Term]
+id: CHEBI:51143
+name: nitrogen molecular entity
+alt_id: CHEBI:25556
+alt_id: CHEBI:7594
+subset: 3:STAR
+is_a: CHEBI:33302 ! pnictogen molecular entity
+relationship: BFO:0000051 CHEBI:25555 ! has part nitrogen atom
+
+[Term]
+id: CHEBI:59999
+name: chemical substance
+def: "A chemical substance is a portion of matter of constant composition, composed of molecular entities of the same type or of different types." []
+subset: 3:STAR
+is_a: CHEBI:24431 ! chemical entity
+
+[Term]
+id: CHEBI:60004
+name: mixture
+def: "A mixture is a chemical substance composed of multiple molecules, at least two of which are of a different kind." []
+subset: 3:STAR
+is_a: CHEBI:59999 ! chemical substance
+
+[Term]
+id: CHEBI:60911
+name: racemate
+def: "A racemate is an equimolar mixture of a pair of enantiomers." []
+subset: 3:STAR
+is_a: CHEBI:60004 ! mixture
+
+[Term]
+id: CHEBI:749672
+name: nadide
+subset: 2:STAR
+is_a: CHEBI:60911 ! racemate
+
+[Term]
+id: CHEBI:78616
+name: carbohydrates and carbohydrate derivatives
+def: "Any organooxygen compound that is a polyhydroxy-aldehyde or -ketone, or a compound derived from one. Carbohydrates contain only carbon, hydrogen and oxygen and usually have an empirical formula C<small><sub><em>m</em></sub></small>(H<small><sub>2</sub></small>O)<small><sub><em>n</em></sub></small>; carbohydrate derivatives may contain other elements by substitution or condensation." []
+subset: 3:STAR
+is_a: CHEBI:36963 ! organooxygen compound
+
+[Term]
+id: CHEBI:81948
+name: tralkoxydim
+subset: 2:STAR
+is_a: CHEBI:60004 ! mixture
+
+[Typedef]
+id: BFO:0000051
+name: has part
+xref: BFO:0000051
+is_cyclic: false
+is_transitive: true

@@ -36,12 +36,12 @@ from src.createcompendia.chemicals import (
     combine_unichem,
     create_typed_sets,
     read_chebi_replacements,
-    read_chebi_secondary_ids,
     read_untyped_compendium,
     redirect_retired_chebi_ids,
     redirect_retired_unichem_rows,
     replace_retired_chebi_types,
 )
+from src.datahandlers.chebi import read_chebi_secondary_ids
 from src.prefixes import CHEBI
 from src.util import get_config
 

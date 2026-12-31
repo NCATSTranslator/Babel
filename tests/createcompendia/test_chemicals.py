@@ -42,10 +42,8 @@ from src.createcompendia.chemicals import (
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
     make_pubchem_mesh_concord,
-    read_chebi_compound_names,
     read_chebi_lookup_ids,
     read_chebi_replacements,
-    read_chebi_secondary_ids,
     read_missing_chebi_labels,
     read_unit_structure_chebis,
     read_untyped_compendium,
@@ -56,6 +54,7 @@ from src.createcompendia.chemicals import (
     write_unichem_concords,
     write_untyped_compendium,
 )
+from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_secondary_ids
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID

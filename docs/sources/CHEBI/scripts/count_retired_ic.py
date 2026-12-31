@@ -14,7 +14,8 @@ seconds, since it reads only the ChEBI rows of icRDF.tsv.
 import sys
 from collections import Counter
 
-from src.createcompendia.chemicals import read_chebi_replacements, read_chebi_secondary_ids
+from src.createcompendia.chemicals import read_chebi_replacements
+from src.datahandlers.chebi import read_chebi_secondary_ids
 from src.prefixes import CHEBI
 
 CHEBI_IRI = "http://purl.obolibrary.org/obo/CHEBI_"
