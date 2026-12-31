@@ -28,7 +28,8 @@ import os
 import sys
 from collections import Counter, defaultdict
 
-from src.createcompendia.chemicals import CHEBI_SDF_KEY_SECONDARY_ID, read_chebi_secondary_ids
+from src.createcompendia.chemicals import CHEBI_SDF_KEY_SECONDARY_ID
+from src.datahandlers.chebi import read_chebi_secondary_ids
 from src.prefixes import CHEBI
 from src.sdfreader import read_sdf
 from src.util import open_maybe_gzipped

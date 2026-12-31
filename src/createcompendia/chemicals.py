@@ -1,4 +1,3 @@
-import csv
 import gzip
 import hashlib
 import json
@@ -27,6 +26,7 @@ from src.categories import (
     SMALL_MOLECULE,
 )
 from src.createcompendia.chemicalparent import split_inchikey
+from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_ontology, read_chebi_secondary_ids
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.datahandlers.unii import UNII_ORGANISM_COLUMNS, read_unii_records
@@ -49,7 +49,6 @@ from src.prefixes import (
 )
 from src.properties import HAS_ALTERNATIVE_ID, Property
 from src.sdfreader import POLYMER_SGROUP_KEY, POLYMER_SGROUP_TYPES, read_sdf
-from src.ubergraph import UberGraph
 from src.util import (
     Text,
     ensure_parent_dir,
@@ -127,7 +126,7 @@ CHEBI_SDF_KEY_PUBCHEM = "pubchemcompounddatabaselinks"
 CHEBI_SDF_KEY_INCHIKEY = "inchikey"
 
 # The SDF's SECONDARY_ID tag is watched as a canary but no longer read: secondary IDs come from
-# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER), because the SDF lists only ChEBI
+# secondary_ids.tsv instead (see CHEBI_SECONDARY_IDS_HEADER in src/datahandlers/chebi.py), because the SDF lists only ChEBI
 # entries that have a structure. Reading the SDF lost every secondary ID of a structureless entry,
 # such as CHEBI:21241 of CHEBI:176783 "vitamin C" (#621).
 CHEBI_SDF_KEY_SECONDARY_ID = "secondary_id"
@@ -250,14 +249,6 @@ CHEBI_DBX_ACCESSION_TYPE = "MANUAL_X_REF"
 # Whether SUBMITTED is in fact reviewed by some other route is issue #957; if it turns out to be
 # trustworthy, adding it here is the whole change.
 CHEBI_DBX_ACCEPTED_STATUSES = frozenset({"CHECKED", "OK"})
-
-# The header of ChEBI's flat_files/secondary_ids.tsv: one row per secondary ID, both columns bare
-# ChEBI numbers (`176783  21241` makes CHEBI:21241 a secondary ID of CHEBI:176783 "vitamin C"). It
-# covers every ChEBI entry, with or without a structure, where the SDF's SECONDARY_ID tag covers only
-# the entries with one: in the 2026-12 release the two agree on every entry in the SDF, and the flat
-# file adds 2,401 secondary IDs on 1,185 structureless entries (#621;
-# docs/sources/CHEBI/scripts/compare_secondary_ids.py recounts this).
-CHEBI_SECONDARY_IDS_HEADER = ["compound_id", "secondary_id"]
 
 
 def write_untyped_compendium(path, cliques):
@@ -474,73 +465,38 @@ def write_mesh_ids(outfile, mesh_registry):
 #    obo.write_obo_ids(irisandtypes, outfile, order, exclude=[])
 
 
-def write_chebi_ids(outfile, secondary_ids, compounds):
-    """Write every ChEBI chemical entity in UberGraph, with its Biolink type, to `outfile`.
+def write_chebi_ids(outfile, chebi_ontology):
+    """Write every ChEBI chemical entity, with its Biolink type, to `outfile`, sorted.
 
-    UberGraph still lists some IDs that ChEBI has retired (17 in 2026jul22), each of which would lead a clique
-    of its own while write_compendium() also adds it to its replacement's clique (#1125). So a retired ID is
-    written as its replacement, unless UberGraph lists that too. Writing the replacement, rather than only
-    skipping the retired ID, keeps the entry when UberGraph's copy of ChEBI is older than the merge
-    (replace_retired_chebi_types()).
+    Read from ChEBI's own ontology file rather than UberGraph, whose copy can be a release or more older than the ChEBI
+    files the concords and secondary IDs come from. A chemical it lacked had no row here, and a role it lacked wasn't kept
+    out of chemical cliques (#1557). chemical_role.write_chebi_ids() has to read the same file: a term that ChEBI had
+    moved between the two branches could otherwise be in both ids files, or in neither.
 
-    :param secondary_ids: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
-    :param compounds: ChEBI's compounds.tsv (likewise).
+    No retired ID needs replacing here, because chebi.check_chebi_release() fails the download if the ontology still has
+    one.
+
+    A ChEBI entry gets no type from its structure: one that isn't a racemate, peptide or mixture is a ChemicalEntity,
+    and its clique's type comes from the other members. This used to ask UberGraph for SMILES, and got none once their
+    predicate was renamed. #1086 is to read them from ChEBI's SDF, which changes the type of some cliques.
+
+    :param chebi_ontology: ChEBI's chebi_lite.obo.gz (chebi.read_chebi_ontology()).
     """
-    replacements = read_chebi_replacements(secondary_ids, compounds)
-    # We're not using obo.write_obo_ids here because we need to 1) grab smiles as well and 2) figure out the types
-    chemical_entity_id = f"{CHEBI}:24431"
-    racimate_id = f"{CHEBI}:60911"
-    mixture_id = f"{CHEBI}:60004"
-    peptide_id = f"{CHEBI}:16670"
-    uber = UberGraph()
-    uberres_chems = uber.get_subclasses_and_smiles(chemical_entity_id)
-    uberres_racimates = set([x["descendent"] for x in uber.get_subclasses_of(racimate_id)])  # no smiles for this one
-    uberres_mixtures = set([x["descendent"] for x in uber.get_subclasses_of(mixture_id)])  # no smiles for this one
-    uberres_peptides = set([x["descendent"] for x in uber.get_subclasses_of(peptide_id)])  # no smiles for this one
-    rows = []
-    for k in uberres_chems:
-        desc = k["descendent"]
-        if not desc.startswith("CHEBI"):
-            continue
-        if desc in uberres_racimates:
-            ctype = MOLECULAR_MIXTURE
-        elif desc in uberres_peptides:
-            ctype = POLYPEPTIDE
-        elif desc in uberres_mixtures:
-            ctype = CHEMICAL_MIXTURE
-        elif "SMILES" in k:
-            # Is it a mixture?
-            ctype = get_type_from_smiles(k["SMILES"])
-        else:
-            # What is it?
-            ctype = CHEMICAL_ENTITY
-        rows.append((desc, ctype))
+    ontology = read_chebi_ontology(chebi_ontology)
+    racemates = ontology.descendants(f"{CHEBI}:60911")
+    peptides = ontology.descendants(f"{CHEBI}:16670")
+    mixtures = ontology.descendants(f"{CHEBI}:60004")
     with open(outfile, "w") as idfile:
-        for curie, ctype in replace_retired_chebi_types(rows, replacements):
+        for curie in sorted(ontology.descendants(f"{CHEBI}:24431")):  # chemical entity
+            if curie in racemates:  # Before mixtures, which include every racemate.
+                ctype = MOLECULAR_MIXTURE
+            elif curie in peptides:
+                ctype = POLYPEPTIDE
+            elif curie in mixtures:
+                ctype = CHEMICAL_MIXTURE
+            else:
+                ctype = CHEMICAL_ENTITY
             idfile.write(f"{curie}\t{ctype}\n")
-
-
-def replace_retired_chebi_types(rows, replacements):
-    """
-    Return the (CURIE, Biolink type) `rows` of ids/CHEBI with each retired ID changed to its replacement, or left out
-    if the replacement has a row of its own.
-
-    Each CURIE is returned once. If two retired IDs with one replacement have different types, it gets the one
-    config.yaml's chemical_type_order prefers, as a clique would. With a row for each, read_identifier_file() would
-    keep the last, so the type would depend on the order UberGraph returned them in.
-
-    :param rows: A list of (CURIE, Biolink type) pairs.
-    :param replacements: read_chebi_replacements()'s mapping.
-    """
-    order = get_config()["chemical_type_order"]
-    listed = {curie for curie, _ in rows}
-    types = {}
-    for curie, biolink_type in rows:
-        current = replacements.get(curie, curie)
-        if current != curie and current in listed:
-            continue
-        types[current] = min(types.get(current, biolink_type), biolink_type, key=order.index)
-    return list(types.items())
 
 
 def write_unii_ids(infile, outfile):
@@ -1163,87 +1119,16 @@ def check_chebi_sdf_keys(chebi_sdf_dat, sdf):
         )
 
 
-def read_chebi_secondary_ids(secondary_ids_tsv):
+def read_missing_chebi_labels(labels, compounds_tsv):
     """
-    Yield (primary CURIE, secondary CURIE) pairs from ChEBI's secondary_ids.tsv.
+    Return {CURIE: ChEBI's name} for each entry ChEBI publishes, chemical or role, that has no label in `labels`.
 
-    Raises rather than skipping a row it can't read: the file is small (~19,000 rows) and every row in
-    the 2026-12 release is two bare integers, so anything else means ChEBI changed the format, and a
-    skipped row is a secondary ID that silently stops normalizing.
-
-    :param secondary_ids_tsv: The path to secondary_ids.tsv, gzipped or not.
-    :raise ValueError: If the header isn't CHEBI_SECONDARY_IDS_HEADER, or a row isn't two integers.
-    """
-    with open_maybe_gzipped(secondary_ids_tsv) as inf:
-        header = inf.readline().rstrip("\n").split("\t")
-        if header != CHEBI_SECONDARY_IDS_HEADER:
-            raise ValueError(
-                f"ChEBI secondary ID file {secondary_ids_tsv} has header {header}, not "
-                f"{CHEBI_SECONDARY_IDS_HEADER}. ChEBI has probably changed its layout; update "
-                f"read_chebi_secondary_ids() to match."
-            )
-        for line_number, line in enumerate(inf, start=2):
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            columns = line.split("\t")
-            if len(columns) != 2 or not all(column.isdigit() for column in columns):
-                raise ValueError(
-                    f"ChEBI secondary ID file {secondary_ids_tsv} line {line_number} is {line!r}, not "
-                    f"two tab-separated ChEBI numbers."
-                )
-            yield f"{CHEBI}:{columns[0]}", f"{CHEBI}:{columns[1]}"
-
-
-def read_chebi_compound_names(compounds_tsv):
-    """
-    Return {CURIE: name} for every entry in ChEBI's compounds.tsv, which lists all the entries ChEBI publishes, with
-    or without a structure, and no retired ones.
-
-    The name is the ascii_name column, which is the text UberGraph has as the label (the same for all but 19 of the
-    218,531 entries in both, December 2026 against UberGraph in November). The name column has HTML markup.
-
-    :param compounds_tsv: The path to compounds.tsv, gzipped or not.
-    :raise ValueError: If the file isn't in the layout this expects, or lists nothing. read_chebi_replacements()
-        would otherwise take every replacement for unpublished.
-    """
-    with open_maybe_gzipped(compounds_tsv) as inf:
-        # csv, not split("\t"): a quoted definition can hold a line break.
-        reader = csv.reader(inf, delimiter="\t")
-        header = next(reader, [])
-        if header[:1] != ["id"] or "ascii_name" not in header:
-            raise ValueError(
-                f"ChEBI compounds file {compounds_tsv} has header {header}, which doesn't start with id or has no "
-                f"ascii_name."
-            )
-        name_column = header.index("ascii_name")
-        names = {}
-        for row in reader:
-            if not row:
-                continue
-            if not row[0].isdigit():
-                raise ValueError(
-                    f"ChEBI compounds file {compounds_tsv} line {reader.line_num} has ID {row[0]!r}, not a ChEBI number."
-                )
-            names[f"{CHEBI}:{row[0]}"] = row[name_column].strip()
-    if not names:
-        raise ValueError(f"ChEBI compounds file {compounds_tsv} lists no compounds.")
-    return names
-
-
-def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
-    """
-    Return {CURIE: ChEBI's name} for each entry that replaced a retired ID but has no label in `labels`.
-
-    ChEBI's labels come from UberGraph, whose copy of ChEBI can predate a merge into a new entry. The functions that
-    use read_chebi_replacements() then write an entry with no label where a labelled one was, and if nothing else in
-    its clique has a label, write_compendium() gives the clique no preferred name and no synonym record: it reads the
-    retired ID's label only after choosing the name. Keeping the retired ID instead is not safe, since ChEBI's own
-    concord may already name the replacement, and the retired ID would be in two cliques.
+    ChEBI's labels come from UberGraph, whose copy of ChEBI can be older than the ontology file ids/CHEBI is written from.
+    An entry it lacks usually has no label there (427 didn't on 2026-12-30), and if nothing else in its clique has one,
+    write_compendium() gives the clique no preferred name and no synonym record.
 
     :param labels: UberGraph's ChEBI labels (babel_downloads/CHEBI/labels).
-    :param secondary_ids_tsv: ChEBI's secondary_ids.tsv (read_chebi_replacements()).
-    :param compounds_tsv: ChEBI's compounds.tsv (likewise).
+    :param compounds_tsv: ChEBI's compounds.tsv (chebi.read_chebi_compound_names()).
     """
     labelled = set()
     with open(labels) as inf:
@@ -1252,9 +1137,14 @@ def read_missing_chebi_labels(labels, secondary_ids_tsv, compounds_tsv):
             if label.strip():
                 labelled.add(curie)
     names = read_chebi_compound_names(compounds_tsv)
-    replacements = set(read_chebi_replacements(secondary_ids_tsv, compounds_tsv).values())
-    missing = {curie: names[curie] for curie in sorted(replacements - labelled) if names[curie]}
-    logger.info("Took %d ChEBI label(s) missing from %s from %s: %s", len(missing), labels, compounds_tsv, missing)
+    missing = {curie: names[curie] for curie in sorted(names.keys() - labelled) if names[curie]}
+    logger.info(
+        "Took %d ChEBI label(s) missing from %s from %s, such as %s",
+        len(missing),
+        labels,
+        compounds_tsv,
+        list(missing.items())[:10],
+    )
     return missing
 
 
@@ -1438,7 +1328,7 @@ def make_chebi_relations(
     links in that case, so we will use both the structured and unstructured chemical entries.
 
     Secondary IDs come from `secondary_ids` (ChEBI's secondary_ids.tsv), not from the SDF, which lists only
-    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER.
+    entries with a structure; see CHEBI_SECONDARY_IDS_HEADER in src/datahandlers/chebi.py.
 
     A polymer whose structure is another substance's (find_unit_structure_chebis()) gets no PubChem Compound xref:
     ChEBI's link for it is computed from the bracketed repeat unit, so CHEBI:16838 "polyphosphate" links to

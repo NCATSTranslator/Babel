@@ -42,10 +42,8 @@ from src.createcompendia.chemicals import (
     make_gtopdb_relations,
     make_pubchem_inchikey_concord,
     make_pubchem_mesh_concord,
-    read_chebi_compound_names,
     read_chebi_lookup_ids,
     read_chebi_replacements,
-    read_chebi_secondary_ids,
     read_missing_chebi_labels,
     read_unit_structure_chebis,
     read_untyped_compendium,
@@ -56,12 +54,14 @@ from src.createcompendia.chemicals import (
     write_unichem_concords,
     write_untyped_compendium,
 )
+from src.datahandlers.chebi import read_chebi_compound_names, read_chebi_secondary_ids
 from src.datahandlers.unichem import UNICHEM_REFERENCE_TSV_HEADER, UNICHEM_STRUCT_TSV_HEADER
 from src.datahandlers.unichem import data_sources as unichem_data_sources
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.prefixes import CHEBI, DRUGBANK, GTOPDB, INCHIKEY, KEGGCOMPOUND, PUBCHEMCOMPOUND, RXCUI
 from src.sdfreader import POLYMER_SGROUP_KEY, is_polymer_sgroup_line, read_sdf
 from src.util import get_config, get_repo_root
+from tests.conftest import CHEBI_LITE_EXCERPT
 
 # Derive CHEBI's UniChem source ID from the authoritative dict rather than hardcoding it.
 CHEBI_SRC_ID = next(k for k, v in unichem_data_sources.items() if v == CHEBI)
@@ -775,15 +775,17 @@ def test_read_chebi_compound_names_reads_a_definition_with_a_line_break(tmp_path
 
 
 @pytest.mark.unit
-def test_read_missing_chebi_labels_names_only_replacements_without_a_label(tmp_path):
-    """When UberGraph's ChEBI predates a merge into a new entry, the entry's name must come from compounds.tsv. An
-    entry with a label keeps it, and one that replaced nothing (CHEBI:746965) is not touched."""
+def test_read_missing_chebi_labels_names_every_entry_without_a_label(tmp_path):
+    """An entry newer than UberGraph's copy of ChEBI must get its name from compounds.tsv, whether it replaced a retired
+    ID (CHEBI:747450) or not (CHEBI:746965). An entry with a label keeps it, and an empty label is none."""
     labels = tmp_path / "labels"
     labels.write_text("CHEBI:8673\tPyrimethamine\nCHEBI:94770\tpirarubicin\nCHEBI:180480\t\nCHEBI:23652\tdextrins\n")
 
-    assert read_missing_chebi_labels(str(labels), *_write_retired_ids(tmp_path)) == {
+    _, compounds = _write_retired_ids(tmp_path)
+    assert read_missing_chebi_labels(str(labels), compounds) == {
         "CHEBI:28675": "dextrin",
         "CHEBI:180480": "amperozide",
+        "CHEBI:746965": "Holo-transferrin",
         "CHEBI:747450": "trans-geranoyl-CoA",
     }
 
@@ -882,65 +884,20 @@ def test_build_drugcentral_relations_does_not_count_a_bad_pair_as_naming_the_rep
 
 
 @pytest.mark.unit
-def test_write_chebi_ids_writes_a_retired_id_as_its_replacement(tmp_path, monkeypatch):
-    """UberGraph lists CHEBI:47343 beside CHEBI:8673, which replaced it, so only CHEBI:8673 is written. When it
-    lists a retired ID alone (its copy of ChEBI predates the merge), the replacement is written instead."""
-
-    class FakeUberGraph:
-        def get_subclasses_and_smiles(self, curie):
-            return [{"descendent": c} for c in ("CHEBI:47343", "CHEBI:8673", "CHEBI:23652", "CHEBI:15377")]
-
-        def get_subclasses_of(self, curie):
-            return []
-
-    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
+def test_write_chebi_ids_types_each_chemical_by_its_place_in_the_ontology(tmp_path):
+    """A racemate is also under CHEBI:60004 "mixture", so it must be checked for first. Dextrin is under none of the
+    special classes. Roles and subatomic particles are not chemical entities."""
     ids = tmp_path / "CHEBI"
-    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path))
+    write_chebi_ids(str(ids), str(CHEBI_LITE_EXCERPT))
 
-    assert [line.split("\t")[0] for line in ids.read_text().splitlines()] == [
-        "CHEBI:8673",
-        "CHEBI:28675",
-        "CHEBI:15377",
-    ]
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("reverse", [False, True])
-def test_write_chebi_ids_writes_one_type_for_two_retired_ids_with_one_replacement(tmp_path, monkeypatch, reverse):
-    """If UberGraph lists two retired IDs but not the entry both became, that entry is written once, with the type
-    chemical_type_order prefers, whatever order UberGraph returns them in."""
-    rows = [{"descendent": "CHEBI:23652", "SMILES": "OCC1OC(O)C(O)C(O)C1O"}, {"descendent": "CHEBI:23651"}]
-
-    class FakeUberGraph:
-        def get_subclasses_and_smiles(self, curie):
-            return rows[::-1] if reverse else rows
-
-        def get_subclasses_of(self, curie):
-            return []
-
-    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
-    ids = tmp_path / "CHEBI"
-    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "28675\t23651\n"))
-
-    assert ids.read_text() == f"CHEBI:28675\t{SMALL_MOLECULE}\n"
-
-
-@pytest.mark.unit
-def test_write_chebi_ids_keeps_a_retired_id_whose_replacement_is_not_published(tmp_path, monkeypatch):
-    """If UberGraph lists CHEBI:3324, it is written as it is: ChEBI doesn't publish CHEBI:16203, its replacement."""
-
-    class FakeUberGraph:
-        def get_subclasses_and_smiles(self, curie):
-            return [{"descendent": "CHEBI:3324"}]
-
-        def get_subclasses_of(self, curie):
-            return []
-
-    monkeypatch.setattr(chemicals, "UberGraph", FakeUberGraph)
-    ids = tmp_path / "CHEBI"
-    write_chebi_ids(str(ids), *_write_retired_ids(tmp_path, RETIRED_IDS_TSV + "16203\t3324\n"))
-
-    assert ids.read_text() == f"CHEBI:3324\t{CHEMICAL_ENTITY}\n"
+    rows = [line.split("\t") for line in ids.read_text().splitlines()]
+    types = dict(rows)
+    assert len(rows) == len(types)
+    assert types["CHEBI:749672"] == MOLECULAR_MIXTURE  # nadide, a racemate
+    assert types["CHEBI:81948"] == CHEMICAL_MIXTURE  # tralkoxydim, a mixture
+    assert types["CHEBI:194215"] == POLYPEPTIDE  # pEH, a peptide
+    assert types["CHEBI:28675"] == types["CHEBI:24431"] == CHEMICAL_ENTITY  # dextrin; chemical entity itself
+    assert not {"CHEBI:15339", "CHEBI:50906", "CHEBI:36342", "CHEBI:13218"} & set(types)
 
 
 @pytest.mark.unit

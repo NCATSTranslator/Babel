@@ -11,6 +11,12 @@ from src.util import get_config, get_repo_root
 
 REPO_ROOT = get_repo_root()
 
+# The header of chebi_lite.obo, 41 of its terms and one Typedef, verbatim from release 258 (dated 2026-12-17): a
+# racemate, a mixture, a peptide, CHEBI:28675 "dextrin" and the role CHEBI:15339 "acceptor" with every term above
+# them; CHEBI:36342 "subatomic particle", which is under neither root; CHEBI:13218, one of the entries ChEBI has withdrawn
+# but still lists, without a name, because other IDs were merged into it; and the obsolete CHEBI:27189.
+CHEBI_LITE_EXCERPT = REPO_ROOT / "tests" / "data" / "chebi" / "chebi_lite_excerpt.obo"
+
 # ---------------------------------------------------------------------------
 # Repository file listing (used by the checks on the repository's own files)
 # ---------------------------------------------------------------------------

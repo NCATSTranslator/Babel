@@ -754,31 +754,20 @@ def go_pipeline_outputs(ubergraph_connection, regenerate):
 
 
 @pytest.fixture(scope="session")
-def chebi_retired_id_files():
-    """Download babel_downloads/CHEBI/secondary_ids.tsv and compounds.tsv, which both write_chebi_ids() read to
-    replace retired IDs, if either is missing. Not chebi.pull_chebi(), which would fetch the large SDF as well."""
-    from src.babel_utils import pull_via_ftp  # deferred: only needed when these files are missing
+def chebi_ontology_file():
+    """Download babel_downloads/CHEBI/chebi_lite.obo.gz, which both write_chebi_ids() read, if it is missing. Not
+    chebi.pull_chebi(), which would fetch the large SDF as well."""
+    from src.datahandlers.chebi import CHEBI_ONTOLOGY_FILENAME, CHEBI_ONTOLOGY_URL  # deferred: only needed for ChEBI
+    from src.utils.http_download import download_url
 
-    return [
-        _download_or_fail(
-            f"ChEBI {name}",
-            lambda name=name: pull_via_ftp(
-                "ftp.ebi.ac.uk",
-                "/pub/databases/chebi/flat_files",
-                f"{name}.gz",
-                decompress_data=True,
-                outfilename=f"CHEBI/{name}",
-            ),
-            make_local_name(name, subpath="CHEBI"),
-        )
-        for name in ("secondary_ids.tsv", "compounds.tsv")
-    ]
+    path = make_local_name(CHEBI_ONTOLOGY_FILENAME, subpath="CHEBI")
+    return _download_or_fail("ChEBI ontology", lambda: download_url(CHEBI_ONTOLOGY_URL, path), path)
 
 
 @pytest.fixture(scope="session")
-def chebi_pipeline_outputs(ubergraph_connection, chebi_retired_id_files, regenerate):
-    """Run chemicals.write_chebi_ids() and chemical_role.write_chebi_ids() via UberGraph (rules chemical_chebi_ids
-    and chemical_role_chebi_ids): ChEBI's "chemical entity" branch against its "role" branch.
+def chebi_pipeline_outputs(chebi_ontology_file, regenerate):
+    """Run chemicals.write_chebi_ids() and chemical_role.write_chebi_ids() (rules chemical_chebi_ids and
+    chemical_role_chebi_ids): ChEBI's "chemical entity" branch against its "role" branch.
 
     Output files are written to babel_outputs/intermediate/{type}/ids/CHEBI and reused on subsequent runs unless
     --regenerate is passed.
@@ -789,16 +778,16 @@ def chebi_pipeline_outputs(ubergraph_connection, chebi_retired_id_files, regener
 
     _maybe_run(
         p("chemicals"),
-        lambda: chemicals.write_chebi_ids(p("chemicals"), *chebi_retired_id_files),
+        lambda: chemicals.write_chebi_ids(p("chemicals"), chebi_ontology_file),
         regenerate,
-        inputs=chebi_retired_id_files,
+        inputs=[chebi_ontology_file],
     )
     role_metadata = os.path.join(os.path.dirname(os.path.dirname(p("chemical_role"))), "metadata-CHEBI.yaml")
     _maybe_run(
         p("chemical_role"),
-        lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata, *chebi_retired_id_files),
+        lambda: chemical_role.write_chebi_ids(p("chemical_role"), role_metadata, chebi_ontology_file),
         regenerate,
-        inputs=chebi_retired_id_files,
+        inputs=[chebi_ontology_file],
     )
 
     return {"chemicals": p("chemicals"), "chemical_role": p("chemical_role")}

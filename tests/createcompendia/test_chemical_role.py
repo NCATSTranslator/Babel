@@ -8,6 +8,7 @@ tests/datahandlers/test_mesh_tree_numbers.py.
 import gzip
 
 import pytest
+import yaml
 
 from src.categories import CHEMICAL_ROLE
 from src.createcompendia import chemical_role
@@ -16,7 +17,7 @@ from src.model.intermediates import write_manual_concord
 from src.predicates import HAS_ALTERNATIVE_ID
 from src.properties import Property
 from src.util import get_config, get_repo_root
-from tests.conftest import assert_ids_file_valid
+from tests.conftest import CHEBI_LITE_EXCERPT, assert_ids_file_valid
 
 # Two rows of ChEBI's secondary_ids.tsv, verbatim (fetched 2026-12-24): the IDs merged into the role CHEBI:15339
 # "acceptor". Its row of compounds.tsv follows, verbatim (fetched 2026-12-28).
@@ -38,35 +39,18 @@ def _write_retired_roles(tmp_path):
     return str(secondary_ids), str(compounds)
 
 
-@pytest.mark.network
-def test_write_chebi_ids(tmp_path):
-    """ChEBI ids should include the role root and its descendants, and no chemical entity."""
-    outfile = tmp_path / "CHEBI"
-    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"), *_write_retired_roles(tmp_path))
-    assert_ids_file_valid(outfile)
-    rows = [line.split("\t") for line in outfile.read_text().splitlines()]
-    ids = [curie for curie, _ in rows]
-    assert ids == sorted(ids)
-    assert {t for _, t in rows} == {CHEMICAL_ROLE}
-    # role, chemical role, antidepressant, vitamin (role)
-    assert {"CHEBI:50906", "CHEBI:51086", "CHEBI:35469", "CHEBI:33229"} <= set(ids)
-    assert "CHEBI:15377" not in ids  # water
-
-
 @pytest.mark.unit
-@pytest.mark.parametrize("listed", [("CHEBI:2377", "CHEBI:15339"), ("CHEBI:2377", "CHEBI:13699")])
-def test_write_chebi_ids_writes_a_retired_role_as_its_replacement(tmp_path, monkeypatch, listed):
-    """A retired role that UberGraph still lists should be written as its replacement, once, whether or not UberGraph
-    lists that too. Otherwise it would be in its own clique as well as its replacement's."""
+def test_write_chebi_ids_writes_the_role_branch_and_records_its_release(tmp_path):
+    """Every term under CHEBI:50906 "role", the root included, and no chemical entity."""
+    outfile, metadata = tmp_path / "CHEBI", tmp_path / "metadata.yaml"
+    chemical_role.write_chebi_ids(str(outfile), str(metadata), str(CHEBI_LITE_EXCERPT))
 
-    class FakeUberGraph:
-        def get_subclasses_of(self, curie):
-            return [{"descendent": c} for c in ("CHEBI:50906", *listed)]
-
-    monkeypatch.setattr(chemical_role, "UberGraph", FakeUberGraph)
-    outfile = tmp_path / "CHEBI"
-    chemical_role.write_chebi_ids(str(outfile), str(tmp_path / "metadata.yaml"), *_write_retired_roles(tmp_path))
-    assert outfile.read_text() == f"CHEBI:15339\t{CHEMICAL_ROLE}\nCHEBI:50906\t{CHEMICAL_ROLE}\n"
+    assert_ids_file_valid(outfile)
+    # acceptor, role, chemical role
+    assert outfile.read_text() == "".join(
+        f"{curie}\t{CHEMICAL_ROLE}\n" for curie in ("CHEBI:15339", "CHEBI:50906", "CHEBI:51086")
+    )
+    assert yaml.safe_load(metadata.read_text())["sources"][0]["version"] == "chebi/258"
 
 
 @pytest.mark.network

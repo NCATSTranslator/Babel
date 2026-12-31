@@ -519,50 +519,6 @@ class UberGraph:
                 ancestors[taxon].add(ancestor)
         return ancestors
 
-    def get_subclasses_and_smiles(self, iri):
-        text = """
-        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        prefix UBERON: <http://purl.obolibrary.org/obo/UBERON_>
-        prefix CL: <http://purl.obolibrary.org/obo/CL_>
-        prefix EMAPA: <http://purl.obolibrary.org/obo/EMAPA_>
-        prefix GO: <http://purl.obolibrary.org/obo/GO_>
-        prefix CHEBI: <http://purl.obolibrary.org/obo/CHEBI_>
-        prefix CHEBIP: <http://purl.obolibrary.org/obo/chebi/>
-        prefix MONDO: <http://purl.obolibrary.org/obo/MONDO_>
-        prefix HP: <http://purl.obolibrary.org/obo/HP_>
-        prefix MP: <http://purl.obolibrary.org/obo/MP_>
-        prefix NCIT: <http://purl.obolibrary.org/obo/NCIT_>
-        prefix PR: <http://purl.obolibrary.org/obo/PR_>
-        prefix EFO: <http://www.ebi.ac.uk/efo/EFO_>
-        select distinct ?descendent ?descendentSmiles
-        from <http://reasoner.renci.org/ontology>
-        where {
-            graph <http://reasoner.renci.org/redundant> {
-                ?descendent rdfs:subClassOf $sourcedefclass .
-            }
-            OPTIONAL {
-                ?descendent CHEBIP:smiles ?descendentSmiles .
-            }
-        }
-        """
-        rr = self.triplestore.query_template(
-            inputs={"sourcedefclass": iri}, outputs=["descendent", "descendentSmiles"], template_text=text
-        )
-        results = []
-        for x in rr:
-            y = {}
-            try:
-                y["descendent"] = Text.opt_to_curie(x["descendent"])
-            except ValueError as verr:
-                self.logger.warning(
-                    f"Descendent {x['descendent']} could not be converted to a CURIE, will be used as-is: {verr}"
-                )
-                y["descendent"] = x["descendent"]
-            if x["descendentSmiles"] is not None:
-                y["SMILES"] = x["descendentSmiles"]
-            results.append(y)
-        return results
-
     def get_subclasses_and_xrefs(self, iri, hierarchy_predicate=HIERARCHY_SUBCLASS_OF):
         """Return every term below `iri` in a hierarchy that has an xref, with its xrefs.
         Terms with no xref are not returned.

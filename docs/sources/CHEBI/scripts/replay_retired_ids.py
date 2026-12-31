@@ -5,7 +5,7 @@ A retired (secondary) ChEBI ID is added to its replacement's clique by write_com
 it, it also reaches glom() and gets a clique there (#1125). This script takes a finished build's concords and ids
 files, keeps the rows around every retired ID, and runs the pipeline's own combine_unichem(),
 build_untyped_compendia() and create_typed_sets() over them twice: as the build had them, and with retired IDs
-handled as the four writers that use read_chebi_replacements() now do. It reports the rows that name a retired ID, the
+handled as they are now: the three concord writers redirect them, and ids/CHEBI no longer has any. It reports the rows that name a retired ID, the
 ChEBI IDs in two cliques each way, and every clique that changes. Both runs skip the pairs now in
 input_data/chemical_badxrefs.txt, so "as the build had them" is about retired IDs only.
 
@@ -36,12 +36,11 @@ from src.createcompendia.chemicals import (
     combine_unichem,
     create_typed_sets,
     read_chebi_replacements,
-    read_chebi_secondary_ids,
     read_untyped_compendium,
     redirect_retired_chebi_ids,
     redirect_retired_unichem_rows,
-    replace_retired_chebi_types,
 )
+from src.datahandlers.chebi import read_chebi_secondary_ids
 from src.prefixes import CHEBI
 from src.util import get_config
 
@@ -97,8 +96,34 @@ def load_neighbourhood(build, replacements):
     return concords, ids
 
 
+def replace_retired_chebi_types(rows, replacements):
+    """
+    Return the (CURIE, Biolink type) `rows` of a build's ids/CHEBI with each retired ID changed to its replacement, or left out
+    if the replacement has a row of its own.
+
+    Each CURIE is returned once. If two retired IDs with one replacement have different types, it gets the one
+    config.yaml's chemical_type_order prefers, as a clique would. With a row for each, read_identifier_file() would
+    keep the last, so the type would depend on the order they are listed in.
+
+    Only for replaying a build whose ids/CHEBI came from UberGraph, which still lists some retired IDs. ids/CHEBI now comes
+    from ChEBI's ontology, which has none (chemicals.write_chebi_ids()).
+
+    :param rows: A list of (CURIE, Biolink type) pairs.
+    :param replacements: read_chebi_replacements()'s mapping.
+    """
+    order = get_config()["chemical_type_order"]
+    listed = {curie for curie, _ in rows}
+    types = {}
+    for curie, biolink_type in rows:
+        current = replacements.get(curie, curie)
+        if current != curie and current in listed:
+            continue
+        types[current] = min(types.get(current, biolink_type), biolink_type, key=order.index)
+    return list(types.items())
+
+
 def handle_retired_ids(concords, ids, replacements):
-    """Do to the rows what the writers now do: redirect or drop in the concords, replace in ids."""
+    """Do to the rows what a build now does: redirect or drop in the concords, name the replacement in ids."""
     bad_pairs = read_badxrefs(CHEMICAL_BAD_XREFS)
     new_concords = {
         name: redirect_retired_unichem_rows(pairs, replacements)

@@ -1215,25 +1215,27 @@ rule ncbitaxon_labels_and_synonyms:
         ncbitaxon.make_labels_and_synonyms(input.infile, output.lfile, output.sfile, output.propfilegz)
 
 
-# CHEBI: some comes via obo, but we need the SDF file too
+# CHEBI: labels and synonyms come from UberGraph (rule get_obo_labels), everything else from these files
 
 
 rule get_chebi:
     output:
+        config["download_directory"] + "/CHEBI/chebi_lite.obo.gz",
         config["download_directory"] + "/CHEBI/ChEBI_complete.sdf",
         config["download_directory"] + "/CHEBI/database_accession.tsv",
         config["download_directory"] + "/CHEBI/source.tsv",
         config["download_directory"] + "/CHEBI/status.tsv",
         config["download_directory"] + "/CHEBI/secondary_ids.tsv",
         config["download_directory"] + "/CHEBI/compounds.tsv",
+        metadata_yaml=config["download_directory"] + "/CHEBI/metadata.yaml",
     benchmark:
         config["output_directory"] + "/benchmarks/get_chebi.tsv"
-    retries: 3  # ChEBI FTP download occasionally fails transiently.
+    retries: 3  # ChEBI FTP download occasionally fails transiently, or on release day mixes two releases.
     resources:
         mem="8G",
         cpus_per_task=1,
     run:
-        chebi.pull_chebi()
+        chebi.pull_chebi(output.metadata_yaml)
 
 
 # CLO: Cell Line Ontology
