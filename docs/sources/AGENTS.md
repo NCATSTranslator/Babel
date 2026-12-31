@@ -318,12 +318,17 @@ When a non-trivial script produces a **committed** artifact (an audit CSV, a cur
 report table) under a source's task directory, commit the script alongside it in a `scripts/`
 subdirectory — e.g. `docs/sources/<PREFIX>/<task>/scripts/`. That way the artifact can be
 regenerated after an upstream refresh, and the next change can reuse or adapt the script instead of
-reverse-engineering how the file was built. Run it with `uv run`, which makes `from src... import`
-work from any directory, so it needs no `sys.path` insert. Prefer scripts that
-**import the production classification/parsing code** rather than reimplementing it, so the
-committed artifact cannot drift from the pipeline. Worked example:
+reverse-engineering how the file was built. Prefer scripts that **import the production
+classification/parsing code** rather than reimplementing it, so the committed artifact cannot drift
+from the pipeline. Worked example:
 `docs/sources/DRUGBANK/food-and-extracts/scripts/generate_csvs.py`, which regenerates the two
 DrugBank retype CSVs from the same `classify_food_or_extract` the build uses.
+
+Run a script with `uv run` from any directory inside its own checkout, and `from src... import`
+works with no `sys.path` insert. From anywhere else, add `--project <checkout>` to the `uv run`: uv
+picks the project from the current directory, not from the script's path. Without it, the import
+fails outside a checkout, and from another clone or worktree it silently imports *that* checkout's
+`src/`, so a replay would measure the wrong branch's code.
 
 ### Tests for these scripts are optional, and live beside them
 
