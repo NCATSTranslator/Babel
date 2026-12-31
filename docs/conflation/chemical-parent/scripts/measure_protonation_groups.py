@@ -41,15 +41,12 @@ import argparse
 import glob
 import json
 import os
-import sys
 import textwrap
 from collections import Counter
 
 import duckdb
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
-
-from src.createcompendia.chemicalparent import (  # noqa: E402
+from src.createcompendia.chemicalparent import (
     NEUTRAL_PROTONATION_FLAG,
     group_cliques_by_parent_key,
     load_carbon_free_parent_keys,

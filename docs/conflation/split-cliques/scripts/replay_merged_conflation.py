@@ -22,14 +22,12 @@ from pathlib import Path
 
 import duckdb
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-
-from src.createcompendia.chemicalparent import (  # noqa: E402
+from src.createcompendia.chemicalparent import (
     group_cliques_by_parent_key,
     load_carbon_free_parent_keys,
 )
-from src.synonyms.synonymconflation import conflate_synonyms, merge_conflation_groups  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.synonyms.synonymconflation import conflate_synonyms, merge_conflation_groups
+from src.util import get_config
 
 parquet_dir, drugchemical, carbon_free, workdir = sys.argv[1:]
 workdir = Path(workdir)

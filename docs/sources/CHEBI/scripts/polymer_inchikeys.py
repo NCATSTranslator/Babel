@@ -47,7 +47,6 @@ import contextlib
 import glob
 import io
 import os
-import sys
 import tempfile
 import textwrap
 from collections import defaultdict
@@ -55,12 +54,10 @@ from collections import defaultdict
 import duckdb
 import jsonlines
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
-
-from src.createcompendia import chemicals  # noqa: E402
-from src.createcompendia.chemicalparent import split_inchikey  # noqa: E402
-from src.sdfreader import POLYMER_SGROUP_KEY, read_sdf  # noqa: E402
-from src.util import get_config  # noqa: E402
+from src.createcompendia import chemicals
+from src.createcompendia.chemicalparent import split_inchikey
+from src.sdfreader import POLYMER_SGROUP_KEY, read_sdf
+from src.util import get_config
 
 # A build's concord for each of config.yaml's chemical_structure_concords, for builds made before it had its own.
 UNICHEM_COPY = {"PUBCHEM_INCHIKEY": "UNICHEM_PUBCHEM.COMPOUND", "GTOPDB": "UNICHEM_GTOPDB"}
