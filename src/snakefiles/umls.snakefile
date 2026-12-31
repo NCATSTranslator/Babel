@@ -20,6 +20,12 @@ rule umls_mesh_ownership:
             config["intermediate_directory"] + "/gene/ids/UMLS",
             config["intermediate_directory"] + "/process/ids/UMLS",
         ],
+        # "A CUI follows its DrugBank ingredient" where MeSH placement says nothing (config.yaml:
+        # umls_drugbank_owning_pipelines).
+        drugbank_ids=expand(
+            config["intermediate_directory"] + "/{pipeline}/ids/DRUGBANK",
+            pipeline=config["umls_drugbank_owning_pipelines"],
+        ),
         # MeSH records with an NCBI Taxon registry number are taxon's (#1240). Recording that here means every other
         # pipeline's compendium build skips a concord pair naming one, as it does for a CUI another pipeline owns.
         mesh_registry=config["download_directory"] + "/MESH/registry.tsv",
@@ -37,5 +43,6 @@ rule umls_mesh_ownership:
             output.outfile,
             blocklist_files_by_pipeline={"disease": input.badumls},
             non_mesh_umls_ids_files=input.non_mesh_umls_ids,
+            drugbank_ids_files_by_pipeline=dict(zip(config["umls_drugbank_owning_pipelines"], input.drugbank_ids)),
             mesh_registry=input.mesh_registry,
         )

@@ -121,9 +121,12 @@ def build(concords, ids, secondaries, replacements):
     with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(sys.stderr):
         tmp = Path(tmp)
         paths = {}
+        # Named as in the pipeline: build_untyped_compendia() looks a concord's guard up by its basename. In a
+        # directory of their own, since an ids file can have the same name.
+        (tmp / "concords").mkdir()
         for name, pairs in concords.items():
             if pairs:
-                paths[name] = tmp / f"concord-{name}"
+                paths[name] = tmp / "concords" / name
                 paths[name].write_text("".join(f"{s}\txref\t{o}\n" for s, o in pairs))
         id_paths = []
         for name in config["chemical_ids"]:

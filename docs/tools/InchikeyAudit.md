@@ -29,11 +29,12 @@ clique, [`CHEBI:28887`](http://purl.obolibrary.org/obo/CHEBI_28887) "dimethyl et
 
 ## How it works
 
-It needs no rebuild and no `glom()` replay. `src/model/glom_edges.py` reconstructs the fate of
-every chemical concord edge (applied, refused by the InChIKey guard, or removed by a pre-glom
-filter) from a finished build's `Concord.parquet` and chemical `Edge.parquet` files. It raises if
-any edge crossing cliques is left unexplained, which means the model has drifted from the pipeline.
-Three steps outside `glom()` are modelled:
+It needs no rebuild and no `glom()` replay. `src/model/glom_edges.py` reconstructs the fate of every
+chemical concord edge (applied, refused by the InChIKey guard, refused because a `UMLS_UNII` pair
+would join two cliques that each hold a UNII, or removed by a pre-glom filter) from a finished
+build's `Concord.parquet` and chemical `Edge.parquet` files. It raises if any edge crossing cliques
+is left unexplained, which means the model has drifted from the pipeline. Three steps outside
+`glom()` are modelled:
 
 - **Pre-glom filters:** `remove_overused_xrefs`, plus the CUI-ownership skip and the
   `chemical_badxrefs` pairs, for builds that have them. A filtered edge is reported as filtered even
